@@ -1,0 +1,37 @@
+{
+  "name": "shadcn-button-variants",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Button",
+      "importFrom": "@/components/ui/button",
+      "page": "shadcn-button",
+      "props": {
+        "variant=default": "button variant: default",
+        "variant=outline": "button variant: outline",
+        "variant=secondary": "button variant: secondary",
+        "variant=ghost": "button variant: ghost",
+        "variant=destructive": "button variant: destructive",
+        "variant=link": "button variant: link"
+      },
+      "parity": {
+        "visual": 16.35,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G014",
+          "G025"
+        ]
+      },
+      "reason": "Not yet measured.",
+      "screenshots": {
+        "reference": "shots/shadcn-button-reference.webp",
+        "inregisterai": "shots/shadcn-button-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 16.35,
+    "behaviourDiffs": 0
+  },
+  "notes": "A variant set for the button atom. The emphasis, wash and leading steps are the brand's, so a brand restyles all six."
+}

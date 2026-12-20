@@ -6,8 +6,15 @@
   "aliases": ["input variants", "shadcn input", "text field variants"],
   "variants": {
     "tight": {
-      "purpose": "A body-size label of medium weight on a tight line, over a field with no vertical padding of its own.",
-      "settings": { "labelsize": "body", "labelweight": "medium", "labelleading": "tight", "paddingblock": 0 }
+      "purpose": "A body-size label of medium weight on a tight line, over a field with a step of room above and below its words, a step further from its label, with words a step larger on a narrow screen.",
+      "settings": {
+        "labelsize": "body",
+        "labelweight": "medium",
+        "labelleading": "tight",
+        "paddingblock": 1,
+        "gap": 3,
+        "size": "lede md:body"
+      }
     }
   }
 }

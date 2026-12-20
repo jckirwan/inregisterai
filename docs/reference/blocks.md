@@ -342,6 +342,7 @@ Starts an action when pressed.
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
@@ -357,6 +358,7 @@ Starts an action when pressed.
 | `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
+| `arrowicon` | string (icon) |  | no | The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle. |
 | `variant` | any | `text`, `outlined`, `contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -376,6 +378,7 @@ Starts an action when pressed.
 - `reach: words` needs `emphasis: text`. Only a text button may be that short.
 - `reach: words` cannot go with `density`. Both set how tall the button is.
 - `reach: words` cannot go with `tap`. Both set how large the target is.
+- `arrowicon` needs `expands`. The arrow is the cue that a button opens a box, so there is no arrow to change without expands.
 
 **Words**
 
@@ -487,6 +490,7 @@ One yes or no.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
@@ -1719,6 +1723,7 @@ One choice out of a few. Radios with the same name work as a set.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
@@ -2111,6 +2116,7 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `track` | any | `none`, `faint`, `strong` | no |  |
@@ -2325,6 +2331,9 @@ One line of typed input. Its label is read aloud by screen readers.
 | `labelsize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `labelweight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `labelleading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `labelplace` | any | `above`, `inside` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. |
 | `variant` | any | `tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 

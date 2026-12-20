@@ -1,0 +1,31 @@
+{
+  "name": "mui-field-variants",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "TextField",
+      "importFrom": "@mui/material/TextField",
+      "page": "mui-text-field",
+      "props": {
+        "variant=outlined": "text-field variant: outlined"
+      },
+      "parity": {
+        "visual": 51.13,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G031"
+        ]
+      },
+      "reason": "Not yet measured.",
+      "screenshots": {
+        "reference": "shots/mui-text-field-reference.webp",
+        "inregisterai": "shots/mui-text-field-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 51.13,
+    "behaviourDiffs": 0
+  },
+  "notes": "A variant set for the text-field atom."
+}

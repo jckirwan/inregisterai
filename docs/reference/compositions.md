@@ -509,6 +509,7 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
+| `arrowicon` | string (icon) |  | no | The icon drawn as the arrow on the button, by name from the brand's icon set, in place of the brand's down symbol. |
 
 **Words**
 

@@ -10,11 +10,10 @@
         "Label + Input": "text-field variant: tight"
       },
       "parity": {
-        "visual": 43.81,
+        "visual": 59.83,
         "behaviourDiffs": 0,
         "gaps": [
-          "G027",
-          "G042"
+          "G027"
         ]
       },
       "screenshots": {
@@ -24,7 +23,7 @@
     }
   ],
   "parity": {
-    "visual": 43.81,
+    "visual": 59.83,
     "behaviourDiffs": 0
   },
   "notes": "A variant set for the text-field atom."

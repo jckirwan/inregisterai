@@ -74,6 +74,12 @@
   --spacing-ir-button-x: var(--button-padding-inline);
   --spacing-ir-button-x-compact: var(--button-padding-inline-compact);
   --spacing-ir-button-y: var(--button-padding-block);
+  --spacing-ir-radio: var(--radio-size);
+  --spacing-ir-field-x: var(--field-padding-inline);
+  --spacing-ir-button-min: var(--button-min-width);
+  --spacing-ir-button-x-quiet: var(--button-quiet-padding-inline);
+  --spacing-ir-button-x-secondary: var(--button-secondary-padding-inline);
+  --spacing-ir-button-y-secondary: var(--button-secondary-padding-block);
   --spacing-ir-icon: var(--icon-size);
   --spacing-ir-avatar: var(--avatar-size);
   --spacing-ir-dot: var(--dot-size);
@@ -560,7 +566,10 @@
   &[type="radio"]:checked::after {
     content: "";
     position: absolute;
-    inset: 33%;
+    inset: 0;
+    margin: auto;
+    inline-size: var(--radio-dot);
+    block-size: var(--radio-dot);
     border-radius: 50%;
     background: var(--button-text);
   }
@@ -630,14 +639,15 @@
     box-shadow: var(--switch-thumb-shadow), 0 0 0 0 transparent;
   }
   &:hover:not(:disabled):not(:checked)::before {
-    background: var(--highlight-surface);
+    background-color: var(--highlight-surface);
   }
+  /* The fill stays inside the edge (background-color keeps the clip above), so a track that is part transparent is not drawn twice at its edge. */
   &:checked::before {
-    background: var(--ir-on);
+    background-color: var(--ir-on);
     border-color: var(--ir-on);
   }
   &:checked:hover:not(:disabled)::before {
-    background: color-mix(in srgb, var(--color-action-hover) var(--switch-track-on-mix), transparent);
+    background-color: color-mix(in srgb, var(--color-action-hover) var(--switch-track-on-mix), transparent);
     border-color: color-mix(in srgb, var(--color-action-hover) var(--switch-track-on-mix), transparent);
   }
   &:checked::after {
@@ -988,6 +998,8 @@
  */
 .ir-quiet-edge {
   box-shadow: none;
+  /* The fill stops at the edge, so a fill under a faint or clear edge does not run out beneath it. */
+  background-clip: padding-box;
   border-width: var(--button-quiet-border-width);
 }
 

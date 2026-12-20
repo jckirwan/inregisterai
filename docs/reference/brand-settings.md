@@ -367,6 +367,17 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--table-head-weight` | `600` | How heavy the words of a table's column headers are. The default is 600. | `600` | `600` | `600` |
 | `--table-row-head-weight` | `600` | How heavy the words of a table's row headers (the first cell of each row, with rowheader) are. The default is 600. | `600` | `600` | `600` |
 | `--table-head-line` | `var(--color-text)` | The colour of the rule under a table's column headers. The default is the page's text colour. A quieter brand sets its line colour. It is a mark beside the headers' words, and the words are what say it is a header. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--button-quiet-padding-inline` | `var(--button-padding-inline)` | How much room a quiet button has at each side of its words. The default is the button's own side room, so a brand whose text buttons sit closer to their words than its filled ones (MUI's) can say so. A text button, drawn as words alone, has none. | `20px` | `20px` | `20px` |
+| `--button-secondary-padding-inline` | `var(--button-padding-inline)` | How much room a second button has at each side of its words. The default is the button's own side room. | `20px` | `20px` | `20px` |
+| `--button-secondary-padding-block` | `var(--button-padding-block)` | How much room a second button has above and below its words. The default is the button's own, so a brand whose outlined button takes the edge out of its padding (MUI's) can say so. | `8px` | `8px` | `8px` |
+| `--button-min-width` | `0px` | The least width of a button, so a short word is not drawn as a narrow chip. 0px sets none. A brand sets it when its buttons keep a width (MUI's are at least 64px). | `0px` | `0px` | `0px` |
+| `--field-padding-inline` | `var(--space-3)` | How much room a typed field has at each side of its words, edge not counted. The default is the third space step, so a brand whose fields sit closer to or further from their words can say so. | `14px` | `14px` | `14px` |
+| `--checkbox-gap` | `var(--space-2)` | The room between a checkbox and its words. A page may still name a step of the space scale for one use. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--radio-gap` | `var(--space-2)` | The room between a radio and its words. A page may still name a step of the space scale for one use. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--switch-gap` | `var(--space-2)` | The room between a switch and its words. A page may still name a step of the space scale for one use. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--radio-size` | `var(--tick-size)` | The width and height of a radio. The default is the tick size, so a brand whose radio is drawn larger than its checkbox (MUI's is 20px against 18px) can say so. | `20px` | `20px` | `20px` |
+| `--radio-dot` | `34%` | The width and height of the dot in a chosen radio that the brand draws (a page's `drawn`). A length, or a share of the radio such as 34%, which is the default. | `34%` | `34%` | `34%` |
+| `--arrow-outset` | `0px` | How far the arrow of a button that opens a box sits toward the button's edge, past its side room. 0px keeps it at the side room. A brand whose select draws its arrow close to the edge sets it. | `0px` | `0px` | `0px` |
 
 ## Palette
 

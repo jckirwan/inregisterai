@@ -1,0 +1,19 @@
+{
+  "name": "mui-control-variants",
+  "kind": "variants",
+  "block": "checkbox",
+  "purpose": "The MUI look for the label of a checkbox, as a named look of the checkbox atom: the words take the brand's own tracking, on a tall tap row.",
+  "aliases": [
+    "mui checkbox",
+    "checkbox variants"
+  ],
+  "variants": {
+    "standard": {
+      "purpose": "The words take the brand's own tracking, on a tall tap row.",
+      "settings": {
+        "tracking": "normal",
+        "tap": "roomy"
+      }
+    }
+  }
+}

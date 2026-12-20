@@ -48,7 +48,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
 
 /**
  * `ir-text-field`: one line of typed input with a real `<label>` tied to the `<input>`.
- * Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `maxwidth`. Text slots: `label` (required), `placeholder`.
+ * Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `maxwidth`, `gap`, `size`, `tracking`. Text slots: `label` (required), `placeholder`.
  * Event: `change` with `{ value }`.
  *
  * `value` is what the field holds to start with. It is handed to the input only when the page changes it, so what a person
@@ -70,7 +70,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking'] as const;
 
   declare label: string;
   declare name: string;
@@ -101,7 +101,7 @@ export class IrTextField extends IrBlock {
     const input = this.#input;
     if (label === undefined || input === undefined || !this.#floating) return;
     const lifted = document.activeElement === input || input.value !== '';
-    label.className = `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-ir-3 ir:-translate-y-1/2 ir:text-ir-size-body ${
+    label.className = `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-[calc(var(--field-padding-inline)+var(--field-border-width))] ir:-translate-y-1/2 ir:text-ir-size-body ${this.looks(['tracking'])} ${
       lifted ? 'ir:top-0 ir:scale-75 ir:bg-ir-surface ir:px-ir-1 ir:text-ir-ink' : 'ir:top-[calc(var(--field-height)/2)] ir:text-ir-muted'
     }`;
   }
@@ -111,7 +111,7 @@ export class IrTextField extends IrBlock {
     // A field that opens a list lays its input and its arrow in one grid cell, so the arrow is in the middle of the input
     // whatever its height, with nothing measured.
     const inside = this.choice('labelplace', PLACES, 'above') === 'inside';
-    this.paint(`${expands ? 'ir:grid ir:min-w-0 ir:gap-ir-2' : 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2'} ${inside ? 'ir:relative' : ''} ${this.space(['maxwidth'])}`);
+    this.paint(`${expands ? 'ir:grid ir:min-w-0' : 'ir:flex ir:min-w-0 ir:flex-col'} ${this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : ''} ${inside ? 'ir:relative' : ''} ${this.space(['maxwidth', 'gap'])}`);
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.replaceChildren();
@@ -149,8 +149,13 @@ export class IrTextField extends IrBlock {
     for (const name of [...this.#input.classList]) if (name.startsWith('ir-paddingblock-')) this.#input.classList.remove(name);
     this.#input.classList.toggle('ir:py-ir-2', block === '');
     if (block !== '') this.#input.classList.add(`ir-paddingblock-${block}`);
+    // The size of the typed words and their tracking are steps too. Left out, the field keeps the brand's body size and no tracking of its own.
+    for (const name of [...this.#input.classList]) if (name.startsWith('ir-size-') || name.startsWith('ir:md:ir-size-') || name.startsWith('ir:lg:ir-size-') || name.startsWith('ir-tracking-')) this.#input.classList.remove(name);
+    const typed = this.looks(['size', 'tracking']);
+    this.#input.classList.toggle('ir:text-ir-size-body', this.scaleStep('size', '') === '' && this.perScreen('size') === '');
+    for (const name of typed.split(' ')) if (name !== '') this.#input.classList.add(name);
     const own = ['size', 'weight', 'leading'].map(name => (this.scaleStep(`label${name}`, '') === '' ? '' : `ir-${name}-${this.scaleStep(`label${name}`, '')}`));
-    this.#label.className = `ir:font-ir-body ${own[0] === '' ? 'ir:text-ir-size-small' : ''} ${own[1] === '' ? 'ir:font-medium' : ''} ir:text-ir-ink ${own.join(' ')}`.replace(/\s+/g, ' ').trim();
+    this.#label.className = `ir:font-ir-body ${own[0] === '' ? 'ir:text-ir-size-small' : ''} ${own[1] === '' ? 'ir:font-medium' : ''} ir:text-ir-ink ${own.join(' ')} ${this.looks(['tracking'])}`.replace(/\s+/g, ' ').trim();
     this.#floating = inside;
     this.#lift();
     this.pass(this.#input, 'list', this.getAttribute('suggestions'));

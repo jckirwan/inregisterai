@@ -27,7 +27,7 @@
         "label": "radio variant: labelled"
       },
       "parity": {
-        "visual": 4.39,
+        "visual": 3.16,
         "behaviourDiffs": 0
       },
       "screenshots": {
@@ -45,11 +45,9 @@
       },
       "parity": {
         "visual": 26.26,
-        "behaviourDiffs": 1,
+        "behaviourDiffs": 0,
         "gaps": [
-          "G024",
-          "G045",
-          "G046"
+          "G024"
         ]
       },
       "screenshots": {
@@ -60,7 +58,7 @@
   ],
   "parity": {
     "visual": 26.26,
-    "behaviourDiffs": 1
+    "behaviourDiffs": 0
   },
   "notes": "Three variant sets, one for each atom. Register the folder and write \"variant\": \"labelled\" on the use."
 }

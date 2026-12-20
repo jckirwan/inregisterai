@@ -20,6 +20,7 @@
     "size?": "scale:size",
     "weight?": "scale:weight",
     "leading?": "scale:leading",
+    "tracking?": "scale:tracking",
     "gap?": "scale:space",
     "tap?": "scale:tap",
     "track?": "scale:edge"
