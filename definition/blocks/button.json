@@ -17,6 +17,7 @@
     "tone?": "scale:tone",
     "face?": "scale:face",
     "tracking?": "scale:tracking",
+    "leading?": "scale:leading",
     "case?": {
       "enum": ["none", "upper", "lower", "title"],
       "description": "How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader."
@@ -74,7 +75,11 @@
     "gap?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space",
-    "leading?": "scale:leading"
+    "arrowicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle."
+    }
   },
   "together": [
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
@@ -125,6 +130,11 @@
       "if": "paddingblock",
       "needs": { "emphasis": "text" },
       "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
+    },
+    {
+      "if": "arrowicon",
+      "needs": "expands",
+      "why": "The arrow is the cue that a button opens a box, so there is no arrow to change without expands."
     }
   ],
   "text": {

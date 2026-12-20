@@ -1,4 +1,4 @@
-import { validate } from '@inregister/definition';
+import { parseScreenSteps, validate } from '@inregister/definition';
 import type { Definition, Schema } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -43,7 +43,9 @@ export function checkVariants(definition: Definition): Problem[] {
           out.push(error('IR174', `The variant "${variant}" of "${set.block}" sets "${name}", which "${set.block}" does not take${name === 'variant' ? ' (a variant cannot name another)' : ''}.`, place, `"${set.block}" accepts ${quoteList(settings)}.`));
           continue;
         }
-        if (isTypedInLook(value)) {
+        // A step per screen, such as "lede md:body", is steps and screen sizes, not a value (0040).
+        const perScreen = wanted.scale !== undefined && wanted.responsive === true && typeof value === 'string' && 'value' in parseScreenSteps(value, wanted.enum ?? []);
+        if (!perScreen && isTypedInLook(value)) {
           out.push(error('IR175', `The variant "${variant}" of "${set.block}" gives "${name}" the typed-in value "${String(value)}". A variant points at a brand setting or a step, never a value.`, place, wanted.scale === undefined ? `Use a setting of "${set.block}" that takes a step.` : `Use one of the steps of the scale "${wanted.scale}": ${(wanted.enum ?? []).map(String).join(', ')}.`));
           continue;
         }

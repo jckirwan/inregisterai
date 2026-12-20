@@ -190,11 +190,13 @@ The way back up from this page to the front of the site: a navigation holding a 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
+| `separator` | plain | no | What stands between two crumbs, such as a slash. Left out, the brand's next symbol stands there. A screen reader does not say it. |
 | `label` | plain | yes | What a screen reader calls the navigation, such as "Breadcrumb". Required, because a page can hold more than one navigation. |
 
 **Slots:** `items`
@@ -521,6 +523,7 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
+| `arrowicon` | string (icon) |  | no | The icon drawn as the arrow on the button, by name from the brand's icon set, in place of the brand's down symbol. |
 
 **Words**
 
@@ -592,6 +595,7 @@ A bar of menus side by side, as an editor's File, Edit and View. Give it menu bl
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `look` | any | `plain`, `bar` | no | How the bar is drawn. Plain is a row of menus. Bar holds them in one edge, as an editor's menu bar does. The default is plain. |
 
 **Words**
 
@@ -691,8 +695,10 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `current` | number |  | no | The place of the page being shown among the links, counted from 1. That link is marked as the current page. |
+| `arrows` | any | `words`, `icon-only`, `icon-only-narrow` | no | What the first and last links show when they are previous and next. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
 
@@ -709,7 +715,7 @@ Page links made from a number of pages and the page being shown, with previous a
 - **Level:** molecule
 - **Other names:** `page-numbers`, `numbered-pagination`, `pagination-with-ellipsis`
 - **Drawn by:** web
-- **Made from:** [region](blocks.md#region), [list](blocks.md#list), [link](blocks.md#link), [text](blocks.md#text)
+- **Made from:** [region](blocks.md#region), [list](blocks.md#list), [icon](blocks.md#icon), [link](blocks.md#link), [text](blocks.md#text)
 - **Defined in:** `recipes/pagination/blocks/pagination-pages.json`
 
 **Settings**
@@ -719,8 +725,11 @@ Page links made from a number of pages and the page being shown, with previous a
 | `count` | number |  | yes | How many pages there are. |
 | `current` | number |  | yes | The page being shown, counted from 1. That link is marked as the current page. |
 | `to` | string (path) |  | yes | The path of a page on this site with its number put after it, such as /list?page=. It must start with one /; anything else (a script, another site) is refused by the check and draws no links. |
+| `arrows` | any | `words`, `icon-only`, `icon-only-narrow` | no | What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default. |
+| `keepends` | boolean |  | no | Keep the places of previous and next where they are not there, at the first and the last page, drawn as a dimmed symbol that is not a link. Left out, they are not drawn. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
 

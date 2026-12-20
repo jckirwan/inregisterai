@@ -378,6 +378,42 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--disclosure-summary-height` | `var(--tap-min)` | The least height of the summary of a disclosure, the part that is pressed to open it. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the brand's tap size. | `44px` | `44px` | `44px` |
 | `--text-tag` | `var(--text-badge)` | The size of the words of a tag (a chip, a skill label). The default is the size of a badge's words. It may not be under 12px (record 0030). | `0.75rem` | `0.75rem` | `0.75rem` |
 | `--button-size-compact` | `var(--button-size)` | The size of the words of a button at the compact density. The default is the button's own word size. It may not be under 12px (record 0030). | `15px` | `15px` | `12px` |
+| `--button-quiet-padding-inline` | `var(--button-padding-inline)` | How much room a quiet button has at each side of its words. The default is the button's own side room, so a brand whose text buttons sit closer to their words than its filled ones (MUI's) can say so. A text button, drawn as words alone, has none. | `20px` | `20px` | `20px` |
+| `--button-secondary-padding-inline` | `var(--button-padding-inline)` | How much room a second button has at each side of its words. The default is the button's own side room. | `20px` | `20px` | `20px` |
+| `--button-secondary-padding-block` | `var(--button-padding-block)` | How much room a second button has above and below its words. The default is the button's own, so a brand whose outlined button takes the edge out of its padding (MUI's) can say so. | `8px` | `8px` | `8px` |
+| `--button-min-width` | `0px` | The least width of a button, so a short word is not drawn as a narrow chip. 0px sets none. A brand sets it when its buttons keep a width (MUI's are at least 64px). | `0px` | `0px` | `0px` |
+| `--field-padding-inline` | `var(--space-3)` | How much room a typed field has at each side of its words, edge not counted. The default is the third space step, so a brand whose fields sit closer to or further from their words can say so. | `14px` | `14px` | `14px` |
+| `--checkbox-gap` | `var(--space-2)` | The room between a checkbox and its words. A page may still name a step of the space scale for one use. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--radio-gap` | `var(--space-2)` | The room between a radio and its words. A page may still name a step of the space scale for one use. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--switch-gap` | `var(--space-2)` | The room between a switch and its words. A page may still name a step of the space scale for one use. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--radio-size` | `var(--tick-size)` | The width and height of a radio. The default is the tick size, so a brand whose radio is drawn larger than its checkbox (MUI's is 20px against 18px) can say so. | `20px` | `20px` | `20px` |
+| `--radio-dot` | `34%` | The width and height of the dot in a chosen radio that the brand draws (a page's `drawn`). A length, or a share of the radio such as 34%, which is the default. | `34%` | `34%` | `34%` |
+| `--arrow-outset` | `0px` | How far the arrow of a button that opens a box sits toward the button's edge, past its side room. 0px keeps it at the side room. A brand whose select draws its arrow close to the edge sets it. | `0px` | `0px` | `0px` |
+| `--link-underline-offset` | `var(--space-1)` | How far below its words the line under a link is drawn. A length such as 2px, or auto to leave it to the typeface. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--trail-gap` | `var(--space-2)` | The room between a crumb and the mark after it, and between that mark and the next crumb, in a trail such as a breadcrumb. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--trail-current-weight` | `var(--weight-medium)` | How heavy the words of the crumb that is the page being shown are, as a font weight. It is darker than the others as well, so it never rests on weight alone. The default is the medium weight. | `500` | `500` | `500` |
+| `--tab-padding-block` | `var(--space-1)` | The room above and below a tab's words. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--pages-size` | `var(--row-height)` | The least width and height of a link to a page in pagination: a number, previous or next. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the row height. | `2.25rem` | `2.25rem` | `2.25rem` |
+| `--pages-gap` | `var(--space-1)` | The room between two links in pagination. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--pages-radius` | `var(--radius-control)` | The corner radius of a link in pagination. A radius of half the size draws a circle. The default is the control radius. | `4px` | `0px` | `0px` |
+| `--pages-weight` | `var(--weight-medium)` | How heavy the words of a pagination link are, as a font weight. The default is the medium weight. | `500` | `500` | `500` |
+| `--pages-current-weight` | `600` | How heavy the words of the page being shown are, in pagination, as a font weight. The page is also marked by an edge in the text colour, so it never rests on colour. The default is 600. | `600` | `600` | `600` |
+| `--pages-padding-inline` | `var(--space-2)` | The room to each side of the words of a pagination link that is wider than a number, such as previous and next. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--pages-icon-padding` | `var(--space-1)` | The room between the edge of previous or next and its symbol, and between that symbol and its words. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--pages-icon-size` | `var(--icon-size)` | How big the symbol of previous or next is in pagination. The default is the icon size. | `20px` | `20px` | `20px` |
+| `--trail-mark-size` | `var(--icon-size)` | How big the symbol between two crumbs is. It does not change words given as the separator. The default is the icon size. | `20px` | `20px` | `20px` |
+| `--tab-leading` | `inherit` | The line height of the words of a tab, such as 1.25. The default, inherit, takes the line height of the words round the tabs. | `inherit` | `inherit` | `inherit` |
+| `--tab-bar-offset` | `calc(var(--rule-width) * -1)` | How far below the bottom of a tab the bar that marks the chosen tab is drawn, in a row of tabs that sits on a thin rule. A negative length such as -1px lays the bar over the rule; 0px sits it just above. The default lays it over the rule. | `calc(1px * -1)` | `calc(3px * -1)` | `calc(1px * -1)` |
+| `--tab-padding-inline` | `var(--space-3)` | The room to each side of a tab's words, when the use names no step of its own. The default is the third space step. | `14px` | `14px` | `14px` |
+| `--pages-current-edge` | `var(--color-text)` | The colour of the edge round the page being shown in pagination. It is one of the marks that keep the page from resting on colour alone, so it has a contrast floor against the page. The default is the text colour. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--pages-current-surface` | `transparent` | The fill behind the page being shown in pagination. The words keep their contrast on it. The default is none. | `transparent` | `transparent` | `transparent` |
+| `--bar-padding` | `var(--space-1)` | The room between the edge of a bar of menus and its menus. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--bar-gap` | `var(--space-1)` | The room between two menus in a bar of menus. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--bar-radius` | `var(--radius-control)` | The corner radius of a bar of menus. The default is the control radius. | `4px` | `0px` | `0px` |
+| `--bar-item-height` | `var(--row-height)` | The least height of the button of a menu in a bar of menus. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the row height. | `2.25rem` | `2.25rem` | `2.25rem` |
+| `--bar-item-padding-inline` | `var(--space-2)` | The room to each side of the words of the button of a menu in a bar of menus. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--bar-item-radius` | `var(--radius-control)` | The corner radius of the button of a menu in a bar of menus. The default is the control radius. | `4px` | `0px` | `0px` |
+| `--bar-item-weight` | `var(--weight-medium)` | How heavy the words of the button of a menu in a bar of menus are, as a font weight. The default is the medium weight. | `500` | `500` | `500` |
 
 ## Palette
 
@@ -586,3 +622,5 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--edge-strong` | `--color-surface` | 3 | non-text | The strong edge is drawn as a shape (a switch's off track), so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
 | `--tab-selected-text` | `--color-surface` | 4.5 | text | The chosen tab's words must be readable on the page. | 17.22 | 16.57 | 13.46 |
 | `--tab-selected-text` | `--highlight-surface` | 4.5 | text | The chosen tab's words must be readable on the highlight a pill or a track draws. | 15.28 | 21.00 | 10.47 |
+| `--pages-current-edge` | `--color-surface` | 3 | non-text | The edge round the page being shown is drawn as a shape, so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
+| `--color-text` | `--pages-current-surface` | 4.5 | text | The words of the page being shown must be readable on the fill behind them. | not measurable | not measurable | not measurable |

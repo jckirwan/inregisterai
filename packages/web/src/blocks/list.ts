@@ -6,6 +6,8 @@ const KINDS = ['bullets', 'numbered', 'bare', 'inline', 'plain'] as const;
 
 const LOOKS = ['none', 'trail', 'pages'] as const;
 
+const EDGES = ['words', 'icon-only', 'icon-only-narrow'] as const;
+
 /**
  * An inline list: the items run on in one line that wraps, each item's own blocks kept on one line, with the separator after
  * every item but the last. The separator is drawn by CSS from `--ir-separator`, with empty alternative text, so a screen
@@ -18,19 +20,20 @@ const INLINE =
 /**
  * The `trail` look (0055): the way back up from a page, as a breadcrumb draws it. The items run on in one line that wraps,
  * with the brand's `next` symbol between two of them, muted, which a screen reader skips. The links are small, muted and
- * plain, darker and underlined when hovered. The page being shown is darker and medium weight. Every value is a brand setting.
+ * plain, darker and underlined when hovered. The page being shown is darker, in the brand's `--trail-current-weight`. The gap round a symbol is `--trail-gap`. Every value is a brand setting.
  */
 const TRAIL =
-  'ir:flex-row ir:flex-wrap ir:items-center ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&_a]:min-h-(--row-height) ir:[&_a]:rounded-ir-control ir:[&_a]:text-ir-size-small ir:[&_a]:text-ir-muted ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:text-ir-ink ir:[&_a:hover]:underline ir:[&_a[aria-current=page]]:font-medium ir:[&_a[aria-current=page]]:text-ir-ink ir:[&_a[aria-current=page]]:no-underline';
+  'ir:flex-row ir:flex-wrap ir:items-center ir:gap-x-(--trail-gap) ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&_a]:min-h-(--row-height) ir:[&_a]:rounded-ir-control ir:[&_a]:text-ir-size-small ir:[&_a]:text-ir-muted ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:text-ir-ink ir:[&_a:hover]:underline ir:[&_a[aria-current=page]]:font-(weight:--trail-current-weight) ir:[&_a[aria-current=page]]:text-ir-ink ir:[&_a[aria-current=page]]:no-underline';
 
 /**
- * The `pages` look (0055): links to the pages of a long list, as pagination draws them. One line of square ghost links that
- * wraps when there is no room. The page being shown has an edge in the text colour and is semibold. Every link has a clear edge
+ * The `pages` look (0055): links to the pages of a long list, as pagination draws them. One line of ghost links, each at
+ * least `--pages-size` square, that wraps when there is no room. The page being shown has an edge, `--pages-current-edge`, a fill, `--pages-current-surface`, and the
+ * weight `--pages-current-weight`. The room round them is `--pages-gap`, `--pages-padding-inline` and `--pages-icon-padding`. Every link has a clear edge
  * of the same width, so nothing moves when the page changes. A first link that is not a number is "previous", and gets the
  * brand's `back` symbol before its words; a last one that is not a number is "next", and gets the `next` symbol after them.
  */
 const PAGES =
-  "ir:flex-row ir:flex-wrap ir:items-center ir:gap-ir-1 ir:[&>*]:list-none! ir:[&_a]:inline-flex ir:[&_a]:min-h-(--row-height) ir:[&_a]:min-w-(--row-height) ir:[&_a]:items-center ir:[&_a]:justify-center ir:[&_a]:gap-ir-1 ir:[&_a]:rounded-ir-control ir:[&_a]:border-(length:--rule-width) ir:[&_a]:border-solid ir:[&_a]:border-transparent ir:[&_a]:px-ir-2 ir:[&_a]:text-ir-size-small ir:[&_a]:font-medium ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight ir:[&_a[aria-current=page]]:border-ir-ink ir:[&_a[aria-current=page]]:font-semibold ir:[&_a[aria-current=page]]:text-ir-ink";
+  "ir:flex-row ir:flex-wrap ir:items-center ir:gap-(--pages-gap) ir:[&>*]:list-none! ir:[&>:is(ir-text,ir-icon)]:inline-flex ir:[&>:is(ir-text,ir-icon)]:min-h-(--pages-size) ir:[&>:is(ir-text,ir-icon)]:min-w-(--pages-size) ir:[&>:is(ir-text,ir-icon)]:items-center ir:[&>:is(ir-text,ir-icon)]:justify-center ir:[&>ir-text_p]:text-ir-size-small ir:[&_a]:flex ir:[&_a]:min-h-(--pages-size) ir:[&_a]:min-w-(--pages-size) ir:[&_a]:items-center ir:[&_a]:justify-center ir:[&_a]:gap-(--pages-icon-padding) ir:[&_a]:rounded-(--pages-radius) ir:[&_a]:border-(length:--rule-width) ir:[&_a]:border-solid ir:[&_a]:border-transparent ir:[&_a]:px-(--pages-padding-inline) ir:[&_a:has(>[data-ir-chevron=back])]:ps-(--pages-icon-padding) ir:[&_a:has(>[data-ir-chevron=next])]:pe-(--pages-icon-padding) ir:[&_a>[data-ir-chevron]]:size-(--pages-icon-size) ir:[&>ir-icon_[data-ir-icon]]:size-(--pages-icon-size) ir:[&_a]:text-ir-size-small ir:[&_a]:font-(weight:--pages-weight) ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight ir:[&_a[aria-current=page]]:border-(--pages-current-edge) ir:[&_a[aria-current=page]]:bg-(--pages-current-surface) ir:[&_a[aria-current=page]]:font-(weight:--pages-current-weight) ir:[&_a[aria-current=page]]:text-ir-ink";
 
 /** A link whose words are a plain number is a page; any other at an end is previous or next. */
 const NUMBER = /^\d+$/;
@@ -54,13 +57,14 @@ const SEPARATOR = 'irSeparator';
  * `data-ir-separator` and hidden from a screen reader, and are put right again whenever the page adds, removes or moves an item.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'tap', 'labelledby', 'gap'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap'] as const;
 
   declare kind: string;
   declare size: string;
   declare separator: string;
   declare separatortone: string;
   declare look: string;
+  declare edges: string;
   declare tap: string;
   declare gap: string;
   declare labelledby: string;
@@ -77,19 +81,30 @@ export class IrList extends IrBlock {
     }
   }
 
-  /** With the trail look, one symbol after every item but the last, and none without it. Only a missing or misplaced one is changed. */
+  /**
+   * With the trail look, one mark after every item but the last, and none without it: the brand's `next` symbol, or the words
+   * of `separator` when the use gives them. Only a missing or misplaced one is changed.
+   */
   #separate(): void {
     const items = this.#items();
+    const words = this.getAttribute('separator') ?? '';
     const wanted = this.choice('look', LOOKS, 'none') === 'trail' ? items.slice(0, -1) : [];
     const kept = [...this.children].filter(child => child instanceof HTMLElement && child.dataset[SEPARATOR] !== undefined);
-    const right = kept.length === wanted.length && wanted.every((item, index) => item.nextElementSibling === kept[index]);
+    const right = kept.length === wanted.length && wanted.every((item, index) => item.nextElementSibling === kept[index]) && kept.every(mark => (mark as HTMLElement).dataset[SEPARATOR] === words);
     if (right) return;
     for (const old of kept) old.remove();
     for (const item of wanted) {
-      const icon = drawIcon('next');
-      icon.classList.add('ir:text-ir-muted');
-      icon.dataset[SEPARATOR] = '';
-      item.after(icon);
+      let mark: HTMLElement;
+      if (words === '') mark = drawIcon('next');
+      else {
+        mark = document.createElement('span');
+        mark.setAttribute('aria-hidden', 'true');
+        mark.textContent = words;
+      }
+      mark.classList.add('ir:text-ir-muted');
+      if (words === '') mark.classList.add('ir:size-(--trail-mark-size)!');
+      mark.dataset[SEPARATOR] = words;
+      item.after(mark);
     }
   }
 
@@ -117,10 +132,38 @@ export class IrList extends IrBlock {
     });
   }
 
+  /**
+   * With the pages look and `edges: icon-only`, the words of previous and next are kept for a screen reader and left out of
+   * the picture, so a link shows its symbol alone; with `icon-only-narrow` they are left out only below the small screen size. Anything else leaves its words as they were.
+   */
+  #hideWords(): void {
+    const edges = this.choice('look', LOOKS, 'none') === 'pages' ? this.choice('edges', EDGES, 'words') : 'words';
+    const only = edges !== 'words';
+    for (const item of this.#items()) {
+      const anchor = item.querySelector('a');
+      const icon = anchor?.querySelector<HTMLElement>(':scope > [data-ir-chevron]');
+      if (anchor === null || anchor === undefined) continue;
+      const wrapped = anchor.querySelector<HTMLElement>(':scope > [data-ir-words]');
+      if (only && icon !== null && icon !== undefined) {
+        if (wrapped !== null) continue;
+        const words = [...anchor.childNodes].filter(node => node !== icon);
+        if (words.length === 0) continue;
+        const span = document.createElement('span');
+        span.dataset.irWords = '';
+        span.className = edges === 'icon-only' ? 'ir:sr-only' : 'ir:max-sm:sr-only';
+        words[0]?.before(span);
+        span.append(...words);
+      } else if (wrapped !== null) {
+        wrapped.replaceWith(...wrapped.childNodes);
+      }
+    }
+  }
+
   #keep(): void {
     this.#mirror();
     this.#separate();
     this.#chevrons();
+    this.#hideWords();
   }
 
   #inside: MutationObserver | undefined;
@@ -134,7 +177,10 @@ export class IrList extends IrBlock {
       return;
     }
     if (this.#inside !== undefined || typeof MutationObserver !== 'function') return;
-    this.#inside = new MutationObserver(() => this.#chevrons());
+    this.#inside = new MutationObserver(() => {
+      this.#chevrons();
+      this.#hideWords();
+    });
     this.#inside.observe(this, { childList: true, subtree: true });
   }
 
@@ -144,10 +190,10 @@ export class IrList extends IrBlock {
     const pages = look === 'pages';
     const kind = this.choice('kind', KINDS, 'bullets');
     const numbered = kind === 'numbered';
-    const marks = trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ir:marker:text-ir-muted ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
+    const marks = trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replaceAll('text-ir-size-small', 'text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ir:marker:text-ir-muted ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
     const size = this.scaleStep('size', '');
     const separatorTone = kind === 'inline' && look === 'none' ? this.space(['separatortone']) : '';
-    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail || pages ? '' : this.hasAttribute('gap') ? this.looks(['gap']) : 'ir:gap-ir-1'} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:leading-[1.6] ir:text-ir-ink ${marks} ${separatorTone}`.trim());
+    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail || pages ? '' : this.hasAttribute('gap') ? this.looks(['gap']) : 'ir:gap-ir-1'} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:leading-[1.6] ir:text-ir-ink ${marks} ${separatorTone} ${this.looks(['tracking'])}`.trim());
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
     const separator = kind === 'inline' && look === 'none' ? (this.getAttribute('separator') ?? '') : '';
     if (separator === '') this.style.removeProperty('--ir-separator');

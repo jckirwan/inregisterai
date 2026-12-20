@@ -36,7 +36,7 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
   });
 
   test('the floors are the product\'s, held in the check', () => {
-    expect(Object.fromEntries(Object.entries(LEAST_SETTINGS).map(([name, least]) => [name, least.pixels]))).toEqual({ '--tap-min': 24, '--text-body': 14, '--text-small': 12, '--button-height': 24, '--field-height': 24, '--tip-size': 12, '--row-height': 24, '--tab-height': 24, '--disclosure-summary-height': 24, '--text-tag': 12, '--button-size-compact': 12 });
+    expect(Object.fromEntries(Object.entries(LEAST_SETTINGS).map(([name, least]) => [name, least.pixels]))).toEqual({ '--tap-min': 24, '--text-body': 14, '--text-small': 12, '--button-height': 24, '--field-height': 24, '--tip-size': 12, '--row-height': 24, '--tab-height': 24, '--pages-size': 24, '--bar-item-height': 24, '--disclosure-summary-height': 24, '--text-tag': 12, '--button-size-compact': 12 });
   });
 
   test('a brand may make its buttons 32px tall and its fields 56px, apart from the tap size (#228)', () => {
@@ -51,8 +51,8 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
 
   test('IR512: a row or a tab under 24px tall, or a tooltip under 12px (#258)', () => {
     const found = brandWith('a', { '--row-height': '20px', '--tab-height': '1rem', '--tip-size': '11px' });
-    expect(found.codes).toEqual(['IR512', 'IR512', 'IR512']);
-    expect(found.wheres).toEqual(['brands/a.css: --tip-size', 'brands/a.css: --row-height', 'brands/a.css: --tab-height']);
+    expect(found.codes).toEqual(['IR512', 'IR512', 'IR512', 'IR512', 'IR512']);
+    expect(found.wheres).toEqual(['brands/a.css: --tip-size', 'brands/a.css: --row-height', 'brands/a.css: --tab-height', 'brands/a.css: --bar-item-height', 'brands/a.css: --pages-size']);
   });
 
   test('a brand may draw 32px tabs and rows, and 16px symbols (#258)', () => {

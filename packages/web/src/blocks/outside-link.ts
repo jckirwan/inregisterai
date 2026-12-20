@@ -16,7 +16,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
 const SIZED_BUTTON = `${BUTTON_FRAME} ir:min-h-ir-tap ir:py-ir-2 ir:no-underline`;
 
 /** The line under a link's words: the brand's rule width, set below the words by a step of space. */
-const UNDERLINE = 'ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--space-1)';
+const UNDERLINE = 'ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--link-underline-offset)';
 
 /**
  * `ir-outside-link`: goes to an address on another site, or gets a file. Props: `href`, `look`, `emphasis`, `download`,

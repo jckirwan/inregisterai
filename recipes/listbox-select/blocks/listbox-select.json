@@ -24,7 +24,12 @@
       "type": "boolean",
       "description": "The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does."
     },
-    "maxwidth?": "scale:maxwidth"
+    "maxwidth?": "scale:maxwidth",
+    "arrowicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The icon drawn as the arrow on the button, by name from the brand's icon set, in place of the brand's down symbol."
+    }
   },
   "text": {
     "label": {
@@ -73,6 +78,7 @@
               "tap": "@props.tap",
               "maxwidth": "@props.maxwidth",
               "expands": true,
+              "arrowicon": "@props.arrowicon",
               "label": { "@local.words": "or", "else": "@text.placeholder" },
               "handle": "trigger",
               "behaviours": [
