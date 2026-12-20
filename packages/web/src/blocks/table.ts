@@ -2,16 +2,20 @@ import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
 
 const HEAD =
-  'ir:border-b-(length:--tier-border-width) ir:border-solid ir:border-ir-ink ir:px-ir-3 ir:py-ir-2 ir:text-start ir:align-bottom ir:font-ir-body ir:text-ir-size-body ir:font-semibold ir:text-ir-ink';
-const CELL = 'ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:px-ir-3 ir:py-ir-2 ir:text-start ir:align-top ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
+  'ir:border-b-(length:--tier-border-width) ir:border-solid ir:border-(color:--table-head-line) ir:align-bottom ir:font-ir-body ir:font-(weight:--table-head-weight) ir:text-ir-ink';
+const CELL = 'ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:align-top ir:font-ir-body ir:text-ir-ink';
+// A cell is aligned one way only: two alignments in one class list would leave the order of the stylesheet to choose.
+const START = 'ir:text-start';
 const NUMBER = 'ir:text-end ir:tabular-nums';
+const ROOM = 'ir:px-ir-3 ir:py-ir-2';
 
 /**
- * `ir-table`: facts in rows and columns. Props: `numeric`, `rowheader`. Text slot: `caption` (required).
+ * `ir-table`: facts in rows and columns. Props: `numeric`, `rowheader`, `captionunseen`, `captionplace`, `padding`. Text slot: `caption` (required).
  * Slots: `headers` (one block for each column) and `cells` (one block for each cell, row by row).
  *
  * It draws a real `<table>` with a `<caption>`, a `<th scope="col">` for each column, and a `<td>` for each cell.
  * With `rowheader`, the first cell of every row is a `<th scope="row">`, so a screen reader names the row.
+ * The caption is drawn above the table, or below it with `captionplace`, or read aloud only with `captionunseen`. `padding` is a step of the space scale for the room in each cell; the words in a cell are blocks of their own, which take their own size. The weight of the headers and the colour of the rule under them are brand settings.
  * `numeric` lists the columns (counted from 1, such as `2 3`) whose numbers sit at the end of the cell.
  * The number of headers is the number of columns. A row that is short is filled out with empty cells.
  * To make rows from data, repeat one block for every cell with `each`, or repeat a composite that draws one row's cells.
@@ -21,11 +25,14 @@ const NUMBER = 'ir:text-end ir:tabular-nums';
  * With no caption, or no headers, nothing is drawn, so a table is never unnamed or without column names.
  */
 export class IrTable extends IrBlock {
-  static readonly observedAttributes = ['caption', 'numeric', 'rowheader'] as const;
+  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding'] as const;
 
   declare caption: string;
   declare numeric: string;
   declare rowheader: string;
+  declare captionunseen: string;
+  declare captionplace: string;
+  declare padding: string;
 
   #box: HTMLElement | undefined;
   /** The table, made once and kept (0053). A redraw changes its caption and rows, never the table. */
@@ -77,16 +84,19 @@ export class IrTable extends IrBlock {
     table.className = 'ir:w-full ir:border-collapse';
     const title = document.createElement('caption');
     title.id = `${this.#own}-caption`;
-    title.className = 'ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
+    const below = this.choice('captionplace', ['above', 'below'] as const, 'above') === 'below';
+    title.className = this.flag('captionunseen') ? 'ir:sr-only' : below ? 'ir:caption-bottom ir:pt-ir-4 ir:text-center ir:font-ir-body ir:text-ir-size-body ir:text-ir-muted' : 'ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
     title.textContent = caption;
 
+    // The room in each cell is the brand's third and second spaces, or one step of the space scale.
+    const room = this.scaleStep('padding', '') === '' ? ROOM : this.space(['padding']);
     const numbers = this.#numbers();
     const columns = this.#heads.length;
     const top = document.createElement('tr');
     this.#heads.forEach((head, index) => {
       const cell = document.createElement('th');
       cell.setAttribute('scope', 'col');
-      cell.className = `${HEAD} ${numbers.has(index + 1) ? NUMBER : ''}`;
+      cell.className = `${HEAD} ${room} ${numbers.has(index + 1) ? NUMBER : START}`;
       cell.append(head);
       top.append(cell);
     });
@@ -100,7 +110,7 @@ export class IrTable extends IrBlock {
         const first = column === 0 && this.flag('rowheader');
         const cell = document.createElement(first ? 'th' : 'td');
         if (first) cell.setAttribute('scope', 'row');
-        cell.className = `${CELL} ${numbers.has(column + 1) ? NUMBER : ''} ${first ? 'ir:font-semibold' : ''}`;
+        cell.className = `${CELL} ${room} ${numbers.has(column + 1) ? NUMBER : START} ${first ? 'ir:font-(weight:--table-row-head-weight)' : ''}`;
         const held = this.#cells[start + column];
         if (held !== undefined) cell.append(held);
         row.append(cell);

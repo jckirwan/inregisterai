@@ -1,7 +1,7 @@
 import { IrBlock, reflect } from './base.ts';
 import { BUTTON_LOOK } from './button.ts';
 import { Hold } from './hold.ts';
-import { drawIcon } from './icons.ts';
+import { drawIcon, stepIcon } from './icons.ts';
 
 const SIZES = ['regular', 'small'] as const;
 
@@ -13,10 +13,12 @@ const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
 };
 
 /**
- * `ir-icon-button`: a button that shows only an icon. Props: `icon`, `move`, `density`, `emphasis`, `disabled`. Text slots: `label` (required), `reason`. Event: `press`.
+ * `ir-icon-button`: a button that shows only an icon. Props: `icon`, `move`, `iconsize`, `tone`, `density`, `emphasis`, `disabled`. Text slots: `label` (required), `reason`. Event: `press`.
  *
  * `move` (`up` or `down`) draws the product's own symbol for moving an item one place, from the brand's set, so a block that
  * moves items types no icon name. The brand's set has one arrow, pointing down; `up` turns it over. Give `icon` or `move`, not both.
+ *
+ * `tone` and `iconsize` are steps of the tone and icon scales: the colour of the symbol, such as the muted tone of a quiet toolbar button, and its size. A tone is held readable on the page's surfaces, so a filled button keeps its own colour.
  *
  * The label is what a screen reader says. With no label the button is not drawn at all,
  * so there is never a button nobody can name.
@@ -25,11 +27,13 @@ const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
  * with `aria-busy` and `aria-disabled` set. The button keeps its size, and its name stays for a screen reader.
  */
 export class IrIconButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'icon', 'move', 'density', 'emphasis', 'disabled', 'reason', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'icon', 'move', 'iconsize', 'tone', 'density', 'emphasis', 'disabled', 'reason', 'tap'] as const;
 
   declare label: string;
   declare icon: string;
   declare move: string;
+  declare iconsize: string;
+  declare tone: string;
   declare density: string;
   declare emphasis: string;
   declare disabled: string;
@@ -75,10 +79,10 @@ export class IrIconButton extends IrBlock {
       });
       this.#button = button;
     }
-    this.#button.className = `${BUTTON_LOOK} ir:relative ${this.scaleStep('density', this.getAttribute('size') === 'small' ? 'compact' : '') === 'compact' ? 'ir:px-ir-3 ir:py-ir-2' : 'ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2'} ${this.emphasisClass()}`;
+    this.#button.className = `${BUTTON_LOOK} ir:relative ${this.scaleStep('density', this.getAttribute('size') === 'small' ? 'compact' : '') === 'compact' ? 'ir:px-ir-3 ir:py-ir-2' : 'ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2'} ${this.emphasisClass()} ${this.looks(['tone'])}`;
     this.#button.setAttribute('aria-label', label);
     const move = MOVES.find(one => one === this.getAttribute('move'));
-    const icon = drawIcon(move === undefined ? this.getAttribute('icon') || 'plus' : 'down');
+    const icon = stepIcon(drawIcon(move === undefined ? this.getAttribute('icon') || 'plus' : 'down'), this.scaleStep('iconsize', ''), '');
     if (move === 'up') icon.classList.add('ir:rotate-180');
     this.#icon = icon;
     this.#button.replaceChildren(icon);

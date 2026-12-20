@@ -12,7 +12,7 @@ const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   overlay: 'ir:ir-frame-overlay ir:ir-motion-overlay ir:bg-ir-overlay ir:w-72 ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]',
   // A tooltip's note: the brand's tip surface, with its tip words as the colour of every word inside, held readable by their floor.
   // Small room round short words, the control's corners, no edge, and as wide as its words up to the overlay's width.
-  tip: 'ir:ir-motion-overlay ir:ir-tip-arrow ir:m-0 ir:w-max ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))] ir:border-0 ir:bg-(--tip-surface) ir:text-(--tip-text) ir:[&_*]:text-(--tip-text) ir:px-ir-2 ir:py-ir-1',
+  tip: 'ir:ir-motion-overlay ir:ir-tip-arrow ir:m-0 ir:w-max ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))] ir:border-0 ir:bg-(--tip-surface) ir:text-(--tip-text) ir:[&_*]:text-(--tip-text) ir:text-(length:--tip-size) ir:px-(--tip-padding-inline) ir:py-(--tip-padding-block)',
 };
 
 const REACTS = ['none', 'lift'] as const;
@@ -77,7 +77,7 @@ export class IrCard extends IrBlock {
     const tone = this.choice('tone', TONES, 'none');
     const tip = tone === 'none' && emphasis === 'tip';
     const frame = tone !== 'none' ? `${TONE_FRAME} ${TONE_EDGES[tone]}` : tip ? EMPHASIS_CLASSES.tip : `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}`;
-    const corners = tip ? 'ir:rounded-ir-control' : 'ir:rounded-ir-card';
+    const corners = tip ? 'ir:rounded-(--tip-radius)' : 'ir:rounded-ir-card';
     this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${corners} ${this.scaleStep('padding', '') === '0' ? 'ir:overflow-hidden' : ''} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])} ${this.space(['shadow'])}`);
     // Named by its own words, or by a part inside it, it is a group a screen reader finds as one thing.
     const label = this.getAttribute('label') ?? '';

@@ -336,12 +336,17 @@ Starts an action when pressed.
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `wash` | any | `muted`, `danger`, `clear` | no |  |
+| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
 | `iconalone` | boolean |  | no | With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, use icon-button. |
+| `fieldheight` | boolean |  | no | Draws the button at the brand's field height instead of its button height, so a button drawn as a field, such as the trigger of a select, stands at the height of the text fields beside it. Not for the text emphasis. |
 | `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
@@ -349,6 +354,7 @@ Starts an action when pressed.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. |
+| `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `variant` | any | `text`, `outlined`, `contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
@@ -359,8 +365,13 @@ Starts an action when pressed.
 - `iconalone` needs `icon`. With only the icon shown, there must be an icon to show.
 - `cardhover: nudge` needs `icon`. Only the icon moves, so with no icon nothing would.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
+- `fieldheight` cannot go with `density`. Both set how tall the button is.
+- `fieldheight` cannot go with `emphasis: text`. A button drawn as words alone has no height of its own to give.
+- `arrow` needs `expands`. The arrow is the cue that a button opens a box, so there is nothing to show or hide without expands.
 - `iconsize` needs `icon`. It sizes an icon, so it needs one.
 - `icontone` needs `icon`. It colours an icon, so it needs one.
+- `wash` cannot go with `tone`. Both set the colour of the words, and a wash brings its own words colour, held readable on the wash.
+- `tone` needs `emphasis: secondary` or `emphasis: quiet` or `emphasis: text`. A tone is held readable on the page's surfaces, not on a fill, so a filled button keeps its own words.
 - `icontone` needs `emphasis: secondary` or `emphasis: quiet` or `emphasis: text`. A tone is held on the page's surfaces, not on a fill.
 - `reach: words` needs `emphasis: text`. Only a text button may be that short.
 - `reach: words` cannot go with `density`. Both set how tall the button is.
@@ -1049,8 +1060,14 @@ A small symbol.
 |---|---|---|---|---|
 | `name` | string (icon) |  | no |  |
 | `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Draws the symbol in the colour of a message's tone, a brand setting. With no name it draws the tone's own symbol, so a tone never rests on colour alone. Left out, or none, the symbol is in the colour of the words around it, and a name is needed (IR173). |
+| `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
+| `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `framed` | boolean |  | no | Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message or an empty page. |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `icontone` cannot go with `tone`. Both set the colour of the symbol, so the order of the CSS would decide which one shows. Use tone for a message's colour, or icontone for a step of the tone scale.
 
 **Words**
 
@@ -1076,6 +1093,8 @@ A button that shows only an icon. Its spoken label is required. The icon is name
 |---|---|---|---|---|
 | `icon` | string (icon) |  | no |  |
 | `move` | any | `up`, `down` | no | Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. Give icon or move, not both. |
+| `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
@@ -1085,6 +1104,7 @@ A button that shows only an icon. Its spoken label is required. The icon is name
 
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 - `move` cannot go with `icon`. Both say which symbol the button shows. Use move for the product's own up or down symbol, or icon for a symbol named from the brand's set.
+- `tone` needs `emphasis: secondary` or `emphasis: quiet` or `emphasis: text`. A tone is held readable on the page's surfaces, not on a fill, so a filled button keeps its own colour.
 
 **Words**
 
@@ -2125,6 +2145,9 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `numeric` | string |  | no | The columns that hold numbers, counted from 1 and written with spaces, such as "2 3". Their words sit at the end of the cell. |
+| `captionunseen` | boolean |  | no | The caption is read aloud and not drawn, for a table whose place already says what it shows. It still names the scrolling box for a screen reader. |
+| `captionplace` | any | `above`, `below` | no | Where a drawn caption sits. Above is the default. Below puts it under the rows, in the middle, in the muted colour, as a note about the whole table. |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `rowheader` | boolean |  | no | Makes the first cell of every row its header, so a screen reader names the row. |
 
 **Words**

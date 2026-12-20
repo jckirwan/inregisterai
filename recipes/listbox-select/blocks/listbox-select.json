@@ -5,6 +5,16 @@
   "purpose": "Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, pick-option, roving-focus and type-ahead behaviours. Give it option blocks.",
   "aliases": ["custom-select", "styled-select", "select-menu", "dropdown-select", "listbox"],
   "props": {
+    "emphasis?": "scale:emphasis",
+    "weight?": "scale:weight",
+    "tone?": "scale:tone",
+    "outline?": "scale:edge",
+    "shadow?": "scale:shadow",
+    "size?": "scale:size",
+    "case?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "How the letters on the button are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader."
+    },
     "value?": {
       "type": "string",
       "description": "The value of the option chosen to start with. After a person picks, their choice is kept."
@@ -52,7 +62,14 @@
           },
           {
             "button": {
-              "emphasis": "secondary",
+              "emphasis": { "@props.emphasis": "or", "else": "secondary" },
+              "weight": "@props.weight",
+              "tone": "@props.tone",
+              "outline": "@props.outline",
+              "shadow": "@props.shadow",
+              "size": "@props.size",
+              "case": "@props.case",
+              "fieldheight": true,
               "tap": "@props.tap",
               "maxwidth": "@props.maxwidth",
               "expands": true,

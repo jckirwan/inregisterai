@@ -14,15 +14,15 @@
       },
       "events": {},
       "parity": {
-        "visual": 47.77,
+        "visual": 46.38,
         "behaviourDiffs": 4,
         "gaps": [
           "G012",
+          "G102",
           "G103",
           "G104",
           "G105",
-          "G106",
-          "G107"
+          "G106"
         ]
       },
       "screenshots": {
@@ -43,15 +43,15 @@
       },
       "events": {},
       "parity": {
-        "visual": 55.8,
+        "visual": 43.88,
         "behaviourDiffs": 4,
         "gaps": [
           "G003",
+          "G117",
           "G118",
           "G119",
           "G120",
-          "G121",
-          "G122"
+          "G121"
         ]
       },
       "screenshots": {
@@ -61,7 +61,7 @@
     }
   ],
   "parity": {
-    "visual": 55.8,
+    "visual": 46.38,
     "behaviourDiffs": 4
   },
   "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."

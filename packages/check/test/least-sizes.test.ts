@@ -36,7 +36,7 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
   });
 
   test('the floors are the product\'s, held in the check', () => {
-    expect(Object.fromEntries(Object.entries(LEAST_SETTINGS).map(([name, least]) => [name, least.pixels]))).toEqual({ '--tap-min': 24, '--text-body': 14, '--text-small': 12, '--button-height': 24, '--field-height': 24 });
+    expect(Object.fromEntries(Object.entries(LEAST_SETTINGS).map(([name, least]) => [name, least.pixels]))).toEqual({ '--tap-min': 24, '--text-body': 14, '--text-small': 12, '--button-height': 24, '--field-height': 24, '--tip-size': 12, '--row-height': 24, '--tab-height': 24 });
   });
 
   test('a brand may make its buttons 32px tall and its fields 56px, apart from the tap size (#228)', () => {
@@ -47,6 +47,23 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
     const found = brandWith('a', { '--button-height': '20px', '--field-height': '1rem' });
     expect(found.codes).toEqual(['IR512', 'IR512']);
     expect(found.wheres).toEqual(['brands/a.css: --button-height', 'brands/a.css: --field-height']);
+  });
+
+  test('IR512: a row or a tab under 24px tall, or a tooltip under 12px (#258)', () => {
+    const found = brandWith('a', { '--row-height': '20px', '--tab-height': '1rem', '--tip-size': '11px' });
+    expect(found.codes).toEqual(['IR512', 'IR512', 'IR512']);
+    expect(found.wheres).toEqual(['brands/a.css: --tip-size', 'brands/a.css: --row-height', 'brands/a.css: --tab-height']);
+  });
+
+  test('a brand may draw 32px tabs and rows, and 16px symbols (#258)', () => {
+    expect(brandWith('b', { '--row-height': '2rem', '--tab-height': '32px', '--icon-size': '16px' }).codes).toEqual([]);
+  });
+
+  test('the row height and the symbol size are optional brand settings now, not shared ones (#258)', () => {
+    for (const name of ['--row-height', '--icon-size', '--tab-height', '--tip-radius', '--tip-padding-inline', '--tip-padding-block']) {
+      expect(SAMPLE.sharedTokens[name]).toBeUndefined();
+      expect(SAMPLE.optionalSettings[name]?.default).toBeDefined();
+    }
   });
 
   test('the tick, switch and slider sizes are brand settings now, not shared ones (#228)', () => {

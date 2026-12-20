@@ -498,6 +498,13 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the button are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `value` | string |  | no | The value of the option chosen to start with. After a person picks, their choice is kept. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
@@ -767,6 +774,7 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `buttontap` | any | `compact`, `roomy` | no |  |
+| `arrow` | any | `show`, `none` | no | Whether the button draws the small arrow after its words. Show is the default. |
 
 **Words**
 

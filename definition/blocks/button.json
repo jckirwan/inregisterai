@@ -11,6 +11,10 @@
     "density?": "scale:density",
     "emphasis?": "scale:emphasis",
     "size?": "scale:size",
+    "wash?": "scale:wash",
+    "outline?": "scale:edge",
+    "weight?": "scale:weight",
+    "tone?": "scale:tone",
     "face?": "scale:face",
     "tracking?": "scale:tracking",
     "case?": {
@@ -29,6 +33,10 @@
     "iconalone?": {
       "type": "boolean",
       "description": "With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, use icon-button."
+    },
+    "fieldheight?": {
+      "type": "boolean",
+      "description": "Draws the button at the brand's field height instead of its button height, so a button drawn as a field, such as the trigger of a select, stands at the height of the text fields beside it. Not for the text emphasis."
     },
     "iconsize?": "scale:icon",
     "icontone?": "scale:tone",
@@ -49,6 +57,10 @@
       "type": "boolean",
       "description": "Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open."
     },
+    "arrow?": {
+      "enum": ["show", "none"],
+      "description": "Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open."
+    },
     "maxwidth?": "scale:maxwidth",
     "shadow?": "scale:shadow"
   },
@@ -61,8 +73,29 @@
       "refuses": "tap",
       "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
     },
+    { "if": "fieldheight", "refuses": "density", "why": "Both set how tall the button is." },
+    {
+      "if": "fieldheight",
+      "refuses": { "emphasis": "text" },
+      "why": "A button drawn as words alone has no height of its own to give."
+    },
+    {
+      "if": "arrow",
+      "needs": "expands",
+      "why": "The arrow is the cue that a button opens a box, so there is nothing to show or hide without expands."
+    },
     { "if": "iconsize", "needs": "icon", "why": "It sizes an icon, so it needs one." },
     { "if": "icontone", "needs": "icon", "why": "It colours an icon, so it needs one." },
+    {
+      "if": "wash",
+      "refuses": "tone",
+      "why": "Both set the colour of the words, and a wash brings its own words colour, held readable on the wash."
+    },
+    {
+      "if": "tone",
+      "needs": { "emphasis": ["secondary", "quiet", "text"] },
+      "why": "A tone is held readable on the page's surfaces, not on a fill, so a filled button keeps its own words."
+    },
     {
       "if": "icontone",
       "needs": { "emphasis": ["secondary", "quiet", "text"] },

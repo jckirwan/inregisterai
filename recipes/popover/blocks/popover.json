@@ -4,7 +4,13 @@
   "kind": "composition",
   "purpose": "A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Its panel is a dialog named by the button. Opening it moves focus into the panel, and Escape or a press away closes it, and focus goes back to the button. Its button may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. It is made of a button and a card, with the disclose, dialog-role, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds.",
   "aliases": ["flyout", "popout", "disclosure-panel"],
-  "props": { "buttontap?": "scale:tap" },
+  "props": {
+    "buttontap?": "scale:tap",
+    "arrow?": {
+      "enum": ["show", "none"],
+      "description": "Whether the button draws the small arrow after its words. Show is the default."
+    }
+  },
   "text": {
     "label": {
       "shape": "plain",
@@ -19,6 +25,7 @@
       "button": {
         "tap": "@props.buttontap",
         "expands": true,
+        "arrow": "@props.arrow",
         "label": "@text.label",
         "handle": "trigger",
         "behaviours": [{ "disclose": { "open": "@local.open", "panel": "@handle.panel" } }],

@@ -11,11 +11,11 @@
         "max-w-sm": "card variant: panel"
       },
       "parity": {
-        "visual": 16.29,
+        "visual": 17.17,
         "behaviourDiffs": 1,
         "gaps": [
-          "G137",
-          "G138"
+          "G136",
+          "G137"
         ]
       },
       "screenshots": {
@@ -25,7 +25,7 @@
     }
   ],
   "parity": {
-    "visual": 16.29,
+    "visual": 17.17,
     "behaviourDiffs": 1
   },
   "notes": "A variant set. Pair the card variant panel with sections that are stacks: stack takes padding and a wash step. The shadcn footer fill is the muted wash."

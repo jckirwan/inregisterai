@@ -10,13 +10,12 @@
         "variant=default": "toggle-button variant: ghost"
       },
       "parity": {
-        "visual": 58.18,
+        "visual": 0,
         "behaviourDiffs": 0,
         "gaps": [
           "G011",
           "G023",
-          "G032",
-          "G050"
+          "G032"
         ]
       },
       "screenshots": {
@@ -26,7 +25,7 @@
     }
   ],
   "parity": {
-    "visual": 58.18,
+    "visual": 0,
     "behaviourDiffs": 0
   },
   "notes": "A variant set for the toggle button atom. A brand sets --wash-clear and --edge-none, or takes the defaults. Give iconalone for an icon with no words drawn."

@@ -12,12 +12,12 @@
         "variant=contained": "button variant: contained"
       },
       "parity": {
-        "visual": 18.16,
+        "visual": 22.03,
         "behaviourDiffs": 0,
         "gaps": [
           "G013",
           "G033",
-          "G051"
+          "G050"
         ]
       },
       "screenshots": {
@@ -27,7 +27,7 @@
     }
   ],
   "parity": {
-    "visual": 18.16,
+    "visual": 22.03,
     "behaviourDiffs": 0
   },
   "notes": "A variant set for the button atom. The emphasis steps are the brand's, so a brand restyles all three."
