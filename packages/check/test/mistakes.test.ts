@@ -120,6 +120,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'two-sticky-bars.json': ['IR128'],
   'drag-only.json': ['IR130'],
   'dialog-width-and-height.json': ['IR136'],
+  'two-arrows.json': ['IR136'],
   'drawer-surface-colour.json': ['IR125'],
   'lightbox-picture-typed-in.json': ['IR826'],
   // An old step name only warns for one release. It still means step 5.

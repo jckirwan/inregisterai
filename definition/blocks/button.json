@@ -135,6 +135,11 @@
       "if": "arrowicon",
       "needs": "expands",
       "why": "The arrow is the cue that a button opens a box, so there is no arrow to change without expands."
+    },
+    {
+      "if": "expands",
+      "refuses": { "iconplace": "end" },
+      "why": "A button that opens a box draws its own arrow after its words, so an icon at its end would draw a second. Use arrowicon to change that arrow."
     }
   ],
   "text": {
