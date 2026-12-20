@@ -3,7 +3,7 @@ import { rootOf } from './root.ts';
 
 /** The look every typed field shares. Each value is a brand setting. */
 export const FIELD_BASE =
-  'ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-3 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
+  'ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
 
 /** A one-line field: the shared look with room above and below the words. */
 export const FIELD_CLASSES = `${FIELD_BASE} ir:py-ir-2`;

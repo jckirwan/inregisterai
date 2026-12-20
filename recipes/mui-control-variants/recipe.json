@@ -1,0 +1,73 @@
+{
+  "name": "mui-control-variants",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "Checkbox",
+      "importFrom": "@mui/material/Checkbox",
+      "page": "mui-checkbox",
+      "props": {
+        "label (FormControlLabel)": "checkbox variant: standard"
+      },
+      "parity": {
+        "visual": 1.58,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G034"
+        ]
+      },
+      "reason": "Not yet measured.",
+      "screenshots": {
+        "reference": "shots/mui-checkbox-reference.webp",
+        "inregisterai": "shots/mui-checkbox-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "RadioGroup",
+      "importFrom": "@mui/material/RadioGroup",
+      "page": "mui-radio-group",
+      "props": {
+        "label (FormControlLabel)": "radio variant: standard"
+      },
+      "parity": {
+        "visual": 7.88,
+        "behaviourDiffs": 1,
+        "gaps": [
+          "G052"
+        ]
+      },
+      "reason": "Not yet measured.",
+      "screenshots": {
+        "reference": "shots/mui-radio-group-reference.webp",
+        "inregisterai": "shots/mui-radio-group-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Switch",
+      "importFrom": "@mui/material/Switch",
+      "page": "mui-switch",
+      "props": {
+        "label (FormControlLabel)": "switch variant: standard"
+      },
+      "parity": {
+        "visual": 0,
+        "behaviourDiffs": 1,
+        "gaps": [
+          "G028"
+        ]
+      },
+      "reason": "Not yet measured.",
+      "screenshots": {
+        "reference": "shots/mui-switch-reference.webp",
+        "inregisterai": "shots/mui-switch-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 7.88,
+    "behaviourDiffs": 1
+  },
+  "notes": "Three variant sets, one for each atom. Register the folder and write \"variant\": \"standard\" on the use."
+}
