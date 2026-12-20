@@ -120,12 +120,14 @@
     ]
   },
   "page-window": {
-    "purpose": "The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end). Each link has a key, its number as words, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.",
+    "purpose": "The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as words, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.",
     "takes": {
       "type": "object",
       "properties": {
         "count": { "description": "How many pages there are." },
-        "part": { "description": "Which part to give: first, middle, last, gap-start, gap-end, previous or next." },
+        "part": {
+          "description": "Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off."
+        },
         "to": { "description": "The address of a page, with its number put after it, such as /list?page=." }
       },
       "required": ["count", "part", "to"]
@@ -152,6 +154,14 @@
         "gives": [{ "key": "next", "to": "/p?page=2" }]
       },
       { "value": 5, "args": { "count": 5, "part": "next", "to": "/p?page=" }, "gives": [] },
+      {
+        "value": 1,
+        "args": { "count": 5, "part": "previous-off", "to": "/p?page=" },
+        "gives": [{ "key": "previous-off" }]
+      },
+      { "value": 2, "args": { "count": 5, "part": "previous-off", "to": "/p?page=" }, "gives": [] },
+      { "value": 5, "args": { "count": 5, "part": "next-off", "to": "/p?page=" }, "gives": [{ "key": "next-off" }] },
+      { "value": 4, "args": { "count": 5, "part": "next-off", "to": "/p?page=" }, "gives": [] },
       {
         "value": 5,
         "args": { "count": 5, "part": "previous", "to": "/p?page=" },

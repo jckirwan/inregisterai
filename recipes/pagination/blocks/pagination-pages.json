@@ -15,8 +15,17 @@
       "description": "The path of a page on this site with its number put after it, such as /list?page=. It must start with one /; anything else (a script, another site) is refused by the check and draws no links.",
       "format": "path"
     },
+    "arrows?": {
+      "enum": ["words", "icon-only", "icon-only-narrow"],
+      "description": "What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default."
+    },
+    "keepends?": {
+      "type": "boolean",
+      "description": "Keep the places of previous and next where they are not there, at the first and the last page, drawn as a dimmed symbol that is not a link. Left out, they are not drawn."
+    },
     "tap?": "scale:tap",
-    "size?": "scale:size"
+    "size?": "scale:size",
+    "tracking?": "scale:tracking"
   },
   "text": {
     "label": {
@@ -46,10 +55,28 @@
           {
             "list": {
               "look": "pages",
+              "edges": "@props.arrows",
               "tap": "@props.tap",
               "size": "@props.size",
+              "tracking": "@props.tracking",
               "behaviours": [{ "mark-current": { "current": "@props.current" } }],
               "children": [
+                {
+                  "icon": {
+                    "name": "back",
+                    "icontone": "disabled",
+                    "label": "@text.previous",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "previous-off",
+                      "to": "@props.to"
+                    },
+                    "as": "off",
+                    "key": "@off.key",
+                    "when": "@props.keepends"
+                  }
+                },
                 {
                   "link": {
                     "to": "@step.to",
@@ -144,6 +171,22 @@
                     },
                     "as": "step",
                     "key": "@step.key"
+                  }
+                },
+                {
+                  "icon": {
+                    "name": "next",
+                    "icontone": "disabled",
+                    "label": "@text.next",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "next-off",
+                      "to": "@props.to"
+                    },
+                    "as": "off",
+                    "key": "@off.key",
+                    "when": "@props.keepends"
                   }
                 }
               ]

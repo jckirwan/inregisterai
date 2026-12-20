@@ -367,6 +367,31 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--table-head-weight` | `600` | How heavy the words of a table's column headers are. The default is 600. | `600` | `600` | `600` |
 | `--table-row-head-weight` | `600` | How heavy the words of a table's row headers (the first cell of each row, with rowheader) are. The default is 600. | `600` | `600` | `600` |
 | `--table-head-line` | `var(--color-text)` | The colour of the rule under a table's column headers. The default is the page's text colour. A quieter brand sets its line colour. It is a mark beside the headers' words, and the words are what say it is a header. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--link-underline-offset` | `var(--space-1)` | How far below its words the line under a link is drawn. A length such as 2px, or auto to leave it to the typeface. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--trail-gap` | `var(--space-2)` | The room between a crumb and the mark after it, and between that mark and the next crumb, in a trail such as a breadcrumb. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--trail-current-weight` | `var(--weight-medium)` | How heavy the words of the crumb that is the page being shown are, as a font weight. It is darker than the others as well, so it never rests on weight alone. The default is the medium weight. | `500` | `500` | `500` |
+| `--tab-padding-block` | `var(--space-1)` | The room above and below a tab's words. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--pages-size` | `var(--row-height)` | The least width and height of a link to a page in pagination: a number, previous or next. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the row height. | `2.25rem` | `2.25rem` | `2.25rem` |
+| `--pages-gap` | `var(--space-1)` | The room between two links in pagination. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--pages-radius` | `var(--radius-control)` | The corner radius of a link in pagination. A radius of half the size draws a circle. The default is the control radius. | `4px` | `0px` | `0px` |
+| `--pages-weight` | `var(--weight-medium)` | How heavy the words of a pagination link are, as a font weight. The default is the medium weight. | `500` | `500` | `500` |
+| `--pages-current-weight` | `600` | How heavy the words of the page being shown are, in pagination, as a font weight. The page is also marked by an edge in the text colour, so it never rests on colour. The default is 600. | `600` | `600` | `600` |
+| `--pages-padding-inline` | `var(--space-2)` | The room to each side of the words of a pagination link that is wider than a number, such as previous and next. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--pages-icon-padding` | `var(--space-1)` | The room between the edge of previous or next and its symbol, and between that symbol and its words. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--pages-icon-size` | `var(--icon-size)` | How big the symbol of previous or next is in pagination. The default is the icon size. | `20px` | `20px` | `20px` |
+| `--trail-mark-size` | `var(--icon-size)` | How big the symbol between two crumbs is. It does not change words given as the separator. The default is the icon size. | `20px` | `20px` | `20px` |
+| `--tab-leading` | `inherit` | The line height of the words of a tab, such as 1.25. The default, inherit, takes the line height of the words round the tabs. | `inherit` | `inherit` | `inherit` |
+| `--tab-bar-offset` | `calc(var(--rule-width) * -1)` | How far below the bottom of a tab the bar that marks the chosen tab is drawn, in a row of tabs that sits on a thin rule. A negative length such as -1px lays the bar over the rule; 0px sits it just above. The default lays it over the rule. | `calc(1px * -1)` | `calc(3px * -1)` | `calc(1px * -1)` |
+| `--tab-padding-inline` | `var(--space-3)` | The room to each side of a tab's words, when the use names no step of its own. The default is the third space step. | `14px` | `14px` | `14px` |
+| `--pages-current-edge` | `var(--color-text)` | The colour of the edge round the page being shown in pagination. It is one of the marks that keep the page from resting on colour alone, so it has a contrast floor against the page. The default is the text colour. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--pages-current-surface` | `transparent` | The fill behind the page being shown in pagination. The words keep their contrast on it. The default is none. | `transparent` | `transparent` | `transparent` |
+| `--bar-padding` | `var(--space-1)` | The room between the edge of a bar of menus and its menus. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--bar-gap` | `var(--space-1)` | The room between two menus in a bar of menus. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--bar-radius` | `var(--radius-control)` | The corner radius of a bar of menus. The default is the control radius. | `4px` | `0px` | `0px` |
+| `--bar-item-height` | `var(--row-height)` | The least height of the button of a menu in a bar of menus. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the row height. | `2.25rem` | `2.25rem` | `2.25rem` |
+| `--bar-item-padding-inline` | `var(--space-2)` | The room to each side of the words of the button of a menu in a bar of menus. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--bar-item-radius` | `var(--radius-control)` | The corner radius of the button of a menu in a bar of menus. The default is the control radius. | `4px` | `0px` | `0px` |
+| `--bar-item-weight` | `var(--weight-medium)` | How heavy the words of the button of a menu in a bar of menus are, as a font weight. The default is the medium weight. | `500` | `500` | `500` |
 
 ## Palette
 
@@ -572,3 +597,5 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--edge-strong` | `--color-surface` | 3 | non-text | The strong edge is drawn as a shape (a switch's off track), so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
 | `--tab-selected-text` | `--color-surface` | 4.5 | text | The chosen tab's words must be readable on the page. | 17.22 | 16.57 | 13.46 |
 | `--tab-selected-text` | `--highlight-surface` | 4.5 | text | The chosen tab's words must be readable on the highlight a pill or a track draws. | 15.28 | 21.00 | 10.47 |
+| `--pages-current-edge` | `--color-surface` | 3 | non-text | The edge round the page being shown is drawn as a shape, so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
+| `--color-text` | `--pages-current-surface` | 4.5 | text | The words of the page being shown must be readable on the fill behind them. | not measurable | not measurable | not measurable |

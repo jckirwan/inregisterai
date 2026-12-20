@@ -5,6 +5,11 @@
   "purpose": "The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown.",
   "aliases": ["breadcrumbs", "trail"],
   "text": {
+    "separator": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What stands between two crumbs, such as a slash. Left out, the brand's next symbol stands there. A screen reader does not say it."
+    },
     "label": {
       "shape": "plain",
       "required": true,
@@ -23,6 +28,8 @@
             "list": {
               "look": "trail",
               "size": "@props.size",
+              "tracking": "@props.tracking",
+              "separator": "@text.separator",
               "behaviours": [{ "mark-current": { "last": true } }],
               "children": [{ "outlet": "items" }]
             }
@@ -31,5 +38,5 @@
       }
     }
   ],
-  "props": { "size?": "scale:size" }
+  "props": { "size?": "scale:size", "tracking?": "scale:tracking" }
 }
