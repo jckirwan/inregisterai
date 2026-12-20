@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { judge, stop, watch } from './frames.ts';
 
 export interface Case {
   readonly name: string;
@@ -274,4 +275,34 @@ export const CASES: readonly Case[] = [
       return said;
     },
   },
+  ...(
+    [
+      ['tooltip', 'Open tip', { use: 'tooltip', text: { text: 'Saves the file' }, slots: { trigger: [{ use: 'button', text: { label: 'Save the whole document now' } }] } }, 'hover'],
+      ['popover', 'Open popover', { use: 'popover', text: { label: 'Open popover' }, slots: { body: [{ use: 'text', text: { text: 'Inside words' } }] } }, 'click'],
+      ['menu', 'Actions', { use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }, { use: 'button', text: { label: 'Copy' } }] } }, 'click'],
+      [
+        'select list',
+        'Fruit',
+        { use: 'listbox-select', text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } },
+        'click',
+      ],
+    ] as const
+  ).flatMap(([name, trigger, block, how]): Case[] => {
+    const frames = async (page: Page, open: () => Promise<void>): Promise<string[]> => {
+      // Warm the page up first: the first open also pays for fonts and lazy parts, and that is the frame a person sees first.
+      await watch(page);
+      await open();
+      await page.waitForTimeout(900);
+      const trace = await stop(page);
+      return judge(trace);
+    };
+    const target = (page: Page): ReturnType<Page['getByRole']> => (name === 'tooltip' ? page.getByRole('button', { name: /Save the whole/ }) : name === 'select list' ? page.getByRole('combobox') : page.getByRole('button', { name: new RegExp(trigger) }));
+    return [
+      {
+        name: `frames: ${name} is drawn in its place on every frame from open to settled`,
+        page: { ...base, name: `k-frames-${name.replace(/ /g, '-')}`, route: `/k-frames-${name.replace(/ /g, '-')}`, composition: [{ use: 'text', text: { text: 'Above the control' } }, { use: 'text', text: { text: 'More words above, so a note has room over its control' } }, block] },
+        run: page => frames(page, async () => (how === 'hover' ? target(page).hover() : target(page).click())),
+      },
+    ];
+  }),
 ];

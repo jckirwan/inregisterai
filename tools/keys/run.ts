@@ -5,7 +5,9 @@
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { loadDefinition } from '../../packages/definition/src/index.ts';
+import { blockElementNames, blocksStylesheet } from '../../packages/release/src/css.ts';
 import { chromium, type Page } from 'playwright';
 import { CASES, type Case } from './cases.ts';
 
@@ -21,11 +23,19 @@ if (!built.success) {
   for (const log of built.logs) console.error(String(log));
   process.exit(1);
 }
+// The release's stylesheets, as a site gets them: a placed box is only placed once its looks are there (#276).
+const root = resolve(import.meta.dir, '..', '..');
+const definition = loadDefinition(join(root, 'definition'));
+const blocksCss = await blocksStylesheet(join(root, 'packages', 'web', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder)));
+const brandsCss = await Bun.file(join(root, 'generated', 'web', 'brands.css')).text();
 const server = Bun.serve({
   port: 0,
   fetch(request) {
     if (new URL(request.url).pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
-    return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Keys</title></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } });
+    const path = new URL(request.url).pathname;
+    if (path === '/blocks.css') return new Response(blocksCss, { headers: { 'content-type': 'text/css' } });
+    if (path === '/brands.css') return new Response(brandsCss, { headers: { 'content-type': 'text/css' } });
+    return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Keys</title><link rel="stylesheet" href="/blocks.css"><link rel="stylesheet" href="/brands.css"></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } });
   },
 });
 
