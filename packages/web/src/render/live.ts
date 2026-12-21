@@ -426,6 +426,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   held = filled();
   if (adopted === undefined) element.append(...held);
   else arrange(element, held);
+  handHeld(element, held);
   placeHandle(node, [element], scope, drawing);
   // The block draws now, off the page, with its settings, words and children (issue 184). Going on the page changes nothing.
   // A block adopted from a server's page is on the page and drawn already.
@@ -442,12 +443,22 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       sync();
       held = filled();
       arrange(element, held);
+      handHeld(element, held);
       hear([element]);
       mark([element], next, false);
       markPrint([element], next.print);
       behave();
     },
   };
+}
+
+/**
+ * Tells a block what its slots hold now, in order, for a block that moves them into elements of its own (#229). Once a node is
+ * in the block's own element the drawer leaves it there, so the order is told, not shown by where the nodes are.
+ */
+function handHeld(element: Element, held: readonly Node[]): void {
+  const take = (element as { takeHeld?: unknown }).takeHeld;
+  if (typeof take === 'function') (take as (nodes: readonly Node[]) => void).call(element, held);
 }
 
 /** A composite: no element of its own. Its composition is drawn in a fresh scope of its own settings, words and slots. */

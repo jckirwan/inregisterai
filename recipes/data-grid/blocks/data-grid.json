@@ -1,0 +1,357 @@
+{
+  "name": "data-grid",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Rows of facts a person sorts, picks and pages through, as a data grid. It is the table atom with the grid look and the grid-cells behaviour: the table is one stop for the Tab key and the arrow keys move cell by cell. Each column's header is a data-grid-head: a button that sorts the rows by it, and pressing it again turns the order round. The sorted column's header shows the way it runs with the brand's up or down arrow, hidden from a screen reader, and says it in aria-sort. With selectable each row starts with a box to tick it, and the header with a box that ticks every row on the page, part ticked when only some are. With pagesize it shows that many rows at a time, with the page it is on and buttons for the page before and after. It keeps its own sort, picks and page, and raises sort, select and page so the page can follow them. Use the table atom for facts a person only reads.",
+  "aliases": ["datagrid", "sortable-table", "grid-view"],
+  "props": {
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+        "required": ["key", "label"]
+      },
+      "description": "The columns, in order, each with a key and the words of its header."
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "cells": { "type": "array", "description": "The values, words or numbers." }
+        },
+        "required": ["key", "cells"]
+      },
+      "description": "The rows, each with a key and its values in the order of the columns. A number is sorted as a number."
+    },
+    "selectable?": {
+      "type": "boolean",
+      "description": "Each row starts with a box to tick it, and the header with a box that ticks every row on the page."
+    },
+    "pagesize?": { "type": "number", "description": "How many rows are shown at a time. Left out, every row is shown." },
+    "numeric?": {
+      "type": "string",
+      "description": "The columns that hold numbers, counted from 1 with the box column when there is one, written with spaces, such as \"4\". Their words sit at the end of the cell."
+    },
+    "widths?": {
+      "type": "string",
+      "format": "column-steps",
+      "description": "The width of each column from the first, as steps of the column scale, such as \"narrow wide wide regular\"."
+    },
+    "minheight?": "scale:mediaheight"
+  },
+  "together": [
+    {
+      "if": "selectable",
+      "needs": "selectlabel",
+      "why": "The boxes that pick rows show no words, so a screen reader needs these."
+    },
+    {
+      "if": "selectable",
+      "needs": "selectalllabel",
+      "why": "The box that ticks every row shows no words, so a screen reader needs these."
+    },
+    {
+      "if": "pagesize",
+      "needs": "previouslabel",
+      "why": "The button for the page before shows only an arrow, so a screen reader needs these."
+    },
+    {
+      "if": "pagesize",
+      "needs": "nextlabel",
+      "why": "The button for the page after shows only an arrow, so a screen reader needs these."
+    },
+    {
+      "if": "pagesize",
+      "needs": "pagesword",
+      "why": "The place of the page, such as 2 of 5, needs the word between the two numbers."
+    },
+    {
+      "if": "pagesize",
+      "needs": "previousreason",
+      "why": "The button for the page before cannot be pressed on the first page, and a person must be told why."
+    },
+    {
+      "if": "pagesize",
+      "needs": "nextreason",
+      "why": "The button for the page after cannot be pressed on the last page, and a person must be told why."
+    }
+  ],
+  "local": {
+    "sortby": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The key of the column the rows are sorted by. Empty, the rows keep their order."
+    },
+    "direction": {
+      "shape": "string",
+      "start": "none",
+      "purpose": "Which way the sorted column runs: ascending, descending or none."
+    },
+    "chosen": { "shape": ["string"], "start": [], "purpose": "The keys of the rows a person picked." },
+    "page": { "shape": "number", "start": 1, "purpose": "The page shown, from 1." }
+  },
+  "text": {
+    "caption": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Says what the grid shows. Read aloud, not drawn, as the grid's name."
+    },
+    "selectlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says for the box that picks a row, such as \"Select row\". Needed with selectable."
+    },
+    "selectalllabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says for the box that picks every row on the page, such as \"Select all rows\". Needed with selectable."
+    },
+    "previouslabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says for the button for the page before, such as \"Previous page\". Needed with pagesize."
+    },
+    "nextlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says for the button for the page after, such as \"Next page\". Needed with pagesize."
+    },
+    "pagesword": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The word between the page and the number of pages, such as \"of\" in \"2 of 5\". Needed with pagesize."
+    },
+    "previousreason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Said beside the button for the page before while it cannot be pressed, such as \"This is the first page\". Needed with pagesize."
+    },
+    "nextreason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Said beside the button for the page after while it cannot be pressed, such as \"This is the last page\". Needed with pagesize."
+    }
+  },
+  "events": {
+    "sort": { "column": "string", "direction": "string" },
+    "select": { "count": "number" },
+    "page": { "page": "number" }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "table": {
+              "captionunseen": true,
+              "look": "grid",
+              "numeric": "@props.numeric",
+              "widths": "@props.widths",
+              "minheight": "@props.minheight",
+              "caption": "@text.caption",
+              "behaviours": [
+                {
+                  "grid-cells": {
+                    "sortcolumn": {
+                      "@local.sortby": "place-of",
+                      "in": "@props.columns",
+                      "after": { "@props.selectable": "match", "to": true, "then": 1, "else": 0 }
+                    },
+                    "direction": "@local.direction",
+                    "sortable": true
+                  }
+                }
+              ],
+              "headers": [
+                {
+                  "checkbox": {
+                    "name": "rows",
+                    "labelunseen": true,
+                    "checked": {
+                      "@local.chosen": "holds-all",
+                      "all": {
+                        "@props.rows": "grid-rows",
+                        "columns": "@props.columns",
+                        "by": "@local.sortby",
+                        "direction": "@local.direction",
+                        "page": "@local.page",
+                        "size": "@props.pagesize",
+                        "part": "keys"
+                      }
+                    },
+                    "mixed": {
+                      "@local.chosen": "holds-part",
+                      "all": {
+                        "@props.rows": "grid-rows",
+                        "columns": "@props.columns",
+                        "by": "@local.sortby",
+                        "direction": "@local.direction",
+                        "page": "@local.page",
+                        "size": "@props.pagesize",
+                        "part": "keys"
+                      }
+                    },
+                    "label": "@text.selectalllabel",
+                    "when": "@props.selectable",
+                    "on change": [
+                      {
+                        "set": {
+                          "local.chosen": {
+                            "@event.value": "match",
+                            "to": true,
+                            "then": {
+                              "@props.rows": "grid-rows",
+                              "columns": "@props.columns",
+                              "by": "@local.sortby",
+                              "direction": "@local.direction",
+                              "page": "@local.page",
+                              "size": "@props.pagesize",
+                              "part": "keys"
+                            },
+                            "else": []
+                          }
+                        }
+                      },
+                      { "raise": { "select": { "count": 0 } } }
+                    ]
+                  }
+                },
+                {
+                  "data-grid-head": {
+                    "label": "@column.label",
+                    "direction": {
+                      "@local.sortby": "match",
+                      "to": "@column.key",
+                      "then": "@local.direction",
+                      "else": "none"
+                    },
+                    "each": "@props.columns as column",
+                    "key": "@column.key",
+                    "on sort": [
+                      {
+                        "set": {
+                          "local.direction": {
+                            "@local.sortby": "match",
+                            "to": "@column.key",
+                            "then": {
+                              "@local.direction": "match",
+                              "to": "ascending",
+                              "then": "descending",
+                              "else": "ascending"
+                            },
+                            "else": "ascending"
+                          }
+                        }
+                      },
+                      { "set": { "local.sortby": "@column.key" } },
+                      { "set": { "local.page": 1 } },
+                      { "raise": { "sort": { "column": "@column.key", "direction": "@local.direction" } } }
+                    ]
+                  }
+                }
+              ],
+              "cells": [
+                {
+                  "data-grid-row": {
+                    "cells": "@row.cells",
+                    "selectable": "@props.selectable",
+                    "checked": { "@local.chosen": "holds", "item": "@row.key" },
+                    "selectlabel": "@text.selectlabel",
+                    "each": {
+                      "@props.rows": "grid-rows",
+                      "columns": "@props.columns",
+                      "by": "@local.sortby",
+                      "direction": "@local.direction",
+                      "page": "@local.page",
+                      "size": "@props.pagesize",
+                      "part": "rows"
+                    },
+                    "as": "row",
+                    "key": "@row.key",
+                    "on toggle": [
+                      { "set": { "local.chosen": { "@local.chosen": "toggled", "item": "@row.key" } } },
+                      { "raise": { "select": { "count": 0 } } }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "row": {
+              "align": "center",
+              "gap": 2,
+              "spread": "end",
+              "when": "@props.pagesize",
+              "children": [
+                {
+                  "text": {
+                    "size": "small",
+                    "text": {
+                      "@local.page": "join",
+                      "with": "@text.pagesword",
+                      "then": { "@props.rows": "grid-pages", "size": "@props.pagesize" }
+                    }
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "chevron-left",
+                    "emphasis": "text",
+                    "disabled": { "@local.page": "match", "to": 1, "then": true, "else": false },
+                    "label": "@text.previouslabel",
+                    "reason": "@text.previousreason",
+                    "on press": [
+                      {
+                        "set": {
+                          "local.page": {
+                            "@local.page": "page-step",
+                            "by": -1,
+                            "count": { "@props.rows": "grid-pages", "size": "@props.pagesize" }
+                          }
+                        }
+                      },
+                      { "raise": { "page": { "page": "@local.page" } } }
+                    ]
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "chevron-right",
+                    "emphasis": "text",
+                    "disabled": {
+                      "@local.page": "match",
+                      "to": { "@props.rows": "grid-pages", "size": "@props.pagesize" },
+                      "then": true,
+                      "else": false
+                    },
+                    "label": "@text.nextlabel",
+                    "reason": "@text.nextreason",
+                    "on press": [
+                      {
+                        "set": {
+                          "local.page": {
+                            "@local.page": "page-step",
+                            "by": 1,
+                            "count": { "@props.rows": "grid-pages", "size": "@props.pagesize" }
+                          }
+                        }
+                      },
+                      { "raise": { "page": { "page": "@local.page" } } }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

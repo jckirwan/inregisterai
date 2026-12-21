@@ -30,8 +30,8 @@ const panel = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNu
 });
 
 describe('behaviours (0053)', () => {
-  test('the sample has twenty-six behaviours and its seven sample compositions pass', () => {
-    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'dialog-role', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'hold-page', 'hover-tip', 'live-region', 'live-value', 'mark-current', 'menu-role', 'menubar-role', 'open-at-last', 'pick-one', 'pick-option', 'press-one', 'reorder', 'roving-focus', 'select-one', 'swipe-dismiss', 'timed-dismiss', 'trap-focus', 'type-ahead']);
+  test('the sample has twenty-seven behaviours and its seven sample compositions pass', () => {
+    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'dialog-role', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'grid-cells', 'hold-page', 'hover-tip', 'live-region', 'live-value', 'mark-current', 'menu-role', 'menubar-role', 'open-at-last', 'pick-one', 'pick-option', 'press-one', 'reorder', 'roving-focus', 'select-one', 'swipe-dismiss', 'timed-dismiss', 'trap-focus', 'type-ahead']);
     expect(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }])])).toEqual([]);
   });
 
@@ -44,6 +44,14 @@ describe('behaviours (0053)', () => {
     });
     expect(codes(problems)).toEqual(['IR150', 'IR150', 'IR150', 'IR150', 'IR150', 'IR150']);
     expect(problems.map(problem => problem.message)).toContain('"wobble" reads the motion setting "motion-wobble", which no brand sets.');
+  });
+
+  test('grid-cells keeps ARIA on the cells of a table, and sits only on a table (#229)', () => {
+    expect(SAMPLE.behaviours?.['grid-cells']?.aria).toEqual({ control: ['role'], cells: ['role', 'tabindex', 'aria-sort'] });
+    const words = { $word: 'plans.choose' };
+    const table = { use: 'table', text: { caption: words }, slots: { headers: [{ use: 'text', text: { text: words } }] }, behaviours: [{ use: 'grid-cells', with: { sortcolumn: 1, direction: 'ascending' } }] } as CompositionNode;
+    expect(checkPage([table])).toEqual([]);
+    expect(codes(checkPage([{ use: 'stack', behaviours: [{ use: 'grid-cells' }] } as CompositionNode]))).toEqual(['IR151']);
   });
 
   test('IR151 a behaviour that is not registered, on something that is not an atom, on the wrong control, or missing what it needs', () => {

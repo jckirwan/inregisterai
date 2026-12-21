@@ -32,6 +32,10 @@
     "drawn?": {
       "type": "boolean",
       "description": "Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's."
+    },
+    "labelunseen?": {
+      "type": "boolean",
+      "description": "The label is read aloud and not drawn, so only the box shows, as the box that picks a row of a data grid. It still names the box for a screen reader, and the box keeps its tap size."
     }
   },
   "text": {

@@ -424,4 +424,44 @@ export const CASES: readonly Case[] = [
       return said;
     },
   })),
+  {
+    name: 'data grid: one stop for Tab, arrows move cell by cell, a sort keeps focus on its header (#229)',
+    page: {
+      ...base,
+      name: 'k-grid',
+      route: '/k-grid',
+      composition: [
+        {
+          use: 'data-grid',
+          props: { columns: [{ key: 'name', label: 'Name' }, { key: 'age', label: 'Age' }], rows: [{ key: 'a', cells: ['Jon', 14] }, { key: 'b', cells: ['Cersei', 31] }, { key: 'c', cells: ['Arya', 11] }] },
+          text: { caption: 'People' },
+        },
+        { use: 'button', text: { label: 'After' } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      // The grid is one stop, and the box that scrolls it none of its own: the arrows reach every cell, and the view follows focus.
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'Tab into the grid', /^button\|\|Name/, said);
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await expectFocus(page, 'Enter sorts', /^button\|\|Name/, said);
+      const sort = await page.evaluate(() => [...document.querySelectorAll('th')].map(cell => cell.getAttribute('aria-sort')));
+      if (sort.join() !== 'ascending,none') said.push(`aria-sort is ${sort.join()}`);
+      const first = await page.evaluate(() => document.querySelector('tbody td')?.textContent?.trim());
+      if (first !== 'Arya') said.push(`the first row is ${first}, wanted Arya`);
+      await page.keyboard.press('ArrowDown');
+      await expectFocus(page, 'ArrowDown', /^td\|gridcell\|Arya/, said);
+      await page.keyboard.press('ArrowRight');
+      await expectFocus(page, 'ArrowRight', /^td\|gridcell\|11/, said);
+      await page.keyboard.press('Control+Home');
+      await expectFocus(page, 'Control+Home', /^button\|\|Name/, said);
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'Tab leaves the grid', /After/, said);
+      const role = await page.evaluate(() => document.querySelector('table')?.getAttribute('role'));
+      if (role !== 'grid') said.push(`the table's role is ${role}`);
+      return said;
+    },
+  },
 ];

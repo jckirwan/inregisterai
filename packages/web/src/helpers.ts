@@ -25,6 +25,15 @@ function same(a: unknown, b: unknown): boolean {
 /** A part of `join`: words as they are, a number as its digits, anything else as nothing. */
 const words = (value: unknown): string => (typeof value === 'string' ? value.trim() : typeof value === 'number' && Number.isFinite(value) ? String(value) : '');
 
+/** The key of an item of a list, as words, or nothing when it has none. */
+const keyOf = (item: unknown): string | undefined => (typeof item === 'object' && item !== null && 'key' in item ? String((item as { key: unknown }).key) : undefined);
+
+/** How many items are on a page: a whole number above 0, else 0, which is every item on one page. */
+const pageSize = (size: unknown): number => {
+  const wanted = typeof size === 'number' || typeof size === 'string' ? Number(size) : Number.NaN;
+  return Number.isSafeInteger(wanted) && wanted > 0 ? wanted : 0;
+};
+
 /** The pages of a long list: the runs of page numbers that are drawn, and whether a gap sits before and after the middle run. */
 function pageRuns(current: number, count: number): { first: number[]; middle: number[]; last: number[]; gapStart: boolean; gapEnd: boolean } {
   const range = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from + 1) }, (_, index) => from + index);
@@ -69,7 +78,6 @@ export const HELPERS = {
   ordered: (value, args) => {
     const list = Array.isArray(value) ? (value as unknown[]) : [];
     const by = Array.isArray(args['by']) ? (args['by'] as unknown[]).map(String) : [];
-    const keyOf = (item: unknown): string | undefined => (typeof item === 'object' && item !== null && 'key' in item ? String((item as { key: unknown }).key) : undefined);
     const placed = [...new Set(by)].flatMap(key => list.filter(item => keyOf(item) === key).slice(0, 1));
     return [...placed, ...list.filter(item => !placed.includes(item))];
   },
@@ -116,6 +124,67 @@ export const HELPERS = {
       default:
         return [];
     }
+  },
+  // A grid's rows: by one column (numbers as numbers, words by their letters, ties in their order), then one page of them.
+  'grid-rows': (value, args) => {
+    const rows = Array.isArray(value) ? [...(value as unknown[])] : [];
+    const columns = Array.isArray(args['columns']) ? (args['columns'] as unknown[]) : [];
+    const by = String(args['by'] ?? '');
+    const at = by === '' ? -1 : columns.findIndex(column => keyOf(column) === by);
+    const turn = args['direction'] === 'ascending' ? 1 : args['direction'] === 'descending' ? -1 : 0;
+    const cell = (row: unknown): unknown => (typeof row === 'object' && row !== null && Array.isArray((row as { cells?: unknown }).cells) ? (row as { cells: unknown[] }).cells[at] : undefined);
+    const compare = (a: unknown, b: unknown): number => {
+      if (typeof a === 'number' && typeof b === 'number') return a - b;
+      const left = words(a);
+      const right = words(b);
+      return left < right ? -1 : left > right ? 1 : 0;
+    };
+    const ordered = at < 0 || turn === 0 ? rows : rows.map((row, index) => ({ row, index })).sort((a, b) => turn * compare(cell(a.row), cell(b.row)) || a.index - b.index).map(one => one.row);
+    const size = pageSize(args['size']);
+    const pages = size === 0 ? 1 : Math.max(1, Math.ceil(ordered.length / size));
+    const page = Math.min(pages, Math.max(1, Math.trunc(Number(args['page'])) || 1));
+    const shown = size === 0 ? ordered : ordered.slice((page - 1) * size, page * size);
+    switch (args['part']) {
+      case 'rows':
+        return shown;
+      case 'keys':
+        return shown.flatMap(row => (keyOf(row) === undefined ? [] : [keyOf(row) as string]));
+      default:
+        return [];
+    }
+  },
+  holds: (value, args) => (Array.isArray(value) ? (value as unknown[]).some(one => same(one, args['item'])) : false),
+  toggled: (value, args) => {
+    const list = Array.isArray(value) ? (value as unknown[]) : [];
+    return list.some(one => same(one, args['item'])) ? list.filter(one => !same(one, args['item'])) : [...list, args['item']];
+  },
+  'grid-pages': (value, args) => {
+    const rows = Array.isArray(value) ? (value as unknown[]) : [];
+    const size = pageSize(args['size']);
+    return size === 0 ? 1 : Math.max(1, Math.ceil(rows.length / size));
+  },
+  'holds-all': (value, args) => {
+    const list = Array.isArray(value) ? (value as unknown[]) : [];
+    const all = Array.isArray(args['all']) ? (args['all'] as unknown[]) : [];
+    return all.length > 0 && all.every(one => list.some(other => same(one, other)));
+  },
+  'holds-part': (value, args) => {
+    const list = Array.isArray(value) ? (value as unknown[]) : [];
+    const all = Array.isArray(args['all']) ? (args['all'] as unknown[]) : [];
+    const held = all.filter(one => list.some(other => same(one, other))).length;
+    return held > 0 && held < all.length;
+  },
+  // Held between page 1 and the last; a page that is not a number is page 1.
+  'page-step': (value, args) => {
+    const count = Math.max(1, Math.trunc(Number(args['count'])) || 1);
+    const from = Math.trunc(Number(value)) || 1;
+    return Math.min(count, Math.max(1, from + (Math.trunc(Number(args['by'])) || 0)));
+  },
+  'place-of': (value, args) => {
+    const list = Array.isArray(args['in']) ? (args['in'] as unknown[]) : [];
+    if (value === '' || value === undefined || value === null) return 0;
+    const at = list.findIndex(item => keyOf(item) === String(value));
+    return at < 0 ? 0 : at + 1 + Math.max(0, Math.trunc(Number(args['after'])) || 0);
   },
 } as const satisfies Readonly<Record<HelperName, HelperCode>>;
 
