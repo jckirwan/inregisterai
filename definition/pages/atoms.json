@@ -41,9 +41,7 @@
         "date-time": { "name": "string", "what": "string" },
         "amount": { "name": "string", "what": "string" },
         "button": { "name": "string", "what": "string" },
-        "icon-button": { "name": "string", "what": "string" },
         "toggle-button": { "name": "string", "what": "string" },
-        "close-button": { "name": "string", "what": "string" },
         "skip-link": { "name": "string", "what": "string" },
         "text-field": { "name": "string", "what": "string" },
         "number-field": { "name": "string", "what": "string" },
@@ -192,6 +190,16 @@
         "tableCaption": "string",
         "tableHeads": ["string"],
         "tableCells": ["string"],
+        "gridCaption": "string",
+        "gridColumns": [{ "key": "string", "label": "string" }],
+        "gridRows": [{ "key": "string", "cells": ["string"] }],
+        "gridSelectRow": "string",
+        "gridSelectAll": "string",
+        "gridPrevious": "string",
+        "gridNext": "string",
+        "gridOf": "string",
+        "gridFirst": "string",
+        "gridLast": "string",
         "disclosureSummary": "string",
         "disclosureBody": "string",
         "selectAll": "string",
@@ -734,6 +742,22 @@
                                             }
                                           ]
                                         }
+                                      },
+                                      {
+                                        "data-grid": {
+                                          "columns": "@content.samples.gridColumns",
+                                          "rows": "@content.samples.gridRows",
+                                          "selectable": true,
+                                          "pagesize": 2,
+                                          "caption": "@content.samples.gridCaption",
+                                          "selectlabel": "@content.samples.gridSelectRow",
+                                          "selectalllabel": "@content.samples.gridSelectAll",
+                                          "previouslabel": "@content.samples.gridPrevious",
+                                          "nextlabel": "@content.samples.gridNext",
+                                          "pagesword": "@content.samples.gridOf",
+                                          "previousreason": "@content.samples.gridFirst",
+                                          "nextreason": "@content.samples.gridLast"
+                                        }
                                       }
                                     ]
                                   }
@@ -868,21 +892,36 @@
                                           "reach": "words",
                                           "label": "@content.samples.button"
                                         }
-                                      }
-                                    ]
-                                  }
-                                },
-                                {
-                                  "atom-example": {
-                                    "name": "@content.atoms.icon-button.name",
-                                    "what": "@content.atoms.icon-button.what",
-                                    "children": [
-                                      { "icon-button": { "icon": "search", "label": "@content.samples.search" } },
+                                      },
                                       {
-                                        "icon-button": {
+                                        "button": {
+                                          "iconframe": "padded",
+                                          "icon": "search",
+                                          "label": "@content.samples.search"
+                                        }
+                                      },
+                                      {
+                                        "button": {
+                                          "iconframe": "padded",
                                           "icon": "search",
                                           "tap": "compact",
                                           "label": "@content.samples.search"
+                                        }
+                                      },
+                                      {
+                                        "button": {
+                                          "iconframe": "square",
+                                          "icon": "close",
+                                          "label": "@content.samples.close"
+                                        }
+                                      },
+                                      {
+                                        "button": {
+                                          "iconframe": "square",
+                                          "icon": "close",
+                                          "emphasis": "text",
+                                          "icontone": "accent",
+                                          "label": "@content.samples.close"
                                         }
                                       }
                                     ]
@@ -894,22 +933,6 @@
                                     "what": "@content.atoms.toggle-button.what",
                                     "children": [
                                       { "toggle-button": { "pressed": true, "label": "@content.samples.toggle" } }
-                                    ]
-                                  }
-                                },
-                                {
-                                  "atom-example": {
-                                    "name": "@content.atoms.close-button.name",
-                                    "what": "@content.atoms.close-button.what",
-                                    "children": [
-                                      { "close-button": { "label": "@content.samples.close" } },
-                                      {
-                                        "close-button": {
-                                          "emphasis": "text",
-                                          "icontone": "accent",
-                                          "label": "@content.samples.close"
-                                        }
-                                      }
                                     ]
                                   }
                                 },
@@ -1434,7 +1457,7 @@
                                           "gap": 2,
                                           "children": [
                                             {
-                                              "tag": {
+                                              "removable-tag": {
                                                 "label": "@content.samples.tag",
                                                 "removelabel": "@content.samples.removeTag"
                                               }
@@ -1649,11 +1672,10 @@
                                               }
                                             },
                                             {
-                                              "image": {
+                                              "linked-image": {
                                                 "name": "landscape",
                                                 "maxheight": "short",
                                                 "place": "top",
-                                                "fullsize": true,
                                                 "opens": "new",
                                                 "newwindowlabel": "@content.samples.newWindow"
                                               }
@@ -2234,7 +2256,8 @@
                                               "text": "@content.molecules.tooltip.note",
                                               "children": [
                                                 {
-                                                  "icon-button": {
+                                                  "button": {
+                                                    "iconframe": "padded",
                                                     "icon": "info",
                                                     "label": "@content.molecules.tooltip.trigger"
                                                   }

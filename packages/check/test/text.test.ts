@@ -1,6 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode } from '@inregister/definition';
-import { checkPage, checkWith, codes, entry, nodeAt, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import { addPage, checkPage, checkWith, codes, entry, nodeAt, WHOLE_CHECK_LIMIT } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
@@ -24,17 +24,27 @@ describe('text and words', () => {
     expect(codes(checkPage([{ use: 'button' }]))).toEqual(['IR203']);
   });
 
-  test('IR216 a tag tied to a remove action without the words for its remove button', () => {
+  // No product card needs a word only for one event now that the tag's remove button is a recipe (#268). A company's card may,
+  // so the rule is proved on a tag given such a word and event here.
+  const withRemoveWord = (nodes: readonly CompositionNode[]) =>
+    checkWith(definition => {
+      const tag = entry(definition, 'tag');
+      tag.text = { ...tag.text, removelabel: { shape: 'plain', required: false, requiredFor: 'remove', purpose: 'Says the remove button.' } };
+      tag.events = { ...tag.events, remove: { type: 'object', properties: {}, required: [] } };
+      addPage(definition, nodes, { activates: ['signup.start'] });
+    });
+
+  test('IR216 a block tied to an event without the words the control that raises it needs', () => {
     const label = { $word: 'plans.choose' };
-    const problems = checkPage([{ use: 'tag', text: { label }, on: { remove: { action: 'signup.start' } } }], { activates: ['signup.start'] });
+    const problems = withRemoveWord([{ use: 'tag', text: { label }, on: { remove: { action: 'signup.start' } } }]);
     expect(codes(problems)).toEqual(['IR216']);
     expect(problems[0]?.message).toContain('"removelabel"');
   });
 
-  test('IR216 does not fire for a plain tag, or a tag with its remove words', () => {
+  test('IR216 does not fire without the event, or with the words', () => {
     const label = { $word: 'plans.choose' };
-    expect(codes(checkPage([{ use: 'tag', text: { label } }]))).toEqual([]);
-    expect(codes(checkPage([{ use: 'tag', text: { label, removelabel: label }, on: { remove: { action: 'signup.start' } } }], { activates: ['signup.start'] }))).toEqual([]);
+    expect(codes(withRemoveWord([{ use: 'tag', text: { label } }]))).toEqual([]);
+    expect(codes(withRemoveWord([{ use: 'tag', text: { label, removelabel: label }, on: { remove: { action: 'signup.start' } } }]))).toEqual([]);
   });
 
   test('IR204 a word that does not exist in the default language', () => {

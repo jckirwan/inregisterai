@@ -37,13 +37,20 @@ describe('a divider and a tag take a tone', () => {
   test('a tag in a tone draws its words and edge in the tone, with no fill', () => {
     has('tagTone', 'ir:ir-frame-badge-tone', 'ir-tone-accent');
     lacks('tagTone', /^ir:(bg-ir-badge-surface|text-ir-badge-ink|ir-frame-badge)$/);
-    has('tagToneRemove', 'ir:text-current');
     has('tagDefault', 'ir:bg-ir-badge-surface', 'ir:text-ir-badge-ink');
   });
 
   test('a fill brings its own words colour, so a tone with a fill counts for nothing', () => {
     has('tagFillAndTone', 'ir-fill-data-2', 'ir:bg-ir-badge-surface');
     lacks('tagFillAndTone', /^ir-tone-|^ir:ir-frame-badge-tone$/);
+  });
+});
+
+describe('the section rhythm (#296)', () => {
+  test('a stack with the sections look takes its room from the brand, and no gap step', () => {
+    has('stackSections', 'ir:gap-(--section-gap)', 'ir:[&>ir-heading+*]:mt-[calc(var(--section-heading-gap)-var(--section-gap))]');
+    lacks('stackSections', /^ir-gap-/);
+    has('stackDefault', 'ir-gap-3');
   });
 });
 

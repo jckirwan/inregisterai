@@ -18,7 +18,8 @@
           "row": {
             "children": [
               {
-                "icon-button": {
+                "button": {
+                  "iconframe": "padded",
                   "label": "@text.title"
                 }
               }

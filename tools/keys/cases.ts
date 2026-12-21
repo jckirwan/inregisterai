@@ -220,25 +220,29 @@ export const CASES: readonly Case[] = [
     },
   },
   {
-    name: 'image: a full-size link only goes to an address a link may go to',
+    name: 'picture link: an outside-link holding an image only goes to an address a link may go to, and shows only a listed picture (#268)',
     page: { ...base, name: 'k-image', route: '/k-image', composition: [{ use: 'text', text: { text: 'Pictures' } }] },
     async run(page) {
       const said: string[] = [];
       const seen = await page.evaluate(async () => {
-        const draw = async (src: string): Promise<{ images: number; hrefs: string[] }> => {
-          const block = document.createElement('ir-image');
-          block.setAttribute('fullsize', 'true');
-          (block as unknown as { picture: unknown }).picture = { src, alt: 'A shot' };
+        const draw = async (src: string): Promise<{ images: number; hrefs: string[]; ownLinks: number }> => {
+          const picture = document.createElement('ir-image');
+          (picture as unknown as { picture: unknown }).picture = { src, alt: 'A shot' };
+          const block = document.createElement('ir-outside-link');
+          block.setAttribute('href', src);
+          block.append(picture);
           document.body.append(block);
           await new Promise(done => setTimeout(done, 50));
-          const result = { images: block.querySelectorAll('img').length, hrefs: [...block.querySelectorAll('a')].map(link => link.getAttribute('href') ?? '') };
+          const result = { images: block.querySelectorAll('img').length, hrefs: [...block.querySelectorAll('a[href]')].map(link => link.getAttribute('href') ?? ''), ownLinks: picture.querySelectorAll('a').length };
           block.remove();
           return result;
         };
         return { good: await draw('https://pictures.example.com/a.png'), script: await draw('javascript:alert(1)'), other: await draw('https://evil.example.com/a.png') };
       });
-      if (seen.good.hrefs[0] !== 'https://pictures.example.com/a.png') said.push(`a listed picture was not linked: ${JSON.stringify(seen.good)}`);
-      for (const [name, one] of Object.entries({ script: seen.script, other: seen.other })) if (one.images > 0 || one.hrefs.length > 0) said.push(`${name}: drew ${JSON.stringify(one)}`);
+      if (seen.good.hrefs[0] !== 'https://pictures.example.com/a.png' || seen.good.images !== 1) said.push(`a listed picture was not linked: ${JSON.stringify(seen.good)}`);
+      if (seen.good.ownLinks !== 0) said.push('the image drew a link of its own');
+      if (seen.script.images > 0 || seen.script.hrefs.length > 0) said.push(`script: drew ${JSON.stringify(seen.script)}`);
+      if (seen.other.images > 0) said.push(`a picture off the host list was drawn: ${JSON.stringify(seen.other)}`);
       return said;
     },
   },
@@ -383,4 +387,85 @@ export const CASES: readonly Case[] = [
       return said;
     },
   })),
+  ...(
+    [
+      ['select list holds the page still while open, and frees it on Escape', 'hold'],
+      ['select list with --select-hold-page free leaves the page scrollable', 'free'],
+      ['select list keeps its hold when only the menu setting is free', 'menu-free'],
+    ] as const
+  ).map(([name, setting]): Case => ({
+    name: `hold-page: ${name}`,
+    page: {
+      ...base,
+      name: `k-hold-select-${setting}`,
+      route: `/k-hold-select-${setting}`,
+      composition: [
+        { use: 'listbox-select', text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } },
+        ...Array.from({ length: 60 }, (_, at) => ({ use: 'text', text: { text: `Line ${at + 1} of a long page that scrolls` } })),
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      const own = setting === 'free' ? '--select-hold-page' : setting === 'menu-free' ? '--menu-hold-page' : '';
+      if (own !== '') await page.evaluate(name => document.querySelector<HTMLElement>('[data-brand]')?.style.setProperty(name, 'free'), own);
+      const scrolled = (): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
+      await page.mouse.move(5, 5);
+      await page.getByRole('combobox').click();
+      await settle(page);
+      const held = await page.evaluate(() => document.documentElement.style.overflow === 'hidden');
+      if (setting !== 'free' && !held) said.push('the open select list did not hold the page');
+      if (setting === 'free' && held) said.push('the brand set the select hold free, and the page was held');
+      await page.mouse.move(5, 5);
+      await page.mouse.wheel(0, 300);
+      await settle(page);
+      if (setting !== 'free' && (await scrolled()) !== 0) said.push(`the page scrolled to ${await scrolled()} behind the open select list`);
+      if (setting === 'free' && (await scrolled()) === 0) said.push('with the select hold set free the page did not scroll');
+      await page.keyboard.press('Escape');
+      await settle(page);
+      const freed = await page.evaluate(() => document.documentElement.style.overflow === '' && document.documentElement.style.getPropertyValue('scrollbar-gutter') === '');
+      if (!freed) said.push('Escape closed the select list and left the page held');
+      await expectFocus(page, 'Escape', /Pick a fruit|Fruit/, said);
+      return said;
+    },
+  })),
+  {
+    name: 'data grid: one stop for Tab, arrows move cell by cell, a sort keeps focus on its header (#229)',
+    page: {
+      ...base,
+      name: 'k-grid',
+      route: '/k-grid',
+      composition: [
+        {
+          use: 'data-grid',
+          props: { columns: [{ key: 'name', label: 'Name' }, { key: 'age', label: 'Age' }], rows: [{ key: 'a', cells: ['Jon', 14] }, { key: 'b', cells: ['Cersei', 31] }, { key: 'c', cells: ['Arya', 11] }] },
+          text: { caption: 'People' },
+        },
+        { use: 'button', text: { label: 'After' } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      // The grid is one stop, and the box that scrolls it none of its own: the arrows reach every cell, and the view follows focus.
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'Tab into the grid', /^button\|\|Name/, said);
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await expectFocus(page, 'Enter sorts', /^button\|\|Name/, said);
+      const sort = await page.evaluate(() => [...document.querySelectorAll('th')].map(cell => cell.getAttribute('aria-sort')));
+      if (sort.join() !== 'ascending,none') said.push(`aria-sort is ${sort.join()}`);
+      const first = await page.evaluate(() => document.querySelector('tbody td')?.textContent?.trim());
+      if (first !== 'Arya') said.push(`the first row is ${first}, wanted Arya`);
+      await page.keyboard.press('ArrowDown');
+      await expectFocus(page, 'ArrowDown', /^td\|gridcell\|Arya/, said);
+      await page.keyboard.press('ArrowRight');
+      await expectFocus(page, 'ArrowRight', /^td\|gridcell\|11/, said);
+      await page.keyboard.press('Control+Home');
+      await expectFocus(page, 'Control+Home', /^button\|\|Name/, said);
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'Tab leaves the grid', /After/, said);
+      const role = await page.evaluate(() => document.querySelector('table')?.getAttribute('role'));
+      if (role !== 'grid') said.push(`the table's role is ${role}`);
+      return said;
+    },
+  },
 ];

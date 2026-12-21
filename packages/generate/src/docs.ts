@@ -10,7 +10,7 @@
  *   left-out.md        what is left out on purpose, and what to use instead
  */
 import { dirname, relative, resolve } from 'node:path';
-import { contrast, drawableTargets, elementExport, handledParts, printDefault, tiedToAnId, usedNames } from '@inregister/definition';
+import { contrast, drawableTargets, elementExport, FORMATTER_ARGS, handledParts, MISSING_WORD, printDefault, tiedToAnId, usedNames } from '@inregister/definition';
 import type { BlockCard, Definition, Level, PageCard, Schema, SettingGiven, Together } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 import { BUILT_SETTINGS, resolvedTokens, webSettingName } from './web.ts';
@@ -381,10 +381,39 @@ function leftOutPage(definition: Definition): OutputFile {
   return { path: 'left-out.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
 }
 
+/** The formatters (0067): each one's kind, its settings, and its worked cases, which every platform's code must give. */
+function formattersPage(definition: Definition): OutputFile {
+  const all = Object.entries(definition.formatters ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  const lines: string[] = [
+    '# Formatters',
+    '',
+    NOTE,
+    '',
+    `A formatter writes a value as words for the page's language and region (record 0067). A bind names one with \`as\`, and the content layer writes the value with the platform's own \`Intl\`. A value that is missing, or not a value the formatter shows, gives the language's word \`${MISSING_WORD}\`, never a symbol typed into a block. A company adds its own in its \`formatters.json\`, as one of the coded kinds with its settings. This definition has ${all.length} formatters.`,
+    '',
+    '```json',
+    '{ "text": { "text": { "@order.total as money": { "currency": "@order.currency" } } } }',
+    '{ "link": { "label": "@page.label as number" } }',
+    '```',
+    '',
+    ...table(['Name', 'Kind', 'Purpose'], all.map(([name, formatter]) => [`[${name}](#${name})`, code(formatter.kind), cell(formatter.purpose)])),
+    '',
+  ];
+  for (const [name, formatter] of all) {
+    lines.push(`## ${name}`, '', formatter.purpose, '', `- **Kind:** ${code(formatter.kind)}`);
+    const settings = Object.entries(formatter).filter(([key]) => !['purpose', 'kind', 'cases'].includes(key));
+    for (const [key, value] of settings) lines.push(`- **${key}:** ${code(JSON.stringify(value))}`);
+    const args = FORMATTER_ARGS[formatter.kind] ?? [];
+    if (args.length > 0) lines.push(`- **A bind may hand it:** ${args.map(code).join(', ')}`);
+    lines.push('', ...table(['Value', 'Language', 'Handed', 'Gives'], formatter.cases.map(example => [code(JSON.stringify(example.value)), code(example.language), example.args === undefined ? '' : code(JSON.stringify(example.args)), cell(example.gives)])), '');
+  }
+  return { path: 'formatters.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
+}
+
 /**
  * The reference pages, worked out from a definition. Paths are relative to the reference folder.
  * `base` is the top of the repository, so a card's file is written the way a reader finds it.
  */
 export function referenceFiles(definition: Definition, base: string = dirname(definition.root)): OutputFile[] {
-  return [blocksPage(definition, base), behavioursPage(definition, base), compositionsPage(definition, base), brandSettingsPage(definition), leftOutPage(definition)];
+  return [blocksPage(definition, base), behavioursPage(definition, base), compositionsPage(definition, base), formattersPage(definition), brandSettingsPage(definition), leftOutPage(definition)];
 }

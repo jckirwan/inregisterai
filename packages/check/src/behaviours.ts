@@ -1,4 +1,4 @@
-import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isActionRef, isBind, isWordRef, stepsOf } from '@inregister/definition';
+import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isActionRef, isBind, isShaped, isWordRef, stepsOf } from '@inregister/definition';
 import type { BehaviourCard, BehaviourUse, BlockCard, CompositionNode, Definition } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -107,7 +107,7 @@ function* nodesOf(nodes: readonly CompositionNode[]): Generator<CompositionNode>
 }
 
 /** The handle a bind points at, as `handle.<name>`. */
-const handleIn = (value: unknown): string | undefined => (isBind(value) && value.$bind.startsWith('handle.') && value.via === undefined ? value.$bind.slice('handle.'.length) : undefined);
+const handleIn = (value: unknown): string | undefined => (isBind(value) && value.$bind.startsWith('handle.') && !isShaped(value) ? value.$bind.slice('handle.'.length) : undefined);
 
 /**
  * Every place a value could be set back to false from an event: the state paths actions set to false, the local values a

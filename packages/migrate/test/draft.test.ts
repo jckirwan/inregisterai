@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { draftDefinition, draftWords, FindingsError, parseFindings, ProjectError } from '../src/index.ts';
-import { readRtkEndpoints, callName } from '../src/contract.ts';
+import { readRtkEndpoints, callName, readHandCall } from '../src/contract.ts';
 import { kebab, matchCards, readLibrary } from '../src/cards.ts';
 import { sharedList } from '../../generate/src/web.ts';
 import { loadDefinition } from '../../definition/src/index.ts';
@@ -243,5 +243,113 @@ describe('on the scanner golden findings.json and apps/messy-app', () => {
   test('a setup problem exits 2', () => {
     expect(Bun.spawnSync(['bun', CLI, 'draft']).exitCode).toBe(2);
     expect(Bun.spawnSync(['bun', CLI, 'draft', '/nope.json', '--out', '/tmp/x']).exitCode).toBe(2);
+  });
+});
+
+describe('token files that import other files', () => {
+  const project = temp();
+  put(project, {
+    'src/index.css': '@import "tailwindcss";\n@import url("./theme/base.css") layer(base);\n@import "https://example.com/x.css";\n:root { --accent: #111111; }\n',
+    'src/theme/base.css': "@import './more';\n:root { --accent: #222222; --space-1: 4px; }\n",
+    'src/theme/more.css': '@import "../index.css";\n:root { --radius: 6px; }\n',
+  });
+  const findings = parseFindings(make([]));
+  const result = draftDefinition(findings, { project, out: join(temp(), 'draft'), tokens: [join(project, 'src', 'index.css')] });
+  test('reads what the file imports, once each, and says which files', () => {
+    expect(result.settings).toBe(3);
+    expect(result.tokenFiles.map(f => f.slice(f.indexOf('src')))).toEqual(['src/index.css', 'src/theme/base.css', 'src/theme/more.css']);
+  });
+  test('the importing file own settings win over what it imports', () => {
+    const brand = readFileSync(join(result.out, 'brands', 'draft.css'), 'utf8');
+    expect(brand).toContain('--accent: #111111;');
+    expect(brand).not.toContain('#222222');
+    expect(brand).toContain('Settings read from src/index.css, src/theme/base.css, src/theme/more.css.');
+  });
+});
+
+describe('common colour names', () => {
+  const project = temp();
+  put(project, {
+    'src/theme.css': ':root { --background: 0 0% 100%; --foreground: oklch(0.2 0 0); --primary: #2447F9; --border: #dddddd; --color-text: #000000; --muted-foreground: var(--foreground); }\n',
+  });
+  const findings = parseFindings(make([]));
+  const result = draftDefinition(findings, { project, out: join(temp(), 'draft'), tokens: [join(project, 'src', 'theme.css')] });
+  test('gives the check settings from the names the site uses, and lists each one', () => {
+    expect(result.mapped.map(m => [m.setting, m.from, m.value])).toEqual([
+      ['--color-surface', '--background', 'hsl(0 0% 100%)'],
+      ['--color-action', '--primary', '#2447F9'],
+      ['--color-muted', '--muted-foreground', 'var(--foreground)'],
+      ['--color-line', '--border', '#dddddd'],
+    ]);
+    const brand = readFileSync(join(result.out, 'brands', 'draft.css'), 'utf8');
+    expect(brand).toContain('--color-surface: hsl(0 0% 100%); /* from --background */');
+    expect(brand).toContain('Delete a line to undo it');
+  });
+  test('a setting the site already sets is left as it is', () => {
+    expect(result.mapped.some(m => m.setting === '--color-text')).toBe(false);
+    expect(readFileSync(join(result.out, 'brands', 'draft.css'), 'utf8')).not.toContain('--color-text: oklch');
+  });
+});
+
+describe('hand-written calls', () => {
+  const project = temp();
+  put(project, {
+    'src/Team.tsx': [
+      'export function Team() {',
+      '  const load = () => fetch(`${API_URL}/v2/team/members`, { method: "DELETE" });',
+      '  const send = () => fetch(url, { method: "POST" });',
+      '  const list = () => axios.get(`${base}/v2/plans`);',
+      '}',
+    ].join('\n'),
+  });
+  const findings = parseFindings(
+    make([
+      row('hand-written-call', 'src/Team.tsx', 'A backend call written by hand with fetch.', 2),
+      row('hand-written-call', 'src/Team.tsx', 'A backend call written by hand with fetch.', 3),
+      row('hand-written-call', 'src/Team.tsx', 'A backend call written by hand with axios.', 4),
+      row('hand-written-call', 'src/Team.tsx', 'A backend call written by hand with axios: GET /v2/sign-in.', 4),
+    ]),
+  );
+  const result = draftDefinition(findings, { project, out: join(temp(), 'draft') });
+  test('a call whose address the scan did not keep is read again from its line', () => {
+    expect(result.calls.map(c => [c.method, c.path])).toEqual([
+      ['DELETE', '/v2/team/members'],
+      ['GET', '/v2/plans'],
+      ['GET', '/v2/sign-in'],
+    ]);
+    const calls = JSON.parse(readFileSync(join(result.out, 'contract', 'calls.json'), 'utf8'));
+    expect(calls['team.members'].backend).toEqual({ method: 'DELETE', path: '/v2/team/members' });
+  });
+  test('a call that cannot be read is on the to-do list with why', () => {
+    expect(result.callsLeftOut).toBe(1);
+    const item = result.todo.find(t => t.code === 'call');
+    expect(item?.message).toMatch(/^1 backend call written by hand could not be drafted as a contract entry: its address is not written in the call/);
+    expect(item?.findings[0]?.line).toBe(3);
+    expect(readFileSync(join(result.out, 'TODO.md'), 'utf8')).toContain('Call: 1 backend call');
+  });
+});
+
+describe('a hand-written call keeps to its own options', () => {
+  test('the method of the next call is not read', () => {
+    const lines = ['const a = () => fetch(`${BASE}/v2/a`);', 'const b = () => fetch(`${BASE}/v2/b`, { method: "POST" });'];
+    const one = { kind: 'hand-written-call', file: 'a.ts', line: 1, what: 'A backend call written by hand with fetch.', instead: 'x', key: 'k' } as never;
+    expect(readHandCall(one, () => lines)).toEqual({ method: 'GET', path: '/v2/a' });
+  });
+});
+
+describe('shared components named by importSources', () => {
+  const project = temp();
+  put(project, {
+    'drift-scan.config.json': JSON.stringify({ shared: { importSources: ['@/components/ui/*', '~/widgets/*', '@acme/design/*', '!@/components/ui/legacy/*'] } }),
+    'tsconfig.json': '{\n  // comment\n  "compilerOptions": { "paths": { "~/*": ["./src/*",], }, },\n}\n',
+    'src/components/ui/Button.tsx': 'export function Button() { return null }\n',
+    'src/components/ui/Gizmo.tsx': 'export const Gizmo = () => null;\n',
+    'src/widgets/Chart.tsx': 'export const Chart = () => null;\n',
+    'src/other/Skip.tsx': 'export const Skip = () => null;\n',
+  });
+  const result = draftDefinition(parseFindings(make([])), { project, out: join(temp(), 'draft') });
+  test('their components are drafted, the same as package exports', () => {
+    expect(result.cards.map(c => c.export.name).sort()).toEqual(['Button', 'Chart', 'Gizmo']);
+    expect(result.todo.filter(t => t.code === 'component').map(t => t.message.split(' ')[0]).sort()).toEqual(['Button', 'Chart', 'Gizmo']);
   });
 });

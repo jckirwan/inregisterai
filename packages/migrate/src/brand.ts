@@ -1,19 +1,97 @@
-import { readFileSync } from 'node:fs';
-import { relative } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import { colourOf } from './draft.ts';
+import { plainPath } from './mui-theme.ts';
+import type { Raised, ThemeSetting } from './mui-theme.ts';
 import type { FindingsFile } from './findings.ts';
 
 const DECLARATION = /(--[\w-]+)\s*:\s*([^;{}]+);/g;
+const IMPORT = /@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?[^;]*;/g;
 
-/** Every custom property the token CSS sets. A later file wins over an earlier one. */
-export function readTokens(files: readonly string[]): Map<string, string> {
+/** The files an `@import` names on this machine: a path starting with `.` or `/`. A web address or a package name is not followed. */
+function localImport(from: string, target: string): string | undefined {
+  if (!target.startsWith('.') && !target.startsWith('/')) return undefined;
+  const path = resolve(dirname(from), target);
+  for (const candidate of [path, `${path}.css`]) if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+  return undefined;
+}
+
+/**
+ * Every custom property the token CSS sets, and every file that was read to find them.
+ * A local `@import` is followed, once for each file, and what it brings in comes before the file's own settings, as in a browser.
+ * A later setting wins over an earlier one.
+ */
+export function readTokenFiles(files: readonly string[]): { tokens: Map<string, string>; read: string[] } {
   const tokens = new Map<string, string>();
-  for (const file of files) {
-    const text = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const read: string[] = [];
+  const seen = new Set<string>();
+  const visit = (file: string): void => {
+    const path = resolve(file);
+    if (seen.has(path)) return;
+    seen.add(path);
+    read.push(path);
+    const text = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    IMPORT.lastIndex = 0;
+    for (let m = IMPORT.exec(text); m !== null; m = IMPORT.exec(text)) {
+      const next = localImport(path, m[1] ?? '');
+      if (next !== undefined) visit(next);
+    }
+    const own = text.replace(IMPORT, '');
     DECLARATION.lastIndex = 0;
-    for (let m = DECLARATION.exec(text); m !== null; m = DECLARATION.exec(text)) tokens.set(m[1] ?? '', (m[2] ?? '').trim());
+    for (let m = DECLARATION.exec(own); m !== null; m = DECLARATION.exec(own)) {
+      const value = (m[2] ?? '').trim();
+      // A value with a comment mark left in it (the comments were taken out above, so it is unclosed or stray) could open or close a
+      // comment in a file written from it. It is refused here, so tokens, mapped names and fix all get the same guarantee.
+      if (!/\/\*|\*\//.test(value)) tokens.set(m[1] ?? '', value);
+    }
+  };
+  for (const file of files) visit(file);
+  return { tokens, read };
+}
+
+/** Every custom property the token CSS sets, following local imports. A later file wins over an earlier one. */
+export function readTokens(files: readonly string[]): Map<string, string> {
+  return readTokenFiles(files).tokens;
+}
+
+/**
+ * Well-known names a site gives its colours, and the brand setting each one stands for.
+ * The first name a site has is used, and only where the site has not set the brand setting itself.
+ * The names with a `--color-` prefix are the same names as a Tailwind theme writes them.
+ */
+export const COMMON_NAMES: readonly (readonly [setting: string, names: readonly string[]])[] = [
+  ['--color-text', ['--foreground', '--color-foreground']],
+  ['--color-surface', ['--background', '--color-background']],
+  ['--color-action', ['--primary', '--color-primary']],
+  ['--color-muted', ['--muted-foreground', '--color-muted-foreground']],
+  ['--color-line', ['--border', '--color-border']],
+  ['--color-danger', ['--destructive', '--color-destructive']],
+  ['--color-raised', ['--card', '--color-card']],
+  ['--color-overlay', ['--popover', '--color-popover']],
+  ['--color-accent', ['--ring', '--color-ring']],
+];
+
+/** A colour as three bare numbers, `220 14% 96%`, which a theme wraps in `hsl()` where it uses it. */
+const BARE_HSL = /^[\d.]+(?:deg)?\s+[\d.]+%\s+[\d.]+%(?:\s*\/\s*[\d.]+%?)?$/;
+
+/** One setting the draft gave from a name the site already had. */
+export interface Mapped {
+  readonly setting: string;
+  readonly from: string;
+  readonly value: string;
+}
+
+/** The brand settings the site names by a common name, so the check can read them. Each is listed, so a person can undo it. */
+export function mapCommonNames(tokens: ReadonlyMap<string, string>): Mapped[] {
+  const out: Mapped[] = [];
+  for (const [setting, names] of COMMON_NAMES) {
+    if (tokens.has(setting)) continue;
+    const from = names.find(name => tokens.has(name));
+    if (from === undefined) continue;
+    const raw = (tokens.get(from) ?? '').trim();
+    out.push({ setting, from, value: BARE_HSL.test(raw) ? `hsl(${raw})` : raw });
   }
-  return tokens;
+  return out;
 }
 
 /** Colours typed in, most used first, as `[value, findings]`. */
@@ -31,13 +109,24 @@ export function typedColours(file: FindingsFile): [string, number][] {
  * A draft brand: the project's own token settings, as they are, then the colours typed in with no name, commented out.
  * Which settings the brand must set is the check's business, so what is missing comes back as its refusals.
  */
-export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly [string, number][], from: readonly string[], base: string): string {
+export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly [string, number][], from: readonly string[], base: string, mapped: readonly Mapped[] = [], themed: readonly ThemeSetting[] = [], raised: readonly Raised[] = []): string {
   const lines = ['/* Draft brand from a scan. The check says which settings are still missing. */', ''];
-  if (from.length > 0) lines.push(`/* Settings read from ${from.map(f => relative(base, f)).join(', ')}. */`);
+  if (from.length > 0) lines.push(`/* Settings read from ${from.map(f => plainPath(relative(base, f))).join(', ')}. */`);
   for (const [name, value] of tokens) lines.push(`${name}: ${value};`);
+  if (mapped.length > 0) {
+    lines.push('', "/* Settings given from the names this site already uses. Delete a line to undo it, or set the setting yourself. */");
+    for (const one of mapped) lines.push(`${one.setting}: ${one.value}; /* from ${plainPath(one.from)} */`);
+  }
+  if (themed.length > 0) {
+    lines.push('', "/* Settings read from the site's own MUI theme. Only values the site wrote are here. Delete a line to undo it. */");
+    for (const one of themed) {
+      const was = raised.find(r => r.setting === one.setting);
+      lines.push(`${one.setting}: ${one.value}; /* from ${plainPath(one.from)}${was === undefined ? '' : `; raised from ${plainPath(was.was)}: ${plainPath(was.why)}`} */`);
+    }
+  }
   if (typed.length > 0) {
     lines.push('', '/* Colours typed in with no name. Name each one for what it is for, then use it above. */');
-    typed.forEach(([value, n], i) => lines.push(`/* --palette-draft-${i + 1}: ${value}; ${n} finding${n === 1 ? '' : 's'} */`));
+    typed.forEach(([value, n], i) => lines.push(`/* --palette-draft-${i + 1}: ${plainPath(value)}; ${n} finding${n === 1 ? '' : 's'} */`));
   }
   return `${lines.join('\n')}\n`;
 }

@@ -2,7 +2,7 @@ import { reflect } from './base.ts';
 import { IrTick } from './tick.ts';
 
 /**
- * `ir-checkbox`: one yes or no. Props: `name`, `value`, `checked`, `mixed`, `required`, `field`. Text slot: `label` (required).
+ * `ir-checkbox`: one yes or no. Props: `name`, `value`, `checked`, `mixed`, `required`, `field`, `labelunseen`. Text slot: `label` (required).
  * Event: `change` with `{ value }`, which is true when it is now ticked.
  *
  * `mixed` shows the in-between state, such as a "select all" box when only some of the boxes it stands for are ticked.
@@ -10,7 +10,7 @@ import { IrTick } from './tick.ts';
  * Like `checked`, it says how the box starts. The first press settles it, and the browser takes the in-between state away.
  */
 export class IrCheckbox extends IrTick {
-  static readonly observedAttributes = ['label', 'name', 'value', 'checked', 'mixed', 'required', 'field', 'disabled', 'reason', 'tap', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn'] as const;
+  static readonly observedAttributes = ['label', 'name', 'value', 'checked', 'mixed', 'required', 'field', 'disabled', 'reason', 'tap', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn', 'labelunseen'] as const;
 
   declare label: string;
   declare name: string;

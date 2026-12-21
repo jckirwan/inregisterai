@@ -53,8 +53,8 @@ Top findings
       Use the button block. It works with a keyboard.
   src/components/Header.tsx:27  A click handler on a <div>. It cannot be reached or pressed with a keyboard.
       Use the button block. It works with a keyboard.
-  src/styles/globals.css:2  Host CSS restyles the close-button block from outside the definition: ir-dialog ir-close-button sets --tap-min.
-      The close-button here is drawn by the dialog block. To change --tap-min for it alone, set closetap on the dialog use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.
+  src/styles/globals.css:2  Host CSS restyles the button block from outside the definition: ir-dialog ir-button sets --tap-min.
+      The button here is drawn by the dialog block. To change --tap-min for it alone, set closetap on the dialog use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.
   src/pages/PricingPage.tsx:16  State for what is shown or chosen, held by hand: selected.
       Declare it under local in the composition, read it as @local.name, and change it with set. It does not belong in the state registry.
   src/pages/TeamPage.tsx:14  State for what is shown or chosen, held by hand: showTable.

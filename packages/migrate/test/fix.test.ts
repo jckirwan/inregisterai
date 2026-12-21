@@ -2,7 +2,8 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { normaliseColour, tokenFor } from '../src/codemods.ts';
+import { readdirSync } from 'node:fs';
+import { controlCodemod, importLineFor, normaliseColour, tokenFor } from '../src/codemods.ts';
 import { parseFindings } from '../src/findings.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from '../src/fix.ts';
 import type { FixOptions } from '../src/fix.ts';
@@ -341,5 +342,68 @@ describe('files outside the project', () => {
     const forged = { ...result, changes: [{ file: `../${basename(outside)}/victim.tsx`, edits: [{ line: first.line, before: '', after: 'changed' }], addedImports: [], findings: [] }] };
     expect(() => writeFixes(folder, forged)).toThrow('is not a file inside the project');
     expect(readFileSync(join(outside, 'victim.tsx'), 'utf8')).toBe(original);
+  });
+});
+
+describe('what is certain in practice', () => {
+  test('a colour in rgb() equals the setting with the same colour in hex', () => {
+    expect(normaliseColour('rgb(36, 71, 249)')).toBe('#2447f9');
+    expect(normaliseColour('rgb(36 71 249)')).toBe('#2447f9');
+    expect(normaliseColour('rgba(36,71,249,1)')).toBe('#2447f9');
+    expect(normaliseColour('#2447F9FF')).toBe('#2447f9');
+    expect(normaliseColour('#fff8')).toBe('#ffffff88');
+    expect(normaliseColour('rgba(0, 0, 0, .5)')).toBe('rgba(0,0,0,0.5)');
+    const tokens = new Map([['--brand', '#2447F9'], ['--shade', 'rgba(0,0,0,0.5)']]);
+    expect(tokenFor('rgb(36, 71, 249)', tokens)).toBe('--brand');
+    expect(tokenFor('rgba(0, 0, 0, 0.5)', tokens)).toBe('--shade');
+    expect(tokenFor('rgba(0, 0, 0, 0.4)', tokens)).toBeUndefined();
+  });
+
+  test('the token files, and the controls, come from the scan config when none is given', () => {
+    const folder = copy();
+    writeFileSync(join(folder, 'drift-scan.config.json'), JSON.stringify({ tokens: { css: ['styles/tokens.css'] }, shared: { roles: { button: 'Button' } } }));
+    const file = scan(folder);
+    const bare = planFixes(file, { project: folder });
+    const named = planFixes(file, { project: folder, tokens: [join(folder, 'styles', 'tokens.css')] });
+    expect(bare.changes.length).toBeGreaterThan(0);
+    expect(bare.changes.map(c => c.file)).toEqual(named.changes.map(c => c.file));
+    const findingsPath = join(folder, '..', `${basename(folder)}-findings.json`);
+    writeFileSync(findingsPath, JSON.stringify({ formatVersion: 1, ...file }));
+    const run = Bun.spawnSync(['bun', CLI, 'fix', findingsPath, '--project', folder]);
+    rmSync(findingsPath);
+    expect(run.stderr.toString()).toBe('');
+    expect(run.exitCode).toBe(0);
+    expect(run.stdout.toString()).toMatch(/typed-in-words not looked at: give --words and --word-call/);
+  });
+});
+
+describe('values from a config are never written into code unchecked', () => {
+  const lines = ['export const A = () => <button onClick={go}>Go</button>;'];
+  test('a tag that is not a plain name is refused, with a reason', () => {
+    for (const tag of ['B}; evil();', 'Bu\ntton', 'Button;']) {
+      expect(controlCodemod(lines, 1, 'button', { tag, importLine: undefined })).toEqual({ left: 'The tag is not a plain name, so it is not written into code.' });
+    }
+    expect('edits' in controlCodemod(lines, 1, 'button', { tag: 'Ui.Button', importLine: "import { Ui } from '@acme/ui';" })).toBe(true);
+  });
+  test('an import is built only from plain names', () => {
+    expect(importLineFor('Button', '@acme/ui')).toBe("import { Button } from '@acme/ui';");
+    expect(importLineFor('Button', "@acme/ui';evil();//")).toBeUndefined();
+    expect(importLineFor('Button', 'a\nb')).toBeUndefined();
+    expect(importLineFor('B};x', '@acme/ui')).toBeUndefined();
+  });
+  test('the command line refuses a bad config and writes nothing', () => {
+    const folder = copy();
+    writeFileSync(join(folder, 'drift-scan.config.json'), JSON.stringify({ tokens: { css: ['styles/tokens.css'] }, shared: { roles: { button: 'Button' }, packageExports: [] } }));
+    const bad = JSON.stringify({ tokens: { css: ['styles/tokens.css'] }, shared: { roles: { button: 'B};process.exit();{' } } });
+    writeFileSync(join(folder, 'drift-scan.config.json'), bad);
+    const file = scan(folder);
+    const findingsPath = join(folder, '..', `${basename(folder)}-bad.json`);
+    writeFileSync(findingsPath, JSON.stringify({ formatVersion: 1, ...file }));
+    const beforeButton = read(folder, 'src/Controls.tsx');
+    const run = Bun.spawnSync(['bun', CLI, 'fix', findingsPath, '--project', folder, '--write']);
+    rmSync(findingsPath);
+    expect(run.stdout.toString()).toContain('is not a plain name');
+    expect(read(folder, 'src/Controls.tsx')).toBe(beforeButton);
+    expect(readdirSync(folder, { recursive: true }).map(String)).not.toContain('process.exit');
   });
 });

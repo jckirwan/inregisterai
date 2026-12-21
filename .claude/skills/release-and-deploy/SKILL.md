@@ -24,6 +24,10 @@ bun run a11y      # anything a person can see; CI cannot run it
 
 - The `checks` and `sign-off` jobs must pass. The maintainer reviews and merges.
 
+## A product release
+
+The version is `RELEASE_VERSION` in `packages/web/src/release.ts`, and nowhere else; `server.json` carries the same number (see section 4). Before 1.0, a change that breaks a site raises the minor version. Every release has an entry in `CHANGELOG.md` at the top of the repository: Added, Changed, Removed, and an "Upgrading from" section with the fix for each change that breaks. The date stays `Unreleased` until the maintainer tags it. `packages/scan` and `packages/migrate` keep their own changelogs and versions.
+
 ## 2. Deploy, in this order
 
 1. **The registry** (`render.yaml`, on Render). It is the source of truth.

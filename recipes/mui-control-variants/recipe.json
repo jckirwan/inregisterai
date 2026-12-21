@@ -10,13 +10,12 @@
         "label (FormControlLabel)": "checkbox variant: standard"
       },
       "parity": {
-        "visual": 1.58,
+        "visual": 3.48,
         "behaviourDiffs": 0,
         "gaps": [
           "G034"
         ]
       },
-      "reason": "Not yet measured.",
       "screenshots": {
         "reference": "shots/mui-checkbox-reference.webp",
         "inregisterai": "shots/mui-checkbox-inregisterai.webp"
@@ -37,7 +36,6 @@
           "G052"
         ]
       },
-      "reason": "Not yet measured.",
       "screenshots": {
         "reference": "shots/mui-radio-group-reference.webp",
         "inregisterai": "shots/mui-radio-group-inregisterai.webp"
@@ -58,7 +56,6 @@
           "G028"
         ]
       },
-      "reason": "Not yet measured.",
       "screenshots": {
         "reference": "shots/mui-switch-reference.webp",
         "inregisterai": "shots/mui-switch-inregisterai.webp"

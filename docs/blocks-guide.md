@@ -97,11 +97,11 @@ Each folder is read like `atoms/`: every `.json` file in it is a card. The sampl
 | `together` | Settings that only make sense together, or that fight, on one use: a list of rules `{ "if", "needs", "refuses", "why" }`, such as `{ "if": "split", "needs": "proportions", "why": "..." }` or `{ "if": "density", "refuses": "tap", "why": "..." }`. A setting is named alone, with a value (`{ "kind": "inline" }`), or with a list of values. A word counts as a setting. `needs` may be a list of settings, any one of which is enough (`"needs": [{ "kind": "inline" }, { "look": "trail" }]`). The check refuses a use that breaks a rule, with the `why` in the message (IR136, [0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
 | `print` | Whether the block is on paper when a use says nothing: `hidden` for a control, navigation or an overlay, `prints` for content. Left out, a coded block made only from blocks hidden in print is hidden too, and any other block prints. Every use of any block may still say `print: show`, `hide` or `only` (IR140, [0032](decisions/0032-print-looks-are-brand-settings.md)) |
 
-On a coded block, each setting and word is an attribute of its element, so each name is one lower-case word, such as `removelabel`.
+On a coded block, each setting and word is an attribute of its element, so each name is one lower-case word, such as `newwindowlabel`.
 
 ### The code
 
-The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `close-button` is `IrCloseButton` (IR702 if it is missing). It extends `IrBlock` and calls `reflect` so each watched attribute is also a property:
+The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `toggle-button` is `IrToggleButton` (IR702 if it is missing). It extends `IrBlock` and calls `reflect` so each watched attribute is also a property:
 
 ```ts
 import { IrBlock, reflect } from '@inregister/web/block';
@@ -149,7 +149,7 @@ For a coded block above atom level, the check reads the card and the code, with 
 | IR703 | A coded block above atom level with no `madeFrom` |
 | IR704 | `madeFrom` names something not on the list, or not at a lower level |
 | IR705 | `builtOn` names an element an atom already covers, or a plain wrapper |
-| IR706 | The code makes a browser element that another atom covers (`button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img`, `label`...). The message names the atom to use. An atom may make its own control (`control`) and the elements it covers itself; any other it must name in `alsoMakes` with the reason, such as `"alsoMakes": { "button": "why" }` |
+| IR706 | The code makes a browser element that another atom covers (`button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img`, `label`...). The message names the atom to use. An atom may make its own control (`control`) and the elements it covers itself; any other structural element it must name in `alsoMakes` with the reason, such as `"alsoMakes": { "p": "why" }`. A control it may not name there (IR715): make a composition of the atom and the block that is that control |
 | IR707 | The code makes an element the card does not declare, or in a way the check cannot read (a name worked out while it runs, or markup written as text) |
 | IR708 | The code has words typed in. This holds for atoms too |
 | IR709 | The code has a colour typed in. This holds for atoms too |
@@ -157,8 +157,10 @@ For a coded block above atom level, the check reads the card and the code, with 
 | IR711 | `madeFrom` names a block the code never uses |
 | IR712 | Warning. A page uses an entry that a target in `inregister.json` cannot draw |
 | IR713 | Web code that sits beside a file of the same name (its card), where an import without an extension could reach the wrong one |
-| IR715 | An atom outside the product's base that lists a control (`button`, `a`, `input`, `select`, `textarea`, `summary`, `details`) in `alsoMakes` ([0064](decisions/0064-also-makes-and-the-two-controls-it-allows.md)) |
+| IR715 | An atom that lists a control (`button`, `a`, `input`, `select`, `textarea`, `summary`, `details`) in `alsoMakes`. No atom may, the product's own included; the one exception is the links inside rich text's document ([0068](decisions/0068-no-atom-draws-a-control-it-does-not-keep.md)). Make it a composition of the atom and the block that is that control, as `removable-tag` and `linked-image` are |
 | IR714 | An atom whose card names no `control`, or names one that is not an element name or `self`, or a `remakes` that names no setting of the card; or a block above atom level that names a control |
+| IR716 | Warning, for a site's own atom. A look typed into the code: a length in a look utility (`ir:h-[0.75rem]`, `ir:rounded-[2px]`, `ir:text-[1.75rem]`) or on its style (`style.borderRadius = '2px'`), or a mix with a typed share (`color-mix(... 40% ...)`). The fix names the utility that reads a brand setting: a space step (`ir:h-ir-3`), a corner (`ir:rounded-ir-control`), a type size, a tracking or leading step, or the rule width. Geometry may stay: a view box, plot margins as plain numbers, a share of the box (`ir:w-[18%]`), grid tracks, insets and moves, and any length that reads a setting with `var()` |
+| IR717 | Warning, for a site's own atom. A utility written without `ir:`, such as `overflow-visible`. The registry builds a registered atom's classes with the product's stylesheet, where every utility starts with `ir:`, so the class makes nothing. Write `ir:overflow-visible` |
 
 So the code may make its `builtOn` element, plain wrappers (`div`, `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`. Write each element name out in full so it can be read.
 
@@ -215,7 +217,7 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 
 ## The rules a block must follow
 
-1. **Every value is a brand setting.** No colour, size, radius, shadow, font or timing is typed into a block. Use the utility classes the stylesheet maps onto settings: `ir:bg-ir-button-surface`, `ir:rounded-ir-control`, `ir:text-ir-size-small`, `ir:p-ir-2`. Write `ir:` before every utility, Tailwind's own too (`ir:flex`, `ir:md:grid-cols-2`, `ir:hover:underline`), so a site's own Tailwind that reads the blocks' code finds no name it knows ([0045](decisions/0045-block-utilities-carry-the-ir-prefix.md)). A class the brand stylesheet writes (`ir-gap-4`) has no `ir:`. `bun run frameworks` fails on any other class a block puts on an element. A value the stylesheet does not map yet needs a setting. See [brands](brands.md#when-a-block-needs-a-setting-that-does-not-exist). The check holds code to this (IR709), and a test holds the product's blocks to it.
+1. **Every value is a brand setting.** No colour, size, radius, shadow, font or timing is typed into a block. Use the utility classes the stylesheet maps onto settings: `ir:bg-ir-button-surface`, `ir:rounded-ir-control`, `ir:text-ir-size-small`, `ir:p-ir-2`. Write `ir:` before every utility, Tailwind's own too (`ir:flex`, `ir:md:grid-cols-2`, `ir:hover:underline`), so a site's own Tailwind that reads the blocks' code finds no name it knows ([0045](decisions/0045-block-utilities-carry-the-ir-prefix.md)). A class the brand stylesheet writes (`ir-gap-4`) has no `ir:`. `bun run frameworks` fails on any other class a block puts on an element. A value the stylesheet does not map yet needs a setting. See [brands](brands.md#when-a-block-needs-a-setting-that-does-not-exist). The check holds code to this (IR709 for a colour, and for a site's own atom IR716 for a length or a mix typed into a look and IR717 for a utility without `ir:`), and a test holds the product's atoms to it.
 2. **No words.** A block draws only the words it is given by attribute. Words come from the words files or from content. A word a screen reader needs, such as the label of an icon button, is a required text slot, so a page cannot leave it out (IR203). Set text with `textContent`, so words can never be read as markup.
 3. **WCAG 2.2 Level AA, proved by the gate.** See [accessibility](accessibility.md). In short: use the browser's own element where there is one, give every control an accessible name, keep focus visible, keep targets at least `--tap-min`, never rely on hover alone, honour `prefers-reduced-motion`, and look right in all three sample brands.
 4. **Use an atom, not a hand-rolled one.** If the block needs a button, a link, a field or a heading, make the `ir-button`, `ir-link`, a field block or `ir-heading` (IR706).

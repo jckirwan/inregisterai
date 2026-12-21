@@ -1,4 +1,4 @@
-import { truth, type Behaviour } from './behaviour.ts';
+import { text, truth, type Behaviour } from './behaviour.ts';
 
 /** What the page's root had of its own before a hold, and how many open atoms are holding it now. */
 interface Hold {
@@ -12,8 +12,9 @@ const holds = new WeakMap<Document, Hold>();
 
 /**
  * `hold-page`: while `active`, the page behind does not scroll, as when a modal window is open. The page keeps its place, and the
- * room its scrollbar took stays reserved (`scrollbar-gutter: stable`), so nothing on it shifts when the bar goes. The brand turns
- * it off with `--menu-hold-page: free`; any other value, or none, holds. The atom must fit the window and scroll inside itself when it
+ * room its scrollbar took stays reserved (`scrollbar-gutter: stable`), so nothing on it shifts when the bar goes. Each atom names
+ * its kind in `setting` (menu or select), and the brand turns the hold off for that kind with `--<setting>-hold-page: free`;
+ * hold, or none, holds, and the check refuses any other word (IR525). The atom must fit the window and scroll inside itself when it
  * is taller, which `anchor-position` does for the atom it places, or what is below the edge could not be reached.
  */
 export const behaviour: Behaviour = {
@@ -48,10 +49,10 @@ export const behaviour: Behaviour = {
       if (held.gutter === '') root.style.removeProperty('scrollbar-gutter');
       else root.style.setProperty('scrollbar-gutter', held.gutter);
     };
-    const wanted = (): boolean => typeof getComputedStyle !== 'function' || getComputedStyle(element).getPropertyValue('--menu-hold-page').trim() !== 'free';
+    const wanted = (setting: string): boolean => typeof getComputedStyle !== 'function' || getComputedStyle(element).getPropertyValue(`--${setting}-hold-page`).trim() !== 'free';
     return {
       update(reads) {
-        if (truth(reads['active']) && wanted()) take();
+        if (truth(reads['active']) && wanted(text(reads['setting']) || 'menu')) take();
         else give();
       },
       detach: give,

@@ -1,0 +1,7 @@
+{
+  "name": "removable-tag",
+  "matches": [],
+  "parity": null,
+  "reason": "the shadcn/ui and MUI pairs in the harness draw no chip that can be removed, so there is no pair to measure",
+  "notes": "MUI's Chip with onDelete is the nearest match. shadcn/ui has no chip."
+}

@@ -7,9 +7,9 @@
       "kind": "coded",
       "purpose": "A note with a close button of its own.",
       "targets": { "web": "closing-note.ts" },
-      "madeFrom": ["text", "close-button"],
+      "madeFrom": ["text", "button"],
       "props": { "closetap?": "scale:tap" },
-      "passes": { "closetap": "close-button.tap" },
+      "passes": { "closetap": "button.tap" },
       "text": {
         "text": { "shape": "plain", "required": true, "purpose": "What the note says." },
         "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
@@ -18,7 +18,7 @@
   ],
   "sources": {
     "closing-note": {
-      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrClosingNote extends IrBlock {\n  static readonly observedAttributes = ['closetap', 'text', 'closelabel'] as const;\n\n  protected override update(): void {\n    const box = this.inner('div');\n    const words = document.createElement('ir-text');\n    words.setAttribute('text', this.getAttribute('text') ?? '');\n    const closer = document.createElement('ir-close-button');\n    closer.setAttribute('label', this.getAttribute('closelabel') ?? '');\n    box.replaceChildren(words, closer);\n  }\n}\n\nreflect(IrClosingNote);\n"
+      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrClosingNote extends IrBlock {\n  static readonly observedAttributes = ['closetap', 'text', 'closelabel'] as const;\n\n  protected override update(): void {\n    const box = this.inner('div');\n    const words = document.createElement('ir-text');\n    words.setAttribute('text', this.getAttribute('text') ?? '');\n    const closer = document.createElement('ir-button');\n    closer.setAttribute('iconframe', 'square');\n    closer.setAttribute('icon', 'close');\n    closer.setAttribute('label', this.getAttribute('closelabel') ?? '');\n    box.replaceChildren(words, closer);\n  }\n}\n\nreflect(IrClosingNote);\n"
     }
   }
 }

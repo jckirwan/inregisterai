@@ -352,3 +352,26 @@ describe('IR143 and IR304: a handle names a part, once in its composition, and a
     expect(problem?.fix).toBe('Point at "size" from inside the same "each", or take the handle off the repeated part.');
   });
 });
+
+describe('the section rhythm (#296)', () => {
+  const spacer = (size: number): CompositionNode => ({ use: 'spacer', props: { size } });
+  const words: CompositionNode = { use: 'text', text: { text: { $word: 'plans.choose' } } };
+  const stack = (items: CompositionNode[], props: Record<string, unknown> = {}): CompositionNode[] => [{ use: 'stack', props, slots: { items } }];
+
+  test('IR179 warns once for a run of spacers, and names where it starts', () => {
+    const problems = checkPage(stack([words, spacer(5), spacer(3), spacer(2), words]));
+    expect(codes(problems)).toEqual(['IR179']);
+    expect(problems[0]?.severity).toBe('warning');
+    expect(problems[0]?.where).toContain('slots.items[1]');
+    expect(problems[0]?.fix).toContain('sections look');
+  });
+
+  test('one spacer, or spacers apart, is not a run', () => {
+    expect(checkPage(stack([words, spacer(5), words, spacer(5), words]))).toEqual([]);
+  });
+
+  test('the sections look takes its room from the brand, so a gap on the same use is refused (IR136)', () => {
+    expect(checkPage(stack([words, words], { look: 'sections' }))).toEqual([]);
+    expect(codes(checkPage(stack([words, words], { look: 'sections', gap: 4 })))).toEqual(['IR136']);
+  });
+});

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.0 - Unreleased
+
+It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
+
+### Added
+
+- `draft` follows local `@import`s in the token files, once each, and says which files it read.
+- `draft` gives brand settings from well-known colour names (`--foreground` for `--color-text`, and so on), and lists each mapping in the draft so it can be undone.
+- `draft` writes hand-written calls into the contract even when the scan kept no address (it is read from the call's line), and lists the ones it cannot read on the to-do list with the reason.
+- `draft` reads the components in the folders `shared.importSources` name, the same as package exports.
+- `fix` reads the token files and the shared controls from `drift-scan.config.json` when none are given, treats `rgb()` and hex as the same colour, and says which flag would bring in each kind of finding it did not look at.
+- `upgrade <definition>`: moves a definition to a newer release. It adds a key where each item of a repeated list has an obvious id (IR144) and names the control of an atom whose code makes one element (IR714), and lists the rest. A dry run unless `--write` is given.
+- `upgrade` moves a definition to release 0.8: a use of the old `close-button` or `icon-button` atom becomes a `button` with `iconframe`, a use of `hidden-text` a `text` with `unseen`, and the level names `molecule`, `organism` and `template` become `block`. It lists a close button with no `on press`, a tag with a remove button (use the `removable-tag` recipe), and atoms in the old `blocks/` folder.
+- `draft --recipes <folder>` lists the shadcn/ui and MUI components a site imports, with the recipe that stands in for each, as `swap` items on the to-do list.
+- `draft` reads the values the site gives MUI's `createTheme` (palette, font family, corner radius, font size) from its own source into the brand, never MUI's defaults. A value under a readability floor is raised to the nearest one that passes, and the draft and the command say which.
+- `swap <project> --recipes <folder>`: rewrites a use of a shadcn/ui or MUI component as the recipe's atom when every prop maps, from the `swap` rule of a match in `recipe.json`. A variant is written as the settings the recipe's card gives it. A use with classes, `sx`, a handler, a spread, an `asChild` parent or an unmapped value is left alone with the reason. A dry run unless `--write` is given.
+- `draft --recipes` lists open or selected values kept in local state beside a library component as `state` items, each with a drafted key for a person to confirm.
+- `swap` rewrites MUI's `Stack` as `stack`, or `row` when `direction="row"`: `alignItems` becomes `align`, `justifyContent` becomes `spread` on a row, and `spacing={n}` becomes `gap`. The gap is the spacing the site gives `createTheme`, times n, as the brand space step of that size, read from the `--space-N` settings in the files given with `--brand`. MUI's default spacing is never assumed: a site that sets none, or a size no step measures, is left alone with the reason, as are `Box`, `Grid`, responsive spacing, `sx`, `divider` and reversed directions.
+- `upgrade` rewrites an image with `fullsize` as the `linked-image` recipe when the site registers it and every setting on the use is one the recipe takes, and lists every other image with `fullsize`, `opens` or `newwindowlabel`, with the fix.
+
+### Security
+
+- Nothing from a site's source or config is written unchecked. A theme value written into the brand stylesheet is checked for plain characters first, so it cannot close a rule or start a comment. A `swap` rule is read only when every name in it is plain, a step name is digits only, lookups use own properties only, and a word from the source is written as a JSON string. A tag, import path or word call in `fix` that is not a plain name is refused, with the reason.
+
 ## 0.1.0 - 2026-12-15
 
 The first release on npm, as `@inregisterai/migrate`. It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.

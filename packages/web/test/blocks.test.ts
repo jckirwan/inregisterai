@@ -37,8 +37,7 @@ describe('coded blocks on the web', () => {
 
   test('every word a screen reader needs is a required text slot', () => {
     const spoken: Readonly<Record<string, readonly string[]>> = {
-      'icon-button': ['label'],
-      'close-button': ['label'],
+      button: ['label'],
       busy: ['label'],
       'status-dot': ['label'],
       avatar: ['name'],
@@ -57,22 +56,24 @@ describe('coded blocks on the web', () => {
     for (const [name, slots] of Object.entries(spoken)) {
       for (const slot of slots) expect({ name, slot, required: SAMPLE.entries[name]?.text?.[slot]?.required }).toEqual({ name, slot, required: true });
     }
-    // A tag's remove button is drawn only with its words, so they are needed when a page ties remove to an action (IR216).
-    expect(SAMPLE.entries['tag']?.text?.['removelabel']).toMatchObject({ required: false, requiredFor: 'remove' });
+    // A tag draws no control (0064, #268): a removable tag is a recipe whose remove words are required.
+    expect(SAMPLE.entries['tag']?.text?.['removelabel']).toBeUndefined();
+    expect(SAMPLE.entries['removable-tag']?.text?.['removelabel']).toMatchObject({ required: true });
   });
 
   test('an icon setting takes any icon a brand set has', () => {
     // Any icon in a brand's set may be asked for; the check holds the name to the sets, not a list in the card.
     expect(SAMPLE.entries['icon']?.props?.properties?.['name']?.format).toBe('icon');
-    expect(SAMPLE.entries['icon-button']?.props?.properties?.['icon']?.format).toBe('icon');
+    expect(SAMPLE.entries['button']?.props?.properties?.['icon']?.format).toBe('icon');
   });
 
-  test('the image block takes a registered image by name, or a picture from content or an answer (0031, 0048), steps for its shape, and only the new tab hint as words', () => {
+  test('the image block takes a registered image by name, or a picture from content or an answer (0031, 0048), and steps for its shape; it draws no link and holds no words (#268)', () => {
     expect(SAMPLE.entries['image']?.props?.properties?.['name']?.format).toBe('image');
-    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'fullsize', 'opens', 'presses', 'loads', 'fitscreen']);
+    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen']);
+    expect(SAMPLE.entries['image']?.alsoMakes).toBeUndefined();
     expect(SAMPLE.entries['image']?.props?.properties?.['picture']?.required).toEqual(['src', 'alt']);
     expect(SAMPLE.entries['image']?.props?.required ?? []).toEqual([]);
-    expect(Object.keys(SAMPLE.entries['image']?.text ?? {})).toEqual(['newwindowlabel']);
+    expect(SAMPLE.entries['image']?.text).toBeUndefined();
   });
 
   test('a setting or text slot of a coded block is one lower-case word, so it can be an attribute', () => {

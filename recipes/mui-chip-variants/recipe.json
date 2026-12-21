@@ -11,7 +11,7 @@
         "variant=outlined": "tag variant: outlined"
       },
       "parity": {
-        "visual": 23.24,
+        "visual": 5.52,
         "behaviourDiffs": 0,
         "gaps": [
           "G020",
@@ -25,7 +25,7 @@
     }
   ],
   "parity": {
-    "visual": 23.24,
+    "visual": 5.52,
     "behaviourDiffs": 0
   },
   "notes": "A variant set for the tag atom. A brand sets --badge-height, --wash-muted, --wash-clear and the edge steps, or takes the defaults."

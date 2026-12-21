@@ -1,8 +1,8 @@
-import { MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, leftOutFor, provides, stepsOf, validate } from '@inregister/definition';
+import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
-import { error, plainIssues, quoteList, warning } from './problem.ts';
+import { error, plainIssues, quoteList, warning, IMAGE_LINK_FIX } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { picksFrom } from './picks.ts';
@@ -49,6 +49,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  *       or `part` is not true
  * IR177 a card says a level from before 0066 (molecule, organism or template), or the definition keeps its atoms in the old
  *       `blocks/` folder. Both are read as they are today for this release (a warning); a later release refuses them
+ * IR179 two spacers in a row, in one list of a composition (a warning): the room between sections is the brand's rhythm (#296)
  * IR178 a block holds itself, straight or through other blocks, so it could never finish drawing (0066)
  * IR144 a node repeated by `each` has no `key`, or its `key` is not a binding, or a node has a `key` and no `each` (0053). The
  *       page drawer keeps each item by its key, so a list that changes keeps the elements, focus and typing of the items that stay
@@ -73,9 +74,34 @@ export function checkStructure(definition: Definition): Problem[] {
     checkOpens(definition, card, out);
     checkParts(definition, card, out);
     checkHandles(card, out);
+    checkSpacerRuns(card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
+}
+
+/**
+ * IR179 (a warning): two spacers side by side in one list. Each is a legal step, but a run of them copies the room of an old page
+ * into structure, and breaks when the content moves (#296). The room between sections is the brand's rhythm: a stack with the
+ * sections look. One spacer stays allowed, for a push or a single gap no rhythm gives.
+ */
+function checkSpacerRuns(card: Card, out: Problem[]): void {
+  const walk = (nodes: readonly CompositionNode[], where: string): void => {
+    nodes.forEach((node, index) => {
+      if (node.use === 'spacer' && index > 0 && nodes[index - 1]?.use === 'spacer' && nodes[index - 2]?.use !== 'spacer') {
+        out.push(
+          warning(
+            'IR179',
+            `"${card.name}" puts two or more spacers in a row.`,
+            `${where}[${index - 1}]`,
+            'Give the stack around them the sections look, so the room comes from the brand\'s section rhythm, or keep one spacer with the step you mean.',
+          ),
+        );
+      }
+      for (const [slot, children] of childLists(node)) walk(children, children === node.otherwise ? `${where}[${index}].otherwise` : `${where}[${index}].slots.${slot}`);
+    });
+  };
+  walk(card.composition ?? [], `${card.file}: composition`);
 }
 
 /** What a handle may be: lowercase letters, digits and hyphens, starting with a letter, so the id made from it is plain. */
@@ -198,7 +224,7 @@ function checkOpens(definition: Definition, card: Card, out: Problem[]): void {
   const drawsLink = source === undefined || source === '' ? true : /(?:inner|createElement)\(\s*['"]a['"]\s*\)/.test(source);
   const handsOn = card.kind === 'coded' || JSON.stringify(card.composition ?? []).includes('props.opens');
   if (!drawsLink || !handsOn) {
-    out.push(error('IR139', `"${card.name}" takes "opens", but it draws no link, so there is nothing to open in a new window.`, at, `Take "opens" off "${card.name}". Only a block that draws a link (link, outside-link, an image with fullsize) takes it${card.kind === 'coded' ? '' : ', and a composite that takes it hands it on with { "$bind": "props.opens" }'}.`));
+    out.push(error('IR139', `"${card.name}" takes "opens", but it draws no link, so there is nothing to open in a new window.`, at, `Take "opens" off "${card.name}". Only a block that draws a link (link, outside-link, or a composition over one, such as linked-image) takes it${card.kind === 'coded' ? '' : ', and a composite that takes it hands it on with { "$bind": "props.opens" }'}.`));
   }
 }
 
@@ -488,7 +514,8 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
         continue;
       }
       const names = Object.keys(known);
-      const fix = names.length > 0 ? `"${used.name}" accepts ${quoteList(names)}.` : `"${used.name}" has no settings. Remove this one.`;
+      const linkSetting = used.name === 'image' && ['fullsize', 'opens', 'newwindowlabel'].includes(name);
+      const fix = linkSetting ? IMAGE_LINK_FIX : names.length > 0 ? `"${used.name}" accepts ${quoteList(names)}.` : `"${used.name}" has no settings. Remove this one.`;
       out.push(error('IR105', `"${card.name}" gives "${used.name}" a setting called "${name}", which it does not accept.`, at, fix));
       continue;
     }
@@ -500,7 +527,7 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   }
   // A value bound to a setting of the composition the page may leave out is not known to be given (IR136).
   const optional = isPage(card) ? new Set<string>() : new Set(Object.keys(card.props?.properties ?? {}).filter(name => !(card.props?.required ?? []).includes(name)));
-  const mayBeLeftOut = (value: unknown): boolean => isBind(value) && value.via === undefined && value.$bind.startsWith('props.') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
+  const mayBeLeftOut = (value: unknown): boolean => isBind(value) && !isShaped(value) && value.$bind.startsWith('props.') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
   out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut));
   for (const name of used.props?.required ?? []) {
     if (name in given) continue;
@@ -546,13 +573,14 @@ function checkBoundProp(visit: Visit, used: Card, name: string, bind: Bind, want
   if (given === undefined) return;
   const issues = provides(given, wanted);
   if (issues.length === 0) return;
-  if (bind.via !== undefined) {
+  if (isShaped(bind)) {
+    const what = bind.via !== undefined ? `what the helper "${bind.via}" gives` : `the words the formatter "${String(bind.as)}" writes`;
     out.push(
       error(
         'IR105',
-        `"${card.name}" hands "${used.name}" what the helper "${bind.via}" gives as "${name}", but it does not fit: ${plainIssues(issues)}.`,
+        `"${card.name}" hands "${used.name}" ${what} as "${name}", but it does not fit: ${plainIssues(issues)}.`,
         at,
-        `Use a helper that gives what "${used.name}" expects for "${name}", or bind "${name}" to a value with that shape.`,
+        bind.via !== undefined ? `Use a helper that gives what "${used.name}" expects for "${name}", or bind "${name}" to a value with that shape.` : `A formatter gives words, for a block's words. Bind "${name}" to the value itself, and let "${used.name}" show it.`,
       ),
     );
     return;

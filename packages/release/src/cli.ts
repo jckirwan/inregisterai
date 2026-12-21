@@ -349,7 +349,7 @@ write(
 
 // 3b. The same look as a Tailwind v4 preset, so a site's own coded blocks can use the `ir-` classes and keep brand settings
 //     as the only source of looks.
-write('web/tailwind.css', `/* ${RELEASE.name} ${RELEASE.version}: the blocks' Tailwind v4 preset. It holds no brand. */\n${tailwindPreset(WEB_SOURCE)}`);
+write('web/tailwind.css', `/* ${RELEASE.name} ${RELEASE.version}: the atoms' Tailwind v4 preset. It holds no brand. */\n${tailwindPreset(WEB_SOURCE)}`);
 
 // 4. The command line tool, for plain Node.
 const cli = await Bun.build({
@@ -369,7 +369,7 @@ write(
     {
       name: RELEASE.package,
       version: RELEASE.version,
-      description: 'InRegisterAi: the web runtime, the blocks, and the check, as one release.',
+      description: 'InRegisterAi: the web runtime, the atoms, and the check, as one release.',
       private: true,
       type: 'module',
       main: './web/index.cjs',
@@ -410,4 +410,4 @@ write(
 );
 write('README.md', readme(blocks.length));
 
-console.log(`Wrote ${RELEASE.name} ${RELEASE.version} to ${relative(ROOT, out) || '.'}/ with ${blocks.length} blocks.`);
+console.log(`Wrote ${RELEASE.name} ${RELEASE.version} to ${relative(ROOT, out) || '.'}/ with ${blocks.length} atoms.`);

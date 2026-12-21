@@ -88,13 +88,15 @@ The draft is built on the product's release, so `find` and `get` on it see the r
 
 | In the draft | Comes from |
 |---|---|
-| `brands/draft.css` | The app's own token CSS (`--tokens`, or the `tokens.css` paths of `drift-scan.config.json`). Colours typed in with no name are listed, commented out, for you to name |
+| `brands/draft.css` | The app's own token CSS (`--tokens`, or the `tokens.css` paths of `drift-scan.config.json`). A local `@import` in a token file is followed, once for each file, and the draft lists every file it read. Where the site names its colours as most themes do (`--foreground`, `--background`, `--primary`, `--muted-foreground`, `--border`, `--destructive`, `--card`, `--popover`, `--ring`), the draft sets the matching brand setting from it and lists each one as a comment line, so you can delete it. A setting the site already sets is never overridden. Colours typed in with no name are listed, commented out, for you to name |
 | `inregister.json` | The manifest, naming the release's library as `library` |
 | `words/en.json` | Words typed into screens, with keys like `invite-modal.send-invite`. Words the scan cut short are read back in full from the source. Words that cannot be read back exactly, such as words with a value in the middle, are left out |
-| `blocks/` | Empty. The shared library's exports (`--library`, or the config's package entries) are matched with `find` against the release's shared list, or `--against` a definition. A match uses the shared block. Everything else goes on the to-do list, because a card that points at a React component can never pass the check |
+| `blocks/` | Empty. The shared library's exports (`--library`, or the config's package entries and the folders its `shared.importSources` name: a relative path, an alias from the tsconfig, or `@/` and `~/` for `src/`) are matched with `find` against the release's shared list, or `--against` a definition. A match uses the shared block. Everything else goes on the to-do list, because a card that points at a React component can never pass the check |
 | `compositions/` | One composition for each file where the scan found an overlay, key handling or local state done by hand, never a new coded block. A hand-built overlay becomes an `overlay` with the handles `window` and `title` and the `dismiss` and `trap-focus` behaviours. State held by hand becomes a value under `local`. Behaviours the scan saw with no overlay to hold them, and values formatted in code (the content layer's formatters are not built yet), go on the to-do list as `behaviour` and `format` items |
-| `contract/calls.json` | RTK Query endpoints in the source, and calls the scan found written by hand |
-| `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), most findings first. Each item points at real findings |
+| `contract/calls.json` | RTK Query endpoints in the source, and calls the scan found written by hand. When the scan kept no address for a call, it is read again from the call's line in the source; a call whose address is held in a name goes on the to-do list (code `call`) with the reason |
+| `TODO.md`, `todo.json` (`swap` items) | With `--recipes recipes`, the shadcn/ui and MUI components the site imports (`@/components/ui/*`, any alias, and `@mui/material`) are matched to the recipe that stands in for each, from the `matches` in every `recipe.json`, and listed as `swap` items, most uses first. A use no recipe covers is listed too. Nothing is rewritten, and no number from either library is read: a site's own theme is its own |
+| `brands/draft.css` (MUI theme) | The values a site gives `createTheme` or `extendTheme` (`palette` colours, `typography.fontFamily` and `fontSize`, `shape.borderRadius`) are read from its own source into brand settings, in a section that says where each came from. Only literals the site wrote are read: a variable or a call is skipped, a dark theme is left out, and MUI's defaults are never filled in. A setting the token files already give stays. A value under a floor (words under 4.5 to 1 on the page or a raised surface, an edge under 3 to 1, body text under 14px) is raised to the nearest value that passes, and the draft and the command name each one |
+| `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), and each hand-written call that could not be drafted (code `call`), most findings first. Each item points at real findings |
 
 The draft will not pass the check yet. The to-do list is the way there.
 
@@ -111,12 +113,23 @@ bun packages/migrate/src/cli.ts fix findings.json --project apps/messy-app \
 
 It prints a diff and changes nothing. Add `--write` to change files. A change is made only when it is certain:
 
-- A colour becomes `var(--setting)` only when exactly one setting has that colour, in a CSS value or as the whole quoted value of a property.
+- A colour becomes `var(--setting)` only when exactly one setting has that colour, in a CSS value or as the whole quoted value of a property. The same colour written another way is the same colour: `#FFF`, `#ffffff` and `rgb(255, 255, 255)` match, and a see-through `rgba()` matches only the same colour. The token files are those of `--tokens`, or else the `tokens.css` list in `drift-scan.config.json`, and their local `@import`s are followed.
 - Typed-in words become `{word('key')}` only when a key has exactly those words and the key is plain (letters, digits, `.`, `_`, `-`). With several such keys, one is picked: the key of the same screen first, then the first in the words file. Words the scan cut short are read back from the source. Text wrapped over several whole lines becomes one call, and several words on one line are all changed. Needs `--word-call`, and the call imported in the file or `--word-from` to add the import.
 - A `:root` token block becomes `@import url('<path>');` of the generated brand stylesheet, with `--brand-css generated/web/brands.css`, only when it sets nothing but settings and the stylesheet sets every one to the same value, and nothing but comments and imports comes above it. The token files are read directly, from `--tokens` or else the `tokens.css` list in `drift-scan.config.json`, so no finding is needed: the scanner does not report a colour that defines a setting in a token file. Without `--brand-css`, each token block is listed as left alone, with a note that offers it.
-- A raw `<button>` or `<input>` becomes the shared tag only when every attribute maps cleanly. A `className`, `style` or spread means it is left alone. Needs the tag.
+- A raw `<button>` or `<input>` becomes the shared tag only when every attribute maps cleanly. A `className`, `style` or spread means it is left alone. Needs the tag: `--button` and `--text-field`, or else the tags the config names in `shared.roles` (`button`, `text-field`), imported from the config's one package export when it names exactly one.
 
-Everything else is listed as left alone, with the reason, and stays in the report.
+Everything else is listed as left alone, with the reason, and stays in the report. A kind of finding no codemod was switched on for is counted, with the flag that switches it on, so "nothing is certain" never hides a missing flag.
+
+### Swap a library component for its atom
+
+```sh
+bun packages/migrate/src/cli.ts swap <project> --recipes recipes          # a dry run
+bun packages/migrate/src/cli.ts swap <project> --recipes recipes --write
+```
+
+A use of a shadcn/ui or MUI component becomes the recipe's atom when every prop on it maps. The mapping is data: the `swap` rule of a match in `recipes/*/recipe.json` (see [recipes](recipes.md#the-swap-rule)), so a new recipe adds one with no change in code. Today a button's `variant`, `size` and `disabled` map, and its words become `label`. MUI's `Stack` becomes `ir-stack`, or `ir-row` when `direction="row"`: `alignItems` becomes `align`, `justifyContent` becomes `spread` (a row only), and `spacing={n}` becomes `gap`. The gap is read from the site's own theme: the `spacing` it gives `createTheme`, times n, then the brand space step of that size (`--space-N` in the files given with `--brand`). A site that sets no spacing, or a size no step measures (a Stack with no `spacing` is a gap of 0px, which the atom must be given as a step), is left alone, and MUI's default of 8px is never assumed. `Box` and `Grid` are named in the recipes only so they are left alone with a reason. A use with a class (`className`, `cn()`), `sx`, `style`, a spread, a parent with `asChild` (it hands the element props the recipe does not know), a handler such as `onClick`, or a value the recipe does not name is left alone, and the command says why. Those stay as findings for the scan. A word typed into a child is written as a JSON string, never raw, and a library import nothing else uses is taken out.
+
+With `--recipes`, `draft` also lists each `useState` that holds an open or selected value beside a library component as a `state` item, with a drafted key (the file's name and the value's name). The key is for a person to confirm and register as UI-only state; nothing is written to the site.
 
 ### Open a dialog or a drawer by its handle
 
@@ -127,6 +140,22 @@ bun packages/migrate/src/cli.ts open-by-handle definition
 ```
 
 It reads only the definition. It takes `open` and `on close` off each dialog and drawer use and gives the use a handle, the one it has or one made from its open value's name. A button whose action only set that value now asks the stack: `{ "open": "<handle>" }` or `{ "close": "<handle>" }`. An action that set more keeps its other values and the step is added after it. State values and actions nothing uses any more are taken away. It prints what it would change; add `--write` to change the files.
+
+### Move a definition to a newer release
+
+A definition built on an older release can be refused by today's check. `upgrade` fixes what has one right answer and lists the rest:
+
+```sh
+bun packages/migrate/src/cli.ts upgrade definition
+```
+
+It is a dry run. Add `--write` to change the files, then run `bun run format` on the folder to write them in the shorthand. It handles:
+
+- IR144, a list that repeats with no key: a `key` is added where each item has an obvious id (`id`, then `key`, `uuid` or `slug`), or where the items are plain words or numbers. The item's shape is read from the card's props, the page's content shape, or what the call returns. A list whose items have no id, or whose shape is not known, is listed with where it is.
+- IR714, an atom that does not name its control: the control is named when the atom's web code makes exactly one element with `createElement`. An atom whose code makes several, or none, is listed. A card above atom level that names a control has it taken off.
+- Release 0.8 renames ([CHANGELOG](../CHANGELOG.md#upgrading-from-07)): a use of the old `close-button` atom becomes a `button` with `iconframe: square` and `icon: close`, a use of `icon-button` a `button` with `iconframe: padded`, and a use of `hidden-text` a `text` with `unseen: true`, each keeping its settings. A definition with its own card of that name is left alone. The level names `molecule`, `organism` and `template` become `block` (IR177). It lists a close button that says nothing about a press, since it no longer closes the dialog round it, a tag with a remove label or action (use the `removable-tag` recipe), and atoms still in the old `blocks/` folder. An image with `fullsize` becomes the `linked-image` recipe when the site registers it (in `registerFrom` or as its own card) and every setting on the use is one the recipe takes; any other image with `fullsize`, `opens` or `newwindowlabel` is listed, with the fix.
+
+Each new rule that refuses old definitions says in its record whether `upgrade` handles it.
 
 ### A `word()` for the app
 
@@ -191,7 +220,7 @@ Anything else is not done. The agent leaves the finding for a person and says wh
 | `hand-rolled-overlay` | Fits when a composition on the overlay stack, such as `confirm-overlay`, does the job. Otherwise the draft's composition is the start |
 | `hand-rolled-behaviour` | Fits when the behaviour named in the finding goes on an atom of the composition |
 | `local-ui-state` | Fits. Declare it under `local` in the composition, and bind it as `@local.name` |
-| `hand-formatted-value` | Waits for the formatters of record 0054. Leave it and keep the list |
+| `hand-formatted-value` | Fits. Bind the raw value and show it with the formatter the finding names, such as `"@order.total as money"` ([0067](decisions/0067-formatters-by-name-in-the-content-layer.md)). A sentence built from parts becomes a word with formatted blanks. Dates wait for a date formatter: leave those and keep the list |
 | `overrides` | Fits when a setting of the block's use, such as `tap`, says it. Otherwise the brand file. A new setting on a block is a design choice for a person |
 
 ### Check the loop works

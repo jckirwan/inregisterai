@@ -45,6 +45,8 @@ describe('values', () => {
     ['a word', '#bio.title', { $word: 'bio.title' }],
     ['a bind through a helper', { '@plan.id': 'equals', to: '@props.chosen' }, { $bind: 'plan.id', via: 'equals', args: { to: { $bind: 'props.chosen' } } }],
     ['a helper with a plain argument', { '@show.link': 'equals', to: '' }, { $bind: 'show.link', via: 'equals', args: { to: '' } }],
+    ['a value shown by a formatter', '@order.total as money', { $bind: 'order.total', as: 'money' }],
+    ['a formatter handed an arg', { '@order.total as money': { currency: '@order.currency' } }, { $bind: 'order.total', as: 'money', args: { currency: { $bind: 'order.currency' } } }],
     ['a word with blanks', { '#team.count': { count: '@people.length' } }, { $word: 'team.count', values: { count: { $bind: 'people.length' } } }],
     ['a word picked by data', { '#role': {}, select: '@person.role' }, { $word: 'role', select: { $bind: 'person.role' } }],
     ['plain text that starts with a sign', '\\#336699', '#336699'],
@@ -66,6 +68,11 @@ describe('values', () => {
 
   test('a bind with something extra stays long', () => {
     const long = { $bind: 'a', extra: true };
+    expect(shortenValue(long)).toEqual(long);
+  });
+
+  test('a bind with both a helper and a formatter stays long', () => {
+    const long = { $bind: 'a', via: 'or', as: 'money', args: { else: 0 } };
     expect(shortenValue(long)).toEqual(long);
   });
 

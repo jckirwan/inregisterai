@@ -53,12 +53,11 @@ describe('fields and their labels', () => {
 
   test('IR203 a spoken label that is required cannot be left out', () => {
     const spoken: Readonly<Record<string, string>> = {
-      'icon-button': 'label',
-      'close-button': 'label',
+      button: 'label',
     };
     for (const [block, slot] of Object.entries(spoken)) {
       expect(SAMPLE.entries[block]?.text?.[slot]?.required).toBe(true);
-      const props = block === 'icon-button' ? { icon: 'add' } : {};
+      const props = { iconframe: 'padded', icon: 'add' };
       expect(codes(checkPage([{ use: block, props }]))).toEqual(['IR203']);
     }
   });

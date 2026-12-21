@@ -22,10 +22,39 @@
           "G025"
         ]
       },
-      "reason": "Not yet measured.",
       "screenshots": {
         "reference": "shots/shadcn-button-reference.webp",
         "inregisterai": "shots/shadcn-button-inregisterai.webp"
+      },
+      "swap": {
+        "tag": "ir-button",
+        "text": "label",
+        "attributes": {
+          "variant": {
+            "to": "variant",
+            "values": {
+              "default": "default",
+              "outline": "outline",
+              "secondary": "secondary",
+              "ghost": "ghost",
+              "destructive": "destructive",
+              "link": "link"
+            },
+            "variant": true
+          },
+          "size": {
+            "to": "density",
+            "values": {
+              "sm": "compact",
+              "default": "regular",
+              "lg": "roomy"
+            }
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          }
+        }
       }
     }
   ],

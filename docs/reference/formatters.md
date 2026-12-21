@@ -1,0 +1,157 @@
+# Formatters
+
+This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
+
+A formatter writes a value as words for the page's language and region (record 0067). A bind names one with `as`, and the content layer writes the value with the platform's own `Intl`. A value that is missing, or not a value the formatter shows, gives the language's word `format.missing`, never a symbol typed into a block. A company adds its own in its `formatters.json`, as one of the coded kinds with its settings. This definition has 9 formatters.
+
+```json
+{ "text": { "text": { "@order.total as money": { "currency": "@order.currency" } } } }
+{ "link": { "label": "@page.label as number" } }
+```
+
+| Name | Kind | Purpose |
+|---|---|---|
+| [compact](#compact) | `compact` | A large number made short, as an axis or a count shows it: 12K, 1.5M. |
+| [duration](#duration) | `duration` | A length of time in minutes, written as hours and minutes the way the language shortens them. |
+| [list](#list) | `list` | Names or numbers joined the way the language joins them: "a, b and c". |
+| [money](#money) | `money` | A sum of money in the currency the bind hands over, with that currency's own digits after the point. |
+| [number](#number) | `number` | A number written as the language and region write it, with up to three digits after the point. Pagination labels its pages with it. |
+| [ordinal](#ordinal) | `ordinal` | A place in an order, such as 1st or 3rd, written with the language's ordinal rules and its word format.ordinal. |
+| [percent](#percent) | `percent` | A share of one as a percent, so 0.25 is 25%, with up to two digits after the point. |
+| [relative-time](#relative-time) | `relative-time` | How long ago or how soon a time is, from now or from the time handed over as now: "3 days ago", "tomorrow". |
+| [rounded](#rounded) | `number` | A measure with one digit after the point below 10 and none from there, so small values keep their detail and large ones stay short. |
+
+## compact
+
+A large number made short, as an axis or a count shows it: 12K, 1.5M.
+
+- **Kind:** `compact`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `12000` | `en` |  | 12K |
+| `1500000` | `en` |  | 1.5M |
+| `12000` | `fr` |  | 12 k |
+| `950` | `es` |  | 950 |
+
+## duration
+
+A length of time in minutes, written as hours and minutes the way the language shortens them.
+
+- **Kind:** `duration`
+- **unit:** `"minutes"`
+- **display:** `"short"`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `150` | `en` |  | 2 hr, 30 min |
+| `45` | `en` |  | 45 min |
+| `120` | `en` |  | 2 hr |
+| `90` | `fr` |  | 1 h et 30 min |
+| `0` | `es` |  | 0 min |
+| `-5` | `en` |  | Not known |
+
+## list
+
+Names or numbers joined the way the language joins them: "a, b and c".
+
+- **Kind:** `list`
+- **join:** `"and"`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `["Ana","Ben","Cleo"]` | `en` |  | Ana, Ben, and Cleo |
+| `["Ana","Ben","Cleo"]` | `es` |  | Ana, Ben y Cleo |
+| `["Ana","Ben"]` | `fr` |  | Ana et Ben |
+| `[]` | `en` |  | Not known |
+
+## money
+
+A sum of money in the currency the bind hands over, with that currency's own digits after the point.
+
+- **Kind:** `money`
+- **A bind may hand it:** `currency`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `1234.5` | `en` | `{"currency":"NZD"}` | NZ$1,234.50 |
+| `1234.5` | `en-NZ` | `{"currency":"NZD"}` | $1,234.50 |
+| `1234.5` | `fr` | `{"currency":"EUR"}` | 1 234,50 € |
+| `1234.5` | `en` | `{"currency":"JPY"}` | ¥1,235 |
+| `""` | `es` | `{"currency":"EUR"}` | Sin dato |
+
+## number
+
+A number written as the language and region write it, with up to three digits after the point. Pagination labels its pages with it.
+
+- **Kind:** `number`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `1234.5` | `en` |  | 1,234.5 |
+| `1234.5` | `fr` |  | 1 234,5 |
+| `1000` | `es` |  | 1000 |
+| `12` | `ar-EG` |  | ١٢ |
+| `null` | `en` |  | Not known |
+| `"not a number"` | `fr` |  | Inconnu |
+
+## ordinal
+
+A place in an order, such as 1st or 3rd, written with the language's ordinal rules and its word format.ordinal.
+
+- **Kind:** `ordinal`
+- **word:** `"format.ordinal"`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `1` | `en` |  | 1st |
+| `2` | `en` |  | 2nd |
+| `3` | `en` |  | 3rd |
+| `11` | `en` |  | 11th |
+| `22` | `en` |  | 22nd |
+| `1` | `fr` |  | 1er |
+| `2` | `fr` |  | 2e |
+| `3` | `es` |  | 3.º |
+| `2.5` | `en` |  | Not known |
+
+## percent
+
+A share of one as a percent, so 0.25 is 25%, with up to two digits after the point.
+
+- **Kind:** `percent`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `0.256` | `en` |  | 25.6% |
+| `0.5` | `fr` |  | 50 % |
+| `0.12345` | `es` |  | 12,35 % |
+| `null` | `fr` |  | Inconnu |
+
+## relative-time
+
+How long ago or how soon a time is, from now or from the time handed over as now: "3 days ago", "tomorrow".
+
+- **Kind:** `relative-time`
+- **A bind may hand it:** `now`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `"2026-01-01T00:00:00Z"` | `en` | `{"now":"2026-01-04T00:00:00Z"}` | 3 days ago |
+| `"2026-01-05T00:00:00Z"` | `en` | `{"now":"2026-01-04T00:00:00Z"}` | tomorrow |
+| `"2026-01-04T00:00:00Z"` | `fr` | `{"now":"2026-01-04T02:00:00Z"}` | il y a 2 heures |
+| `"not a date"` | `es` | `{"now":"2026-01-04T00:00:00Z"}` | Sin dato |
+
+## rounded
+
+A measure with one digit after the point below 10 and none from there, so small values keep their detail and large ones stay short.
+
+- **Kind:** `number`
+- **precision:** `0`
+- **steps:** `[{"below":10,"precision":1}]`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `3.14159` | `en` |  | 3.1 |
+| `42.7` | `en` |  | 43 |
+| `2.5` | `fr` |  | 2,5 |
+| `1234.4` | `es` |  | 1234 |

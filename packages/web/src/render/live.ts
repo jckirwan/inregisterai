@@ -28,7 +28,7 @@ import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
 import { livePaths } from './bindings.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
-import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf } from './resolve.ts';
+import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf, withVariant } from './resolve.ts';
 import type { Language, LocalFrame, Scope, SlotFill } from './resolve.ts';
 
 /** A block raised an event, and the page asks for a named action. */
@@ -365,9 +365,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   let stacked: ReturnType<typeof onStack> | undefined;
   const sync = (): void => {
     const props = settingsOf(now.node, now.scope);
-    // A variant (0063) is a bundle of the block's own settings. What the use gives itself wins over the variant's.
-    const variant = props['variant'];
-    if (typeof variant === 'string') for (const [name, value] of Object.entries((Object.hasOwn(drawing.source.variants ?? {}, now.node.use ?? '') ? drawing.source.variants?.[now.node.use ?? ''] : undefined)?.[variant] ?? {})) if (!Object.hasOwn(props, name)) props[name] = value;
+    withVariant(props, now.node.use, drawing.source.variants);
     // An overlay with a handle is on the overlay stack, which alone says whether it is open (0053).
     const key = stackKey(now.node, now.scope, drawing.source.entries[now.node.use ?? '']);
     if (key !== undefined && drawing.overlays !== undefined) {
@@ -428,6 +426,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   held = filled();
   if (adopted === undefined) element.append(...held);
   else arrange(element, held);
+  handHeld(element, held);
   placeHandle(node, [element], scope, drawing);
   // The block draws now, off the page, with its settings, words and children (issue 184). Going on the page changes nothing.
   // A block adopted from a server's page is on the page and drawn already.
@@ -444,12 +443,22 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       sync();
       held = filled();
       arrange(element, held);
+      handHeld(element, held);
       hear([element]);
       mark([element], next, false);
       markPrint([element], next.print);
       behave();
     },
   };
+}
+
+/**
+ * Tells a block what its slots hold now, in order, for a block that moves them into elements of its own (#229). Once a node is
+ * in the block's own element the drawer leaves it there, so the order is told, not shown by where the nodes are.
+ */
+function handHeld(element: Element, held: readonly Node[]): void {
+  const take = (element as { takeHeld?: unknown }).takeHeld;
+  if (typeof take === 'function') (take as (nodes: readonly Node[]) => void).call(element, held);
 }
 
 /** A composite: no element of its own. Its composition is drawn in a fresh scope of its own settings, words and slots. */
@@ -460,6 +469,8 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
   const inner = (): Scope => {
     const props: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(now.node.props ?? {})) props[name] = resolveValue(value, now.scope);
+    // A variant on a composition (0063, issue 267) sets the composition's own settings, which its parts read by binding.
+    withVariant(props, now.node.use, drawing.source.variants);
     const text: Record<string, string> = {};
     for (const [name, value] of Object.entries(now.node.text ?? {})) text[name] = resolveText(value, now.scope, drawing.language);
     // Slot content belongs to the scope it was written in, so that scope goes with it.
@@ -473,7 +484,7 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
     const root = now.node.handle === undefined ? undefined : rootOverlay(card(), drawing.source.entries);
     const id = root === undefined || now.node.handle === undefined ? undefined : handleIdIn(outer, now.node.handle);
     const own = { local: frame, ...(outer.overlays === undefined ? {} : { overlays: outer.overlays }), ...(root === undefined || id === undefined ? {} : { stackAs: { handle: root, id } }) };
-    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [], reach: reachOf(now.node, now.scope), ...own };
+    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [], reach: reachOf(now.node, now.scope), language: drawing.language, ...own };
   };
   // This copy's own values (0053). Setting one walks the page again; each piece touches only what now reads differently.
   let drawn: Group | undefined;

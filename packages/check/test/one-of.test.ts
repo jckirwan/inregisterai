@@ -52,13 +52,41 @@ describe('one of two settings, and a fold within a container (0055)', () => {
     expect(codes(checkPage([{ use: 'icon', props: { tone: 'none' } }]))).toEqual(['IR173']);
   });
 
-  test('IR222 an icon-button with neither an icon nor a move', () => {
-    expect(checkPage([{ use: 'icon-button', props: { move: 'up' }, text: { label: words } }])).toEqual([]);
-    expect(checkPage([{ use: 'icon-button', props: { icon: 'close' }, text: { label: words } }])).toEqual([]);
-    const neither = checkPage([{ use: 'icon-button', text: { label: words } }]);
+  test('IR223 an outside-link with no label and no picture with alt text: nothing names it (#268)', () => {
+    const href = 'https://example.com/file.png';
+    const picture = (name: string): CompositionNode => ({ use: 'image', props: { name } });
+    expect(checkPage([{ use: 'outside-link', props: { href }, text: { label: words } }])).toEqual([]);
+    expect(checkPage([{ use: 'outside-link', props: { href }, slots: { picture: [picture('landscape')] } }])).toEqual([]);
+    const bare = checkPage([{ use: 'outside-link', props: { href } }]);
+    expect(codes(bare)).toEqual(['IR223']);
+    expect(bare[0]?.message).toBe('An "outside-link" in "test-page" has no label and holds no picture, so nothing names the link.');
+    expect(codes(checkPage([{ use: 'outside-link', props: { href }, slots: { picture: [picture('no-such-picture')] } }]))).toContain('IR223');
+    expect(codes(checkPage([{ use: 'linked-image', props: { name: 'no-such-picture' } }]))).toContain('IR223');
+    expect(checkPage([{ use: 'linked-image', props: { name: 'landscape' } }])).toEqual([]);
+  });
+
+  test('IR219 an outside-link holds one image in its picture slot, and no icon-only beside it (#268)', () => {
+    const href = 'https://example.com/file.png';
+    const picture: CompositionNode = { use: 'image', props: { name: 'landscape' } };
+    expect(codes(checkPage([{ use: 'outside-link', props: { href }, slots: { picture: [picture, picture] } }]))).toEqual(['IR219']);
+    expect(codes(checkPage([{ use: 'outside-link', props: { href }, text: { label: words }, slots: { picture: [{ use: 'text', text: { text: words } }] } }]))).toEqual(['IR219']);
+    expect(codes(checkPage([{ use: 'outside-link', props: { href, icon: 'next', show: 'icon-only' }, text: { label: words }, slots: { picture: [picture] } }]))).toEqual(['IR219']);
+  });
+
+  test('the image old link settings are refused with a fix that names the linked-image recipe (#268)', () => {
+    const old = checkPage([{ use: 'image', props: { name: 'landscape', fullsize: true, opens: 'new' }, text: { newwindowlabel: words } }]);
+    expect(codes(old)).toEqual(['IR105', 'IR105', 'IR202']);
+    for (const problem of old) expect(problem.fix).toContain('"linked-image"');
+  });
+
+  test('IR222 a button with an icon frame and neither an icon nor a move', () => {
+    expect(checkPage([{ use: 'button', props: { iconframe: 'padded', move: 'up' }, text: { label: words } }])).toEqual([]);
+    expect(checkPage([{ use: 'button', props: { iconframe: 'square', icon: 'close' }, text: { label: words } }])).toEqual([]);
+    expect(checkPage([{ use: 'button', text: { label: words } }])).toEqual([]);
+    const neither = checkPage([{ use: 'button', props: { iconframe: 'padded' }, text: { label: words } }]);
     expect(codes(neither)).toEqual(['IR222']);
     expect(neither[0]?.fix).toContain('"move"');
-    expect(codes(checkPage([{ use: 'icon-button', props: { icon: 'close', move: 'up' }, text: { label: words } }]))).toEqual(['IR136']);
+    expect(codes(checkPage([{ use: 'button', props: { iconframe: 'padded', icon: 'close', move: 'up' }, text: { label: words } }]))).toEqual(['IR136']);
   });
 
   test('slots.<name> says whether a use gave a slot anything, only in a composition with that slot', () => {

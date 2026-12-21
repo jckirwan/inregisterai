@@ -25,6 +25,9 @@ const IN = process.env.IN ?? OUT;
 // Every wait below ends on a signal from the page, not after a set time, so a busy machine is slower but not wrong.
 // The limit is there only to end a run that has stuck. It is not how long anything is expected to take.
 const STUCK = 60_000;
+const BEGAN = Date.now();
+/** One line for every page the gate starts, with the seconds since it began, so a stall in a group shows where it stopped (#316). */
+const started = what => console.log(`[a11y ${Math.round((Date.now() - BEGAN) / 1000)}s] start ${what}`);
 fs.mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch();
@@ -35,6 +38,7 @@ async function open(route, width, brand = 'a', lang = 'en') {
   const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(STUCK);
+  started(`${route} ${width}px brand ${brand} ${lang}`);
   await page.goto(BASE + route);
   await page.waitForSelector('select[name=brand]');
   if (brand !== 'a') await page.selectOption('select[name=brand]', brand);
@@ -129,7 +133,7 @@ if (runs('states')) {
     ['dialog', 'button:has-text("Open the dialog")'],
     ['overlay', 'button:has-text("Open the overlay")'],
     ['drawer', 'button:has-text("Open the drawer")'],
-    ['lightbox', 'ir-layer > ir-icon-button[icon=zoom-in] button'],
+    ['lightbox', 'ir-layer > ir-button[icon=zoom-in] button'],
   ];
   for (const width of WIDTHS) for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', width, brand);
@@ -612,9 +616,9 @@ if (runs('layout')) {
       const host = document.createElement('div');
       host.id = 'tap-fixture';
       host.innerHTML = `
-        <div><ir-button label="Plain"></ir-button><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button><ir-icon-button label="Find" icon="search" tap="roomy"></ir-icon-button></div>
+        <div><ir-button label="Plain"></ir-button><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button><ir-button iconframe="padded" label="Find" icon="search" tap="roomy"></ir-button></div>
         <div style="--tap-roomy: 72px; --tap-compact: 40px"><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button></div>
-        <div><ir-overlay label="Edit"><ir-close-button label="Close" tap="roomy" data-ir-slot="top"></ir-close-button><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-overlay><ir-overlay label="Menu" side="end"><ir-close-button label="Close" tap="roomy" data-ir-slot="top"></ir-close-button></ir-overlay><ir-tag label="Red" removelabel="Remove red" tap="roomy"></ir-tag></div>`;
+        <div><ir-overlay label="Edit"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-overlay><ir-overlay label="Menu" side="end"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button></ir-overlay><ir-tag label="Red"><ir-button iconframe="padded" icon="close" label="Remove red" tap="roomy"></ir-button></ir-tag></div>`;
       document.querySelector('[data-ir-page]').prepend(host);
       const px = (value) => Math.round(parseFloat(value));
       const control = (e) => e.querySelector('button');
@@ -633,9 +637,9 @@ if (runs('layout')) {
         icon: least(first.children[3]),
         otherRoomy: least(second.children[0]),
         otherCompact: least(second.children[1]),
-        dialogClose: own('ir-overlay:not([side]) ir-close-button button'),
+        dialogClose: own('ir-overlay:not([side]) ir-button[iconframe=square] button'),
         dialogPage: own('ir-overlay:not([side]) ir-button[data-ir-slot=footer] button'),
-        drawerClose: own('ir-overlay[side] ir-close-button button'),
+        drawerClose: own('ir-overlay[side] ir-button[iconframe=square] button'),
         tagRemove: own('ir-tag button'),
       };
       host.remove();
@@ -649,7 +653,7 @@ if (runs('layout')) {
     want('a roomy icon button, least height', seen.icon.height, seen.brand.roomy);
     want('a roomy button where the step is 72px, least height', seen.otherRoomy.height, 72);
     want('a compact button where the step is 40px, least height', seen.otherCompact.height, 40);
-    for (const [what, got] of [['a dialog close button with closetap roomy', seen.dialogClose], ['a drawer close button with closetap roomy', seen.drawerClose], ['a tag remove button with tap roomy', seen.tagRemove]]) {
+    for (const [what, got] of [['a dialog close button with closetap roomy', seen.dialogClose], ['a drawer close button with closetap roomy', seen.drawerClose], ['the icon button in a removable tag with tap roomy', seen.tagRemove]]) {
       want(`${what}, least height`, got.height, seen.brand.roomy);
     }
     want('a button the page put in a dialog with closetap, least height', seen.dialogPage.height, seen.brand.tap);
@@ -813,6 +817,7 @@ if (runs('layout')) {
         const ctx = await wk.newContext({ viewport: { width: 390, height: 800 } });
         const page = await ctx.newPage();
         page.setDefaultTimeout(STUCK);
+        started(`/atoms in WebKit, brand ${brand} (layout)`);
         await page.goto(BASE + '/atoms');
         await page.waitForSelector('select[name=brand]');
         if (brand !== 'a') await page.selectOption('select[name=brand]', brand);
@@ -847,6 +852,7 @@ if (runs('motion')) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion });
     const page = await ctx.newPage();
     page.setDefaultTimeout(STUCK);
+    started(`/atoms motion ${reducedMotion} (motion)`);
     await page.goto(BASE + '/atoms');
     await page.waitForSelector(STAGGERED, { state: 'attached' });
     const read = () =>
@@ -1059,7 +1065,7 @@ if (runs('panels')) {
     await settle(page);
 
     // The lightbox: the button opens the full view, focus goes in, the picture loads, Escape closes, and focus comes back.
-    const opener = page.locator('ir-layer > ir-icon-button[icon=zoom-in] button').first();
+    const opener = page.locator('ir-layer > ir-button[icon=zoom-in] button').first();
     await opener.scrollIntoViewIfNeeded();
     await opener.click();
     const view = await page
@@ -1072,7 +1078,7 @@ if (runs('panels')) {
     }
     await page.keyboard.press('Escape');
     await settle(page);
-    const back = await page.evaluate(() => document.activeElement?.closest('ir-layer > ir-icon-button[icon=zoom-in]') !== null && document.querySelector('ir-overlay dialog[open]:has(ir-image[fitscreen])') === null);
+    const back = await page.evaluate(() => document.activeElement?.closest('ir-layer > ir-button[icon=zoom-in]') !== null && document.querySelector('ir-overlay dialog[open]:has(ir-image[fitscreen])') === null);
     if (!back) fail('panels', `${where}: closing the lightbox did not put focus back on its button`);
     // A press on the dimmed page around the full view closes it.
     await opener.click();
@@ -1394,6 +1400,7 @@ if (runs('part')) {
     page.setDefaultTimeout(STUCK);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    started(`/part ${route} ${width}px brand ${brand} ${lang}${plant ? ' planted' : ''}`);
     await page.goto(`${BASE}/part/?route=${encodeURIComponent(route)}&brand=${brand}&lang=${lang}${plant ? '&plant' : ''}`);
     const drawn = await page
       .waitForFunction(() => document.body.hasAttribute('data-part-drawn') && (document.getElementById('part')?.shadowRoot?.querySelector('[data-ir-page]')?.childElementCount ?? 0) > 0)

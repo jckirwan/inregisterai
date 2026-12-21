@@ -30,7 +30,7 @@ describe('per-use tap steps (0029, 0024)', () => {
   });
 
   test('every block that is pressed takes a tap step from the scale', () => {
-    for (const name of ['button', 'icon-button', 'close-button', 'toggle-button', 'link', 'outside-link', 'skip-link', 'disclosure', 'text-field', 'select', 'text-area', 'number-field', 'date-field', 'time-field', 'file-field', 'colour-field', 'slider', 'checkbox', 'radio', 'combobox', 'segmented', 'tabs', 'menu', 'pagination']) {
+    for (const name of ['button', 'toggle-button', 'link', 'outside-link', 'skip-link', 'disclosure', 'text-field', 'select', 'text-area', 'number-field', 'date-field', 'time-field', 'file-field', 'colour-field', 'slider', 'checkbox', 'radio', 'combobox', 'segmented', 'tabs', 'menu', 'pagination']) {
       expect({ name, tap: SAMPLE.entries[name]?.props?.properties?.['tap'] }).toEqual({ name, tap: { scale: 'tap', enum: ['compact', 'roomy'] } });
     }
   });

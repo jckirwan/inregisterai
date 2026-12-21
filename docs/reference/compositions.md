@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 44 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 49 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -15,6 +15,9 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [breadcrumb](#breadcrumb) | block | The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown. |
 | [combobox](#combobox) | block | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count. |
 | [confirm-overlay](#confirm-overlay) | block | A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it. |
+| [data-grid](#data-grid) | block | Rows of facts a person sorts, picks and pages through, as a data grid. It is the table atom with the grid look and the grid-cells behaviour: the table is one stop for the Tab key and the arrow keys move cell by cell. Each column's header is a data-grid-head: a button that sorts the rows by it, and pressing it again turns the order round. The sorted column's header shows the way it runs with the brand's up or down arrow, hidden from a screen reader, and says it in aria-sort. With selectable each row starts with a box to tick it, and the header with a box that ticks every row on the page, part ticked when only some are. With pagesize it shows that many rows at a time, with the page it is on and buttons for the page before and after. It keeps its own sort, picks and page, and raises sort, select and page so the page can follow them. Use the table atom for facts a person only reads. |
+| [data-grid-head](#data-grid-head) | block | The header of one column of a data grid: a button with the column's words that sorts the rows by it, and, when the rows are sorted by it, the brand's up or down arrow after the words, hidden from a screen reader. The grid says which way the column runs in aria-sort, so the arrow never carries the meaning alone. Pressing the button raises sort; the grid keeps which column and which way. |
+| [data-grid-row](#data-grid-row) | block | The cells of one row of a data grid: a box to tick the row when the grid lets rows be picked, then one cell for each value, in the order of the columns. It is placed in a table's cells, once for each row. Ticking the box raises toggle; the grid keeps which rows are picked. |
 | [demo-shell](#demo-shell) | block | The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones. |
 | [dialog](#dialog) | block | A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }, and read whether it is open as @open.<handle>. It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours. |
 | [drawer](#drawer) | block | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, on the overlay stack the same way: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }; it has no open setting and no close event (0056). The page behind it cannot be reached, and Escape, its close button, a press outside or pulling it back the way it came in closes it, and focus goes back to where it was. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, the brand's drawer width when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, weight, face, case, letter spacing and tone, with an icon beside it in the same tone, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. A use may say print: show to print what it holds as page content. It may describe itself in words under its title, hold a footer for its actions that stays in view, leave out its close button, and put first focus in its body, in its footer or on itself. It is made of an overlay on a side holding a heading, a close button and the page's blocks, with the dismiss, trap-focus and swipe-dismiss behaviours. |
@@ -22,7 +25,8 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [explainer-step](#explainer-step) | block | One step of an explanation: a title and a few words, with an example that shows the step. |
 | [fold-links](#fold-links) | block | A row of links that folds behind a menu button on a narrow screen, made of atoms and the fold-when-narrow behaviour. The page owns whether the folded links are shown. |
 | [lightbox](#lightbox) | block | A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is an overlay on the overlay stack: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to where it was. It is named by the picture's alt text, and its picture does not load until it first opens. The page behind it is dimmed, and may be blurred by a step of the blur scale. Its open and close buttons may take a tap size, a step of the tap scale. It is made of a layer, an image and an icon button, and an overlay holding a close button and the image, with the dismiss and trap-focus behaviours. |
-| [listbox-select](#listbox-select) | block | Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, pick-option, roving-focus and type-ahead behaviours. Give it option blocks. |
+| [linked-image](#linked-image) | block | A registered picture that is a link to its own full-size file, such as a photo a person can open larger. It is an outside-link holding an image: the link goes to the picture's file, found by picture-file, and is named by the picture's alt text. With opens set to new it opens in a new window, and a screen reader hears the newwindowlabel words. With brand it links to that brand's own picture where the image has one. |
+| [listbox-select](#listbox-select) | block | Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, pick-option, roving-focus and type-ahead behaviours. While it is open the page behind does not scroll, as a shadcn/ui or MUI select does, unless the brand sets --select-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. Give it option blocks. |
 | [menu](#menu) | block | A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. An item may be a checkbox, which ticks, or radios with one name, of which one is picked: these keep the menu open, and Enter ticks them as Space does. A divider between items is a separator, and an option-group holds items under a name. A menu placed among the items is a submenu: give it side end, and the Right arrow on its button opens it beside the item, and the Left arrow or Escape puts it away and goes back. Words placed among its items, such as a group's label, are not items: the keyboard passes over them. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, roving-focus, type-ahead and menu-role behaviours. Its button may take its own tap size, a step of the tap scale, and may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. While it is open the page behind does not scroll, as a shadcn/ui or MUI menu does, unless the brand sets --menu-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. The list may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it. |
 | [menubar](#menubar) | block | A bar of menus side by side, as an editor's File, Edit and View. Give it menu blocks. The bar is one stop for the Tab key: Left and Right move between the menus' buttons, Home and End go to the ends, and with a menu open Left and Right carry it to the next. Each menu opens with Enter, Space or Down and works as a menu always does. It is for a set of menus of actions that belong together, not for going to pages (use a navbar). It is made of a row with the menubar-role behaviour. |
 | [nav-disclosure](#nav-disclosure) | block | A button in a site's navigation that shows a panel of links under it, such as "Getting started" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss and focus-restore behaviours. |
@@ -34,6 +38,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [plan-card](#plan-card) | block | Shows one plan and lets the person choose it. |
 | [popover](#popover) | block | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Its panel is a dialog named by the button. Opening it moves focus into the panel, and Escape or a press away closes it, and focus goes back to the button. Its button may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. It is made of a button and a card, with the disclose, dialog-role, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. The panel may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds. |
 | [pricing-table](#pricing-table) | block | Shows the plans side by side so someone can pick one. |
+| [removable-tag](#removable-tag) | block | A tag a person can take away, such as a filter that is on. It is the tag atom with a button inside it, drawn as an icon alone (iconframe padded, as the icon button was), after the words, showing the brand's close symbol. The button's words are what a screen reader says for it. Pressing it raises remove. The tag does not take itself away: the page hears remove and drops it from its list. |
 | [reorder-list](#reorder-list) | block | A list a person can put in another order, made of atoms and the reorder behaviour. Alt with an arrow key moves the item with focus, and a drag moves one with the pointer. The page owns the order. |
 | [sample-note](#sample-note) | block | Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones. |
 | [saved-toast](#saved-toast) | block | A button that saves, and a toast that says it is saved, with an action to take it back. The toast goes by itself after the brand's time, waits while pointed at or focused, and its close button puts it away at once. Made of a button and the toast, holding whether the toast shows as a value of its own. |
@@ -259,6 +264,125 @@ A small modal window that asks one thing, made of atoms and behaviours. It is on
 |---|---|
 | `done` | nothing |
 
+### data-grid
+
+Rows of facts a person sorts, picks and pages through, as a data grid. It is the table atom with the grid look and the grid-cells behaviour: the table is one stop for the Tab key and the arrow keys move cell by cell. Each column's header is a data-grid-head: a button that sorts the rows by it, and pressing it again turns the order round. The sorted column's header shows the way it runs with the brand's up or down arrow, hidden from a screen reader, and says it in aria-sort. With selectable each row starts with a box to tick it, and the header with a box that ticks every row on the page, part ticked when only some are. With pagesize it shows that many rows at a time, with the page it is on and buttons for the page before and after. It keeps its own sort, picks and page, and raises sort, select and page so the page can follow them. Use the table atom for facts a person only reads.
+
+- **Level:** block
+- **Other names:** `datagrid`, `sortable-table`, `grid-view`
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [table](blocks.md#table), [checkbox](blocks.md#checkbox), [data-grid-head](#data-grid-head), [data-grid-row](#data-grid-row), [row](blocks.md#row), [text](blocks.md#text), [button](blocks.md#button)
+- **Defined in:** `recipes/data-grid/blocks/data-grid.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `columns` | list of { key: string, label: string } |  | yes | The columns, in order, each with a key and the words of its header. |
+| `rows` | list of { key: string, cells: list of any } |  | yes | The rows, each with a key and its values in the order of the columns. A number is sorted as a number. |
+| `selectable` | boolean |  | no | Each row starts with a box to tick it, and the header with a box that ticks every row on the page. |
+| `pagesize` | number |  | no | How many rows are shown at a time. Left out, every row is shown. |
+| `numeric` | string |  | no | The columns that hold numbers, counted from 1 with the box column when there is one, written with spaces, such as "4". Their words sit at the end of the cell. |
+| `widths` | string (column-steps) |  | no | The width of each column from the first, as steps of the column scale, such as "narrow wide wide regular". |
+| `minheight` | any | `short`, `regular`, `tall` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `selectable` needs `selectlabel`. The boxes that pick rows show no words, so a screen reader needs these.
+- `selectable` needs `selectalllabel`. The box that ticks every row shows no words, so a screen reader needs these.
+- `pagesize` needs `previouslabel`. The button for the page before shows only an arrow, so a screen reader needs these.
+- `pagesize` needs `nextlabel`. The button for the page after shows only an arrow, so a screen reader needs these.
+- `pagesize` needs `pagesword`. The place of the page, such as 2 of 5, needs the word between the two numbers.
+- `pagesize` needs `previousreason`. The button for the page before cannot be pressed on the first page, and a person must be told why.
+- `pagesize` needs `nextreason`. The button for the page after cannot be pressed on the last page, and a person must be told why.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `caption` | plain | yes | Says what the grid shows. Read aloud, not drawn, as the grid's name. |
+| `selectlabel` | plain | no | What a screen reader says for the box that picks a row, such as "Select row". Needed with selectable. |
+| `selectalllabel` | plain | no | What a screen reader says for the box that picks every row on the page, such as "Select all rows". Needed with selectable. |
+| `previouslabel` | plain | no | What a screen reader says for the button for the page before, such as "Previous page". Needed with pagesize. |
+| `nextlabel` | plain | no | What a screen reader says for the button for the page after, such as "Next page". Needed with pagesize. |
+| `pagesword` | plain | no | The word between the page and the number of pages, such as "of" in "2 of 5". Needed with pagesize. |
+| `previousreason` | plain | no | Said beside the button for the page before while it cannot be pressed, such as "This is the first page". Needed with pagesize. |
+| `nextreason` | plain | no | Said beside the button for the page after while it cannot be pressed, such as "This is the last page". Needed with pagesize. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `sort` | `column`: string, `direction`: string |
+| `select` | `count`: number |
+| `page` | `page`: number |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `sortby` | string | `""` | The key of the column the rows are sorted by. Empty, the rows keep their order. |
+| `direction` | string | `"none"` | Which way the sorted column runs: ascending, descending or none. |
+| `chosen` | list of string | `[]` | The keys of the rows a person picked. |
+| `page` | number | `1` | The page shown, from 1. |
+
+### data-grid-head
+
+The header of one column of a data grid: a button with the column's words that sorts the rows by it, and, when the rows are sorted by it, the brand's up or down arrow after the words, hidden from a screen reader. The grid says which way the column runs in aria-sort, so the arrow never carries the meaning alone. Pressing the button raises sort; the grid keeps which column and which way.
+
+- **Level:** block
+- **Other names:** `grid-header`, `sort-header`
+- **Drawn by:** web
+- **Made from:** [row](blocks.md#row), [button](blocks.md#button), [icon](blocks.md#icon)
+- **Defined in:** `recipes/data-grid/blocks/data-grid-head.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `label` | string |  | yes | The words of the header. |
+| `direction` | any | `ascending`, `descending`, `none` | no | Which way the rows are sorted by this column. None, the default, shows no arrow. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `sort` | nothing |
+
+### data-grid-row
+
+The cells of one row of a data grid: a box to tick the row when the grid lets rows be picked, then one cell for each value, in the order of the columns. It is placed in a table's cells, once for each row. Ticking the box raises toggle; the grid keeps which rows are picked.
+
+- **Level:** block
+- **Other names:** `grid-row`
+- **Drawn by:** web
+- **Made from:** [checkbox](blocks.md#checkbox), [text](blocks.md#text)
+- **Defined in:** `recipes/data-grid/blocks/data-grid-row.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `cells` | list of any |  | yes | The values of the row, one for each column, in order. |
+| `selectable` | boolean |  | no | Whether the row starts with a box to tick it. |
+| `checked` | boolean |  | no | Whether the row is picked. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `selectable` needs `selectlabel`. The box that picks a row shows no words, so a screen reader needs these.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `selectlabel` | plain | no | What a screen reader says for the box that picks the row, such as "Select row". Needed when the row can be picked. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `toggle` | nothing |
+
 ### demo-shell
 
 The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones.
@@ -278,8 +402,8 @@ A window over the page that must be dealt with before going on. It has a title, 
 - **Level:** block
 - **Other names:** `modal`, `modal-dialog`, `popup`
 - **Drawn by:** web
-- **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [close-button](blocks.md#close-button)
-- **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)), `description` ([text](blocks.md#text)), `close` ([close-button](blocks.md#close-button)). Write `<handle>.<setting>` on the use, such as `window.open`
+- **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [button](blocks.md#button)
+- **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)), `description` ([text](blocks.md#text)), `close` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `window.open`
 - **Defined in:** `recipes/dialog/blocks/dialog.json`
 
 **Settings**
@@ -332,8 +456,8 @@ A panel that slides in from one edge of the screen and must be dealt with before
 - **Level:** block
 - **Other names:** `side-sheet`, `sheet`, `slide-over`, `offcanvas`
 - **Drawn by:** web
-- **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [close-button](blocks.md#close-button)
-- **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)), `description` ([text](blocks.md#text)), `close` ([close-button](blocks.md#close-button)). Write `<handle>.<setting>` on the use, such as `window.open`
+- **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [button](blocks.md#button)
+- **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)), `description` ([text](blocks.md#text)), `close` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `window.open`
 - **Defined in:** `recipes/drawer/blocks/drawer.json`
 
 **Settings**
@@ -463,8 +587,8 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 - **Level:** block
 - **Other names:** `zoomable-image`, `image-viewer`, `picture-viewer`, `enlarge-image`
 - **Drawn by:** web
-- **Made from:** [layer](blocks.md#layer), [image](blocks.md#image), [icon-button](blocks.md#icon-button), [overlay](blocks.md#overlay), [stack](blocks.md#stack), [row](blocks.md#row), [close-button](blocks.md#close-button)
-- **Parts a use can set:** `opener` ([icon-button](blocks.md#icon-button)), `view` ([overlay](blocks.md#overlay)), `close` ([close-button](blocks.md#close-button)), `full` ([image](blocks.md#image)). Write `<handle>.<setting>` on the use, such as `opener.icon`
+- **Made from:** [layer](blocks.md#layer), [image](blocks.md#image), [button](blocks.md#button), [overlay](blocks.md#overlay), [stack](blocks.md#stack), [row](blocks.md#row)
+- **Parts a use can set:** `opener` ([button](blocks.md#button)), `view` ([overlay](blocks.md#overlay)), `close` ([button](blocks.md#button)), `full` ([image](blocks.md#image)). Write `<handle>.<setting>` on the use, such as `opener.submits`
 - **Defined in:** `recipes/lightbox/blocks/lightbox.json`
 
 **Settings**
@@ -489,9 +613,43 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 | `openlabel` | plain | yes | What a screen reader says for the button that opens the full view, such as "Show the picture full size". |
 | `closelabel` | plain | yes | What a screen reader says for the button that closes the full view. |
 
+### linked-image
+
+A registered picture that is a link to its own full-size file, such as a photo a person can open larger. It is an outside-link holding an image: the link goes to the picture's file, found by picture-file, and is named by the picture's alt text. With opens set to new it opens in a new window, and a screen reader hears the newwindowlabel words. With brand it links to that brand's own picture where the image has one.
+
+- **Level:** block
+- **Other names:** `image-link`, `full-size-image`, `picture-link`
+- **Drawn by:** web
+- **Made from:** [outside-link](blocks.md#outside-link), [image](blocks.md#image)
+- **Defined in:** `recipes/linked-image/blocks/linked-image.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `name` | string (image) |  | yes |  |
+| `brand` | string |  | no | The id of the brand whose own picture the link opens, where the image has one. Left out, the picture every brand shows. |
+| `opens` | any | `here`, `new` | no | Where the picture opens. Here, the default, is this window. New is a new window or tab, and needs newwindowlabel. |
+| `fit` | any | `cover`, `contain` | no |  |
+| `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `maxheight` | any | `short`, `regular`, `tall` | no |  |
+| `place` | any | `center`, `top`, `bottom`, `start`, `end`, `top-start`, `top-end`, `bottom-start`, `bottom-end` | no | Where the picture sits in its box, as on the image. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `newwindowlabel` | plain | no | Read out after the picture's name when it opens a new window. |
+
 ### listbox-select
 
-Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, pick-option, roving-focus and type-ahead behaviours. Give it option blocks.
+Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, pick-option, roving-focus and type-ahead behaviours. While it is open the page behind does not scroll, as a shadcn/ui or MUI select does, unless the brand sets --select-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. Give it option blocks.
 
 - **Level:** block
 - **Other names:** `custom-select`, `styled-select`, `select-menu`, `dropdown-select`, `listbox`
@@ -636,8 +794,8 @@ The bar across the top of a site: a brand, the links and the actions, such as si
 - **Level:** block
 - **Other names:** `site-header`, `top-bar`, `app-bar`, `nav-bar`
 - **Drawn by:** web
-- **Made from:** [region](blocks.md#region), [row](blocks.md#row), [icon-button](blocks.md#icon-button)
-- **Parts a use can set:** `links` ([region](blocks.md#region)), `toggle` ([icon-button](blocks.md#icon-button)). Write `<handle>.<setting>` on the use, such as `links.kind`
+- **Made from:** [region](blocks.md#region), [row](blocks.md#row), [button](blocks.md#button)
+- **Parts a use can set:** `links` ([region](blocks.md#region)), `toggle` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `links.kind`
 - **Defined in:** `recipes/navbar/blocks/navbar.json`
 
 **Settings**
@@ -831,6 +989,39 @@ Shows the plans side by side so someone can pick one.
 | `intro` | plain | yes | One line under the headline. |
 | `chooseLabel` | plain | yes | What each choose button says. |
 
+### removable-tag
+
+A tag a person can take away, such as a filter that is on. It is the tag atom with a button inside it, drawn as an icon alone (iconframe padded, as the icon button was), after the words, showing the brand's close symbol. The button's words are what a screen reader says for it. Pressing it raises remove. The tag does not take itself away: the page hears remove and drops it from its list.
+
+- **Level:** block
+- **Other names:** `removable-chip`, `deletable-chip`, `dismissible-tag`
+- **Drawn by:** web
+- **Made from:** [tag](blocks.md#tag), [button](blocks.md#button)
+- **Defined in:** `recipes/removable-tag/blocks/removable-tag.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `wash` | any | `muted`, `danger`, `clear` | no |  |
+| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What the tag says. |
+| `removelabel` | plain | yes | What a screen reader says for the remove button, such as "Remove red". Required, because the button shows only a symbol. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `remove` | nothing |
+
 ### reorder-list
 
 A list a person can put in another order, made of atoms and the reorder behaviour. Alt with an arrow key moves the item with focus, and a drag moves one with the pointer. The page owns the order.
@@ -980,8 +1171,8 @@ A navigation down the side of a page, with its links in groups that have heading
 - **Level:** block
 - **Other names:** `side-nav`, `side-navigation`, `nav-rail`, `left-nav`
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [icon-button](blocks.md#icon-button), [region](blocks.md#region)
-- **Parts a use can set:** `toggle` ([icon-button](blocks.md#icon-button)), `nav` ([region](blocks.md#region)). Write `<handle>.<setting>` on the use, such as `toggle.icon`
+- **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [region](blocks.md#region)
+- **Parts a use can set:** `toggle` ([button](blocks.md#button)), `nav` ([region](blocks.md#region)). Write `<handle>.<setting>` on the use, such as `toggle.submits`
 - **Defined in:** `recipes/sidebar/blocks/sidebar.json`
 
 **Settings**
@@ -1085,7 +1276,7 @@ A list a person can put in order. Give it its entries, each with a key and its w
 - **Level:** block
 - **Other names:** `reorderable-list`, `drag-list`, `sortable`, `drag-and-drop-list`
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [list](blocks.md#list), [row](blocks.md#row), [icon-button](blocks.md#icon-button), [announce](blocks.md#announce)
+- **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [list](blocks.md#list), [row](blocks.md#row), [button](blocks.md#button), [announce](blocks.md#announce)
 - **Parts a use can set:** `name` ([text](blocks.md#text)). Write `<handle>.<setting>` on the use, such as `name.size`
 - **Defined in:** `recipes/sortable-list/blocks/sortable-list.json`
 
@@ -1266,8 +1457,8 @@ A short note that a thing is done, such as "Saved", shown in a corner of the scr
 - **Level:** block
 - **Other names:** `snackbar`, `notification-toast`, `sonner`
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [card](blocks.md#card), [row](blocks.md#row), [text](blocks.md#text), [close-button](blocks.md#close-button)
-- **Parts a use can set:** `region` ([stack](blocks.md#stack)), `note` ([card](blocks.md#card)), `close` ([close-button](blocks.md#close-button)). Write `<handle>.<setting>` on the use, such as `region.gap`
+- **Made from:** [stack](blocks.md#stack), [card](blocks.md#card), [row](blocks.md#row), [text](blocks.md#text), [button](blocks.md#button)
+- **Parts a use can set:** `region` ([stack](blocks.md#stack)), `note` ([card](blocks.md#card)), `close` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `region.gap`
 - **Defined in:** `recipes/toast/blocks/toast.json`
 
 **Settings**
@@ -1358,7 +1549,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [popover](#popover), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [data-grid](#data-grid), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [button](blocks.md#button), [toggle-button](blocks.md#toggle-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [removable-tag](#removable-tag), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [linked-image](#linked-image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [popover](#popover), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`

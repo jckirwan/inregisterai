@@ -80,8 +80,8 @@ Top findings
       Use the plan-card composite from the shared list in both places.
   src/components/Header.tsx:11  An image with no description.
       Add a short description in alt, or an empty alt if it is only decoration.
-  src/styles/globals.css:2  Host CSS restyles the close-button block from outside the definition: ir-dialog ir-close-button sets --tap-min.
-      The close-button here is drawn by the dialog block. To change --tap-min for it alone, set closetap on the dialog use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.
+  src/styles/globals.css:2  Host CSS restyles the button block from outside the definition: ir-dialog ir-button sets --tap-min.
+      The button here is drawn by the dialog block. To change --tap-min for it alone, set closetap on the dialog use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.
   ...
 ```
 
@@ -101,7 +101,7 @@ Do not copy anything from `apps/messy-app`. It is written to drift on purpose.
 | `hand-rolled-overlay` | A dialog or modal put on screen by hand: a portal, `aria-modal`, the `dialog` role, a `<dialog>` element or `showModal`. The advice: use a composition on the overlay stack, which owns whether it is open, Escape, focus and the page behind |
 | `hand-rolled-behaviour` | The Escape key, the arrow keys or the Tab key handled in code. The advice names the behaviour that does the job: `dismiss`, `roving-focus` or `trap-focus` |
 | `local-ui-state` | State for what is open, shown, selected or current, held in a state hook or a Vue ref. The advice: declare it under `local` in a composition |
-| `hand-formatted-value` | Money, numbers, dates or lists formatted in code with `Intl` or `toLocaleString` and its kin. The advice: a formatter from the content layer (record 0054) |
+| `hand-formatted-value` | Money, numbers, dates or lists formatted in code: `Intl` or `toLocaleString` and its kin, digits chosen with `toFixed` or `toPrecision`, items joined with `join(", ")`, or a unit joined to a value by hand (a template that ends a value with `%`, `h` or `k`, starts it with `$`, or adds an English ordinal ending). A percent or unit on a line that sets a size in a style is left alone. The advice names the formatter that does the job, such as `money` or `duration` ([0067](decisions/0067-formatters-by-name-in-the-content-layer.md)); with the generic preset it names the job in plain words |
 
 The line "From the shared list" is the share of controls and sections on screen that come from the shared list, out of those it found.
 
@@ -110,7 +110,7 @@ The line "From the shared list" is the share of controls and sections on screen 
 The check reads the definition and never sees the site's own CSS. So a site can restyle a block, or change a brand setting, from outside the one place that holds it, and nothing says so. A global rule such as this passes the check and looks right on screen:
 
 ```css
-ir-dialog ir-close-button { --tap-min: 44px; }
+ir-dialog ir-button { --tap-min: 44px; }
 ```
 
 It is drift all the same: the next writer cannot see it, the floors never measured it, and the registry does not hold it. The `overrides` kind reports it, in the site's own code, when a rule, style or class:
@@ -130,7 +130,7 @@ A site may keep a host rule on purpose, written down. `overrides.allow` in the s
 {
   "overrides": {
     "allow": [
-      { "selector": "ir-dialog ir-close-button", "reason": "The legal dialog needs a 48px close target until the brand has a step for it." },
+      { "selector": "ir-dialog ir-button", "reason": "The legal dialog needs a 48px close target until the brand has a step for it." },
       { "file": "src/legacy/**", "reason": "Old pages, removed when the new checkout ships." }
     ]
   }

@@ -17,11 +17,27 @@ export const left = (reason: string): Outcome => ({ left: reason });
 
 // ---- colours ----------------------------------------------------------------------------------------------
 
-/** `#FFF` and `#ffffff` are the same colour. Anything that is not a hex colour is compared as written, lower-cased. */
+const hex2 = (n: number): string => n.toString(16).padStart(2, '0');
+
+/**
+ * Colours that are the same colour compare equal: `#FFF` and `#ffffff`, and `rgb(255, 255, 255)` and `#ffffff`.
+ * A colour with some see-through in it keeps its own form, `rgba(r,g,b,a)`, so it matches only the same colour.
+ * Anything else is compared as written, lower-cased with no spaces. Names such as `hsl()` are not turned into hex,
+ * because the numbers would round.
+ */
 export function normaliseColour(value: string): string {
   const v = value.trim().toLowerCase();
-  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(v);
-  return short === null ? v.replace(/\s+/g, '') : `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`;
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f])?$/.exec(v);
+  if (short !== null) return normaliseColour(`#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}${short[4] === undefined ? '' : `${short[4]}${short[4]}`}`);
+  const eight = /^#([0-9a-f]{6})([0-9a-f]{2})$/.exec(v);
+  if (eight !== null) return eight[2] === 'ff' ? `#${eight[1]}` : v;
+  const rgb = /^rgba?\(\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*(?:[,/]\s*(\d*\.?\d+)\s*)?\)$/.exec(v);
+  if (rgb !== null) {
+    const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map(n => Number(n));
+    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
+    if ([r, g, b].every(n => (n ?? 0) <= 255)) return alpha === 1 ? `#${hex2(r ?? 0)}${hex2(g ?? 0)}${hex2(b ?? 0)}` : `rgba(${r},${g},${b},${alpha})`;
+  }
+  return v.replace(/\s+/g, '');
 }
 
 /** The setting that has exactly this colour. With two settings of one colour, no answer is the right one, so there is none. */
@@ -44,7 +60,7 @@ export function colourCodemod(file: string, lines: readonly string[], line: numb
   if (/^\s*--[\w-]+\s*:/.test(text)) {
     return left('This line sets a setting. A setting cannot point at itself. To swap the whole token block for the generated brand stylesheet, give --brand-css.');
   }
-  if (!/^#[0-9a-f]{3,8}$/i.test(colour.trim())) return left('Only colours written as hex are changed.');
+  if (!/^(?:#[0-9a-f]{3,8}|rgba?\([\d\s,./]+\))$/i.test(colour.trim())) return left('Only colours written as hex or rgb() are changed.');
   const hex = escape(colour.trim());
   let after: string;
   if (file.endsWith('.css')) {
@@ -143,6 +159,7 @@ const sameValue = (a: string, b: string): boolean => normaliseColour(a) === norm
  */
 export function tokenBlockCodemod(lines: readonly string[], brand: ReadonlyMap<string, string>, importPath: string): { from: number; to: number; outcome: Outcome }[] {
   const out: { from: number; to: number; outcome: Outcome }[] = [];
+  if (!PLAIN_SPECIFIER.test(importPath.replace(/ /g, '_'))) return [{ from: 1, to: 1, outcome: left('The path to the brand stylesheet has characters that are not safe to write into a stylesheet, so the block is left alone.') }];
   const importLine = `@import url('${importPath}');`;
   let imported = lines.some(l => l.trim() === importLine);
   for (let i = 0; i < lines.length; i++) {
@@ -191,13 +208,13 @@ export function tokenBlockCodemod(lines: readonly string[], brand: ReadonlyMap<s
 
 // ---- controls ---------------------------------------------------------------------------------------------
 
-interface Attr {
+export interface Attr {
   readonly name: string;
   readonly value: string | undefined;
 }
 
 /** Reads one opening tag that starts at `start` of `text`. Returns the attributes and where the tag ends, or undefined when it cannot be read with certainty. */
-function readTag(text: string, start: number): { attrs: Attr[]; end: number; selfClosing: boolean } | undefined {
+export function readTag(text: string, start: number): { attrs: Attr[]; end: number; selfClosing: boolean } | undefined {
   let i = start;
   while (i < text.length && /[\w.-]/.test(text.charAt(i + 1))) i++;
   i++;
@@ -248,13 +265,25 @@ export interface ControlOptions {
   readonly importLine: string | undefined;
 }
 
-const hasImport = (lines: readonly string[], tag: string): boolean => lines.some(l => /^\s*import\b/.test(l) && new RegExp(`\\b${tag}\\b`).test(l));
+/** A tag is a plain name, or names joined by dots, such as `Ui.Button`. Anything else is never written into code. */
+export const PLAIN_TAG = /^[A-Z][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
+/** A module specifier is plain: letters, digits, `@`, `~`, `.`, `/`, `-` and `_`. No quote, backslash, semicolon or line break. */
+export const PLAIN_SPECIFIER = /^[@~\w./-]+$/;
+
+/** `import { Tag } from 'module';`, or nothing when the name or the module is not plain. Values from a config are never written into code unchecked. */
+export function importLineFor(name: string, from: string): string | undefined {
+  if (!/^[A-Za-z_$][\w$]*$/.test(name) || !PLAIN_SPECIFIER.test(from)) return undefined;
+  return `import { ${name} } from '${from}';`;
+}
+
+const hasImport = (lines: readonly string[], tag: string): boolean => lines.some(l => /^\s*import\b/.test(l) && new RegExp(`\\b${escape(tag)}\\b`).test(l));
 
 /**
  * A raw `<button>` or `<input>` becomes the shared tag only when every attribute is one the shared tag also takes with the same meaning.
  * Only the tag name changes. Anything else on the element, such as `className`, `style` or a spread, means the answer is not exact.
  */
 export function controlCodemod(lines: readonly string[], line: number, element: 'button' | 'input', options: ControlOptions): Outcome {
+  if (!PLAIN_TAG.test(options.tag)) return left('The tag is not a plain name, so it is not written into code.');
   const text = lines.join('\n');
   const offset = lines.slice(0, line - 1).reduce((n, l) => n + l.length + 1, 0);
   const at = text.indexOf(`<${element}`, offset);

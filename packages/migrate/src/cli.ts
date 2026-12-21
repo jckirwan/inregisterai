@@ -2,18 +2,24 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { draftDefinition, readFindingsFile } from './draft-definition.ts';
 import { FindingsError, parseFindings } from './findings.ts';
+import { importLineFor, PLAIN_TAG } from './codemods.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions } from './fix.ts';
+import { planSwaps } from './swap.ts';
+import { readMatches } from './libraries.ts';
 import { openByHandle } from './open-by-handle.ts';
-import { ProjectError } from './project.ts';
+import { ProjectError, readProjectConfig } from './project.ts';
 import { slotsToEntries } from './entries.ts';
+import { upgradeDefinition } from './upgrade.ts';
 import { groupSidebars } from './sidebar-groups.ts';
 
 const USAGE = [
   'Usage:',
-  '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--name <text>]',
+  '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
+  '  migrate swap <project folder> --recipes <folder> [--brand <css>] [--write]',
   '  migrate verify <before.json> <after.json> --keys <file>',
+  '  migrate upgrade <definition folder> [--write]',
   '  migrate sidebar-groups <definition folder> [--write]',
   '  migrate entries <definition folder> [--write]',
   '  migrate open-by-handle <definition> [--write]',
@@ -81,6 +87,7 @@ function runDraft(): void {
     ...spread('library', values.get('--library')),
     ...spread('against', one('--against')),
     ...spread('libraryRelease', one('--library-release')),
+    ...spread('recipes', one('--recipes')),
     ...spread('name', one('--name')),
   });
   const count = (m: string): number => result.cards.filter(c => c.match === m).length;
@@ -88,23 +95,50 @@ function runDraft(): void {
   if (result.library !== undefined) console.log(`  Built on the released library at ${result.library}.`);
   else if (result.releasesFound.length > 1) console.log(`  Found ${result.releasesFound.length} released libraries, so none is named. Say which with --library-release: ${result.releasesFound.join(', ')}.`);
   else console.log('  Names no released library, so find has only the draft to look in. Give one with --library-release.');
+  console.log(`  ${result.settings} brand settings, read from ${result.tokenFiles.length} file${result.tokenFiles.length === 1 ? '' : 's'}: ${result.tokenFiles.map(f => relative(resolve(one('--project') ?? file.folder), f)).join(', ') || 'none'}.`);
+  if (result.themed.length > 0) console.log(`  ${result.themed.length} settings read from the site's MUI theme: ${result.themed.map(t => t.setting).join(', ')}.`);
+  for (const r of result.raised) console.log(`  Raised ${r.setting} from ${r.was} to ${r.now}: ${r.why}.`);
+  if (result.mapped.length > 0) console.log(`  ${result.mapped.length} settings given from the site's own names: ${result.mapped.map(m => `${m.setting} from ${m.from}`).join(', ')}.`);
   console.log(
-    `  ${result.settings} brand settings, ${result.words} words (${result.wordsRestored} read back in full from the source, ${result.wordsLeftOut} left out because they could not be), ${result.calls.length} calls.`,
+    `  ${result.settings} brand settings, ${result.words} words (${result.wordsRestored} read back in full from the source, ${result.wordsLeftOut} left out because they could not be), ${result.calls.length} calls (${result.callsLeftOut} hand-written calls left for the to-do list).`,
   );
   console.log(`  ${result.cards.length} library components: ${count('matched')} use a shared block; ${count('probable')} look like one and ${count('new')} have none, so they are on the to-do list.`);
+  if (result.swaps > 0) console.log(`  ${result.swaps} uses of shadcn/ui or MUI components: matched to recipes on the to-do list.`);
   console.log(`  ${result.todo.length} things for the check to be happy about. They are in ${result.out}/TODO.md, most findings first.`);
 }
 
 function control(tag: string | undefined, from: string | undefined): FixOptions['button'] {
   if (tag === undefined) return undefined;
-  return { tag, ...(from === undefined ? {} : { importLine: `import { ${tag} } from '${from}';` }) };
+  const importLine = from === undefined ? undefined : importLineFor(tag, from);
+  if (from !== undefined && importLine === undefined) fail(`${tag} or ${from} is not a plain name, so no import is written for it.`);
+  return { tag, ...(importLine === undefined ? {} : { importLine }) };
 }
+
+/** What turns each kind of finding into a fix, said when none of that kind was looked at. */
+const SWITCH: Readonly<Record<string, string>> = {
+  'typed-in-words': 'give --words and --word-call',
+  'typed-in-colour': 'name token files with --tokens, or in "tokens.css" of drift-scan.config.json',
+  'hand-rolled-control': 'give --button or --text-field, or name the roles in "shared.roles" of drift-scan.config.json',
+};
 
 function runFix(): void {
   const input = positional[0];
   if (input === undefined) fail(USAGE);
   const file = parseFindings(readFindingsFile(input));
   const project = resolve(one('--project') ?? file.folder);
+  const config = readProjectConfig(project);
+  // A control the project's own scan config names is the one to use, when none is given.
+  const fromConfig = (role: string): FixOptions['button'] => {
+    const tag = config.roles[role];
+    if (tag === undefined) return undefined;
+    // A name and a path from a config are written into code, so only plain ones are used; otherwise the control is left as it is.
+    const importLine = config.importPath === undefined ? undefined : importLineFor(tag, config.importPath);
+    if (!PLAIN_TAG.test(tag) || (config.importPath !== undefined && importLine === undefined)) {
+      console.log(`  The ${role} in "shared.roles" or the package import path of drift-scan.config.json is not a plain name, so ${role}s are left as they are.`);
+      return undefined;
+    }
+    return { tag, ...(importLine === undefined ? {} : { importLine }) };
+  };
   const options: FixOptions = {
     project,
     ...spread('tokens', values.get('--tokens')),
@@ -112,8 +146,8 @@ function runFix(): void {
     ...spread('wordCall', one('--word-call')),
     ...spread('wordFrom', one('--word-from')),
     ...spread('brandCss', one('--brand-css')),
-    ...spread('button', control(one('--button'), one('--button-from'))),
-    ...spread('textField', control(one('--text-field'), one('--text-field-from'))),
+    ...spread('button', control(one('--button'), one('--button-from')) ?? fromConfig('button')),
+    ...spread('textField', control(one('--text-field'), one('--text-field-from')) ?? fromConfig('text-field')),
   };
   if ((options.words === undefined) !== (options.wordCall === undefined)) fail('--words and --word-call go together.');
   const result = planFixes(file, options);
@@ -123,9 +157,24 @@ function runFix(): void {
   const edits = result.changes.reduce((n, c) => n + c.findings.length, 0);
   console.log(`${write ? 'Changed' : 'Would change'} ${result.changes.length} files, clearing ${edits} findings.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
   console.log(`Left alone on purpose: ${result.left.length}. Not looked at: ${result.untouched}. They stay in the report for the AI loop or a person.`);
+  for (const [kind, n] of Object.entries(result.untouchedKinds)) if (SWITCH[kind] !== undefined) console.log(`  ${n} ${kind} not looked at: ${SWITCH[kind]}.`);
   for (const l of result.left.slice(0, 20)) console.log(`  ${l.finding.file}:${l.finding.line} ${l.reason}`);
   const keysOut = one('--keys-out');
   if (keysOut !== undefined) writeFileSync(keysOut, `${JSON.stringify({ expected: result.expected }, null, 2)}\n`);
+}
+
+function runSwap(): void {
+  const input = positional[0];
+  const recipes = one('--recipes');
+  if (input === undefined || recipes === undefined) fail(USAGE);
+  const project = resolve(input);
+  const result = planSwaps(project, readMatches(resolve(recipes)), { brand: (values.get('--brand') ?? []).map(f => resolve(f)) });
+  const write = on.has('--write');
+  console.log(result.changes.length === 0 ? 'Nothing is certain enough to swap.' : formatDiff(result));
+  if (write) writeFixes(project, result);
+  console.log(`${write ? 'Changed' : 'Would change'} ${result.changes.length} files.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
+  console.log(`Left alone: ${result.leftUses.length} uses. Classes, sx and props the recipe does not map stay as findings for the scan.`);
+  for (const l of result.leftUses.slice(0, 20)) console.log(`  ${l.file}:${l.line} ${l.name}: ${l.reason}`);
 }
 
 function runVerify(): void {
@@ -211,12 +260,34 @@ function runOpenByHandle(): void {
   console.log(`${write ? 'Changed' : 'Would change'} ${result.changed.size} files, moving ${result.moved.length} windows to their handles.${write ? ' Run bun run format on the folder to write them in the shorthand.' : ' This was a dry run. Add --write to change the files.'}`);
 }
 
+/** Moves a definition to what today's check asks for: keys on repeated lists, a control on each atom, renamed atoms and levels. */
+function runUpgrade(): void {
+  const folder = positional[0];
+  if (folder === undefined) fail(USAGE);
+  const root = resolve(folder);
+  const files = jsonUnder(root);
+  const result = upgradeDefinition(files, path => {
+    try {
+      return readFileSync(join(root, path), 'utf8');
+    } catch {
+      return undefined;
+    }
+  });
+  for (const line of result.done) console.log(`  ${line}`);
+  for (const line of result.left) console.log(`  left: ${line}`);
+  const write = on.has('--write');
+  if (write) for (const [file, content] of result.changed) writeFileSync(join(root, file), `${JSON.stringify(content, null, 2)}\n`);
+  console.log(`${write ? 'Changed' : 'Would change'} ${result.changed.size} files, with ${result.done.length} changes. ${result.left.length} places need a person.${write ? ' Run bun run format on the folder to write them in the shorthand.' : ' This was a dry run. Add --write to change the files.'}`);
+}
+
 try {
   if (command === 'draft') runDraft();
   else if (command === 'entries') runEntries();
+  else if (command === 'upgrade') runUpgrade();
   else if (command === 'sidebar-groups') runSidebarGroups();
   else if (command === 'open-by-handle') runOpenByHandle();
   else if (command === 'fix') runFix();
+  else if (command === 'swap') runSwap();
   else if (command === 'verify') runVerify();
   else fail(USAGE);
 } catch (error) {

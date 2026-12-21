@@ -13,7 +13,7 @@
       "events": {},
       "parity": {
         "visual": 31.99,
-        "visualOpen": 12.38,
+        "visualOpen": 2.83,
         "behaviourDiffs": 0,
         "gaps": [
           "G007",
@@ -37,7 +37,7 @@
       "events": {},
       "parity": {
         "visual": 0,
-        "visualOpen": 26.72,
+        "visualOpen": 19.65,
         "behaviourDiffs": 1,
         "gaps": [
           "G077",

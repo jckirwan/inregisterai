@@ -1,4 +1,4 @@
-import { childLists, isBind, isPage } from '@inregister/definition';
+import { childLists, isBind, isPage, isShaped } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -87,7 +87,7 @@ function imageUses(card: Card): Use[] {
       let inner = loops;
       if (isBind(node.each) && typeof node.as === 'string') {
         const list = contentPath(node.each.$bind, loops);
-        const from = node.each.via === undefined && SOURCES.includes(list.head) ? (list.head as Source) : undefined;
+        const from = !isShaped(node.each) && SOURCES.includes(list.head) ? (list.head as Source) : undefined;
         inner = { ...loops, [node.as]: from === undefined ? undefined : { head: from, path: list.path === undefined ? undefined : [...list.path, '[]'] } };
       }
       if (node.use !== undefined && PICTURE_BLOCKS.includes(node.use)) found.push({ card, node, where: here, loops: inner });
@@ -138,7 +138,7 @@ function checkUse(definition: Definition, use: Use, hosts: readonly string[], ou
   const block = use.node.use ?? 'image';
   // A composition that hands on both of its own settings, such as the lightbox's image, draws whichever one its page gave. The page's
   // use of the composition is held to this same rule, so one is given and the other is not.
-  const forwarded = (value: unknown): boolean => isBind(value) && value.via === undefined && contentPath(value.$bind, use.loops).head === 'props';
+  const forwarded = (value: unknown): boolean => isBind(value) && !isShaped(value) && contentPath(value.$bind, use.loops).head === 'props';
   if (forwarded(name) && forwarded(picture)) return;
   if ((name === undefined) === (picture === undefined)) {
     out.push(error('IR825', name === undefined ? `"${use.card.name}" uses "${block}" with neither "name" nor "picture", so there is nothing to draw.` : `"${use.card.name}" gives "${block}" both "name" and "picture". It draws one or the other.`, at, 'Give "name" for a registered image, or bind "picture" to a picture in content, such as { "$bind": "content.photo" }.'));
@@ -149,8 +149,8 @@ function checkUse(definition: Definition, use: Use, hosts: readonly string[], ou
     return;
   }
   const from = contentPath(picture.$bind, use.loops);
-  if (picture.via !== undefined || !SOURCES.includes(from.head) || (from.head === 'data' && !isPage(use.card))) {
-    const how = picture.via !== undefined ? `through the helper "${String(picture.via)}"` : `from "${picture.$bind}"`;
+  if (isShaped(picture) || !SOURCES.includes(from.head) || (from.head === 'data' && !isPage(use.card))) {
+    const how = picture.via !== undefined ? `through the helper "${String(picture.via)}"` : picture.as !== undefined ? `through the formatter "${String(picture.as)}"` : `from "${picture.$bind}"`;
     out.push(error('IR826', `"${use.card.name}" gives "${block}" a picture ${how}. A picture's address may come only from content (0031) or from the answer of a call the page names (0048).`, `${at}.picture`, 'Bind "picture" straight to content or to a call\'s answer, such as { "$bind": "content.photo" } or { "$bind": "data.member.photo" }, with no helper. In a composite, take it in a setting and let the page bind that setting.'));
     return;
   }

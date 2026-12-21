@@ -1,7 +1,8 @@
-import type { Bind, CompositionNode, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
+import type { Bind, CompositionNode, Formatter, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
 import { handleId } from '../handles.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { runHelper } from '../helpers.ts';
+import { formatValue } from '../format.ts';
 
 /** Slot content a parent handed down: the nodes as written, and the parent's scope, where they are drawn and kept up to date. */
 export interface SlotFill {
@@ -42,6 +43,8 @@ export interface Scope {
   readonly reach?: Readonly<Record<string, Readonly<Record<string, unknown>>>> | undefined;
   /** The values the enclosing composition holds itself (0053), for this copy of it. Not in the state registry. */
   readonly local?: LocalFrame;
+  /** The page's language, with its region and the formatters (0067), so a bind shown `as` a formatter is written for the reader. */
+  readonly language?: Language;
   /** The overlay stack (0053): which overlays are open. The same for a page and every composition in it. */
   readonly overlays?: Pick<OverlayStack, 'isOpen' | 'opened'>;
   /**
@@ -109,6 +112,18 @@ export function reachOf(node: CompositionNode, scope: Scope): Scope['reach'] {
     reach[handle] = own;
   }
   return reach;
+}
+
+/**
+ * A variant (0063) is a bundle of a block's own settings, for a coded atom or a composition alike. The use picks one with
+ * `variant`, and what the use gives itself wins over the variant's. Fills `props` in place.
+ */
+export function withVariant(props: Record<string, unknown>, use: string | undefined, variants: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>> | undefined): void {
+  const variant = props['variant'];
+  if (typeof variant !== 'string' || use === undefined || variants === undefined || !Object.hasOwn(variants, use)) return;
+  const sets = variants[use];
+  const settings = sets !== undefined && Object.hasOwn(sets, variant) ? sets[variant] : undefined;
+  for (const [name, value] of Object.entries(settings ?? {})) if (!Object.hasOwn(props, name)) props[name] = value;
 }
 
 /**
@@ -212,14 +227,19 @@ export function resolveBind(path: string, scope: Scope): unknown {
   return value;
 }
 
-/** A value is a literal, or a `$bind`. A bind with `via` is passed through that named helper. */
+/**
+ * A value is a literal, or a `$bind`. A bind with `via` is passed through that named helper. A bind with `as` is written as
+ * words by that named formatter, for the page's language and region (0067).
+ */
 export function resolveValue(value: unknown, scope: Scope): unknown {
   if (!isBind(value)) return value;
   const found = resolveBind(value.$bind, scope);
-  if (value.via === undefined) return found;
+  if (value.via === undefined && value.as === undefined) return found;
   const args: Record<string, unknown> = {};
   for (const [name, arg] of Object.entries(value.args ?? {})) args[name] = resolveValue(arg, scope);
-  return runHelper(value.via, found, args);
+  if (value.via !== undefined) return runHelper(value.via, found, args);
+  const language = scope.language ?? { id: 'en', words: {} };
+  return formatValue(value.as ?? '', language.formatters ?? {}, found, args, { locale: language.locale ?? language.id, words: language.words });
 }
 
 function asText(value: unknown): string {
@@ -236,6 +256,10 @@ function isPluralForms(word: string | PluralForms): word is PluralForms {
 export interface Language {
   readonly id: string;
   readonly words: Words;
+  /** The language with the page's region, such as `en-NZ`, for formatters. The language alone when the page has no region. */
+  readonly locale?: string;
+  /** The definition's named formatters (0067). */
+  readonly formatters?: Readonly<Record<string, Formatter>>;
 }
 
 const said = new Set<string>();
@@ -249,6 +273,15 @@ function warnMissing(key: string, language: string): void {
   console.warn(`InRegisterAi: the word "${key}" has no text in the language "${language}", so it shows as nothing. Add it to the words for "${language}".`);
 }
 
+/**
+ * The blank whose number picks a word's form: the one named `count`, or else the first that holds a number, in the order
+ * written. The check asks for `count` wherever two blanks could hold numbers (IR209).
+ */
+function formPicker(ref: WordRef, raw: Readonly<Record<string, unknown>>): string | undefined {
+  if (Object.hasOwn(raw, 'count')) return 'count';
+  return Object.keys(ref.values ?? {}).find(name => typeof raw[name] === 'number');
+}
+
 function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
   const key = ref.select === undefined ? ref.$word : `${ref.$word}.${asText(resolveValue(ref.select, scope))}`;
   const word = language.words[key];
@@ -257,20 +290,28 @@ function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
     return '';
   }
 
+  // Each blank as it is shown, and as the value it holds: a blank shown by a formatter is words, but its number still picks the form.
   const values: Record<string, unknown> = {};
-  for (const [name, bind] of Object.entries(ref.values ?? {})) values[name] = resolveValue(bind, scope);
+  const raw: Record<string, unknown> = {};
+  for (const [name, bind] of Object.entries(ref.values ?? {})) {
+    values[name] = resolveValue(bind, scope);
+    raw[name] = isBind(bind) && bind.as !== undefined ? resolveBind(bind.$bind, scope) : values[name];
+  }
 
   let sentence: string;
   if (isPluralForms(word)) {
-    // The number that picks the form is the first number among the blanks.
-    const count = Object.values(values).find((value): value is number => typeof value === 'number') ?? 0;
-    const form = new Intl.PluralRules(language.id).select(count);
+    const pick = formPicker(ref, raw);
+    const count = Number(pick === undefined ? 0 : raw[pick]);
+    // A blank shown as a place in an order picks by the language's ordinal rules: 1st, 2nd, 3rd (0067).
+    const by = pick === undefined ? undefined : ref.values?.[pick];
+    const type: Intl.PluralRuleType = isBind(by) && by.as !== undefined && language.formatters?.[by.as]?.kind === 'ordinal' ? 'ordinal' : 'cardinal';
+    const form = new Intl.PluralRules(language.locale ?? language.id, { type }).select(Number.isFinite(count) ? count : 0);
     sentence = word[form] ?? word.other ?? '';
   } else {
     sentence = word;
   }
 
-  const numbers = new Intl.NumberFormat(language.id);
+  const numbers = new Intl.NumberFormat(language.locale ?? language.id);
   return sentence.replace(/\{(\w+)\}/g, (blank, name: string) => {
     const value = values[name];
     if (typeof value === 'number') return numbers.format(value);

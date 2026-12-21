@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool wanted every card in a row to stay the same height, so it gave a word one non-breaking space and drew it when a card had nothing to say. That carries layout in the words: a translator sees nothing to translate, and a screen reader may read a blank.",
+  "words": {
+    "en": { "plans.choose": " " },
+    "es": { "plans.choose": " " },
+    "fr": { "plans.choose": " " }
+  }
+}

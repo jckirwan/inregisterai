@@ -1,6 +1,6 @@
 /** Reading the scanned project. This package only reads it, and never writes into it. */
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 const SOURCE = /\.(tsx|ts|jsx|js|mts|mjs)$/;
 const IGNORED = ['node_modules', '.git', 'dist', 'build', 'coverage', 'drift-scan'];
@@ -11,23 +11,81 @@ export class ProjectError extends Error {}
 export interface ProjectConfig {
   readonly tokenCss: readonly string[];
   readonly libraries: readonly string[];
+  /** Module specifiers the scan counts as shared, such as `@/components/ui/*`. */
+  readonly importSources: readonly string[];
+  /** The tag the project's shared library uses for a role, such as `button`: `Button`. */
+  readonly roles: Readonly<Record<string, string>>;
+  /** Where the shared package is imported from, when the config names exactly one. */
+  readonly importPath?: string;
 }
 
 /** Reads `drift-scan.config.json` from the project, when there is one. The only coupling to the scanner besides findings.json. */
 export function readProjectConfig(project: string): ProjectConfig {
   const file = join(project, 'drift-scan.config.json');
-  if (!existsSync(file)) return { tokenCss: [], libraries: [] };
-  let data: { tokens?: { css?: unknown }; shared?: { packageExports?: { entry?: unknown }[] } };
+  if (!existsSync(file)) return { tokenCss: [], libraries: [], importSources: [], roles: {} };
+  let data: { tokens?: { css?: unknown }; shared?: { packageExports?: { entry?: unknown; importPath?: unknown }[]; importSources?: unknown; roles?: Record<string, unknown> } };
   try {
     data = JSON.parse(readFileSync(file, 'utf8'));
   } catch {
     throw new ProjectError(`${file} is not valid JSON.`);
   }
+  const exports = data.shared?.packageExports ?? [];
   const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
   return {
     tokenCss: strings(data.tokens?.css),
     libraries: (data.shared?.packageExports ?? []).flatMap(p => (typeof p.entry === 'string' ? [p.entry] : [])),
+    importSources: strings(data.shared?.importSources),
+    roles: Object.fromEntries(Object.entries(data.shared?.roles ?? {}).filter((pair): pair is [string, string] => typeof pair[1] === 'string')),
+    ...(exports.length === 1 && typeof exports[0]?.importPath === 'string' ? { importPath: exports[0].importPath } : {}),
   };
+}
+
+/** The `paths` a project's tsconfig or jsconfig gives for module aliases, as `[prefix, folders]`, with the folder the paths are from. */
+function pathAliases(project: string): { prefix: string; folders: string[] }[] {
+  for (const name of ['tsconfig.json', 'tsconfig.app.json', 'jsconfig.json']) {
+    const file = join(project, name);
+    if (!existsSync(file)) continue;
+    try {
+      const text = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/,(\s*[}\]])/g, '$1');
+      const options = (JSON.parse(text) as { compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> } }).compilerOptions;
+      const base = resolve(project, options?.baseUrl ?? '.');
+      const found = Object.entries(options?.paths ?? {}).map(([key, targets]) => ({
+        prefix: key.replace(/\*$/, ''),
+        folders: targets.map(target => resolve(base, target.replace(/\*$/, ''))),
+      }));
+      if (found.length > 0) return found;
+    } catch {
+      // A config that is not plain JSON is not read: the usual aliases are tried instead.
+    }
+  }
+  return [];
+}
+
+/**
+ * The folders a project's `shared.importSources` name, so the components in them can be read.
+ * A specifier is a relative path, a module alias from the project's tsconfig (or the usual `@/` and `~/`, which stand for `src/`), or a path from the project's root.
+ * Patterns with `*` name the folder before the `*`; a leading `!` leaves one out; a package from node_modules is never read.
+ */
+export function importSourceFolders(project: string, specifiers: readonly string[]): string[] {
+  const root = resolve(project);
+  const aliases = pathAliases(root);
+  const found = new Set<string>();
+  for (const specifier of specifiers) {
+    if (specifier.startsWith('!')) continue;
+    const plain = specifier.replace(/\/?\*.*$/, '');
+    if (plain === '') continue;
+    const candidates: string[] = [];
+    if (plain.startsWith('.')) candidates.push(resolve(root, plain));
+    for (const alias of aliases) if (plain.startsWith(alias.prefix) && alias.prefix !== '') for (const folder of alias.folders) candidates.push(join(folder, plain.slice(alias.prefix.length)));
+    const bare = plain.replace(/^[@~]\//, '');
+    if (bare !== plain) candidates.push(join(root, 'src', bare), join(root, bare));
+    else if (!plain.startsWith('@')) candidates.push(join(root, plain), join(root, 'src', plain));
+    for (const candidate of candidates) {
+      if (!isInside(root, candidate) || candidate.split(sep).includes('node_modules')) continue;
+      if (existsSync(candidate) && statSync(candidate).isDirectory()) found.add(candidate);
+    }
+  }
+  return [...found].sort();
 }
 
 /** Every file under a folder, relative to it, sorted. A path to one file gives that file. */

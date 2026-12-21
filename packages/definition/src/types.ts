@@ -64,7 +64,93 @@ export function inAtomsFolder(file: string): boolean {
 export interface Bind {
   readonly $bind: string;
   readonly via?: string;
+  /**
+   * The name of a formatter (0067): the value is shown as words in the page's language and region, such as
+   * `{ "$bind": "data.total", "as": "money" }`. A bind has `via` or `as`, never both. `args` go to whichever it names.
+   */
+  readonly as?: string;
   readonly args?: Readonly<Record<string, unknown>>;
+}
+
+/** The kinds of formatter the product codes once on every platform (0067). A named formatter is one of these with its settings. */
+export const FORMATTER_KINDS = ['number', 'money', 'percent', 'duration', 'compact', 'ordinal', 'list', 'relative-time'] as const;
+export type FormatterKind = (typeof FORMATTER_KINDS)[number];
+
+/** How long the words of a formatter are: `long` writes units out, `short` shortens them, `narrow` is the shortest. */
+export const FORMATTER_DISPLAYS = ['long', 'short', 'narrow'] as const;
+export type FormatterDisplay = (typeof FORMATTER_DISPLAYS)[number];
+
+/** What a duration's value counts. */
+export const DURATION_UNITS = ['seconds', 'minutes', 'hours'] as const;
+export type DurationUnit = (typeof DURATION_UNITS)[number];
+
+/** How a list's items are joined: `and`, `or`, or side by side as the parts of one amount. */
+export const LIST_JOINS = ['and', 'or', 'unit'] as const;
+export type ListJoin = (typeof LIST_JOINS)[number];
+
+/** Digits after the point for values whose size is below `below`. The first step that fits wins. */
+export interface PrecisionStep {
+  readonly below: number;
+  readonly precision: number;
+}
+
+/** The settings each kind of formatter takes, besides `purpose`, `kind` and `cases`. */
+export const FORMATTER_SETTINGS: Readonly<Record<FormatterKind, readonly string[]>> = {
+  number: ['precision', 'steps'],
+  money: ['currency', 'precision', 'steps'],
+  percent: ['precision', 'steps'],
+  duration: ['unit', 'display'],
+  compact: ['precision', 'display'],
+  ordinal: ['word'],
+  list: ['join', 'display'],
+  'relative-time': ['display'],
+};
+
+/** What a bind may hand each kind of formatter in `args`, besides the value. */
+export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> = {
+  number: [],
+  money: ['currency'],
+  percent: [],
+  duration: [],
+  compact: [],
+  ordinal: [],
+  list: [],
+  'relative-time': ['now'],
+};
+
+/** The word every formatter shows for a value that is missing, in each language (0067). */
+export const MISSING_WORD = 'format.missing';
+
+/** One worked example of a formatter, in one language. Every platform's version must give `gives`. */
+export interface FormatterCase {
+  readonly value: unknown;
+  /** A language of the definition, or a language with a region, such as `en-NZ`. */
+  readonly language: string;
+  readonly args?: Readonly<Record<string, unknown>>;
+  readonly gives: string;
+}
+
+/**
+ * A named formatter (0067): one of the product's kinds with its settings. The product gives one of each kind under the
+ * kind's own name, and a company adds its own the same way, in its own `formatters.json`.
+ */
+export interface Formatter {
+  readonly purpose: string;
+  readonly kind: FormatterKind;
+  /** Digits after the point, for number, money, percent and compact. */
+  readonly precision?: number;
+  /** Digits after the point by size, for number, money and percent. A value not below any step takes `precision`. */
+  readonly steps?: readonly PrecisionStep[];
+  /** The currency, an ISO 4217 code such as NZD, for money. A bind may hand it in `args` instead. */
+  readonly currency?: string;
+  /** What a duration's value counts. Minutes when left out. */
+  readonly unit?: DurationUnit;
+  readonly display?: FormatterDisplay;
+  /** How a list's items are joined. `and` when left out. */
+  readonly join?: ListJoin;
+  /** For ordinal: the shared word whose forms, one for each ordinal rule of the language, place the number at `{count}`. */
+  readonly word?: string;
+  readonly cases: readonly FormatterCase[];
 }
 
 /** One worked example of a helper. Every platform's version of the helper must give `gives`. */
@@ -307,10 +393,11 @@ export interface BehaviourRead {
 
 /**
  * Where a behaviour keeps ARIA true. `element` is the atom's own element, `control` the one its card names, `items` the
- * control of each block in its slots, `outside` the rest of the page. Any other place is a read of type `handle` or
+ * control of each block in its slots, `outside` the rest of the page, `cells` the cells of a control that is a table and
+ * what is in them (#229). Any other place is a read of type `handle` or
  * `parts`: the part it points at. Fixed by the product.
  */
-export const BEHAVIOUR_PLACES = ['element', 'control', 'items', 'outside'] as const;
+export const BEHAVIOUR_PLACES = ['element', 'control', 'items', 'outside', 'cells'] as const;
 
 /** A WCAG 2.2 success criterion a behaviour meets, how it meets it, and any alternative it needs beside it. */
 export interface BehaviourCriterion {
@@ -955,6 +1042,8 @@ export interface Definition {
   readonly tiers: Tiers;
   /** Named helpers, from `helpers.json`. Empty when the file is not there. */
   readonly helpers: Readonly<Record<string, Helper>>;
+  /** Named formatters (0067), from `formatters.json`, the product's and a company's own. Left out where a definition was made by hand with none. */
+  readonly formatters?: Readonly<Record<string, Formatter>>;
   /** Things kept off the shared list on purpose, from `left-out.json`. */
   readonly leftOut: readonly LeftOut[];
   /**
@@ -1115,6 +1204,11 @@ export interface ImageAsset {
 
 export function isBind(value: unknown): value is Bind {
   return typeof value === 'object' && value !== null && typeof (value as { $bind?: unknown }).$bind === 'string';
+}
+
+/** True when a bind hands on something other than the value it points at: what a helper gives, or the words a formatter writes. */
+export function isShaped(bind: Bind): boolean {
+  return bind.via !== undefined || bind.as !== undefined;
 }
 
 export function isWordRef(value: unknown): value is WordRef {

@@ -68,13 +68,13 @@ describe('badges and tags take size, face and padding steps', () => {
     for (const fixed of ['ir:font-ir-body', 'ir:text-(length:--text-badge)', 'ir:h-(--badge-height)', 'ir:px-ir-2']) expect(words(seen.badgeSteps)).not.toContain(fixed);
   });
 
-  test('a tag with remove words has its button, room at the start, and the button at the end', () => {
+  test('a tag with something at its end draws it inside, after the words, with room at the start only', () => {
     expect(seen.tag.withButton.button).toBe('Remove red');
     expect(words(seen.tag.withButton.classes)).toContain('ir:ps-ir-2');
     expect(seen.tag.withButton.missing).toBeNull();
   });
 
-  test('a tag with no remove words is a plain filled chip with even room, and nothing is said to be missing', () => {
+  test('a tag with nothing at its end is a plain filled chip with even room, and nothing is said to be missing', () => {
     expect(seen.tag.plain.button).toBe(false);
     expect(words(seen.tag.plain.classes)).toEqual(expect.arrayContaining(['ir:px-ir-2', 'ir-fill-data-2']));
     expect(seen.tag.plain.missing).toBeNull();

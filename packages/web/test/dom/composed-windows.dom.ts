@@ -68,7 +68,7 @@ const [openDialog, openDrawer] = [...target.querySelectorAll(':scope ir-button b
 const seen: Record<string, unknown> = {};
 
 const heading = edit?.querySelector('h2');
-const closer = edit?.querySelector('ir-close-button');
+const closer = edit?.querySelector('ir-button[iconframe=square]');
 seen['dialog'] = {
   overlays: target.querySelectorAll('ir-overlay').length,
   coded: target.querySelectorAll('ir-dialog, ir-drawer').length,
@@ -125,7 +125,7 @@ seen['drawer'] = {
   icon: sideHeading?.querySelector('[data-ir-icon]')?.getAttribute('data-ir-icon') ?? null,
   iconHidden: sideHeading?.querySelector('[data-ir-icon]')?.getAttribute('aria-hidden') ?? null,
   surface: dialogOf(side).style.getPropertyValue('--color-overlay'),
-  closeTap: classes(side?.querySelector('ir-close-button')),
+  closeTap: classes(side?.querySelector('ir-button[iconframe=square]')),
   print: side?.getAttribute('data-ir-print') ?? null,
   body: part(side, 'body').textContent?.includes('Drawer words') === true,
 };

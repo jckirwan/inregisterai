@@ -48,6 +48,7 @@ Everything is in [docs/](docs/README.md). The index has a reading order for a de
 | [Concepts](docs/concepts.md) | The ideas, one short section each |
 | [Architecture](docs/architecture.md) | The four layers and what is built, the packages, and how data flows |
 | [Using it in a site](docs/using-in-a-site.md) | The release, plain HTML, React, pages, the backend client, following a registry |
+| [Changelog](CHANGELOG.md) | What each release changed, and how to upgrade |
 | [Brands](docs/brands.md) | Add a brand, the settings, the floors, motion |
 | [Blocks guide](docs/blocks-guide.md) | Add a block, register one from outside |
 | [The registry service](docs/registry.md) | Flags, environment, routes, MCP tools, the live socket, storage |

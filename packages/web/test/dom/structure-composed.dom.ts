@@ -109,7 +109,7 @@ await tick(150);
   const region = header?.closest('ir-region') as HTMLElement;
   const panel = $('ir-region[data-ir-fold]');
   const nav = panel?.querySelector('nav');
-  const toggle = $('ir-icon-button[data-ir-fold-toggle]');
+  const toggle = $('ir-button[data-ir-fold-toggle]');
   const button = toggle?.querySelector('button') as HTMLButtonElement;
   const before = $$('*').length;
   const state = (): unknown => ({ expanded: attr(button, 'aria-expanded'), open: panel?.hasAttribute('data-ir-open') });
@@ -127,7 +127,7 @@ await tick(150);
     brand: (header?.querySelector('ir-row[look="brand"]')?.textContent ?? '').includes('Brand words'),
     action: attr(header?.querySelector('ir-button'), 'label'),
     print: attr(region, 'data-ir-print'),
-    tap: [attr(toggle, 'tap'), attr($$('ir-icon-button[data-ir-fold-toggle]')[1], 'tap')],
+    tap: [attr(toggle, 'tap'), attr($$('ir-button[data-ir-fold-toggle]')[1], 'tap')],
   };
   seen['navbarClosed'] = state();
   button.click();

@@ -163,8 +163,8 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     await settle();
 
     const busy = (): string[] => [...host.querySelectorAll('ir-busy')].map(item => item.getAttribute('label') ?? '');
-    // The people's buttons: not the buttons of a set of tabs.
-    const personButtons = (): Element[] => [...host.querySelectorAll('ir-button')].filter(item => item.closest('[role=tablist]') === null);
+    // The people's buttons: not the buttons of a set of tabs, nor the icon buttons of the sortable list and the dialog.
+    const personButtons = (): Element[] => [...host.querySelectorAll('ir-button:not([iconframe])')].filter(item => item.closest('[role=tablist]') === null);
     const names = (): string[] => personButtons().map(item => item.getAttribute('label') ?? '');
     const failed = (): boolean => [...host.querySelectorAll('ir-text')].some(item => item.getAttribute('text') === 'The notes could not be loaded.');
     const always = host.querySelector('ir-text[text="Always here"]');
@@ -188,7 +188,7 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
       separators: trailLinks.map(link => (link.nextElementSibling?.matches('[data-ir-separator]') === true ? 1 : 0)).join(','),
     };
     const links = host.querySelector('ir-region[data-ir-fold]');
-    const toggle = host.querySelector('ir-icon-button[data-ir-fold-toggle] button') as HTMLButtonElement | null;
+    const toggle = host.querySelector('ir-button[data-ir-fold-toggle] button') as HTMLButtonElement | null;
     const fold = (): unknown => ({ fold: links?.getAttribute('data-ir-fold'), open: links?.hasAttribute('data-ir-open'), expanded: toggle?.getAttribute('aria-expanded'), controls: links !== null && toggle?.getAttribute('aria-controls') === links.id });
     checks['navbarClosed'] = fold();
     toggle?.click();
@@ -228,14 +228,14 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     (parts()?.querySelectorAll('[role=tab]')[2] as HTMLElement | undefined)?.click();
     await settle();
     const picked = chosenIn(parts());
-    (dialog?.querySelector('ir-close-button button') as HTMLElement | null)?.click();
+    (dialog?.querySelector('ir-button[iconframe=square] button') as HTMLElement | null)?.click();
     await settle();
     const closed = dialog?.querySelector('dialog')?.open === false;
     grace?.click();
     await settle();
     checks['dialogTabsFirst'] = `${picked}|${closed}|${chosenIn(parts())}`;
     // Close it again: a modal dialog leaves the page behind it inert, and the checks below move focus there.
-    (dialog?.querySelector('ir-close-button button') as HTMLElement | null)?.click();
+    (dialog?.querySelector('ir-button[iconframe=square] button') as HTMLElement | null)?.click();
     await settle();
 
     // The composed tabs: a named tab list, the arrow keys choose at once and focus follows, and the chosen panel alone shows.
@@ -259,7 +259,7 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     // The composed sortable list: a move keeps focus on the button used, says the new place, and the list keeps its own order.
     const steps = host.querySelector('ir-list[role=list][aria-labelledby]');
     const items = (): string => [...(steps?.querySelectorAll(':scope > [role=listitem] ir-text') ?? [])].map(item => item.getAttribute('text')).join(',');
-    const moves = (): HTMLElement[] => [...(steps?.querySelectorAll<HTMLElement>('ir-icon-button[move]') ?? [])];
+    const moves = (): HTMLElement[] => [...(steps?.querySelectorAll<HTMLElement>('ir-button[move]') ?? [])];
     const moved: unknown[] = [];
     steps?.addEventListener('reorder', event => moved.push((event as CustomEvent).detail));
     const down = moves()[1]?.querySelector('button');
@@ -269,7 +269,7 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     checks['sortable'] = {
       items: items(),
       inert: moves().map(one => (one.hasAttribute('inert') ? '-' : one.getAttribute('move')?.charAt(0))).join(''),
-      focus: (document.activeElement as HTMLElement | null)?.closest('ir-icon-button')?.getAttribute('label') ?? '',
+      focus: (document.activeElement as HTMLElement | null)?.closest('ir-button')?.getAttribute('label') ?? '',
       spoken: steps?.closest('ir-stack')?.querySelector('ir-announce')?.getAttribute('text') ?? '',
       moved,
     };

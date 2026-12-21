@@ -8,7 +8,7 @@ import { addedSteps, mergeScales, resolveScales } from './scales.ts';
 import { ATOMS_FOLDER, OLD_ATOMS_FOLDER, OLD_LEVELS, PAGE_FRAMES, PROVIDER_FIELDS } from './types.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ProviderCard, ScaleFile, StateSlice, Tokens, VariantCard, Words } from './types.ts';
+import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ProviderCard, ScaleFile, StateSlice, Tokens, VariantCard, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -70,7 +70,7 @@ export function loadDefinition(root: string): Definition {
     return tokens;
   };
 
-  // A released library gives the blocks, the settings they read, and the helpers. The definition's own files are laid over it.
+  // A released library gives the blocks, the settings they read, the helpers and the formatters. The definition's own files are laid over it.
   const libraryRoot = manifest.library === undefined ? undefined : resolve(root, manifest.library);
   let library: LibraryNote | undefined;
   if (libraryRoot !== undefined) {
@@ -346,6 +346,7 @@ export function loadDefinition(root: string): Definition {
     owners,
     tiers,
     helpers: expandItems({ ...fromLibrary<Record<string, Helper>>('helpers.json', {}), ...optionalJson<Record<string, Helper>>(join(root, 'helpers.json'), {}) }, 'helpers.json', loadProblems),
+    formatters: { ...fromLibrary<Record<string, Formatter>>('formatters.json', {}), ...optionalJson<Record<string, Formatter>>(join(root, 'formatters.json'), {}) },
     leftOut: [...fromLibrary<readonly LeftOut[]>('left-out.json', []), ...optionalJson<readonly LeftOut[]>(join(root, 'left-out.json'), [])],
     // The application owner's locks (0053): from their own root only, never from a library, so the product's compositions ship open.
     ...(existsSync(join(root, 'locks.json')) ? { locks: readJson<Locks>(join(root, 'locks.json')) } : {}),

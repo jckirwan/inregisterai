@@ -1,9 +1,10 @@
 import { PLURAL_CASES, isBind, isPage, isWordRef, validate } from '@inregister/definition';
 import type { Definition, PageCard, PluralForms, WordRef, Words } from '@inregister/definition';
-import { error, quoteList, warning } from './problem.ts';
+import { error, quoteList, warning, IMAGE_LINK_FIX } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
+import { formPickerOf, wordsFormattersNeed, wordsPickedByPlace } from './formatters.ts';
 import type { Visit } from './walk.ts';
 
 /**
@@ -15,6 +16,8 @@ import type { Visit } from './walk.ts';
  * IR204 a shared word does not exist in the default language
  * IR205 a word picked from data (`select`) is missing for some of the values the data can have
  * IR206 `values` does not fill exactly the blanks the word has
+ * IR208 a formatter needs a word the default language does not have: the missing word, or an ordinal formatter's word (0067)
+ * IR209 a word with forms is filled with more than one number, and no blank named `count` says which picks the form
  * IR207 text is bound to something that is not text (a list, a group, or yes/no)
  * IR210 a language is missing a word the default language has
  * IR211 a language has a word the default language does not have
@@ -23,6 +26,7 @@ import type { Visit } from './walk.ts';
  * IR216 a page ties an event to an action, and leaves out the words the control that raises it needs
  * IR214 a word in the default language nothing uses: no page, composite or image, and not app-words.json (a warning)
  * IR217 app-words.json lists a key or family that no word has (a warning)
+ * IR218 a word, or one of its number forms, is only spaces (any kind, non-breaking and zero-width too) or nothing (#294)
  * IR220 a page's content is missing for a language
  * IR221 a page's content does not fit the shape the page expects
  */
@@ -33,8 +37,25 @@ export function checkText(definition: Definition): Problem[] {
     if (isPage(card)) checkContent(definition, card, out);
   }
   checkLanguages(definition, out);
+  checkFormatterWords(definition, out);
   checkUnusedWords(definition, out);
   return out;
+}
+
+/** The words formatters need are in the default language, and an ordinal formatter's word has forms (0067). Other languages follow by IR210. */
+function checkFormatterWords(definition: Definition, out: Problem[]): void {
+  const language = definition.manifest.defaultLanguage;
+  const words = definition.words[language] ?? {};
+  const file = `words/${language}.json`;
+  const { plain, ordinal, needed } = wordsFormattersNeed(definition);
+  for (const key of plain) {
+    if (!needed.has(key) || typeof words[key] === 'string') continue;
+    out.push(error('IR208', `A value on a page is shown by a formatter, but "${language}" has no word "${key}" to show when the value is missing.`, `${file}: ${key}`, `Add "${key}" to ${file}: the one word every formatter shows for a missing value, such as "Not known". Never a symbol typed into a block.`));
+  }
+  for (const [key, formatter] of ordinal) {
+    if (!needed.has(key) || (words[key] !== undefined && typeof words[key] !== 'string')) continue;
+    out.push(error('IR208', `The ordinal formatter "${formatter}" places its number with the word "${key}", which "${language}" does not have as a word with forms.`, `${file}: ${key}`, `Add "${key}" to ${file} with one form for each ordinal rule of "${language}" and the number at {count}, such as { "one": "{count}st", "two": "{count}nd", "few": "{count}rd", "other": "{count}th" }.`));
+  }
 }
 
 function checkNodeText(visit: Visit, out: Problem[]): void {
@@ -47,7 +68,8 @@ function checkNodeText(visit: Visit, out: Problem[]): void {
     const at = `${where}.text.${slot}`;
     if (slots[slot] === undefined) {
       const names = Object.keys(slots);
-      const fix = names.length > 0 ? `"${used.name}" has ${quoteList(names)}.` : `"${used.name}" shows no text. Remove this.`;
+      const linkWord = used.name === 'image' && slot === 'newwindowlabel';
+      const fix = linkWord ? IMAGE_LINK_FIX : names.length > 0 ? `"${used.name}" has ${quoteList(names)}.` : `"${used.name}" shows no text. Remove this.`;
       out.push(error('IR202', `"${card.name}" gives "${used.name}" text for "${slot}", which it does not have.`, at, fix));
     }
     checkTextValue(visit, value, at, out);
@@ -143,6 +165,24 @@ function checkWordRef(visit: Visit, ref: WordRef, at: string, out: Problem[]): v
     out.push(error('IR204', `"${card.name}" uses a shared word called "${ref.$word}", which does not exist.`, at, fix));
   }
   checkValues(visit, ref, keys.flatMap(key => blanksIn(words[key])), missing.length === keys.length, at, out);
+  checkFormPicker(ref, keys.filter(key => words[key] !== undefined && typeof words[key] !== 'string'), at, out);
+}
+
+/**
+ * A word with forms takes its form from one number. Filled with several blanks, as in "{rank} highest of {count}", the one named
+ * `count` says which, so a place and a total are never mixed up (IR209).
+ */
+function checkFormPicker(ref: WordRef, withForms: readonly string[], at: string, out: Problem[]): void {
+  const names = Object.keys(ref.values ?? {});
+  if (withForms.length === 0 || names.length < 2 || formPickerOf(ref.values ?? {}) !== undefined) return;
+  out.push(
+    error(
+      'IR209',
+      `The word "${ref.$word}" changes with a number and is filled with ${quoteList(names.map(name => `{${name}}`))}, so nothing says which of them picks its form.`,
+      at,
+      `Name the blank whose number picks the form "count", in the word and in "values", such as "{rank} highest of {count}". A place shown by an ordinal formatter as "count" picks by the language's ordinal rules.`,
+    ),
+  );
 }
 
 function checkValues(visit: Visit, ref: WordRef, blanks: readonly string[], wordUnknown: boolean, at: string, out: Problem[]): void {
@@ -186,22 +226,24 @@ function checkContent(definition: Definition, page: PageCard, out: Problem[]): v
   }
 }
 
-function neededForms(language: string): string[] {
-  const categories: readonly string[] = new Intl.PluralRules(language).resolvedOptions().pluralCategories;
+function neededForms(language: string, type: Intl.PluralRuleType = 'cardinal'): string[] {
+  const categories: readonly string[] = new Intl.PluralRules(language, { type }).resolvedOptions().pluralCategories;
   return PLURAL_CASES.filter(form => categories.includes(form));
 }
 
-function checkForms(language: string, words: Words, out: Problem[]): void {
-  const needed = neededForms(language);
+/** A word with forms needs one for each number rule of its language. An ordinal formatter's word follows the ordinal rules: 1st, 2nd, 3rd (0067). */
+function checkForms(language: string, words: Words, ordinal: ReadonlySet<string>, out: Problem[]): void {
   for (const [key, word] of Object.entries(words)) {
     if (typeof word === 'string') continue;
+    const isOrdinal = ordinal.has(key);
+    const needed = neededForms(language, isOrdinal ? 'ordinal' : 'cardinal');
     const forms: Readonly<Record<string, string | undefined>> = word;
     const missing = needed.filter(form => forms[form] === undefined);
     if (missing.length === 0) continue;
     out.push(
       error(
         'IR212',
-        `The word "${key}" changes with a number, and in "${language}" it is missing the ${missing.length === 1 ? 'form' : 'forms'} ${quoteList(missing)}.`,
+        `The word "${key}" changes with ${isOrdinal ? 'a place in an order' : 'a number'}, and in "${language}" it is missing the ${missing.length === 1 ? 'form' : 'forms'} ${quoteList(missing)}.`,
         `words/${language}.json: ${key}`,
         `"${language}" needs ${quoteList(needed)}. Add the missing ones.`,
       ),
@@ -238,9 +280,30 @@ function checkAgainstDefault(definition: Definition, language: string, out: Prob
 }
 
 function checkLanguages(definition: Definition, out: Problem[]): void {
+  const ordinal = new Set([...wordsFormattersNeed(definition).ordinal.keys(), ...wordsPickedByPlace(definition)]);
   for (const language of definition.manifest.languages) {
     if (language !== definition.manifest.defaultLanguage) checkAgainstDefault(definition, language, out);
-    checkForms(language, definition.words[language] ?? {}, out);
+    checkForms(language, definition.words[language] ?? {}, ordinal, out);
+    checkBlank(language, definition.words[language] ?? {}, out);
+  }
+}
+
+/** Nothing but space of any kind: plain, non-breaking, thin, ideographic, and the zero-width ones a plain trim leaves. */
+const ONLY_SPACE = /^[\s\u200b-\u200d\u2060\ufeff]*$/u;
+
+/** IR218: a word carries words. A blank one carries layout, which a translator cannot translate and a screen reader may read. */
+function checkBlank(language: string, words: Words, out: Problem[]): void {
+  for (const [key, word] of Object.entries(words)) {
+    const values: readonly (string | undefined)[] = typeof word === 'string' ? [word] : Object.values(word as Readonly<Record<string, string | undefined>>);
+    if (!values.some(value => typeof value === 'string' && ONLY_SPACE.test(value))) continue;
+    out.push(
+      error(
+        'IR218',
+        `The word "${key}" in "${language}" is only spaces, so a translator sees nothing to translate and a screen reader may read a blank.`,
+        `words/${language}.json: ${key}`,
+        `Take "${key}" out and leave the text empty when there is nothing to say. To keep the line's height while it is empty, give the text reserve: true.`,
+      ),
+    );
   }
 }
 
@@ -263,6 +326,9 @@ function checkUnusedWords(definition: Definition, out: Problem[]): void {
   for (const card of allCards(definition)) wordsAsked(card, keys, families);
   // A registered image's alt text is a word too, asked for wherever the image is drawn.
   for (const image of Object.values(definition.images ?? {})) if (typeof image.alt === 'string') keys.add(image.alt);
+  // The words formatters show are asked for wherever a value is formatted (0067).
+  const formatterWords = wordsFormattersNeed(definition);
+  for (const key of [...formatterWords.plain, ...formatterWords.ordinal.keys()]) keys.add(key);
   // Words the app's own code reads, listed in app-words.json: a key, or a family written `nav.*`.
   const appWords = definition.appWords ?? [];
   for (const listed of appWords) (listed.endsWith('.*') ? families : keys).add(listed.endsWith('.*') ? listed.slice(0, -2) : listed);

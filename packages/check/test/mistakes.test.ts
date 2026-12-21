@@ -19,6 +19,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'unused-word.json': ['IR214'],
   // One listed key is a word that was renamed, so the list names nothing; the renamed word is then unused.
   'app-word-renamed.json': ['IR214', 'IR217'],
+  // Layout carried in the words: a word of one non-breaking space, in each language (#294).
+  'word-only-spaces.json': ['IR218', 'IR218', 'IR218'],
   'unreadable-brand.json': ['IR505'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
   'brand-value-with-css.json': [...Array(44).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
@@ -47,13 +49,19 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A repeated list with no key: an item could not keep its place when the list changes (0053).
   'list-without-a-key.json': ['IR144'],
   'unknown-helper.json': ['IR310'],
+  'unknown-formatter.json': ['IR314'],
+  'sentence-with-two-numbers.json': ['IR209'],
   'link-to-nowhere.json': ['IR114'],
+  // A run of spacers copies an old page's room; the sections look gives it from the brand (#296).
+  'spacers-in-a-row.json': ['IR179'],
   'pagination-to-a-script.json': ['IR137'],
   // One word is a number and one is no step of the column scale, so the one rule names both.
   'table-widths-typed-in.json': ['IR176'],
   'asks-for-a-hover-card.json': ['IR120'],
   'registered-block-rolls-a-button.json': ['IR706'],
   'atom-rolls-a-button.json': ['IR706'],
+  // A site's own atom with looks typed in, and a utility without ir: that no stylesheet makes (#295).
+  'own-atom-types-looks.json': ['IR716', 'IR717'],
   // alsoMakes is no way round it: only the product's own atoms may list a control (0064).
   'atom-leaves-out-a-button.json': ['IR715'],
   'icon-brand-b-lacks.json': ['IR803'],
@@ -153,7 +161,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tag-with-no-edge-or-fill.json': ['IR136', 'IR136'],
   'picture-from-data-no-hosts.json': ['IR832'],
   'disabled-without-reason.json': ['IR215'],
-  'tag-remove-without-words.json': ['IR216'],
+  // A plain tag raises no remove: the removable-tag recipe does (#268).
+  'plain-tag-told-to-remove.json': ['IR109'],
   'compact-too-small.json': ['IR512'],
   'line-height-in-pixels.json': ['IR516'],
   // The tap size, and the regular control height that reads it, are both under 24px.
@@ -169,7 +178,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tap-and-density-on-one-use.json': ['IR136'],
   // A control a block draws itself takes its tap step from a setting named for it (#163): a size there, or a step not on the
   // scale, is refused like any tap step, and a tag's tap needs the remove button it sizes.
-  'close-tap-not-a-step.json': ['IR105', 'IR125', 'IR136'],
+  // The tag takes no tap at all now (#268), so its tap is IR105 beside the navbar's.
+  'close-tap-not-a-step.json': ['IR105', 'IR105', 'IR125'],
   // A card hands a setting of another scale to its close button's tap, and another to a block it is not made from.
   'still-writes-passes.json': ['IR142'],
   'body-text-too-small.json': ['IR512'],
@@ -181,6 +191,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'print-too-small.json': ['IR523', 'IR523'],
   // A toast that goes before a slow reader can read it (#226).
   'toast-too-quick.json': ['IR524'],
+  // A typo in a hold-page setting would hold the page without anyone choosing it (#280).
+  'hold-page-unknown-word.json': ['IR525'],
   'print-not-a-choice.json': ['IR140', 'IR140'],
   // Several parts on one page (0051): a part boundary inside a form, and a hint pointing at its field across the part's edge.
   'part-splits-a-form.json': ['IR141', 'IR141'],
@@ -226,6 +238,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A variant that sets a hex colour where a step is expected (0063).
   'variant-with-a-raw-colour.json': ['IR175'],
   'icon-button-with-no-symbol.json': ['IR222'],
+  // A picture is a link only inside an outside-link, which a label or the picture's alt text names (#268, 0068).
+  'link-with-no-name.json': ['IR223'],
+  'two-pictures-in-one-link.json': ['IR219'],
+  'image-told-to-link.json': ['IR105', 'IR105', 'IR105'],
   // Outlets that pick the page's blocks for one item (0057).
   'pick-outside-a-list.json': ['IR351'],
   'panel-with-no-key.json': ['IR352'],

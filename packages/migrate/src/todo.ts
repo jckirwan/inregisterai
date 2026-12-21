@@ -78,6 +78,24 @@ export function componentTodo(cards: readonly CardDraft[], file: FindingsFile, w
     });
 }
 
+/** The code of a to-do item that is a hand-written call the draft could not write. */
+export const CALL = 'call';
+
+/** A to-do item for the hand-written calls the draft could not write, grouped by the reason. */
+export function callTodo(left: readonly { finding: FindingRow; reason: string }[]): TodoItem[] {
+  const byReason = new Map<string, FindingRow[]>();
+  for (const { finding, reason } of left) byReason.set(reason, [...(byReason.get(reason) ?? []), finding]);
+  return [...byReason].map(([reason, findings]) => ({
+    code: CALL,
+    severity: 'warning' as const,
+    message: `${findings.length} backend call${findings.length === 1 ? '' : 's'} written by hand could not be drafted as a contract entry: ${reason}.`,
+    fix: 'Write the call into contract/calls.json by hand: its method and address, and what it is for. Then send the screen through the contract by name.',
+    where: [...new Set(findings.map(f => f.file))],
+    clears: findings.length,
+    findings: findings.slice(0, 5).map(({ file: f, line, what, key }) => ({ file: f, line, what, ...(key === undefined ? {} : { key }) })),
+  }));
+}
+
 /** The to-do list as a markdown page. */
 export function todoMarkdown(items: readonly TodoItem[]): string {
   if (items.length === 0) return '# Migration to-do list\n\nThe check has no refusals for this draft.\n';
@@ -88,7 +106,7 @@ export function todoMarkdown(items: readonly TodoItem[]): string {
     '',
   ];
   items.forEach((item, i) => {
-    lines.push(`## ${i + 1}. ${item.code === COMPONENT ? 'Component' : item.code}: ${item.message}`, '');
+    lines.push(`## ${i + 1}. ${item.code === COMPONENT ? 'Component' : item.code === CALL ? 'Call' : item.code === 'swap' ? 'Swap' : item.code === 'state' ? 'State' : item.code}: ${item.message}`, '');
     if (item.fix !== undefined) lines.push(`Fix: ${item.fix}`, '');
     lines.push(`Places: ${item.where.length}. Findings in this area: ${item.clears}.`, '');
     for (const f of item.findings) lines.push(`- ${f.file}:${f.line} ${f.what}`);

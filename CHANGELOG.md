@@ -1,0 +1,84 @@
+# Changelog
+
+What changed in each release of InRegisterAi: the definition format, the check, the web runtime and the release a site installs. The drift scanner and the migration tool have their own: [packages/scan/CHANGELOG.md](packages/scan/CHANGELOG.md) and [packages/migrate/CHANGELOG.md](packages/migrate/CHANGELOG.md).
+
+The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
+
+## 0.8.0 - Unreleased
+
+The first entry in this file. It covers what changed since 0.7.0, the release this repository started at. Each line names its pull request or decision record.
+
+### Added
+
+- **Formatters by name in the content layer** ([0067](docs/decisions/0067-formatters-by-name-in-the-content-layer.md), #310). A bind names one with `as`, such as `"@order.total as money"`. Eight kinds, written once on `Intl`: number, money, percent, duration, compact, ordinal, list and relative time. A site registers its own in `formatters.json`, laid over the release's `library/formatters.json`. `drawPage` takes `region` beside `language`. One missing-value word per language, `format.missing`. New check rules IR314 (unknown formatter), IR315 (a wrong card), IR316 (a wrong bind) and IR208 (a needed word missing, only when a bind uses a formatter).
+- **Sentences built from formatted parts** (#311). A word's forms are picked by the plural rules, or by the ordinal rules when `count` is shown by an ordinal formatter (IR212). IR209: a word with two blanks or more names the one called `count`.
+- **A section rhythm** (#315). The stack atom's `look: sections` takes its room from the new brand settings `--section-gap` and `--section-heading-gap`. IR179 (a warning) names two or more spacers in a row.
+- **Text can reserve its line** (#314), so a word that arrives late does not move the page.
+- **The button atom draws an icon alone** (#309): `iconframe: square` (the close button's frame) and `iconframe: padded` (the icon button's), and `move: up | down` for the arrow `reorder` listens for. A new optional brand setting, `--symbol-hover-wash`, sets the hover wash (12% by default).
+- **`removable-tag`**, a recipe: a tag with a remove button that raises `remove` (#312). The tag atom gains an `end` slot.
+- **The select list holds the page** while it is open, as the menu does, with its own setting `--select-hold-page` (#305).
+- **Recipes** ([0062](docs/decisions/0062-the-product-ships-atoms-and-recipes.md)). Every composition the product had is a recipe in `recipes/<name>/`, with what it matches in shadcn/ui and MUI and its measured parity (#258, #320). A release copies them into `recipes/`. MCP `find` lists them and `get` gives the card to register.
+- **Variants** ([0063](docs/decisions/0063-a-variant-is-a-named-look-for-one-block.md)): a named look for one block, on atoms and on compositions (#267).
+- **Behaviours** ([0053](docs/decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) and the behaviour registry. Only atoms are coded; a composition is live, opened by a handle ([0056](docs/decisions/0056-a-composed-window-is-opened-by-its-handle.md)), with keyed outlets ([0057](docs/decisions/0057-keyed-outlets-one-owner-for-a-choice-and-grouped-sidebars.md)) and the overlay stack.
+- **A fourth layer, content, language and region** ([0054](docs/decisions/0054-a-fourth-layer-content-language-and-region.md)).
+- **The signed-in visitor and the gateway** ([0060](docs/decisions/0060-the-signed-in-visitor-and-the-gateway.md)): a site mounts `packages/gateway`, and every token stays on the server. Projects with owners who sign in ([0058](docs/decisions/0058-a-project-has-owners-who-sign-in.md)).
+- **Several parts on one page** ([0051](docs/decisions/0051-several-parts-on-one-page.md)): one shared atoms stylesheet, a second copy refused in development, and parts in their own shadow root.
+- **Check rules** for a site's own atoms: IR716 (looks typed into its code) and IR717 (classes no stylesheet makes), both warnings (#318). IR715 refuses every control listed in `alsoMakes`, the product's own atoms included, except the links of `rich-text` ([0068](docs/decisions/0068-no-atom-draws-a-control-it-does-not-keep.md), which replaces 0064; #269, #324).
+- Releases say atoms where they ship atoms (#308).
+
+- **`data-grid`**, a recipe built from the table and checkbox atoms and one new behaviour, `grid-cells` (#321). It sorts by column (said in `aria-sort`), selects rows and pages, and raises `sort`, `select` and `page`. `grid-cells` gives a table grid roles, one Tab stop and arrow keys cell by cell, in a new behaviour place, `cells`. The checkbox gains `labelunseen`. New helpers: `grid-rows`, `grid-pages`, `holds`, `holds-all`, `holds-part`, `toggled`, `place-of` and `page-step`.
+- **`linked-image`**, a recipe: a registered picture that links to its own file (#324). `outside-link` takes one picture in a new `picture` slot and is named by its alt text. A new helper, `picture-file`, gives a registered picture's file address from its name. New check rules IR223 (a link with no name) and IR219 (the picture slot holds anything but one image).
+
+### Changed
+
+- **Three levels: atom, block and page** ([0066](docs/decisions/0066-atoms-blocks-and-pages.md)). `molecule`, `organism` and `template` are read as `block` for this release, with a warning (IR177). A block may hold atoms and blocks, never a page (IR103) or itself (IR178). The atoms folder is `definition/atoms/` and `library/atoms/`.
+- **The atoms' stylesheet is `web/ir-atoms.css`**, exported as `./ir-atoms.css` (0066). `web/blocks.css` holds the same bytes for this release.
+- **The close button no longer closes the dialog round it** (#309, 0053). The page or the composition it sits in says what a press does, such as `{ "close": "window" }`.
+- **Hold words are checked** (#305). `hold-page` names its setting per kind (`menu` or `select`), and IR151 refuses a use that names none. IR525 refuses a `--<kind>-hold-page` value other than `hold` or `free`, so a typo such as `freee` no longer holds the page in silence.
+- **A word that is only spaces is refused** (IR218, #314), in any language and any number form.
+- `amount` and the pagination numbers are written by the formatters (#310). For en, es and fr the output is the same; a language with its own digits now writes them.
+- A variant on a composition draws (#267).
+- **The table redraws its rows** when they are sorted, paged or set to fewer or none (#321). Before, rows set to an empty list stayed on screen. A table a server drew is adopted, not drawn again.
+- Your own blocks register by a call, `registerOwnBlocks()`; `ir-image` takes only `name`; a DELETE call sends its fields in the address; rows wrap on narrow screens; `targets` is honoured. See below.
+
+### Removed
+
+- **The `close-button` and `icon-button` atoms** (#309). The recipes `recipes/close-button` and `recipes/icon-button` keep the names for this release.
+- **The `hidden-text` atom** (#289). The recipe `recipes/hidden-text` keeps the name for this release.
+- **The image's link** (#324): `fullsize`, `opens`, `newwindowlabel` and its `alsoMakes` are gone from the image atom.
+- **The tag's own remove button** (#312): `removelabel`, the `remove` event, `tap` and its `alsoMakes` are gone from the tag atom.
+- **Compositions in the release's library** (0062). They are recipes a site registers.
+- **`passes` on a card** (0053). IR142 refuses a card that still writes it.
+
+### Upgrading from 0.7
+
+Run `migrate upgrade` first. It makes the changes that have one right answer and lists the rest ([migrating](docs/migrating.md#move-a-definition-to-a-newer-release)):
+
+```sh
+bun packages/migrate/src/cli.ts upgrade definition          # a dry run
+bun packages/migrate/src/cli.ts upgrade definition --write
+bun run format definition
+bun run check
+```
+
+Then, for each change:
+
+- **Register the recipes you use.** The release ships atoms and behaviours only. A dialog, tabs, menu or any other composition a page uses is unknown until you register its recipe: name the recipe's `blocks` folder in `registerFrom` (a release carries them under `recipes/`), or ask MCP `get` for the recipe and register it. The check names a missing one as an unknown block.
+- **`close-button` and `icon-button`.** `upgrade` rewrites each use to `button`: `close-button` gets `"iconframe": "square", "icon": "close"`, `icon-button` gets `"iconframe": "padded"`, and every other setting stays. A definition with its own card of that name is left alone. Or register the recipes of the same name, kept for this release only.
+- **A close button must say what it closes.** It no longer closes the dialog round it. Give it `"on press": { "close": "window" }`, or the handle of what it closes. `upgrade` lists each one with no `on press`.
+- **`hidden-text`.** `upgrade` rewrites each use to `{ "text": { "unseen": true, "text": ... } }`.
+- **A tag a person can remove.** Register the `removable-tag` recipe and use it with `label`, `removelabel` and `on remove`. A plain tag told to `remove` is now IR109, and a tag given `tap` IR105. `upgrade` lists each tag with a remove label or action.
+- **The image no longer draws a link** (#324). `fullsize`, `opens` and `newwindowlabel` are gone from `image`. A picture that opens its own file is now the `linked-image` recipe: `{ "linked-image": { "name": "landscape", "opens": "new", "newwindowlabel": "@content.newWindow" } }`. For a picture from content, put the `image` inside an `outside-link` whose `href` is the picture's `src`. The check refuses the old settings (IR105 or IR202), and its fix names `linked-image`.
+
+  `upgrade` rewrites an image with `fullsize` to `linked-image` when the site registers the recipe and every setting on the use is one the recipe takes, and lists the rest.
+- **Levels and the atoms folder.** `upgrade` writes `"level": "block"` for `molecule`, `organism` and `template`. Move a `blocks/` folder of atoms to `atoms/`, with the web paths in each card. Both still work this release with IR177 warnings; the next release refuses them.
+- **The stylesheet.** Load `web/ir-atoms.css` (or import `@inregister/release/ir-atoms.css`) in place of `web/blocks.css`, which goes in the next release.
+- **Hold words.** Write `hold` or `free` for `--menu-hold-page` and `--select-hold-page`; anything else is IR525. The select list now holds the page by default: set `--select-hold-page: free` to keep the page scrollable. A behaviour of your own that uses `hold-page` names its `setting` (IR151).
+- **Blank words.** Give every word real text in every language (IR218). A word with two blanks or more names the one that picks its form `count` (IR209).
+- **`passes`.** Take it off the card. A setting reaches a part through the part's handle, and the owner holds one fixed with a lock (IR142).
+- **Windows by handle and grouped sidebars.** `migrate open-by-handle`, `migrate sidebar-groups` and `migrate entries` rewrite a definition to the shapes of 0056 and 0057.
+- **Your own blocks register by a call.** `generated/web/registered.ts` no longer registers blocks when it is imported. Call `registerOwnBlocks()` from it. Keep each block's code in its own folder, `registered/<name>/web.ts`; the check refuses code beside its card (IR713).
+- **Images are drawn by name.** `ir-image` takes only `name`. Register each picture as an image asset with its alt text, then replace `src`, `width`, `height` and `description` with `name`.
+- **A DELETE call sends its fields in the address.** Check that your backend reads a DELETE's fields from the query string.
+- **Rows wrap on narrow screens.** A row with `grow="first"` still stacks. Any other row now wraps. Set `narrow` on the row to choose.
+- **`targets` is honoured.** `generate` writes only the targets `inregister.json` names, and removes the files it wrote for a target you take out.

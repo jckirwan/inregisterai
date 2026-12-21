@@ -2,13 +2,10 @@
   "name": "image",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height, placed in its box, and be a link to its full size in a new tab.",
+  "purpose": "A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height and placed in its box. It draws no link of its own: a picture that opens its full size is the linked-image recipe, an outside-link holding an image.",
   "aliases": ["img", "picture", "photo"],
   "targets": { "web": "../../packages/web/src/blocks/image.ts" },
   "control": "img",
-  "alsoMakes": {
-    "a": "The image links to its full size and opens in a new tab. The link atom draws words, not a picture, so the picture sits inside the anchor the image makes."
-  },
   "props": {
     "name?": "string:image",
     "picture?": {
@@ -35,14 +32,6 @@
     "glow?": "scale:glow",
     "backing?": "scale:surface",
     "padding?": "scale:space",
-    "fullsize?": {
-      "type": "boolean",
-      "description": "The picture is a link to its own file, named by its alt text. With opens set to new it opens in a new window. A decorative picture is never a link."
-    },
-    "opens?": {
-      "enum": ["here", "new"],
-      "description": "Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel."
-    },
     "presses?": {
       "type": "boolean",
       "description": "With true a press on the picture raises press, and the pointer shows it enlarges, as a picture that opens a full view does. A pointer alone can press it: put a button beside it that does the same, for the keyboard and a screen reader."
@@ -60,21 +49,5 @@
     "press": { "type": "object", "properties": {}, "required": [] },
     "load": { "type": "object", "properties": {}, "required": [] },
     "error": { "type": "object", "properties": {}, "required": [] }
-  },
-  "together": [
-    {
-      "if": "presses",
-      "refuses": "fullsize",
-      "why": "A picture that is a link already goes somewhere when pressed, so it cannot also raise press."
-    },
-    {
-      "if": { "opens": "new" },
-      "needs": "newwindowlabel",
-      "why": "A person who cannot see a new window open must be told first, so a link that opens one always has its words."
-    },
-    { "if": "opens", "needs": "fullsize", "why": "Only a picture that is a link to its full size opens anywhere." }
-  ],
-  "text": {
-    "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Read out when it opens a new window." }
   }
 }

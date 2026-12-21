@@ -1,4 +1,4 @@
-import type { Action, AnswerMap, Api, BehaviourCard, BlockCard, Call, Helper, IconNode, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
+import type { Action, AnswerMap, Api, BehaviourCard, BlockCard, Call, Formatter, Helper, IconNode, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
 import type { Plan } from '@inregister/definition/plan';
 import bundle from '../../../generated/web/definition.json';
 import { useDefinition } from './defaults.ts';
@@ -85,6 +85,8 @@ export interface WebDefinition {
   readonly plan?: Plan;
   /** Named helpers: their shapes and worked cases. The code is in `helpers.ts`. */
   readonly helpers: Readonly<Record<string, Helper>>;
+  /** Named formatters (0067): a kind and its settings each. The code for each kind is in `format.ts`. Missing from a bundle written before formatters. */
+  readonly formatters?: Readonly<Record<string, Formatter>>;
   /** The icons in use, in each set a brand draws from. Missing from a bundle written before icon sets. */
   readonly icons?: WebIcons;
   /** The fonts the brands use. Missing from a bundle written before fonts. */

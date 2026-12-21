@@ -2,23 +2,11 @@
   "name": "tag",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A label, which may be removed. Without a remove action it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. Its remove button is at least 24px each way, or at least a step of the tap scale.",
+  "purpose": "A label. Without anything inside it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. What the page puts in its end slot is drawn inside it after the words, such as the remove button of the removable-tag recipe.",
   "aliases": ["chip"],
   "targets": { "web": "../../packages/web/src/blocks/tag.ts" },
   "control": "span",
-  "alsoMakes": {
-    "button": "The remove button of a tag is the tag's own part, drawn at its own size so it sits inside the tag. It must not take a button's padding and look."
-  },
-  "text": {
-    "label": { "shape": "plain", "required": true, "purpose": "What the tag says." },
-    "removelabel": {
-      "shape": "plain",
-      "required": false,
-      "requiredFor": "remove",
-      "purpose": "What a screen reader says for the remove button. The button is drawn only with it, so it is needed when a page ties remove to an action."
-    }
-  },
-  "events": { "remove": { "type": "object", "properties": {}, "required": [] } },
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the tag says." } },
   "props": {
     "fill?": "scale:fill",
     "tone?": "scale:tone",
@@ -32,7 +20,6 @@
     },
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space",
-    "tap?": "scale:tap",
     "wash?": "scale:wash",
     "outline?": "scale:edge",
     "tracking?": "scale:tracking",
@@ -43,11 +30,8 @@
       "if": { "edge": "none" },
       "needs": "fill",
       "why": "With no edge only the fill marks the tag, and only a data fill is held at 3:1 against the page."
-    },
-    {
-      "if": "tap",
-      "needs": "removelabel",
-      "why": "The tap size is the size of the remove button, so a tag with no remove button has nothing to size."
     }
-  ]
+  ],
+  "slots": ["end"],
+  "children": "stable"
 }

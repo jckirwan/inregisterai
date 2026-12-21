@@ -1,0 +1,36 @@
+{
+  "name": "data-grid",
+  "matches": [
+    {
+      "library": "mui-x",
+      "component": "DataGrid",
+      "importFrom": "@mui/x-data-grid",
+      "page": "muix-data-grid-composed",
+      "props": {
+        "columns": "columns, each with a key and the words of its header",
+        "rows": "rows, each with a key and its cells in the order of the columns",
+        "checkboxSelection": "selectable",
+        "pageSizeOptions, paginationModel": "pagesize"
+      },
+      "parity": {
+        "visual": 0.79,
+        "behaviourDiffs": 3,
+        "gaps": []
+      },
+      "events": {
+        "onSortModelChange": "sort, with the column and the way",
+        "onRowSelectionModelChange": "select, with how many rows are ticked",
+        "onPaginationModelChange": "page, with the page"
+      },
+      "screenshots": {
+        "reference": "shots/mui-x-data-grid-reference.webp",
+        "inregisterai": "shots/mui-x-data-grid-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 0.79,
+    "behaviourDiffs": 3
+  },
+  "notes": "The table atom with the grid look and the grid-cells behaviour, sort buttons in the headers, and a row composition for each row's cells. Measured in the parity harness on the MUI default light brand: a pixel difference of 0.79% at 390 wide and 0.27% at 1280 wide; visual is the worse of the two. The three behaviour differences: the reference puts focus on the header cell and InRegisterAi on the sort button in it; the reference has a status region; InRegisterAi has a caption and a named region round the grid."
+}

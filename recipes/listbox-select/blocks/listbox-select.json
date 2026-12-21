@@ -2,7 +2,7 @@
   "name": "listbox-select",
   "level": "block",
   "kind": "composition",
-  "purpose": "Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, pick-option, roving-focus and type-ahead behaviours. Give it option blocks.",
+  "purpose": "Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, pick-option, roving-focus and type-ahead behaviours. While it is open the page behind does not scroll, as a shadcn/ui or MUI select does, unless the brand sets --select-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. Give it option blocks.",
   "aliases": ["custom-select", "styled-select", "select-menu", "dropdown-select", "listbox"],
   "props": {
     "emphasis?": "scale:emphasis",
@@ -96,6 +96,7 @@
               "behaviours": [
                 { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open", "samewidth": true } },
                 { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
+                { "hold-page": { "active": "@local.open", "setting": "select" } },
                 { "focus-restore": { "active": "@local.open" } }
               ],
               "on dismiss": { "set": { "local.open": false } },

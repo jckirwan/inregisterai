@@ -27,6 +27,7 @@ import type { Problem } from './problem.ts';
  * IR523 a print size or margin is under the product's least, or cannot be read: body text under 10.5pt (14px), a margin
  *       under 5mm, or a margin that is not one to four lengths (0032)
  * IR524 a toast time (`--notice-time`) is under 5s, or is not one plain time (#226)
+ * IR525 a setting that holds the page (`--menu-hold-page`, `--select-hold-page`) is not hold or free (#280)
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -34,9 +35,11 @@ export function checkBrands(definition: Definition): Problem[] {
   checkPointers('shared', definition.sharedTokens, {}, out);
   checkText('shared', definition.sharedTokens, out);
   checkSynthesis('shared', definition.sharedTokens, out);
+  checkHolds('shared', definition.sharedTokens, out);
   for (const [id, tokens] of Object.entries(definition.brands)) {
     checkText(id, tokens, out);
     checkSynthesis(id, tokens, out);
+    checkHolds(id, tokens, out);
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out);
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
@@ -227,6 +230,19 @@ function checkSynthesis(id: string, tokens: Tokens, out: Problem[]): void {
   const value = Object.hasOwn(tokens, '--font-synthesis') ? tokens['--font-synthesis'] : undefined;
   if (value === undefined || FONT_SYNTHESIS.test(value.trim())) return;
   out.push(error('IR517', `In brand "${id}", "--font-synthesis" is "${value}", which is not a font-synthesis value.`, `brands/${id}.css: --font-synthesis`, 'Write auto to leave it to the site, none to stop the browser inventing a bold or an italic, or a list of weight, style, small-caps and position.'));
+}
+
+/** The settings that say whether an open box holds the page: one for each kind of box that holds it (#280). */
+const HOLD_SETTING = /^--[a-z]+-hold-page$/;
+
+/** IR525: a setting that holds the page takes only hold or free, so a typo never holds the page without anyone choosing it. */
+function checkHolds(id: string, tokens: Tokens, out: Problem[]): void {
+  const file = id === 'shared' ? 'brands/shared.css' : `brands/${id}.css`;
+  const place = id === 'shared' ? 'the shared settings' : `brand "${id}"`;
+  for (const [name, value] of Object.entries(tokens)) {
+    if (!HOLD_SETTING.test(name) || value.trim() === 'hold' || value.trim() === 'free') continue;
+    out.push(error('IR525', `In ${place}, "${name}" is "${value}", which is not hold or free, so the page would be held without anyone choosing it.`, `${file}: ${name}`, `Write free to leave the page scrollable while it is open, or hold (or leave "${name}" out) to hold the page still.`));
+  }
 }
 
 function ownSettings(tokens: Tokens): string[] {

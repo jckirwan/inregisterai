@@ -42,9 +42,9 @@ const bareRegular = make('outside-link', { label: 'Reference', href: 'https://ex
 const tonedLink = make('outside-link', { label: 'Read', href: 'https://example.com', look: 'button', emphasis: 'quiet', icon: 'next', icontone: 'accent', iconsize: 'large' });
 const tonedPrimary = make('outside-link', { label: 'Read', href: 'https://example.com', look: 'button', icon: 'next', icontone: 'accent' });
 const tonedButton = make('button', { label: 'Next', emphasis: 'secondary', icon: 'next', icontone: 'accent', iconsize: 'small' });
-const plainClose = make('close-button', { label: 'Close' });
-const bareClose = make('close-button', { label: 'Close', emphasis: 'text', icontone: 'accent' });
-const quietClose = make('close-button', { label: 'Close', emphasis: 'quiet' });
+const plainClose = make('button', { iconframe: 'square', icon: 'close', label: 'Close' });
+const bareClose = make('button', { iconframe: 'square', icon: 'close', label: 'Close', emphasis: 'text', icontone: 'accent' });
+const quietClose = make('button', { iconframe: 'square', icon: 'close', label: 'Close', emphasis: 'quiet' });
 const shortText = make('button', { label: 'View details', emphasis: 'text', reach: 'words' });
 const shortLoud = make('button', { label: 'View details', reach: 'words' });
 // #283 (0065): a link keeps its underline class and adds only a rule keyed on a nav; the arrow of a button that opens a box reads the brand's size and gap.
@@ -63,11 +63,19 @@ const capped = make('image', { maxheight: 'regular', place: 'top' });
 (capped as unknown as { picture: unknown }).picture = picture;
 const logo = make('image', { place: 'end' });
 (logo as unknown as { picture: unknown }).picture = picture;
-const linked = make('image', { fullsize: 'true', opens: 'new', newwindowlabel: 'opens in a new window' });
-(linked as unknown as { picture: unknown }).picture = picture;
-const linkedNoHint = make('image', { fullsize: 'true' });
-const linkedHere = make('image', { opens: 'new', newwindowlabel: 'opens in a new window' });
-(linkedNoHint as unknown as { picture: unknown }).picture = picture;
+// #268: the image draws no link; a picture that is a link is an outside-link holding the image.
+const pictureLink = (attributes: Readonly<Record<string, string>>): HTMLElement => {
+  const shown = document.createElement('ir-image');
+  (shown as unknown as { picture: unknown }).picture = picture;
+  const link = document.createElement('ir-outside-link');
+  for (const [name, value] of Object.entries(attributes)) link.setAttribute(name, value);
+  link.append(shown);
+  document.body.append(link);
+  return link;
+};
+const linked = pictureLink({ href: picture.src, opens: 'new', newwindowlabel: 'opens in a new window' });
+const linkedNoHint = pictureLink({ href: picture.src });
+const linkedHere = make('image', {});
 (linkedHere as unknown as { picture: unknown }).picture = picture;
 const pending = make('image', {});
 const whilePending = { children: pending.children.length, missing: pending.dataset['irMissing'] ?? null, images: pending.querySelectorAll('img').length };
@@ -106,7 +114,7 @@ console.log(
     plainBadge: classes(plainBadge.querySelector('span')),
     capped: classes(capped.querySelector('img')),
     logo: classes(logo.querySelector('img')),
-    linked: { ...anchor(linked), img: linked.querySelector('a img')?.getAttribute('alt') ?? null, href: linked.querySelector('a')?.getAttribute('href') ?? null },
+    linked: { ...anchor(linked), img: linked.querySelector('a img')?.getAttribute('alt') ?? null, href: linked.querySelector('a')?.getAttribute('href') ?? null, links: linked.querySelectorAll('a').length, underline: classes(linked.querySelector('a')).some(name => name.includes('underline')) },
     linkedNoHint: { ...anchor(linkedNoHint), links: linkedNoHint.querySelectorAll('a').length },
     linkedHere: { links: linkedHere.querySelectorAll('a').length, images: linkedHere.querySelectorAll('img').length },
     whilePending,

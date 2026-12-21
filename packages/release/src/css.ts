@@ -185,7 +185,7 @@ export function scopedToBlocks(css: string, tags: readonly string[], release: st
     rule.selectors = [...new Set(own.flatMap(selector => scopedSelector(selector, outermost)))];
   });
   scope.walkAtRules(rule => {
-    if (NAMING_RULES.has(rule.name.toLowerCase())) throw new Error(`The atoms stylesheet has @${rule.name} inside another rule. It must be at the top, so it cannot be scoped to the blocks.`);
+    if (NAMING_RULES.has(rule.name.toLowerCase())) throw new Error(`The atoms stylesheet has @${rule.name} inside another rule. It must be at the top, so it cannot be scoped to the atoms.`);
   });
   // What was important already (the reset's `[hidden]`, a `!` utility) must still beat the rest, now that the rest is important
   // too. Important styles in an earlier layer win, so those go in a first layer inside the blocks' own.
@@ -260,7 +260,7 @@ export async function blocksStylesheet(webSource: string, tags: readonly string[
   const compiler = await compile(withExtra, { base: webSource, onDependency: () => undefined });
   const scanner = new Scanner({ sources: compiler.sources.map(entry => ({ base: entry.base, pattern: entry.pattern, negated: entry.negated })) });
   const built = compiler.build(scanner.scan());
-  if (tags.length === 0) throw new Error("The atoms stylesheet needs the blocks' element names, so its rules can be kept to the blocks.");
+  if (tags.length === 0) throw new Error("The atoms stylesheet needs the atoms' element names, so its rules can be kept to the atoms.");
   const css = scopedToBlocks(withoutLayers(optimize(built, { minify: true }).code), tags);
   assertParses(css);
   return css;
@@ -312,6 +312,6 @@ export function stylesheetGate(css: string, release: string, budget: number = ST
   const mark = /--ir-release:\s*"([^"]*)"/.exec(css)?.[1];
   if (mark !== release) out.push(`The atoms stylesheet carries the release ${mark === undefined ? 'nowhere' : `"${mark}"`}, not "${release}". The runtime reads it to tell a copy of another release.`);
   const bytes = new TextEncoder().encode(css).length;
-  if (bytes > budget) out.push(`The atoms stylesheet is ${bytes} bytes, over its budget of ${budget}. Find what grew (a block writing many one-off classes, a theme name made into many utilities) before raising STYLESHEET_BUDGET in packages/release/src/css.ts.`);
+  if (bytes > budget) out.push(`The atoms stylesheet is ${bytes} bytes, over its budget of ${budget}. Find what grew (an atom writing many one-off classes, a theme name made into many utilities) before raising STYLESHEET_BUDGET in packages/release/src/css.ts.`);
   return out;
 }

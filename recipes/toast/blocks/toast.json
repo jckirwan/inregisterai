@@ -79,7 +79,9 @@
                         "row": { "fit": true, "gap": 2, "when": "@slots.action", "children": [{ "outlet": "action" }] }
                       },
                       {
-                        "close-button": {
+                        "button": {
+                          "iconframe": "square",
+                          "icon": "close",
                           "label": "@text.closelabel",
                           "when": { "@props.closebutton": "match", "to": "none", "then": false, "else": true },
                           "handle": "close",

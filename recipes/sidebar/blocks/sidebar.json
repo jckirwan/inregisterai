@@ -43,7 +43,8 @@
         "gap": 1,
         "children": [
           {
-            "icon-button": {
+            "button": {
+              "iconframe": "padded",
               "icon": "menu",
               "emphasis": "text",
               "tap": { "@props.toggletap": "or", "else": "compact" },

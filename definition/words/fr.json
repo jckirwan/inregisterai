@@ -52,5 +52,10 @@
   "team.seats.side.link": "Comparer les formules",
   "nav.scan": "Partir d'une analyse",
   "images.logo.alt": "Le symbole d'InRegisterAi",
-  "images.landscape.alt": "Une colline sous un soleil pâle."
+  "images.landscape.alt": "Une colline sous un soleil pâle.",
+  "format.missing": "Inconnu",
+  "format.ordinal": {
+    "one": "{count}er",
+    "other": "{count}e"
+  }
 }

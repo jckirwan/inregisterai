@@ -74,17 +74,9 @@
       "name": "button",
       "what": "Inicia una acción."
     },
-    "icon-button": {
-      "name": "icon-button",
-      "what": "Un botón que solo muestra un icono. Su etiqueta hablada es obligatoria."
-    },
     "toggle-button": {
       "name": "toggle-button",
       "what": "Un botón que se queda pulsado o sin pulsar."
-    },
-    "close-button": {
-      "name": "close-button",
-      "what": "Cierra el diálogo o el panel en el que está. Su etiqueta hablada es obligatoria."
     },
     "skip-link": {
       "name": "skip-link",
@@ -484,7 +476,55 @@
     "overlayOpen": "Abrir la capa",
     "overlayLabel": "Una nota sobre la página",
     "overlayBody": "La página de detrás no se alcanza hasta que esto se cierra. Escape lo cierra.",
-    "overlayDone": "Hecho"
+    "overlayDone": "Hecho",
+    "gridCaption": "Miembros del equipo",
+    "gridColumns": [
+      {
+        "key": "name",
+        "label": "Nombre"
+      },
+      {
+        "key": "role",
+        "label": "Función"
+      },
+      {
+        "key": "seats",
+        "label": "Puestos"
+      }
+    ],
+    "gridRows": [
+      {
+        "key": "1",
+        "cells": [
+          "Ana",
+          "Propietaria",
+          "10"
+        ]
+      },
+      {
+        "key": "2",
+        "cells": [
+          "Ben",
+          "Editor",
+          "3"
+        ]
+      },
+      {
+        "key": "3",
+        "cells": [
+          "Chloe",
+          "Lectora",
+          "1"
+        ]
+      }
+    ],
+    "gridSelectRow": "Seleccionar fila",
+    "gridSelectAll": "Seleccionar todas las filas",
+    "gridPrevious": "Página anterior",
+    "gridNext": "Página siguiente",
+    "gridOf": "de",
+    "gridFirst": "Esta es la primera página",
+    "gridLast": "Esta es la última página"
   },
   "lines": [
     "Línea 1",
