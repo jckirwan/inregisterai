@@ -183,6 +183,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'print-too-small.json': ['IR523', 'IR523'],
   // A toast that goes before a slow reader can read it (#226).
   'toast-too-quick.json': ['IR524'],
+  // A typo in a hold-page setting would hold the page without anyone choosing it (#280).
+  'hold-page-unknown-word.json': ['IR525'],
   'print-not-a-choice.json': ['IR140', 'IR140'],
   // Several parts on one page (0051): a part boundary inside a form, and a hint pointing at its field across the part's edge.
   'part-splits-a-form.json': ['IR141', 'IR141'],

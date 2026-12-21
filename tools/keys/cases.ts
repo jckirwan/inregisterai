@@ -383,4 +383,45 @@ export const CASES: readonly Case[] = [
       return said;
     },
   })),
+  ...(
+    [
+      ['select list holds the page still while open, and frees it on Escape', 'hold'],
+      ['select list with --select-hold-page free leaves the page scrollable', 'free'],
+      ['select list keeps its hold when only the menu setting is free', 'menu-free'],
+    ] as const
+  ).map(([name, setting]): Case => ({
+    name: `hold-page: ${name}`,
+    page: {
+      ...base,
+      name: `k-hold-select-${setting}`,
+      route: `/k-hold-select-${setting}`,
+      composition: [
+        { use: 'listbox-select', text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } },
+        ...Array.from({ length: 60 }, (_, at) => ({ use: 'text', text: { text: `Line ${at + 1} of a long page that scrolls` } })),
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      const own = setting === 'free' ? '--select-hold-page' : setting === 'menu-free' ? '--menu-hold-page' : '';
+      if (own !== '') await page.evaluate(name => document.querySelector<HTMLElement>('[data-brand]')?.style.setProperty(name, 'free'), own);
+      const scrolled = (): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
+      await page.mouse.move(5, 5);
+      await page.getByRole('combobox').click();
+      await settle(page);
+      const held = await page.evaluate(() => document.documentElement.style.overflow === 'hidden');
+      if (setting !== 'free' && !held) said.push('the open select list did not hold the page');
+      if (setting === 'free' && held) said.push('the brand set the select hold free, and the page was held');
+      await page.mouse.move(5, 5);
+      await page.mouse.wheel(0, 300);
+      await settle(page);
+      if (setting !== 'free' && (await scrolled()) !== 0) said.push(`the page scrolled to ${await scrolled()} behind the open select list`);
+      if (setting === 'free' && (await scrolled()) === 0) said.push('with the select hold set free the page did not scroll');
+      await page.keyboard.press('Escape');
+      await settle(page);
+      const freed = await page.evaluate(() => document.documentElement.style.overflow === '' && document.documentElement.style.getPropertyValue('scrollbar-gutter') === '');
+      if (!freed) said.push('Escape closed the select list and left the page held');
+      await expectFocus(page, 'Escape', /Pick a fruit|Fruit/, said);
+      return said;
+    },
+  })),
 ];

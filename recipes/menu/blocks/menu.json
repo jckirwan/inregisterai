@@ -54,7 +54,7 @@
             }
           },
           { "dismiss": { "active": "@local.open", "besides": "@handle.trigger", "side": "@props.side" } },
-          { "hold-page": { "active": "@local.open" } },
+          { "hold-page": { "active": "@local.open", "setting": "menu" } },
           { "focus-restore": { "active": "@local.open" } }
         ],
         "on dismiss": { "set": { "local.open": false } },
