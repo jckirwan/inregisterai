@@ -110,7 +110,10 @@ jobs:
         with:
           browser: 'true'
 
+      # Well under the job's 20 minutes, so a stalled group fails with this step named and its output kept. The audit
+      # prints a line for every page it starts, so the log shows where it stopped (#316).
       - name: Run this group of the gate
+        timeout-minutes: 14
         run: bun run a11y --group ${{ matrix.group }}
 
       - name: Keep this group's output and reports
