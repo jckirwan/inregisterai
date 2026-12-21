@@ -11,6 +11,7 @@
 - `upgrade <definition>`: moves a definition to a newer release. It adds a key where each item of a repeated list has an obvious id (IR144) and names the control of an atom whose code makes one element (IR714), and lists the rest. A dry run unless `--write` is given.
 - `upgrade` moves a definition to release 0.8: a use of the old `close-button` or `icon-button` atom becomes a `button` with `iconframe`, a use of `hidden-text` a `text` with `unseen`, and the level names `molecule`, `organism` and `template` become `block`. It lists a close button with no `on press`, a tag with a remove button (use the `removable-tag` recipe), and atoms in the old `blocks/` folder.
 - `draft --recipes <folder>` lists the shadcn/ui and MUI components a site imports, with the recipe that stands in for each, as `swap` items on the to-do list.
+- `draft` reads the values the site gives MUI's `createTheme` (palette, font family, corner radius, font size) from its own source into the brand, never MUI's defaults. A value under a readability floor is raised to the nearest one that passes, and the draft and the command say which.
 
 ## 0.1.0 - 2026-12-15
 

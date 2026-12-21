@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { colourOf } from './draft.ts';
+import { plainPath } from './mui-theme.ts';
+import type { Raised, ThemeSetting } from './mui-theme.ts';
 import type { FindingsFile } from './findings.ts';
 
 const DECLARATION = /(--[\w-]+)\s*:\s*([^;{}]+);/g;
@@ -36,7 +38,12 @@ export function readTokenFiles(files: readonly string[]): { tokens: Map<string, 
     }
     const own = text.replace(IMPORT, '');
     DECLARATION.lastIndex = 0;
-    for (let m = DECLARATION.exec(own); m !== null; m = DECLARATION.exec(own)) tokens.set(m[1] ?? '', (m[2] ?? '').trim());
+    for (let m = DECLARATION.exec(own); m !== null; m = DECLARATION.exec(own)) {
+      const value = (m[2] ?? '').trim();
+      // A value with a comment mark left in it (the comments were taken out above, so it is unclosed or stray) could open or close a
+      // comment in a file written from it. It is refused here, so tokens, mapped names and fix all get the same guarantee.
+      if (!/\/\*|\*\//.test(value)) tokens.set(m[1] ?? '', value);
+    }
   };
   for (const file of files) visit(file);
   return { tokens, read };
@@ -102,13 +109,20 @@ export function typedColours(file: FindingsFile): [string, number][] {
  * A draft brand: the project's own token settings, as they are, then the colours typed in with no name, commented out.
  * Which settings the brand must set is the check's business, so what is missing comes back as its refusals.
  */
-export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly [string, number][], from: readonly string[], base: string, mapped: readonly Mapped[] = []): string {
+export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly [string, number][], from: readonly string[], base: string, mapped: readonly Mapped[] = [], themed: readonly ThemeSetting[] = [], raised: readonly Raised[] = []): string {
   const lines = ['/* Draft brand from a scan. The check says which settings are still missing. */', ''];
-  if (from.length > 0) lines.push(`/* Settings read from ${from.map(f => relative(base, f)).join(', ')}. */`);
+  if (from.length > 0) lines.push(`/* Settings read from ${from.map(f => plainPath(relative(base, f))).join(', ')}. */`);
   for (const [name, value] of tokens) lines.push(`${name}: ${value};`);
   if (mapped.length > 0) {
     lines.push('', "/* Settings given from the names this site already uses. Delete a line to undo it, or set the setting yourself. */");
-    for (const one of mapped) lines.push(`${one.setting}: ${one.value}; /* from ${one.from} */`);
+    for (const one of mapped) lines.push(`${one.setting}: ${one.value}; /* from ${plainPath(one.from)} */`);
+  }
+  if (themed.length > 0) {
+    lines.push('', "/* Settings read from the site's own MUI theme. Only values the site wrote are here. Delete a line to undo it. */");
+    for (const one of themed) {
+      const was = raised.find(r => r.setting === one.setting);
+      lines.push(`${one.setting}: ${one.value}; /* from ${plainPath(one.from)}${was === undefined ? '' : `; raised from ${plainPath(was.was)}: ${plainPath(was.why)}`} */`);
+    }
   }
   if (typed.length > 0) {
     lines.push('', '/* Colours typed in with no name. Name each one for what it is for, then use it above. */');
