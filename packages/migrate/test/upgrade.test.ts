@@ -177,3 +177,30 @@ describe('the hidden-text atom became the text atom, unseen (#289)', () => {
     expect(JSON.stringify(result.changed.get('pages/p.json'))).toContain('{"text":{"unseen":true,"text":"@content.said"}}');
   });
 });
+
+describe('the image no longer draws a link (#324)', () => {
+  const page = {
+    name: 'p',
+    level: 'page',
+    composition: [
+      { image: { name: 'landscape', fullsize: true, opens: 'new', newwindowlabel: '@content.newWindow', ratio: 'wide' } },
+      { image: { name: 'logo', fullsize: true, ring: 'line' } },
+      { image: { picture: '@content.photo', fullsize: true } },
+      { image: { name: 'plain' } },
+    ],
+  };
+  test('a full-size image becomes the linked-image recipe when the site registers it, keeping its settings', () => {
+    const root = folder({ 'inregister.json': { registerFrom: ['../recipes/linked-image/blocks'] }, 'pages/p.json': page });
+    const result = upgradeDefinition(files(root, ['inregister.json', 'pages/p.json']), text(root));
+    const out = JSON.stringify(result.changed.get('pages/p.json'));
+    expect(out).toContain('{"linked-image":{"name":"landscape","opens":"new","newwindowlabel":"@content.newWindow","ratio":"wide"}}');
+    expect(out).toContain('{"image":{"name":"plain"}}');
+    expect(result.left.filter(l => l.includes('linked-image'))).toHaveLength(2);
+  });
+  test('with the recipe not registered, each is listed with the fix and nothing changes', () => {
+    const root = folder({ 'pages/p.json': page });
+    const result = upgradeDefinition(files(root, ['pages/p.json']), text(root));
+    expect(result.changed.has('pages/p.json')).toBe(false);
+    expect(result.left.filter(l => l.includes('linked-image'))).toHaveLength(3);
+  });
+});

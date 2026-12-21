@@ -23,10 +23,11 @@ The first entry in this file. It covers what changed since 0.7.0, the release th
 - **A fourth layer, content, language and region** ([0054](docs/decisions/0054-a-fourth-layer-content-language-and-region.md)).
 - **The signed-in visitor and the gateway** ([0060](docs/decisions/0060-the-signed-in-visitor-and-the-gateway.md)): a site mounts `packages/gateway`, and every token stays on the server. Projects with owners who sign in ([0058](docs/decisions/0058-a-project-has-owners-who-sign-in.md)).
 - **Several parts on one page** ([0051](docs/decisions/0051-several-parts-on-one-page.md)): one shared atoms stylesheet, a second copy refused in development, and parts in their own shadow root.
-- **Check rules** for a site's own atoms: IR716 (looks typed into its code) and IR717 (classes no stylesheet makes), both warnings (#318). IR715: only the product's own atoms may list a control in `alsoMakes` (#269).
+- **Check rules** for a site's own atoms: IR716 (looks typed into its code) and IR717 (classes no stylesheet makes), both warnings (#318). IR715 refuses every control listed in `alsoMakes`, the product's own atoms included, except the links of `rich-text` ([0068](docs/decisions/0068-no-atom-draws-a-control-it-does-not-keep.md), which replaces 0064; #269, #324).
 - Releases say atoms where they ship atoms (#308).
 
-<!-- Still landing for 0.8.0: the data grid (#321), the linked image (#268) and the migrate steps (#292). Add their lines above and in "Upgrading from 0.7" below. -->
+- **`data-grid`**, a recipe built from the table and checkbox atoms and one new behaviour, `grid-cells` (#321). It sorts by column (said in `aria-sort`), selects rows and pages, and raises `sort`, `select` and `page`. `grid-cells` gives a table grid roles, one Tab stop and arrow keys cell by cell, in a new behaviour place, `cells`. The checkbox gains `labelunseen`. New helpers: `grid-rows`, `grid-pages`, `holds`, `holds-all`, `holds-part`, `toggled`, `place-of` and `page-step`.
+- **`linked-image`**, a recipe: a registered picture that links to its own file (#324). `outside-link` takes one picture in a new `picture` slot and is named by its alt text. A new helper, `picture-file`, gives a registered picture's file address from its name. New check rules IR223 (a link with no name) and IR219 (the picture slot holds anything but one image).
 
 ### Changed
 
@@ -37,12 +38,14 @@ The first entry in this file. It covers what changed since 0.7.0, the release th
 - **A word that is only spaces is refused** (IR218, #314), in any language and any number form.
 - `amount` and the pagination numbers are written by the formatters (#310). For en, es and fr the output is the same; a language with its own digits now writes them.
 - A variant on a composition draws (#267).
+- **The table redraws its rows** when they are sorted, paged or set to fewer or none (#321). Before, rows set to an empty list stayed on screen. A table a server drew is adopted, not drawn again.
 - Your own blocks register by a call, `registerOwnBlocks()`; `ir-image` takes only `name`; a DELETE call sends its fields in the address; rows wrap on narrow screens; `targets` is honoured. See below.
 
 ### Removed
 
 - **The `close-button` and `icon-button` atoms** (#309). The recipes `recipes/close-button` and `recipes/icon-button` keep the names for this release.
 - **The `hidden-text` atom** (#289). The recipe `recipes/hidden-text` keeps the name for this release.
+- **The image's link** (#324): `fullsize`, `opens`, `newwindowlabel` and its `alsoMakes` are gone from the image atom.
 - **The tag's own remove button** (#312): `removelabel`, the `remove` event, `tap` and its `alsoMakes` are gone from the tag atom.
 - **Compositions in the release's library** (0062). They are recipes a site registers.
 - **`passes` on a card** (0053). IR142 refuses a card that still writes it.
@@ -65,6 +68,11 @@ Then, for each change:
 - **A close button must say what it closes.** It no longer closes the dialog round it. Give it `"on press": { "close": "window" }`, or the handle of what it closes. `upgrade` lists each one with no `on press`.
 - **`hidden-text`.** `upgrade` rewrites each use to `{ "text": { "unseen": true, "text": ... } }`.
 - **A tag a person can remove.** Register the `removable-tag` recipe and use it with `label`, `removelabel` and `on remove`. A plain tag told to `remove` is now IR109, and a tag given `tap` IR105. `upgrade` lists each tag with a remove label or action.
+- **The image no longer draws a link** (#324). In the words of the pull request:
+
+  > **The image atom no longer draws a link.** `fullsize`, `opens` and `newwindowlabel` are removed from `image`. A picture that opens its own file is now the **`linked-image`** recipe: `{ "linked-image": { "name": "landscape", "opens": "new", "newwindowlabel": "@content.newWindow" } }`. For a picture from content, put the `image` inside an `outside-link` whose `href` is the picture's `src`. A definition that still gives the old settings is refused by the check (IR105 or IR202), and the fix names `linked-image`. No atom may now list a control in `alsoMakes` (IR715), the product's own included. The one exception is rich text's document links.
+
+  `upgrade` rewrites an image with `fullsize` to `linked-image` when the site registers the recipe and every setting on the use is one the recipe takes, and lists the rest.
 - **Levels and the atoms folder.** `upgrade` writes `"level": "block"` for `molecule`, `organism` and `template`. Move a `blocks/` folder of atoms to `atoms/`, with the web paths in each card. Both still work this release with IR177 warnings; the next release refuses them.
 - **The stylesheet.** Load `web/ir-atoms.css` (or import `@inregister/release/ir-atoms.css`) in place of `web/blocks.css`, which goes in the next release.
 - **Hold words.** Write `hold` or `free` for `--menu-hold-page` and `--select-hold-page`; anything else is IR525. The select list now holds the page by default: set `--select-hold-page: free` to keep the page scrollable. A behaviour of your own that uses `hold-page` names its `setting` (IR151).

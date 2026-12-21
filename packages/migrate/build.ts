@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 const here = import.meta.dir;
 const root = resolve(here, '..', '..');
 const out = resolve(process.argv[2] ?? join(here, 'dist'));
-const version = process.env['MIGRATE_VERSION'] ?? '0.1.0';
+const version = process.env['MIGRATE_VERSION'] ?? '0.2.0';
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'dist'), { recursive: true });
