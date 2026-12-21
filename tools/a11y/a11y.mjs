@@ -25,6 +25,9 @@ const IN = process.env.IN ?? OUT;
 // Every wait below ends on a signal from the page, not after a set time, so a busy machine is slower but not wrong.
 // The limit is there only to end a run that has stuck. It is not how long anything is expected to take.
 const STUCK = 60_000;
+const BEGAN = Date.now();
+/** One line for every page the gate starts, with the seconds since it began, so a stall in a group shows where it stopped (#316). */
+const started = what => console.log(`[a11y ${Math.round((Date.now() - BEGAN) / 1000)}s] start ${what}`);
 fs.mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch();
@@ -35,6 +38,7 @@ async function open(route, width, brand = 'a', lang = 'en') {
   const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(STUCK);
+  started(`${route} ${width}px brand ${brand} ${lang}`);
   await page.goto(BASE + route);
   await page.waitForSelector('select[name=brand]');
   if (brand !== 'a') await page.selectOption('select[name=brand]', brand);
@@ -813,6 +817,7 @@ if (runs('layout')) {
         const ctx = await wk.newContext({ viewport: { width: 390, height: 800 } });
         const page = await ctx.newPage();
         page.setDefaultTimeout(STUCK);
+        started(`/atoms in WebKit, brand ${brand} (layout)`);
         await page.goto(BASE + '/atoms');
         await page.waitForSelector('select[name=brand]');
         if (brand !== 'a') await page.selectOption('select[name=brand]', brand);
@@ -847,6 +852,7 @@ if (runs('motion')) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion });
     const page = await ctx.newPage();
     page.setDefaultTimeout(STUCK);
+    started(`/atoms motion ${reducedMotion} (motion)`);
     await page.goto(BASE + '/atoms');
     await page.waitForSelector(STAGGERED, { state: 'attached' });
     const read = () =>
@@ -1394,6 +1400,7 @@ if (runs('part')) {
     page.setDefaultTimeout(STUCK);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    started(`/part ${route} ${width}px brand ${brand} ${lang}${plant ? ' planted' : ''}`);
     await page.goto(`${BASE}/part/?route=${encodeURIComponent(route)}&brand=${brand}&lang=${lang}${plant ? '&plant' : ''}`);
     const drawn = await page
       .waitForFunction(() => document.body.hasAttribute('data-part-drawn') && (document.getElementById('part')?.shadowRoot?.querySelector('[data-ir-page]')?.childElementCount ?? 0) > 0)
