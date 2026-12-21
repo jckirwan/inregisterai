@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "save-row",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A row with a save button.",
       "text": { "label": { "shape": "plain", "required": true, "purpose": "The words on the button." } },

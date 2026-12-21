@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 25 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 26 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -18,6 +18,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [filter](#filter) | Shows only the items of the atom whose words contain what was typed, whatever the letter case, and hides the rest. It tells each item it shows what was typed, so a choice draws those words heavier, and tells the one whose words are exactly what was typed that it is the chosen one, so it draws a tick. It raises filtered with how many items are shown, each time that number changes. |
 | [focus-restore](#focus-restore) | Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were. With into, it also moves focus into the atom when active turns true: onto the atom itself when it can take focus, such as a popover's panel that is a dialog, else to the first thing inside to press. |
 | [fold-when-narrow](#fold-when-narrow) | Folds the atom away behind a button when the screen, or the container around it, is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When wide, the atom is always shown and the button is hidden. Folding by a container is drawn by CSS, so a page a server drew is folded before any script runs. |
+| [hold-page](#hold-page) | While active, the page behind the atom does not scroll, as when a modal window is open, as a menu in shadcn/ui or MUI does. The page keeps its place, and the room its scrollbar took stays reserved, so nothing on it shifts when the bar goes. The atom is not made modal: the rest of the page is not put out of reach of the keyboard or a screen reader. The brand turns it off with --menu-hold-page set to free. The atom must fit the window and scroll inside itself when it is taller, as anchor-position makes the atom it places do, so nothing is out of reach. Several open atoms hold the page once, and it is freed when the last one closes or goes. |
 | [hover-tip](#hover-tip) | Makes the atom a short note about another part, shown while that part is pointed at or has keyboard focus. Focus shows it at once; a resting pointer shows it after the brand's --tip-wait, so a pointer passing over does not flash it. Leaving waits as long before it goes, and the pointer may move onto the note meanwhile and keep it. Escape puts it away without moving focus or the pointer. It raises show with the open value it asks for, and the composition sets open. It is not named toggle, because the browser fires its own toggle event on a panel in the top layer. The note is tied to the part's first control, so a screen reader reads it after the control's own name. |
 | [live-region](#live-region) | Makes the atom a live region, so a screen reader says what arrives in it without moving focus. Polite, the default, is said when the reader is free; assertive is said at once and is for what cannot wait. Put it on an atom that is on the page before anything arrives in it, such as the stack a toast appears in. |
 | [live-value](#live-value) | Keeps a field's words and the composition in step. It raises value with the words in the field each time they change, as a person types or picks, so the composition can hold them while they are typed. When the page gives the field new words, they go in the field once, and typing is never overwritten by a value that did not change. |
@@ -90,6 +91,8 @@ Places the atom beside another part of the page, such as a list of choices under
 | `anchor` | handle | yes | The part it sits beside, as @handle.name. |
 | `active` | boolean | no | Whether it is placed now. Left out, always. |
 | `side` | `below`, `above`, `start`, `end` | no | The side of the part it sits on first. Left out, below. Start and end turn round in a language read right to left. |
+| `align` | `start`, `center`, `end` | no | Where it lines up along the part: with its reading start, its middle or its reading end. Left out, start. A tooltip lines up in the middle. |
+| `gap` | `tip`, `panel` | no | Which brand distance sits between it and the part: the brand's --tip-offset for a tooltip, or its --panel-offset for a popover or a menu. Left out, the second space step. |
 | `samewidth` | boolean | no | Whether it is as wide as the part it sits beside, such as a list of choices under its field. Left out, it is as wide as what it holds. |
 
 **WCAG 2.2**
@@ -288,6 +291,27 @@ Folds the atom away behind a button when the screen, or the container around it,
 |---|---|---|
 | 1.4.10 Reflow | On a narrow screen or in a narrow place, what would not fit is folded behind one button, so nothing scrolls sideways. |  |
 | 4.1.2 Name, Role, Value | The button says whether the folded atom is shown, and which part it shows. |  |
+
+## hold-page
+
+While active, the page behind the atom does not scroll, as when a modal window is open, as a menu in shadcn/ui or MUI does. The page keeps its place, and the room its scrollbar took stays reserved, so nothing on it shifts when the bar goes. The atom is not made modal: the rest of the page is not put out of reach of the keyboard or a screen reader. The brand turns it off with --menu-hold-page set to free. The atom must fit the window and scroll inside itself when it is taller, as anchor-position makes the atom it places do, so nothing is out of reach. Several open atoms hold the page once, and it is freed when the last one closes or goes.
+
+- **Other names:** `scroll-lock`, `lock-scroll`, `freeze-page`
+- **Defined in:** `definition/behaviours/hold-page.json`
+- **Focus:** None: it moves no focus, and focus return stays with focus-restore.
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `active` | boolean | yes | Whether the atom is open and holds the page. |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 1.4.10 Reflow | The atom fits the window and scrolls inside itself when it is taller, at 400% zoom or 320 pixels wide, so what the held page hides is never needed. | A brand that turns the hold off with --menu-hold-page free leaves the page scrollable. |
+| 2.1.1 Keyboard | Escape closes the atom beside it and frees the page; the page was never put out of reach of the keyboard. |  |
 
 ## hover-tip
 

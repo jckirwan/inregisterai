@@ -18,7 +18,7 @@ describe('the combobox card (#174, 0053)', () => {
   const card = SAMPLE.entries['combobox'];
 
   test('is a composition, with no code of its own', () => {
-    expect({ level: card?.level, kind: card?.kind, targets: card?.targets }).toEqual({ level: 'molecule', kind: 'composition', targets: undefined });
+    expect({ level: card?.level, kind: card?.kind, targets: card?.targets }).toEqual({ level: 'block', kind: 'composition', targets: undefined });
   });
 
   test('keeps its public name, settings, slot and event', () => {

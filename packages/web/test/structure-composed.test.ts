@@ -17,14 +17,14 @@ describe('the structure group is composed (0055)', () => {
   test('alert, breadcrumb and navbar are recipes (0062), with their public words, settings and slots kept', () => {
     const card = (name: string) => SAMPLE.entries[name];
     expect(['alert', 'breadcrumb', 'navbar'].map(name => [name, card(name)?.kind, card(name)?.level, card(name)?.file])).toEqual([
-      ['alert', 'composition', 'molecule', '../recipes/alert/blocks/alert.json'],
-      ['breadcrumb', 'composition', 'molecule', '../recipes/breadcrumb/blocks/breadcrumb.json'],
-      ['navbar', 'composition', 'organism', '../recipes/navbar/blocks/navbar.json'],
+      ['alert', 'composition', 'block', '../recipes/alert/blocks/alert.json'],
+      ['breadcrumb', 'composition', 'block', '../recipes/breadcrumb/blocks/breadcrumb.json'],
+      ['navbar', 'composition', 'block', '../recipes/navbar/blocks/navbar.json'],
     ]);
     expect(Object.keys(card('alert')?.props?.properties ?? {}).sort()).toEqual(['announce', 'tone']);
     expect(Object.keys(card('alert')?.text ?? {}).sort()).toEqual(['headline', 'toneword']);
     expect(card('alert')?.slots).toEqual(['body', 'actions']);
-    expect(Object.keys(card('breadcrumb')?.text ?? {})).toEqual(['label']);
+    expect(Object.keys(card('breadcrumb')?.text ?? {})).toEqual(['separator', 'label']);
     expect(card('breadcrumb')?.slots).toEqual(['items']);
     expect(Object.keys(card('navbar')?.props?.properties ?? {})).toEqual(['toggletap']);
     expect(Object.keys(card('navbar')?.text ?? {}).sort()).toEqual(['label', 'togglelabel']);

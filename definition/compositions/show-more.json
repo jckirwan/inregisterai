@@ -1,6 +1,6 @@
 {
   "name": "show-more",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A button that shows and hides a few more words beside it, made of atoms and the disclose behaviour. The page owns whether they are shown.",
   "props": {

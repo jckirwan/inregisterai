@@ -1,0 +1,13 @@
+{
+  "story": "A site's card still says it is a molecule, from before there were three levels. It is read as a block for this release, and the check says how to write it.",
+  "entries": [
+    {
+      "name": "price-note",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A short note beside a price.",
+      "text": { "note": { "shape": "plain", "required": true, "purpose": "The note." } },
+      "composition": [{ "text": { "tone": "muted", "text": "@text.note" } }]
+    }
+  ]
+}

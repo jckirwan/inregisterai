@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { CHECK_USAGE, runCheck } from '../../check/src/run.ts';
 import { FIND_USAGE, FORMAT_USAGE, GENERATE_USAGE, runFind, runFormat, runGenerate } from '../../generate/src/run.ts';
 import { SERVE_USAGE } from '../../service/src/usage.ts';
-import { RELEASE } from './library.ts';
+import { RELEASE, STYLESHEET_FILE } from './library.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const USAGE = ['Usage:', ...[CHECK_USAGE, GENERATE_USAGE, `${FIND_USAGE}   (the list defaults to the library's own shared list)`, FORMAT_USAGE, SERVE_USAGE].map(line => `  inregister ${line}`)].join('\n');
@@ -31,7 +31,7 @@ async function serve(args: readonly string[]): Promise<number> {
     drawerFile: join(HERE, 'web', 'draw-worker.js'),
     library: join(HERE, 'library'),
     // A release's blocks are compiled when it is made. Their stylesheet does not change while the service runs.
-    blocksCss: () => readFileSync(join(HERE, 'web', 'blocks.css'), 'utf8'),
+    blocksCss: () => readFileSync(join(HERE, 'web', STYLESHEET_FILE), 'utf8'),
   });
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "sidebar",
-  "level": "organism",
+  "level": "block",
   "kind": "composition",
   "purpose": "A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it.",
   "aliases": ["side-nav", "side-navigation", "nav-rail", "left-nav"],

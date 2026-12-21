@@ -1,6 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 
-const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay', 'tip'] as const;
+const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay', 'menu', 'tip'] as const;
 
 const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   normal: 'ir:ir-frame-card ir:bg-ir-raised',
@@ -9,10 +9,12 @@ const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   dashed: 'ir:ir-frame-dashed ir:bg-ir-surface',
   // A panel that opens over the page, such as a popover's: the overlay's edge and surface, its motion in the top layer, and the
   // brand's overlay width, never wider than the screen less room on each side.
-  overlay: 'ir:ir-frame-overlay ir:ir-motion-overlay ir:bg-ir-overlay ir:w-72 ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]',
+  overlay: 'ir:ir-frame-overlay ir:ir-motion-overlay ir:bg-ir-overlay ir:w-(--popover-width) ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]',
+  // A menu's list: the overlay's edge and surface, as wide as its longest row (never under the brand's menu width), no wider than --overlay-width-max.
+  menu: 'ir:ir-frame-overlay ir:ir-motion-overlay ir:bg-ir-overlay ir:w-fit ir:min-w-(--menu-width-min) ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]',
   // A tooltip's note: the brand's tip surface, with its tip words as the colour of every word inside, held readable by their floor.
   // Small room round short words, the control's corners, no edge, and as wide as its words up to the overlay's width.
-  tip: 'ir:ir-motion-overlay ir:ir-tip-arrow ir:m-0 ir:w-max ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))] ir:border-0 ir:bg-(--tip-surface) ir:text-(--tip-text) ir:[&_*]:text-(--tip-text) ir:text-(length:--tip-size) ir:px-(--tip-padding-inline) ir:py-(--tip-padding-block)',
+  tip: 'ir:ir-motion-overlay ir:ir-tip-arrow ir:m-0 ir:w-max ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))] ir:border-0 ir:bg-(--tip-surface) ir:text-(--tip-text) ir:[&_*]:text-(--tip-text) ir:text-(length:--tip-size) ir:font-(weight:--tip-weight) ir:leading-(--tip-leading) ir:[&_*]:text-(length:--tip-size)! ir:[&_*]:font-(weight:--tip-weight)! ir:[&_*]:leading-(--tip-leading)! ir:px-(--tip-padding-inline) ir:py-(--tip-padding-block)',
 };
 
 const REACTS = ['none', 'lift'] as const;
@@ -76,8 +78,8 @@ export class IrCard extends IrBlock {
     const react = this.choice('react', REACTS, 'none');
     const tone = this.choice('tone', TONES, 'none');
     const tip = tone === 'none' && emphasis === 'tip';
-    const frame = tone !== 'none' ? `${TONE_FRAME} ${TONE_EDGES[tone]}` : tip ? EMPHASIS_CLASSES.tip : `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}`;
-    const corners = tip ? 'ir:rounded-(--tip-radius)' : 'ir:rounded-ir-card';
+    const frame = tone !== 'none' ? `${TONE_FRAME} ${TONE_EDGES[tone]}` : tip ? EMPHASIS_CLASSES.tip : emphasis === 'menu' ? `ir:px-(--menu-padding-inline) ir:py-(--menu-padding-block) ${EMPHASIS_CLASSES[emphasis]}` : emphasis === 'overlay' && !this.hasAttribute('padding') && !this.hasAttribute('paddinginline') && !this.hasAttribute('paddingblock') ? `ir:p-(--popover-padding) ${EMPHASIS_CLASSES[emphasis]}` : `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}`;
+    const corners = tip ? 'ir:rounded-(--tip-radius)' : tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu') ? 'ir:rounded-(--panel-radius)' : 'ir:rounded-ir-card';
     this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${corners} ${this.scaleStep('padding', '') === '0' ? 'ir:overflow-hidden' : ''} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])} ${this.space(['shadow'])}`);
     // Named by its own words, or by a part inside it, it is a group a screen reader finds as one thing.
     const label = this.getAttribute('label') ?? '';

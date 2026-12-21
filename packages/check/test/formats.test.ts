@@ -45,7 +45,7 @@ describe('formats', () => {
   });
 
   test('IR114 a link inside a composite is checked too', () => {
-    const problems = checkWith(d => addComposite(d, { name: 'back-link', level: 'molecule', composition: [link('/home')] }));
+    const problems = checkWith(d => addComposite(d, { name: 'back-link', level: 'block', composition: [link('/home')] }));
     expect(codes(problems)).toEqual(['IR114']);
   });
 
@@ -80,7 +80,7 @@ describe('formats', () => {
       if (to !== undefined) (to as { format?: string }).format = 'rout';
     });
     expect(codes(problems)).toEqual(['IR116']);
-    expect(problems[0]?.fix).toBe('Use one of "route", "brand", "field", "columns", "icon", "image" and "path", or remove "format".');
+    expect(problems[0]?.fix).toBe('Use one of "route", "brand", "field", "columns", "icon", "image", "path" and "column-steps", or remove "format".');
   });
 
   test('IR116 a format on a setting that is not a string', () => {

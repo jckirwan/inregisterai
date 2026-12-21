@@ -89,7 +89,7 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   const list: SharedList | undefined =
     options.against !== undefined ? sharedList(loadDefinition(resolve(options.against))) : library === undefined ? undefined : librarySharedList(library);
   const cards = matchCards(readLibrary(libraryPaths), list);
-  mkdirSync(join(out, 'blocks'), { recursive: true });
+  mkdirSync(join(out, 'atoms'), { recursive: true });
 
   // Contract: RTK Query endpoints and calls the scan found written by hand.
   const calls = draftCalls(readSources(filesUnder(project, isSource)), file);

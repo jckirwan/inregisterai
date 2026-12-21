@@ -12,6 +12,16 @@
       "enum": ["below", "above", "start", "end"],
       "description": "The side of the part it sits on first. Left out, below. Start and end turn round in a language read right to left."
     },
+    "align": {
+      "type": "string",
+      "enum": ["start", "center", "end"],
+      "description": "Where it lines up along the part: with its reading start, its middle or its reading end. Left out, start. A tooltip lines up in the middle."
+    },
+    "gap": {
+      "type": "string",
+      "enum": ["tip", "panel"],
+      "description": "Which brand distance sits between it and the part: the brand's --tip-offset for a tooltip, or its --panel-offset for a popover or a menu. Left out, the second space step."
+    },
     "samewidth": { "type": "boolean", "description": "Whether it is as wide as the part it sits beside, such as a list of choices under its field. Left out, it is as wide as what it holds." }
   },
   "wcag": [{ "criterion": "1.4.10", "name": "Reflow", "how": "It stays inside the screen at 320 pixels wide, going to the other side or along an edge instead of off it." }]

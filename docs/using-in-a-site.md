@@ -1,6 +1,6 @@
 # Using it in a site
 
-A site can use InRegisterAi in two ways. Inside this repository, the demos import the packages directly. Outside it, a site adds a **release**: one folder that holds the web runtime, every product block, the blocks' stylesheet and a command line tool. A release needs no product source, no Tailwind setup and no bun. This page covers both, and is written for the second.
+A site can use InRegisterAi in two ways. Inside this repository, the demos import the packages directly. Outside it, a site adds a **release**: one folder that holds the web runtime, every product block, the atoms' stylesheet and a command line tool. A release needs no product source, no Tailwind setup and no bun. This page covers both, and is written for the second.
 
 ## Make a release
 
@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.7.0 to dist/release/ with 71 blocks.
+Wrote InRegisterAi 0.7.0 to dist/release/ with 70 blocks.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/release/src/library.ts`.
@@ -26,7 +26,8 @@ What `dist/release/` holds:
 | `web/core.cjs`, `web/index.cjs`, `web/server.cjs` | The same three as CommonJS, so Jest and other tools that cannot load an ES module can `require` the release. A bundler should use the ES module files. Each is one piece, with no splitting |
 | `web/core.d.ts`, `web/index.d.ts`, `web/server.d.ts`, `web/react.d.ts`, `web/types/` | Type declarations, found through `package.json`. No setup is needed. They resolve under `moduleResolution` `bundler`, `node16`, `nodenext` and `node10` |
 | `web/core.d.cts`, `web/index.d.cts`, `web/server.d.cts`, `web/react.d.cts`, `web/types-cjs/` | The same declarations for a CommonJS file under `node16` or `nodenext`, which imports the `.cjs` files |
-| `web/blocks.css` | The blocks' stylesheet as plain CSS, in its own cascade layer, with its own reset. It holds no brand, needs no CSS framework, and touches only the blocks' own elements (see "Beside a site's own styles"). The build parses it, so a site's CSS tools can too |
+| `web/ir-atoms.css` | The atoms' stylesheet as plain CSS, in its own cascade layer, with its own reset. It holds no brand, needs no CSS framework, and touches only the atoms' own elements (see "Beside a site's own styles"). The build parses it, so a site's CSS tools can too |
+| `web/blocks.css` | The same stylesheet under its name before [0066](decisions/0066-atoms-blocks-and-pages.md). It is there for one more release, so a site that loads it keeps working. Load `web/ir-atoms.css` instead |
 | `web/tailwind.css` | The same look as a Tailwind v4 preset, for a site's own coded blocks. See below |
 | `cli.mjs` | The tool, for plain Node 20 or later: `check`, `generate`, `find`, `format`, `serve` |
 | `recipes/<name>/` | Every recipe (0062): its card, `recipe.json` and blocks, as plain files a site registers from with `registerFrom`. Pictures are left out |
@@ -55,7 +56,7 @@ A site has its own definition folder. Its `inregister.json` names the release's 
 }
 ```
 
-With a library, the definition needs no `blocks/` folder and no `brands/shared.css`. It needs at least one brand file that sets every setting in `library/brands/required.json`, a `words/<language>.json` for each language, and pages. Copy a sample brand to start (`definition/brands/a.css`). The check says which settings a brand is missing (IR508).
+With a library, the definition needs no `atoms/` folder and no `brands/shared.css`. It needs at least one brand file that sets every setting in `library/brands/required.json`, a `words/<language>.json` for each language, and pages. Copy a sample brand to start (`definition/brands/a.css`). The check says which settings a brand is missing (IR508).
 
 Then run the tool:
 
@@ -142,7 +143,7 @@ Every block's attributes are listed in [blocks](reference/blocks.md): each setti
 Load the stylesheets, then the runtime, then define the blocks you loaded. A brand is chosen by `data-brand` on any element. A page that sets none gets the default brand.
 
 ```html
-<link rel="stylesheet" href="/vendor/inregister/web/blocks.css">
+<link rel="stylesheet" href="/vendor/inregister/web/ir-atoms.css">
 <link rel="stylesheet" href="/src/inregister/web/brands.css">
 
 <body data-brand="a">
@@ -162,7 +163,7 @@ This was run against a release under Node with a DOM, and gave a real `<button>`
 
 ### Beside a site's own styles
 
-A site may use no CSS framework, Tailwind 3, Tailwind 4 with its own theme, or another tool. `web/blocks.css` works the same in all of them ([0016](decisions/0016-html-first-and-agnostic.md)). It is plain CSS: it is built with Tailwind v4, but a site needs no Tailwind to use it.
+A site may use no CSS framework, Tailwind 3, Tailwind 4 with its own theme, or another tool. `web/ir-atoms.css` works the same in all of them ([0016](decisions/0016-html-first-and-agnostic.md)). It is plain CSS: it is built with Tailwind v4, but a site needs no Tailwind to use it.
 
 What it does:
 
@@ -175,9 +176,9 @@ What it does:
 
 What it does not touch: any element outside the blocks, the site's `html` and `body`, and the site's own custom properties. The one rule that reaches outside is `html:has(ir-bar)`, which sets scroll padding from the blocks' own settings only on a page that has a sticky bar.
 
-Load `blocks.css`, then the brand stylesheet `generate` wrote. Both write into the `inregister` layer, and the brand's classes must come second. Where the site's own stylesheet goes does not matter.
+Load `ir-atoms.css`, then the brand stylesheet `generate` wrote. Both write into the `inregister` layer, and the brand's classes must come second. Where the site's own stylesheet goes does not matter.
 
-`bun run frameworks` proves this in Chromium, on every pull request. It draws the same two pages on four host pages: no CSS at all, a real Tailwind 3 build with its reset on, a real Tailwind 4 build with a theme of its own (other spacing, fonts, colours and breakpoints), and modern-normalize. Both Tailwind hosts read the blocks' bundled code the way a site's content globs do, and have breakpoints of their own. Every host page also has its own elements: one with `class="flex hidden"` and one with each class name `blocks.css` has. The blocks' every computed property is the same on all four hosts, every class a block puts on an element starts with `ir:` or `ir-`, every heading with `size: display` draws at the brand's display size, and the host's elements are the same with and without `blocks.css`. With the scope taken off, the host's elements change, so the check can see a clash. `bun test` also has a stock Tailwind 3 and a stock Tailwind 4 read the blocks' code and `blocks.css`, and holds that neither makes a rule for any class name the blocks use (`packages/release/test/host-utilities.test.ts`).
+`bun run frameworks` proves this in Chromium, on every pull request. It draws the same two pages on four host pages: no CSS at all, a real Tailwind 3 build with its reset on, a real Tailwind 4 build with a theme of its own (other spacing, fonts, colours and breakpoints), and modern-normalize. Both Tailwind hosts read the blocks' bundled code the way a site's content globs do, and have breakpoints of their own. Every host page also has its own elements: one with `class="flex hidden"` and one with each class name `ir-atoms.css` has. The blocks' every computed property is the same on all four hosts, every class a block puts on an element starts with `ir:` or `ir-`, every heading with `size: display` draws at the brand's display size, and the host's elements are the same with and without `ir-atoms.css`. With the scope taken off, the host's elements change, so the check can see a clash. `bun test` also has a stock Tailwind 3 and a stock Tailwind 4 read the blocks' code and `ir-atoms.css`, and holds that neither makes a rule for any class name the blocks use (`packages/release/test/host-utilities.test.ts`).
 
 A site's own coded blocks are not on the release's list of elements. Their classes come from the site's own build with the preset, below.
 
@@ -220,13 +221,13 @@ Links between pages are real `<a href>` elements, so addresses, reloads and the 
 
 ## Pages made of parts
 
-A page can be made of parts built apart: micro-frontends, islands, a widget dropped into a host page. Every copy of the blocks' stylesheet uses the same class names in the same layer, so a part that builds the blocks' CSS into its own bundle decides how every block on the page looks, by loading last. So a page has **one blocks stylesheet, of one release**, the way it has one runtime ([0051](decisions/0051-several-parts-on-one-page.md)).
+A page can be made of parts built apart: micro-frontends, islands, a widget dropped into a host page. Every copy of the atoms' stylesheet uses the same class names in the same layer, so a part that builds the atoms' CSS into its own bundle decides how every block on the page looks, by loading last. So a page has **one atoms stylesheet, of one release**, the way it has one runtime ([0051](decisions/0051-several-parts-on-one-page.md)).
 
-**Install it once.** Each part mounts with `mountPart`. The first one installs the release's `web/blocks.css` (and the site's `brands.css`) as one `CSSStyleSheet`, shared through the global object; every other part, and every shadow root, gets the same object. It is installed before the part draws, so no block is ever shown without it.
+**Install it once.** Each part mounts with `mountPart`. The first one installs the release's `web/ir-atoms.css` (and the site's `brands.css`) as one `CSSStyleSheet`, shared through the global object; every other part, and every shadow root, gets the same object. It is installed before the part draws, so no block is ever shown without it.
 
 ```js
 import * as ir from '/vendor/inregister/web/core.js';
-import blocksCss from '/vendor/inregister/web/blocks.css?raw';  // or fetch it, or let the bundler give you the text
+import blocksCss from '/vendor/inregister/web/ir-atoms.css?raw';  // or fetch it, or let the bundler give you the text
 import brandsCss from '/src/inregister/web/brands.css?raw';
 
 const part = ir.mountPart(document.querySelector('#newsletter'), {
@@ -242,9 +243,9 @@ const part = ir.mountPart(document.querySelector('#newsletter'), {
 part.dispose();  // safe to call twice; the shared sheet stays while any other part uses it
 ```
 
-A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `blocks.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
+A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.7.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a blocks stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.7.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
@@ -291,7 +292,7 @@ The release has CommonJS files and types, so `import { drawPage } from '@inregis
 
 ### Classes in a site's own coded blocks
 
-`web/blocks.css` holds only the classes the product's own blocks use, so it cannot know a class a site's own block writes. Put the preset in the site's Tailwind v4 stylesheet and Tailwind builds the rest:
+`web/ir-atoms.css` holds only the classes the product's own blocks use, so it cannot know a class a site's own block writes. Put the preset in the site's Tailwind v4 stylesheet and Tailwind builds the rest:
 
 ```css
 @import "tailwindcss";
@@ -385,7 +386,7 @@ const html = server.renderPageToHtml({ definition, page: 'home-page', language: 
 
 It takes the same options as `renderPage`, without `onAction`. The result is the page's own element with everything inside it, plus a small stylesheet for the column layouts that only a browser can measure. Once the runtime is in the browser, draw the page again and swap it in.
 
-A page with parts (`"part": true`) draws them in the light DOM by default, which works on any host. Pass `partStylesheets: ['/vendor/inregister/web/blocks.css', '/src/inregister/web/brands.css']` and each part is written as declarative shadow DOM instead: a `<template shadowrootmode="open">` with a `<link>` to each sheet inside it, so the browser shares the fetched files. `mountPart` on such a host takes the shadow root over and swaps the links for the shared adopted sheet. Leave it out where the host's stack strips `<template>`. `server.js` also exports `fromContentfulRichText` and `contentProblems`.
+A page with parts (`"part": true`) draws them in the light DOM by default, which works on any host. Pass `partStylesheets: ['/vendor/inregister/web/ir-atoms.css', '/src/inregister/web/brands.css']` and each part is written as declarative shadow DOM instead: a `<template shadowrootmode="open">` with a `<link>` to each sheet inside it, so the browser shares the fetched files. `mountPart` on such a host takes the shadow root over and swaps the links for the shared adopted sheet. Leave it out where the host's stack strips `<template>`. `server.js` also exports `fromContentfulRichText` and `contentProblems`.
 
 The registry uses the same drawer to serve pages as HTML5 at `/pages/<name>`.
 

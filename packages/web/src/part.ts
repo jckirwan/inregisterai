@@ -18,7 +18,7 @@ export const MIRRORED_ATTRIBUTES = ['data-brand'] as const;
 export interface PartOptions {
   /** Draw inside the part's own shadow root. Left out, the part draws in the page. */
   readonly shadow?: boolean;
-  /** The text of the release's `web/blocks.css`, or a promise of it. Left out, the sheet already installed or linked. */
+  /** The text of the release's `web/ir-atoms.css`, or a promise of it. Left out, the sheet already installed or linked. */
   readonly css?: string | Promise<string>;
   /** The text of the site's brand stylesheet, or a promise of it. Left out, as for `css`. */
   readonly brands?: string | Promise<string>;

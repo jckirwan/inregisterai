@@ -97,7 +97,7 @@ describe('duplicates', () => {
       const form = copyOf(d, 'signup-form');
       addComposite(d, {
         name: 'trial-panel',
-        level: 'organism',
+        level: 'block',
         text: entry(d, 'signup-form').text ?? {},
         composition: [{ use: 'card', props: { emphasis: 'picked' }, slots: { body: form } }],
       });
@@ -110,7 +110,7 @@ describe('duplicates', () => {
   test('IR403 two composites whose bodies match exactly are reported once', () => {
     const problems = checkWith(d => {
       const form = entry(d, 'signup-form');
-      addComposite(d, { name: 'trial-form', level: 'molecule', text: form.text ?? {}, composition: copyOf(d, 'signup-form') });
+      addComposite(d, { name: 'trial-form', level: 'block', text: form.text ?? {}, composition: copyOf(d, 'signup-form') });
     });
     expect(codes(problems)).toEqual(['IR403']);
     expect(problems[0]?.where).toBe('compositions/signup-form.json and compositions/trial-form.json');
@@ -127,7 +127,7 @@ describe('duplicates', () => {
       ];
       addComposite(d, {
         name: 'short-signup-form',
-        level: 'molecule',
+        level: 'block',
         text: form.text ?? {},
         composition: shorter,
         ...(distinct ? { distinctFrom: [{ name: 'signup-form', reason: 'It does not ask for a name.' }] } : {}),
@@ -139,7 +139,7 @@ describe('duplicates', () => {
 
   test('tiny trees are ignored', () => {
     // Two composites with the same two nodes. Two is under MIN_NODES, so they are not compared.
-    const frame = (name: string): Parameters<typeof addComposite>[1] => ({ name, level: 'molecule', slots: ['body'], composition: [{ use: 'card', slots: { body: [{ outlet: 'body' }] } }] });
+    const frame = (name: string): Parameters<typeof addComposite>[1] => ({ name, level: 'block', slots: ['body'], composition: [{ use: 'card', slots: { body: [{ outlet: 'body' }] } }] });
     const problems = checkWith(d => {
       addComposite(d, frame('frame-one'));
       addComposite(d, frame('frame-two'));

@@ -47,6 +47,11 @@
 --measure-wide: 90ch;
 --measure-none: none;
 
+/* How wide one column of a table is, a step of the column scale. A brand may set its own. */
+--column-narrow: 6rem;
+--column-regular: 9rem;
+--column-wide: 14rem;
+
 /* How long each item of a list waits after the one before it to arrive, a step of the stagger scale. */
 --stagger-short: 40ms;
 --stagger-regular: 80ms;

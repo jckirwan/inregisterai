@@ -13,7 +13,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0007](0007-brand-is-a-setting.md) | Brand is a setting | UI config and brand: base UI config, UI config registry |
 | [0008](0008-pages-are-described.md) | Pages are described, not hand-written | Components: page registry |
 | [0009](0009-blocks-hold-no-words.md) | Blocks hold no words of their own | Components: atoms, block registry |
-| [0010](0010-atomic-levels-and-one-list.md) | Atomic levels and one list of building blocks | Components: atoms, block registry |
+| [0010](0010-atomic-levels-and-one-list.md) | Atomic levels and one list of building blocks. Its levels are replaced by 0066: atom, block and page | Components: atoms, block registry |
 | [0011](0011-one-doorway-to-the-backend.md) | One doorway to the backend | State: API |
 | [0012](0012-state-slices-keys-and-owners.md) | State slices, unique keys, one owner | State: UI only, API, state registry |
 | [0013](0013-just-in-time-activation.md) | Just-in-time activation, asked for by name. Partly replaced by 0023: the answers a caller can get | State: state registry (JIT mode) |
@@ -67,6 +67,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0062](0062-the-product-ships-atoms-and-recipes.md) | Proposed, built in #236: the product ships atoms, behaviours, the infrastructure, the registries and MCP. Every composition (dialog, tabs, menu and the rest) becomes a recipe a site registers, with the shadcn/ui or MUI component it matches and its measured parity. Replaces the parts of 0003 and 0053 that put compositions in the base |
 | [0063](0063-a-variant-is-a-named-look-for-one-block.md) | Proposed, built in #241: a variant is a named look for one block, a bundle of its own settings registered in a variant set and shipped as a recipe. It may only point at brand settings and scale steps; IR174 and IR175 refuse anything else | Components: atoms, block registry; UI config and brand |
 | [0064](0064-also-makes-and-the-two-controls-it-allows.md) | Proposed: `alsoMakes` lets an atom draw a structural element another atom covers; only the product's own tag and image atoms may draw a control, as two named exceptions that bend 0053 and are to become recipes | Components: atoms, the door |
+| [0065](0065-a-link-in-a-navigation-may-drop-its-underline.md) | Proposed, #283: a link inside a `<nav>` may drop its underline through the brand setting `--nav-link-line-colour` (default `currentColor`; `transparent` draws no line); running text always keeps it. Keyed in CSS on the `<nav>`, so the atom reads nothing around it. IR132 unchanged. Companion settings `--nav-item-room`, `--nav-link-hover-surface`, `--arrow-gap`, `--arrow-size`. Amends a line of 0024 | Components: atoms; UI config and brand |
+| [0066](0066-atoms-blocks-and-pages.md) | Proposed, #286: three levels, atom, block and page. Molecule and organism become block, and the template level goes (`page-shell` is a recipe, a block with a `main` slot). A block may hold atoms and blocks, never a page or itself (IR103, IR178). The atoms folder is `definition/atoms/` and the release's stylesheet `web/ir-atoms.css`. The old names are read for one release, with a warning (IR177). Replaces 0010's levels | Components: atoms, block registry, page registry; the release |
 
 ## Adding one
 

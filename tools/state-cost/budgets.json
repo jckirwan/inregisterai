@@ -1,0 +1,276 @@
+{
+  "steps": {
+    "ui-key": {
+      "maxRecords": [
+        8,
+        "A text change is the text swapped and an attribute set: 5 seen."
+      ],
+      "maxAdded": [
+        2,
+        "The text node is swapped for a new one."
+      ],
+      "maxRemoved": [
+        2,
+        "The text node is swapped for a new one."
+      ],
+      "layoutShift": [
+        0,
+        "Nothing is above or beside what changes, so nothing it holds can move."
+      ],
+      "longTasks": [
+        0,
+        "A change must not stall the main thread: not one long task (over 50 ms)."
+      ],
+      "changeMs": [
+        30,
+        "The action reaches the page within two frames, however long the page is."
+      ]
+    },
+    "ui-key-large-page": {
+      "maxRecords": [
+        8,
+        "The same 5 records with 500 rows on the page: the cost does not grow with the page."
+      ],
+      "maxAdded": [
+        2,
+        "The text node is swapped for a new one."
+      ],
+      "maxRemoved": [
+        2,
+        "The text node is swapped for a new one."
+      ],
+      "layoutShift": [
+        0,
+        "Nothing is above or beside what changes, so nothing it holds can move."
+      ],
+      "longTasks": [
+        0,
+        "A change must not stall the main thread: not one long task (over 50 ms)."
+      ],
+      "changeMs": [
+        30,
+        "The action reaches the page within two frames, however long the page is."
+      ]
+    },
+    "ui-key-same-value": {
+      "maxRecords": [
+        0,
+        "Setting a key to the value it has tells no one, so the page is not touched."
+      ],
+      "maxAdded": [
+        0,
+        "Nothing is added or taken out."
+      ],
+      "maxRemoved": [
+        0,
+        "Nothing is added or taken out."
+      ],
+      "layoutShift": [
+        0,
+        "Nothing changes, so nothing moves."
+      ],
+      "longTasks": [
+        0,
+        "A change must not stall the main thread: not one long task (over 50 ms)."
+      ]
+    },
+    "ui-key-nobody-reads": {
+      "maxRecords": [
+        0,
+        "A key no part reads touches no part of the page."
+      ],
+      "maxAdded": [
+        0,
+        "Nothing is added or taken out."
+      ],
+      "maxRemoved": [
+        0,
+        "Nothing is added or taken out."
+      ],
+      "layoutShift": [
+        0,
+        "Nothing changes, so nothing moves."
+      ],
+      "longTasks": [
+        0,
+        "A change must not stall the main thread: not one long task (over 50 ms)."
+      ],
+      "changeMs": [
+        30,
+        "The action reaches the page within two frames, however long the page is."
+      ]
+    },
+    "api-key-arrives": {
+      "maxRecords": [
+        6,
+        "The busy marker goes and the answer comes in: 3 seen."
+      ],
+      "maxAdded": [
+        3,
+        "The busy marker and its parts go; the answer comes in."
+      ],
+      "maxRemoved": [
+        4,
+        "The busy marker and its parts go; the answer comes in."
+      ],
+      "layoutShift": [
+        0.002,
+        "The answer is a different height from the busy marker, so the part below it moves a little (0.0006 seen); well under the 0.1 that counts as good."
+      ],
+      "longTasks": [
+        0,
+        "A change must not stall the main thread: not one long task (over 50 ms)."
+      ]
+    },
+    "api-list-arrives": {
+      "maxRecords": [
+        8,
+        "The busy marker goes and one row comes in: 4 seen."
+      ],
+      "maxAdded": [
+        4,
+        "The busy marker and its parts go; each row comes in."
+      ],
+      "maxRemoved": [
+        4,
+        "The busy marker and its parts go; each row comes in."
+      ],
+      "layoutShift": [
+        0.002,
+        "Nothing is below the list, so only the busy marker's height could move it; the same limit as the price."
+      ],
+      "longTasks": [
+        0,
+        "A change must not stall the main thread: not one long task (over 50 ms)."
+      ]
+    },
+    "ui-list-grows": {
+      "maxRecords": [
+        3,
+        "One row in is one record: 1 seen."
+      ],
+      "maxAdded": [
+        2,
+        "One row comes in, and none goes out."
+      ],
+      "maxRemoved": [
+        0,
+        "One row comes in, and none goes out."
+      ],
+      "layoutShift": [
+        0.005,
+        "A new row pushes the parts below it down by its own height (0.002 seen); it is the only part that grows."
+      ],
+      "longTasks": [
+        0,
+        "A change must not stall the main thread: not one long task (over 50 ms)."
+      ]
+    },
+    "composition-local": {
+      "maxRecords": [
+        12,
+        "The chosen tab and its panel are set: 7 seen."
+      ],
+      "maxAdded": [
+        0,
+        "Tabs and panels stay; only their attributes change."
+      ],
+      "maxRemoved": [
+        0,
+        "Tabs and panels stay; only their attributes change."
+      ],
+      "layoutShift": [
+        0,
+        "Nothing is above or beside what changes, so nothing it holds can move."
+      ],
+      "longTasks": [
+        0,
+        "A change must not stall the main thread: not one long task (over 50 ms)."
+      ]
+    },
+    "live-definition-word": {
+      "maxRecords": [
+        8,
+        "One word changes: 5 seen."
+      ],
+      "maxAdded": [
+        2,
+        "The word's text node is swapped for a new one."
+      ],
+      "maxRemoved": [
+        2,
+        "The word's text node is swapped for a new one."
+      ],
+      "layoutShift": [
+        0,
+        "Nothing is above or beside what changes, so nothing it holds can move."
+      ],
+      "longTasks": [
+        0,
+        "A change must not stall the main thread: not one long task (over 50 ms)."
+      ]
+    },
+    "live-definition-unrelated": {
+      "maxRecords": [
+        0,
+        "A definition that changes nothing this page reads is not drawn again."
+      ],
+      "maxAdded": [
+        0,
+        "Nothing is added or taken out."
+      ],
+      "maxRemoved": [
+        0,
+        "Nothing is added or taken out."
+      ],
+      "layoutShift": [
+        0,
+        "Nothing changes, so nothing moves."
+      ],
+      "longTasks": [
+        0,
+        "A change must not stall the main thread: not one long task (over 50 ms)."
+      ]
+    },
+    "live-key-list-grows": {
+      "maxRecords": [
+        3,
+        "One row comes in: 1 seen."
+      ],
+      "maxAdded": [
+        2,
+        "One row comes in, and none goes out."
+      ],
+      "maxRemoved": [
+        0,
+        "One row comes in, and none goes out."
+      ],
+      "layoutShift": [
+        0,
+        "The rows are the last part, so a new row moves nothing."
+      ],
+      "longTasks": [
+        0,
+        "A change must not stall the main thread: not one long task (over 50 ms)."
+      ]
+    }
+  },
+  "firstPaint": {
+    "maxRecords": [
+      120,
+      "The page is drawn once, with its calls on their way: 44 seen. A second draw would double it."
+    ],
+    "maxRemoved": [
+      4,
+      "Only the busy markers (2 seen) go when their calls answer; anything else taken out was drawn twice."
+    ],
+    "layoutShift": [
+      0.002,
+      "The answers are taller than the busy markers, and the part below moves a little (0.0006 seen); well under the 0.1 that counts as good."
+    ],
+    "longTasks": [
+      0,
+      "A change must not stall the main thread: not one long task (over 50 ms)."
+    ]
+  }
+}

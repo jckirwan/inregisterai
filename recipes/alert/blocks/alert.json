@@ -1,6 +1,6 @@
 {
   "name": "alert",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty.",
   "aliases": ["banner", "callout", "inline-message"],
@@ -44,7 +44,7 @@
                           "gap": 2,
                           "handle": "said",
                           "children": [
-                            { "hidden-text": { "text": "@text.toneword" } },
+                            { "text": { "unseen": true, "text": "@text.toneword" } },
                             {
                               "text": {
                                 "weight": "bold",

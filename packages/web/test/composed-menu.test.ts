@@ -18,8 +18,8 @@ beforeAll(() => {
 describe('the menu is a composition of a button, a card and a stack with the menu look (0053, 0055)', () => {
   test('its card has no code, keeps its tap, its label and its items, and says nothing on the console', () => {
     const card = SAMPLE.entries['menu'];
-    expect([card?.kind, card?.level, card?.targets, card?.slots]).toEqual(['composition', 'molecule', undefined, ['items']]);
-    expect(Object.keys((card?.props as { properties?: object } | undefined)?.properties ?? {})).toEqual(['tap', 'side']);
+    expect([card?.kind, card?.level, card?.targets, card?.slots]).toEqual(['composition', 'block', undefined, ['items']]);
+    expect(Object.keys((card?.props as { properties?: object } | undefined)?.properties ?? {})).toEqual(['tap', 'align', 'side']);
     expect(card?.text?.['label']?.required).toBe(true);
     expect(seen['drawn']).toMatchObject({ list: true, coded: 0 });
     expect(seen.errors).toEqual([]);
@@ -57,7 +57,7 @@ describe('the menu is a composition of a button, a card and a stack with the men
 
   test('its items are drawn as rows of a list, from brand settings, with no gap between them', () => {
     const rows = seen['open']['rows'] as string[];
-    for (const name of ['ir:min-w-(--menu-width-min)!', 'ir:max-h-(--list-height-max)', 'ir:[&_button]:w-full!', 'ir:[&_button]:min-h-(--row-height)!', 'ir:[&_button:hover]:bg-ir-highlight!', 'ir:[&_button]:ir-focus-inset']) expect(rows).toContain(name);
+    for (const name of ['ir:max-h-(--list-height-max)', 'ir:[&_button]:w-full!', 'ir:[&_button]:min-h-(--row-height)!', 'ir:[&_button:hover]:bg-ir-highlight!', 'ir:[&_button]:ir-focus-inset']) expect(rows).toContain(name);
     expect(rows.filter(name => /^ir-gap-[1-9]/.test(name))).toEqual([]);
   });
 });

@@ -74,6 +74,12 @@
   --spacing-ir-button-x: var(--button-padding-inline);
   --spacing-ir-button-x-compact: var(--button-padding-inline-compact);
   --spacing-ir-button-y: var(--button-padding-block);
+  --spacing-ir-radio: var(--radio-size);
+  --spacing-ir-field-x: var(--field-padding-inline);
+  --spacing-ir-button-min: var(--button-min-width);
+  --spacing-ir-button-x-quiet: var(--button-quiet-padding-inline);
+  --spacing-ir-button-x-secondary: var(--button-secondary-padding-inline);
+  --spacing-ir-button-y-secondary: var(--button-secondary-padding-block);
   --spacing-ir-icon: var(--icon-size);
   --spacing-ir-avatar: var(--avatar-size);
   --spacing-ir-dot: var(--dot-size);
@@ -338,7 +344,7 @@
 
 /* A floating panel: a popover, a menu or the list of a combobox. Its edge and its shadow are brand settings. */
 @utility ir-frame-overlay {
-  border: var(--rule-width) solid var(--color-line);
+  border: var(--overlay-border-width) solid var(--color-line);
   box-shadow: var(--ir-shadow, var(--overlay-shadow));
 }
 
@@ -536,15 +542,21 @@
     background: var(--color-action);
     border-color: var(--color-action);
   }
+  /*
+   * The tick is a corner of two lines, turned. It is placed by its middle, then turned about its middle, so it sits in the
+   * middle of the box at any size: a little above the middle, since the turned corner's weight is low. The line's width is
+   * the brand's --tick-mark-width. Left and top are physical on purpose: a tick is not mirrored for a right-to-left page.
+   */
   &[type="checkbox"]:checked::after {
     content: "";
     position: absolute;
-    inset-inline-start: 30%;
-    inset-block-start: 8%;
+    left: 50%;
+    top: 45%;
     inline-size: 30%;
     block-size: 58%;
+    translate: -50% -50%;
     border: solid var(--button-text);
-    border-width: 0 2px 2px 0;
+    border-width: 0 var(--tick-mark-width) var(--tick-mark-width) 0;
     rotate: 45deg;
   }
   &[type="checkbox"]:indeterminate {
@@ -560,7 +572,10 @@
   &[type="radio"]:checked::after {
     content: "";
     position: absolute;
-    inset: 33%;
+    inset: 0;
+    margin: auto;
+    inline-size: var(--radio-dot);
+    block-size: var(--radio-dot);
     border-radius: 50%;
     background: var(--button-text);
   }
@@ -630,14 +645,15 @@
     box-shadow: var(--switch-thumb-shadow), 0 0 0 0 transparent;
   }
   &:hover:not(:disabled):not(:checked)::before {
-    background: var(--highlight-surface);
+    background-color: var(--highlight-surface);
   }
+  /* The fill stays inside the edge (background-color keeps the clip above), so a track that is part transparent is not drawn twice at its edge. */
   &:checked::before {
-    background: var(--ir-on);
+    background-color: var(--ir-on);
     border-color: var(--ir-on);
   }
   &:checked:hover:not(:disabled)::before {
-    background: color-mix(in srgb, var(--color-action-hover) var(--switch-track-on-mix), transparent);
+    background-color: color-mix(in srgb, var(--color-action-hover) var(--switch-track-on-mix), transparent);
     border-color: color-mix(in srgb, var(--color-action-hover) var(--switch-track-on-mix), transparent);
   }
   &:checked::after {
@@ -988,6 +1004,8 @@
  */
 .ir-quiet-edge {
   box-shadow: none;
+  /* The fill stops at the edge, so a fill under a faint or clear edge does not run out beneath it. */
+  background-clip: padding-box;
   border-width: var(--button-quiet-border-width);
 }
 
@@ -1148,6 +1166,9 @@
       transition-timing-function: var(--motion-ease);
       transition-behavior: allow-discrete;
       &:popover-open {
+        /* Only on the way out does the box stay in the top layer (overlay) and keep its display while it fades. On the way in those two
+           would hold the box out of its place for its first frames, drawn in the page flow before it is placed (#276). */
+        transition-property: opacity, translate;
         opacity: 1;
         translate: 0 0;
         @starting-style {
@@ -1429,6 +1450,20 @@ html {
 }
 
 /* The link that covers its card: an empty layer over the whole card, so the card is one big press target. */
+/*
+ * An item placed straight in a row of a navigation, such as a site's menu (0065): a link, or a words-only button that opens a
+ * box. Its room at each side is the brand's --nav-item-room, inside it so a hover fill covers it. A link is filled under a
+ * pointer by --nav-link-hover-surface, with the control corners only while filled; a button's fill is its own hover setting.
+ * Every value is a brand setting, and each default (0px, transparent) changes nothing. Nothing outside a <nav> is reached.
+ */
+nav > ir-row > * > .ir-nav-item {
+  padding-inline: var(--nav-item-room);
+}
+nav > ir-row > ir-link > .ir-nav-item:hover {
+  background-color: var(--nav-link-hover-surface);
+  border-radius: var(--radius-control);
+}
+
 @utility ir-cover {
   position: static;
   &::after {

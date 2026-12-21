@@ -1,5 +1,5 @@
 /**
- * One blocks stylesheet per page, and parts in shadow roots (record 0051), in a real DOM (happy-dom). Run in its own process by
+ * One atoms stylesheet per page, and parts in shadow roots (record 0051), in a real DOM (happy-dom). Run in its own process by
  * `stylesheet.test.ts`. It prints one JSON line with what it saw, so the test can check it. The CSS itself is held to a real
  * browser by `bun run frameworks` (`tools/frameworks/parts.ts`); here it is the lifecycle: who holds which sheet, and when.
  */

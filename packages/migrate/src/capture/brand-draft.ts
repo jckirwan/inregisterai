@@ -197,7 +197,7 @@ export function writeBrandDraft(options: BrandDraftOptions): BrandDraft {
     }),
   );
   write(join(out, 'words', 'en.json'), json({}));
-  for (const folder of ['blocks', 'compositions', 'pages', 'brands']) mkdirSync(join(out, folder), { recursive: true });
+  for (const folder of ['atoms', 'compositions', 'pages', 'brands']) mkdirSync(join(out, folder), { recursive: true });
   if (library === undefined) {
     // With no library, the base definition's shared settings, floors, defaults and scales come along, so the check holds the draft to them.
     for (const file of ['shared.css', 'floors.json', 'optional.json', 'scales.json']) {

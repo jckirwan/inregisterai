@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "size-picker",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A select of sizes with its label, its tap step chosen on the use.",
       "props": { "size?": "scale:tap" },
@@ -27,7 +27,7 @@
     },
     {
       "name": "size-row",
-      "level": "organism",
+      "level": "block",
       "kind": "composition",
       "purpose": "A size picker on a row of its own.",
       "text": { "label": { "shape": "plain", "required": true, "purpose": "The name of the field." } },

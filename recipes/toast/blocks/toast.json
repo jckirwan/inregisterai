@@ -1,6 +1,6 @@
 {
   "name": "toast",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A short note that a thing is done, such as \"Saved\", shown in a corner of the screen over the page, with an action such as \"Undo\" beside it. It goes by itself after the brand's --notice-time, which no brand may set under the product's least, and waits while the pointer is over it or focus is in it, so a person reading it or about to press its action is never cut off. Its close button puts it away at once. A screen reader says it politely, without moving focus, from a live region that is on the page before it shows. It is for news a person can miss: what it says must also be on the page or where its action leads, and a message that needs an answer is an alert or a dialog. The page owns whether it shows: set shown, and hear dismiss, with the reason time or close, to set it back. It is made of a stack with the notices look and the live-region behaviour, holding a card with the timed-dismiss behaviour, its words, the page's action and a close button.",
   "aliases": ["snackbar", "notification-toast", "sonner"],

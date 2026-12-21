@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { judge, judgeLeaving, stop, watch } from './frames.ts';
 
 export interface Case {
   readonly name: string;
@@ -274,4 +275,112 @@ export const CASES: readonly Case[] = [
       return said;
     },
   },
+  ...(
+    [
+      ['tooltip', 'Open tip', { use: 'tooltip', text: { text: 'Saves the file' }, slots: { trigger: [{ use: 'button', text: { label: 'Save the whole document now' } }] } }, 'hover'],
+      ['popover', 'Open popover', { use: 'popover', text: { label: 'Open popover' }, slots: { body: [{ use: 'text', text: { text: 'Inside words' } }] } }, 'click'],
+      ['menu', 'Actions', { use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }, { use: 'button', text: { label: 'Copy' } }] } }, 'click'],
+      [
+        'select list',
+        'Fruit',
+        { use: 'listbox-select', text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } },
+        'click',
+      ],
+    ] as const
+  ).flatMap(([name, trigger, block, how]): Case[] => {
+    const frames = async (page: Page, open: () => Promise<void>): Promise<string[]> => {
+      // Warm the page up first: the first open also pays for fonts and lazy parts, and that is the frame a person sees first.
+      await watch(page);
+      await open();
+      await page.waitForTimeout(900);
+      const trace = await stop(page);
+      const said = judge(trace);
+      // And on the way out: the box fades where it stands, and does not jump to a corner of the screen as it goes.
+      await watch(page);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(900);
+      const leaving = await stop(page);
+      return [...said, ...judgeLeaving(leaving, Object.values(trace.final))];
+    };
+    const target = (page: Page): ReturnType<Page['getByRole']> => (name === 'tooltip' ? page.getByRole('button', { name: /Save the whole/ }) : name === 'select list' ? page.getByRole('combobox') : page.getByRole('button', { name: new RegExp(trigger) }));
+    return [
+      {
+        name: `frames: ${name} is drawn in its place on every frame from open to settled`,
+        page: { ...base, name: `k-frames-${name.replace(/ /g, '-')}`, route: `/k-frames-${name.replace(/ /g, '-')}`, composition: [{ use: 'text', text: { text: 'Above the control' } }, { use: 'text', text: { text: 'More words above, so a note has room over its control' } }, block] },
+        run: page => frames(page, async () => (how === 'hover' ? target(page).hover() : target(page).click())),
+      },
+    ];
+  }),
+  ...(
+    [
+      ['menu holds the page still while open, and frees it on Escape', 40, false, 'hold'],
+      ['menu taller than the window scrolls inside itself, at a narrow width', 40, true, 'hold'],
+      ['menu with the brand setting free leaves the page scrollable', 6, false, 'free'],
+    ] as const
+  ).map(([name, count, narrow, setting]): Case => ({
+    name: `hold-page: ${name}`,
+    page: {
+      ...base,
+      name: `k-hold-${setting}-${count}`,
+      route: `/k-hold-${setting}-${count}`,
+      composition: [
+        { use: 'menu', text: { label: 'Actions' }, slots: { items: Array.from({ length: count }, (_, at) => ({ use: 'button', text: { label: `Item ${at + 1}` } })) } },
+        ...Array.from({ length: 60 }, (_, at) => ({ use: 'text', text: { text: `Line ${at + 1} of a long page that scrolls` } })),
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      if (narrow) await page.setViewportSize({ width: 320, height: 240 });
+      if (setting === 'free') await page.evaluate(() => document.querySelector<HTMLElement>('[data-brand]')?.style.setProperty('--menu-hold-page', 'free'));
+      // Where the page is drawn, not the root's clientWidth: while the root is held, Chromium on Linux and Windows reports the
+      // whole window as its clientWidth even though the scrollbar's room is still kept, so only the drawn box shows a real shift.
+      const width = (): Promise<string> => page.evaluate(() => { const at = document.body.getBoundingClientRect(); return `${Math.round(at.left)}+${Math.round(at.width)}`; });
+      const scrolled = (): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
+      const before = await width();
+      await page.mouse.move(5, 5);
+      await page.getByRole('button', { name: 'Actions' }).click();
+      await settle(page);
+      const held = await page.evaluate(() => document.documentElement.style.overflow === 'hidden');
+      if (setting === 'hold' && !held) said.push('the open menu did not hold the page');
+      if (setting === 'free' && held) said.push('the brand set the hold free, and the page was held');
+      if (setting === 'hold') {
+        if ((await width()) !== before) said.push(`the page shifted: its width went from ${before} to ${await width()} when the menu opened`);
+        await page.mouse.move(5, 5);
+        await page.mouse.wheel(0, 300);
+        await settle(page);
+        if ((await scrolled()) !== 0) said.push(`the page scrolled to ${await scrolled()} behind the open menu`);
+        const panel = await page.evaluate(() => {
+          const box = document.querySelector('ir-card[emphasis=menu]') as HTMLElement;
+          const at = box.getBoundingClientRect();
+          return { top: at.top, bottom: at.bottom, scrolls: [box, ...box.querySelectorAll<HTMLElement>('*')].some(one => one.scrollHeight > one.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(one).overflowY)), inner: window.innerHeight };
+        });
+        if (panel.top < -0.5 || panel.bottom > panel.inner + 0.5) said.push(`the menu does not fit the window: ${Math.round(panel.top)} to ${Math.round(panel.bottom)} of ${panel.inner}`);
+        if (narrow) {
+          if (!panel.scrolls) said.push('the taller menu does not scroll inside itself');
+          await page.keyboard.press('End');
+          await settle(page);
+          const last = await page.evaluate(() => {
+            const at = (document.activeElement as HTMLElement).getBoundingClientRect();
+            return { text: document.activeElement?.textContent?.trim() ?? '', top: at.top, bottom: at.bottom, inner: window.innerHeight };
+          });
+          if (!/Item 40/.test(last.text) || last.top < 0 || last.bottom > last.inner) said.push(`the last item cannot be reached: ${last.text} at ${Math.round(last.top)} to ${Math.round(last.bottom)}`);
+          if ((await scrolled()) !== 0) said.push('the page moved while the menu scrolled');
+        }
+        await page.keyboard.press('Escape');
+        await settle(page);
+        const freed = await page.evaluate(() => document.documentElement.style.overflow === '' && document.documentElement.style.getPropertyValue('scrollbar-gutter') === '');
+        if (!freed) said.push('Escape closed the menu and left the page held');
+        await expectFocus(page, 'Escape', /Actions/, said);
+        await page.mouse.wheel(0, 300);
+        await settle(page);
+        if ((await scrolled()) === 0) said.push('the page does not scroll after the menu closes');
+        if ((await width()) !== before) said.push('the page shifted when the menu closed');
+      } else {
+        await page.mouse.wheel(0, 300);
+        await settle(page);
+        if ((await scrolled()) === 0) said.push('with the hold set free the page did not scroll');
+      }
+      return said;
+    },
+  })),
 ];

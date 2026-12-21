@@ -1,8 +1,8 @@
 {
   "name": "dialog",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
-  "purpose": "A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { \"open\": \"<handle>\" } and close it with { \"close\": \"<handle>\" }, and read whether it is open as @open.<handle>. It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours.",
+  "purpose": "A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { \"open\": \"<handle>\" } and close it with { \"close\": \"<handle>\" }, and read whether it is open as @open.<handle>. It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours.",
   "aliases": ["modal", "modal-dialog", "popup"],
   "props": {
     "width?": "scale:panel",
@@ -11,6 +11,7 @@
     "backdropblur?": "scale:blur",
     "titlesize?": "scale:size per screen",
     "titleleading?": "scale:leading per screen",
+    "titleweight?": "scale:weight",
     "titleface?": "scale:face",
     "titlecase?": {
       "enum": ["none", "upper", "lower", "title"],
@@ -31,6 +32,10 @@
     "resettabs?": {
       "type": "boolean",
       "description": "With true, every set of tabs inside goes back to its first tab each time the dialog opens. Without it the dialog opens on the tab that was chosen last."
+    },
+    "footerbar?": {
+      "type": "boolean",
+      "description": "With true the footer is a bar of its own: the brand's --footer-surface under a thin line, with the room all round it. Without it the footer has the surface of the window."
     },
     "closetap?": "scale:tap",
     "closeemphasis?": "scale:emphasis",
@@ -87,6 +92,7 @@
         "size": "@props.size",
         "backdropblur": "@props.backdropblur",
         "padding": "@props.padding",
+        "footerbar": "@props.footerbar",
         "round": "@props.round",
         "edge": "@props.edge",
         "scrolling": "@props.scrolling",
@@ -122,6 +128,7 @@
                           "rank": 2,
                           "size": "@props.titlesize",
                           "leading": "@props.titleleading",
+                          "weight": "@props.titleweight",
                           "face": "@props.titleface",
                           "case": "@props.titlecase",
                           "tracking": "@props.titletracking",

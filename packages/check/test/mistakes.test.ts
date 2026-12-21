@@ -21,7 +21,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'app-word-renamed.json': ['IR214', 'IR217'],
   'unreadable-brand.json': ['IR505'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(43).fill('IR506'), 'IR509', 'IR514'],
+  'brand-value-with-css.json': [...Array(44).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too. Brand A
   // has a page backdrop, so the two pale edges fail again where its glows meet.
@@ -32,10 +32,13 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(43).fill('IR509'),
+  'see-through-page-colour.json': Array(47).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
+  // Three levels since 0066: an old level name is read as a block, with a warning; a block may not hold itself.
+  'old-level-name.json': ['IR177'],
+  'block-holds-itself.json': ['IR178'],
   'children-not-said.json': ['IR134'],
   // An atom does not say which element it makes once and keeps (0053).
   'atom-names-no-control.json': ['IR714'],
@@ -46,6 +49,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'unknown-helper.json': ['IR310'],
   'link-to-nowhere.json': ['IR114'],
   'pagination-to-a-script.json': ['IR137'],
+  // One word is a number and one is no step of the column scale, so the one rule names both.
+  'table-widths-typed-in.json': ['IR176'],
   'asks-for-a-hover-card.json': ['IR120'],
   'registered-block-rolls-a-button.json': ['IR706'],
   'atom-rolls-a-button.json': ['IR706'],
@@ -118,6 +123,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'two-sticky-bars.json': ['IR128'],
   'drag-only.json': ['IR130'],
   'dialog-width-and-height.json': ['IR136'],
+  'two-arrows.json': ['IR136'],
   'drawer-surface-colour.json': ['IR125'],
   'lightbox-picture-typed-in.json': ['IR826'],
   // An old step name only warns for one release. It still means step 5.
@@ -151,7 +157,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'compact-too-small.json': ['IR512'],
   'line-height-in-pixels.json': ['IR516'],
   // The tap size, and the regular control height that reads it, are both under 24px.
-  'tap-size-too-small.json': ['IR512', 'IR512', 'IR512', 'IR512', 'IR512'],
+  'tap-size-too-small.json': ['IR512', 'IR512', 'IR512', 'IR512', 'IR512', 'IR512'],
   'button-too-short.json': ['IR512'],
   // Per-use tap steps (0029): a step under 24px, a step a brand leaves out (said once as a brand setting, once as a step), a step not on the scale.
   'tap-step-too-small.json': ['IR512'],

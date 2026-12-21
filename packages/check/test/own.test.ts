@@ -10,7 +10,7 @@ const bind = (path: string): { $bind: string } => ({ $bind: path });
 /** A composition that holds a value of its own, shows it, and changes it from a button. */
 const counter = (change: Partial<Omit<BlockCard, 'file' | 'kind' | 'purpose'>> = {}): Omit<BlockCard, 'file' | 'kind' | 'purpose'> => ({
   name: 'marker',
-  level: 'molecule',
+  level: 'block',
   local: { marked: { shape: { type: 'boolean' }, start: false } },
   events: { marked: {} },
   composition: [

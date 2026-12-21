@@ -1,0 +1,9 @@
+{
+  "name": "hidden-text",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Words read aloud by a screen reader and not shown. It is the text atom with unseen set, kept under its old name for a page that used the hidden-text atom.",
+  "aliases": ["visually-hidden", "sr-only"],
+  "text": { "text": { "shape": "plain", "required": true, "purpose": "The words to read aloud." } },
+  "composition": [{ "text": { "unseen": true, "text": "@text.text" } }]
+}

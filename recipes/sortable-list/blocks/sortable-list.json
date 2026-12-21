@@ -1,6 +1,6 @@
 {
   "name": "sortable-list",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A list a person can put in order. Give it its entries, each with a key and its words. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way, never the only one. A move button at an end stays in its place but is out of reach, and focus stays on the button used after its item moves. A spoken update says where the item went, such as \"Position 2 of 5\", from the page's own words. It raises reorder with the item's key, where it came from and went to, counted from 1, and the keys in the new order. A page that gives order owns the order and sets it from reorder; left out, the list keeps its own. Its move buttons are drawn at the compact tap size, or at movetap, a step of the tap scale. A list made of atoms and the reorder behaviour.",
   "aliases": ["reorderable-list", "drag-list", "sortable", "drag-and-drop-list"],
@@ -67,7 +67,7 @@
       "stack": {
         "gap": 2,
         "children": [
-          { "hidden-text": { "text": "@text.label", "handle": "name" } },
+          { "text": { "unseen": true, "text": "@text.label", "handle": "name" } },
           {
             "list": {
               "kind": "bare",

@@ -1,0 +1,36 @@
+{
+  "story": "An AI tool gave a table its column widths as bare numbers and a word that is not a step, so the widths are typed in and the brand cannot change them.",
+  "entries": [
+    {
+      "name": "widths-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/widths",
+      "purpose": "Shows a table with its column widths typed in.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "table",
+                "props": {
+                  "widths": "40 wide huge"
+                },
+                "text": {
+                  "caption": {
+                    "$word": "nav.pricing"
+                  }
+                },
+                "slots": {
+                  "headers": [],
+                  "cells": []
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

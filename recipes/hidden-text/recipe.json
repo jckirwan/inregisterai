@@ -1,0 +1,7 @@
+{
+  "name": "hidden-text",
+  "matches": [],
+  "parity": null,
+  "reason": "shadcn/ui and MUI have no component for this: shadcn/ui writes the sr-only class and MUI the visuallyHidden style, so there is no pair to measure",
+  "notes": "Was an atom until the atom audit (#286). The text atom with unseen draws the same words, hidden the same way, so this recipe only keeps the old name for a page that used it. Nothing is drawn to see."
+}

@@ -1,11 +1,11 @@
 /**
- * The release's `blocks.css` on four kinds of host page, in a real browser (#78, record 0016).
+ * The release's `ir-atoms.css` on four kinds of host page, in a real browser (#78, record 0016).
  *
  * A site may use no CSS framework, Tailwind 3, Tailwind 4 with its own theme, or a plain reset. This builds the release's
  * stylesheet the way `bun run release` does, and four host stylesheets:
  *
  *   none         nothing at all
- *   tailwind-3   a real Tailwind 3 build, its reset (preflight) on, holding every class name the blocks' stylesheet has
+ *   tailwind-3   a real Tailwind 3 build, its reset (preflight) on, holding every class name the atoms' stylesheet has
  *   tailwind-4   a real Tailwind 4 build with a theme of its own (other spacing, fonts and colours), the same class names
  *   normalize    modern-normalize
  *
@@ -13,8 +13,8 @@
  * stylesheet has, and one with `class="flex hidden"`.
  *
  * - The blocks look exactly the same on all four hosts: every computed property of every element they draw.
- * - The host's own elements look exactly the same with and without `blocks.css`, on every host.
- * - With the scope taken off the blocks' stylesheet, a host's elements do change. So the check can see a clash.
+ * - The host's own elements look exactly the same with and without `ir-atoms.css`, on every host.
+ * - With the scope taken off the atoms' stylesheet, a host's elements do change. So the check can see a clash.
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -189,13 +189,16 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
     'tailwind-4': await tailwind4Host(sources),
     normalize: readFileSync(join(root, 'node_modules', 'modern-normalize', 'modern-normalize.css'), 'utf8'),
   };
-  // The host's own elements: a box and a button with each class name the blocks' stylesheet has.
+  // The host's own elements: a box and a button with each class name the atoms' stylesheet has.
   const hostMarkup = ours.map(name => `<div class="${name.replaceAll('"', '&quot;')}"><span>Host</span><button class="${name.replaceAll('"', '&quot;')}">Host</button></div>`).join('\n');
-  const unscoped = blocks.replace(/^(\s*):where\(ir-[^)]*\) \{$/gm, '$1:where(html) {');
+  // The scope is the first rule in the layer (see `scopedToBlocks`), and the same selector opens every scoped block after it.
+  // The sheet ships minified, so the scope is found by its place, not by its line, and every copy of it is taken off.
+  const scope = /@layer inregister\s*\{\s*(:where\(ir-[^)]*\))\s*\{/.exec(blocks)?.[1];
+  const unscoped = scope === undefined ? blocks : blocks.replaceAll(new RegExp(`${scope.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s*\\{)`, 'g'), ':where(html)$1');
 
   const failures: string[] = [];
-  if (unscoped === blocks) failures.push('could not find the scope rule of the blocks stylesheet');
-  if (!/^@layer inregister \{$/m.test(blocks)) failures.push('the blocks stylesheet is not in the inregister layer');
+  if (unscoped === blocks) failures.push('could not find the scope rule of the atoms stylesheet');
+  if (!/@layer inregister\s*\{/.test(blocks)) failures.push('the atoms stylesheet is not in the inregister layer');
 
   let display: { seen: number; wrong: string[] } = { seen: 0, wrong: [] };
   let foreign: string[] = [];
@@ -228,7 +231,7 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
     if (display.seen === 0) failures.push(`${name}: expected headings with size: display on the pages, saw none`);
     const hostChanged = differences(hostAlone, hostWithBlocks);
     const blocksChanged = differences(reference, drawn, name === 'tailwind-3' ? leftByTailwind3 : undefined);
-    for (const one of hostChanged.slice(0, 10)) failures.push(`${name}: the blocks' stylesheet changed a host element: ${one}`);
+    for (const one of hostChanged.slice(0, 10)) failures.push(`${name}: the atoms' stylesheet changed a host element: ${one}`);
     for (const one of blocksChanged.slice(0, 10)) failures.push(`${name}: a block looks different than on a page with no CSS: ${one}`);
     if (Object.keys(drawn).length < 1000) failures.push(`${name}: expected the pages to draw many elements, saw ${Object.keys(drawn).length}`);
     const columns = blocksChanged.filter(one => one.includes(': grid-template-columns')).length;

@@ -79,7 +79,7 @@ describe('draftDefinition with the new kinds', () => {
 
   test('writes the compositions, and no block', () => {
     expect(readdirSync(join(out, 'compositions')).sort()).toEqual(['invite-modal.json', 'team-page.json']);
-    expect(readdirSync(join(out, 'blocks'))).toEqual([]);
+    expect(readdirSync(join(out, 'atoms'))).toEqual([]);
     const card = JSON.parse(readFileSync(join(out, 'compositions', 'invite-modal.json'), 'utf8'));
     expect(card.name).toBe('invite-modal');
   });

@@ -25,7 +25,7 @@ function withLibrary(where: string): { root: string; registry: Registry; library
   cpSync(join(ROOT, 'registered'), join(tmp, 'registered'), { recursive: true });
   cpSync(join(ROOT, 'recipes'), join(tmp, 'recipes'), { recursive: true });
   for (const [folder, from, to] of [
-    [join(tmp, 'definition', 'blocks'), '"../../packages/', '"../../../../packages/'],
+    [join(tmp, 'definition', 'atoms'), '"../../packages/', '"../../../../packages/'],
     [join(tmp, 'registered'), "'../../packages/", "'../../../../packages/"],
   ] as const) {
     for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.json') || name.endsWith('.ts'))) {
@@ -36,7 +36,7 @@ function withLibrary(where: string): { root: string; registry: Registry; library
   }
   const root = realpathSync(join(tmp, 'definition'));
   const library = join(root, where);
-  mkdirSync(join(library, 'blocks'), { recursive: true });
+  mkdirSync(join(library, 'atoms'), { recursive: true });
   mkdirSync(join(library, 'assets', 'files'), { recursive: true });
   writeFileSync(join(library, 'library.json'), JSON.stringify({ name: 'test-library', version: '1.0.0', package: '@test/library' }));
   const material = JSON.parse(readFileSync(join(root, 'assets', 'material.json'), 'utf8')) as Record<string, unknown>;

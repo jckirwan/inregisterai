@@ -19,7 +19,7 @@ A composition made of the product's atoms and behaviours, such as `popover`, is 
 ```json
 {
   "name": "plan-card",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "Shows one plan and lets the person choose it.",
   "props": { "plan": { "id": "string", "name": "string", "features": ["string"] }, "picked?": "boolean" },
@@ -55,13 +55,13 @@ registered/
     web.ts         the web code
 ```
 
-Both are read from a folder. The product's own blocks sit in `definition/blocks/` with their code in `packages/web/src/blocks/`. A block of your own sits in a folder you name in `inregister.json`:
+Both are read from a folder. The product's own atoms sit in `definition/atoms/` with their code in `packages/web/src/blocks/`. A block of your own sits in a folder you name in `inregister.json`:
 
 ```json
 { "targets": ["web"], "registerFrom": ["../registered"] }
 ```
 
-Each folder is read like `blocks/`: every `.json` file in it is a card. The sample's `registered/` folder holds `wordmark`, `band`, `mosaic` and others, written the way a company would write its own.
+Each folder is read like `atoms/`: every `.json` file in it is a card. The sample's `registered/` folder holds `wordmark`, `band`, `mosaic` and others, written the way a company would write its own.
 
 ### The card
 
@@ -81,7 +81,7 @@ Each folder is read like `blocks/`: every `.json` file in it is a card. The samp
 | Field | Meaning |
 |---|---|
 | `name` | Unique, lower-case words joined by `-`. The element is `ir-<name>` |
-| `level` | `atom`, `molecule`, `organism` |
+| `level` | `atom` or `block` ([0066](decisions/0066-atoms-blocks-and-pages.md)) |
 | `purpose` | One sentence. People and AI tools search it |
 | `aliases` | Other names people search for. An alias may not be the name or alias of another entry (IR119) |
 | `targets` | The file that draws it per target, read from the card's own folder: `{ "web": "wordmark/web.ts" }` |
@@ -94,7 +94,7 @@ Each folder is read like `blocks/`: every `.json` file in it is a card. The samp
 | `text` | Words. Each has `shape` (`plain` or `with-blanks`), `required`, `purpose` |
 | `slots` | Places other blocks can be put |
 | `events` | Events it raises, each with the shape of what it carries |
-| `together` | Settings that only make sense together, or that fight, on one use: a list of rules `{ "if", "needs", "refuses", "why" }`, such as `{ "if": "split", "needs": "proportions", "why": "..." }` or `{ "if": "density", "refuses": "tap", "why": "..." }`. A setting is named alone, with a value (`{ "kind": "inline" }`), or with a list of values. A word counts as a setting. The check refuses a use that breaks a rule, with the `why` in the message (IR136, [0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
+| `together` | Settings that only make sense together, or that fight, on one use: a list of rules `{ "if", "needs", "refuses", "why" }`, such as `{ "if": "split", "needs": "proportions", "why": "..." }` or `{ "if": "density", "refuses": "tap", "why": "..." }`. A setting is named alone, with a value (`{ "kind": "inline" }`), or with a list of values. A word counts as a setting. `needs` may be a list of settings, any one of which is enough (`"needs": [{ "kind": "inline" }, { "look": "trail" }]`). The check refuses a use that breaks a rule, with the `why` in the message (IR136, [0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
 | `print` | Whether the block is on paper when a use says nothing: `hidden` for a control, navigation or an overlay, `prints` for content. Left out, a coded block made only from blocks hidden in print is hidden too, and any other block prints. Every use of any block may still say `print: show`, `hide` or `only` (IR140, [0032](decisions/0032-print-looks-are-brand-settings.md)) |
 
 On a coded block, each setting and word is an attribute of its element, so each name is one lower-case word, such as `removelabel`.

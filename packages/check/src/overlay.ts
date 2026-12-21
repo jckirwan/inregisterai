@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
+import { LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
 import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, VariantCard, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
@@ -99,13 +99,17 @@ function mergedDeep<T>(
   return result;
 }
 
-function overlayEntries(definition: Definition, overlay: Overlay, file: string): Definition['entries'] {
+function overlayEntries(definition: Definition, overlay: Overlay, file: string, oldLevels: { name: string; level: string; file: string }[]): Definition['entries'] {
   const entries: Record<string, BlockCard | PageCard> = { ...definition.entries };
   for (const name of overlay.removeEntries ?? []) delete entries[name];
   // A mistake file may be written in the shorthand too.
   const added: string[] = [];
   for (const card of overlay.entries ?? []) {
-    entries[card.name] = { ...(expandCardShapes(card as unknown as WrittenCard) as unknown as CardInFile), file };
+    // A level name from before 0066 is read as a block, as the loader reads it, and noted for IR177.
+    const old = (OLD_LEVELS as readonly unknown[]).includes(card.level);
+    if (old) oldLevels.push({ name: card.name, level: String(card.level), file });
+    const written = (old ? { ...card, level: 'block' } : card) as unknown as WrittenCard;
+    entries[card.name] = { ...(expandCardShapes(written) as unknown as CardInFile), file };
     added.push(card.name);
   }
   for (const name of added) entries[name] = expandCardComposition(entries[name] as unknown as WrittenCard, entries) as unknown as BlockCard | PageCard;
@@ -184,8 +188,9 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
   const scaleProblems: string[] = [];
   const scales = overlay.scales === undefined ? definition.scales : mergeScales({ scales: definition.scales }, { scales: overlay.scales }, scaleProblems).scales;
   // With new steps, every setting that names a scale gets the new list, as the loader does.
+  const oldLevels = [...(definition.oldNames?.levels ?? [])];
   const entries = Object.fromEntries(
-    Object.entries(overlayEntries(definition, overlay, file)).map(([name, card]) => [name, overlay.scales === undefined || card.props === undefined ? card : ({ ...card, props: resolveScales(card.props, scales) } as BlockCard | PageCard)]),
+    Object.entries(overlayEntries(definition, overlay, file, oldLevels)).map(([name, card]) => [name, overlay.scales === undefined || card.props === undefined ? card : ({ ...card, props: resolveScales(card.props, scales) } as BlockCard | PageCard)]),
   );
   // A block that gets variants in this overlay takes the `variant` setting, as the loader gives it, so a use in the same change can name one.
   const variantSets = Object.fromEntries(Object.entries(overlay.variants ?? {}).map(([name, card]) => [name, { ...card, kind: 'variants' as const, file }]));
@@ -193,6 +198,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
   return {
     ...definition,
     loadProblems: [...definition.loadProblems, ...shapeProblems, ...scaleProblems],
+    oldNames: { levels: oldLevels, atomsFolder: definition.oldNames?.atomsFolder ?? false },
     manifest: merged(definition.manifest as unknown as Readonly<Record<string, unknown>>, manifestChanges) as unknown as Definition['manifest'],
     entries,
     scales,

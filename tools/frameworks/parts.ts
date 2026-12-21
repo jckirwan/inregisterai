@@ -1,7 +1,7 @@
 /**
  * Several separately built parts on one page (#153, record 0051). MUST PASS.
  *
- * A page made of parts built apart (micro-frontends, islands, widgets) can carry one compiled blocks stylesheet per part.
+ * A page made of parts built apart (micro-frontends, islands, widgets) can carry one compiled atoms stylesheet per part.
  * Every copy uses the same class names (`ir:flex`) in the same cascade layer (`inregister`), so for each class the copy that
  * loaded last wins. This holds that in a real browser, with two parts on one page:
  *
@@ -53,8 +53,8 @@ const PART_B_GLOBS = ['blocks/base.ts', 'blocks/button.ts', 'blocks/heading.ts',
 const OLDER_RELEASE = '0.6.0';
 
 /**
- * A part's own copy of the blocks' stylesheet, built the way the release builds it, but reading only `files` for class names.
- * This is what a part that compiles the blocks' CSS in its own build ends up with. It carries the release mark, as any copy
+ * A part's own copy of the atoms' stylesheet, built the way the release builds it, but reading only `files` for class names.
+ * This is what a part that compiles the atoms' CSS in its own build ends up with. It carries the release mark, as any copy
  * made the product's way does.
  */
 async function partStylesheet(tags: readonly string[], files: readonly string[]): Promise<string> {
@@ -194,8 +194,8 @@ export async function checkParts(browser: Browser, script: string, planScript: s
   const older = whole
     .replaceAll('var(--space-4)', 'var(--space-3)')
     .replaceAll('var(--radius-control)', 'var(--radius-card)')
-    .replace(`--ir-release: "${RELEASE_VERSION}"`, `--ir-release: "${OLDER_RELEASE}"`);
-  if (older === whole || !older.includes(OLDER_RELEASE)) throw new Error('Could not make the older copy: the theme names or the release mark were not found in the blocks stylesheet.');
+    .replace(/--ir-release:\s*"[^"]*"/, `--ir-release: "${OLDER_RELEASE}"`);
+  if (older === whole || !older.includes(OLDER_RELEASE)) throw new Error('Could not make the older copy: the theme names or the release mark were not found in the atoms stylesheet.');
   const brands = readFileSync(join(root, 'generated', 'web', 'brands.css'), 'utf8');
   const brandB = olderBrands(brands, { '--radius-control': '12px', '--color-action': 'var(--palette-magenta)', '--space-4': '12px' });
   if (brandB === brands) throw new Error('Could not find brand a in the brand stylesheet.');
@@ -256,7 +256,7 @@ export async function checkParts(browser: Browser, script: string, planScript: s
   }
   const blocksSheet = (id: string, css: string): Sheet => ({ id, css });
   const cases: Case[] = [
-    { name: 'fewer-last', held: 'both', before: () => before([blocksSheet('part-a', whole), blocksSheet('part-b', fewer), blocksSheet('brands', brandsBefore)]), after: [A, { add: 'fewer' }, B], refused: ['a second copy of the blocks stylesheet'] },
+    { name: 'fewer-last', held: 'both', before: () => before([blocksSheet('part-a', whole), blocksSheet('part-b', fewer), blocksSheet('brands', brandsBefore)]), after: [A, { add: 'fewer' }, B], refused: ['a second copy of the atoms stylesheet'] },
     { name: 'fewer-first', held: 'both', before: () => before([blocksSheet('part-b', fewer), blocksSheet('part-a', whole), blocksSheet('brands', brandsBefore)]), after: [{ add: 'fewer' }, A, B] },
     {
       name: 'older-last',
@@ -335,6 +335,6 @@ export async function checkParts(browser: Browser, script: string, planScript: s
 
   const warned = warnings.filter(text => /second copy|another release|second brand stylesheet/.test(text));
   lines.push(`second-copy warning in production: ${warned.length === 0 ? 'none said in the console' : `${warned.length} said, the first: ${warned[0]?.split('\n')[0] ?? ''}`}`);
-  if (warned.length === 0) failures.push('no warning about a second copy of the blocks stylesheet in production');
+  if (warned.length === 0) failures.push('no warning about a second copy of the atoms stylesheet in production');
   return { lines, failures };
 }

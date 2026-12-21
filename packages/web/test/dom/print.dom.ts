@@ -14,7 +14,7 @@ const sample = loadDefinition(join(ROOT, 'definition'));
 const bundle = JSON.parse(generate(sample).find(file => file.path === 'web/definition.json')?.content as string ?? '{}') as Record<string, unknown> & { entries: Record<string, unknown> };
 const words = (text: string): unknown => ({ use: 'text', text: { text: { $bind: `content.${text}` } } });
 // A composition whose card says it is hidden in print: it has no element of its own, so what it draws carries the mark.
-const note = { name: 'screen-note', level: 'molecule', kind: 'composition', purpose: 'Test.', print: 'hidden', composition: [{ use: 'divider' }] };
+const note = { name: 'screen-note', level: 'block', kind: 'composition', purpose: 'Test.', print: 'hidden', composition: [{ use: 'divider' }] };
 const page = {
   name: 'print-page',
   level: 'page',

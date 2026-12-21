@@ -1,8 +1,8 @@
-import { LEVELS, MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, leftOutFor, provides, stepsOf, validate } from '@inregister/definition';
+import { MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, leftOutFor, provides, stepsOf, validate } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
-import { error, plainIssues, quoteList } from './problem.ts';
+import { error, plainIssues, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { picksFrom } from './picks.ts';
@@ -18,7 +18,8 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR100 the definition could not be read cleanly (for example a name in the list twice)
  * IR101 a node uses a block that is not in the shared list
  * IR102 a node has neither `use` nor `outlet`, or both
- * IR103 an entry uses another entry that is not at a lower level
+ * IR103 an entry uses another that it may not hold: a page, or, for an atom, anything (0066: atoms hold nothing, blocks hold
+ *       atoms and blocks, pages hold atoms and blocks)
  * IR104 an atom is built out of other entries
  * IR105 a setting given to a block does not fit what the block accepts
  * IR106 a setting the block needs is missing
@@ -46,6 +47,9 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR141 a part boundary (`"part": true`, 0051) is not at the root of a whole part: it sits inside a block that owns what it
  *       holds (a `stable` or `keyed` block of 0022, a list, a term list or a table), or a field reference crosses its edge,
  *       or `part` is not true
+ * IR177 a card says a level from before 0066 (molecule, organism or template), or the definition keeps its atoms in the old
+ *       `blocks/` folder. Both are read as they are today for this release (a warning); a later release refuses them
+ * IR178 a block holds itself, straight or through other blocks, so it could never finish drawing (0066)
  * IR144 a node repeated by `each` has no `key`, or its `key` is not a binding, or a node has a `key` and no `each` (0053). The
  *       page drawer keeps each item by its key, so a list that changes keeps the elements, focus and typing of the items that stay
  *
@@ -58,6 +62,8 @@ export function checkStructure(definition: Definition): Problem[] {
     error('IR100', `The definition could not be read cleanly: ${problem}.`, 'definition', 'Fix this first. Other results may change once it is fixed.'),
   );
   checkManifestKeys(definition, out);
+  checkOldNames(definition, out);
+  checkHoldsItself(definition, out);
   for (const card of allCards(definition)) {
     checkAtom(card, out);
     checkChildren(card, out);
@@ -226,7 +232,7 @@ function checkAtom(card: Card, out: Problem[]): void {
       'IR104',
       `"${card.name}" is an atom, but it is built out of other blocks.`,
       card.file,
-      'An atom is the smallest kind of block. Make this a molecule, or make it a coded block with no composition.',
+      'An atom is coded and holds no other atom or block. Make this a block, or make it a coded atom with no composition.',
     ),
   );
 }
@@ -268,7 +274,7 @@ function unknownUse(visit: Visit, use: string): Problem {
     return error('IR120', `"${card.name}" asks for ${named}, which is left out of the shared list on purpose. ${left.reason}`, where, `${left.instead}${blocks}`);
   }
   const allowed = Object.values(definition.entries)
-    .filter(entry => LEVELS.indexOf(entry.level) < LEVELS.indexOf(card.level))
+    .filter(entry => entry.level !== 'page' && entry.name !== card.name)
     .map(entry => entry.name);
   const close = closestNames(use, allowed);
   const fix =
@@ -373,17 +379,86 @@ function checkOutlet(visit: Visit, outlet: string, out: Problem[]): void {
 
 function checkLevel(visit: Visit, used: Card, out: Problem[]): void {
   const { card, where } = visit;
-  if (LEVELS.indexOf(used.level) < LEVELS.indexOf(card.level)) return;
-  const lower = LEVELS.slice(0, LEVELS.indexOf(card.level));
-  const allowed = lower.length > 0 ? `only use ${lower.map(level => `${level}s`).join(' and ')}` : 'not use other blocks';
+  // An atom holds nothing (IR104 says so for its card). A block or a page holds atoms and blocks, never a page (0066).
+  if (card.level === 'atom' || used.level !== 'page') return;
   out.push(
     error(
       'IR103',
-      `"${card.name}" is ${article(card.level)} and uses "${used.name}", which is ${article(used.level)}. A block may only use smaller blocks.`,
+      `"${card.name}" is ${article(card.level)} and uses "${used.name}", which is a page. Nothing may hold a page.`,
       where,
-      `${capital(article(card.level))} can ${allowed}. Use a smaller block here, or move "${card.name}" up a level.`,
+      `${capital(article(card.level))} can use atoms and blocks. To share a frame between pages, make it a block with a slot, such as "main", and let each page fill it.`,
     ),
   );
+}
+
+/**
+ * IR177: names from before 0066, still read for this release. A card's old level is read as a block; atoms in the old
+ * `blocks/` folder are read from there. The fix is a rename, which `bun run format definition` does not make for you.
+ */
+function checkOldNames(definition: Definition, out: Problem[]): void {
+  for (const one of definition.oldNames?.levels ?? []) {
+    out.push(
+      warning(
+        'IR177',
+        `"${one.name}" says it is ${article(one.level)}. Since 0066 there are three levels: atom, block and page, so it is read as a block.`,
+        `${one.file}: level`,
+        `Write "level": "block". The old name is read for this release only; a later release refuses it.`,
+      ),
+    );
+  }
+  if (definition.oldNames?.atomsFolder === true) {
+    out.push(
+      warning(
+        'IR177',
+        'The definition keeps coded atoms in the folder blocks/. Since 0066 the folder is atoms/, and blocks/ is read for this release only.',
+        'blocks/',
+        'Move the folder: rename blocks/ to atoms/. The cards and the code they name need no change.',
+      ),
+    );
+  }
+}
+
+/**
+ * IR178: a block that holds itself, straight or through other blocks. With one level for every composition (0066), a block may
+ * hold another block, so the levels no longer stop a loop; this rule does. Each loop is named once, at its first card.
+ */
+function checkHoldsItself(definition: Definition, out: Problem[]): void {
+  const holds = new Map<string, Set<string>>();
+  for (const card of allCards(definition)) {
+    if (card.kind !== 'composition') continue;
+    const used = new Set<string>();
+    walkCard(definition, card, visit => {
+      if (typeof visit.node.use === 'string') used.add(visit.node.use);
+    });
+    holds.set(card.name, used);
+  }
+  const named = new Set<string>();
+  const state = new Map<string, 'open' | 'done'>();
+  const path: string[] = [];
+  const visit = (name: string): void => {
+    state.set(name, 'open');
+    path.push(name);
+    for (const next of holds.get(name) ?? []) {
+      if (state.get(next) === 'open') {
+        const loop = [...path.slice(path.indexOf(next)), next];
+        const key = [...loop.slice(0, -1)].sort().join(' ');
+        if (named.has(key)) continue;
+        named.add(key);
+        const first = definition.entries[next];
+        out.push(
+          error(
+            'IR178',
+            `"${next}" holds itself: ${loop.map(one => `"${one}"`).join(' holds ')}. It could never finish drawing.`,
+            first?.file ?? next,
+            loop.length === 2 ? `Take "${next}" out of its own composition.` : `Take "${loop[1] ?? ''}" out of "${next}", or place the parts "${next}" needs from it there directly.`,
+          ),
+        );
+      } else if (state.get(next) === undefined) visit(next);
+    }
+    path.pop();
+    state.set(name, 'done');
+  };
+  for (const name of holds.keys()) if (state.get(name) === undefined) visit(name);
 }
 
 function article(level: string): string {

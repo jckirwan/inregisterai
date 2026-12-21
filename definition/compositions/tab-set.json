@@ -1,6 +1,6 @@
 {
   "name": "tab-set",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. A page that gives selected owns which tab is chosen, and sets it from choose; left out, the set keeps its own choice. A panel says its body words, and holds any blocks the page places in panels with that tab's key.",
   "props": {

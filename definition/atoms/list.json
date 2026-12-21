@@ -1,0 +1,63 @@
+{
+  "name": "list",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size.",
+  "aliases": ["bullet-list"],
+  "targets": { "web": "../../packages/web/src/blocks/list.ts" },
+  "control": "self",
+  "props": {
+    "kind?": {
+      "enum": ["bullets", "numbered", "bare", "inline"],
+      "description": "How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets."
+    },
+    "size?": "scale:size",
+    "separatortone?": "scale:tone",
+    "tracking?": "scale:tracking",
+    "look?": {
+      "enum": ["none", "trail", "pages"],
+      "description": "A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. Every value is a brand setting. The default is none."
+    },
+    "edges?": {
+      "enum": ["words", "icon-only", "icon-only-narrow"],
+      "description": "With the pages look, what a link to the page before or after shows. With icon-only only its symbol is seen, and with icon-only-narrow only below the small screen size. Its words are still required and a screen reader still reads them, so the link keeps its name. Words is the default."
+    },
+    "tap?": "scale:tap",
+    "labelledby?": {
+      "type": "string",
+      "description": "A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list."
+    },
+    "gap?": "scale:space"
+  },
+  "together": [
+    {
+      "if": { "look": "pages" },
+      "refuses": "separator",
+      "why": "The pages look draws its links apart, each with its own edge, so a separator of words between them would be noise."
+    },
+    {
+      "if": "separator",
+      "needs": [{ "kind": "inline" }, { "look": "trail" }],
+      "why": "The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another. It is drawn in an inline list and in a trail."
+    },
+    {
+      "if": "edges",
+      "needs": { "look": "pages" },
+      "why": "Previous and next are only drawn by the pages look, so there is nothing to hide the words of in any other list."
+    },
+    {
+      "if": "separatortone",
+      "needs": "separator",
+      "why": "The separator tone colours the separator between the items, so it does nothing in a list with no separator."
+    }
+  ],
+  "text": {
+    "separator": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "With kind inline or the trail look, what is shown between two items, such as a middle dot or a slash. With the trail look it takes the place of the brand's next symbol. It is never shown after the last item, and a screen reader does not say it: the list says how many items it has."
+    }
+  },
+  "slots": ["items"],
+  "children": "free"
+}

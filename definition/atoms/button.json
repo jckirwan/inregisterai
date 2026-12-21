@@ -1,0 +1,155 @@
+{
+  "name": "button",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Starts an action when pressed.",
+  "aliases": ["btn"],
+  "targets": { "web": "../../packages/web/src/blocks/button.ts" },
+  "control": "button",
+  "props": {
+    "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." },
+    "density?": "scale:density",
+    "emphasis?": "scale:emphasis",
+    "size?": "scale:size",
+    "wash?": "scale:wash",
+    "outline?": "scale:edge",
+    "weight?": "scale:weight",
+    "tone?": "scale:tone",
+    "face?": "scale:face",
+    "tracking?": "scale:tracking",
+    "leading?": "scale:leading",
+    "case?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader."
+    },
+    "icon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label."
+    },
+    "iconplace?": {
+      "enum": ["start", "end"],
+      "description": "Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left."
+    },
+    "iconalone?": {
+      "type": "boolean",
+      "description": "With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, use icon-button."
+    },
+    "fieldheight?": {
+      "type": "boolean",
+      "description": "Draws the button at the brand's field height instead of its button height, so a button drawn as a field, such as the trigger of a select, stands at the height of the text fields beside it. Not for the text emphasis."
+    },
+    "iconsize?": "scale:icon",
+    "icontone?": "scale:tone",
+    "cardhover?": {
+      "enum": ["none", "nudge"],
+      "description": "What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none."
+    },
+    "reach?": {
+      "enum": ["tap", "words"],
+      "description": "How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default."
+    },
+    "disabled?": {
+      "type": "boolean",
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
+    },
+    "tap?": "scale:tap",
+    "expands?": {
+      "type": "boolean",
+      "description": "Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open."
+    },
+    "arrow?": {
+      "enum": ["show", "none"],
+      "description": "Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open."
+    },
+    "maxwidth?": "scale:maxwidth",
+    "shadow?": "scale:shadow",
+    "nowrap?": {
+      "type": "boolean",
+      "description": "Keeps the label on one line and keeps the button its own width, so a button beside a block that grows is not squeezed until its words break. Without it the words wrap when the room is short."
+    },
+    "align?": {
+      "enum": ["center", "start"],
+      "description": "Where the words sit across the button. Center is the default. Start sets them at the start, as the row of a list does."
+    },
+    "gap?": "scale:space",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space",
+    "arrowicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle."
+    }
+  },
+  "together": [
+    { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
+    { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." },
+    { "if": { "cardhover": "nudge" }, "needs": "icon", "why": "Only the icon moves, so with no icon nothing would." },
+    {
+      "if": "density",
+      "refuses": "tap",
+      "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
+    },
+    { "if": "fieldheight", "refuses": "density", "why": "Both set how tall the button is." },
+    {
+      "if": "fieldheight",
+      "refuses": { "emphasis": "text" },
+      "why": "A button drawn as words alone has no height of its own to give."
+    },
+    {
+      "if": "arrow",
+      "needs": "expands",
+      "why": "The arrow is the cue that a button opens a box, so there is nothing to show or hide without expands."
+    },
+    { "if": "iconsize", "needs": "icon", "why": "It sizes an icon, so it needs one." },
+    { "if": "icontone", "needs": "icon", "why": "It colours an icon, so it needs one." },
+    {
+      "if": "wash",
+      "refuses": "tone",
+      "why": "Both set the colour of the words, and a wash brings its own words colour, held readable on the wash."
+    },
+    {
+      "if": "tone",
+      "needs": { "emphasis": ["secondary", "quiet", "text"] },
+      "why": "A tone is held readable on the page's surfaces, not on a fill, so a filled button keeps its own words."
+    },
+    {
+      "if": "icontone",
+      "needs": { "emphasis": ["secondary", "quiet", "text"] },
+      "why": "A tone is held on the page's surfaces, not on a fill."
+    },
+    { "if": { "reach": "words" }, "needs": { "emphasis": "text" }, "why": "Only a text button may be that short." },
+    { "if": { "reach": "words" }, "refuses": "density", "why": "Both set how tall the button is." },
+    { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." },
+    {
+      "if": "paddinginline",
+      "needs": { "emphasis": "text" },
+      "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
+    },
+    {
+      "if": "paddingblock",
+      "needs": { "emphasis": "text" },
+      "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
+    },
+    {
+      "if": "arrowicon",
+      "needs": "expands",
+      "why": "The arrow is the cue that a button opens a box, so there is no arrow to change without expands."
+    },
+    {
+      "if": "expands",
+      "refuses": { "iconplace": "end" },
+      "why": "A button that opens a box draws its own arrow after its words, so an icon at its end would draw a second. Use arrowicon to change that arrow."
+    }
+  ],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the button says." },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
+  },
+  "events": { "press": { "type": "object", "properties": {}, "required": [] } },
+  "print": "hidden"
+}

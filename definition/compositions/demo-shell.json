@@ -1,6 +1,6 @@
 {
   "name": "demo-shell",
-  "level": "template",
+  "level": "block",
   "kind": "composition",
   "purpose": "The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones.",
   "slots": ["main"],

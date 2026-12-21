@@ -30,7 +30,7 @@ const plain = { shape: 'plain', required: true, purpose: 'Words.' };
 /** An edit window whose save button does four things, in order. */
 const editor = {
   name: 'step-editor',
-  level: 'molecule',
+  level: 'block',
   kind: 'composition',
   purpose: 'Edits one thing.',
   text: { title: plain, save: plain, saved: plain },

@@ -34,7 +34,7 @@ Specialist agents live in `.claude/agents/`. Pick the one whose box the work is 
 | The drift scanner, `packages/scan`, `@inregisterai/scan` | `scanner-engineer` |
 | Any change, before it merges: does it serve a box and keep the decision records? | `architecture-reviewer` |
 
-Task skills live in `.claude/skills/`: `add-a-block`, `add-a-check-rule`, `change-the-scanner`, `release-and-deploy`. `.agents/manifest.yaml` routes work for crew orchestrators.
+Task skills live in `.claude/skills/`: `add-an-atom`, `add-a-check-rule`, `change-the-scanner`, `release-and-deploy`. `.agents/manifest.yaml` routes work for crew orchestrators.
 
 ## Where things are
 
@@ -67,6 +67,7 @@ bun test                    # or bun run test:shards: the same tests in shards s
 bun run a11y                # WCAG 2.2 AA gate, for any change a person can see; its groups run side by side
 bun run keys                # keyboard and ARIA of switch, popover, menu and pagination in Chromium
 bun run live-site           # the site following a local registry over /live, in Chromium: no page error, no blank page
+bun run state-cost          # a state change touches only the parts that read it, within tools/state-cost/budgets.json, in Chromium
 ```
 
 Report the real output of these, not what you expect them to say. The sharded runs take at most about half the CPU cores at once; on a busy machine set `SHARD_JOBS` lower, since a starved browser makes the gate flaky.

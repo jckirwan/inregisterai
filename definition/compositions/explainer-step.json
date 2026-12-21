@@ -1,6 +1,6 @@
 {
   "name": "explainer-step",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "One step of an explanation: a title and a few words, with an example that shows the step.",
   "props": {

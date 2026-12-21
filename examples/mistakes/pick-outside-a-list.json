@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "keyed-box",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A test box.",
       "props": { "chosen": "string" },

@@ -33,6 +33,15 @@ describe('IR136: settings that go together on one use', () => {
     expect(codes(checkPage([button({ iconplace: 'end' })]))).toEqual(['IR136']);
   });
 
+  test('a button that opens a box draws its own arrow, so an icon at its end would draw a second', () => {
+    const problems = checkPage([button({ expands: true, icon: 'next', iconplace: 'end' })]);
+    expect(codes(problems)).toEqual(['IR136']);
+    expect(problems[0]?.message).toContain('which fight.');
+    expect(codes(checkPage([button({ expands: true, arrowicon: 'next' })]))).toEqual([]);
+    expect(codes(checkPage([button({ expands: true, icon: 'next' })]))).toEqual([]);
+    expect(codes(checkPage([button({ icon: 'next', iconplace: 'end' })]))).toEqual([]);
+  });
+
   test('two settings that fight are refused', () => {
     const problems = checkPage([outside({ look: 'button', cardhover: 'action' })]);
     expect(codes(problems)).toEqual(['IR136']);
@@ -65,7 +74,7 @@ describe('IR136: settings that go together on one use', () => {
       ];
     });
     expect(codes(problems)).toEqual(['IR136', 'IR136', 'IR136', 'IR136']);
-    expect(problems.map(problem => problem.where)).toEqual(['blocks/outside-link.json: together[0]', 'blocks/outside-link.json: together[1]', 'blocks/outside-link.json: together[2]', 'blocks/outside-link.json: together[3]']);
+    expect(problems.map(problem => problem.where)).toEqual(['atoms/outside-link.json: together[0]', 'atoms/outside-link.json: together[1]', 'atoms/outside-link.json: together[2]', 'atoms/outside-link.json: together[3]']);
   });
 });
 
@@ -92,8 +101,12 @@ describe('settings that need another (IR136)', () => {
   test('a list refuses a separator unless it is inline, and a bound kind is not held against it', () => {
     const separator = { separator: { $word: 'nav.pricing' } };
     expect(on([{ use: 'list', props: { kind: 'bare' }, text: separator, slots: { items: [DIV] } }])).toEqual(['IR136']);
+    // With no kind and no look the list is bullets, so the separator is drawn nowhere.
     expect(on([{ use: 'list', text: separator, slots: { items: [DIV] } }])).toEqual(['IR136']);
     expect(on([{ use: 'list', props: { kind: 'inline' }, text: separator, slots: { items: [DIV] } }])).toEqual([]);
+    // The trail look runs the items on in one line too, and draws the words between them.
+    expect(on([{ use: 'list', props: { look: 'trail' }, text: separator, slots: { items: [DIV] } }])).toEqual([]);
+    expect(on([{ use: 'list', props: { look: 'none' }, text: separator, slots: { items: [DIV] } }])).toEqual(['IR136']);
   });
 });
 
@@ -143,7 +156,7 @@ describe('the card’s own rules, with words and lists of values', () => {
         { if: 'lean', refuses: 'grow', why: 'A test rule.' },
       ];
     });
-    const onCard = problems.filter(problem => problem.where.startsWith('blocks/row.json'));
+    const onCard = problems.filter(problem => problem.where.startsWith('atoms/row.json'));
     expect(codes(onCard)).toEqual(['IR136', 'IR136']);
     expect(onCard.map(problem => problem.message).join(' ')).toContain('"nothing"');
   });

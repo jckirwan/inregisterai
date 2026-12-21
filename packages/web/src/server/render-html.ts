@@ -10,8 +10,8 @@ import { readColumns } from '../responsive.ts';
 /** What a page drawn on the server needs. The same as drawing in the browser, without actions. */
 export type ServerPageOptions = Omit<RenderPageOptions, 'onAction'> & {
   /**
-   * Where the browser finds the release's blocks stylesheet and the site's brand stylesheet, such as
-   * `['/inregister/blocks.css', '/inregister/brands.css']`. Given, each part (`"part": true`, 0051) is written as declarative
+   * Where the browser finds the release's atoms stylesheet and the site's brand stylesheet, such as
+   * `['/inregister/ir-atoms.css', '/inregister/brands.css']`. Given, each part (`"part": true`, 0051) is written as declarative
    * shadow DOM, with a `<link>` to each inside it: the browser shares the fetched files, and the runtime swaps the links for
    * the shared adopted sheets when it starts. Left out, parts are drawn in the light DOM, under the page's own sheets, which
    * works on any host, including one whose stack strips `<template>`.

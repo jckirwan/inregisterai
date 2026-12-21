@@ -10,7 +10,7 @@ const SAMPLE = loadDefinition(join(ROOT, 'definition'));
 // The cards' own shapes carry this product's formats (route, columns), which a general validator does not know.
 const validate = new Ajv2020({ strict: false, validateFormats: false, allErrors: false }).compile(cardSchema(SAMPLE));
 
-const card = (composition: unknown): unknown => ({ name: 'x', level: 'molecule', kind: 'composition', purpose: 'A test.', composition });
+const card = (composition: unknown): unknown => ({ name: 'x', level: 'block', kind: 'composition', purpose: 'A test.', composition });
 
 describe('the schema for a card in the shorthand', () => {
   test('accepts every page and composite in the sample', () => {

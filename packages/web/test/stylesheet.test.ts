@@ -1,5 +1,5 @@
 /**
- * One blocks stylesheet per page, and parts in shadow roots (record 0051): the lifecycle, in happy-dom. The CSS itself is held
+ * One atoms stylesheet per page, and parts in shadow roots (record 0051): the lifecycle, in happy-dom. The CSS itself is held
  * to a real browser by `bun run frameworks` (`tools/frameworks/parts.ts`).
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
@@ -15,7 +15,7 @@ beforeAll(() => {
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Record<string, any>;
 }, 60_000);
 
-describe('the blocks stylesheet is installed once per page', () => {
+describe('the atoms stylesheet is installed once per page', () => {
   test('every caller gets the one sheet, held on the global object', () => {
     expect(seen['once']).toEqual({ adopted: 1, same: true, onGlobal: true });
   });
@@ -33,8 +33,8 @@ describe('the blocks stylesheet is installed once per page', () => {
 
 describe('a second copy, or another release', () => {
   test('a second copy of the same release is refused in development, with the fix', () => {
-    expect(seen['devSecondCopy']).toContain('a second copy of the blocks stylesheet is on the page');
-    expect(seen['devSecondCopy']).toContain('Fix: build no blocks CSS into a part');
+    expect(seen['devSecondCopy']).toContain('a second copy of the atoms stylesheet is on the page');
+    expect(seen['devSecondCopy']).toContain('Fix: build no atoms CSS into a part');
   });
 
   test('a copy of an older release is refused in development, naming both releases', () => {
@@ -61,7 +61,7 @@ describe('a second copy, or another release', () => {
   });
 
   test('a sheet of another release than the runtime is refused', () => {
-    expect(seen['devSheetOfAnotherRelease']).toContain('the blocks stylesheet is from release 0.6.0, and the runtime is from release 0.7.0');
+    expect(seen['devSheetOfAnotherRelease']).toContain('the atoms stylesheet is from release 0.6.0, and the runtime is from release 0.7.0');
   });
 
   test('a page that links its own sheets is checked when a block meets them', () => {
@@ -75,7 +75,7 @@ describe('a second copy, or another release', () => {
   });
 
   test('with nothing to install it says how to hand the sheet in, and the drawer falls back to the light DOM', () => {
-    expect(seen['nothing']).toContain('there is no blocks stylesheet to install');
+    expect(seen['nothing']).toContain('there is no atoms stylesheet to install');
     expect(seen['drawerFallback']).toBe(false);
   });
 });

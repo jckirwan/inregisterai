@@ -1,6 +1,6 @@
 {
   "title": "Cada bloque que un agente necesita.",
-  "lede": "Un átomo es el bloque más pequeño: una sola cosa, con una sola tarea. Cada uno está aquí con un ejemplo vivo, y al cambiar la marca o el idioma, todos lo siguen. Es una versión ligera del diseño atómico que conserva cuatro de sus cinco niveles: átomos, moléculas, organismos y páginas. Cada nivel es una ficha en el registro, así un agente de IA encuentra el bloque más pequeño que ya hace el trabajo. Un bloque también puede tener variantes: un aspecto con nombre para ese único bloque, como una insignia discreta o una tarjeta con su propio espacio. Una variante solo apunta a los ajustes y pasos de la marca, nunca a un color o un tamaño, así que al cambiar de marca, todas las variantes la siguen.",
+  "lede": "Un átomo es lo más pequeño de la página: una sola cosa, con una sola tarea, y lo único que tiene código. Cada uno está aquí con un ejemplo vivo, y al cambiar la marca o el idioma, todos lo siguen. Hay tres niveles: átomos, bloques y páginas. Un bloque se hace con átomos y otros bloques, y una página con bloques y átomos, con una ruta. Cada uno es una ficha en el registro, así un agente de IA encuentra lo más pequeño que ya hace el trabajo. Un átomo también puede tener variantes: un aspecto con nombre para ese único átomo, como una insignia discreta o una tarjeta con su propio espacio. Una variante solo apunta a los ajustes y pasos de la marca, nunca a un color o un tamaño, así que al cambiar de marca, todas las variantes la siguen.",
   "ledes": {
     "words": "El texto que lleva lo que la página tiene que decir.",
     "press": "Todo lo que una persona pulsa para que algo ocurra.",
@@ -69,10 +69,6 @@
     "amount": {
       "name": "amount",
       "what": "Un número o una suma de dinero, escrito como lo escribe el idioma."
-    },
-    "hidden-text": {
-      "name": "hidden-text",
-      "what": "Palabras que un lector de pantalla lee en voz alta y que no se muestran."
     },
     "button": {
       "name": "button",
@@ -320,8 +316,6 @@
     "term2": "Empieza",
     "key": "Intro",
     "highlight": "encontrado",
-    "hiddenNote": "Aquí hay palabras que solo recibe un lector de pantalla.",
-    "hidden": "Estas palabras se leen en voz alta y no se muestran.",
     "button": "Guardar",
     "search": "Buscar",
     "toggle": "Negrita",
@@ -467,7 +461,7 @@
     "newWindow": "se abre en una ventana nueva",
     "tableCaption": "Planes, puestos y precio",
     "tableHeads": [
-      "Plan",
+      "Plan y lo que incluye",
       "Puestos",
       "Precio"
     ],
@@ -478,7 +472,7 @@
       "Equipo",
       "10",
       "49 €",
-      "Empresa",
+      "Empresa, para equipos grandes",
       "50",
       "199 €"
     ],
@@ -507,8 +501,8 @@
     "Línea 12"
   ],
   "molecules": {
-    "title": "Moléculas",
-    "intro": "Una molécula es un pequeño grupo hecho de átomos, con un comportamiento propio. Cada una está en la lista compartida porque se registró, con una ficha y el código que la dibuja.",
+    "title": "Bloques",
+    "intro": "Un bloque es un grupo hecho de átomos, con un comportamiento propio. Cada uno está en la lista compartida porque se registró, como una ficha sin código propio.",
     "dialog": {
       "code": "dialog",
       "body": "Una ventana sobre la página. Es el diálogo del propio navegador, así que no se puede llegar a la página de detrás, Escape lo cierra y el foco vuelve al botón que lo abrió. Su título y su botón de cerrar son los átomos de la lista compartida. Está registrado dentro del producto.",
@@ -713,8 +707,8 @@
     }
   },
   "organisms": {
-    "title": "Organismos",
-    "intro": "Un organismo es una sección entera de una página, hecha de moléculas y átomos, como una barra de cabecera o una navegación lateral.",
+    "title": "Bloques para una sección entera",
+    "intro": "Algunos bloques son una sección entera de una página, hechos de otros bloques y átomos, como una barra de cabecera o una navegación lateral.",
     "navbar": {
       "code": "navbar",
       "body": "La barra en lo alto de un sitio. Estrecha esta caja y los enlaces se pliegan tras el botón de menú, y se abren debajo. La barra se mide a sí misma, no la pantalla. Está hecha con región, fila y botón de icono.",

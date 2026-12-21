@@ -1,0 +1,38 @@
+{
+  "name": "switch",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing.",
+  "aliases": ["toggle"],
+  "targets": { "web": "../../packages/web/src/blocks/switch.ts" },
+  "control": "input",
+  "props": {
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "checked?": { "type": "boolean", "description": "Whether it starts on." },
+    "field?": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "disabled?": {
+      "type": "boolean",
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
+    },
+    "size?": "scale:size",
+    "weight?": "scale:weight",
+    "leading?": "scale:leading",
+    "tracking?": "scale:tracking",
+    "gap?": "scale:space",
+    "tap?": "scale:tap",
+    "track?": "scale:edge"
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the switch. Pressing the words flips it too." },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
+  },
+  "events": { "change": { "value": "boolean" } },
+  "print": "hidden"
+}

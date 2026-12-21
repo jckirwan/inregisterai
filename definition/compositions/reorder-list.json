@@ -1,6 +1,6 @@
 {
   "name": "reorder-list",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A list a person can put in another order, made of atoms and the reorder behaviour. Alt with an arrow key moves the item with focus, and a drag moves one with the pointer. The page owns the order.",
   "props": {

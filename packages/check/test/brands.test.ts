@@ -130,7 +130,8 @@ describe('brands', () => {
     const problems = checkWith(d => {
       delete brand(d, 'b')['--button-size'];
     });
-    expect(problems.map(p => [p.code, p.where])).toEqual([['IR501', 'brands/b.css']]);
+    // The compact button's words read the button size by default, so a brand without it names that too (IR503).
+    expect(problems.map(p => [p.code, p.where])).toEqual([['IR501', 'brands/b.css'], ['IR503', 'brands/b.css: --button-size-compact']]);
     expect(problems[0]?.message).toContain('"--button-size"');
   });
 

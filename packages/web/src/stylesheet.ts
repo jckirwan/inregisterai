@@ -1,9 +1,9 @@
 /**
- * One blocks stylesheet per page (record 0051).
+ * One atoms stylesheet per page (record 0051).
  *
- * Every copy of the blocks' stylesheet uses the same class names (`ir:flex`) in the same cascade layer, so when a page made of
+ * Every copy of the atoms' stylesheet uses the same class names (`ir:flex`) in the same cascade layer, so when a page made of
  * parts carries two copies, the copy that loaded last decides how every block looks, and nothing says so. Like the one runtime
- * of issue 125, a page has one blocks stylesheet, of one release:
+ * of issue 125, a page has one atoms stylesheet, of one release:
  *
  * - **Installed once.** `installBlocksStylesheet` parses the sheet once per page into one `CSSStyleSheet`, held on the global
  *   object under `Symbol.for('inregister.stylesheet')`, beside the runtime's own list (`inregister.runtime.copies`). Every caller
@@ -34,7 +34,7 @@ export interface StylesheetOptions {
   /** The root that adopts the sheet. The document when left out. */
   readonly root?: StylesheetRoot;
   /**
-   * The text of the release's `web/blocks.css`. Left out, the sheet already installed is used, or else the one blocks
+   * The text of the release's `web/ir-atoms.css`. Left out, the sheet already installed is used, or else the one blocks
    * stylesheet the page links itself (marked `data-ir-stylesheet`, or the only one on the page).
    */
   readonly css?: string;
@@ -56,7 +56,7 @@ interface KindRule {
 }
 
 const KINDS: Readonly<Record<Kind, KindRule>> = {
-  blocks: { property: '--ir-release', mark: /--ir-release:\s*"([^"]*)"/, attribute: 'data-ir-stylesheet', name: 'blocks stylesheet' },
+  blocks: { property: '--ir-release', mark: /--ir-release:\s*"([^"]*)"/, attribute: 'data-ir-stylesheet', name: 'atoms stylesheet' },
   brands: { property: '--ir-brands', mark: /--ir-brands:\s*"([^"]*)"/, attribute: 'data-ir-brands', name: 'brand stylesheet' },
 };
 
@@ -135,26 +135,26 @@ function secondCopy(kind: Kind, seen: string, installed: string): string {
   }
   const what =
     seen === installed
-      ? `a second copy of the blocks stylesheet is on the page (release ${seen}, beside the installed copy of the same release)`
-      : `a copy of the blocks stylesheet from another release is on the page (release ${seen}, beside the installed release ${installed})`;
+      ? `a second copy of the atoms stylesheet is on the page (release ${seen}, beside the installed copy of the same release)`
+      : `a copy of the atoms stylesheet from another release is on the page (release ${seen}, beside the installed release ${installed})`;
   return [
     `InRegisterAi: ${what}. Every copy uses the same class names in the same layer, so the copy loaded last decides how blocks look, and nothing else says so.`,
-    'Fix: build no blocks CSS into a part\'s own bundle. Install the release\'s web/blocks.css once, with installBlocksStylesheet or mountPart, or link it once in the page\'s head with data-ir-stylesheet.',
+    'Fix: build no atoms CSS into a part\'s own bundle. Install the release\'s web/ir-atoms.css once, with installBlocksStylesheet or mountPart, or link it once in the page\'s head with data-ir-stylesheet.',
     FIX,
   ].join('\n');
 }
 
 function otherRelease(sheet: string, runtime: string): string {
   return [
-    `InRegisterAi: the blocks stylesheet is from release ${sheet}, and the runtime is from release ${runtime}. A sheet and a runtime of two releases do not match: a class may read another setting, or be missing.`,
-    'Fix: load web/blocks.css and the script from the same release. The release\'s web/manifest.json names both, each with its hash, so a cached old sheet cannot meet a new runtime.',
+    `InRegisterAi: the atoms stylesheet is from release ${sheet}, and the runtime is from release ${runtime}. A sheet and a runtime of two releases do not match: a class may read another setting, or be missing.`,
+    'Fix: load web/ir-atoms.css and the script from the same release. The release\'s web/manifest.json names both, each with its hash, so a cached old sheet cannot meet a new runtime.',
     FIX,
   ].join('\n');
 }
 
 function otherRuntime(first: string, second: string): string {
   return [
-    `InRegisterAi: a runtime from release ${first} installed the blocks stylesheet, and a runtime from release ${second} is installing it again. A page has one runtime and one stylesheet, of one release.`,
+    `InRegisterAi: a runtime from release ${first} installed the atoms stylesheet, and a runtime from release ${second} is installing it again. A page has one runtime and one stylesheet, of one release.`,
     'Fix: every part on a page moves to a new release together. Until they all do, keep the page on the older release.',
     FIX,
   ].join('\n');
@@ -164,7 +164,7 @@ function noSheet(kind: Kind): string {
   return [
     `InRegisterAi: there is no ${KINDS[kind].name} to install. None is installed yet, none was handed in, and the page links none.`,
     kind === 'blocks'
-      ? 'Fix: hand in the text of the release\'s web/blocks.css as "css", or link it once in the page\'s head with data-ir-stylesheet.'
+      ? 'Fix: hand in the text of the release\'s web/ir-atoms.css as "css", or link it once in the page\'s head with data-ir-stylesheet.'
       : 'Fix: hand in the text of the site\'s brands.css as "brands", or link it once in the page\'s head with data-ir-brands.',
     FIX,
   ].join('\n');
@@ -359,7 +359,7 @@ function unadopt(root: StylesheetRoot, use: RootUse): void {
 }
 
 /**
- * Installs the blocks stylesheet (and, when given or linked, the brand stylesheet) on a root, once per page. Returns a
+ * Installs the atoms stylesheet (and, when given or linked, the brand stylesheet) on a root, once per page. Returns a
  * disposer, safe to call twice. The sheet stays while any root still uses it, so a part that unloads never takes the
  * shared sheet from the others.
  */
@@ -403,7 +403,7 @@ export function installBlocksStylesheet(options: StylesheetOptions = {}): () => 
 }
 
 /**
- * Whether a blocks stylesheet is installed, or the page links one the runtime can take: what a shadow-root part needs. Never
+ * Whether a atoms stylesheet is installed, or the page links one the runtime can take: what a shadow-root part needs. Never
  * throws: a page whose sheets are wrong is told when a block connects (`checkStylesheets`).
  */
 export function stylesheetReady(mode?: StylesheetMode): boolean {
@@ -417,7 +417,7 @@ export function stylesheetReady(mode?: StylesheetMode): boolean {
 
 /**
  * Puts the installed sheets on a shadow root the page drawer made for a part (`"part": true` on a node), for the life of the
- * page. Gives false when nothing is installed and the page links no blocks stylesheet: the drawer then draws the part in the
+ * page. Gives false when nothing is installed and the page links no atoms stylesheet: the drawer then draws the part in the
  * light DOM, under the page's own sheet, the fallback record 0051 names.
  */
 export function adoptInstalled(root: ShadowRoot, mode?: StylesheetMode): boolean {
@@ -432,7 +432,7 @@ export function adoptInstalled(root: ShadowRoot, mode?: StylesheetMode): boolean
 }
 
 /**
- * Checks the page's sheets: two copies of the blocks or brand stylesheet, or a blocks stylesheet of another release than the
+ * Checks the page's sheets: two copies of the blocks or brand stylesheet, or a atoms stylesheet of another release than the
  * runtime. Runs when a block connects, and walks the sheets again only when the page's list of sheets has changed.
  */
 export function checkStylesheets(mode?: StylesheetMode): void {

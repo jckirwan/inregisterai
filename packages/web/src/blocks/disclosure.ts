@@ -6,11 +6,23 @@ import { drawIcon } from './icons.ts';
  *
  * It draws the browser's own `<details>` and `<summary>`. So the keyboard, the screen reader and the
  * open and closed state all come from the browser, with no script. The summary is the one thing that is pressed.
+ * How it looks is the brand's, as a tab's is: the size, weight, line height and letter spacing of its words, the room above and below the summary, at its sides and under what opens, the room above and at the sides of what opens, the colour and place of the arrow, and the surface, shadow, corner and joining rule of a raised stack are all `--disclosure-*` settings (0059). A page varies only whether it is open and which group it is in.
  * `group` is the browser's own `name` for a `<details>`: disclosures with the same group open one at a time.
  * `open` can be changed by the page at any time. The person opening or closing it sets it too and the block raises `change` with `{ open }`.
  * Children: `stable`.
  * With no summary nothing is drawn, so there is never a control with no name.
  */
+/** Each section under the brand's rule, the rule of the last one its own. A brand that draws raised sections sets a surface, a shadow and a radius, and no rules. */
+const SECTION = [
+  'ir:ir-motion-disclosure ir:group ir:relative ir:block ir:min-w-0 ir:bg-(--disclosure-surface) ir:shadow-(--disclosure-shadow) ir:border-b-(length:--disclosure-rule-width) ir:in-[ir-disclosure:last-child]:border-b-(length:--disclosure-last-rule-width) ir:border-solid ir:border-ir-line',
+  'ir:in-[ir-disclosure:first-child]:rounded-t-(--disclosure-radius) ir:in-[ir-disclosure:last-child]:rounded-b-(--disclosure-radius)',
+  "ir:in-[ir-disclosure:not(:first-child)]:before:absolute ir:in-[ir-disclosure:not(:first-child)]:before:inset-x-0 ir:in-[ir-disclosure:not(:first-child)]:before:-top-px ir:in-[ir-disclosure:not(:first-child)]:before:h-(--disclosure-join-width) ir:in-[ir-disclosure:not(:first-child)]:before:bg-ir-line ir:in-[ir-disclosure:not(:first-child)]:before:content-['']",
+].join(' ');
+const WORDS = 'ir:text-(length:--disclosure-size) ir:leading-(--disclosure-leading,inherit) ir:tracking-(--disclosure-tracking,inherit)';
+const SUMMARY = `ir:ir-focus ir:flex ir:min-h-(--disclosure-summary-height) ir:cursor-pointer ir:list-none ir:[align-items:var(--disclosure-arrow-align)] ir:justify-between ir:gap-ir-3 ir:px-(--disclosure-padding-inline) ir:py-(--disclosure-padding-block) ir:font-ir-body ir:font-(weight:--disclosure-weight,inherit) ${WORDS} ir:text-ir-ink ir:[&::-webkit-details-marker]:hidden`;
+const BODY = `ir:flex ir:flex-col ir:gap-ir-3 ir:pt-(--disclosure-body-start) ir:pb-(--disclosure-padding-end) ir:px-(--disclosure-body-inline) ir:font-ir-body ${WORDS} ir:text-ir-ink`;
+const ARROW = 'ir:group-open:rotate-180 ir:ir-motion-turn ir:text-(color:--disclosure-icon-tone)';
+
 export class IrDisclosure extends IrBlock {
   static readonly observedAttributes = ['summary', 'open', 'group', 'tap'] as const;
 
@@ -25,16 +37,15 @@ export class IrDisclosure extends IrBlock {
   /** Builds the details once, and moves what the page put inside the block into its body. */
   #build(): HTMLDetailsElement {
     const details = document.createElement('details');
-    details.className = 'ir:ir-motion-disclosure ir:group ir:block ir:min-w-0 ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line';
+    details.className = SECTION;
     const summary = document.createElement('summary');
-    summary.className =
-      'ir:ir-focus ir:flex ir:min-h-ir-tap ir:cursor-pointer ir:list-none ir:items-center ir:justify-between ir:gap-ir-3 ir:py-ir-2 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:[&::-webkit-details-marker]:hidden';
+    summary.className = SUMMARY;
     const words = document.createElement('span');
     const arrow = drawIcon('down');
-    arrow.classList.add('ir:group-open:rotate-180', 'ir:ir-motion-turn');
+    arrow.classList.add(...ARROW.split(' '));
     summary.append(words, arrow);
     const body = document.createElement('div');
-    body.className = 'ir:flex ir:flex-col ir:gap-ir-3 ir:pb-ir-3 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
+    body.className = BODY;
     body.append(...this.childNodes);
     details.append(summary, body);
     // The person opening or closing it is the new setting, and the page hears of it.

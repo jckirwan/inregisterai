@@ -33,3 +33,11 @@ A recipe is the site's once registered. The product does not lock it, so a site 
 3. Add two pictures for each measured match, about 480 wide, under 60 KB each.
 4. If the sample site uses it, name its folder in `definition/inregister.json`. Recipes are not shown on the public site; MCP and this folder are where they are found.
 5. `bun run check`, `bun test packages/service` and `bun run live-site`.
+
+## An atom that became a recipe
+
+An atom moves to a recipe only when other atoms, behaviours, variants and brand settings draw the same thing, and no pair measured against shadcn/ui or MUI gets worse ([#286](https://github.com/jckirwan/inregisterai/issues/286)).
+
+- **`hidden-text`** is now the text atom with `unseen` set. The product's own recipes use `text` with `unseen` directly. The `hidden-text` recipe keeps the old name for a page that used it. Since [0066](decisions/0066-atoms-blocks-and-pages.md) a block may hold another block, so a composition of your own may use either.
+
+The audit found no other atom that can move today. Close and icon-only buttons, the badge, the skip link, the status dot and the toggle button each wait for something `button`, `tag`, `link` or `icon` cannot do yet; the issue lists what.

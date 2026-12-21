@@ -88,7 +88,7 @@ describe('reading', () => {
   test('get of a block card gives the card and no outline', () => {
     const got = registry.get('heading');
     expect(got?.name).toBe('heading');
-    expect(got?.file).toBe('blocks/heading.json');
+    expect(got?.file).toBe('atoms/heading.json');
     expect(got?.locked).toBe(false);
     expect(got?.outline).toBeUndefined();
     expect(got?.card).toMatchObject({ name: 'heading', kind: 'coded' });
@@ -226,7 +226,7 @@ describe('register: edits accepted', () => {
 describe('register: whole cards', () => {
   test('a new composite is written under compositions and can be read back', () => {
     const answer = registry.register({
-      cards: [{ name: 'probe-card', level: 'molecule', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never],
+      cards: [{ name: 'probe-card', level: 'block', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never],
     });
     expect(answer.accepted).toBe(true);
     expect(answer.written).toEqual(['compositions/probe-card.json']);

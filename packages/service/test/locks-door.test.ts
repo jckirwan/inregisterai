@@ -55,7 +55,7 @@ const lock = { 'select-field': { 'choice.tap': 'Our forms keep one control heigh
 /** A composition that sets the select's tap step through its handle. */
 const sizeRow = {
   name: 'size-row',
-  level: 'organism',
+  level: 'block',
   kind: 'composition',
   purpose: 'A size select on a row of its own.',
   text: { label: { shape: 'plain', required: true, purpose: 'The name of the field.' } },

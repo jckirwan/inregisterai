@@ -4,7 +4,8 @@
  * A site uses the release without the product's source, its Tailwind setup, or bun:
  *
  *   web/index.js     the web runtime and every product block, as one ES module, with no definition of its own
- *   web/blocks.css   the blocks' stylesheet as plain CSS, with no brand in it, held to its gate (record 0051)
+ *   web/ir-atoms.css the atoms' stylesheet as plain CSS, with no brand in it, held to its gate (record 0051). Named so by
+ *                    record 0066; web/blocks.css, its old name, holds the same bytes for this release
  *   web/manifest.json the script and the stylesheet as a matched pair, each with its hash and a copy named by it
  *   web/tailwind.css the same look as a Tailwind v4 preset, for a site's own coded blocks
  *   web/react.js     the React adapter (`ContractProvider`, `useQuery`, `useQueries`, `useName`), with React left to the site
@@ -21,7 +22,7 @@ import { elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
 import { createHash } from 'node:crypto';
 import { STYLESHEET_BUDGET, blocksStylesheet, stylesheetGate, tailwindPreset } from './css.ts';
-import { RELEASE, libraryFiles, productBlocks } from './library.ts';
+import { OLD_STYLESHEET_FILE, RELEASE, STYLESHEET_FILE, libraryFiles, productBlocks } from './library.ts';
 import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
 
@@ -308,16 +309,18 @@ for (const file of new Bun.Glob('**/*.{js,cjs}').scanSync(join(out, 'web'))) {
   if (renamed !== code) writeFileSync(path, renamed);
 }
 
-// 3. The blocks' stylesheet, as plain CSS. It is held to its gate first (record 0051): no @import, every document anchor
+// 3. The atoms' stylesheet, as plain CSS. It is held to its gate first (record 0051): no @import, every document anchor
 //    from the closed list with its :host twin, its release written in, and under its size budget.
-const blocksCss = `/* ${RELEASE.name} ${RELEASE.version}: the blocks' stylesheet. Brand settings arrive separately. */\n${await blocksStylesheet(WEB_SOURCE, [...productBlocks(definition).map(card => `ir-${card.name}`), 'ir-page'])}`;
+const blocksCss = `/* ${RELEASE.name} ${RELEASE.version}: the atoms' stylesheet. Brand settings arrive separately. */\n${await blocksStylesheet(WEB_SOURCE, [...productBlocks(definition).map(card => `ir-${card.name}`), 'ir-page'])}`;
 const gate = stylesheetGate(blocksCss, RELEASE.version);
 if (gate.length > 0) {
   console.error(gate.join('\n'));
-  console.error('\nNo release was made: the blocks stylesheet did not pass its gate.');
+  console.error('\nNo release was made: the atoms stylesheet did not pass its gate.');
   process.exit(1);
 }
-write('web/blocks.css', blocksCss);
+write(`web/${STYLESHEET_FILE}`, blocksCss);
+// The old name, the same bytes, so a site that imports `web/blocks.css` keeps working through this release (0066).
+write(`web/${OLD_STYLESHEET_FILE}`, blocksCss);
 
 // 3a. The script and the sheet as a matched pair, each also written under a name with its hash, and one manifest naming both,
 //     so a site serving them with a long cache never pairs a cached old sheet with a new runtime (record 0051).
@@ -334,10 +337,10 @@ write(
     {
       name: RELEASE.name,
       release: RELEASE.version,
-      note: 'The script and the blocks stylesheet of one release. Serve them together; the runtime refuses a sheet of another release.',
+      note: 'The script and the atoms stylesheet of one release. Serve them together; the runtime refuses a sheet of another release.',
       script: hashed('web/index.js', readFileSync(join(out, 'web', 'index.js'), 'utf8')),
       core: hashed('web/core.js', readFileSync(join(out, 'web', 'core.js'), 'utf8')),
-      stylesheet: { ...hashed('web/blocks.css', blocksCss), budget: STYLESHEET_BUDGET },
+      stylesheet: { ...hashed(`web/${STYLESHEET_FILE}`, blocksCss), budget: STYLESHEET_BUDGET },
     },
     null,
     2,
@@ -387,7 +390,8 @@ write(
         ['./gateway', { browser: null, import: { types: './web/gateway.d.ts', default: './web/gateway.js' }, require: { types: './web/gateway.d.cts', default: './web/gateway.cjs' } }],
         // One block each, by the package's name, so a site's generated blocks.js reaches the same copy as its import of `./core` (#125).
         ['./blocks/*', './web/blocks/*.js'],
-        ['./blocks.css', './web/blocks.css'],
+        [`./${STYLESHEET_FILE}`, `./web/${STYLESHEET_FILE}`],
+        [`./${OLD_STYLESHEET_FILE}`, `./web/${OLD_STYLESHEET_FILE}`],
         ['./manifest.json', './web/manifest.json'],
         ['./tailwind.css', './web/tailwind.css'],
         ['./package.json', './package.json'],

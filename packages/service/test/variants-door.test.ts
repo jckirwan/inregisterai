@@ -146,7 +146,8 @@ describe('what the door refuses, with nothing written and the version unmoved', 
     }
     expect(existsSync(join(root, 'variants'))).toBe(false);
     expect(Object.keys(registry.definition.variants ?? {}).some(name => name.includes('probe'))).toBe(false);
-  });
+    // Fifteen registrations, each checked against the whole definition: over the default five seconds on a CI runner.
+  }, 30_000);
 });
 
 describe('review round 1: looks only, removal, names, caps, order, prototypes', () => {
@@ -173,7 +174,7 @@ describe('review round 1: looks only, removal, names, caps, order, prototypes', 
   });
 
   test('F3: a set and a card of any kind never share a name, in either order or in one change', () => {
-    const composite = { name: 'probe-badge-variants', kind: 'composition', level: 'organism', purpose: 'A clash.', composition: [{ heading: { rank: 2, text: '#signup.name' } }] };
+    const composite = { name: 'probe-badge-variants', kind: 'composition', level: 'block', purpose: 'A clash.', composition: [{ heading: { rank: 2, text: '#signup.name' } }] };
     expect(registry.register({ cards: [GOOD, composite] as never }).accepted).toBe(false);
     expect(registry.register({ cards: [composite, GOOD] as never }).accepted).toBe(false);
     expect(registry.register({ cards: [GOOD] as never }).accepted).toBe(true);
@@ -215,7 +216,7 @@ describe('review round 1: looks only, removal, names, caps, order, prototypes', 
   });
 
   test('F7: a variant cannot take the name of a look the block already has', () => {
-    const block = { name: 'probe-chip', kind: 'composition', level: 'molecule', purpose: 'A chip.', props: { 'variant?': { enum: ['primary', 'plain'] } }, composition: [{ heading: { rank: 2, text: '#signup.name' } }] };
+    const block = { name: 'probe-chip', kind: 'composition', level: 'block', purpose: 'A chip.', props: { 'variant?': { enum: ['primary', 'plain'] } }, composition: [{ heading: { rank: 2, text: '#signup.name' } }] };
     expect(registry.register({ cards: [block] as never }).accepted).toBe(true);
     const answer = registry.register({ cards: [{ name: 'probe-chip-variants', kind: 'variants', block: 'probe-chip', purpose: 'Probe.', variants: { primary: { settings: {} } } }] as never });
     expect(answer.accepted).toBe(false);

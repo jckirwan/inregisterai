@@ -3,16 +3,24 @@ import { CARD_HOVER_CLASSES } from './card-hover.ts';
 import { Hold } from './hold.ts';
 import { drawIcon, stepIcon } from './icons.ts';
 import { ROW_LOOK } from './floating.ts';
+import { NAV_ITEM } from './nav-look.ts';
 
 /** The look every kind of button shares, but for the size of its words. Each value is a brand setting. */
 export const BUTTON_FRAME =
-  'ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-button-surface ir:text-center ir:text-ir-button-ink';
+  'ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink';
+
+/**
+ * The room the arrow of a button that opens a box adds to the button's own gap, so its distance from the words is the brand's
+ * `--arrow-gap` (0065). The button's gap is the second space step. A use that names a gap step of its own keeps that gap before
+ * the arrow, since one class per step would grow the stylesheet for a look no brand has asked for.
+ */
+const ARROW_GAP = 'ir:ms-[calc(var(--arrow-gap)_-_var(--space-2))]';
 
 /** The look every kind of button shares, with the brand's button size for its words. */
 export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
 
 /**
- * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `size`, `weight`, `tone`, `wash`, `outline`, `face`, `tracking`, `case`, `icon`, `iconplace`, `iconsize`, `icontone`, `cardhover`, `reach`, `fieldheight`, `arrow`, `submits`, `disabled`. Text slots: `label`, `reason`. Event: `press`.
+ * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `size`, `weight`, `tone`, `wash`, `outline`, `face`, `tracking`, `leading`, `case`, `icon`, `iconplace`, `iconsize`, `icontone`, `cardhover`, `reach`, `fieldheight`, `arrow`, `submits`, `disabled`. Text slots: `label`, `reason`. Event: `press`.
  *
  * `size`, `weight`, `tone` and `face` are steps of the brand's size, weight, tone and face scales. Without them the words take the brand's button size, weight and face, and the colour of their emphasis. A `tone` is held readable on the page's surfaces, so it is not drawn on a filled button; it replaces the words' colour in every state, so use it for a button drawn as a field, such as a select's.
  * A `text` button has no padding to its sides. At the compact density it has none above and below either, so it is the
@@ -23,7 +31,7 @@ export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
  * `iconsize` and `icontone` are steps of the icon and tone scales for the icon alone. A tone is held readable on the brand's
  * surfaces, so it is not drawn on a filled button (primary, danger, or no emphasis).
  * `wash` and `outline` are steps of the wash and edge scales: a soft fill with its own words, and the colour of the edge. With an outline and a second button, a button is drawn as a field, as a select's trigger is.
- * With `arrow` set to `none`, a button that opens a box draws no arrow after its words.
+ * With `arrow` set to `none`, a button that opens a box draws no arrow after its words. With `arrowicon`, the arrow is that icon, by name from the assets registry, instead of the brand's down symbol.
  * With `fieldheight` the button stands at the brand's field height, not its button height: a button drawn as a field, such as a select's trigger.
  * With `iconalone` and an icon, only the icon shows: the label stays as the name a screen reader says, and a button that opens
  * something draws no arrow.
@@ -41,7 +49,7 @@ export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow'] as const;
+  static readonly observedAttributes = ['label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading'] as const;
 
   declare label: string;
   declare density: string;
@@ -53,6 +61,7 @@ export class IrButton extends IrBlock {
   declare outline: string;
   declare face: string;
   declare tracking: string;
+  declare leading: string;
   declare case: string;
   declare icon: string;
   declare iconplace: string;
@@ -62,6 +71,11 @@ export class IrButton extends IrBlock {
   declare reach: string;
   declare disabled: string;
   declare reason: string;
+  declare nowrap: string;
+  declare align: string;
+  declare gap: string;
+  declare paddinginline: string;
+  declare paddingblock: string;
   declare submits: string;
 
   #button: HTMLButtonElement | undefined;
@@ -86,7 +100,7 @@ export class IrButton extends IrBlock {
     const opens = this.hasAttribute('data-ir-opens') || this.flag('expands');
     // A button that opens something hugs its words, unless it is given a width step: then it is that wide, never wider than its place.
     const wide = opens && !bare && this.scaleStep('maxwidth', '') !== '';
-    this.paint(`${wide ? 'ir:block ir:w-full' : opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.space(['maxwidth'])}`);
+    this.paint(`${wide ? 'ir:block ir:w-full' : opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.flag('nowrap') ? 'ir:shrink-0' : ''} ${this.space(['maxwidth'])}`);
     // The button is made once, with its listener, and kept: a redraw puts the same one back (0053).
     if (this.#button !== undefined && this.#button.parentElement !== this) this.inner('button');
     if (this.#button === undefined) {
@@ -116,9 +130,17 @@ export class IrButton extends IrBlock {
     // density step sets the height itself, so the button adds none of its own.
     const stepped = this.scaleStep('density', '') !== '';
     const field = this.flag('fieldheight') && !bare;
-    const room = field ? 'ir:min-h-ir-field ir:px-ir-button-x ir:py-ir-button-y' : bare ? (compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2') : compact ? 'ir:px-ir-button-x-compact ir:py-ir-button-y' : stepped ? 'ir:px-ir-button-x ir:py-ir-button-y' : 'ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y';
-    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow'])} ${this.letterCase()}`;
-    this.#button.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${sized ? BUTTON_FRAME : BUTTON_LOOK} ir:relative ${wide || !(opens || bare) ? 'ir:w-full' : ''} ${room} ${this.emphasisClass()} ${look}`;
+    // A quiet or second button may sit closer to its words than a filled one, as the brand says (`--button-quiet-padding-inline`, `--button-secondary-padding-*`).
+    const emphasis = this.scaleStep('emphasis', '');
+    const across = emphasis === 'quiet' ? 'ir:px-ir-button-x-quiet' : emphasis === 'secondary' ? 'ir:px-ir-button-x-secondary' : 'ir:px-ir-button-x';
+    const down = emphasis === 'secondary' ? 'ir:py-ir-button-y-secondary' : 'ir:py-ir-button-y';
+    // A button drawn as words alone has no room of its own. A step of room at the sides or above and below gives it some.
+    const given = this.looks(['paddinginline', 'paddingblock']);
+    const room = bare && given !== '' && !field ? given : field ? `ir:min-h-ir-field ${across} ${down}` : bare ? `${NAV_ITEM} ${compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2'}` : compact ? `ir:px-ir-button-x-compact ${down}` : stepped ? `${across} ${down}` : `ir:min-h-ir-button ${across} ${down}`;
+    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow', 'leading'])} ${this.letterCase()}`;
+    // `align: start` sets the words at the start of the button, as a row of a list reads, and `gap` is the room between the icon and the words.
+    const frame = (sized ? BUTTON_FRAME : BUTTON_LOOK).replace('ir:justify-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:justify-start' : 'ir:justify-center').replace('ir:text-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:text-start' : 'ir:text-center').replace('ir:text-ir-size-button', compact ? 'ir:text-(length:--button-size-compact)' : 'ir:text-ir-size-button').replace('ir:gap-ir-2', this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : this.looks(['gap']));
+    this.#button.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${frame} ir:relative ${bare ? '' : 'ir:min-w-ir-button-min'} ${wide || !(opens || bare) ? 'ir:w-full' : ''} ${room} ${this.emphasisClass()} ${this.flag('nowrap') ? 'ir:whitespace-nowrap' : ''} ${look}`;
     // The words sit in a span of their own, so the spinner can take their place to the eye while they stay for a screen reader.
     const said = this.#words ?? document.createElement('span');
     said.textContent = this.getAttribute('label') ?? '';
@@ -139,10 +161,17 @@ export class IrButton extends IrBlock {
     if (alone) this.#button.className = `${this.#button.className.replace(/\bir:px-ir-[34]\b/g, '')} ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     const label: Node[] = icon === undefined ? [said] : this.choice('iconplace', ['start', 'end'] as const, 'start') === 'end' ? [said, icon] : [icon, said];
     if (opens && !alone && this.choice('arrow', ['show', 'none'] as const, 'show') === 'show') {
-      const arrow = drawIcon('down');
-      arrow.classList.add('ir:ir-motion-turn');
+      const arrow = drawIcon(this.getAttribute('arrowicon') || 'down');
+      // The arrow is drawn at the brand's arrow size, which is the icon size unless the brand sets its own.
+      arrow.classList.remove('ir:size-ir-icon');
+      arrow.classList.add('ir:ir-motion-turn', 'ir:size-(--arrow-size)');
+      // The outset is past the button's side room, and a button of words alone has none, so it keeps its arrow where it is.
+      if (!bare) arrow.classList.add('ir:-me-[var(--arrow-outset)]');
       // Given a width, the arrow rests at the far end and the words at the start.
       if (this.scaleStep('maxwidth', '') !== '') arrow.classList.add('ir:ms-auto');
+      // The room between the words and the arrow is the brand's `--arrow-gap`. The button's own gap is already between them, so the
+      // arrow adds only the difference, which is nothing while the brand keeps the default (the second space step).
+      else if (this.scaleStep('gap', '') === '') arrow.classList.add(ARROW_GAP);
       this.#button.replaceChildren(...label, arrow);
     } else this.#button.replaceChildren(...label);
     this.#hold.paint();

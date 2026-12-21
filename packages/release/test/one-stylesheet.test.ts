@@ -1,5 +1,5 @@
 /**
- * One blocks stylesheet per page (record 0051), as a release ships it: the sheet passes its gate (no @import, document anchors
+ * One atoms stylesheet per page (record 0051), as a release ships it: the sheet passes its gate (no @import, document anchors
  * from the closed list each with a `:host` twin, the release written in, under the size budget), the manifest names the script
  * and the sheet as a matched pair by hash, and the brand stylesheet a site generates is fit for a shadow-root part too.
  */
@@ -31,12 +31,20 @@ interface Pair {
   readonly bytes: number;
 }
 
-describe('the blocks stylesheet a release ships', () => {
+describe('the atoms stylesheet a release ships', () => {
   test('passes its gate, and carries its release', () => {
-    const css = readFileSync(join(release, 'web', 'blocks.css'), 'utf8');
+    const css = readFileSync(join(release, 'web', 'ir-atoms.css'), 'utf8');
     expect(stylesheetGate(css, RELEASE.version)).toEqual([]);
-    expect(css).toContain(`--ir-release: "${RELEASE.version}"`);
+    expect(css).toMatch(new RegExp(`--ir-release:\\s*"${RELEASE.version.replaceAll('.', '\\.')}"`));
     expect(new TextEncoder().encode(css).length).toBeLessThan(STYLESHEET_BUDGET);
+  });
+
+  test('is also written under its old name, web/blocks.css, the same bytes, and the package exports both (0066)', () => {
+    const css = readFileSync(join(release, 'web', 'ir-atoms.css'), 'utf8');
+    expect(readFileSync(join(release, 'web', 'blocks.css'), 'utf8')).toBe(css);
+    const pack = JSON.parse(readFileSync(join(release, 'package.json'), 'utf8')) as { exports: Record<string, unknown> };
+    expect(pack.exports['./ir-atoms.css']).toBe('./web/ir-atoms.css');
+    expect(pack.exports['./blocks.css']).toBe('./web/blocks.css');
   });
 
   test('the manifest names the script and the sheet as one pair, each by its hash, and each hashed copy is the same file', () => {

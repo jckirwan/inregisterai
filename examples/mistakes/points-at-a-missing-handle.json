@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "plan-chooser",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "Pick a plan from a list.",
       "text": { "label": { "shape": "plain", "required": true, "purpose": "The name of the field." } },

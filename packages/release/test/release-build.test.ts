@@ -19,12 +19,12 @@ afterAll(() => rmSync(out, { recursive: true, force: true }));
 
 describe('a release as a site receives it', () => {
   test('has a stylesheet a site build can parse', () => {
-    assertParses(readFileSync(join(out, 'release', 'web', 'blocks.css'), 'utf8'));
+    assertParses(readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8'));
   });
 
   test('declares no brand setting, so every block reads the brand and not a default of its own (#124)', () => {
-    // A theme name declared in blocks.css lands on every block, under the brand's setting of the same name, and wins.
-    const css = readFileSync(join(out, 'release', 'web', 'blocks.css'), 'utf8');
+    // A theme name declared in ir-atoms.css lands on every block, under the brand's setting of the same name, and wins.
+    const css = readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8');
     const definition = loadDefinition(join(ROOT, 'definition'));
     const settings = new Set([...Object.keys(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.keys(tokens))]);
     const declared = [...css.matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:/g)].map(match => match[1] ?? '');

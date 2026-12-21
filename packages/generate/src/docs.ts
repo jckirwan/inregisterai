@@ -17,8 +17,8 @@ import { BUILT_SETTINGS, resolvedTokens, webSettingName } from './web.ts';
 
 const NOTE = 'This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.';
 
-const LEVEL_ORDER: readonly Level[] = ['atom', 'molecule', 'organism', 'template', 'page'];
-const LEVEL_TITLES: Readonly<Record<Level, string>> = { atom: 'Atoms', molecule: 'Molecules', organism: 'Organisms', template: 'Templates', page: 'Pages' };
+const LEVEL_ORDER: readonly Level[] = ['atom', 'block', 'page'];
+const LEVEL_TITLES: Readonly<Record<Level, string>> = { atom: 'Atoms', block: 'Blocks', page: 'Pages' };
 
 /** A table cell: a pipe or a line break would break the table. */
 const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
@@ -118,7 +118,7 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
   if (together.length > 0) {
     const said = (given: SettingGiven): string =>
       typeof given === 'string' ? code(given) : Object.entries(given).map(([name, value]) => (Array.isArray(value) ? value : [value]).map(one => code(`${name}: ${String(one)}`)).join(' or ')).join(', ');
-    const rule = (one: Together): string => [one.needs === undefined ? '' : `needs ${said(one.needs)}`, one.refuses === undefined ? '' : `cannot go with ${said(one.refuses)}`].filter(part => part !== '').join(', and ');
+    const rule = (one: Together): string => [one.needs === undefined ? '' : `needs ${(Array.isArray(one.needs) ? (one.needs as readonly SettingGiven[]) : [one.needs as SettingGiven]).map(said).join(' or ')}`, one.refuses === undefined ? '' : `cannot go with ${said(one.refuses)}`].filter(part => part !== '').join(', and ');
     lines.push('**Settings that go together** (the check refuses a use that breaks one, IR136)', '', ...together.map(one => `- ${said(one.if)} ${rule(one)}. ${one.why}`), '');
   }
   const words = Object.entries(card.text ?? {});

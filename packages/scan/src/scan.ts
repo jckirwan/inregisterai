@@ -448,7 +448,8 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
 
   const names = new Set(sharedList.map(entry => entry.name));
   const composites = sharedList.filter(entry => entry.level !== 'atom' && entry.level !== 'page');
-  const levelRank = ['molecule', 'organism', 'template'];
+  // A block (record 0066) ranks with the old names of a company's own list, highest.
+  const levelRank = ['molecule', 'organism', 'template', 'block'];
 
   /** Picks the composite whose name best matches some words, such as a component's name. */
   const bestComposite = (context: readonly string[], among: readonly SharedEntry[] = composites): SharedEntry | undefined => {
@@ -462,7 +463,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       const better =
         best === undefined ||
         score > best.score ||
-        (score === best.score && levelRank.indexOf(entry.level) > levelRank.indexOf(best.entry.level));
+        (score === best.score && (levelRank.indexOf(entry.level) > levelRank.indexOf(best.entry.level) || (entry.holds ?? []).includes(best.entry.name)));
       if (better) best = { entry, score };
     }
     return best?.entry;

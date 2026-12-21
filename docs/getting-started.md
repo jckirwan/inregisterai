@@ -56,7 +56,7 @@ bun run find modal
 ```
 
 ```text
-dialog  (molecule, composition)
+dialog  (block, composition)
   A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. ...
   also called: modal, modal-dialog, popup
   drawn by:    web

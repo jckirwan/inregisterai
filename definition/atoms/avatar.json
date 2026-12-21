@@ -1,0 +1,33 @@
+{
+  "name": "avatar",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A person's picture, or their initials.",
+  "aliases": ["profile-picture"],
+  "targets": { "web": "../../packages/web/src/blocks/avatar.ts" },
+  "control": "span",
+  "alsoMakes": {
+    "img": "The avatar is a circle that shows a picture or initials, and cuts it to a shape and size of its own. The image atom draws a picture with a backing and a link, which an avatar must not have."
+  },
+  "props": {
+    "src?": { "type": "string", "description": "The address of the picture. Without it the initials are shown." },
+    "fill?": "scale:fill",
+    "round?": "scale:radius",
+    "width?": "scale:media",
+    "size?": "scale:size",
+    "weight?": "scale:weight",
+    "outline?": "scale:edge"
+  },
+  "text": {
+    "name": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The person's name. Read aloud by screen readers. Required."
+    },
+    "initials": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "One or two letters to show when there is no picture."
+    }
+  }
+}

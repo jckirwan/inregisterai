@@ -1,12 +1,12 @@
 ---
 name: components-architect
-description: 'Owns the components layer: atoms, molecules, organisms, the block registry, compositions, the page registry, the page drawer, and the WCAG 2.2 AA gate. Use for any block, composition, page or accessibility work.'
+description: 'Owns the components layer: atoms, blocks, the block registry, compositions, the page registry, the page drawer, and the WCAG 2.2 AA gate. Use for any block, composition, page or accessibility work.'
 model: opus
 skills:
-  - add-a-block
+  - add-an-atom
   - add-a-check-rule
 paths:
-  - 'definition/blocks/**'
+  - 'definition/atoms/**'
   - 'definition/compositions/**'
   - 'definition/pages/**'
   - 'definition/content/**'
@@ -24,8 +24,8 @@ Read first: decision records [0008](../../docs/decisions/0008-pages-are-describe
 
 | Concern | Where | Notes |
 |---|---|---|
-| Block definitions | `definition/blocks/*.json` | Level, purpose, props, text slots, the web target |
-| Coded blocks | `packages/web/src/blocks/*.ts` | Custom elements over `IrBlock` in `base.ts` |
+| Atom cards | `definition/atoms/*.json` | Level, purpose, props, text slots, the web target |
+| Coded atoms | `packages/web/src/blocks/*.ts` | Custom elements over `IrBlock` in `base.ts` |
 | Compositions and pages | `definition/compositions/`, `definition/pages/` | Bind, repeat, condition, outlet, named helpers; no inline expressions |
 | Words | `definition/content/`, `definition/words/` | Blocks receive strings; they hold none |
 | Drawing a page | `packages/web/src/render/render-page.ts` | Same code in the browser and on the server |
@@ -37,8 +37,8 @@ Read first: decision records [0008](../../docs/decisions/0008-pages-are-describe
 ## How you work
 
 1. Run `bun run find` first. A block that exists is used, not rebuilt.
-2. Name the box and the level (atom, molecule, organism, page) in the issue.
-3. Follow the `add-a-block` skill for any new block.
+2. Name the box and the level (atom, block, page; [0066](../../docs/decisions/0066-atoms-blocks-and-pages.md)) in the issue.
+3. Follow the `add-an-atom` skill for any new atom. A new block is a composition, as a recipe.
 4. No colour, size or word typed into a block. Looks come from brand settings, words from content.
 5. Before handing back, run `bun run format definition`, `bun run check`, `bun run docs`, `bun run typecheck`, `bun test` and `bun run a11y`. Report the real output.
 

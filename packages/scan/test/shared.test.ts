@@ -28,8 +28,8 @@ const ACME: readonly SharedEntry[] = [
   { name: 'Heading', purpose: '', level: 'atom', importPath: '@acme/ui' },
   { name: 'Input', purpose: '', level: 'atom', importPath: '@acme/ui' },
   { name: 'Card', purpose: '', level: 'atom', importPath: '@acme/ui' },
-  { name: 'AttachmentList', purpose: '', level: 'molecule', importPath: '@acme/ui/composites/attachment-list' },
-  { name: 'PlanCard', purpose: '', level: 'molecule', importPath: '@acme/ui/composites/plan-card' },
+  { name: 'AttachmentList', purpose: '', level: 'block', importPath: '@acme/ui/composites/attachment-list' },
+  { name: 'PlanCard', purpose: '', level: 'block', importPath: '@acme/ui/composites/plan-card' },
 ];
 
 function generic(shared: Partial<ResolvedConfig['shared']> = {}): ResolvedConfig {
@@ -126,8 +126,8 @@ describe('package exports', () => {
       'ui/src/composites/team-list/index.tsx': `export { TeamList } from './TeamList';\n`,
     });
     const entries = readPackageExports(join(folder, 'ui/src/index.ts'), '@acme/ui', join(folder, 'ui/src/composites/*/index.tsx'));
-    expect(entries).toContainEqual({ name: 'PlanCard', purpose: '', level: 'molecule', importPath: '@acme/ui/composites/plan-card' });
-    expect(entries).toContainEqual({ name: 'TeamList', purpose: '', level: 'molecule', importPath: '@acme/ui/composites/team-list' });
+    expect(entries).toContainEqual({ name: 'PlanCard', purpose: '', level: 'block', importPath: '@acme/ui/composites/plan-card' });
+    expect(entries).toContainEqual({ name: 'TeamList', purpose: '', level: 'block', importPath: '@acme/ui/composites/team-list' });
     expect(entries).toContainEqual({ name: 'Button', purpose: '', level: 'atom', importPath: '@acme/ui' });
   });
 

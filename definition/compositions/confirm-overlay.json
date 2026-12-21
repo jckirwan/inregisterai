@@ -1,6 +1,6 @@
 {
   "name": "confirm-overlay",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { \"open\": \"<handle>\" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it.",
   "aliases": ["confirm-window"],

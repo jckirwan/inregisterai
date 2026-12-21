@@ -1,6 +1,6 @@
 import { readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { LEVELS, drawableTargets, elementExport, isPage, usedNames } from '@inregister/definition';
+import { drawableTargets, inAtomsFolder, elementExport, isPage, usedNames } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -359,7 +359,6 @@ function checkControl(card: Card, out: Problem[]): void {
 /** Rules for a coded block above atom level: what it is made from, and what its code may make. */
 function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void {
   if (card.level === 'atom') return checkAtomElements(definition, card, out);
-  const lower = LEVELS.slice(0, LEVELS.indexOf(card.level));
   if (card.madeFrom === undefined) {
     out.push(
       error(
@@ -376,8 +375,9 @@ function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void
     const at = `${card.file}: madeFrom`;
     if (part === undefined) {
       out.push(error('IR704', `"${card.name}" says it is made from "${name}", which is not in the shared list.`, at, 'Name blocks that exist. A new block must be registered first.'));
-    } else if (LEVELS.indexOf(part.level) >= LEVELS.indexOf(card.level)) {
-      out.push(error('IR704', `"${card.name}" is a ${card.level} and says it is made from "${name}", which is a ${part.level}. A block may only be made from smaller blocks.`, at, `Use only ${lower.map(level => `${level}s`).join(' and ')} here, or move "${card.name}" up a level.`));
+    } else if (part.level === 'page' || name === card.name) {
+      // A block is made from atoms and other blocks, never a page or itself (0066).
+      out.push(error('IR704', `"${card.name}" is a ${card.level} and says it is made from "${name}", which is ${name === card.name ? 'itself' : 'a page'}. A block is made from atoms and other blocks.`, at, 'Name only atoms and blocks here, and never the block itself.'));
     }
   }
 
@@ -460,7 +460,7 @@ function checkAtomElements(definition: Definition, card: Card, out: Problem[]): 
   for (const [tag, why] of Object.entries(card.alsoMakes ?? {})) {
     if (typeof why !== 'string' || why.trim() === '') {
       out.push(error('IR706', `"${card.name}" lists <${tag}> in "alsoMakes" without a reason.`, `${card.file}.alsoMakes`, 'Say in one sentence why this atom must draw the element itself.'));
-    } else if (CONTROLS.includes(tag) && !card.file.startsWith('blocks/')) {
+    } else if (CONTROLS.includes(tag) && !inAtomsFolder(card.file)) {
       out.push(
         error(
           'IR715',

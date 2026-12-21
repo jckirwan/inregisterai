@@ -1,6 +1,6 @@
 {
   "name": "tabs",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A row of tabs that chooses one panel to show out of several. Give it its tabs, each with a key and its words, and place the blocks of each panel in panels with that tab's key. The Left and Right keys move to the next tab and choose it, turning round in a language read right to left, and Home and End go to the first and last. A page that gives selected owns which tab is chosen and sets it from change; left out, the tabs keep their own choice, starting at the first. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. A row with the tabs or pills look, buttons, and the select-one and roving-focus behaviours. Use an accordion when the sections may stay open together.",
   "aliases": ["tab-bar", "tab-list", "tabbed-panel"],
@@ -83,7 +83,7 @@
       "stack": {
         "gap": { "@props.panelgap": "or", "else": 4 },
         "children": [
-          { "hidden-text": { "text": "@text.label", "handle": "name" } },
+          { "text": { "unseen": true, "text": "@text.label", "handle": "name" } },
           {
             "row": {
               "look": {

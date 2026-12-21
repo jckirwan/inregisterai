@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 77 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 76 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -30,7 +30,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [container](#container) | atom | Holds what is inside to a set width, centred: stepping up at Tailwind's breakpoints like Tailwind's container, or to a step of the brand's frame scale, the width a design measures. Its padding may change with the screen. |
 | [date-field](#date-field) | atom | A field for a date. It uses the browser's own date control. |
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it. |
-| [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. |
+| [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. |
 | [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. |
 | [drift-picture](#drift-picture) | atom | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. |
@@ -41,7 +41,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [file-field](#file-field) | atom | Choose a file to send. It uses the browser's own file control. |
 | [form](#form) | atom | Gathers fields and sends them. Pressing Enter in a field sends it. |
 | [heading](#heading) | atom | A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader. |
-| [hidden-text](#hidden-text) | atom | Words read aloud by a screen reader and not shown. |
 | [highlight](#highlight) | atom | Marks words as found or important. |
 | [icon](#icon) | atom | A small symbol. |
 | [icon-button](#icon-button) | atom | A button that shows only an icon. Its spoken label is required. The icon is named from the brand's set, or, with move, is the product's own up or down symbol. |
@@ -99,7 +98,7 @@ A number or a sum of money, written the way the page's language writes it.
 - **Other names:** `money`, `price`, `currency`
 - **Drawn by:** web
 - **Control:** `<data>`, made once and kept
-- **Defined in:** `definition/blocks/amount.json`
+- **Defined in:** `definition/atoms/amount.json`
 
 **Settings**
 
@@ -109,7 +108,7 @@ A number or a sum of money, written the way the page's language writes it.
 | `kind` | any | `number`, `money`, `percent` | no |  |
 | `currency` | string |  | no | The three-letter code of the currency, such as EUR. Needed for money. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
@@ -124,7 +123,7 @@ Tells a screen reader about a change it cannot see.
 - **Other names:** `live-region`, `status-message`
 - **Drawn by:** web
 - **Control:** `<output>`, made once and kept
-- **Defined in:** `definition/blocks/announce.json`
+- **Defined in:** `definition/atoms/announce.json`
 
 **Settings**
 
@@ -148,7 +147,7 @@ A sound recording.
 - **Other names:** `audio-player`
 - **Drawn by:** web
 - **Control:** `<audio>`, made once and kept
-- **Defined in:** `definition/blocks/audio.json`
+- **Defined in:** `definition/atoms/audio.json`
 
 **Settings**
 
@@ -171,7 +170,7 @@ A person's picture, or their initials.
 - **Other names:** `profile-picture`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/avatar.json`
+- **Defined in:** `definition/atoms/avatar.json`
 
 **Settings**
 
@@ -181,6 +180,9 @@ A person's picture, or their initials.
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
+| `outline` | any | `none`, `faint`, `strong` | no |  |
 
 **Words**
 
@@ -198,7 +200,7 @@ A short label that marks a status or a role.
 - **Other names:** `pill`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/badge.json`
+- **Defined in:** `definition/atoms/badge.json`
 
 **Settings**
 
@@ -207,7 +209,7 @@ A short label that marks a status or a role.
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -253,7 +255,7 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/bar.json`
+- **Defined in:** `definition/atoms/bar.json`
 
 **Settings**
 
@@ -277,7 +279,7 @@ Puts everything inside it in a named brand, so one page can show or switch more 
 - **Other names:** `theme-section`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/brand-section.json`
+- **Defined in:** `definition/atoms/brand-section.json`
 
 **Settings**
 
@@ -302,7 +304,7 @@ Shows that something is loading.
 - **Drawn by:** web
 - **Control:** `<div>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/busy.json`
+- **Defined in:** `definition/atoms/busy.json`
 
 **Settings**
 
@@ -326,7 +328,7 @@ Starts an action when pressed.
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/button.json`
+- **Defined in:** `definition/atoms/button.json`
 
 **Settings**
 
@@ -338,10 +340,11 @@ Starts an action when pressed.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
 | `outline` | any | `none`, `faint`, `strong` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
@@ -357,6 +360,12 @@ Starts an action when pressed.
 | `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
+| `nowrap` | boolean |  | no | Keeps the label on one line and keeps the button its own width, so a button beside a block that grows is not squeezed until its words break. Without it the words wrap when the room is short. |
+| `align` | any | `center`, `start` | no | Where the words sit across the button. Center is the default. Start sets them at the start, as the row of a list does. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `arrowicon` | string (icon) |  | no | The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle. |
 | `variant` | any | `text`, `outlined`, `contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -376,6 +385,10 @@ Starts an action when pressed.
 - `reach: words` needs `emphasis: text`. Only a text button may be that short.
 - `reach: words` cannot go with `density`. Both set how tall the button is.
 - `reach: words` cannot go with `tap`. Both set how large the target is.
+- `paddinginline` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
+- `paddingblock` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
+- `arrowicon` needs `expands`. The arrow is the cue that a button opens a box, so there is no arrow to change without expands.
+- `expands` cannot go with `iconplace: end`. A button that opens a box draws its own arrow after its words, so an icon at its end would draw a second. Use arrowicon to change that arrow.
 
 **Words**
 
@@ -399,13 +412,13 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 - **Other names:** `panel`, `surface`, `tile`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/card.json`
+- **Defined in:** `definition/atoms/card.json`
 
 **Settings**
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `emphasis` | any | `normal`, `picked`, `plain`, `dashed`, `overlay`, `tip` | no | How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as a popover's panel and no wider than the brand's --overlay-width-max, for a panel that opens over the page. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. The default is normal. |
+| `emphasis` | any | `normal`, `picked`, `plain`, `dashed`, `overlay`, `menu`, `tip` | no | How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as the brand's --popover-width and no wider than its --overlay-width-max, for a panel that opens over the page. Menu is the same edge and surface for a menu's list: as wide as its longest row, never under the brand's --menu-width-min. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. The default is normal. |
 | `picked` | boolean |  | no | Marks the card as the one the person chose. |
 | `react` | any | `none`, `lift` | no | How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none. |
 | `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. The default is none. |
@@ -470,7 +483,7 @@ One yes or no.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/checkbox.json`
+- **Defined in:** `definition/atoms/checkbox.json`
 
 **Settings**
 
@@ -485,8 +498,9 @@ One yes or no.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
@@ -514,7 +528,7 @@ Closes the dialog or panel it sits in. Its spoken label is required. It is drawn
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/close-button.json`
+- **Defined in:** `definition/atoms/close-button.json`
 
 **Settings**
 
@@ -550,7 +564,7 @@ Shows a piece of code or a file's contents exactly as written.
 - **Other names:** `code-block`, `pre`
 - **Drawn by:** web
 - **Control:** `<pre>`, made once and kept
-- **Defined in:** `definition/blocks/code-sample.json`
+- **Defined in:** `definition/atoms/code-sample.json`
 
 **Words**
 
@@ -568,7 +582,7 @@ Pick a colour. It uses the browser's own colour control.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/colour-field.json`
+- **Defined in:** `definition/atoms/colour-field.json`
 
 **Settings**
 
@@ -594,7 +608,7 @@ Lays blocks out in columns: equal ones, a set number at each of Tailwind's break
 - **Other names:** `grid`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/columns.json`
+- **Defined in:** `definition/atoms/columns.json`
 
 **Settings**
 
@@ -631,7 +645,7 @@ Holds what is inside to a set width, centred: stepping up at Tailwind's breakpoi
 - **Other names:** `wrapper`, `page-width`, `max-width`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/container.json`
+- **Defined in:** `definition/atoms/container.json`
 
 **Settings**
 
@@ -663,7 +677,7 @@ A field for a date. It uses the browser's own date control.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/date-field.json`
+- **Defined in:** `definition/atoms/date-field.json`
 
 **Settings**
 
@@ -700,7 +714,7 @@ A date or time, written the way the page's language writes it.
 - **Other names:** `timestamp`, `time`
 - **Drawn by:** web
 - **Control:** `<time>`, made once and kept
-- **Defined in:** `definition/blocks/date-time.json`
+- **Defined in:** `definition/atoms/date-time.json`
 
 **Settings**
 
@@ -709,7 +723,7 @@ A date or time, written the way the page's language writes it.
 | `value` | string |  | yes | The moment in the standard form, such as 2026-12-07 or 2026-12-07T09:30:00Z. |
 | `show` | any | `date`, `time`, `both` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
@@ -719,14 +733,14 @@ A date or time, written the way the page's language writes it.
 
 ### disclosure
 
-Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script.
+Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings.
 
 - **Level:** atom
 - **Web element:** `<ir-disclosure>`, exported as `IrDisclosure`
 - **Other names:** `details`, `collapse`, `collapsible`, `spoiler`
 - **Drawn by:** web
 - **Control:** `<details>`, made once and kept
-- **Defined in:** `definition/blocks/disclosure.json`
+- **Defined in:** `definition/atoms/disclosure.json`
 
 **Settings**
 
@@ -761,7 +775,7 @@ A line between two sections. It runs the full width unless given a length. Insid
 - **Other names:** `separator`, `rule`, `hr`
 - **Drawn by:** web
 - **Control:** `<hr>`, made once and kept
-- **Defined in:** `definition/blocks/divider.json`
+- **Defined in:** `definition/atoms/divider.json`
 
 **Settings**
 
@@ -807,7 +821,7 @@ Says what is wrong with a field. It is read out with the field, and marks the fi
 - **Drawn by:** web
 - **Control:** `<p>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/field-error.json`
+- **Defined in:** `definition/atoms/field-error.json`
 
 **Settings**
 
@@ -830,7 +844,7 @@ A set of fields that belong together, with a title.
 - **Other names:** `fieldset`
 - **Drawn by:** web
 - **Control:** `<fieldset>`, made once and kept
-- **Defined in:** `definition/blocks/field-group.json`
+- **Defined in:** `definition/atoms/field-group.json`
 
 **Settings**
 
@@ -861,7 +875,7 @@ A line of help under a field. It is read out with the field.
 - **Drawn by:** web
 - **Control:** `<p>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/field-hint.json`
+- **Defined in:** `definition/atoms/field-hint.json`
 
 **Settings**
 
@@ -885,7 +899,7 @@ Names a field. Read aloud by screen readers.
 - **Drawn by:** web
 - **Control:** `<label>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/field-label.json`
+- **Defined in:** `definition/atoms/field-label.json`
 
 **Settings**
 
@@ -893,7 +907,7 @@ Names a field. Read aloud by screen readers.
 |---|---|---|---|---|
 | `for` | string (field) |  | yes | The "field" setting of the field this belongs to. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
@@ -914,7 +928,7 @@ A picture or chart with its caption.
 - **Other names:** none
 - **Drawn by:** web
 - **Control:** `<figure>`, made once and kept
-- **Defined in:** `definition/blocks/figure.json`
+- **Defined in:** `definition/atoms/figure.json`
 
 **Words**
 
@@ -936,7 +950,7 @@ Choose a file to send. It uses the browser's own file control.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/file-field.json`
+- **Defined in:** `definition/atoms/file-field.json`
 
 **Settings**
 
@@ -965,7 +979,7 @@ Gathers fields and sends them. Pressing Enter in a field sends it.
 - **Drawn by:** web
 - **Control:** `<form>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/form.json`
+- **Defined in:** `definition/atoms/form.json`
 
 **Slots:** `body`
 
@@ -986,7 +1000,7 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 - **Other names:** `title`, `header`
 - **Drawn by:** web
 - **Control:** `<h2>`, made once and kept; made again when `rank` changes
-- **Defined in:** `definition/blocks/heading.json`
+- **Defined in:** `definition/atoms/heading.json`
 
 **Settings**
 
@@ -994,7 +1008,7 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 |---|---|---|---|---|
 | `rank` | any | `1`, `2`, `3`, `4` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
@@ -1009,23 +1023,6 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 |---|---|---|---|
 | `text` | plain | yes | The words of the heading. |
 
-### hidden-text
-
-Words read aloud by a screen reader and not shown.
-
-- **Level:** atom
-- **Web element:** `<ir-hidden-text>`, exported as `IrHiddenText`
-- **Other names:** `visually-hidden`, `sr-only`
-- **Drawn by:** web
-- **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/hidden-text.json`
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `text` | plain | yes | The words to read aloud. |
-
 ### highlight
 
 Marks words as found or important.
@@ -1035,7 +1032,7 @@ Marks words as found or important.
 - **Other names:** `mark`
 - **Drawn by:** web
 - **Control:** `<mark>`, made once and kept
-- **Defined in:** `definition/blocks/highlight.json`
+- **Defined in:** `definition/atoms/highlight.json`
 
 **Words**
 
@@ -1052,7 +1049,7 @@ A small symbol.
 - **Other names:** `glyph`, `svg`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/icon.json`
+- **Defined in:** `definition/atoms/icon.json`
 
 **Settings**
 
@@ -1085,7 +1082,7 @@ A button that shows only an icon. Its spoken label is required. The icon is name
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/icon-button.json`
+- **Defined in:** `definition/atoms/icon-button.json`
 
 **Settings**
 
@@ -1128,7 +1125,7 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 - **Other names:** `img`, `picture`, `photo`
 - **Drawn by:** web
 - **Control:** `<img>`, made once and kept
-- **Defined in:** `definition/blocks/image.json`
+- **Defined in:** `definition/atoms/image.json`
 
 **Settings**
 
@@ -1181,7 +1178,7 @@ A word or two of code inside a sentence.
 - **Other names:** `code`
 - **Drawn by:** web
 - **Control:** `<code>`, made once and kept
-- **Defined in:** `definition/blocks/inline-code.json`
+- **Defined in:** `definition/atoms/inline-code.json`
 
 **Words**
 
@@ -1198,7 +1195,7 @@ A keyboard key, such as Enter.
 - **Other names:** `kbd`, `keyboard-key`
 - **Drawn by:** web
 - **Control:** `<kbd>`, made once and kept
-- **Defined in:** `definition/blocks/key.json`
+- **Defined in:** `definition/atoms/key.json`
 
 **Words**
 
@@ -1215,7 +1212,7 @@ Draws blocks on top of each other in one place, such as a badge over a picture. 
 - **Other names:** `zstack`, `stack-on-top`, `stack-over`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/layer.json`
+- **Defined in:** `definition/atoms/layer.json`
 
 **Settings**
 
@@ -1257,7 +1254,7 @@ Goes to another page.
 - **Other names:** `anchor`, `hyperlink`
 - **Drawn by:** web
 - **Control:** `<a>`, made once and kept
-- **Defined in:** `definition/blocks/link.json`
+- **Defined in:** `definition/atoms/link.json`
 
 **Settings**
 
@@ -1265,7 +1262,7 @@ Goes to another page.
 |---|---|---|---|---|
 | `to` | string (route) |  | yes | The route of the page to go to. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
@@ -1304,7 +1301,7 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 - **Other names:** `bullet-list`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/list.json`
+- **Defined in:** `definition/atoms/list.json`
 
 **Settings**
 
@@ -1313,22 +1310,25 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 | `kind` | any | `bullets`, `numbered`, `bare`, `inline` | no | How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `separatortone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `look` | any | `none`, `trail`, `pages` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. Every value is a brand setting. The default is none. |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `look` | any | `none`, `trail`, `pages` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. Every value is a brand setting. The default is none. |
+| `edges` | any | `words`, `icon-only`, `icon-only-narrow` | no | With the pages look, what a link to the page before or after shows. With icon-only only its symbol is seen, and with icon-only-narrow only below the small screen size. Its words are still required and a screen reader still reads them, so the link keeps its name. Words is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelledby` | string |  | no | A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
-- `look: trail` cannot go with `separator`. The trail look draws the brand's next symbol between its items, so a separator of words would be a second one.
 - `look: pages` cannot go with `separator`. The pages look draws its links apart, each with its own edge, so a separator of words between them would be noise.
-- `separator` needs `kind: inline`. The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another.
+- `separator` needs `kind: inline` or `look: trail`. The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another. It is drawn in an inline list and in a trail.
+- `edges` needs `look: pages`. Previous and next are only drawn by the pages look, so there is nothing to hide the words of in any other list.
 - `separatortone` needs `separator`. The separator tone colours the separator between the items, so it does nothing in a list with no separator.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
-| `separator` | plain | no | With kind inline, what is shown between two items, such as a middle dot or a slash. It is never shown after the last item, and a screen reader does not say it: the list says how many items it has. |
+| `separator` | plain | no | With kind inline or the trail look, what is shown between two items, such as a middle dot or a slash. With the trail look it takes the place of the brand's next symbol. It is never shown after the last item, and a screen reader does not say it: the list says how many items it has. |
 
 **Slots:** `items`
 
@@ -1343,7 +1343,7 @@ Lays out blocks of different heights in columns, each column packed close with n
 - **Other names:** `masonry-grid`, `pinterest-grid`, `brick-layout`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/masonry.json`
+- **Defined in:** `definition/atoms/masonry.json`
 
 **Settings**
 
@@ -1373,7 +1373,7 @@ A reading within a known range, such as storage used.
 - **Other names:** `gauge`
 - **Drawn by:** web
 - **Control:** `<meter>`, made once and kept
-- **Defined in:** `definition/blocks/meter.json`
+- **Defined in:** `definition/atoms/meter.json`
 
 **Settings**
 
@@ -1420,7 +1420,7 @@ A field for a number.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/number-field.json`
+- **Defined in:** `definition/atoms/number-field.json`
 
 **Settings**
 
@@ -1459,7 +1459,7 @@ One choice inside a select, a list of suggestions or a combobox. In a select or 
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/option.json`
+- **Defined in:** `definition/atoms/option.json`
 
 **Settings**
 
@@ -1482,7 +1482,7 @@ A named group of options, such as buttons or ticks, that a listbox, a menu or a 
 - **Other names:** `choice-group`, `options`, `listbox-base`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/option-group.json`
+- **Defined in:** `definition/atoms/option-group.json`
 
 **Settings**
 
@@ -1510,7 +1510,7 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 - **Other names:** `external-link`, `download-link`, `link-button`
 - **Drawn by:** web
 - **Control:** `<a>`, made once and kept
-- **Defined in:** `definition/blocks/outside-link.json`
+- **Defined in:** `definition/atoms/outside-link.json`
 
 **Settings**
 
@@ -1522,7 +1522,7 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 | `download` | boolean |  | no | Asks the browser to save the file rather than show it. Browsers only do this for files on the same site. |
 | `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. The words stay as written for a screen reader. |
 | `underline` | any | `line`, `none` | no | Whether the link look has a line under its words. None is allowed only with a bold or heavy weight, so the link is still marked by more than colour (WCAG 1.4.1). Line is the default. The button look has no line. |
@@ -1570,7 +1570,7 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 - **Drawn by:** web
 - **Control:** `<dialog>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/overlay.json`
+- **Defined in:** `definition/atoms/overlay.json`
 
 **Settings**
 
@@ -1590,6 +1590,7 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 | `alert` | boolean |  | no | With true it is an alert window (role alertdialog): a question the person must answer before going on, such as whether to delete something. A screen reader says so as it opens. |
 | `firstfocus` | any | `start`, `body`, `footer`, `window` | no | Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start. |
 | `hug` | boolean |  | no | With true it is as wide as what it holds, such as a picture shown full size, and never wider or taller than the screen less the brand's fifth space on each side. |
+| `footerbar` | boolean |  | no | With true the footer is a bar of its own: the brand's --footer-surface under a thin line, with the room all round it, as a row of answers at the foot of a window. Without it the footer has the surface of the window. |
 | `stacking` | boolean |  | no | Whether it may open on top of another open overlay, such as a confirm on top of an edit dialog. Left out, the overlay stack refuses it while another is open. |
 | `scrolling` | any | `dialog`, `body` | no | What scrolls when it holds more than fits. With dialog the whole window scrolls, and its top and footer stick to its top and bottom. With body only the body scrolls: the top and the footer stay where they are, and the body is a region, named as the window is, that a person reaches with the Tab key and scrolls with the arrow keys. Either way a fade at the end of what scrolls, as tall as the brand's --dialog-fade, shows there is more, and goes once it is scrolled to the end. The default is dialog. |
 | `resettabs` | boolean |  | no | With true, each time it opens, before it shows, it sends ir-first (a plain event that does not bubble) to every element inside whose role is tablist, so every set of tabs inside goes back to its first tab. Without it, tabs inside keep the tab chosen last. |
@@ -1631,7 +1632,7 @@ A grey shape that stands in for content still loading.
 - **Other names:** `skeleton`, `shimmer`
 - **Drawn by:** web
 - **Control:** `<div>`, made once and kept
-- **Defined in:** `definition/blocks/placeholder.json`
+- **Defined in:** `definition/atoms/placeholder.json`
 
 **Settings**
 
@@ -1648,7 +1649,7 @@ How far along a task is.
 - **Other names:** `progress-bar`
 - **Drawn by:** web
 - **Control:** `<progress>`, made once and kept
-- **Defined in:** `definition/blocks/progress.json`
+- **Defined in:** `definition/atoms/progress.json`
 
 **Settings**
 
@@ -1673,14 +1674,14 @@ A quotation, with its source.
 - **Other names:** `blockquote`
 - **Drawn by:** web
 - **Control:** `<figure>`, made once and kept
-- **Defined in:** `definition/blocks/quote.json`
+- **Defined in:** `definition/atoms/quote.json`
 
 **Settings**
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
@@ -1704,7 +1705,7 @@ One choice out of a few. Radios with the same name work as a set.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/radio.json`
+- **Defined in:** `definition/atoms/radio.json`
 
 **Settings**
 
@@ -1717,8 +1718,9 @@ One choice out of a few. Radios with the same name work as a set.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
@@ -1749,7 +1751,7 @@ Keeps a fixed shape, such as 16 by 9.
 - **Other names:** `aspect-ratio`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/ratio-box.json`
+- **Defined in:** `definition/atoms/ratio-box.json`
 
 **Settings**
 
@@ -1772,7 +1774,7 @@ A named part of a page: header, navigation, main, side, footer or search.
 - **Other names:** `landmark`, `section`
 - **Drawn by:** web
 - **Control:** `<main>`, made once and kept; made again when `kind` changes
-- **Defined in:** `definition/blocks/region.json`
+- **Defined in:** `definition/atoms/region.json`
 
 **Settings**
 
@@ -1804,7 +1806,7 @@ Paragraphs, headings, lists and pictures, with bold, emphasis, links and line br
 - **Other names:** `rich-text-field`, `formatted-text`, `prose`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/rich-text.json`
+- **Defined in:** `definition/atoms/rich-text.json`
 
 **Settings**
 
@@ -1830,7 +1832,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 - **Other names:** `hstack`, `inline`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/row.json`
+- **Defined in:** `definition/atoms/row.json`
 
 **Settings**
 
@@ -1842,7 +1844,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `narrow` | any | `stack`, `wrap`, `keep` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps. |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `fit` | boolean |  | no | Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container. |
-| `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none. |
+| `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track`, `bar` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none. |
 | `overflow` | any | `wrap`, `scroll` | no | With a tabs look, what the row does when its tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways, and select-one brings the chosen tab into view. The default is wrap. |
 | `numbers` | boolean |  | no | With a tabs look, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. |
 | `tabpadding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
@@ -1877,7 +1879,7 @@ An area that scrolls inside itself. It may fade its words out above its end, in 
 - **Other names:** `scroll-area`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/scroll-box.json`
+- **Defined in:** `definition/atoms/scroll-box.json`
 
 **Settings**
 
@@ -1905,7 +1907,7 @@ Pick one from a list.
 - **Drawn by:** web
 - **Control:** `<select>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/select.json`
+- **Defined in:** `definition/atoms/select.json`
 
 **Settings**
 
@@ -1951,7 +1953,7 @@ Lets a keyboard user jump past the navigation.
 - **Drawn by:** web
 - **Control:** `<a>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/skip-link.json`
+- **Defined in:** `definition/atoms/skip-link.json`
 
 **Settings**
 
@@ -1976,7 +1978,7 @@ A value picked along a line.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/slider.json`
+- **Defined in:** `definition/atoms/slider.json`
 
 **Settings**
 
@@ -2006,7 +2008,7 @@ Pushes blocks apart.
 - **Other names:** `gap`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/spacer.json`
+- **Defined in:** `definition/atoms/spacer.json`
 
 **Settings**
 
@@ -2023,7 +2025,7 @@ Places blocks one under another.
 - **Other names:** `vstack`, `column`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/stack.json`
+- **Defined in:** `definition/atoms/stack.json`
 
 **Settings**
 
@@ -2051,7 +2053,7 @@ A small mark for online, away or offline. The marks differ in shape, never in co
 - **Other names:** `presence`, `status-indicator`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/status-dot.json`
+- **Defined in:** `definition/atoms/status-dot.json`
 
 **Settings**
 
@@ -2076,7 +2078,7 @@ A list of suggestions a text-field can offer as you type. The browser draws the 
 - **Drawn by:** web
 - **Control:** `<datalist>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/suggestions.json`
+- **Defined in:** `definition/atoms/suggestions.json`
 
 **Settings**
 
@@ -2098,7 +2100,7 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/switch.json`
+- **Defined in:** `definition/atoms/switch.json`
 
 **Settings**
 
@@ -2109,8 +2111,9 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `track` | any | `none`, `faint`, `strong` | no |  |
@@ -2138,7 +2141,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 - **Other names:** `data-table`, `grid-table`
 - **Drawn by:** web
 - **Control:** `<table>`, made once and kept
-- **Defined in:** `definition/blocks/table.json`
+- **Defined in:** `definition/atoms/table.json`
 
 **Settings**
 
@@ -2149,6 +2152,12 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `captionplace` | any | `above`, `below` | no | Where a drawn caption sits. Above is the default. Below puts it under the rows, in the middle, in the muted colour, as a note about the whole table. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `rowheader` | boolean |  | no | Makes the first cell of every row its header, so a screen reader names the row. |
+| `look` | any | `plain`, `grid` | no | How the table is drawn. Plain is the default. Grid draws a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, a thin mark at the end of each header cell, and a rule under every row. |
+| `minheight` | any | `short`, `regular`, `tall` | no |  |
+| `firstweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
+| `widths` | string (column-steps) |  | no | The width of each column from the first, written with spaces as steps of the column scale, such as "narrow wide wide regular". A grid with columns is drawn in fixed columns, and the rest of the width is left empty. |
+| `nowrap` | boolean |  | no | Keeps the words of every cell on one line. The table then scrolls sideways inside its box on a narrow screen, as it does when it is wider than its room. |
+| `minwidth` | any | `narrow`, `regular`, `wide`, `wider` | no |  |
 
 **Words**
 
@@ -2169,7 +2178,7 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 - **Other names:** `chip`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/tag.json`
+- **Defined in:** `definition/atoms/tag.json`
 
 **Settings**
 
@@ -2179,7 +2188,7 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `edge` | any | `line`, `none` | no | Whether a filled tag has an edge. None takes it off, and is allowed only with a fill: a data fill is held at 3:1 against the page, so the fill still marks the tag. Line is the default. |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -2187,6 +2196,8 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 | `tap` | any | `compact`, `roomy` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
 | `outline` | any | `none`, `faint`, `strong` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `variant` | any | `filled`, `outlined` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -2216,7 +2227,7 @@ Pairs of a name and its value.
 - **Other names:** `description-list`, `definition-list`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/term-list.json`
+- **Defined in:** `definition/atoms/term-list.json`
 
 **Slots:** `names`, `values`
 
@@ -2231,14 +2242,14 @@ A line or paragraph of text.
 - **Other names:** `paragraph`, `body-text`
 - **Drawn by:** web
 - **Control:** `<p>`, made once and kept
-- **Defined in:** `definition/blocks/text.json`
+- **Defined in:** `definition/atoms/text.json`
 
 **Settings**
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
@@ -2267,7 +2278,7 @@ Several lines of typed input. It grows with what is typed.
 - **Drawn by:** web
 - **Control:** `<textarea>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/text-area.json`
+- **Defined in:** `definition/atoms/text-area.json`
 
 **Settings**
 
@@ -2303,7 +2314,7 @@ One line of typed input. Its label is read aloud by screen readers.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/text-field.json`
+- **Defined in:** `definition/atoms/text-field.json`
 
 **Settings**
 
@@ -2323,8 +2334,11 @@ One line of typed input. Its label is read aloud by screen readers.
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `labelsize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `labelweight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `labelweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `labelleading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `labelplace` | any | `above`, `inside` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. |
 | `variant` | any | `tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
@@ -2356,7 +2370,7 @@ A field for a time. It uses the browser's own time control.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/time-field.json`
+- **Defined in:** `definition/atoms/time-field.json`
 
 **Settings**
 
@@ -2394,7 +2408,7 @@ A button that stays pressed or not pressed.
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/toggle-button.json`
+- **Defined in:** `definition/atoms/toggle-button.json`
 
 **Settings**
 
@@ -2440,7 +2454,7 @@ A video, with captions.
 - **Other names:** `video-player`
 - **Drawn by:** web
 - **Control:** `<video>`, made once and kept
-- **Defined in:** `definition/blocks/video.json`
+- **Defined in:** `definition/atoms/video.json`
 
 **Settings**
 

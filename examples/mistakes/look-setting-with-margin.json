@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "spaced-note",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A note with room around it.",
       "props": { "margin?": "string", "gap?": "tight | loose" },

@@ -1,0 +1,63 @@
+{
+  "story": "An AI tool drew a menu button that opens a box and gave it a chevron icon at its end. The button already draws its own arrow when it opens a box, so the page showed two arrows.",
+  "entries": [
+    {
+      "name": "actions-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/actions",
+      "purpose": "Offers more actions from one button.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "button",
+                "props": {
+                  "expands": true,
+                  "icon": "down",
+                  "iconplace": "end"
+                },
+                "text": {
+                  "label": {
+                    "$bind": "content.intro"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

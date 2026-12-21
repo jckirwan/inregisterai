@@ -1,0 +1,19 @@
+{
+  "name": "mui-radio-variants",
+  "kind": "variants",
+  "block": "radio",
+  "purpose": "The MUI look for the label of a radio, as a named look of the radio atom: the words take the brand's own tracking, on a tall tap row.",
+  "aliases": [
+    "mui radio",
+    "radio variants"
+  ],
+  "variants": {
+    "standard": {
+      "purpose": "The words take the brand's own tracking, on a tall tap row.",
+      "settings": {
+        "tracking": "normal",
+        "tap": "roomy"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "anchored-note",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open.",
   "props": { "open?": { "type": "boolean", "description": "Whether the note is shown. The page sets it from expand." } },

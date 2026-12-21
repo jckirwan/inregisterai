@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "held-window",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A window that asks one thing.",
       "text": { "title": { "shape": "plain", "required": true, "purpose": "Names the window." } },

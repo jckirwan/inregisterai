@@ -46,7 +46,7 @@ describe('the one list of web registrations', () => {
     const calls = [...written.matchAll(/register\(\{ name: '([a-z-]+)'/g)].map(match => match[1]);
     expect(calls).toEqual(coded);
     // The tooltip left the sample's own coded blocks for a composition (#226).
-    expect(coded.length).toBe(77);
+    expect(coded.length).toBe(76);
   });
 
   test('a block from outside the product is written the same way as one inside it', () => {
@@ -61,12 +61,12 @@ describe('asking the list a question', () => {
     const result = find(LIST, 'dialog');
     expect(result.found[0]).toEqual({
       name: 'dialog',
-      level: 'molecule',
+      level: 'block',
       purpose: SAMPLE.entries['dialog']?.purpose ?? '',
       kind: 'composition',
       targets: ['web'],
       aliases: ['modal', 'modal-dialog', 'popup'],
-      props: ['width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'closetap', 'closeemphasis', 'closebutton', 'alert', 'firstfocus'],
+      props: ['width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleweight', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'footerbar', 'closetap', 'closeemphasis', 'closebutton', 'alert', 'firstfocus'],
       text: ['title', 'description', 'closelabel'],
       slots: ['body', 'footer', 'head'],
       events: [],
@@ -132,7 +132,7 @@ describe('asking the list a question', () => {
 
   test('the answer for a person names level, kind and targets', () => {
     const text = formatFound(find(LIST, 'tooltip'));
-    expect(text).toContain('tooltip  (molecule, composition)');
+    expect(text).toContain('tooltip  (block, composition)');
     expect(text).toContain('drawn by:    web');
     expect(text).toContain('also called: tip, hover-text, hint-bubble');
   });

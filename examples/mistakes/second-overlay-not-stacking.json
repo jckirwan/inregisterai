@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "edit-with-help",
-      "level": "organism",
+      "level": "block",
       "kind": "composition",
       "purpose": "An edit window with a help window.",
       "text": {

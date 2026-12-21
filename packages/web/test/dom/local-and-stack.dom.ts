@@ -31,7 +31,7 @@ const plain = { shape: 'plain', required: true, purpose: 'Words.' };
 /** An edit dialog: an overlay on the stack, a value of its own, and a confirm stacked on top of it. */
 const editDialog = {
   name: 'edit-dialog',
-  level: 'organism',
+  level: 'block',
   kind: 'composition',
   purpose: 'Edits one thing.',
   text: { title: plain, mark: plain, marked: plain, remove: plain, sure: plain, yes: plain, close: plain },
@@ -63,7 +63,7 @@ const editDialog = {
 /** A small part with a value of its own and one reader of it, on the page beside a field. */
 const marker = {
   name: 'marker',
-  level: 'molecule',
+  level: 'block',
   kind: 'composition',
   purpose: 'Marks one thing.',
   text: { label: plain, on: plain, off: plain },

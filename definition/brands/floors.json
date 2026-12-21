@@ -140,6 +140,13 @@
     "why": "Words in a hovered, focused or active row of a menu, list or navigation must be readable on the row's fill."
   },
   {
+    "text": "--color-text",
+    "on": "--nav-link-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of a link in a navigation must be readable on its fill under a pointer."
+  },
+  {
     "text": "--button-border-color",
     "on": "--color-surface",
     "min": 3,
@@ -733,5 +740,40 @@
     "min": 4.5,
     "kind": "text",
     "why": "The chosen tab's words must be readable on the highlight a pill or a track draws."
+  },
+  {
+    "text": "--pages-current-edge",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge round the page being shown is drawn as a shape, so it must be visible on the page."
+  },
+  {
+    "text": "--color-text",
+    "on": "--pages-current-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of the page being shown must be readable on the fill behind them."
+  },
+  {
+    "text": "--color-text",
+    "on": "--footer-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of a footer drawn as a bar must be readable on its surface."
+  },
+  {
+    "text": "--color-action",
+    "on": "--footer-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or an answer in the action colour inside a footer bar must be readable on its surface."
+  },
+  {
+    "text": "--color-text",
+    "on": "--disclosure-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of a section of a stack of disclosures must be readable on its surface."
   }
 ]

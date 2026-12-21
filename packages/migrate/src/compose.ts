@@ -49,7 +49,7 @@ function overlayCard(name: string, file: string, jobs: readonly string[]): Recor
   const behaviours = [...new Set(['dismiss', 'trap-focus', ...jobs.filter(job => job === 'dismiss' || job === 'trap-focus')])].map(job => ({ [job]: { active: '@open.window' } }));
   return {
     name,
-    level: 'molecule',
+    level: 'block',
     kind: 'composition',
     purpose: `A window drafted from ${file}, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "window" }. Edit this sentence to say what it asks.`,
     text: {
@@ -80,7 +80,7 @@ function overlayCard(name: string, file: string, jobs: readonly string[]): Recor
 function plainCard(name: string, file: string): Record<string, unknown> {
   return {
     name,
-    level: 'molecule',
+    level: 'block',
     kind: 'composition',
     purpose: `A part of ${file} drafted as a composition of atoms. Edit this sentence to say what it is for.`,
     text: { title: { shape: 'plain', required: true, purpose: 'Names the part.' } },
