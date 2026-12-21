@@ -1,33 +1,33 @@
 import { OLD_STYLESHEET_FILE, RELEASE, STYLESHEET_FILE } from './library.ts';
 
 /** The short README a release carries. Plain words, for the person adding it to a site. */
-export function readme(blockCount: number): string {
+export function readme(atomCount: number): string {
   return `# ${RELEASE.name} ${RELEASE.version}
 
-A release of InRegisterAi: the web runtime, ${blockCount} blocks, and the check. It needs no product source, no Tailwind setup and no bun. Node 20 or later runs the tool.
+A release of InRegisterAi: the web runtime, ${atomCount} atoms, and the check. It needs no product source, no Tailwind setup and no bun. Node 20 or later runs the tool.
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| \`web/core.js\` | The web runtime with no blocks: the page drawer, shared state, actions. It has no definition of its own: hand it yours. |
-| \`web/blocks/<name>.js\` | One block each. Importing one registers it. \`generate\` writes \`web/blocks.js\`, which imports only the blocks your pages use. |
-| \`web/index.js\` | The runtime and every block, for a site that does not use \`generate\`'s list. |
-| \`web/server.js\` | Draws a page to HTML on a server, under Node, with the same blocks and drawer. Also gives \`fromContentfulRichText\` and \`fontHeadTags\`. |
+| \`web/core.js\` | The web runtime with no atoms: the page drawer, shared state, actions. It has no definition of its own: hand it yours. |
+| \`web/blocks/<name>.js\` | One atom each. Importing one registers it. \`generate\` writes \`web/blocks.js\`, which imports only the atoms your pages use. |
+| \`web/index.js\` | The runtime and every atom, for a site that does not use \`generate\`'s list. |
+| \`web/server.js\` | Draws a page to HTML on a server, under Node, with the same atoms and drawer. Also gives \`fromContentfulRichText\` and \`fontHeadTags\`. |
 | \`web/react.js\` | The React adapter, as \`@inregister/release/react\`: \`ContractProvider\`, \`useQuery\`, \`useQueries\` and \`useName\`. It uses your own React. |
 | \`web/gateway.js\` | The gateway a site's own server mounts for sign-in and calls by name (record 0060), as \`@inregister/release/gateway\`. Node only, on your server, never in a page. |
 | \`web/core.cjs\`, \`web/index.cjs\`, \`web/server.cjs\`, \`web/react.cjs\`, \`web/gateway.cjs\` | The same as CommonJS, for Jest and other tools that cannot load an ES module. |
 | \`web/*.d.ts\`, \`web/types/\` | Type declarations. \`package.json\` points at them. |
 | \`web/${STYLESHEET_FILE}\` | The atoms' stylesheet, as plain CSS. It holds no brand. Your brand comes from your own \`generate\`. |
 | \`web/${OLD_STYLESHEET_FILE}\` | The same stylesheet under its name before record 0066. It is here for this release only, so a site that loads it keeps working; load \`${STYLESHEET_FILE}\` instead. |
-| \`web/tailwind.css\` | The same look as a Tailwind v4 preset, for a site's own coded blocks: \`@import "${RELEASE.package}/tailwind.css";\`. Every class reads a brand setting. |
+| \`web/tailwind.css\` | The same look as a Tailwind v4 preset, for a site's own coded atoms: \`@import "${RELEASE.package}/tailwind.css";\`. Every class reads a brand setting. |
 | \`cli.mjs\` | The tool: \`check\`, \`generate\`, \`find\`, \`format\` and \`serve\`. |
-| \`library/\` | What your definition is built on: the blocks' cards (locked), the settings every brand must give, the ones it may give, and the shared list. |
+| \`library/\` | What your definition is built on: the atoms' cards (locked), the settings every brand must give, the ones it may give, and the shared list. |
 
 ## Use it
 
 1. Add it as a dependency, for example \`"${RELEASE.package}": "file:./vendor/inregister"\`.
-2. Write a definition folder whose \`inregister.json\` names the library: \`"library": "../vendor/inregister/library"\`. The library and the package are then one folder, so the blocks and the core share one runtime. \`generate\` refuses a library that is another version than the installed package.
+2. Write a definition folder whose \`inregister.json\` names the library: \`"library": "../vendor/inregister/library"\`. The library and the package are then one folder, so the atoms and the core share one runtime. \`generate\` refuses a library that is another version than the installed package.
 3. Check it and write out what the web needs:
 
 \`\`\`sh
@@ -42,7 +42,7 @@ inregister format definition
 \`\`\`js
 const [ir] = await Promise.all([
   import('${RELEASE.package}/core'),
-  import('src/inregister/web/blocks.js'),  // the blocks your pages use, written by generate. Same copy as the core
+  import('src/inregister/web/blocks.js'),  // the atoms your pages use, written by generate. Same copy as the core
 ]);
 ir.useDefinition(definition);          // the generated web/definition.json
 ir.definePage();
@@ -57,7 +57,7 @@ Content handed in is checked against the shape on the page's card. What does not
 
 Shared state reaches only the places on the page that read it. The page is not drawn again, so nothing flickers. Outside \`ir-page\`, \`drawPage\` gives the same: a handle with \`update(state)\`.
 
-Load \`core.js\` and the blocks in the browser only: blocks are custom elements. To draw on a server, use \`web/server.js\`:
+Load \`core.js\` and the atoms in the browser only: atoms are custom elements. To draw on a server, use \`web/server.js\`:
 
 \`\`\`js
 const server = await import('vendor/inregister/web/server.js');
@@ -66,23 +66,23 @@ const html = server.renderPageToHtml({ definition, page: 'press-kit-page', conte
 
 The HTML is the page as it first looks, with CSS for layout only the browser can measure. Once the runtime is in the browser, draw the page again and swap it in.
 
-## Writing a page or a composite
+## Writing a page or a block
 
-A card's \`composition\` is a list of placed blocks. Each is written \`{ "block-name": { ... } }\`.
+A card's \`composition\` is a list of placed atoms and blocks. Each is written \`{ "name": { ... } }\`.
 
 | Write | It means |
 |---|---|
-| \`{ "heading": { "rank": 2, "text": "#bio.title" } }\` | A block with its settings and its words side by side. The block's card in \`library/blocks/\` says which names it has. |
+| \`{ "heading": { "rank": 2, "text": "#bio.title" } }\` | An atom with its settings and its words side by side. The atom's card in \`library/atoms/\` says which names it has. |
 | \`"@content.bio.link"\` | A value taken from somewhere: \`content\`, \`state\`, \`data\`, \`props\`, \`text\`, or the name given by \`each\`. |
 | \`"#bio.title"\` | Words, by their key in \`words/<language>.json\`. Words shown to a person are never typed into a page. |
 | \`{ "#logos.download": { "name": "@logo.name" } }\` | Words with their blanks filled. |
 | \`{ "@photo.key": "equals", "to": "@state.pressKit.photo" }\` | A value passed through a helper from \`library/helpers.json\`. |
-| \`{ "stack": [ ... ] }\` | A block with one slot and no settings takes its children directly. |
-| \`"children": [ ... ]\` | The children of a block with one slot, beside its settings. A block with several slots names each one. |
-| \`"each": "@content.shows as show"\` | Draw the block once for each item. |
-| \`"when": "@show.link"\` | Draw the block only when the value is there. |
+| \`{ "stack": [ ... ] }\` | An atom or block with one slot and no settings takes its children directly. |
+| \`"children": [ ... ]\` | The children of an atom or block with one slot, beside its settings. One with several slots names each one. |
+| \`"each": "@content.shows as show"\` | Draw it once for each item. |
+| \`"when": "@show.link"\` | Draw it only when the value is there. |
 | \`"on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }\` | An event asks for a named action. With nothing to hand over: \`"on press": "signup.start"\`. |
-| \`{ "outlet": "body" }\` | In a composite: where the parent's own slot content goes. |
+| \`{ "outlet": "body" }\` | In a block: where the content placed in its slot goes. |
 | \`"\\\\#336699"\` | Plain text that starts with \`@\`, \`#\` or \`\\\\\`. |
 
 A shape, such as a page's \`content.shape\`, is written the same short way:
@@ -107,7 +107,7 @@ The long form (\`{ "use": "heading", "props": { ... }, "text": { ... } }\`, \`{ 
 | Tool | What it does |
 |---|---|
 | \`find\` | Searches the shared list by what you need, such as "download link". |
-| \`get\` | Reads one entry by name. A block gives its card. A page or composite gives its outline, with an address for every placed block, and then the card. With \`at\`, only the block at that address. |
+| \`get\` | Reads one entry by name. An atom gives its card. A block or a page gives its outline, with an address for every placed atom and block, and then the card. With \`at\`, only the one at that address. |
 | \`register\` | Takes a change: small \`edits\` at an address (replace, before, after, append, remove), whole \`cards\`, \`words\`, \`brands\`, \`state\`, \`actions\`, \`calls\`. The change is checked first. One that would add a problem is refused, nothing is written, and the answer says what to do. One that passes is written to the definition and to the generated files. |
 
 The files stay the source of truth. The check and a build work the same with no service running.
@@ -119,7 +119,7 @@ With \`--port\`, the service also answers on this machine only:
 | Address | What comes back |
 |---|---|
 | \`/pages/<page name>\` | The page as a whole HTML5 document, with its stylesheet. \`?lang=es\` and \`?brand=<id>\` pick a language and a brand. \`?live=0\` leaves the script out: plain HTML and CSS. |
-| \`/stylesheet.css\` | The resolved stylesheet: the blocks' rules and every brand's settings. |
+| \`/stylesheet.css\` | The resolved stylesheet: the atoms' rules and every brand's settings. |
 | \`/state/<key>\` | One piece of state as JSON, with its version. The keys are \`stylesheet\` and \`page:<name>:<language>\`. |
 | \`PUT /content/<page name>\` | Content for a page whose content comes from a content system, as JSON, so the page can be drawn. |
 | \`/live\` | A web socket. Send \`{ "v": 1, "type": "subscribe", "keys": ["stylesheet", "page:press-kit-page:en"] }\`. Each key's value is sent at once, and again every time a change to the registry alters it. |
@@ -146,7 +146,7 @@ const stop = ir.followRegistry('https://your-registry.example', {
 
 ## Rules
 
-- The library's blocks are locked. Their code was checked when this release was made.
+- The library's atoms are locked. Their code was checked when this release was made.
 - Every brand must set each setting in \`library/brands/required.json\`. The check says which are missing.
 - Settings in \`library/brands/optional.json\` may be left out. Each has a default, which a brand gets when it says nothing.
 `;

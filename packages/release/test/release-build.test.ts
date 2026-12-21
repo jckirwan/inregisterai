@@ -9,15 +9,25 @@ import { reservedPrivateNames } from '../src/private-names.ts';
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const out = mkdtempSync(join(tmpdir(), 'inregister-release-'));
 const run = (command: string[], cwd: string = ROOT) => Bun.spawnSync(command, { cwd, stdout: 'pipe', stderr: 'pipe' });
+let said = '';
 
 // Builds a whole release once, then looks at what a site would receive.
 beforeAll(() => {
   const built = run(['bun', 'packages/release/src/cli.ts', join(out, 'release')]);
   if (!built.success) throw new Error(`${built.stdout.toString()}${built.stderr.toString()}`);
+  said = built.stdout.toString();
 }, 180_000);
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
 describe('a release as a site receives it', () => {
+  test('the builder counts atoms, which is what a release ships (0066, #298)', () => {
+    expect(said).toMatch(/with \d+ atoms\.\n?$/);
+    const pack = JSON.parse(readFileSync(join(out, 'release', 'package.json'), 'utf8')) as { description: string };
+    expect(pack.description).toBe('InRegisterAi: the web runtime, the atoms, and the check, as one release.');
+    expect(readFileSync(join(out, 'release', 'web', 'tailwind.css'), 'utf8')).toStartWith(`/* InRegisterAi `);
+    expect(readFileSync(join(out, 'release', 'web', 'tailwind.css'), 'utf8').split('\n')[0]).toContain("the atoms' Tailwind v4 preset");
+  });
+
   test('has a stylesheet a site build can parse', () => {
     assertParses(readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8'));
   });
