@@ -89,6 +89,7 @@ function runDraft(): void {
   else if (result.releasesFound.length > 1) console.log(`  Found ${result.releasesFound.length} released libraries, so none is named. Say which with --library-release: ${result.releasesFound.join(', ')}.`);
   else console.log('  Names no released library, so find has only the draft to look in. Give one with --library-release.');
   console.log(`  ${result.settings} brand settings, read from ${result.tokenFiles.length} file${result.tokenFiles.length === 1 ? '' : 's'}: ${result.tokenFiles.map(f => relative(resolve(one('--project') ?? file.folder), f)).join(', ') || 'none'}.`);
+  if (result.mapped.length > 0) console.log(`  ${result.mapped.length} settings given from the site's own names: ${result.mapped.map(m => `${m.setting} from ${m.from}`).join(', ')}.`);
   console.log(
     `  ${result.settings} brand settings, ${result.words} words (${result.wordsRestored} read back in full from the source, ${result.wordsLeftOut} left out because they could not be), ${result.calls.length} calls.`,
   );

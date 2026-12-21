@@ -47,6 +47,46 @@ export function readTokens(files: readonly string[]): Map<string, string> {
   return readTokenFiles(files).tokens;
 }
 
+/**
+ * Well-known names a site gives its colours, and the brand setting each one stands for.
+ * The first name a site has is used, and only where the site has not set the brand setting itself.
+ * The names with a `--color-` prefix are the same names as a Tailwind theme writes them.
+ */
+export const COMMON_NAMES: readonly (readonly [setting: string, names: readonly string[]])[] = [
+  ['--color-text', ['--foreground', '--color-foreground']],
+  ['--color-surface', ['--background', '--color-background']],
+  ['--color-action', ['--primary', '--color-primary']],
+  ['--color-muted', ['--muted-foreground', '--color-muted-foreground']],
+  ['--color-line', ['--border', '--color-border']],
+  ['--color-danger', ['--destructive', '--color-destructive']],
+  ['--color-raised', ['--card', '--color-card']],
+  ['--color-overlay', ['--popover', '--color-popover']],
+  ['--color-accent', ['--ring', '--color-ring']],
+];
+
+/** A colour as three bare numbers, `220 14% 96%`, which a theme wraps in `hsl()` where it uses it. */
+const BARE_HSL = /^[\d.]+(?:deg)?\s+[\d.]+%\s+[\d.]+%(?:\s*\/\s*[\d.]+%?)?$/;
+
+/** One setting the draft gave from a name the site already had. */
+export interface Mapped {
+  readonly setting: string;
+  readonly from: string;
+  readonly value: string;
+}
+
+/** The brand settings the site names by a common name, so the check can read them. Each is listed, so a person can undo it. */
+export function mapCommonNames(tokens: ReadonlyMap<string, string>): Mapped[] {
+  const out: Mapped[] = [];
+  for (const [setting, names] of COMMON_NAMES) {
+    if (tokens.has(setting)) continue;
+    const from = names.find(name => tokens.has(name));
+    if (from === undefined) continue;
+    const raw = (tokens.get(from) ?? '').trim();
+    out.push({ setting, from, value: BARE_HSL.test(raw) ? `hsl(${raw})` : raw });
+  }
+  return out;
+}
+
 /** Colours typed in, most used first, as `[value, findings]`. */
 export function typedColours(file: FindingsFile): [string, number][] {
   const count = new Map<string, number>();
@@ -62,10 +102,14 @@ export function typedColours(file: FindingsFile): [string, number][] {
  * A draft brand: the project's own token settings, as they are, then the colours typed in with no name, commented out.
  * Which settings the brand must set is the check's business, so what is missing comes back as its refusals.
  */
-export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly [string, number][], from: readonly string[], base: string): string {
+export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly [string, number][], from: readonly string[], base: string, mapped: readonly Mapped[] = []): string {
   const lines = ['/* Draft brand from a scan. The check says which settings are still missing. */', ''];
   if (from.length > 0) lines.push(`/* Settings read from ${from.map(f => relative(base, f)).join(', ')}. */`);
   for (const [name, value] of tokens) lines.push(`${name}: ${value};`);
+  if (mapped.length > 0) {
+    lines.push('', "/* Settings given from the names this site already uses. Delete a line to undo it, or set the setting yourself. */");
+    for (const one of mapped) lines.push(`${one.setting}: ${one.value}; /* from ${one.from} */`);
+  }
   if (typed.length > 0) {
     lines.push('', '/* Colours typed in with no name. Name each one for what it is for, then use it above. */');
     typed.forEach(([value, n], i) => lines.push(`/* --palette-draft-${i + 1}: ${value}; ${n} finding${n === 1 ? '' : 's'} */`));
