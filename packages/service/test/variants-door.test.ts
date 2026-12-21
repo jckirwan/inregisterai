@@ -248,8 +248,12 @@ describe('re-review round: N1, N2, F3 residual', () => {
   });
 
   test('N2: the renderer reads a variant set by its own name only', () => {
-    const text = readFileSync(join(ROOT, 'packages', 'web', 'src', 'render', 'live.ts'), 'utf8');
-    expect(text).toContain("Object.hasOwn(drawing.source.variants ?? {}, now.node.use ?? '')");
+    // One helper reads it for a coded atom and a composition alike (issue 267), by the block's own name and the variant's own name.
+    const text = readFileSync(join(ROOT, 'packages', 'web', 'src', 'render', 'resolve.ts'), 'utf8');
+    expect(text).toContain('!Object.hasOwn(variants, use)');
+    expect(text).toContain('Object.hasOwn(sets, variant)');
+    const live = readFileSync(join(ROOT, 'packages', 'web', 'src', 'render', 'live.ts'), 'utf8');
+    expect(live.match(/withVariant\(props, now\.node\.use, drawing\.source\.variants\)/g)?.length).toBe(2);
   });
 });
 

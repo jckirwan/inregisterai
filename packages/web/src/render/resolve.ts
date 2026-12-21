@@ -112,6 +112,18 @@ export function reachOf(node: CompositionNode, scope: Scope): Scope['reach'] {
 }
 
 /**
+ * A variant (0063) is a bundle of a block's own settings, for a coded atom or a composition alike. The use picks one with
+ * `variant`, and what the use gives itself wins over the variant's. Fills `props` in place.
+ */
+export function withVariant(props: Record<string, unknown>, use: string | undefined, variants: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>> | undefined): void {
+  const variant = props['variant'];
+  if (typeof variant !== 'string' || use === undefined || variants === undefined || !Object.hasOwn(variants, use)) return;
+  const sets = variants[use];
+  const settings = sets !== undefined && Object.hasOwn(sets, variant) ? sets[variant] : undefined;
+  for (const [name, value] of Object.entries(settings ?? {})) if (!Object.hasOwn(props, name)) props[name] = value;
+}
+
+/**
  * A node's settings, read in its scope, with what the composition's use set on it by its handle in place of what the
  * composition wrote (0053). A part the page put in the composition's slot is drawn in the page's scope, so it is never reached.
  */
