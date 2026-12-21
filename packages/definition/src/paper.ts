@@ -83,7 +83,7 @@ export function printTokens(definition: Pick<Definition, 'floors'>, tokens: Toke
 
 /**
  * Whether a block is on paper when a use says nothing about it. The card says so; a coded block whose card says nothing and is
- * made only from blocks hidden in print is hidden too (a menu made from a button), so molecules and organisms inherit from
+ * made only from blocks hidden in print is hidden too (a menu made from a button), so blocks inherit from
  * their atoms. Anything else prints.
  */
 export function printDefault(definition: Pick<Definition, 'entries'>, name: string, seen: ReadonlySet<string> = new Set()): PrintDefault {

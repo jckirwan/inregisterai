@@ -1,6 +1,6 @@
 {
   "name": "team-list",
-  "level": "organism",
+  "level": "block",
   "kind": "composition",
   "purpose": "Lists the people in a team and lets someone invite another.",
   "props": {

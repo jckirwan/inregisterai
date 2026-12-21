@@ -1,6 +1,6 @@
 # 0062. The product ships atoms and behaviours; every composition is a recipe
 
-**Status:** Proposed, 2026-12-15, decided by the maintainer in #236; ready to accept by merging it. Replaces the parts of [0003](0003-three-layers-each-a-base-plus-an-empty-registry.md) and [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) that put compositions in the base (0053's "The product's own compositions ship open" and the compositions the product ships in its library). The rest of both stands.
+**Status:** Proposed, 2026-12-15, decided by the maintainer in #236; ready to accept by merging it. Replaces the parts of [0003](0003-three-layers-each-a-base-plus-an-empty-registry.md) and [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) that put compositions in the base (0053's "The product's own compositions ship open" and the compositions the product ships in its library). The rest of both stands. Its levels and the template are replaced by [0066](0066-atoms-blocks-and-pages.md): atom, block and page.
 **Box:** Components: atoms, behaviours, the block registry; the registry service: MCP
 
 ## Context

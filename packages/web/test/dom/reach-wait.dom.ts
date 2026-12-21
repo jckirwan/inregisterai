@@ -16,7 +16,7 @@ const bundle = JSON.parse((generate(sample).find(file => file.path === 'web/defi
 
 const picker = {
   name: 'size-picker',
-  level: 'molecule',
+  level: 'block',
   kind: 'composition',
   purpose: 'Test composition.',
   composition: [{ use: 'stack', slots: { items: [{ use: 'select', handle: 'choice', props: { field: { $bind: 'handle.choice' }, name: 'size', tap: 'compact' }, slots: { options: [] } }] } }],

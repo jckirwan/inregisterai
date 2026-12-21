@@ -32,9 +32,27 @@ export interface Schema {
 export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps'] as const;
 export type Format = (typeof FORMATS)[number];
 
-/** The sizes a building block can be, smallest first. */
-export const LEVELS = ['atom', 'molecule', 'organism', 'template', 'page'] as const;
+/**
+ * The three levels, smallest first (0066): an atom is coded, a block is a composition of atoms and other blocks, and a page
+ * is a composition with a route.
+ */
+export const LEVELS = ['atom', 'block', 'page'] as const;
 export type Level = (typeof LEVELS)[number];
+
+/**
+ * The level names before 0066. A card that still says one is read as a block for this release, and the check warns (IR177).
+ * A later release refuses them.
+ */
+export const OLD_LEVELS = ['molecule', 'organism', 'template'] as const;
+
+/** The folder of a definition that holds the product's atoms (0066), and the name it had before, still read for this release. */
+export const ATOMS_FOLDER = 'atoms';
+export const OLD_ATOMS_FOLDER = 'blocks';
+
+/** Whether a card's file is in the definition's own atoms folder, under its name now or before 0066. */
+export function inAtomsFolder(file: string): boolean {
+  return file.startsWith(`${ATOMS_FOLDER}/`) || file.startsWith(`${OLD_ATOMS_FOLDER}/`);
+}
 
 /**
  * "Take this value from somewhere", by dotted path. Example: `{ "$bind": "plan.name" }`.
@@ -987,6 +1005,11 @@ export interface Definition {
   readonly images: Readonly<Record<string, ImageAsset>>;
   /** Problems found while reading, such as two entries with one name. */
   readonly loadProblems: readonly string[];
+  /**
+   * Cards read with a level name from before 0066, and the name they gave, and the definition's own atoms read from the old
+   * `blocks/` folder. Each is read as it is today, and the check warns (IR177). Left out where a definition was made by hand.
+   */
+  readonly oldNames?: { readonly levels: readonly { readonly name: string; readonly level: string; readonly file: string }[]; readonly atomsFolder: boolean };
 }
 
 /** One drawing element of an icon: its tag and its attributes, such as `["path", { "d": "M6 6l12 12" }]`. */

@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "swipe-card",
-      "level": "molecule",
+      "level": "block",
       "kind": "coded",
       "purpose": "A note that goes away when it is dragged off the side.",
       "targets": { "web": "swipe-card.ts" },

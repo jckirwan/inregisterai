@@ -1,6 +1,6 @@
 {
   "name": "lightbox",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is an overlay on the overlay stack: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to where it was. It is named by the picture's alt text, and its picture does not load until it first opens. The page behind it is dimmed, and may be blurred by a step of the blur scale. Its open and close buttons may take a tap size, a step of the tap scale. It is made of a layer, an image and an icon button, and an overlay holding a close button and the image, with the dismiss and trap-focus behaviours.",
   "aliases": ["zoomable-image", "image-viewer", "picture-viewer", "enlarge-image"],

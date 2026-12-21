@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "cookie-banner",
-      "level": "molecule",
+      "level": "block",
       "kind": "coded",
       "purpose": "Asks a visitor to accept cookies.",
       "targets": { "web": "cookie-banner.ts" },

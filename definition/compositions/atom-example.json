@@ -1,6 +1,6 @@
 {
   "name": "atom-example",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "Shows one atom: its name, what it is for, and a live example of it.",
   "text": {

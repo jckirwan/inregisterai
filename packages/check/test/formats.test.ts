@@ -45,7 +45,7 @@ describe('formats', () => {
   });
 
   test('IR114 a link inside a composite is checked too', () => {
-    const problems = checkWith(d => addComposite(d, { name: 'back-link', level: 'molecule', composition: [link('/home')] }));
+    const problems = checkWith(d => addComposite(d, { name: 'back-link', level: 'block', composition: [link('/home')] }));
     expect(codes(problems)).toEqual(['IR114']);
   });
 

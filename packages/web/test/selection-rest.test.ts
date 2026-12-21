@@ -17,8 +17,8 @@ describe('the rest of the selection group is composed (#174)', () => {
   test('pagination and segmented are recipes (0062), with their public words, settings and slots kept', () => {
     const card = (name: string) => SAMPLE.entries[name];
     expect(['pagination', 'segmented'].map(name => [name, card(name)?.kind, card(name)?.level, card(name)?.file])).toEqual([
-      ['pagination', 'composition', 'molecule', '../recipes/pagination/blocks/pagination.json'],
-      ['segmented', 'composition', 'molecule', '../recipes/segmented/blocks/segmented.json'],
+      ['pagination', 'composition', 'block', '../recipes/pagination/blocks/pagination.json'],
+      ['segmented', 'composition', 'block', '../recipes/segmented/blocks/segmented.json'],
     ]);
     expect(Object.keys(card('pagination')?.props?.properties ?? {}).sort()).toEqual(['arrows', 'current', 'size', 'tap', 'tracking']);
     expect(Object.keys(card('pagination')?.text ?? {})).toEqual(['label']);

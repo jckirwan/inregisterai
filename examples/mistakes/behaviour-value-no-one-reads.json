@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "slow-more",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A button that shows a few more words.",
       "props": { "open?": "boolean" },

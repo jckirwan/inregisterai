@@ -93,6 +93,8 @@ export interface SharedEntry {
   readonly level: string;
   /** Where to import it from, for example `@acme/ui`. Advice names it when it is there. */
   readonly importPath?: string;
+  /** The composites it places, when the shared list says so. A composite that holds another is the larger one. */
+  readonly holds?: readonly string[];
 }
 
 /** One call from the contract, so a hand-written call can be matched to it. */

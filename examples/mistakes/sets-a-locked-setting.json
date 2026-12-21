@@ -4,7 +4,7 @@
   "entries": [
     {
       "name": "size-row",
-      "level": "organism",
+      "level": "block",
       "kind": "composition",
       "purpose": "A size select on a row of its own.",
       "text": { "label": { "shape": "plain", "required": true, "purpose": "The name of the field." } },

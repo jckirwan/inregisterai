@@ -8,50 +8,50 @@ A composition is described as data: a list of placed blocks, with no code of its
 
 | Name | Level | Purpose |
 |---|---|---|
-| [accordion](#accordion) | molecule | A stack of disclosures where only one is open at a time, made of disclosure atoms. Each disclosure gets one group name, made from the stack's handle, so the browser closes the open one when another opens, with no script. With many, any number can be open at once. A section says its body words, and holds any blocks the page places in panels with that section's key. |
-| [alert](#alert) | molecule | A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty. |
-| [anchored-note](#anchored-note) | molecule | A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open. |
-| [atom-example](#atom-example) | molecule | Shows one atom: its name, what it is for, and a live example of it. |
-| [breadcrumb](#breadcrumb) | molecule | The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown. |
-| [combobox](#combobox) | molecule | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count. |
-| [confirm-overlay](#confirm-overlay) | molecule | A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it. |
-| [demo-shell](#demo-shell) | template | The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones. |
-| [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }, and read whether it is open as @open.<handle>. It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours. |
-| [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, on the overlay stack the same way: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }; it has no open setting and no close event (0056). The page behind it cannot be reached, and Escape, its close button, a press outside or pulling it back the way it came in closes it, and focus goes back to where it was. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, the brand's drawer width when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, weight, face, case, letter spacing and tone, with an icon beside it in the same tone, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. A use may say print: show to print what it holds as page content. It may describe itself in words under its title, hold a footer for its actions that stays in view, leave out its close button, and put first focus in its body, in its footer or on itself. It is made of an overlay on a side holding a heading, a close button and the page's blocks, with the dismiss, trap-focus and swipe-dismiss behaviours. |
-| [empty-state](#empty-state) | molecule | Says that there is nothing to show yet, and what to do about it. A symbol, a heading, a few words and, if wanted, a button, all centred in a dashed box. |
-| [explainer-step](#explainer-step) | molecule | One step of an explanation: a title and a few words, with an example that shows the step. |
-| [fold-links](#fold-links) | molecule | A row of links that folds behind a menu button on a narrow screen, made of atoms and the fold-when-narrow behaviour. The page owns whether the folded links are shown. |
-| [lightbox](#lightbox) | molecule | A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is an overlay on the overlay stack: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to where it was. It is named by the picture's alt text, and its picture does not load until it first opens. The page behind it is dimmed, and may be blurred by a step of the blur scale. Its open and close buttons may take a tap size, a step of the tap scale. It is made of a layer, an image and an icon button, and an overlay holding a close button and the image, with the dismiss and trap-focus behaviours. |
-| [listbox-select](#listbox-select) | molecule | Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, pick-option, roving-focus and type-ahead behaviours. Give it option blocks. |
-| [menu](#menu) | molecule | A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. An item may be a checkbox, which ticks, or radios with one name, of which one is picked: these keep the menu open, and Enter ticks them as Space does. A divider between items is a separator, and an option-group holds items under a name. A menu placed among the items is a submenu: give it side end, and the Right arrow on its button opens it beside the item, and the Left arrow or Escape puts it away and goes back. Words placed among its items, such as a group's label, are not items: the keyboard passes over them. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, roving-focus, type-ahead and menu-role behaviours. Its button may take its own tap size, a step of the tap scale, and may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. While it is open the page behind does not scroll, as a shadcn/ui or MUI menu does, unless the brand sets --menu-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. The list may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it. |
-| [menubar](#menubar) | molecule | A bar of menus side by side, as an editor's File, Edit and View. Give it menu blocks. The bar is one stop for the Tab key: Left and Right move between the menus' buttons, Home and End go to the ends, and with a menu open Left and Right carry it to the next. Each menu opens with Enter, Space or Down and works as a menu always does. It is for a set of menus of actions that belong together, not for going to pages (use a navbar). It is made of a row with the menubar-role behaviour. |
-| [nav-disclosure](#nav-disclosure) | molecule | A button in a site's navigation that shows a panel of links under it, such as "Getting started" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss and focus-restore behaviours. |
-| [navbar](#navbar) | organism | The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it. |
-| [page-shell](#page-shell) | template | The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. |
-| [pagination](#pagination) | molecule | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. A navigation holding a list with the pages look, and mark-current on the link in the current place. Give the links in order: previous, the pages, next. |
-| [pagination-pages](#pagination-pages) | molecule | Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current. |
-| [person-row](#person-row) | molecule | One person in a team, with their role. |
-| [plan-card](#plan-card) | molecule | Shows one plan and lets the person choose it. |
-| [popover](#popover) | molecule | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Its panel is a dialog named by the button. Opening it moves focus into the panel, and Escape or a press away closes it, and focus goes back to the button. Its button may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. It is made of a button and a card, with the disclose, dialog-role, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. The panel may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds. |
-| [pricing-table](#pricing-table) | organism | Shows the plans side by side so someone can pick one. |
-| [reorder-list](#reorder-list) | molecule | A list a person can put in another order, made of atoms and the reorder behaviour. Alt with an arrow key moves the item with focus, and a drag moves one with the pointer. The page owns the order. |
-| [sample-note](#sample-note) | organism | Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones. |
-| [saved-toast](#saved-toast) | organism | A button that saves, and a toast that says it is saved, with an action to take it back. The toast goes by itself after the brand's time, waits while pointed at or focused, and its close button puts it away at once. Made of a button and the toast, holding whether the toast shows as a value of its own. |
-| [segmented](#segmented) | molecule | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them. |
-| [select-field](#select-field) | molecule | A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in. |
-| [show-more](#show-more) | molecule | A button that shows and hides a few more words beside it, made of atoms and the disclose behaviour. The page owns whether they are shown. |
-| [sidebar](#sidebar) | organism | A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it. |
-| [sidebar-group](#sidebar-group) | molecule | One group of links in a sidebar: a list named by the heading over it. Give it its heading words and its links. Without a heading it is a plain list of links. A sidebar gives its groups their look. |
-| [signup-form](#signup-form) | molecule | Asks for a name, a company and an email, and starts a sign-up. |
-| [signup-panel](#signup-panel) | organism | Invites someone to start a free trial. |
-| [sortable-list](#sortable-list) | molecule | A list a person can put in order. Give it its entries, each with a key and its words. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way, never the only one. A move button at an end stays in its place but is out of reach, and focus stays on the button used after its item moves. A spoken update says where the item went, such as "Position 2 of 5", from the page's own words. It raises reorder with the item's key, where it came from and went to, counted from 1, and the keys in the new order. A page that gives order owns the order and sets it from reorder; left out, the list keeps its own. Its move buttons are drawn at the compact tap size, or at movetap, a step of the tap scale. A list made of atoms and the reorder behaviour. |
-| [step-list](#step-list) | molecule | The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour. |
-| [tab-set](#tab-set) | molecule | One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. A page that gives selected owns which tab is chosen, and sets it from choose; left out, the set keeps its own choice. A panel says its body words, and holds any blocks the page places in panels with that tab's key. |
-| [tabs](#tabs) | molecule | A row of tabs that chooses one panel to show out of several. Give it its tabs, each with a key and its words, and place the blocks of each panel in panels with that tab's key. The Left and Right keys move to the next tab and choose it, turning round in a language read right to left, and Home and End go to the first and last. A page that gives selected owns which tab is chosen and sets it from change; left out, the tabs keep their own choice, starting at the first. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. A row with the tabs or pills look, buttons, and the select-one and roving-focus behaviours. Use an accordion when the sections may stay open together. |
-| [team-list](#team-list) | organism | Lists the people in a team and lets someone invite another. |
-| [toast](#toast) | molecule | A short note that a thing is done, such as "Saved", shown in a corner of the screen over the page, with an action such as "Undo" beside it. It goes by itself after the brand's --notice-time, which no brand may set under the product's least, and waits while the pointer is over it or focus is in it, so a person reading it or about to press its action is never cut off. Its close button puts it away at once. A screen reader says it politely, without moving focus, from a live region that is on the page before it shows. It is for news a person can miss: what it says must also be on the page or where its action leads, and a message that needs an answer is an alert or a dialog. The page owns whether it shows: set shown, and hear dismiss, with the reason time or close, to set it back. It is made of a stack with the notices look and the live-region behaviour, holding a card with the timed-dismiss behaviour, its words, the page's action and a close button. |
-| [toggle-group](#toggle-group) | molecule | A few toggle buttons joined in one row, of which at most one is pressed, such as left, centre and right alignment. Give it toggle-button blocks. Each is a real button that says whether it is pressed, with its own stop for the Tab key, and the pressed one is marked by a tick and a heavier edge as well as by colour. Pressing one unpresses the others and raises pick with its key and place, or an empty key when none is left pressed. Each button still raises its own change. With keep, one always stays pressed. Use segmented when the arrow keys should move the choice and the set is one stop for the Tab key. A row with the segments look and the press-one behaviour. |
-| [tooltip](#tooltip) | molecule | A short note that shows while the thing it describes is pointed at or has keyboard focus, such as what an icon button does. It holds words only, never something to press: use a popover for that. Focus shows it at once, and a resting pointer after the brand's --tip-wait. It stays while the pointer moves onto it, and Escape puts it away. A screen reader reads it after the control's own name. It is drawn on the brand's --tip-surface with --tip-text, in the browser's top layer above what it describes, in the middle of it and the brand's --tip-offset away, or below when there is no room. It is made of a row holding what it describes and a card with the tip look, with the hover-tip and anchor-position behaviours. |
+| [accordion](#accordion) | block | A stack of disclosures where only one is open at a time, made of disclosure atoms. Each disclosure gets one group name, made from the stack's handle, so the browser closes the open one when another opens, with no script. With many, any number can be open at once. A section says its body words, and holds any blocks the page places in panels with that section's key. |
+| [alert](#alert) | block | A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty. |
+| [anchored-note](#anchored-note) | block | A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open. |
+| [atom-example](#atom-example) | block | Shows one atom: its name, what it is for, and a live example of it. |
+| [breadcrumb](#breadcrumb) | block | The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown. |
+| [combobox](#combobox) | block | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count. |
+| [confirm-overlay](#confirm-overlay) | block | A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it. |
+| [demo-shell](#demo-shell) | block | The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones. |
+| [dialog](#dialog) | block | A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }, and read whether it is open as @open.<handle>. It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours. |
+| [drawer](#drawer) | block | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, on the overlay stack the same way: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }; it has no open setting and no close event (0056). The page behind it cannot be reached, and Escape, its close button, a press outside or pulling it back the way it came in closes it, and focus goes back to where it was. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, the brand's drawer width when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, weight, face, case, letter spacing and tone, with an icon beside it in the same tone, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. A use may say print: show to print what it holds as page content. It may describe itself in words under its title, hold a footer for its actions that stays in view, leave out its close button, and put first focus in its body, in its footer or on itself. It is made of an overlay on a side holding a heading, a close button and the page's blocks, with the dismiss, trap-focus and swipe-dismiss behaviours. |
+| [empty-state](#empty-state) | block | Says that there is nothing to show yet, and what to do about it. A symbol, a heading, a few words and, if wanted, a button, all centred in a dashed box. |
+| [explainer-step](#explainer-step) | block | One step of an explanation: a title and a few words, with an example that shows the step. |
+| [fold-links](#fold-links) | block | A row of links that folds behind a menu button on a narrow screen, made of atoms and the fold-when-narrow behaviour. The page owns whether the folded links are shown. |
+| [lightbox](#lightbox) | block | A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is an overlay on the overlay stack: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to where it was. It is named by the picture's alt text, and its picture does not load until it first opens. The page behind it is dimmed, and may be blurred by a step of the blur scale. Its open and close buttons may take a tap size, a step of the tap scale. It is made of a layer, an image and an icon button, and an overlay holding a close button and the image, with the dismiss and trap-focus behaviours. |
+| [listbox-select](#listbox-select) | block | Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, pick-option, roving-focus and type-ahead behaviours. Give it option blocks. |
+| [menu](#menu) | block | A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. An item may be a checkbox, which ticks, or radios with one name, of which one is picked: these keep the menu open, and Enter ticks them as Space does. A divider between items is a separator, and an option-group holds items under a name. A menu placed among the items is a submenu: give it side end, and the Right arrow on its button opens it beside the item, and the Left arrow or Escape puts it away and goes back. Words placed among its items, such as a group's label, are not items: the keyboard passes over them. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, roving-focus, type-ahead and menu-role behaviours. Its button may take its own tap size, a step of the tap scale, and may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. While it is open the page behind does not scroll, as a shadcn/ui or MUI menu does, unless the brand sets --menu-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. The list may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it. |
+| [menubar](#menubar) | block | A bar of menus side by side, as an editor's File, Edit and View. Give it menu blocks. The bar is one stop for the Tab key: Left and Right move between the menus' buttons, Home and End go to the ends, and with a menu open Left and Right carry it to the next. Each menu opens with Enter, Space or Down and works as a menu always does. It is for a set of menus of actions that belong together, not for going to pages (use a navbar). It is made of a row with the menubar-role behaviour. |
+| [nav-disclosure](#nav-disclosure) | block | A button in a site's navigation that shows a panel of links under it, such as "Getting started" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss and focus-restore behaviours. |
+| [navbar](#navbar) | block | The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it. |
+| [page-shell](#page-shell) | block | The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. |
+| [pagination](#pagination) | block | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. A navigation holding a list with the pages look, and mark-current on the link in the current place. Give the links in order: previous, the pages, next. |
+| [pagination-pages](#pagination-pages) | block | Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current. |
+| [person-row](#person-row) | block | One person in a team, with their role. |
+| [plan-card](#plan-card) | block | Shows one plan and lets the person choose it. |
+| [popover](#popover) | block | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Its panel is a dialog named by the button. Opening it moves focus into the panel, and Escape or a press away closes it, and focus goes back to the button. Its button may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. It is made of a button and a card, with the disclose, dialog-role, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. The panel may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds. |
+| [pricing-table](#pricing-table) | block | Shows the plans side by side so someone can pick one. |
+| [reorder-list](#reorder-list) | block | A list a person can put in another order, made of atoms and the reorder behaviour. Alt with an arrow key moves the item with focus, and a drag moves one with the pointer. The page owns the order. |
+| [sample-note](#sample-note) | block | Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones. |
+| [saved-toast](#saved-toast) | block | A button that saves, and a toast that says it is saved, with an action to take it back. The toast goes by itself after the brand's time, waits while pointed at or focused, and its close button puts it away at once. Made of a button and the toast, holding whether the toast shows as a value of its own. |
+| [segmented](#segmented) | block | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them. |
+| [select-field](#select-field) | block | A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in. |
+| [show-more](#show-more) | block | A button that shows and hides a few more words beside it, made of atoms and the disclose behaviour. The page owns whether they are shown. |
+| [sidebar](#sidebar) | block | A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it. |
+| [sidebar-group](#sidebar-group) | block | One group of links in a sidebar: a list named by the heading over it. Give it its heading words and its links. Without a heading it is a plain list of links. A sidebar gives its groups their look. |
+| [signup-form](#signup-form) | block | Asks for a name, a company and an email, and starts a sign-up. |
+| [signup-panel](#signup-panel) | block | Invites someone to start a free trial. |
+| [sortable-list](#sortable-list) | block | A list a person can put in order. Give it its entries, each with a key and its words. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way, never the only one. A move button at an end stays in its place but is out of reach, and focus stays on the button used after its item moves. A spoken update says where the item went, such as "Position 2 of 5", from the page's own words. It raises reorder with the item's key, where it came from and went to, counted from 1, and the keys in the new order. A page that gives order owns the order and sets it from reorder; left out, the list keeps its own. Its move buttons are drawn at the compact tap size, or at movetap, a step of the tap scale. A list made of atoms and the reorder behaviour. |
+| [step-list](#step-list) | block | The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour. |
+| [tab-set](#tab-set) | block | One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. A page that gives selected owns which tab is chosen, and sets it from choose; left out, the set keeps its own choice. A panel says its body words, and holds any blocks the page places in panels with that tab's key. |
+| [tabs](#tabs) | block | A row of tabs that chooses one panel to show out of several. Give it its tabs, each with a key and its words, and place the blocks of each panel in panels with that tab's key. The Left and Right keys move to the next tab and choose it, turning round in a language read right to left, and Home and End go to the first and last. A page that gives selected owns which tab is chosen and sets it from change; left out, the tabs keep their own choice, starting at the first. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. A row with the tabs or pills look, buttons, and the select-one and roving-focus behaviours. Use an accordion when the sections may stay open together. |
+| [team-list](#team-list) | block | Lists the people in a team and lets someone invite another. |
+| [toast](#toast) | block | A short note that a thing is done, such as "Saved", shown in a corner of the screen over the page, with an action such as "Undo" beside it. It goes by itself after the brand's --notice-time, which no brand may set under the product's least, and waits while the pointer is over it or focus is in it, so a person reading it or about to press its action is never cut off. Its close button puts it away at once. A screen reader says it politely, without moving focus, from a live region that is on the page before it shows. It is for news a person can miss: what it says must also be on the page or where its action leads, and a message that needs an answer is an alert or a dialog. The page owns whether it shows: set shown, and hear dismiss, with the reason time or close, to set it back. It is made of a stack with the notices look and the live-region behaviour, holding a card with the timed-dismiss behaviour, its words, the page's action and a close button. |
+| [toggle-group](#toggle-group) | block | A few toggle buttons joined in one row, of which at most one is pressed, such as left, centre and right alignment. Give it toggle-button blocks. Each is a real button that says whether it is pressed, with its own stop for the Tab key, and the pressed one is marked by a tick and a heavier edge as well as by colour. Pressing one unpresses the others and raises pick with its key and place, or an empty key when none is left pressed. Each button still raises its own change. With keep, one always stays pressed. Use segmented when the arrow keys should move the choice and the set is one stop for the Tab key. A row with the segments look and the press-one behaviour. |
+| [tooltip](#tooltip) | block | A short note that shows while the thing it describes is pointed at or has keyboard focus, such as what an icon button does. It holds words only, never something to press: use a popover for that. Focus shows it at once, and a resting pointer after the brand's --tip-wait. It stays while the pointer moves onto it, and Escape puts it away. A screen reader reads it after the control's own name. It is drawn on the brand's --tip-surface with --tip-text, in the browser's top layer above what it describes, in the middle of it and the brand's --tip-offset away, or below when there is no room. It is made of a row holding what it describes and a card with the tip look, with the hover-tip and anchor-position behaviours. |
 
 ## Pages
 
@@ -71,7 +71,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 
 A stack of disclosures where only one is open at a time, made of disclosure atoms. Each disclosure gets one group name, made from the stack's handle, so the browser closes the open one when another opens, with no script. With many, any number can be open at once. A section says its body words, and holds any blocks the page places in panels with that section's key.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `accordion-group`, `stacked-disclosures`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [disclosure](blocks.md#disclosure), [text](blocks.md#text)
@@ -91,7 +91,7 @@ A stack of disclosures where only one is open at a time, made of disclosure atom
 
 A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `banner`, `callout`, `inline-message`
 - **Drawn by:** web
 - **Made from:** [card](blocks.md#card), [row](blocks.md#row), [icon](blocks.md#icon), [stack](blocks.md#stack), [text](blocks.md#text), [announce](blocks.md#announce)
@@ -118,7 +118,7 @@ A message in the page that stays until it is dealt with. The tone shows as a sym
 
 A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [card](blocks.md#card), [text](blocks.md#text)
@@ -148,7 +148,7 @@ A button that opens a short note placed just under it, made of atoms and the dis
 
 Shows one atom: its name, what it is for, and a live example of it.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [card](blocks.md#card), [stack](blocks.md#stack), [inline-code](blocks.md#inline-code), [text](blocks.md#text), [divider](blocks.md#divider)
@@ -167,7 +167,7 @@ Shows one atom: its name, what it is for, and a live example of it.
 
 The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `breadcrumbs`, `trail`
 - **Drawn by:** web
 - **Made from:** [region](blocks.md#region), [list](blocks.md#list)
@@ -193,7 +193,7 @@ The way back up from this page to the front of the site: a navigation holding a 
 
 A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `typeahead`, `autocomplete-field`, `searchable-select`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [text-field](blocks.md#text-field), [announce](blocks.md#announce)
@@ -238,7 +238,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 
 A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `confirm-window`
 - **Drawn by:** web
 - **Made from:** [overlay](blocks.md#overlay), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [button](blocks.md#button)
@@ -263,7 +263,7 @@ A small modal window that asks one thing, made of atoms and behaviours. It is on
 
 The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones.
 
-- **Level:** template
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](#navbar), [text](blocks.md#text), [link](blocks.md#link), [sample-note](#sample-note), [region](blocks.md#region)
@@ -275,7 +275,7 @@ The frame of the demo app, a made-up product built from the registry. Its own ba
 
 A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }, and read whether it is open as @open.<handle>. It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `modal`, `modal-dialog`, `popup`
 - **Drawn by:** web
 - **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [close-button](blocks.md#close-button)
@@ -329,7 +329,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 
 A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, on the overlay stack the same way: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }; it has no open setting and no close event (0056). The page behind it cannot be reached, and Escape, its close button, a press outside or pulling it back the way it came in closes it, and focus goes back to where it was. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, the brand's drawer width when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, weight, face, case, letter spacing and tone, with an icon beside it in the same tone, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. A use may say print: show to print what it holds as page content. It may describe itself in words under its title, hold a footer for its actions that stays in view, leave out its close button, and put first focus in its body, in its footer or on itself. It is made of an overlay on a side holding a heading, a close button and the page's blocks, with the dismiss, trap-focus and swipe-dismiss behaviours.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `side-sheet`, `sheet`, `slide-over`, `offcanvas`
 - **Drawn by:** web
 - **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [close-button](blocks.md#close-button)
@@ -379,7 +379,7 @@ A panel that slides in from one edge of the screen and must be dealt with before
 
 Says that there is nothing to show yet, and what to do about it. A symbol, a heading, a few words and, if wanted, a button, all centred in a dashed box.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [card](blocks.md#card), [stack](blocks.md#stack), [icon](blocks.md#icon), [heading](blocks.md#heading), [text](blocks.md#text)
@@ -404,7 +404,7 @@ Says that there is nothing to show yet, and what to do about it. A symbol, a hea
 
 One step of an explanation: a title and a few words, with an example that shows the step.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [columns](blocks.md#columns), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text)
@@ -429,7 +429,7 @@ One step of an explanation: a title and a few words, with an example that shows 
 
 A row of links that folds behind a menu button on a narrow screen, made of atoms and the fold-when-narrow behaviour. The page owns whether the folded links are shown.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [row](blocks.md#row), [link](blocks.md#link)
@@ -460,7 +460,7 @@ A row of links that folds behind a menu button on a narrow screen, made of atoms
 
 A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is an overlay on the overlay stack: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to where it was. It is named by the picture's alt text, and its picture does not load until it first opens. The page behind it is dimmed, and may be blurred by a step of the blur scale. Its open and close buttons may take a tap size, a step of the tap scale. It is made of a layer, an image and an icon button, and an overlay holding a close button and the image, with the dismiss and trap-focus behaviours.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `zoomable-image`, `image-viewer`, `picture-viewer`, `enlarge-image`
 - **Drawn by:** web
 - **Made from:** [layer](blocks.md#layer), [image](blocks.md#image), [icon-button](blocks.md#icon-button), [overlay](blocks.md#overlay), [stack](blocks.md#stack), [row](blocks.md#row), [close-button](blocks.md#close-button)
@@ -493,7 +493,7 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 
 Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, pick-option, roving-focus and type-ahead behaviours. Give it option blocks.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `custom-select`, `styled-select`, `select-menu`, `dropdown-select`, `listbox`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [button](blocks.md#button), [card](blocks.md#card)
@@ -544,7 +544,7 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 
 A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. An item may be a checkbox, which ticks, or radios with one name, of which one is picked: these keep the menu open, and Enter ticks them as Space does. A divider between items is a separator, and an option-group holds items under a name. A menu placed among the items is a submenu: give it side end, and the Right arrow on its button opens it beside the item, and the Left arrow or Escape puts it away and goes back. Words placed among its items, such as a group's label, are not items: the keyboard passes over them. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, roving-focus, type-ahead and menu-role behaviours. Its button may take its own tap size, a step of the tap scale, and may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. While it is open the page behind does not scroll, as a shadcn/ui or MUI menu does, unless the brand sets --menu-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. The list may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `action-menu`, `dropdown-menu`, `context-menu`, `kebab-menu`
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card), [stack](blocks.md#stack)
@@ -577,7 +577,7 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 
 A bar of menus side by side, as an editor's File, Edit and View. Give it menu blocks. The bar is one stop for the Tab key: Left and Right move between the menus' buttons, Home and End go to the ends, and with a menu open Left and Right carry it to the next. Each menu opens with Enter, Space or Down and works as a menu always does. It is for a set of menus of actions that belong together, not for going to pages (use a navbar). It is made of a row with the menubar-role behaviour.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `menu-bar`, `application-menu`, `file-menu-bar`
 - **Drawn by:** web
 - **Made from:** [row](blocks.md#row)
@@ -602,7 +602,7 @@ A bar of menus side by side, as an editor's File, Edit and View. Give it menu bl
 
 A button in a site's navigation that shows a panel of links under it, such as "Getting started" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss and focus-restore behaviours.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `navigation-menu`, `nav-dropdown`, `mega-menu`, `link-panel`, `flyout-links`
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card), [list](blocks.md#list)
@@ -633,7 +633,7 @@ A button in a site's navigation that shows a panel of links under it, such as "G
 
 The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it.
 
-- **Level:** organism
+- **Level:** block
 - **Other names:** `site-header`, `top-bar`, `app-bar`, `nav-bar`
 - **Drawn by:** web
 - **Made from:** [region](blocks.md#region), [row](blocks.md#row), [icon-button](blocks.md#icon-button)
@@ -665,11 +665,11 @@ The bar across the top of a site: a brand, the links and the actions, such as si
 
 The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it.
 
-- **Level:** template
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](#navbar), [image](blocks.md#image), [text](blocks.md#text), [link](blocks.md#link), [divider](blocks.md#divider), [outside-link](blocks.md#outside-link), [region](blocks.md#region)
-- **Defined in:** `definition/compositions/page-shell.json`
+- **Defined in:** `recipes/page-shell/blocks/page-shell.json`
 
 **Slots:** `main`
 
@@ -677,7 +677,7 @@ The frame every page of the product's own site sits in. A bar across the top nam
 
 Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. A navigation holding a list with the pages look, and mark-current on the link in the current place. Give the links in order: previous, the pages, next.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `pager`, `page-links`
 - **Drawn by:** web
 - **Made from:** [region](blocks.md#region), [list](blocks.md#list)
@@ -705,7 +705,7 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 
 Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `page-numbers`, `numbered-pagination`, `pagination-with-ellipsis`
 - **Drawn by:** web
 - **Made from:** [region](blocks.md#region), [list](blocks.md#list), [icon](blocks.md#icon), [link](blocks.md#link), [text](blocks.md#text)
@@ -737,7 +737,7 @@ Page links made from a number of pages and the page being shown, with previous a
 
 One person in a team, with their role.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [row](blocks.md#row), [text](blocks.md#text), [badge](blocks.md#badge)
@@ -753,7 +753,7 @@ One person in a team, with their role.
 
 Shows one plan and lets the person choose it.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [card](blocks.md#card), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [button](blocks.md#button)
@@ -776,7 +776,7 @@ Shows one plan and lets the person choose it.
 
 A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Its panel is a dialog named by the button. Opening it moves focus into the panel, and Escape or a press away closes it, and focus goes back to the button. Its button may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. It is made of a button and a card, with the disclose, dialog-role, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. The panel may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `flyout`, `popout`, `disclosure-panel`
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card)
@@ -809,7 +809,7 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 
 Shows the plans side by side so someone can pick one.
 
-- **Level:** organism
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [card](blocks.md#card), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [columns](blocks.md#columns), [plan-card](#plan-card)
@@ -835,7 +835,7 @@ Shows the plans side by side so someone can pick one.
 
 A list a person can put in another order, made of atoms and the reorder behaviour. Alt with an arrow key moves the item with focus, and a drag moves one with the pointer. The page owns the order.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button)
@@ -857,7 +857,7 @@ A list a person can put in another order, made of atoms and the reorder behaviou
 
 Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones.
 
-- **Level:** organism
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [alert](#alert), [text](blocks.md#text)
@@ -867,7 +867,7 @@ Says at the top of a demo page that it is a sample screen for a made-up company,
 
 A button that saves, and a toast that says it is saved, with an action to take it back. The toast goes by itself after the brand's time, waits while pointed at or focused, and its close button puts it away at once. Made of a button and the toast, holding whether the toast shows as a value of its own.
 
-- **Level:** organism
+- **Level:** block
 - **Other names:** `toast-example`
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [toast](#toast)
@@ -892,7 +892,7 @@ A button that saves, and a toast that says it is saved, with an action to take i
 
 One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `segmented-control`, `button-group`, `choice-bar`
 - **Drawn by:** web
 - **Made from:** [row](blocks.md#row)
@@ -921,7 +921,7 @@ One choice out of a few, drawn as joined segments, such as month or year. Give i
 
 A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `labelled-select`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [field-label](blocks.md#field-label), [select](blocks.md#select)
@@ -947,7 +947,7 @@ A select with its label, tied together by a handle, so it can be used more than 
 
 A button that shows and hides a few more words beside it, made of atoms and the disclose behaviour. The page owns whether they are shown.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [text](blocks.md#text)
@@ -977,7 +977,7 @@ A button that shows and hides a few more words beside it, made of atoms and the 
 
 A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it.
 
-- **Level:** organism
+- **Level:** block
 - **Other names:** `side-nav`, `side-navigation`, `nav-rail`, `left-nav`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [icon-button](blocks.md#icon-button), [region](blocks.md#region)
@@ -1011,7 +1011,7 @@ A navigation down the side of a page, with its links in groups that have heading
 
 One group of links in a sidebar: a list named by the heading over it. Give it its heading words and its links. Without a heading it is a plain list of links. A sidebar gives its groups their look.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `nav-group`, `link-group`, `side-nav-section`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [heading](blocks.md#heading), [list](blocks.md#list)
@@ -1036,7 +1036,7 @@ One group of links in a sidebar: a list named by the heading over it. Give it it
 
 Asks for a name, a company and an email, and starts a sign-up.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [form](blocks.md#form), [stack](blocks.md#stack), [text-field](blocks.md#text-field), [row](blocks.md#row), [button](blocks.md#button)
@@ -1055,7 +1055,7 @@ Asks for a name, a company and an email, and starts a sign-up.
 
 Invites someone to start a free trial.
 
-- **Level:** organism
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [card](blocks.md#card), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [signup-form](#signup-form)
@@ -1082,7 +1082,7 @@ Invites someone to start a free trial.
 
 A list a person can put in order. Give it its entries, each with a key and its words. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way, never the only one. A move button at an end stays in its place but is out of reach, and focus stays on the button used after its item moves. A spoken update says where the item went, such as "Position 2 of 5", from the page's own words. It raises reorder with the item's key, where it came from and went to, counted from 1, and the keys in the new order. A page that gives order owns the order and sets it from reorder; left out, the list keeps its own. Its move buttons are drawn at the compact tap size, or at movetap, a step of the tap scale. A list made of atoms and the reorder behaviour.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `reorderable-list`, `drag-list`, `sortable`, `drag-and-drop-list`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [list](blocks.md#list), [row](blocks.md#row), [icon-button](blocks.md#icon-button), [announce](blocks.md#announce)
@@ -1124,7 +1124,7 @@ A list a person can put in order. Give it its entries, each with a key and its w
 
 The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [list](blocks.md#list), [text](blocks.md#text)
@@ -1141,7 +1141,7 @@ The steps of a task in order, with the one a person is at marked as current for 
 
 One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. A page that gives selected owns which tab is chosen, and sets it from choose; left out, the set keeps its own choice. A panel says its body words, and holds any blocks the page places in panels with that tab's key.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [heading](blocks.md#heading), [row](blocks.md#row), [button](blocks.md#button), [text](blocks.md#text)
@@ -1180,7 +1180,7 @@ One panel of several shown at a time, chosen by a row of tabs, made of atoms and
 
 A row of tabs that chooses one panel to show out of several. Give it its tabs, each with a key and its words, and place the blocks of each panel in panels with that tab's key. The Left and Right keys move to the next tab and choose it, turning round in a language read right to left, and Home and End go to the first and last. A page that gives selected owns which tab is chosen and sets it from change; left out, the tabs keep their own choice, starting at the first. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. A row with the tabs or pills look, buttons, and the select-one and roving-focus behaviours. Use an accordion when the sections may stay open together.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `tab-bar`, `tab-list`, `tabbed-panel`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [row](blocks.md#row), [button](blocks.md#button)
@@ -1238,7 +1238,7 @@ A row of tabs that chooses one panel to show out of several. Give it its tabs, e
 
 Lists the people in a team and lets someone invite another.
 
-- **Level:** organism
+- **Level:** block
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [card](blocks.md#card), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [person-row](#person-row), [row](blocks.md#row), [text-field](blocks.md#text-field), [button](blocks.md#button)
@@ -1263,7 +1263,7 @@ Lists the people in a team and lets someone invite another.
 
 A short note that a thing is done, such as "Saved", shown in a corner of the screen over the page, with an action such as "Undo" beside it. It goes by itself after the brand's --notice-time, which no brand may set under the product's least, and waits while the pointer is over it or focus is in it, so a person reading it or about to press its action is never cut off. Its close button puts it away at once. A screen reader says it politely, without moving focus, from a live region that is on the page before it shows. It is for news a person can miss: what it says must also be on the page or where its action leads, and a message that needs an answer is an alert or a dialog. The page owns whether it shows: set shown, and hear dismiss, with the reason time or close, to set it back. It is made of a stack with the notices look and the live-region behaviour, holding a card with the timed-dismiss behaviour, its words, the page's action and a close button.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `snackbar`, `notification-toast`, `sonner`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [card](blocks.md#card), [row](blocks.md#row), [text](blocks.md#text), [close-button](blocks.md#close-button)
@@ -1297,7 +1297,7 @@ A short note that a thing is done, such as "Saved", shown in a corner of the scr
 
 A few toggle buttons joined in one row, of which at most one is pressed, such as left, centre and right alignment. Give it toggle-button blocks. Each is a real button that says whether it is pressed, with its own stop for the Tab key, and the pressed one is marked by a tick and a heavier edge as well as by colour. Pressing one unpresses the others and raises pick with its key and place, or an empty key when none is left pressed. Each button still raises its own change. With keep, one always stays pressed. Use segmented when the arrow keys should move the choice and the set is one stop for the Tab key. A row with the segments look and the press-one behaviour.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `toggle-button-group`, `exclusive-buttons`, `pressed-buttons`
 - **Drawn by:** web
 - **Made from:** [row](blocks.md#row)
@@ -1327,7 +1327,7 @@ A few toggle buttons joined in one row, of which at most one is pressed, such as
 
 A short note that shows while the thing it describes is pointed at or has keyboard focus, such as what an icon button does. It holds words only, never something to press: use a popover for that. Focus shows it at once, and a resting pointer after the brand's --tip-wait. It stays while the pointer moves onto it, and Escape puts it away. A screen reader reads it after the control's own name. It is drawn on the brand's --tip-surface with --tip-text, in the browser's top layer above what it describes, in the middle of it and the brand's --tip-offset away, or below when there is no room. It is made of a row holding what it describes and a card with the tip look, with the hover-tip and anchor-position behaviours.
 
-- **Level:** molecule
+- **Level:** block
 - **Other names:** `tip`, `hover-text`, `hint-bubble`
 - **Drawn by:** web
 - **Made from:** [row](blocks.md#row), [card](blocks.md#card), [text](blocks.md#text)

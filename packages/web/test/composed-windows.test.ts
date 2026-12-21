@@ -23,7 +23,7 @@ describe('the dialog and the drawer are compositions opened by their handles (00
   test('each card is a composition with no code, no passes, no open setting and no close event, and keeps its settings and words', () => {
     for (const name of ['dialog', 'drawer']) {
       const card = SAMPLE.entries[name];
-      expect([card?.kind, card?.level, 'passes' in (card ?? {}), card?.targets, card?.events]).toEqual(['composition', 'molecule', false, undefined, undefined]);
+      expect([card?.kind, card?.level, 'passes' in (card ?? {}), card?.targets, card?.events]).toEqual(['composition', 'block', false, undefined, undefined]);
       const props = Object.keys((card?.props as { properties?: object } | undefined)?.properties ?? {});
       expect(props).not.toContain('open');
       has(props, 'closetap', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'backdropblur', 'width');

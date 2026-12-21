@@ -18,7 +18,7 @@ const bundle = JSON.parse((generate(sample).find(file => file.path === 'web/defi
 /** A composition whose select is named "choice" and drawn compact, with a slot the page fills. */
 const picker = {
   name: 'size-picker',
-  level: 'molecule',
+  level: 'block',
   kind: 'composition',
   purpose: 'Test composition.',
   slots: ['body'],

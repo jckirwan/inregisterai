@@ -1,6 +1,6 @@
 # 0010. Atomic levels and one list of building blocks
 
-**Status:** Accepted, 2026-12-05
+**Status:** Accepted, 2026-12-05 Its levels are replaced by [0066](0066-atoms-blocks-and-pages.md): three levels, atom, block and page.
 **Box:** Components: atoms, block registry
 
 ## Context

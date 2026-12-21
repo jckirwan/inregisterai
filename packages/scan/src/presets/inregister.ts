@@ -101,7 +101,8 @@ export function inregisterDefaults(
     // The words function of the contract layer returns text already translated.
     words: { ...EMPTY_CONFIG.words, translatedCalls: INREGISTER_RULES.translatedCalls },
     // Registered coded blocks are built from the same atoms on purpose. Their card, not their code, says what they are.
-    copies: { ...EMPTY_CONFIG.copies, skip: options.definition === undefined ? [] : [join(options.definition, 'blocks')] },
+    // The definition's atoms are in `atoms/`, or in `blocks/` before record 0066.
+    copies: { ...EMPTY_CONFIG.copies, skip: options.definition === undefined ? [] : [join(options.definition, 'atoms'), join(options.definition, 'blocks')] },
     overrides: {
       ...EMPTY_CONFIG.overrides,
       elementPrefix: INREGISTER_RULES.customElementPrefix,
@@ -158,9 +159,9 @@ function cardFolders(definition: string, cwd: string): string[] | null {
   const manifestFile = join(root, 'inregister.json');
   if (!existsSync(manifestFile)) return null;
   const manifest = readJson(manifestFile);
-  const folders = ['blocks', 'compositions', 'pages'].map(name => join(root, name));
+  const folders = ['atoms', 'blocks', 'compositions', 'pages'].map(name => join(root, name));
   if (isRecord(manifest)) {
-    if (typeof manifest['library'] === 'string') folders.unshift(join(resolve(root, manifest['library']), 'blocks'));
+    if (typeof manifest['library'] === 'string') folders.unshift(join(resolve(root, manifest['library']), 'atoms'), join(resolve(root, manifest['library']), 'blocks'));
     const registerFrom = manifest['registerFrom'];
     if (Array.isArray(registerFrom)) for (const item of registerFrom as readonly unknown[]) if (typeof item === 'string') folders.push(resolve(root, item));
   }
@@ -405,7 +406,8 @@ export function readSharedList(definition: string | null, cwd: string): SharedEn
   const list: SharedEntry[] = [];
   for (const entry of raw as readonly unknown[]) {
     if (isRecord(entry) && typeof entry['name'] === 'string') {
-      list.push({ name: entry['name'], purpose: typeof entry['purpose'] === 'string' ? entry['purpose'] : '', level: typeof entry['level'] === 'string' ? entry['level'] : 'atom' });
+      const holds = Array.isArray(entry['holds']) ? (entry['holds'] as readonly unknown[]).filter((name): name is string => typeof name === 'string') : [];
+      list.push({ name: entry['name'], purpose: typeof entry['purpose'] === 'string' ? entry['purpose'] : '', level: typeof entry['level'] === 'string' ? entry['level'] : 'atom', ...(holds.length === 0 ? {} : { holds }) });
     }
   }
   return list;

@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "fold-panel",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A panel that folds open.",
       "props": { "open?": "boolean" },

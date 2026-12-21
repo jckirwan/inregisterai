@@ -1,6 +1,6 @@
 {
   "name": "segmented",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them.",
   "aliases": ["segmented-control", "button-group", "choice-bar"],

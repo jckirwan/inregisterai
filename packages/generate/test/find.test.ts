@@ -61,7 +61,7 @@ describe('asking the list a question', () => {
     const result = find(LIST, 'dialog');
     expect(result.found[0]).toEqual({
       name: 'dialog',
-      level: 'molecule',
+      level: 'block',
       purpose: SAMPLE.entries['dialog']?.purpose ?? '',
       kind: 'composition',
       targets: ['web'],
@@ -132,7 +132,7 @@ describe('asking the list a question', () => {
 
   test('the answer for a person names level, kind and targets', () => {
     const text = formatFound(find(LIST, 'tooltip'));
-    expect(text).toContain('tooltip  (molecule, composition)');
+    expect(text).toContain('tooltip  (block, composition)');
     expect(text).toContain('drawn by:    web');
     expect(text).toContain('also called: tip, hover-text, hint-bubble');
   });

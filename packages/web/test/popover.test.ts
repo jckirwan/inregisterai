@@ -17,7 +17,7 @@ beforeAll(() => {
 describe('the popover, a composition of atoms and behaviours (0053)', () => {
   test('its card is a composition with no code and no passes', () => {
     const card = SAMPLE.entries['popover'];
-    expect([card?.kind, card?.level, 'passes' in (card ?? {})]).toEqual(['composition', 'molecule', false]);
+    expect([card?.kind, card?.level, 'passes' in (card ?? {})]).toEqual(['composition', 'block', false]);
     expect(card?.slots).toEqual(['body']);
     expect(Object.keys(card?.text ?? {})).toEqual(['label']);
   });

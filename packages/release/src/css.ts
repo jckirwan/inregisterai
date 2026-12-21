@@ -70,7 +70,7 @@ export function withoutLayers(css: string): string {
 }
 
 /** Throws when the stylesheet is not whole CSS: an unmatched brace, an open string or comment. The same parser site builds use. */
-export function assertParses(css: string, name = 'The blocks stylesheet'): void {
+export function assertParses(css: string, name = 'The atoms stylesheet'): void {
   try {
     postcss.parse(css);
   } catch (problem) {
@@ -136,7 +136,7 @@ function scopedSelector(selector: string, outermost: string): string[] {
 }
 
 /**
- * Makes the blocks' stylesheet self-contained: it touches nothing but the blocks, and nothing a page brings can undo it.
+ * Makes the atoms' stylesheet self-contained: it touches nothing but the blocks, and nothing a page brings can undo it.
  *
  * - **Kept to the blocks.** Every rule is put inside one rule for the blocks' own elements (`ir-button`, `ir-card` and the rest)
  *   and the element a page is drawn into (`[data-ir-page]`), and matches only those and what is inside them. A page's own `.flex`
@@ -185,7 +185,7 @@ export function scopedToBlocks(css: string, tags: readonly string[], release: st
     rule.selectors = [...new Set(own.flatMap(selector => scopedSelector(selector, outermost)))];
   });
   scope.walkAtRules(rule => {
-    if (NAMING_RULES.has(rule.name.toLowerCase())) throw new Error(`The blocks stylesheet has @${rule.name} inside another rule. It must be at the top, so it cannot be scoped to the blocks.`);
+    if (NAMING_RULES.has(rule.name.toLowerCase())) throw new Error(`The atoms stylesheet has @${rule.name} inside another rule. It must be at the top, so it cannot be scoped to the blocks.`);
   });
   // What was important already (the reset's `[hidden]`, a `!` utility) must still beat the rest, now that the rest is important
   // too. Important styles in an earlier layer win, so those go in a first layer inside the blocks' own.
@@ -254,13 +254,13 @@ export async function blocksStylesheet(webSource: string, tags: readonly string[
     .replace('@import "tailwindcss" prefix(ir);', '@import "tailwindcss/theme.css" layer(theme) prefix(ir);\n@import "tailwindcss/preflight.css" layer(base);\n@import "tailwindcss/utilities.css" layer(utilities);')
     // The sample's brands and the folders of the sample company's own blocks are not part of a release.
     .replace(/^@import "[^"]*generated\/web\/(?:brands|sources)\.css";\n/gm, '');
-  if (source.includes('generated/')) throw new Error('The blocks stylesheet still names a generated file. The release builder must be told about it.');
+  if (source.includes('generated/')) throw new Error('The atoms stylesheet still names a generated file. The release builder must be told about it.');
   // A company's own coded blocks write their classes the same way. Their folders are read too, when they are given.
   const withExtra = `${source}\n${extraSources.map(folder => `@source ${JSON.stringify(folder)};`).join('\n')}`;
   const compiler = await compile(withExtra, { base: webSource, onDependency: () => undefined });
   const scanner = new Scanner({ sources: compiler.sources.map(entry => ({ base: entry.base, pattern: entry.pattern, negated: entry.negated })) });
   const built = compiler.build(scanner.scan());
-  if (tags.length === 0) throw new Error("The blocks stylesheet needs the blocks' element names, so its rules can be kept to the blocks.");
+  if (tags.length === 0) throw new Error("The atoms stylesheet needs the blocks' element names, so its rules can be kept to the blocks.");
   const css = scopedToBlocks(withoutLayers(optimize(built, { minify: true }).code), tags);
   assertParses(css);
   return css;
@@ -292,14 +292,14 @@ export function tailwindPreset(webSource: string): string {
 }
 
 /**
- * The most the blocks stylesheet may weigh, in bytes, before the release build fails. Every block's look comes through it, and
+ * The most the atoms stylesheet may weigh, in bytes, before the release build fails. Every block's look comes through it, and
  * a page made of parts loads it once, so it is held to a budget rather than left to grow. It is measured as shipped, minified.
  * Raise it on purpose, in review.
  */
 export const STYLESHEET_BUDGET = 200 * 1024;
 
 /**
- * What stops a blocks stylesheet from shipping (record 0051): an `@import` (the sheet is one file, parsed once per page, and a
+ * What stops a atoms stylesheet from shipping (record 0051): an `@import` (the sheet is one file, parsed once per page, and a
  * constructed sheet refuses `@import`), a document anchor outside the closed list or with no `:host` twin, no release mark,
  * or a size over the budget. Empty when it may ship.
  */
@@ -307,11 +307,11 @@ export function stylesheetGate(css: string, release: string, budget: number = ST
   const out: string[] = [];
   let imports = 0;
   postcss.parse(css).walkAtRules('import', () => void (imports += 1));
-  if (imports > 0) out.push(`The blocks stylesheet has ${imports} @import rule${imports === 1 ? '' : 's'}. It must be one file: a constructed sheet refuses @import, and each one is another request before the page can draw.`);
-  out.push(...anchorProblems(css, 'The blocks stylesheet'));
+  if (imports > 0) out.push(`The atoms stylesheet has ${imports} @import rule${imports === 1 ? '' : 's'}. It must be one file: a constructed sheet refuses @import, and each one is another request before the page can draw.`);
+  out.push(...anchorProblems(css, 'The atoms stylesheet'));
   const mark = /--ir-release:\s*"([^"]*)"/.exec(css)?.[1];
-  if (mark !== release) out.push(`The blocks stylesheet carries the release ${mark === undefined ? 'nowhere' : `"${mark}"`}, not "${release}". The runtime reads it to tell a copy of another release.`);
+  if (mark !== release) out.push(`The atoms stylesheet carries the release ${mark === undefined ? 'nowhere' : `"${mark}"`}, not "${release}". The runtime reads it to tell a copy of another release.`);
   const bytes = new TextEncoder().encode(css).length;
-  if (bytes > budget) out.push(`The blocks stylesheet is ${bytes} bytes, over its budget of ${budget}. Find what grew (a block writing many one-off classes, a theme name made into many utilities) before raising STYLESHEET_BUDGET in packages/release/src/css.ts.`);
+  if (bytes > budget) out.push(`The atoms stylesheet is ${bytes} bytes, over its budget of ${budget}. Find what grew (a block writing many one-off classes, a theme name made into many utilities) before raising STYLESHEET_BUDGET in packages/release/src/css.ts.`);
   return out;
 }

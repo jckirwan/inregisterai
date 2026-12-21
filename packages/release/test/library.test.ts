@@ -67,8 +67,8 @@ describe('a release library', () => {
 
   test('ships atoms and behaviours only: no composition is in the library, every one is a recipe (0062)', () => {
     const files = libraryFiles(SAMPLE, STYLES).map(file => file.path);
-    for (const name of ['dialog', 'tooltip', 'popover', 'tabs', 'menu', 'accordion']) expect(files).not.toContain(`library/blocks/${name}.json`);
-    const kinds = files.filter(path => path.startsWith('library/blocks/')).map(path => JSON.parse(readFileSync(join(dir, path), 'utf8')).kind);
+    for (const name of ['dialog', 'tooltip', 'popover', 'tabs', 'menu', 'accordion']) expect(files).not.toContain(`library/atoms/${name}.json`);
+    const kinds = files.filter(path => path.startsWith('library/atoms/')).map(path => JSON.parse(readFileSync(join(dir, path), 'utf8')).kind);
     expect(new Set(kinds)).toEqual(new Set(['coded']));
     expect(files.some(path => path.startsWith('library/behaviours/'))).toBe(true);
     const list = JSON.parse(String(libraryFiles(SAMPLE, STYLES).find(file => file.path === 'library/shared-list.json')?.content ?? '{}')) as { entries: { kind: string }[] };
@@ -162,7 +162,7 @@ describe('the release stylesheet', () => {
     expect(() => assertParses('.a { color: red; } }')).toThrow('not valid CSS');
   });
 
-  test('the real blocks stylesheet parses, sits in its own layer, and keeps every rule to the blocks (#78)', async () => {
+  test('the real atoms stylesheet parses, sits in its own layer, and keeps every rule to the blocks (#78)', async () => {
     const css = await blocksStylesheet(join(import.meta.dir, '..', '..', 'web', 'src'), ['ir-button', 'ir-page']);
     expect(css.length).toBeGreaterThan(1000);
     expect(() => assertParses(css)).not.toThrow();

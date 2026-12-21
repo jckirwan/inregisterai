@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "own-open-window",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A window the page opens.",
       "props": { "open?": "boolean" },

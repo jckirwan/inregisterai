@@ -1,9 +1,9 @@
 ---
-name: add-a-block
-description: 'Add a block (atom, molecule or organism) to InRegisterAi the right way: find first, write the card and the code, hold it to the rules, and prove it with the check, the tests and the WCAG 2.2 AA gate. Use whenever a new block, or a new prop on a block, is being added.'
+name: add-an-atom
+description: 'Add an atom to InRegisterAi the right way: find first, prefer a block (a composition, as a recipe) when atoms already do the job, then write the card and the code, hold it to the rules, and prove it with the check, the tests and the WCAG 2.2 AA gate. Use whenever a new atom, or a new prop on an atom, is being added.'
 ---
 
-# Add a block
+# Add an atom
 
 The components layer, block registry box ([0010](../../../docs/decisions/0010-atomic-levels-and-one-list.md)). The full guide is [docs/blocks-guide.md](../../../docs/blocks-guide.md); this is the order to do it in.
 
@@ -11,12 +11,12 @@ The components layer, block registry box ([0010](../../../docs/decisions/0010-at
 
 - `bun run find <words>`. If something does the job, use it. Its other names are searched too.
 - Check [the left-out list](../../../docs/reference/left-out.md). If the name is there, read why before going on.
-- Name the box and the level (atom, molecule, organism) in the issue.
-- Could it be a composition of existing blocks instead of code? Prefer that: see "A composition or a page" in the guide.
+- Name the box and the level (atom, block or page, [0066](../../../docs/decisions/0066-atoms-blocks-and-pages.md)) in the issue.
+- Could it be a block, a composition of existing atoms and blocks, instead of code? Prefer that, as a recipe ([0062](../../../docs/decisions/0062-the-product-ships-atoms-and-recipes.md)): see "A composition or a page" in the guide. Only atoms are coded.
 
 ## 1. The card
 
-`definition/blocks/<name>.json` for the product's own blocks (a company's own go in a folder named in `inregister.json`). It says the level, `purpose`, `aliases`, `props`, `text` slots and `madeFrom`. Copy a close neighbour, for example `definition/blocks/icon-button.json`.
+`definition/atoms/<name>.json` for the product's own atoms (a company's own go in a folder named in `inregister.json`). It says the level, `purpose`, `aliases`, `props`, `text` slots and `madeFrom`. Copy a close neighbour, for example `definition/atoms/icon-button.json`.
 
 ## 2. The code
 

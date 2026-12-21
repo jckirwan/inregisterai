@@ -1,6 +1,6 @@
 {
   "name": "person-row",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "One person in a team, with their role.",
   "props": { "person": { "id": "string", "name": "string", "role": "owner | editor | viewer" } },

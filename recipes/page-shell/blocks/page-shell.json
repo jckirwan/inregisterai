@@ -1,6 +1,6 @@
 {
   "name": "page-shell",
-  "level": "template",
+  "level": "block",
   "kind": "composition",
   "purpose": "The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it.",
   "slots": ["main"],

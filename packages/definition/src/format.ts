@@ -31,7 +31,7 @@ const ITEM_FILES = [join('contract', 'calls.json'), join('contract', 'maps.json'
 export function formatDefinition(root: string, options: FormatOptions = {}): FormatResult {
   const definition = loadDefinition(resolve(root));
   const problems = [...definition.loadProblems];
-  const folders = [...['blocks', 'compositions', 'pages'].map(folder => join(root, folder)), ...(definition.manifest.registerFrom ?? []).map(folder => resolve(root, folder))];
+  const folders = [...['atoms', 'blocks', 'compositions', 'pages'].map(folder => join(root, folder)), ...(definition.manifest.registerFrom ?? []).map(folder => resolve(root, folder))];
   const texts = new Map<string, string>();
 
   for (const folder of folders) {

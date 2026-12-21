@@ -174,7 +174,7 @@ const LOCK = { locks: { 'save-row': { 'save.emphasis': 'Our save buttons keep on
 /** A composition of the project's own, made of a released atom with a handle, so a setting on it can be locked. */
 const SAVE_ROW = {
   name: 'save-row',
-  level: 'molecule',
+  level: 'block',
   kind: 'composition',
   purpose: 'A button that saves, named by a handle so a page can set how it looks.',
   text: { label: { shape: 'plain', required: true, purpose: 'What the button says.' } },

@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "twice-dismissed",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A window that closes.",
       "text": { "title": { "shape": "plain", "required": true, "purpose": "Names the window." } },

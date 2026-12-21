@@ -30,7 +30,7 @@ describe('outlets that pick the page blocks for one item (0057)', () => {
       checkWith(definition =>
         addComposite(definition, {
           name: 'keyed-list',
-          level: 'molecule',
+          level: 'block',
           props: { items: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] } } },
           slots: ['panels'],
           composition: [{ use: 'stack', slots: { items: [each ? { use: 'stack', each: { $bind: 'props.items' }, as: 'item', key: { $bind: 'item.key' }, slots: { items: [outlet] } } : outlet] } }],

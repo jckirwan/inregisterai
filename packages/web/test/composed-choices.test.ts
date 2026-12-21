@@ -19,7 +19,7 @@ describe('menus and choices are compositions of atoms and behaviours (#227, 0053
   test('the new parts have no code of their own, and nothing is said on the console', () => {
     for (const name of ['listbox-select', 'menubar', 'toggle-group', 'nav-disclosure']) {
       const card = SAMPLE.entries[name];
-      expect([name, card?.kind, card?.level, card?.targets]).toEqual([name, 'composition', 'molecule', undefined]);
+      expect([name, card?.kind, card?.level, card?.targets]).toEqual([name, 'composition', 'block', undefined]);
     }
     for (const name of ['pick-option', 'menubar-role', 'press-one']) expect(SAMPLE.behaviours?.[name]?.targets?.['web']).toContain(`behaviours/${name}.ts`);
     expect(seen.errors).toEqual([]);

@@ -43,7 +43,7 @@ describe('fields and their labels', () => {
     const problems = checkWith(d =>
       addComposite(d, {
         name: 'labelled-area',
-        level: 'molecule',
+        level: 'block',
         props: { type: 'object', properties: { field: { type: 'string' } }, required: ['field'] },
         composition: [label(bound), area(bound)],
       }),

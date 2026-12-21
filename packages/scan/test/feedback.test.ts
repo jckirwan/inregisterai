@@ -97,10 +97,10 @@ describe('#102 the scan finds what it needs from --definition alone', () => {
       'def/inregister.json': JSON.stringify({ name: 'x', registerFrom: ['../reg'] }),
       'def/blocks/button.json': JSON.stringify({ name: 'button', level: 'atom', purpose: 'Starts an action.' }),
       'def/pages/home.json': JSON.stringify({ name: 'home', level: 'page', purpose: 'The home page.' }),
-      'reg/card.json': JSON.stringify({ name: 'card', level: 'molecule', purpose: 'A card.' }),
+      'reg/card.json': JSON.stringify({ name: 'card', level: 'block', purpose: 'A card.' }),
     });
     const list = readSharedList('def', cwd);
-    expect(list.map(entry => `${entry.name}:${entry.level}`).sort()).toEqual(['button:atom', 'card:molecule', 'home:page']);
+    expect(list.map(entry => `${entry.name}:${entry.level}`).sort()).toEqual(['button:atom', 'card:block', 'home:page']);
   });
 
   test('the command line runs with --definition and no generated folder', () => {

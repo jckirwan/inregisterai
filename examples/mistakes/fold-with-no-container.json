@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "folded-links",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A test box.",
       "text": {

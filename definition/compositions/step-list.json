@@ -1,6 +1,6 @@
 {
   "name": "step-list",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour.",
   "props": {

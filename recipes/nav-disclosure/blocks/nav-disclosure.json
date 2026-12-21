@@ -1,6 +1,6 @@
 {
   "name": "nav-disclosure",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A button in a site's navigation that shows a panel of links under it, such as \"Getting started\" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss and focus-restore behaviours.",
   "aliases": ["navigation-menu", "nav-dropdown", "mega-menu", "link-panel", "flyout-links"],

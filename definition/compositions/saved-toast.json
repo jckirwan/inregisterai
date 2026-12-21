@@ -1,6 +1,6 @@
 {
   "name": "saved-toast",
-  "level": "organism",
+  "level": "block",
   "kind": "composition",
   "purpose": "A button that saves, and a toast that says it is saved, with an action to take it back. The toast goes by itself after the brand's time, waits while pointed at or focused, and its close button puts it away at once. Made of a button and the toast, holding whether the toast shows as a value of its own.",
   "aliases": ["toast-example"],

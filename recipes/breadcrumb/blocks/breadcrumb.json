@@ -1,6 +1,6 @@
 {
   "name": "breadcrumb",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown.",
   "aliases": ["breadcrumbs", "trail"],

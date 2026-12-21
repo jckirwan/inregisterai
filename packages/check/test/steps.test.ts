@@ -10,7 +10,7 @@ const bind = (path: string): { $bind: string } => ({ $bind: path });
 /** An edit window: an overlay on the stack whose button does the steps it is given, in order. */
 const editor = (steps: unknown, change: Partial<Omit<BlockCard, 'file' | 'kind' | 'purpose'>> = {}): Omit<BlockCard, 'file' | 'kind' | 'purpose'> => ({
   name: 'editor',
-  level: 'molecule',
+  level: 'block',
   local: { saved: { shape: { type: 'boolean' }, start: false } },
   events: { saved: { type: 'object', properties: { saved: { type: 'boolean' } } } },
   composition: [

@@ -98,7 +98,7 @@ A number or a sum of money, written the way the page's language writes it.
 - **Other names:** `money`, `price`, `currency`
 - **Drawn by:** web
 - **Control:** `<data>`, made once and kept
-- **Defined in:** `definition/blocks/amount.json`
+- **Defined in:** `definition/atoms/amount.json`
 
 **Settings**
 
@@ -123,7 +123,7 @@ Tells a screen reader about a change it cannot see.
 - **Other names:** `live-region`, `status-message`
 - **Drawn by:** web
 - **Control:** `<output>`, made once and kept
-- **Defined in:** `definition/blocks/announce.json`
+- **Defined in:** `definition/atoms/announce.json`
 
 **Settings**
 
@@ -147,7 +147,7 @@ A sound recording.
 - **Other names:** `audio-player`
 - **Drawn by:** web
 - **Control:** `<audio>`, made once and kept
-- **Defined in:** `definition/blocks/audio.json`
+- **Defined in:** `definition/atoms/audio.json`
 
 **Settings**
 
@@ -170,7 +170,7 @@ A person's picture, or their initials.
 - **Other names:** `profile-picture`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/avatar.json`
+- **Defined in:** `definition/atoms/avatar.json`
 
 **Settings**
 
@@ -200,7 +200,7 @@ A short label that marks a status or a role.
 - **Other names:** `pill`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/badge.json`
+- **Defined in:** `definition/atoms/badge.json`
 
 **Settings**
 
@@ -255,7 +255,7 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/bar.json`
+- **Defined in:** `definition/atoms/bar.json`
 
 **Settings**
 
@@ -279,7 +279,7 @@ Puts everything inside it in a named brand, so one page can show or switch more 
 - **Other names:** `theme-section`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/brand-section.json`
+- **Defined in:** `definition/atoms/brand-section.json`
 
 **Settings**
 
@@ -304,7 +304,7 @@ Shows that something is loading.
 - **Drawn by:** web
 - **Control:** `<div>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/busy.json`
+- **Defined in:** `definition/atoms/busy.json`
 
 **Settings**
 
@@ -328,7 +328,7 @@ Starts an action when pressed.
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/button.json`
+- **Defined in:** `definition/atoms/button.json`
 
 **Settings**
 
@@ -412,7 +412,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 - **Other names:** `panel`, `surface`, `tile`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/card.json`
+- **Defined in:** `definition/atoms/card.json`
 
 **Settings**
 
@@ -483,7 +483,7 @@ One yes or no.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/checkbox.json`
+- **Defined in:** `definition/atoms/checkbox.json`
 
 **Settings**
 
@@ -528,7 +528,7 @@ Closes the dialog or panel it sits in. Its spoken label is required. It is drawn
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/close-button.json`
+- **Defined in:** `definition/atoms/close-button.json`
 
 **Settings**
 
@@ -564,7 +564,7 @@ Shows a piece of code or a file's contents exactly as written.
 - **Other names:** `code-block`, `pre`
 - **Drawn by:** web
 - **Control:** `<pre>`, made once and kept
-- **Defined in:** `definition/blocks/code-sample.json`
+- **Defined in:** `definition/atoms/code-sample.json`
 
 **Words**
 
@@ -582,7 +582,7 @@ Pick a colour. It uses the browser's own colour control.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/colour-field.json`
+- **Defined in:** `definition/atoms/colour-field.json`
 
 **Settings**
 
@@ -608,7 +608,7 @@ Lays blocks out in columns: equal ones, a set number at each of Tailwind's break
 - **Other names:** `grid`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/columns.json`
+- **Defined in:** `definition/atoms/columns.json`
 
 **Settings**
 
@@ -645,7 +645,7 @@ Holds what is inside to a set width, centred: stepping up at Tailwind's breakpoi
 - **Other names:** `wrapper`, `page-width`, `max-width`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/container.json`
+- **Defined in:** `definition/atoms/container.json`
 
 **Settings**
 
@@ -677,7 +677,7 @@ A field for a date. It uses the browser's own date control.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/date-field.json`
+- **Defined in:** `definition/atoms/date-field.json`
 
 **Settings**
 
@@ -714,7 +714,7 @@ A date or time, written the way the page's language writes it.
 - **Other names:** `timestamp`, `time`
 - **Drawn by:** web
 - **Control:** `<time>`, made once and kept
-- **Defined in:** `definition/blocks/date-time.json`
+- **Defined in:** `definition/atoms/date-time.json`
 
 **Settings**
 
@@ -740,7 +740,7 @@ Words that open to show more. The browser's own details and summary, so it works
 - **Other names:** `details`, `collapse`, `collapsible`, `spoiler`
 - **Drawn by:** web
 - **Control:** `<details>`, made once and kept
-- **Defined in:** `definition/blocks/disclosure.json`
+- **Defined in:** `definition/atoms/disclosure.json`
 
 **Settings**
 
@@ -775,7 +775,7 @@ A line between two sections. It runs the full width unless given a length. Insid
 - **Other names:** `separator`, `rule`, `hr`
 - **Drawn by:** web
 - **Control:** `<hr>`, made once and kept
-- **Defined in:** `definition/blocks/divider.json`
+- **Defined in:** `definition/atoms/divider.json`
 
 **Settings**
 
@@ -821,7 +821,7 @@ Says what is wrong with a field. It is read out with the field, and marks the fi
 - **Drawn by:** web
 - **Control:** `<p>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/field-error.json`
+- **Defined in:** `definition/atoms/field-error.json`
 
 **Settings**
 
@@ -844,7 +844,7 @@ A set of fields that belong together, with a title.
 - **Other names:** `fieldset`
 - **Drawn by:** web
 - **Control:** `<fieldset>`, made once and kept
-- **Defined in:** `definition/blocks/field-group.json`
+- **Defined in:** `definition/atoms/field-group.json`
 
 **Settings**
 
@@ -875,7 +875,7 @@ A line of help under a field. It is read out with the field.
 - **Drawn by:** web
 - **Control:** `<p>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/field-hint.json`
+- **Defined in:** `definition/atoms/field-hint.json`
 
 **Settings**
 
@@ -899,7 +899,7 @@ Names a field. Read aloud by screen readers.
 - **Drawn by:** web
 - **Control:** `<label>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/field-label.json`
+- **Defined in:** `definition/atoms/field-label.json`
 
 **Settings**
 
@@ -928,7 +928,7 @@ A picture or chart with its caption.
 - **Other names:** none
 - **Drawn by:** web
 - **Control:** `<figure>`, made once and kept
-- **Defined in:** `definition/blocks/figure.json`
+- **Defined in:** `definition/atoms/figure.json`
 
 **Words**
 
@@ -950,7 +950,7 @@ Choose a file to send. It uses the browser's own file control.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/file-field.json`
+- **Defined in:** `definition/atoms/file-field.json`
 
 **Settings**
 
@@ -979,7 +979,7 @@ Gathers fields and sends them. Pressing Enter in a field sends it.
 - **Drawn by:** web
 - **Control:** `<form>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/form.json`
+- **Defined in:** `definition/atoms/form.json`
 
 **Slots:** `body`
 
@@ -1000,7 +1000,7 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 - **Other names:** `title`, `header`
 - **Drawn by:** web
 - **Control:** `<h2>`, made once and kept; made again when `rank` changes
-- **Defined in:** `definition/blocks/heading.json`
+- **Defined in:** `definition/atoms/heading.json`
 
 **Settings**
 
@@ -1032,7 +1032,7 @@ Marks words as found or important.
 - **Other names:** `mark`
 - **Drawn by:** web
 - **Control:** `<mark>`, made once and kept
-- **Defined in:** `definition/blocks/highlight.json`
+- **Defined in:** `definition/atoms/highlight.json`
 
 **Words**
 
@@ -1049,7 +1049,7 @@ A small symbol.
 - **Other names:** `glyph`, `svg`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/icon.json`
+- **Defined in:** `definition/atoms/icon.json`
 
 **Settings**
 
@@ -1082,7 +1082,7 @@ A button that shows only an icon. Its spoken label is required. The icon is name
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/icon-button.json`
+- **Defined in:** `definition/atoms/icon-button.json`
 
 **Settings**
 
@@ -1125,7 +1125,7 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 - **Other names:** `img`, `picture`, `photo`
 - **Drawn by:** web
 - **Control:** `<img>`, made once and kept
-- **Defined in:** `definition/blocks/image.json`
+- **Defined in:** `definition/atoms/image.json`
 
 **Settings**
 
@@ -1178,7 +1178,7 @@ A word or two of code inside a sentence.
 - **Other names:** `code`
 - **Drawn by:** web
 - **Control:** `<code>`, made once and kept
-- **Defined in:** `definition/blocks/inline-code.json`
+- **Defined in:** `definition/atoms/inline-code.json`
 
 **Words**
 
@@ -1195,7 +1195,7 @@ A keyboard key, such as Enter.
 - **Other names:** `kbd`, `keyboard-key`
 - **Drawn by:** web
 - **Control:** `<kbd>`, made once and kept
-- **Defined in:** `definition/blocks/key.json`
+- **Defined in:** `definition/atoms/key.json`
 
 **Words**
 
@@ -1212,7 +1212,7 @@ Draws blocks on top of each other in one place, such as a badge over a picture. 
 - **Other names:** `zstack`, `stack-on-top`, `stack-over`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/layer.json`
+- **Defined in:** `definition/atoms/layer.json`
 
 **Settings**
 
@@ -1254,7 +1254,7 @@ Goes to another page.
 - **Other names:** `anchor`, `hyperlink`
 - **Drawn by:** web
 - **Control:** `<a>`, made once and kept
-- **Defined in:** `definition/blocks/link.json`
+- **Defined in:** `definition/atoms/link.json`
 
 **Settings**
 
@@ -1301,7 +1301,7 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 - **Other names:** `bullet-list`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/list.json`
+- **Defined in:** `definition/atoms/list.json`
 
 **Settings**
 
@@ -1343,7 +1343,7 @@ Lays out blocks of different heights in columns, each column packed close with n
 - **Other names:** `masonry-grid`, `pinterest-grid`, `brick-layout`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/masonry.json`
+- **Defined in:** `definition/atoms/masonry.json`
 
 **Settings**
 
@@ -1373,7 +1373,7 @@ A reading within a known range, such as storage used.
 - **Other names:** `gauge`
 - **Drawn by:** web
 - **Control:** `<meter>`, made once and kept
-- **Defined in:** `definition/blocks/meter.json`
+- **Defined in:** `definition/atoms/meter.json`
 
 **Settings**
 
@@ -1420,7 +1420,7 @@ A field for a number.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/number-field.json`
+- **Defined in:** `definition/atoms/number-field.json`
 
 **Settings**
 
@@ -1459,7 +1459,7 @@ One choice inside a select, a list of suggestions or a combobox. In a select or 
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/option.json`
+- **Defined in:** `definition/atoms/option.json`
 
 **Settings**
 
@@ -1482,7 +1482,7 @@ A named group of options, such as buttons or ticks, that a listbox, a menu or a 
 - **Other names:** `choice-group`, `options`, `listbox-base`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/option-group.json`
+- **Defined in:** `definition/atoms/option-group.json`
 
 **Settings**
 
@@ -1510,7 +1510,7 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 - **Other names:** `external-link`, `download-link`, `link-button`
 - **Drawn by:** web
 - **Control:** `<a>`, made once and kept
-- **Defined in:** `definition/blocks/outside-link.json`
+- **Defined in:** `definition/atoms/outside-link.json`
 
 **Settings**
 
@@ -1570,7 +1570,7 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 - **Drawn by:** web
 - **Control:** `<dialog>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/overlay.json`
+- **Defined in:** `definition/atoms/overlay.json`
 
 **Settings**
 
@@ -1632,7 +1632,7 @@ A grey shape that stands in for content still loading.
 - **Other names:** `skeleton`, `shimmer`
 - **Drawn by:** web
 - **Control:** `<div>`, made once and kept
-- **Defined in:** `definition/blocks/placeholder.json`
+- **Defined in:** `definition/atoms/placeholder.json`
 
 **Settings**
 
@@ -1649,7 +1649,7 @@ How far along a task is.
 - **Other names:** `progress-bar`
 - **Drawn by:** web
 - **Control:** `<progress>`, made once and kept
-- **Defined in:** `definition/blocks/progress.json`
+- **Defined in:** `definition/atoms/progress.json`
 
 **Settings**
 
@@ -1674,7 +1674,7 @@ A quotation, with its source.
 - **Other names:** `blockquote`
 - **Drawn by:** web
 - **Control:** `<figure>`, made once and kept
-- **Defined in:** `definition/blocks/quote.json`
+- **Defined in:** `definition/atoms/quote.json`
 
 **Settings**
 
@@ -1705,7 +1705,7 @@ One choice out of a few. Radios with the same name work as a set.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/radio.json`
+- **Defined in:** `definition/atoms/radio.json`
 
 **Settings**
 
@@ -1751,7 +1751,7 @@ Keeps a fixed shape, such as 16 by 9.
 - **Other names:** `aspect-ratio`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/ratio-box.json`
+- **Defined in:** `definition/atoms/ratio-box.json`
 
 **Settings**
 
@@ -1774,7 +1774,7 @@ A named part of a page: header, navigation, main, side, footer or search.
 - **Other names:** `landmark`, `section`
 - **Drawn by:** web
 - **Control:** `<main>`, made once and kept; made again when `kind` changes
-- **Defined in:** `definition/blocks/region.json`
+- **Defined in:** `definition/atoms/region.json`
 
 **Settings**
 
@@ -1806,7 +1806,7 @@ Paragraphs, headings, lists and pictures, with bold, emphasis, links and line br
 - **Other names:** `rich-text-field`, `formatted-text`, `prose`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/rich-text.json`
+- **Defined in:** `definition/atoms/rich-text.json`
 
 **Settings**
 
@@ -1832,7 +1832,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 - **Other names:** `hstack`, `inline`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/row.json`
+- **Defined in:** `definition/atoms/row.json`
 
 **Settings**
 
@@ -1879,7 +1879,7 @@ An area that scrolls inside itself. It may fade its words out above its end, in 
 - **Other names:** `scroll-area`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/scroll-box.json`
+- **Defined in:** `definition/atoms/scroll-box.json`
 
 **Settings**
 
@@ -1907,7 +1907,7 @@ Pick one from a list.
 - **Drawn by:** web
 - **Control:** `<select>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/select.json`
+- **Defined in:** `definition/atoms/select.json`
 
 **Settings**
 
@@ -1953,7 +1953,7 @@ Lets a keyboard user jump past the navigation.
 - **Drawn by:** web
 - **Control:** `<a>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/skip-link.json`
+- **Defined in:** `definition/atoms/skip-link.json`
 
 **Settings**
 
@@ -1978,7 +1978,7 @@ A value picked along a line.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/slider.json`
+- **Defined in:** `definition/atoms/slider.json`
 
 **Settings**
 
@@ -2008,7 +2008,7 @@ Pushes blocks apart.
 - **Other names:** `gap`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/spacer.json`
+- **Defined in:** `definition/atoms/spacer.json`
 
 **Settings**
 
@@ -2025,7 +2025,7 @@ Places blocks one under another.
 - **Other names:** `vstack`, `column`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/stack.json`
+- **Defined in:** `definition/atoms/stack.json`
 
 **Settings**
 
@@ -2053,7 +2053,7 @@ A small mark for online, away or offline. The marks differ in shape, never in co
 - **Other names:** `presence`, `status-indicator`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/status-dot.json`
+- **Defined in:** `definition/atoms/status-dot.json`
 
 **Settings**
 
@@ -2078,7 +2078,7 @@ A list of suggestions a text-field can offer as you type. The browser draws the 
 - **Drawn by:** web
 - **Control:** `<datalist>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/suggestions.json`
+- **Defined in:** `definition/atoms/suggestions.json`
 
 **Settings**
 
@@ -2100,7 +2100,7 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/switch.json`
+- **Defined in:** `definition/atoms/switch.json`
 
 **Settings**
 
@@ -2141,7 +2141,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 - **Other names:** `data-table`, `grid-table`
 - **Drawn by:** web
 - **Control:** `<table>`, made once and kept
-- **Defined in:** `definition/blocks/table.json`
+- **Defined in:** `definition/atoms/table.json`
 
 **Settings**
 
@@ -2178,7 +2178,7 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 - **Other names:** `chip`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/tag.json`
+- **Defined in:** `definition/atoms/tag.json`
 
 **Settings**
 
@@ -2227,7 +2227,7 @@ Pairs of a name and its value.
 - **Other names:** `description-list`, `definition-list`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
-- **Defined in:** `definition/blocks/term-list.json`
+- **Defined in:** `definition/atoms/term-list.json`
 
 **Slots:** `names`, `values`
 
@@ -2242,7 +2242,7 @@ A line or paragraph of text.
 - **Other names:** `paragraph`, `body-text`
 - **Drawn by:** web
 - **Control:** `<p>`, made once and kept
-- **Defined in:** `definition/blocks/text.json`
+- **Defined in:** `definition/atoms/text.json`
 
 **Settings**
 
@@ -2278,7 +2278,7 @@ Several lines of typed input. It grows with what is typed.
 - **Drawn by:** web
 - **Control:** `<textarea>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/text-area.json`
+- **Defined in:** `definition/atoms/text-area.json`
 
 **Settings**
 
@@ -2314,7 +2314,7 @@ One line of typed input. Its label is read aloud by screen readers.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/text-field.json`
+- **Defined in:** `definition/atoms/text-field.json`
 
 **Settings**
 
@@ -2370,7 +2370,7 @@ A field for a time. It uses the browser's own time control.
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/time-field.json`
+- **Defined in:** `definition/atoms/time-field.json`
 
 **Settings**
 
@@ -2408,7 +2408,7 @@ A button that stays pressed or not pressed.
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/toggle-button.json`
+- **Defined in:** `definition/atoms/toggle-button.json`
 
 **Settings**
 
@@ -2454,7 +2454,7 @@ A video, with captions.
 - **Other names:** `video-player`
 - **Drawn by:** web
 - **Control:** `<video>`, made once and kept
-- **Defined in:** `definition/blocks/video.json`
+- **Defined in:** `definition/atoms/video.json`
 
 **Settings**
 

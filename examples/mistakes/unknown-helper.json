@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "choice-frame",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "Frames one choice and marks it when it is the chosen one.",
       "props": {

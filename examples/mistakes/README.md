@@ -20,7 +20,9 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `unreadable-brand.json` | A brand's button text cannot be read on its button | IR505 |
 | `brand-value-with-css.json` | A brand value carries a semicolon and a brace, so it would end its line and open a new rule | IR514 |
 | `backend-renamed-field.json` | The backend renames a field the pricing page uses | IR602, IR607 |
-| `wrong-level.json` | A molecule uses an organism | IR103 |
+| `wrong-level.json` | A block holds a page | IR103 |
+| `old-level-name.json` | A card still says `molecule`, a level from before 0066 (a warning) | IR177 |
+| `block-holds-itself.json` | Two blocks that hold each other | IR178 |
 | `settings-that-fight.json` | A row with a growing field and spread set to center, and a container with a frame step and the old max | IR136 |
 | `split-without-proportions.json` | Equal columns given split, which only works with proportions | IR136 |
 | `motion-without-its-list.json` | Stagger on a node that does not repeat, enterOn with no enter step, otherwise with no when | IR136 |
@@ -111,7 +113,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | Field | What it does |
 |---|---|
 | `story` | One plain sentence saying what went wrong. Printed at the top of the report |
-| `entries` | A list of cards, written as they would be in `blocks/`, `compositions/` or `pages/`. A card with the name of an existing entry replaces it. Otherwise it is added |
+| `entries` | A list of cards, written as they would be in `atoms/`, `compositions/` or `pages/`. A card with the name of an existing entry replaces it. Otherwise it is added |
 | `removeEntries` | A list of names to take out of the shared list |
 | `words` | `{ "<language>": { "<key>": "word" } }`. Adds or replaces shared words |
 | `brands` | `{ "<brand>": { "--setting": "value" } }`. Adds or replaces brand settings. Use the brand id `shared` for `brands/shared.css` |

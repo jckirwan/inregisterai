@@ -1,4 +1,4 @@
-import { stepSetting } from '@inregister/definition';
+import { inAtomsFolder, stepSetting } from '@inregister/definition';
 import type { BlockCard, Definition, Floor, LibraryNote, OptionalSetting, PageCard } from '@inregister/definition';
 import { sharedList } from '../../generate/src/web.ts';
 import type { OutputFile } from '../../generate/src/index.ts';
@@ -12,18 +12,21 @@ export const RELEASE: LibraryNote = { name: 'InRegisterAi', version: RELEASE_VER
  * `./<name>` export. It is named once here, so a new name is a one-line change. Sites import it by this name, so a change
  * keeps the old name as well for at least one release.
  */
-export const STYLESHEET_FILE = 'blocks.css';
+export const STYLESHEET_FILE = 'ir-atoms.css';
 
-/** Where, inside a release, the library's cards point for their web code. Read from `library/blocks/`. */
+/** The stylesheet's name before 0066. A release still writes it, the same bytes, so a site that imports it keeps working. */
+export const OLD_STYLESHEET_FILE = 'blocks.css';
+
+/** Where, inside a release, the library's cards point for their web code. Read from `library/atoms/` (0066; `library/blocks/` before it). */
 const WEB_CODE = '../../web/index.js';
 
 /**
- * The product's own coded blocks: the cards in the definition's `blocks/` folder.
- * Blocks a company registers from its own folder (such as the sample's `wordmark`) are not part of a release.
+ * The product's own atoms: the coded cards in the definition's `atoms/` folder (0066).
+ * Coded cards a company registers from its own folder (such as the sample's `wordmark`) are not part of a release.
  */
 export function productBlocks(definition: Definition): (BlockCard | PageCard)[] {
   return Object.values(definition.entries)
-    .filter(card => card.kind === 'coded' && card.file.startsWith('blocks/'))
+    .filter(card => card.kind === 'coded' && inAtomsFolder(card.file))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -82,7 +85,7 @@ export function libraryFiles(definition: Definition, styles: string): OutputFile
   ];
   for (const card of blocks) {
     const { file: _file, ...rest } = card;
-    files.push({ path: `library/blocks/${card.name}.json`, content: json({ ...rest, targets: Object.fromEntries(Object.keys(card.targets ?? {}).map(target => [target, WEB_CODE])) }) });
+    files.push({ path: `library/atoms/${card.name}.json`, content: json({ ...rest, targets: Object.fromEntries(Object.keys(card.targets ?? {}).map(target => [target, WEB_CODE])) }) });
   }
   // The behaviours base (0053): its cards, locked, so a definition built on the release checks a use of one. Their code is in
   // the release's web core, which registers them whenever the runtime is.

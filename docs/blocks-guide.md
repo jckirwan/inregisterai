@@ -19,7 +19,7 @@ A composition made of the product's atoms and behaviours, such as `popover`, is 
 ```json
 {
   "name": "plan-card",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "Shows one plan and lets the person choose it.",
   "props": { "plan": { "id": "string", "name": "string", "features": ["string"] }, "picked?": "boolean" },
@@ -55,13 +55,13 @@ registered/
     web.ts         the web code
 ```
 
-Both are read from a folder. The product's own blocks sit in `definition/blocks/` with their code in `packages/web/src/blocks/`. A block of your own sits in a folder you name in `inregister.json`:
+Both are read from a folder. The product's own atoms sit in `definition/atoms/` with their code in `packages/web/src/blocks/`. A block of your own sits in a folder you name in `inregister.json`:
 
 ```json
 { "targets": ["web"], "registerFrom": ["../registered"] }
 ```
 
-Each folder is read like `blocks/`: every `.json` file in it is a card. The sample's `registered/` folder holds `wordmark`, `band`, `mosaic` and others, written the way a company would write its own.
+Each folder is read like `atoms/`: every `.json` file in it is a card. The sample's `registered/` folder holds `wordmark`, `band`, `mosaic` and others, written the way a company would write its own.
 
 ### The card
 
@@ -81,7 +81,7 @@ Each folder is read like `blocks/`: every `.json` file in it is a card. The samp
 | Field | Meaning |
 |---|---|
 | `name` | Unique, lower-case words joined by `-`. The element is `ir-<name>` |
-| `level` | `atom`, `molecule`, `organism` |
+| `level` | `atom` or `block` ([0066](decisions/0066-atoms-blocks-and-pages.md)) |
 | `purpose` | One sentence. People and AI tools search it |
 | `aliases` | Other names people search for. An alias may not be the name or alias of another entry (IR119) |
 | `targets` | The file that draws it per target, read from the card's own folder: `{ "web": "wordmark/web.ts" }` |

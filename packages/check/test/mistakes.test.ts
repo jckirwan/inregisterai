@@ -36,6 +36,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
+  // Three levels since 0066: an old level name is read as a block, with a warning; a block may not hold itself.
+  'old-level-name.json': ['IR177'],
+  'block-holds-itself.json': ['IR178'],
   'children-not-said.json': ['IR134'],
   // An atom does not say which element it makes once and keeps (0053).
   'atom-names-no-control.json': ['IR714'],

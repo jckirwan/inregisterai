@@ -17,8 +17,8 @@ import { BUILT_SETTINGS, resolvedTokens, webSettingName } from './web.ts';
 
 const NOTE = 'This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.';
 
-const LEVEL_ORDER: readonly Level[] = ['atom', 'molecule', 'organism', 'template', 'page'];
-const LEVEL_TITLES: Readonly<Record<Level, string>> = { atom: 'Atoms', molecule: 'Molecules', organism: 'Organisms', template: 'Templates', page: 'Pages' };
+const LEVEL_ORDER: readonly Level[] = ['atom', 'block', 'page'];
+const LEVEL_TITLES: Readonly<Record<Level, string>> = { atom: 'Atoms', block: 'Blocks', page: 'Pages' };
 
 /** A table cell: a pipe or a line break would break the table. */
 const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');

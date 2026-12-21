@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "closing-note",
-      "level": "molecule",
+      "level": "block",
       "kind": "coded",
       "purpose": "A note with a close button of its own.",
       "targets": { "web": "closing-note.ts" },

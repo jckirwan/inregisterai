@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "picker-row",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A row that marks one choice.",
       "text": { "label": { "shape": "plain", "required": true, "purpose": "Names the choice." } },

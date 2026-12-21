@@ -1,6 +1,6 @@
 {
   "name": "plan-card",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "Shows one plan and lets the person choose it.",
   "props": { "plan": { "id": "string", "name": "string", "features": ["string"] }, "picked?": "boolean" },

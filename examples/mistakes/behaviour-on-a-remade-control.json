@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "ranked-title",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A title at the rank the page asks for.",
       "props": { "rank?": { "enum": [1, 2, 3, 4] }, "open?": "boolean" },

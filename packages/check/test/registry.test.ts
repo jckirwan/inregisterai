@@ -15,12 +15,12 @@ function code(className: string, body: string): string {
   return `import { IrBlock } from '@inregister/web/block';\nexport class ${className} extends IrBlock {\n  protected override update(): void {\n${body}\n  }\n}\n`;
 }
 
-/** Registers a coded molecule called "notice" the way a company would: a card and its web code. */
+/** Registers a coded block called "notice" the way a company would: a card and its web code. */
 function register(definition: Mutable<Definition>, body: string, card: Partial<Omit<BlockCard, 'file'>> = {}, name = 'notice'): void {
   const className = `Ir${name.charAt(0).toUpperCase()}${name.slice(1)}`;
   const full: BlockCard = {
     name,
-    level: 'molecule',
+    level: 'block',
     kind: 'coded',
     purpose: 'A block registered by a test.',
     targets: { web: `${name}.ts` },
@@ -97,10 +97,11 @@ describe('the registry: a coded block above atom level', () => {
     expect(codes(problems)).toEqual(['IR704']);
   });
 
-  test('IR704 when madeFrom names something that is not smaller', () => {
-    const problems = checkRegistered(`    this.append(document.createElement('ir-explainer-step'));`, { madeFrom: ['explainer-step'] });
-    expect(codes(problems)).toEqual(['IR704']);
-    expect(problems[0]?.message).toContain('may only be made from smaller blocks');
+  test('IR704 a coded block may be made from another block, never from a page (0066)', () => {
+    expect(codes(checkRegistered(`    this.append(document.createElement('ir-explainer-step'));`, { madeFrom: ['explainer-step'] }))).toEqual([]);
+    const problems = checkRegistered(PLAIN, { madeFrom: ['home-page'] });
+    expect(codes(problems)).toContain('IR704');
+    expect(problems.find(problem => problem.code === 'IR704')?.message).toContain('which is a page. A block is made from atoms and other blocks.');
   });
 
   test('IR705 when builtOn is an element an atom covers', () => {
@@ -190,9 +191,9 @@ describe('the registry: a coded block above atom level', () => {
     });
 
     test('a left-out with a reason passes, without a reason or when the code never makes it it does not', () => {
-      expect(atom(make('button'), { alsoMakes: { button: 'The remove part of this atom.' }, file: 'blocks/notice.json' })).toEqual([]);
-      expect(codes(atom(make('button'), { alsoMakes: { button: '' }, file: 'blocks/notice.json' }))).toEqual(['IR706']);
-      expect(codes(atom(make('div'), { alsoMakes: { button: 'Not used.' }, file: 'blocks/notice.json' }))).toEqual(['IR706']);
+      expect(atom(make('button'), { alsoMakes: { button: 'The remove part of this atom.' }, file: 'atoms/notice.json' })).toEqual([]);
+      expect(codes(atom(make('button'), { alsoMakes: { button: '' }, file: 'atoms/notice.json' }))).toEqual(['IR706']);
+      expect(codes(atom(make('div'), { alsoMakes: { button: 'Not used.' }, file: 'atoms/notice.json' }))).toEqual(['IR706']);
     });
 
     test('an atom a company registered may not leave out a control, but may leave out a structural element', () => {
@@ -209,7 +210,7 @@ describe('the registry: a coded block above atom level', () => {
 
     test('a card in the product base may leave out a control with a reason', () => {
       const problems = checkWith(definition => {
-        register(definition, make('button'), { level: 'atom', control: 'span', alsoMakes: { button: 'The remove part.' }, file: 'blocks/notice.json' } as Partial<Omit<BlockCard, 'file'>>);
+        register(definition, make('button'), { level: 'atom', control: 'span', alsoMakes: { button: 'The remove part.' }, file: 'atoms/notice.json' } as Partial<Omit<BlockCard, 'file'>>);
       });
       expect(codes(problems)).toEqual([]);
     });

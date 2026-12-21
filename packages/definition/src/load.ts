@@ -5,7 +5,7 @@ import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
 import { ASSET_FILE } from './images.ts';
 import { addedSteps, mergeScales, resolveScales } from './scales.ts';
-import { PAGE_FRAMES, PROVIDER_FIELDS } from './types.ts';
+import { ATOMS_FOLDER, OLD_ATOMS_FOLDER, OLD_LEVELS, PAGE_FRAMES, PROVIDER_FIELDS } from './types.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
 import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ProviderCard, ScaleFile, StateSlice, Tokens, VariantCard, Words } from './types.ts';
@@ -109,7 +109,11 @@ export function loadDefinition(root: string): Definition {
   const variants: Record<string, VariantCard> = {};
   const ownerSources: Record<string, Record<string, string>> = {};
   const locked: string[] = [];
-  const libraryBlocks = libraryRoot === undefined ? undefined : join(libraryRoot, 'blocks');
+  // A release before 0066 holds its atoms in `library/blocks/`; one after, in `library/atoms/`.
+  const libraryBlocks = libraryRoot === undefined ? undefined : existsSync(join(libraryRoot, ATOMS_FOLDER)) || !existsSync(join(libraryRoot, OLD_ATOMS_FOLDER)) ? join(libraryRoot, ATOMS_FOLDER) : join(libraryRoot, OLD_ATOMS_FOLDER);
+  const oldLevels: { name: string; level: string; file: string }[] = [];
+  // The definition's own atoms are in `atoms/` (0066). The old `blocks/` folder is still read for this release.
+  const oldAtomsFolder = existsSync(join(root, OLD_ATOMS_FOLDER));
   const libraryBehaviours = libraryRoot === undefined ? undefined : join(libraryRoot, 'behaviours');
   /** Reads one behaviour's card, and the code it names on each target. A library's behaviours are locked, as its blocks are. */
   const readBehaviour = (file: string, fromLibrary: boolean, given?: WrittenCard): void => {
@@ -161,7 +165,7 @@ export function loadDefinition(root: string): Definition {
   const folders = [
     ...(libraryBlocks === undefined ? [] : [libraryBlocks]),
     ...(libraryBehaviours === undefined ? [] : [libraryBehaviours]),
-    ...['blocks', 'behaviours', 'compositions', 'pages'].map(folder => join(root, folder)),
+    ...[ATOMS_FOLDER, ...(oldAtomsFolder ? [OLD_ATOMS_FOLDER] : []), 'behaviours', 'compositions', 'pages'].map(folder => join(root, folder)),
     ...(manifest.registerFrom ?? []).map(folder => resolve(root, folder)),
     // Last, so a set the owner names in `registerFrom` wins over one the door wrote, as the door itself refuses the reverse (0063).
     join(root, 'variants'),
@@ -194,6 +198,11 @@ export function loadDefinition(root: string): Definition {
       if (written['kind'] === 'provider') {
         readProvider(file, written);
         continue;
+      }
+      // A level name from before 0066 is read as a block, and noted so the check can say so (IR177).
+      if ((OLD_LEVELS as readonly unknown[]).includes(written['level'])) {
+        oldLevels.push({ name: String(written['name']), level: String(written['level']), file: relative(root, file) });
+        written['level'] = 'block';
       }
       const card = { ...expandCardShapes(written, loadProblems), file: relative(root, file) } as unknown as BlockCard | PageCard;
       const earlier = entries[card.name];
@@ -357,6 +366,7 @@ export function loadDefinition(root: string): Definition {
     images,
     ...(library === undefined ? {} : { library }),
     loadProblems,
+    oldNames: { levels: oldLevels, atomsFolder: oldAtomsFolder },
   };
 }
 
