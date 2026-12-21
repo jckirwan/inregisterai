@@ -4,6 +4,7 @@ import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
+import { wordsFormattersNeed } from './formatters.ts';
 import type { Visit } from './walk.ts';
 
 /**
@@ -15,6 +16,7 @@ import type { Visit } from './walk.ts';
  * IR204 a shared word does not exist in the default language
  * IR205 a word picked from data (`select`) is missing for some of the values the data can have
  * IR206 `values` does not fill exactly the blanks the word has
+ * IR208 a formatter needs a word the default language does not have: the missing word, or an ordinal formatter's word (0067)
  * IR207 text is bound to something that is not text (a list, a group, or yes/no)
  * IR210 a language is missing a word the default language has
  * IR211 a language has a word the default language does not have
@@ -33,8 +35,25 @@ export function checkText(definition: Definition): Problem[] {
     if (isPage(card)) checkContent(definition, card, out);
   }
   checkLanguages(definition, out);
+  checkFormatterWords(definition, out);
   checkUnusedWords(definition, out);
   return out;
+}
+
+/** The words formatters need are in the default language, and an ordinal formatter's word has forms (0067). Other languages follow by IR210. */
+function checkFormatterWords(definition: Definition, out: Problem[]): void {
+  const language = definition.manifest.defaultLanguage;
+  const words = definition.words[language] ?? {};
+  const file = `words/${language}.json`;
+  const { plain, ordinal, needed } = wordsFormattersNeed(definition);
+  for (const key of plain) {
+    if (!needed.has(key) || typeof words[key] === 'string') continue;
+    out.push(error('IR208', `A value on a page is shown by a formatter, but "${language}" has no word "${key}" to show when the value is missing.`, `${file}: ${key}`, `Add "${key}" to ${file}: the one word every formatter shows for a missing value, such as "Not known". Never a symbol typed into a block.`));
+  }
+  for (const [key, formatter] of ordinal) {
+    if (!needed.has(key) || (words[key] !== undefined && typeof words[key] !== 'string')) continue;
+    out.push(error('IR208', `The ordinal formatter "${formatter}" places its number with the word "${key}", which "${language}" does not have as a word with forms.`, `${file}: ${key}`, `Add "${key}" to ${file} with one form for each ordinal rule of "${language}" and the number at {count}, such as { "one": "{count}st", "two": "{count}nd", "few": "{count}rd", "other": "{count}th" }.`));
+  }
 }
 
 function checkNodeText(visit: Visit, out: Problem[]): void {
@@ -186,22 +205,24 @@ function checkContent(definition: Definition, page: PageCard, out: Problem[]): v
   }
 }
 
-function neededForms(language: string): string[] {
-  const categories: readonly string[] = new Intl.PluralRules(language).resolvedOptions().pluralCategories;
+function neededForms(language: string, type: Intl.PluralRuleType = 'cardinal'): string[] {
+  const categories: readonly string[] = new Intl.PluralRules(language, { type }).resolvedOptions().pluralCategories;
   return PLURAL_CASES.filter(form => categories.includes(form));
 }
 
-function checkForms(language: string, words: Words, out: Problem[]): void {
-  const needed = neededForms(language);
+/** A word with forms needs one for each number rule of its language. An ordinal formatter's word follows the ordinal rules: 1st, 2nd, 3rd (0067). */
+function checkForms(language: string, words: Words, ordinal: ReadonlySet<string>, out: Problem[]): void {
   for (const [key, word] of Object.entries(words)) {
     if (typeof word === 'string') continue;
+    const isOrdinal = ordinal.has(key);
+    const needed = neededForms(language, isOrdinal ? 'ordinal' : 'cardinal');
     const forms: Readonly<Record<string, string | undefined>> = word;
     const missing = needed.filter(form => forms[form] === undefined);
     if (missing.length === 0) continue;
     out.push(
       error(
         'IR212',
-        `The word "${key}" changes with a number, and in "${language}" it is missing the ${missing.length === 1 ? 'form' : 'forms'} ${quoteList(missing)}.`,
+        `The word "${key}" changes with ${isOrdinal ? 'a place in an order' : 'a number'}, and in "${language}" it is missing the ${missing.length === 1 ? 'form' : 'forms'} ${quoteList(missing)}.`,
         `words/${language}.json: ${key}`,
         `"${language}" needs ${quoteList(needed)}. Add the missing ones.`,
       ),
@@ -238,9 +259,10 @@ function checkAgainstDefault(definition: Definition, language: string, out: Prob
 }
 
 function checkLanguages(definition: Definition, out: Problem[]): void {
+  const ordinal = new Set(wordsFormattersNeed(definition).ordinal.keys());
   for (const language of definition.manifest.languages) {
     if (language !== definition.manifest.defaultLanguage) checkAgainstDefault(definition, language, out);
-    checkForms(language, definition.words[language] ?? {}, out);
+    checkForms(language, definition.words[language] ?? {}, ordinal, out);
   }
 }
 
@@ -263,6 +285,9 @@ function checkUnusedWords(definition: Definition, out: Problem[]): void {
   for (const card of allCards(definition)) wordsAsked(card, keys, families);
   // A registered image's alt text is a word too, asked for wherever the image is drawn.
   for (const image of Object.values(definition.images ?? {})) if (typeof image.alt === 'string') keys.add(image.alt);
+  // The words formatters show are asked for wherever a value is formatted (0067).
+  const formatterWords = wordsFormattersNeed(definition);
+  for (const key of [...formatterWords.plain, ...formatterWords.ordinal.keys()]) keys.add(key);
   // Words the app's own code reads, listed in app-words.json: a key, or a family written `nav.*`.
   const appWords = definition.appWords ?? [];
   for (const listed of appWords) (listed.endsWith('.*') ? families : keys).add(listed.endsWith('.*') ? listed.slice(0, -2) : listed);

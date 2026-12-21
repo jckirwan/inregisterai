@@ -15,6 +15,7 @@ import type { OverlayStack } from '../contract/overlays.ts';
 import { detachBehaviours, settleBehaviours } from './behave.ts';
 import type { ActionRequest, Drawing, Group } from './live.ts';
 import { focusedIn } from '../blocks/root.ts';
+import { localeOf } from '../format.ts';
 
 export type { ActionRequest } from './live.ts';
 
@@ -25,6 +26,11 @@ export interface RenderPageOptions {
   readonly route?: string;
   /** Defaults to the definition's default language. */
   readonly language?: string;
+  /**
+   * The reader's region, such as `NZ`, so money, numbers and dates are written as they are there (0067). Left out, the
+   * language alone decides. A region is the reader's or the page's, never a brand's (0054).
+   */
+  readonly region?: string;
   /**
    * The page's content, handed in by the app, for a page whose content comes from a real content system.
    * It is checked against the shape on the page's card. What does not fit is said on the console, and the page is still drawn.
@@ -217,7 +223,7 @@ function pageScope(held: Mounted): Scope {
   // A page is the top-level composition: the parts it names have the page's name and no place above them (0053).
   const handles = { registry: held.drawing.source.manifest.name, composition: held.page, place: '', depth: handleDepths(held.composition ?? []) };
   const overlays = held.drawing.overlays;
-  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], ...(overlays === undefined ? {} : { overlays }) };
+  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], language: held.drawing.language, ...(overlays === undefined ? {} : { overlays }) };
 }
 
 /** Walks the page's tree again. Each piece touches only what is now different. */
@@ -270,7 +276,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   defineRegistered();
 
   const id = options.language ?? source.manifest.defaultLanguage;
-  const language: Language = { id, words: source.words[id] ?? {} };
+  const language: Language = { id, words: source.words[id] ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {} };
   const content = options.content !== undefined ? options.content : page.content === undefined ? undefined : source.content[page.content.key]?.[id];
   for (const problem of contentProblems(page, options.content)) console.error(problem);
   const state = options.state ?? initialState(source.contract.state);

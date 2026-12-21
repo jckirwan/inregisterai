@@ -120,7 +120,7 @@
     ]
   },
   "page-window": {
-    "purpose": "The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as words, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.",
+    "purpose": "The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.",
     "takes": {
       "type": "object",
       "properties": {
@@ -138,11 +138,11 @@
         "value": 1,
         "args": { "count": 5, "part": "first", "to": "/p?page=" },
         "gives": [
-          { "key": "1", "label": "1", "to": "/p?page=1" },
-          { "key": "2", "label": "2", "to": "/p?page=2" },
-          { "key": "3", "label": "3", "to": "/p?page=3" },
-          { "key": "4", "label": "4", "to": "/p?page=4" },
-          { "key": "5", "label": "5", "to": "/p?page=5" }
+          { "key": "1", "label": 1, "to": "/p?page=1" },
+          { "key": "2", "label": 2, "to": "/p?page=2" },
+          { "key": "3", "label": 3, "to": "/p?page=3" },
+          { "key": "4", "label": 4, "to": "/p?page=4" },
+          { "key": "5", "label": 5, "to": "/p?page=5" }
         ]
       },
       { "value": 1, "args": { "count": 5, "part": "last", "to": "/p?page=" }, "gives": [] },
@@ -171,11 +171,11 @@
         "value": 1,
         "args": { "count": 10, "part": "first", "to": "/p?page=" },
         "gives": [
-          { "key": "1", "label": "1", "to": "/p?page=1" },
-          { "key": "2", "label": "2", "to": "/p?page=2" },
-          { "key": "3", "label": "3", "to": "/p?page=3" },
-          { "key": "4", "label": "4", "to": "/p?page=4" },
-          { "key": "5", "label": "5", "to": "/p?page=5" }
+          { "key": "1", "label": 1, "to": "/p?page=1" },
+          { "key": "2", "label": 2, "to": "/p?page=2" },
+          { "key": "3", "label": 3, "to": "/p?page=3" },
+          { "key": "4", "label": 4, "to": "/p?page=4" },
+          { "key": "5", "label": 5, "to": "/p?page=5" }
         ]
       },
       { "value": 1, "args": { "count": 10, "part": "gap-end", "to": "/p?page=" }, "gives": [{ "key": "gap-end" }] },
@@ -183,33 +183,33 @@
       {
         "value": 1,
         "args": { "count": 10, "part": "last", "to": "/p?page=" },
-        "gives": [{ "key": "10", "label": "10", "to": "/p?page=10" }]
+        "gives": [{ "key": "10", "label": 10, "to": "/p?page=10" }]
       },
       {
         "value": 5,
         "args": { "count": 10, "part": "first", "to": "/p?page=" },
-        "gives": [{ "key": "1", "label": "1", "to": "/p?page=1" }]
+        "gives": [{ "key": "1", "label": 1, "to": "/p?page=1" }]
       },
       { "value": 5, "args": { "count": 10, "part": "gap-start", "to": "/p?page=" }, "gives": [{ "key": "gap-start" }] },
       {
         "value": 5,
         "args": { "count": 10, "part": "middle", "to": "/p?page=" },
         "gives": [
-          { "key": "4", "label": "4", "to": "/p?page=4" },
-          { "key": "5", "label": "5", "to": "/p?page=5" },
-          { "key": "6", "label": "6", "to": "/p?page=6" }
+          { "key": "4", "label": 4, "to": "/p?page=4" },
+          { "key": "5", "label": 5, "to": "/p?page=5" },
+          { "key": "6", "label": 6, "to": "/p?page=6" }
         ]
       },
       { "value": 5, "args": { "count": 10, "part": "gap-end", "to": "/p?page=" }, "gives": [{ "key": "gap-end" }] },
       {
         "value": 5,
         "args": { "count": 10, "part": "last", "to": "/p?page=" },
-        "gives": [{ "key": "10", "label": "10", "to": "/p?page=10" }]
+        "gives": [{ "key": "10", "label": 10, "to": "/p?page=10" }]
       },
       {
         "value": 8,
         "args": { "count": 10, "part": "first", "to": "/p?page=" },
-        "gives": [{ "key": "1", "label": "1", "to": "/p?page=1" }]
+        "gives": [{ "key": "1", "label": 1, "to": "/p?page=1" }]
       },
       { "value": 8, "args": { "count": 10, "part": "gap-start", "to": "/p?page=" }, "gives": [{ "key": "gap-start" }] },
       { "value": 8, "args": { "count": 10, "part": "middle", "to": "/p?page=" }, "gives": [] },
@@ -218,31 +218,31 @@
         "value": 8,
         "args": { "count": 10, "part": "last", "to": "/p?page=" },
         "gives": [
-          { "key": "6", "label": "6", "to": "/p?page=6" },
-          { "key": "7", "label": "7", "to": "/p?page=7" },
-          { "key": "8", "label": "8", "to": "/p?page=8" },
-          { "key": "9", "label": "9", "to": "/p?page=9" },
-          { "key": "10", "label": "10", "to": "/p?page=10" }
+          { "key": "6", "label": 6, "to": "/p?page=6" },
+          { "key": "7", "label": 7, "to": "/p?page=7" },
+          { "key": "8", "label": 8, "to": "/p?page=8" },
+          { "key": "9", "label": 9, "to": "/p?page=9" },
+          { "key": "10", "label": 10, "to": "/p?page=10" }
         ]
       },
       {
         "value": 4,
         "args": { "count": 10, "part": "first", "to": "/p?page=" },
         "gives": [
-          { "key": "1", "label": "1", "to": "/p?page=1" },
-          { "key": "2", "label": "2", "to": "/p?page=2" },
-          { "key": "3", "label": "3", "to": "/p?page=3" },
-          { "key": "4", "label": "4", "to": "/p?page=4" },
-          { "key": "5", "label": "5", "to": "/p?page=5" }
+          { "key": "1", "label": 1, "to": "/p?page=1" },
+          { "key": "2", "label": 2, "to": "/p?page=2" },
+          { "key": "3", "label": 3, "to": "/p?page=3" },
+          { "key": "4", "label": 4, "to": "/p?page=4" },
+          { "key": "5", "label": 5, "to": "/p?page=5" }
         ]
       },
       {
         "value": null,
         "args": { "count": 3, "part": "first", "to": "/p?page=" },
         "gives": [
-          { "key": "1", "label": "1", "to": "/p?page=1" },
-          { "key": "2", "label": "2", "to": "/p?page=2" },
-          { "key": "3", "label": "3", "to": "/p?page=3" }
+          { "key": "1", "label": 1, "to": "/p?page=1" },
+          { "key": "2", "label": 2, "to": "/p?page=2" },
+          { "key": "3", "label": 3, "to": "/p?page=3" }
         ]
       },
       {

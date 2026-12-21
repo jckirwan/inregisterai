@@ -475,6 +475,7 @@ export function webBundle(definition: Definition, options: FontOptions = {}): Re
     // What the registry knows before anything loads: who provides each name, the tiers, and what each page activates and warms.
     plan: planOf(definition),
     helpers: definition.helpers,
+    formatters: definition.formatters ?? {},
     icons: webIcons(definition),
     fonts: { base: cleanFontBase(options.fontBase), preload: fontPreload(definition, options) },
     images: webImages(definition, cleanFontBase(options.fontBase)),

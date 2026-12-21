@@ -50,5 +50,12 @@
   "team.seats.side.link": "Compare plans",
   "nav.scan": "Starting from a scan",
   "images.logo.alt": "The InRegisterAi mark",
-  "images.landscape.alt": "A hill under a pale sun."
+  "images.landscape.alt": "A hill under a pale sun.",
+  "format.missing": "Not known",
+  "format.ordinal": {
+    "one": "{count}st",
+    "two": "{count}nd",
+    "few": "{count}rd",
+    "other": "{count}th"
+  }
 }

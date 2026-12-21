@@ -1,0 +1,335 @@
+{
+  "number": {
+    "purpose": "A number written as the language and region write it, with up to three digits after the point. Pagination labels its pages with it.",
+    "kind": "number",
+    "cases": [
+      {
+        "value": 1234.5,
+        "language": "en",
+        "gives": "1,234.5"
+      },
+      {
+        "value": 1234.5,
+        "language": "fr",
+        "gives": "1 234,5"
+      },
+      {
+        "value": 1000,
+        "language": "es",
+        "gives": "1000"
+      },
+      {
+        "value": 12,
+        "language": "ar-EG",
+        "gives": "١٢"
+      },
+      {
+        "value": null,
+        "language": "en",
+        "gives": "Not known"
+      },
+      {
+        "value": "not a number",
+        "language": "fr",
+        "gives": "Inconnu"
+      }
+    ]
+  },
+  "rounded": {
+    "purpose": "A measure with one digit after the point below 10 and none from there, so small values keep their detail and large ones stay short.",
+    "kind": "number",
+    "precision": 0,
+    "steps": [
+      {
+        "below": 10,
+        "precision": 1
+      }
+    ],
+    "cases": [
+      {
+        "value": 3.14159,
+        "language": "en",
+        "gives": "3.1"
+      },
+      {
+        "value": 42.7,
+        "language": "en",
+        "gives": "43"
+      },
+      {
+        "value": 2.5,
+        "language": "fr",
+        "gives": "2,5"
+      },
+      {
+        "value": 1234.4,
+        "language": "es",
+        "gives": "1234"
+      }
+    ]
+  },
+  "money": {
+    "purpose": "A sum of money in the currency the bind hands over, with that currency's own digits after the point.",
+    "kind": "money",
+    "cases": [
+      {
+        "value": 1234.5,
+        "language": "en",
+        "args": {
+          "currency": "NZD"
+        },
+        "gives": "NZ$1,234.50"
+      },
+      {
+        "value": 1234.5,
+        "language": "en-NZ",
+        "args": {
+          "currency": "NZD"
+        },
+        "gives": "$1,234.50"
+      },
+      {
+        "value": 1234.5,
+        "language": "fr",
+        "args": {
+          "currency": "EUR"
+        },
+        "gives": "1 234,50 €"
+      },
+      {
+        "value": 1234.5,
+        "language": "en",
+        "args": {
+          "currency": "JPY"
+        },
+        "gives": "¥1,235"
+      },
+      {
+        "value": "",
+        "language": "es",
+        "args": {
+          "currency": "EUR"
+        },
+        "gives": "Sin dato"
+      }
+    ]
+  },
+  "percent": {
+    "purpose": "A share of one as a percent, so 0.25 is 25%, with up to two digits after the point.",
+    "kind": "percent",
+    "cases": [
+      {
+        "value": 0.256,
+        "language": "en",
+        "gives": "25.6%"
+      },
+      {
+        "value": 0.5,
+        "language": "fr",
+        "gives": "50 %"
+      },
+      {
+        "value": 0.12345,
+        "language": "es",
+        "gives": "12,35 %"
+      },
+      {
+        "value": null,
+        "language": "fr",
+        "gives": "Inconnu"
+      }
+    ]
+  },
+  "duration": {
+    "purpose": "A length of time in minutes, written as hours and minutes the way the language shortens them.",
+    "kind": "duration",
+    "unit": "minutes",
+    "display": "short",
+    "cases": [
+      {
+        "value": 150,
+        "language": "en",
+        "gives": "2 hr, 30 min"
+      },
+      {
+        "value": 45,
+        "language": "en",
+        "gives": "45 min"
+      },
+      {
+        "value": 120,
+        "language": "en",
+        "gives": "2 hr"
+      },
+      {
+        "value": 90,
+        "language": "fr",
+        "gives": "1 h et 30 min"
+      },
+      {
+        "value": 0,
+        "language": "es",
+        "gives": "0 min"
+      },
+      {
+        "value": -5,
+        "language": "en",
+        "gives": "Not known"
+      }
+    ]
+  },
+  "compact": {
+    "purpose": "A large number made short, as an axis or a count shows it: 12K, 1.5M.",
+    "kind": "compact",
+    "cases": [
+      {
+        "value": 12000,
+        "language": "en",
+        "gives": "12K"
+      },
+      {
+        "value": 1500000,
+        "language": "en",
+        "gives": "1.5M"
+      },
+      {
+        "value": 12000,
+        "language": "fr",
+        "gives": "12 k"
+      },
+      {
+        "value": 950,
+        "language": "es",
+        "gives": "950"
+      }
+    ]
+  },
+  "ordinal": {
+    "purpose": "A place in an order, such as 1st or 3rd, written with the language's ordinal rules and its word format.ordinal.",
+    "kind": "ordinal",
+    "word": "format.ordinal",
+    "cases": [
+      {
+        "value": 1,
+        "language": "en",
+        "gives": "1st"
+      },
+      {
+        "value": 2,
+        "language": "en",
+        "gives": "2nd"
+      },
+      {
+        "value": 3,
+        "language": "en",
+        "gives": "3rd"
+      },
+      {
+        "value": 11,
+        "language": "en",
+        "gives": "11th"
+      },
+      {
+        "value": 22,
+        "language": "en",
+        "gives": "22nd"
+      },
+      {
+        "value": 1,
+        "language": "fr",
+        "gives": "1er"
+      },
+      {
+        "value": 2,
+        "language": "fr",
+        "gives": "2e"
+      },
+      {
+        "value": 3,
+        "language": "es",
+        "gives": "3.º"
+      },
+      {
+        "value": 2.5,
+        "language": "en",
+        "gives": "Not known"
+      }
+    ]
+  },
+  "list": {
+    "purpose": "Names or numbers joined the way the language joins them: \"a, b and c\".",
+    "kind": "list",
+    "join": "and",
+    "cases": [
+      {
+        "value": [
+          "Ana",
+          "Ben",
+          "Cleo"
+        ],
+        "language": "en",
+        "gives": "Ana, Ben, and Cleo"
+      },
+      {
+        "value": [
+          "Ana",
+          "Ben",
+          "Cleo"
+        ],
+        "language": "es",
+        "gives": "Ana, Ben y Cleo"
+      },
+      {
+        "value": [
+          "Ana",
+          "Ben"
+        ],
+        "language": "fr",
+        "gives": "Ana et Ben"
+      },
+      {
+        "value": [],
+        "language": "en",
+        "gives": "Not known"
+      }
+    ]
+  },
+  "relative-time": {
+    "purpose": "How long ago or how soon a time is, from now or from the time handed over as now: \"3 days ago\", \"tomorrow\".",
+    "kind": "relative-time",
+    "cases": [
+      {
+        "value": "2026-01-01T00:00:00Z",
+        "language": "en",
+        "args": {
+          "now": "2026-01-04T00:00:00Z"
+        },
+        "gives": "3 days ago"
+      },
+      {
+        "value": "2026-01-05T00:00:00Z",
+        "language": "en",
+        "args": {
+          "now": "2026-01-04T00:00:00Z"
+        },
+        "gives": "tomorrow"
+      },
+      {
+        "value": "2026-01-04T00:00:00Z",
+        "language": "fr",
+        "args": {
+          "now": "2026-01-04T02:00:00Z"
+        },
+        "gives": "il y a 2 heures"
+      },
+      {
+        "value": "not a date",
+        "language": "es",
+        "args": {
+          "now": "2026-01-04T00:00:00Z"
+        },
+        "gives": "Sin dato"
+      }
+    ]
+  }
+}

@@ -47,6 +47,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A repeated list with no key: an item could not keep its place when the list changes (0053).
   'list-without-a-key.json': ['IR144'],
   'unknown-helper.json': ['IR310'],
+  'unknown-formatter.json': ['IR314'],
   'link-to-nowhere.json': ['IR114'],
   'pagination-to-a-script.json': ['IR137'],
   // One word is a number and one is no step of the column scale, so the one rule names both.

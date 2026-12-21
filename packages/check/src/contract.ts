@@ -1,4 +1,4 @@
-import { ALLOWED_HEADERS, STATE_KEEPS, isAllowedHeader, isBind, isPage, provides, schemaAt, sliceOfPath, validate } from '@inregister/definition';
+import { ALLOWED_HEADERS, isAllowedHeader, isBind, isPage, isShaped, provides, schemaAt, sliceOfPath, STATE_KEEPS, validate } from '@inregister/definition';
 import type { Action, Bind, Call, Definition, PageCard, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -376,8 +376,8 @@ function setShape(definition: Definition, name: string, action: Action, bind: Bi
     out.push(error('IR609', message, where, fix));
     return undefined;
   };
-  if (bind.via !== undefined) {
-    return refuse(`The action "${name}" passes "${path}" through a helper, which "sets" cannot do.`, 'Remove "via" here. Hand the action the finished value as one of its args.');
+  if (isShaped(bind)) {
+    return refuse(`The action "${name}" passes "${path}" through a ${bind.via !== undefined ? 'helper' : 'formatter'}, which "sets" cannot do.`, `Remove "${bind.via !== undefined ? 'via' : 'as'}" here. State holds values, not the words a page shows; hand the action the finished value as one of its args.`);
   }
   if (head === 'args') {
     if (action.takes === undefined) return refuse(`The action "${name}" sets state from "${path}", but the action takes nothing.`, `Add "takes" to the action, with "${rest[0] ?? 'the value'}" in it.`);
@@ -417,7 +417,7 @@ function checkPageAgainstBackend(definition: Definition, page: PageCard, out: Pr
     for (const [prop, value] of Object.entries(node.props ?? {})) {
       const wanted = used.props?.properties?.[prop];
       // A value passed through a helper is the helper's own answer, not the backend's data.
-      if (wanted === undefined || !isBind(value) || value.via !== undefined || !value.$bind.startsWith('data.')) continue;
+      if (wanted === undefined || !isBind(value) || isShaped(value) || !value.$bind.startsWith('data.')) continue;
       const [, dataName = '', ...rest] = value.$bind.split('.');
       // A map's answer is its own shape, not the backend's.
       const callName = page.data?.[dataName]?.map === undefined ? page.data?.[dataName]?.call : undefined;

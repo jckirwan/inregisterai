@@ -90,7 +90,8 @@ export const HELPERS = {
       }
       return [];
     }
-    const link = (page: number): { key: string; label: string; to: string } => ({ key: String(page), label: String(page), to: `${base}${page}` });
+    // The label is the number itself: the page shows it through a formatter, so a language with its own digits writes them (0067).
+    const link = (page: number): { key: string; label: number; to: string } => ({ key: String(page), label: page, to: `${base}${page}` });
     const runs = pageRuns(current, count);
     switch (args['part']) {
       case 'first':

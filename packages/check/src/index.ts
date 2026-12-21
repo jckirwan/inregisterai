@@ -13,6 +13,7 @@ import { checkReach } from './reach.ts';
 import { checkDuplicates } from './duplicates.ts';
 import { checkFields } from './fields.ts';
 import { checkHelpers } from './helpers.ts';
+import { checkFormatters } from './formatters.ts';
 import type { Problem } from './problem.ts';
 import { checkRegistry } from './registry.ts';
 import { checkScales } from './scales.ts';
@@ -55,6 +56,7 @@ export function check(definition: Definition): Problem[] {
     ...checkReach(definition),
     ...checkText(definition),
     ...checkHelpers(definition),
+    ...checkFormatters(definition),
     ...checkDuplicates(definition),
     ...checkBrands(definition),
     ...checkBrandSections(definition),
