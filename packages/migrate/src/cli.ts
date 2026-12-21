@@ -241,7 +241,7 @@ function runOpenByHandle(): void {
   console.log(`${write ? 'Changed' : 'Would change'} ${result.changed.size} files, moving ${result.moved.length} windows to their handles.${write ? ' Run bun run format on the folder to write them in the shorthand.' : ' This was a dry run. Add --write to change the files.'}`);
 }
 
-/** Moves a definition to what today's check asks for: keys on repeated lists, and a control on each atom. */
+/** Moves a definition to what today's check asks for: keys on repeated lists, a control on each atom, renamed atoms and levels. */
 function runUpgrade(): void {
   const folder = positional[0];
   if (folder === undefined) fail(USAGE);

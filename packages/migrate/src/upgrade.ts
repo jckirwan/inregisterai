@@ -7,6 +7,13 @@
  *   props of the card, the content shape of the page, or what the call it is read from returns.
  * - IR714, an atom that does not name its control (0053): the control is named when the atom's web code makes exactly one element
  *   with `createElement`. A card above atom level that names a control has it taken off.
+ * - The close-button and icon-button atoms became the button atom, and hidden-text the text atom (release 0.8): a use of
+ *   close-button or icon-button becomes a `button` with the same settings and `iconframe` `square` (with the close icon) or
+ *   `padded`, and a use of hidden-text a `text` with `unseen`, unless the definition has its own card of that name. A close
+ *   button that says nothing about a press is listed, since it no longer closes the dialog round it.
+ * - The tag draws no remove button (release 0.8): a tag with a remove label or a remove action is listed, with the removable-tag recipe.
+ * - Levels are atom, block and page (0066, IR177): `molecule`, `organism` and `template` become `block`. Atoms kept in the old
+ *   `blocks/` folder are listed, to be moved to `atoms/`.
  *
  * Each rule that refuses old definitions says in its record whether `upgrade` handles it.
  */
@@ -138,6 +145,41 @@ function addKeys(file: string, card: JsonObject, returns: (call: string) => Json
   return { card: result, done, left };
 }
 
+/** The atom an old atom's use became, and the settings it takes on, by the old atom's name (#289, #309). Each is a drop-in. */
+const BECAME: Readonly<Record<string, { readonly atom: string; readonly adds: JsonObject }>> = {
+  'close-button': { atom: 'button', adds: { iconframe: 'square', icon: 'close' } },
+  'icon-button': { atom: 'button', adds: { iconframe: 'padded' } },
+  'hidden-text': { atom: 'text', adds: { unseen: true } },
+};
+const OLD_LEVELS = new Set(['molecule', 'organism', 'template']);
+
+/** Rewrites each use of an atom that became another atom, and lists what the new release asks a person to decide. */
+function renameUses(file: string, card: JsonObject, own: ReadonlySet<string>): { card: JsonObject; done: string[]; left: string[] } {
+  const done: string[] = [];
+  const left: string[] = [];
+  const walk = (value: Json): Json => {
+    if (Array.isArray(value)) return value.map(walk);
+    if (!isObject(value)) return value;
+    const names = Object.keys(value);
+    const name = names[0];
+    if (names.length === 1 && name !== undefined && isObject(value[name])) {
+      const use = value[name];
+      const became = BECAME[name];
+      if (became !== undefined && !own.has(name)) {
+        done.push(`${file}: ${name} is now ${became.atom} with ${Object.entries(became.adds).map(([key, one]) => `${key} ${String(one)}`).join(', ')}`);
+        if (name === 'close-button' && use['on press'] === undefined) left.push(`${file}: a close button says nothing about a press. It no longer closes the dialog round it. Add "on press", such as { "close": "window" }.`);
+        return { [became.atom]: { ...became.adds, ...walkUse(use) } };
+      }
+      if (name === 'tag' && (use['removelabel'] !== undefined || use['on remove'] !== undefined || use['tap'] !== undefined)) left.push(`${file}: a tag with a remove button. The tag no longer draws one. Register the removable-tag recipe and use it, with "label", "removelabel" and "on remove".`);
+    }
+    return walkUse(value);
+  };
+  const walkUse = (value: JsonObject): JsonObject => Object.fromEntries(Object.entries(value).map(([key, one]) => [key, walk(one)]));
+  const result: JsonObject = { ...card };
+  for (const part of ['composition', 'children', 'otherwise']) if (card[part] !== undefined) result[part] = walk(card[part]);
+  return { card: done.length === 0 ? card : result, done, left };
+}
+
 /** The tags a piece of web code makes with `createElement`, once each. */
 export function elementsMade(code: string): string[] {
   return [...new Set([...code.matchAll(/createElement\(\s*['"`]([a-z][a-z0-9]*)['"`]/g)].map(m => m[1] ?? ''))];
@@ -153,10 +195,21 @@ export function upgradeDefinition(files: JsonFiles, readText: (path: string) => 
   const left: string[] = [];
   const calls = files.get('contract/calls.json');
   const returns = (call: string): Json => (isObject(calls) && isObject(calls[call]) ? calls[call]['returns'] : undefined);
+  const own = new Set([...files.values()].flatMap(one => (isObject(one) && typeof one['name'] === 'string' ? [one['name']] : [])));
+  const oldFolder = [...files].filter(([file, one]) => file.startsWith('blocks/') && isObject(one) && one['level'] === 'atom').map(([file]) => file);
+  if (oldFolder.length > 0) left.push(`blocks/: ${oldFolder.length} atom${oldFolder.length === 1 ? ' is' : 's are'} in the old folder (IR177). Move the folder to atoms/, and the web paths in each card with it.`);
   for (const [file, content] of [...files].sort((a, b) => a[0].localeCompare(b[0]))) {
     if (!isObject(content) || typeof content['name'] !== 'string') continue;
     let card: JsonObject = content;
+    if (typeof card['level'] === 'string' && OLD_LEVELS.has(card['level'])) {
+      done.push(`${file}: level "${card['level']}" is now "block" (0066)`);
+      card = { ...card, level: 'block' };
+    }
     if (content['composition'] !== undefined) {
+      const uses = renameUses(file, card, own);
+      card = uses.card;
+      done.push(...uses.done);
+      left.push(...uses.left);
       const result = addKeys(file, card, returns);
       if (result.done.length > 0) {
         card = result.card as JsonObject;

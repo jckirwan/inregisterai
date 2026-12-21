@@ -79,7 +79,7 @@ Also keep your definition in git. The files are the source of truth, and a regis
 ## Upgrade
 
 1. Pull the new version, and read what changed.
-2. Rebuild: `docker compose build registry` then `docker compose up -d` (or deploy again on your host). The release number is in `/health` as `release`.
+2. Rebuild: `docker compose build registry` then `docker compose up -d` (or deploy again on your host). The release number is in `/health` as `release`. What each release changed is in the [changelog](../CHANGELOG.md).
 3. Check `/health`. Check the start-up lines in the log.
 
 The database tables are made when the service starts if they are not there, and there is no migration tool. Take a backup first.

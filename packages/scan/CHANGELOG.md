@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 - Unreleased
+
+### Added
+
+- `hand-formatted-value` reports more formatting done by hand: digits chosen with `toFixed` or `toPrecision`, items joined with `join(", ")`, and a unit joined to a value by hand (a template that ends a value with `%`, `h`, `min`, `k` or `M`, a currency sign before it or a currency code after it, `+ '%'`, or English ordinal endings). A percent or unit on a line that sets a size in a style, such as `width: ${p}%`, is left alone.
+- The advice for `hand-formatted-value` names the formatter to use, read from the pattern and from the options of `Intl.NumberFormat`: money for a currency, percent, compact, relative time, list, ordinal, or number. Dates keep the general advice. The generic preset says the job in plain words, such as "sums of money".
+- A native `<select>`, `<textarea>`, checkbox, radio, range, file, colour, date or time field built by hand names the shared piece to use, when the settings name one for the new roles (`select`, `text-area`, `checkbox`, `radio`, `slider`, `file-field`, `colour-field`, `date-field`, `time-field`).
+
+### Changed
+
+- An empty element with only a click handler, and nothing a person could see or reach, is a container that catches clicks from inside it. It is no longer reported as a control built by hand.
+- The `inregister` preset reads atoms from `atoms/` (and `library/atoms/`) as well as the old `blocks/` folder (record 0066), labels a company's composites as `block`, and on a tie prefers the composite that holds the other (`holds` in the shared list).
+
+`findings.json` only gains values, so `formatVersion` stays 1.
+
 ## 0.4.0 - 2026-12-15
 
 ### Added

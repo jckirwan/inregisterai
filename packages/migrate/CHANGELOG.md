@@ -7,7 +7,9 @@
 - `draft` writes hand-written calls into the contract even when the scan kept no address (it is read from the call's line), and lists the ones it cannot read on the to-do list with the reason.
 - `draft` reads the components in the folders `shared.importSources` name, the same as package exports.
 - `fix` reads the token files and the shared controls from `drift-scan.config.json` when none are given, treats `rgb()` and hex as the same colour, and says which flag would bring in each kind of finding it did not look at.
+- `fix` never writes a config value it has not checked into code: a tag, import path or word call that is not a plain name is refused, with the reason.
 - `upgrade <definition>`: moves a definition to a newer release. It adds a key where each item of a repeated list has an obvious id (IR144) and names the control of an atom whose code makes one element (IR714), and lists the rest. A dry run unless `--write` is given.
+- `upgrade` moves a definition to release 0.8: a use of the old `close-button` or `icon-button` atom becomes a `button` with `iconframe`, a use of `hidden-text` a `text` with `unseen`, and the level names `molecule`, `organism` and `template` become `block`. It lists a close button with no `on press`, a tag with a remove button (use the `removable-tag` recipe), and atoms in the old `blocks/` folder.
 - `draft --recipes <folder>` lists the shadcn/ui and MUI components a site imports, with the recipe that stands in for each, as `swap` items on the to-do list.
 
 ## 0.1.0 - 2026-12-15

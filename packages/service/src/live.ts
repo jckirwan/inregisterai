@@ -97,7 +97,7 @@ export interface LiveOptions {
   readonly beforeUpgrade?: (request: IncomingMessage, socket: Duplex, head: Buffer) => boolean;
   /** Whether accepted changes are being saved somewhere that outlasts this machine. Said by `/health`. */
   readonly saved?: boolean;
-  /** The release of the product this registry runs, such as 0.7.0. Said by `/health`, so a caller can tell which blocks it has. */
+  /** The release of the product this registry runs, such as 0.8.0. Said by `/health`, so a caller can tell which blocks it has. */
   readonly release?: string;
   /** The commit this registry was built from, when the host says it (Render sets RENDER_GIT_COMMIT). Said by `/health`, so a deploy can wait for it. */
   readonly commit?: string;

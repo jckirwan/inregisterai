@@ -105,3 +105,75 @@ describe('the command line', () => {
   });
 });
 
+
+describe('the close-button and icon-button atoms became the button atom (#309)', () => {
+  const defn = {
+    'pages/p.json': {
+      name: 'p',
+      level: 'page',
+      composition: [
+        { 'close-button': { emphasis: 'text', icontone: 'accent', label: '@content.close', 'on press': { close: 'window' } } },
+        { 'close-button': { label: '@content.close' } },
+        { row: { children: [{ 'icon-button': { icon: 'search', tap: 'compact', label: '@content.search' } }, { 'icon-button': { move: 'up', label: '@content.up' } }] } },
+      ],
+    },
+  };
+  const root = folder(defn);
+  const result = upgradeDefinition(files(root, Object.keys(defn)), text(root));
+  const page = JSON.stringify(result.changed.get('pages/p.json'));
+  test('a close-button use becomes a button with the square frame and the close icon, keeping every setting', () => {
+    expect(page).toContain('{"button":{"iconframe":"square","icon":"close","emphasis":"text","icontone":"accent","label":"@content.close","on press":{"close":"window"}}}');
+    expect(page).not.toContain('close-button');
+  });
+  test('a close-button that says nothing about a press is listed, since it no longer closes the dialog round it', () => {
+    expect(result.left.filter(l => l.startsWith('pages/p.json') && l.includes('on press'))).toHaveLength(1);
+  });
+  test('an icon-button use becomes a button with the padded frame, inside other blocks too', () => {
+    expect(page).toContain('{"button":{"iconframe":"padded","icon":"search","tap":"compact","label":"@content.search"}}');
+    expect(page).toContain('{"button":{"iconframe":"padded","move":"up","label":"@content.up"}}');
+  });
+  test('a definition with its own card of that name keeps its uses as they are', () => {
+    const own = folder({
+      'compositions/own.json': { name: 'own', level: 'block', composition: [{ 'icon-button': { icon: 'x', label: '@text.x' } }] },
+      'compositions/icon-button.json': { name: 'icon-button', level: 'block', composition: [{ button: { label: '@text.label' } }] },
+    });
+    expect(upgradeDefinition(files(own, ['compositions/own.json', 'compositions/icon-button.json']), text(own)).changed.size).toBe(0);
+  });
+});
+
+describe('the tag no longer draws a remove button (#312)', () => {
+  const root = folder({
+    'pages/p.json': { name: 'p', level: 'page', composition: [{ tag: { label: '@content.t', removelabel: '@content.r', 'on remove': { set: { x: null } } } }, { tag: { label: '@content.t' } }] },
+  });
+  const result = upgradeDefinition(files(root, ['pages/p.json']), text(root));
+  test('a tag with a remove button is listed with the recipe to use, and not changed', () => {
+    expect(result.changed.has('pages/p.json')).toBe(false);
+    expect(result.left).toHaveLength(1);
+    expect(result.left[0]).toMatch(/pages\/p\.json.*removable-tag/);
+  });
+});
+
+describe('levels are atom, block and page (0066, IR177)', () => {
+  const root = folder({
+    'compositions/a.json': { name: 'a', level: 'molecule', composition: [] },
+    'compositions/b.json': { name: 'b', level: 'organism', composition: [] },
+    'compositions/c.json': { name: 'c', level: 'template', composition: [] },
+    'blocks/pill.json': { name: 'pill', level: 'atom', kind: 'coded', control: 'span', targets: { web: 'pill.ts' } },
+  });
+  const result = upgradeDefinition(files(root, ['compositions/a.json', 'compositions/b.json', 'compositions/c.json', 'blocks/pill.json']), text(root));
+  test('an old level name becomes block', () => {
+    for (const name of ['a', 'b', 'c']) expect((result.changed.get(`compositions/${name}.json`) as { level?: string }).level).toBe('block');
+  });
+  test('atoms in the old blocks folder are listed, to be moved to atoms', () => {
+    expect(result.changed.has('blocks/pill.json')).toBe(false);
+    expect(result.left.some(l => l.includes('blocks/') && l.includes('atoms/'))).toBe(true);
+  });
+});
+
+describe('the hidden-text atom became the text atom, unseen (#289)', () => {
+  const root = folder({ 'pages/p.json': { name: 'p', level: 'page', composition: [{ 'hidden-text': { text: '@content.said' } }] } });
+  const result = upgradeDefinition(files(root, ['pages/p.json']), text(root));
+  test('a hidden-text use becomes a text with unseen, keeping its words', () => {
+    expect(JSON.stringify(result.changed.get('pages/p.json'))).toContain('{"text":{"unseen":true,"text":"@content.said"}}');
+  });
+});
