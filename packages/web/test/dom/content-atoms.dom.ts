@@ -81,10 +81,22 @@ const busy = { plain: ringClass(place('ir-busy', { label: 'Loading' })), huge: r
 const inner = (block: HTMLElement): HTMLElement | null => block.querySelector('span');
 const badgePlain = inner(place('ir-badge', { label: 'New' }))?.className ?? '';
 const badgeSteps = inner(place('ir-badge', { label: 'New', size: 'body', face: 'code', paddinginline: '3', paddingblock: '2' }))?.className ?? '';
-const tagWith = place('ir-tag', { label: 'Red', removelabel: 'Remove red' });
+// A tag with something at its end, as the removable-tag recipe puts its icon button there (#268).
+const tagWith = ((): HTMLElement => {
+  const wrap = document.createElement('div');
+  const block = document.createElement('ir-tag');
+  block.setAttribute('label', 'Red');
+  const end = document.createElement('ir-icon-button');
+  end.setAttribute('icon', 'close');
+  end.setAttribute('label', 'Remove red');
+  block.append(end);
+  wrap.append(block);
+  document.body.append(wrap);
+  return block;
+})();
 const tagPlain = place('ir-tag', { label: 'Red', fill: 'data-2' });
 const tag = {
-  withButton: { classes: inner(tagWith)?.className ?? '', button: tagWith.querySelector('button')?.getAttribute('aria-label') ?? null, missing: tagWith.dataset['irMissing'] ?? null },
+  withButton: { classes: inner(tagWith)?.className ?? '', button: inner(tagWith)?.querySelector(':scope > span + ir-icon-button button')?.getAttribute('aria-label') ?? null, missing: tagWith.dataset['irMissing'] ?? null },
   plain: { classes: inner(tagPlain)?.className ?? '', button: tagPlain.querySelector('button') !== null, missing: tagPlain.dataset['irMissing'] ?? null },
 };
 

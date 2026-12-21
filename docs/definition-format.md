@@ -707,7 +707,7 @@ So a link cannot point at a page that does not exist, and when a page's route ch
 
 ### Settings and text slots of a coded block
 
-A coded block takes each setting and each text slot as an attribute of its element. So on a coded block each name is one lower-case word, such as `removelabel`. A yes or no setting is written as `true` or `false`.
+A coded block takes each setting and each text slot as an attribute of its element. So on a coded block each name is one lower-case word, such as `newwindowlabel`. A yes or no setting is written as `true` or `false`.
 
 ### Fields, labels, hints and errors
 
