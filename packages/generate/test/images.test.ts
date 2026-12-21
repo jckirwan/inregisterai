@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
@@ -94,7 +95,16 @@ describe('the brand stylesheet shows each brand its own picture', () => {
 
 describe('the image files', () => {
   test('are written byte for byte under the hash and type that name them', () => {
-    const files = generate(SAMPLE, join(ROOT, 'generated'));
+    // Its own folder, never the shared generated/ that the web target's tests read (#250).
+    const out = mkdtempSync(join(tmpdir(), 'ir-images-'));
+    let files: ReturnType<typeof generate>;
+    try {
+      files = generate(SAMPLE, out);
+      // generate only returns the files; writing them is writeGenerated's job, so the folder stays empty.
+      expect(existsSync(join(out, 'web'))).toBe(false);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
     const written = files.filter(file => /^web\/assets\/files\/[0-9a-f]{64}\.svg$/.test(file.path));
     expect(written).toHaveLength(4);
     for (const file of written) {
