@@ -37,7 +37,6 @@ describe('a divider and a tag take a tone', () => {
   test('a tag in a tone draws its words and edge in the tone, with no fill', () => {
     has('tagTone', 'ir:ir-frame-badge-tone', 'ir-tone-accent');
     lacks('tagTone', /^ir:(bg-ir-badge-surface|text-ir-badge-ink|ir-frame-badge)$/);
-    has('tagToneRemove', 'ir:text-current');
     has('tagDefault', 'ir:bg-ir-badge-surface', 'ir:text-ir-badge-ink');
   });
 

@@ -95,7 +95,6 @@ console.log(
     dividerGradientTone: inside('divider', { tone: 'accent', line: 'gradient' }, 'hr'),
     dividerTyped: inside('divider', { tone: '#f00' }, 'hr'),
     tagTone: inside('tag', { label: 'Go', tone: 'accent' }, 'span'),
-    tagToneRemove: inside('tag', { label: 'Go', tone: 'accent', removelabel: 'Remove' }, 'button'),
     tagFillAndTone: inside('tag', { label: 'Go', fill: 'data-2', tone: 'accent' }, 'span'),
     tagDefault: inside('tag', { label: 'Go' }, 'span'),
     stepAfter: classes('stack', { gap: '4-half' }),

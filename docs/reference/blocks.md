@@ -75,7 +75,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
 | [switch](#switch) | atom | Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing. |
 | [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. |
-| [tag](#tag) | atom | A label, which may be removed. Without a remove action it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. Its remove button is at least 24px each way, or at least a step of the tap scale. |
+| [tag](#tag) | atom | A label. Without anything inside it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. What the page puts in its end slot is drawn inside it after the words, such as the remove button of the removable-tag recipe. |
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
@@ -2097,7 +2097,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 
 ### tag
 
-A label, which may be removed. Without a remove action it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. Its remove button is at least 24px each way, or at least a step of the tap scale.
+A label. Without anything inside it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. What the page puts in its end slot is drawn inside it after the words, such as the remove button of the removable-tag recipe.
 
 - **Level:** atom
 - **Web element:** `<ir-tag>`, exported as `IrTag`
@@ -2119,7 +2119,6 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 | `edge` | any | `line`, `none` | no | Whether a filled tag has an edge. None takes it off, and is allowed only with a fill: a data fill is held at 3:1 against the page, so the fill still marks the tag. Line is the default. |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
-| `tap` | any | `compact`, `roomy` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
 | `outline` | any | `none`, `faint`, `strong` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
@@ -2129,20 +2128,16 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `edge: none` needs `fill`. With no edge only the fill marks the tag, and only a data fill is held at 3:1 against the page.
-- `tap` needs `removelabel`. The tap size is the size of the remove button, so a tag with no remove button has nothing to size.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the tag says. |
-| `removelabel` | plain | when `remove` is tied to an action | What a screen reader says for the remove button. The button is drawn only with it, so it is needed when a page ties remove to an action. |
 
-**Events**
+**Slots:** `end`
 
-| Name | Carries |
-|---|---|
-| `remove` | nothing |
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 ### term-list
 

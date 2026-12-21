@@ -618,7 +618,7 @@ if (runs('layout')) {
       host.innerHTML = `
         <div><ir-button label="Plain"></ir-button><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button><ir-button iconframe="padded" label="Find" icon="search" tap="roomy"></ir-button></div>
         <div style="--tap-roomy: 72px; --tap-compact: 40px"><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button></div>
-        <div><ir-overlay label="Edit"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-overlay><ir-overlay label="Menu" side="end"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button></ir-overlay><ir-tag label="Red" removelabel="Remove red" tap="roomy"></ir-tag></div>`;
+        <div><ir-overlay label="Edit"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-overlay><ir-overlay label="Menu" side="end"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button></ir-overlay><ir-tag label="Red"><ir-button iconframe="padded" icon="close" label="Remove red" tap="roomy"></ir-button></ir-tag></div>`;
       document.querySelector('[data-ir-page]').prepend(host);
       const px = (value) => Math.round(parseFloat(value));
       const control = (e) => e.querySelector('button');
@@ -653,7 +653,7 @@ if (runs('layout')) {
     want('a roomy icon button, least height', seen.icon.height, seen.brand.roomy);
     want('a roomy button where the step is 72px, least height', seen.otherRoomy.height, 72);
     want('a compact button where the step is 40px, least height', seen.otherCompact.height, 40);
-    for (const [what, got] of [['a dialog close button with closetap roomy', seen.dialogClose], ['a drawer close button with closetap roomy', seen.drawerClose], ['a tag remove button with tap roomy', seen.tagRemove]]) {
+    for (const [what, got] of [['a dialog close button with closetap roomy', seen.dialogClose], ['a drawer close button with closetap roomy', seen.drawerClose], ['the icon button in a removable tag with tap roomy', seen.tagRemove]]) {
       want(`${what}, least height`, got.height, seen.brand.roomy);
     }
     want('a button the page put in a dialog with closetap, least height', seen.dialogPage.height, seen.brand.tap);

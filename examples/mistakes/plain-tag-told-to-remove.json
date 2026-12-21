@@ -1,0 +1,37 @@
+{
+  "story": "An AI tool tied remove on a plain tag to an action. The tag draws no remove button and raises no remove (#268): a tag a person can take away is the removable-tag recipe, whose remove words are required.",
+  "entries": [
+    {
+      "name": "filters-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/filters",
+      "activates": [
+        "signup.start"
+      ],
+      "purpose": "Shows the filters someone has chosen.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "tag",
+                "text": {
+                  "label": {
+                    "$word": "plans.choose"
+                  }
+                },
+                "on": {
+                  "remove": {
+                    "action": "signup.start"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

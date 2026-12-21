@@ -1431,7 +1431,7 @@
                                           "gap": 2,
                                           "children": [
                                             {
-                                              "tag": {
+                                              "removable-tag": {
                                                 "label": "@content.samples.tag",
                                                 "removelabel": "@content.samples.removeTag"
                                               }

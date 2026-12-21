@@ -56,8 +56,9 @@ describe('coded blocks on the web', () => {
     for (const [name, slots] of Object.entries(spoken)) {
       for (const slot of slots) expect({ name, slot, required: SAMPLE.entries[name]?.text?.[slot]?.required }).toEqual({ name, slot, required: true });
     }
-    // A tag's remove button is drawn only with its words, so they are needed when a page ties remove to an action (IR216).
-    expect(SAMPLE.entries['tag']?.text?.['removelabel']).toMatchObject({ required: false, requiredFor: 'remove' });
+    // A tag draws no control (0064, #268): a removable tag is a recipe whose remove words are required.
+    expect(SAMPLE.entries['tag']?.text?.['removelabel']).toBeUndefined();
+    expect(SAMPLE.entries['removable-tag']?.text?.['removelabel']).toMatchObject({ required: true });
   });
 
   test('an icon setting takes any icon a brand set has', () => {
