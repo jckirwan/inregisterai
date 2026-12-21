@@ -74,8 +74,8 @@ const overlays = createOverlayStack({ document: document as unknown as Document,
 
 /** Every step, in the order it ran: an action by its name, and what the stack and the window held when it was asked. */
 const order: string[] = [];
-/** When set, the save action fails, after a moment. */
-let failing = false;
+/** The save action waiting on the test: it neither works nor fails until the test says, so no timer decides the order. */
+let held: { done: (value: undefined) => void; fail: (reason: Error) => void } | undefined;
 const target = document.createElement('div');
 document.body.append(target);
 drawPage(target, {
@@ -85,8 +85,8 @@ drawPage(target, {
   onAction: ({ action, args }) => {
     order.push(`${action}${Object.keys(args).length > 0 ? ` ${JSON.stringify(args)}` : ''} open=${overlays.opened().length}`);
     if (action !== 'team.save') return undefined;
-    // The save takes a moment: the steps after it wait for it.
-    return new Promise((done, fail) => setTimeout(() => (failing ? fail(new Error('refused')) : done(undefined)), 5));
+    // The save is still running until the test lets it go: the steps after it wait for it.
+    return new Promise<undefined>((done, fail) => void (held = { done, fail }));
   },
 });
 
@@ -106,16 +106,18 @@ order.length = 0;
 button('Save').click();
 await tick();
 const during = { order: [...order], saved: saidSaved(), open: overlays.opened().length };
-await tick(20);
+held?.done(undefined);
+await tick();
 seen['save'] = { during, after: { order: [...order], open: overlays.opened().length } };
 
 // An action that fails stops the steps after it: the window stays open, and nothing is raised.
 button('Edit').click();
 await tick();
-failing = true;
 order.length = 0;
 button('Save').click();
-await tick(20);
+await tick();
+held?.fail(new Error('refused'));
+await tick();
 seen['failed'] = { order: [...order], open: overlays.opened().length };
 
 console.log(JSON.stringify({ ...seen, errors }));
