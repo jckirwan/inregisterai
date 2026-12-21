@@ -27,7 +27,7 @@ jobs:
   setup:
     name: setup
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20 # The work, plus up to 6 minutes for an install that is slow but moving (#316)
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,7 +61,7 @@ jobs:
     name: test (${{ matrix.shard }} of 6)
     needs: setup
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 32 # The work, plus up to 18 minutes for installs that are slow but moving (#316)
     strategy:
       fail-fast: false
       matrix:
@@ -94,7 +94,7 @@ jobs:
     name: a11y (${{ matrix.group }})
     needs: setup
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 37 # Up to 18 minutes of slow installs, the gate step's 14, and the rest (#316)
     strategy:
       fail-fast: false
       matrix:
@@ -150,7 +150,7 @@ jobs:
   frameworks:
     name: frameworks
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 32 # The work, plus up to 18 minutes for installs that are slow but moving (#316)
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -176,7 +176,7 @@ jobs:
   live-site:
     name: live-site
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 32 # The work, plus up to 18 minutes for installs that are slow but moving (#316)
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

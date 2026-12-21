@@ -26,19 +26,12 @@ runs:
         key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
         restore-keys: bun-${{ runner.os }}-
 
-    # A composite step cannot carry timeout-minutes, so the shell holds the limit: a stalled install fails in
-    # minutes with this step named, and is tried once more, instead of holding the job to its own limit (#316).
+    # A composite step cannot carry timeout-minutes, so watched.sh holds the limit (#316). It stops the install only
+    # on a real stall: no new output and no new bytes in Bun's download cache for 2 minutes. A slow download that is
+    # still moving keeps going. After a stall or a failure it tries once more; both tries share 6 minutes at most.
     - name: Install dependencies
       shell: bash
-      run: |
-        set -euo pipefail
-        for attempt in 1 2; do
-          if timeout --kill-after=30s 5m bun install --frozen-lockfile; then exit 0; fi
-          echo "::warning::bun install failed or took over 5 minutes (attempt $attempt of 2)"
-          sleep 15
-        done
-        echo "::error::bun install failed twice"
-        exit 1
+      run: WATCH_DIRS="$HOME/.bun/install/cache" "$GITHUB_ACTION_PATH/watched.sh" "bun install" 360 120 -- bun install --frozen-lockfile
 
     - name: Write generated files
       if: inputs.generate == 'true'
@@ -67,11 +60,8 @@ runs:
         # The runner lists Microsoft's package server, which the browsers do not need. When it refuses
         # (403), apt fails and the browser never installs, so leave it out.
         grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
-        # A stalled download or apt fails in minutes with this step named, and is tried once more (#316).
-        for attempt in 1 2; do
-          if timeout --kill-after=30s 6m bunx playwright install --with-deps chromium webkit; then exit 0; fi
-          echo "::warning::the browser install failed or took over 6 minutes (attempt $attempt of 2)"
-          sleep 20
-        done
-        echo "::error::the browser install failed twice"
-        exit 1
+        # Stopped only on a real stall (#316): no new output, and no new bytes in the browser's or apt's download
+        # folders, for 4 minutes. A slow mirror that is still sending keeps going. After a stall or a failure it tries
+        # once more; both tries share 12 minutes at most, which every job that asks for a browser leaves room for.
+        WATCH_DIRS="$HOME/.cache/ms-playwright /var/cache/apt/archives /var/lib/apt/lists" \
+          "$GITHUB_ACTION_PATH/watched.sh" "the browser install" 720 240 -- bunx playwright install --with-deps chromium webkit
