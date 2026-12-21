@@ -40,3 +40,5 @@ Use `error(code, message, where, fix)` or `warning(...)` from `problem.ts`.
 ## 4. Document it
 
 Add the real message and what fixes it to `docs/troubleshooting.md`. Then run `bun test`, `bun run typecheck` and `bun run docs --check`, and report the real output.
+
+If the rule refuses definitions written for an older release, say in its decision record whether `migrate upgrade` handles it. If one right answer exists, add it to `packages/migrate/src/upgrade.ts` with a test.

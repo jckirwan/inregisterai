@@ -8,6 +8,7 @@ import type { FixOptions } from './fix.ts';
 import { openByHandle } from './open-by-handle.ts';
 import { ProjectError, readProjectConfig } from './project.ts';
 import { slotsToEntries } from './entries.ts';
+import { upgradeDefinition } from './upgrade.ts';
 import { groupSidebars } from './sidebar-groups.ts';
 
 const USAGE = [
@@ -15,6 +16,7 @@ const USAGE = [
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate verify <before.json> <after.json> --keys <file>',
+  '  migrate upgrade <definition folder> [--write]',
   '  migrate sidebar-groups <definition folder> [--write]',
   '  migrate entries <definition folder> [--write]',
   '  migrate open-by-handle <definition> [--write]',
@@ -237,9 +239,30 @@ function runOpenByHandle(): void {
   console.log(`${write ? 'Changed' : 'Would change'} ${result.changed.size} files, moving ${result.moved.length} windows to their handles.${write ? ' Run bun run format on the folder to write them in the shorthand.' : ' This was a dry run. Add --write to change the files.'}`);
 }
 
+/** Moves a definition to what today's check asks for: keys on repeated lists, and a control on each atom. */
+function runUpgrade(): void {
+  const folder = positional[0];
+  if (folder === undefined) fail(USAGE);
+  const root = resolve(folder);
+  const files = jsonUnder(root);
+  const result = upgradeDefinition(files, path => {
+    try {
+      return readFileSync(join(root, path), 'utf8');
+    } catch {
+      return undefined;
+    }
+  });
+  for (const line of result.done) console.log(`  ${line}`);
+  for (const line of result.left) console.log(`  left: ${line}`);
+  const write = on.has('--write');
+  if (write) for (const [file, content] of result.changed) writeFileSync(join(root, file), `${JSON.stringify(content, null, 2)}\n`);
+  console.log(`${write ? 'Changed' : 'Would change'} ${result.changed.size} files, with ${result.done.length} changes. ${result.left.length} places need a person.${write ? ' Run bun run format on the folder to write them in the shorthand.' : ' This was a dry run. Add --write to change the files.'}`);
+}
+
 try {
   if (command === 'draft') runDraft();
   else if (command === 'entries') runEntries();
+  else if (command === 'upgrade') runUpgrade();
   else if (command === 'sidebar-groups') runSidebarGroups();
   else if (command === 'open-by-handle') runOpenByHandle();
   else if (command === 'fix') runFix();

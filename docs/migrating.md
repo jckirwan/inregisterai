@@ -128,6 +128,21 @@ bun packages/migrate/src/cli.ts open-by-handle definition
 
 It reads only the definition. It takes `open` and `on close` off each dialog and drawer use and gives the use a handle, the one it has or one made from its open value's name. A button whose action only set that value now asks the stack: `{ "open": "<handle>" }` or `{ "close": "<handle>" }`. An action that set more keeps its other values and the step is added after it. State values and actions nothing uses any more are taken away. It prints what it would change; add `--write` to change the files.
 
+### Move a definition to a newer release
+
+A definition built on an older release can be refused by today's check. `upgrade` fixes what has one right answer and lists the rest:
+
+```sh
+bun packages/migrate/src/cli.ts upgrade definition
+```
+
+It is a dry run. Add `--write` to change the files, then run `bun run format` on the folder to write them in the shorthand. It handles:
+
+- IR144, a list that repeats with no key: a `key` is added where each item has an obvious id (`id`, then `key`, `uuid` or `slug`), or where the items are plain words or numbers. The item's shape is read from the card's props, the page's content shape, or what the call returns. A list whose items have no id, or whose shape is not known, is listed with where it is.
+- IR714, an atom that does not name its control: the control is named when the atom's web code makes exactly one element with `createElement`. An atom whose code makes several, or none, is listed. A card above atom level that names a control has it taken off.
+
+Each new rule that refuses old definitions says in its record whether `upgrade` handles it.
+
 ### A `word()` for the app
 
 `generate` writes `web/words.ts` for an app that draws its own screens. It has `word(key, values)`, `setLanguage(language)`, and the types `WordKey` and `Language`, so a key that does not exist is a type error. `word('team.count', { count: 3 })` fills `{count}` and picks the number form. Point `--word-from` at it, as the app imports it, and `fix` adds the import where a file needs it. Blocks never use it: they read words from the page.

@@ -1,0 +1,183 @@
+/**
+ * `migrate upgrade`: moves a definition written for an older release to what today's check asks for.
+ * It changes only what has one right answer, and lists the rest with where and why.
+ *
+ * - IR144, a list that repeats with no key (0053): a `key` is added where each item has an obvious id field (`id`, then `key`,
+ *   `uuid` or `slug`), or where the items are plain words or numbers, which are their own key. The item's shape is read from the
+ *   props of the card, the content shape of the page, or what the call it is read from returns.
+ * - IR714, an atom that does not name its control (0053): the control is named when the atom's web code makes exactly one element
+ *   with `createElement`. A card above atom level that names a control has it taken off.
+ *
+ * Each rule that refuses old definitions says in its record whether `upgrade` handles it.
+ */
+type Json = unknown;
+type JsonObject = Record<string, Json>;
+const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** One file of a definition by its path from the definition, as parsed JSON. */
+export type JsonFiles = Map<string, Json>;
+
+export interface UpgradeResult {
+  /** The files that changed, with their new contents. */
+  readonly changed: JsonFiles;
+  /** One line for each change made. */
+  readonly done: readonly string[];
+  /** One line for each place that needs a person, with the reason. */
+  readonly left: readonly string[];
+}
+
+// ---- reading a shape -----------------------------------------------------------------------------------------
+
+const SCALARS = new Set(['string', 'number', 'integer']);
+const ID_FIELDS = ['id', 'key', 'uuid', 'slug'];
+
+/** The shape of one field of an object shape, in the shorthand (`name?`) or the long form (`properties`). */
+function field(schema: Json, name: string): Json {
+  if (!isObject(schema)) return undefined;
+  const properties = schema['properties'];
+  if (isObject(properties)) return properties[name] ?? properties[`${name}?`];
+  return schema[name] ?? schema[`${name}?`];
+}
+
+/** What a list holds, or undefined when the shape is not a list. */
+function itemOf(schema: Json): Json {
+  if (Array.isArray(schema)) return schema.length === 1 ? schema[0] : undefined;
+  if (isObject(schema) && schema['type'] === 'array') return schema['items'];
+  return undefined;
+}
+
+const scalar = (schema: Json): boolean => typeof schema === 'string' ? SCALARS.has(schema) : isObject(schema) && typeof schema['type'] === 'string' && SCALARS.has(schema['type']);
+
+/** The key for an item of this shape, as the path after the item's name (`.id`, or nothing), or why there is none. */
+function keyFor(item: Json): { suffix: string } | { why: string } {
+  if (scalar(item)) return { suffix: '' };
+  if (!isObject(item)) return { why: 'the shape of its items is not known' };
+  const name = ID_FIELDS.find(one => scalar(field(item, one)));
+  return name === undefined ? { why: `its items have no id field (${ID_FIELDS.join(', ')})` } : { suffix: `.${name}` };
+}
+
+interface Scope {
+  readonly props: Json;
+  readonly content: Json;
+  readonly data: Readonly<Record<string, Json>>;
+  readonly aliases: Readonly<Record<string, Json>>;
+}
+
+/** The shape at a dotted path such as `props.plan.features`, or undefined when it cannot be followed. */
+function shapeAt(path: string, scope: Scope): Json {
+  const [first, ...rest] = path.split('.');
+  let shape: Json;
+  if (first === 'props') shape = { properties: scope.props };
+  else if (first === 'content') shape = scope.content;
+  else if (first === 'data') {
+    const name = rest.shift();
+    shape = name === undefined ? undefined : scope.data[name];
+  } else shape = first === undefined ? undefined : scope.aliases[first];
+  for (const part of rest) {
+    shape = field(shape, part);
+    if (shape === undefined) return undefined;
+  }
+  return shape;
+}
+
+/** What a node says it repeats over: the path and the item's name, and whether it was written in the shorthand. */
+function eachOf(node: JsonObject): { path: string; as: string; short: boolean } | undefined {
+  const each = node['each'];
+  if (typeof each === 'string') {
+    const m = /^@([\w.]+)\s+as\s+(\w+)$/.exec(each) ?? (typeof node['as'] === 'string' ? /^@([\w.]+)$/.exec(each) : null);
+    if (m !== null) return { path: m[1] ?? '', as: m[2] ?? (node['as'] as string), short: true };
+  } else if (isObject(each) && typeof each['$bind'] === 'string' && typeof node['as'] === 'string') return { path: each['$bind'], as: node['as'], short: false };
+  return undefined;
+}
+
+/** The same object with `key` put straight after `each`, so the file still reads in the order it was written. */
+function withKey(node: JsonObject, key: Json): JsonObject {
+  const out: JsonObject = {};
+  for (const [name, value] of Object.entries(node)) {
+    out[name] = value;
+    if (name === 'each') out['key'] = key;
+  }
+  return out;
+}
+
+// ---- the rules --------------------------------------------------------------------------------------------------
+
+/** Adds a key to every repeated node in a card that has none, where it is certain. */
+function addKeys(file: string, card: JsonObject, returns: (call: string) => Json): { card: Json; done: string[]; left: string[] } {
+  const done: string[] = [];
+  const left: string[] = [];
+  const content = isObject(card['content']) ? card['content']['shape'] : undefined;
+  const data: Record<string, Json> = {};
+  if (isObject(card['data'])) for (const [name, one] of Object.entries(card['data'])) if (isObject(one) && typeof one['call'] === 'string') data[name] = returns(one['call']);
+  const walk = (value: Json, aliases: Readonly<Record<string, Json>>): Json => {
+    if (Array.isArray(value)) return value.map(one => walk(one, aliases));
+    if (!isObject(value)) return value;
+    let node: JsonObject = value;
+    let inner = aliases;
+    const each = eachOf(node);
+    if (each !== undefined) {
+      const list = shapeAt(each.path, { props: card['props'], content, data, aliases });
+      const item = itemOf(list);
+      inner = { ...aliases, [each.as]: item };
+      if (node['key'] === undefined) {
+        const found = list === undefined ? { why: `the shape of "${each.path}" is not known` } : keyFor(item);
+        if ('why' in found) left.push(`${file}: "${each.path}" repeats with no key, and ${found.why}. Add "key" beside "each".`);
+        else {
+          const key = `${each.as}${found.suffix}`;
+          node = withKey(node, each.short ? `@${key}` : { $bind: key });
+          done.push(`${file}: key @${key} added to the list over ${each.path}`);
+        }
+      }
+    }
+    const out: JsonObject = {};
+    for (const [name, one] of Object.entries(node)) out[name] = name === 'each' || name === 'key' ? one : walk(one, inner);
+    return out;
+  };
+  const result: JsonObject = { ...card };
+  for (const part of ['composition', 'children', 'otherwise']) if (card[part] !== undefined) result[part] = walk(card[part], {});
+  return { card: result, done, left };
+}
+
+/** The tags a piece of web code makes with `createElement`, once each. */
+export function elementsMade(code: string): string[] {
+  return [...new Set([...code.matchAll(/createElement\(\s*['"`]([a-z][a-z0-9]*)['"`]/g)].map(m => m[1] ?? ''))];
+}
+
+/**
+ * Upgrades a definition's files. `readText` gives a file of the definition by its path from the definition, to read an atom's web code.
+ * Nothing is written: the changed files come back, and the caller writes them.
+ */
+export function upgradeDefinition(files: JsonFiles, readText: (path: string) => string | undefined): UpgradeResult {
+  const changed: JsonFiles = new Map();
+  const done: string[] = [];
+  const left: string[] = [];
+  const calls = files.get('contract/calls.json');
+  const returns = (call: string): Json => (isObject(calls) && isObject(calls[call]) ? calls[call]['returns'] : undefined);
+  for (const [file, content] of [...files].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (!isObject(content) || typeof content['name'] !== 'string') continue;
+    let card: JsonObject = content;
+    if (content['composition'] !== undefined) {
+      const result = addKeys(file, card, returns);
+      if (result.done.length > 0) {
+        card = result.card as JsonObject;
+        done.push(...result.done);
+      }
+      left.push(...result.left);
+    }
+    if (card['level'] === 'atom' && card['control'] === undefined) {
+      const web = isObject(card['targets']) ? card['targets']['web'] : undefined;
+      const code = typeof web === 'string' ? readText(`${file.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : ''}${web}`) : undefined;
+      const made = code === undefined ? [] : elementsMade(code);
+      if (made.length === 1) {
+        card = { ...card, control: made[0] };
+        done.push(`${file}: control "${made[0]}" named, the one element its code makes`);
+      } else left.push(`${file}: "${card['name']}" does not name its control, and ${code === undefined ? 'its web code could not be read' : made.length === 0 ? 'its code makes no element it can see (it may draw on its own element: "self")' : `its code makes several elements (${made.join(', ')})`}. Add "control".`);
+    } else if (card['level'] !== 'atom' && (card['control'] !== undefined || card['remakes'] !== undefined) && typeof card['level'] === 'string') {
+      const { control: _control, remakes: _remakes, ...rest } = card;
+      card = rest;
+      done.push(`${file}: "control" taken off, since only an atom names its control`);
+    }
+    if (card !== content) changed.set(file, card);
+  }
+  return { changed, done, left };
+}
