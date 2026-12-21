@@ -208,13 +208,13 @@ export function tokenBlockCodemod(lines: readonly string[], brand: ReadonlyMap<s
 
 // ---- controls ---------------------------------------------------------------------------------------------
 
-interface Attr {
+export interface Attr {
   readonly name: string;
   readonly value: string | undefined;
 }
 
 /** Reads one opening tag that starts at `start` of `text`. Returns the attributes and where the tag ends, or undefined when it cannot be read with certainty. */
-function readTag(text: string, start: number): { attrs: Attr[]; end: number; selfClosing: boolean } | undefined {
+export function readTag(text: string, start: number): { attrs: Attr[]; end: number; selfClosing: boolean } | undefined {
   let i = start;
   while (i < text.length && /[\w.-]/.test(text.charAt(i + 1))) i++;
   i++;

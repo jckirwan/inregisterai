@@ -120,6 +120,17 @@ It prints a diff and changes nothing. Add `--write` to change files. A change is
 
 Everything else is listed as left alone, with the reason, and stays in the report. A kind of finding no codemod was switched on for is counted, with the flag that switches it on, so "nothing is certain" never hides a missing flag.
 
+### Swap a library component for its atom
+
+```sh
+bun packages/migrate/src/cli.ts swap <project> --recipes recipes          # a dry run
+bun packages/migrate/src/cli.ts swap <project> --recipes recipes --write
+```
+
+A use of a shadcn/ui or MUI component becomes the recipe's atom when every prop on it maps. The mapping is data: the `swap` rule of a match in `recipes/*/recipe.json` (see [recipes](recipes.md#the-swap-rule)), so a new recipe adds one with no change in code. Today a button's `variant`, `size` and `disabled` map, and its words become `label`. A use with a class (`className`, `cn()`), `sx`, `style`, a spread, a parent with `asChild` (it hands the element props the recipe does not know), a handler such as `onClick`, or a value the recipe does not name is left alone, and the command says why. Those stay as findings for the scan. A word typed into a child is written as a JSON string, never raw, and a library import nothing else uses is taken out.
+
+With `--recipes`, `draft` also lists each `useState` that holds an open or selected value beside a library component as a `state` item, with a drafted key (the file's name and the value's name). The key is for a person to confirm and register as UI-only state; nothing is written to the site.
+
 ### Open a dialog or a drawer by its handle
 
 The dialog and the drawer are compositions on the overlay stack ([0056](decisions/0056-a-composed-window-is-opened-by-its-handle.md)). A use is opened by its handle, not by an `open` setting, and closes itself, so it raises no `close`. A definition written before this moves with one command:

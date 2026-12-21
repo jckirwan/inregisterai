@@ -8,6 +8,7 @@ From npm, with Node 22 or later: `npx @inregisterai/migrate <command> ...`, whic
 bun packages/migrate/src/cli.ts draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]
 bun packages/migrate/src/cli.ts upgrade <definition> [--write]
 bun packages/migrate/src/cli.ts fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]
+bun packages/migrate/src/cli.ts swap <project folder> --recipes <folder> [--write]
 bun packages/migrate/src/cli.ts verify <before.json> <after.json> --keys <file>
 bun packages/migrate/src/cli.ts capture <url> [--routes / /about ...] [--widths 390,1440 ...] [--out <folder>] [--library-release <folder>] [--base <definition>] [--name <text>]
 ```

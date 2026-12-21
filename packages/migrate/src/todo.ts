@@ -106,7 +106,7 @@ export function todoMarkdown(items: readonly TodoItem[]): string {
     '',
   ];
   items.forEach((item, i) => {
-    lines.push(`## ${i + 1}. ${item.code === COMPONENT ? 'Component' : item.code === CALL ? 'Call' : item.code === 'swap' ? 'Swap' : item.code}: ${item.message}`, '');
+    lines.push(`## ${i + 1}. ${item.code === COMPONENT ? 'Component' : item.code === CALL ? 'Call' : item.code === 'swap' ? 'Swap' : item.code === 'state' ? 'State' : item.code}: ${item.message}`, '');
     if (item.fix !== undefined) lines.push(`Fix: ${item.fix}`, '');
     lines.push(`Places: ${item.where.length}. Findings in this area: ${item.clears}.`, '');
     for (const f of item.findings) lines.push(`- ${f.file}:${f.line} ${f.what}`);
