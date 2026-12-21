@@ -79,6 +79,7 @@
       "--button-padding-inline-compact": "var(--space-3)",
       "--field-height": "var(--tap-min)",
       "--control-height-roomy": "56px",
+      "--tick-mark-width": "2px",
       "--tick-size": "20px",
       "--switch-width": "2.75rem",
       "--switch-height": "1.5rem",

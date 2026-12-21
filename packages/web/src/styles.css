@@ -542,15 +542,21 @@
     background: var(--color-action);
     border-color: var(--color-action);
   }
+  /*
+   * The tick is a corner of two lines, turned. It is placed by its middle, then turned about its middle, so it sits in the
+   * middle of the box at any size: a little above the middle, since the turned corner's weight is low. The line's width is
+   * the brand's --tick-mark-width. Left and top are physical on purpose: a tick is not mirrored for a right-to-left page.
+   */
   &[type="checkbox"]:checked::after {
     content: "";
     position: absolute;
-    inset-inline-start: 30%;
-    inset-block-start: 8%;
+    left: 50%;
+    top: 45%;
     inline-size: 30%;
     block-size: 58%;
+    translate: -50% -50%;
     border: solid var(--button-text);
-    border-width: 0 2px 2px 0;
+    border-width: 0 var(--tick-mark-width) var(--tick-mark-width) 0;
     rotate: 45deg;
   }
   &[type="checkbox"]:indeterminate {
