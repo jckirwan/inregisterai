@@ -30,6 +30,8 @@ import type { Card } from './walk.ts';
  * IR713 the code of a coded block sits beside a file with the same name (its card), so an import without an extension can reach the wrong one
  * IR712 a page uses something that a target named in inregister.json cannot draw (a warning)
  * IR715 an atom outside the product's base lists a control in "alsoMakes" (0064)
+ * IR716 a site's own atom types a look into its code (a length in a look utility or style, a mix with a typed share), not geometry (a warning, #295)
+ * IR717 a site's own atom writes a utility class without ir:, which no stylesheet makes (a warning, #295)
  * IR714 an atom does not name the control it makes once and keeps, or names it badly, or a block above atom level names one (0053)
  *
  * IR101 and IR120 (a name that is another name, and a name left out on purpose) are raised in structure.ts.
@@ -148,6 +150,129 @@ export function typedWords(code: string): string[] {
 /** Colours typed into code. The same patterns the web target's own tests use for the atoms. */
 export function typedColours(code: string): string[] {
   return [...new Set(code.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(|\boklab\(|\bcolor\(/g) ?? [])];
+}
+
+/** A length typed in a unit a brand setting could give: not a share of the box (%), a grid track (fr) or a plain number. */
+const TYPED_LENGTH = /(?<![\w.-])-?\d*\.?\d+(?:px|rem|em|ch|pt)\b/;
+
+/** What a look is, by the kind of setting that gives it, and the utilities a site's own atom uses instead. */
+const LOOK_KINDS = {
+  space: 'a space step, such as ir:h-ir-3, ir:w-ir-8 or ir:p-ir-2 (steps 0 to 8, the same for m, gap and size)',
+  radius: 'a corner setting: ir:rounded-ir-control, ir:rounded-ir-card or ir:rounded-ir-avatar',
+  text: 'a type size: ir:text-ir-size-small, ir:text-ir-size-body or ir:text-ir-size-heading',
+  tracking: 'a tracking step: ir:tracking-tight, ir:tracking-normal, ir:tracking-wide or ir:tracking-wider',
+  leading: 'a leading step: ir:leading-tight, ir:leading-snug, ir:leading-normal or ir:leading-loose',
+  shadow: 'a shadow the brand sets, as ir:shadow-(--name-of-the-setting)',
+  border: "the brand's rule width, as ir:border-[length:var(--rule-width)]",
+  mix: 'a share the brand sets, read with var(), in place of the typed percentage',
+} as const;
+type LookKind = keyof typeof LOOK_KINDS;
+
+/** The look utilities a length may not be typed into, by their name before `-[`. Insets, moves and grid tracks are geometry. */
+function utilityKind(name: string): LookKind | undefined {
+  if (/^(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|w|h|size|min-w|min-h|max-w|max-h)$/.test(name)) return 'space';
+  if (/^rounded(?:-[a-z]+)?$/.test(name)) return 'radius';
+  if (name === 'text') return 'text';
+  if (name === 'tracking') return 'tracking';
+  if (name === 'leading') return 'leading';
+  if (name === 'shadow') return 'shadow';
+  if (/^border(?:-[xytrblse])?$/.test(name)) return 'border';
+  return undefined;
+}
+
+/** The look properties of an element's style, by their name in code (`borderRadius`) or in CSS (`border-radius`). */
+function styleKind(property: string): LookKind | undefined {
+  const name = property.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+  if (/^(?:padding|margin)\w*$|^(?:gap|rowGap|columnGap|width|height|minWidth|maxWidth|minHeight|maxHeight)$/.test(name)) return 'space';
+  if (/^border\w*Radius$/.test(name)) return 'radius';
+  if (name === 'fontSize') return 'text';
+  if (name === 'letterSpacing') return 'tracking';
+  if (name === 'lineHeight') return 'leading';
+  if (name === 'boxShadow') return 'shadow';
+  if (/^border\w*Width$|^outlineWidth$/.test(name)) return 'border';
+  return undefined;
+}
+
+/** The text inside every string in the code: quoted, or a template with its blanks left in. */
+function stringsIn(code: string): string[] {
+  return [...code.matchAll(/(['"`])((?:\\.|(?!\1)[^\\])*)\1/g)].map(match => match[2] ?? '');
+}
+
+/** The last part of a class, after its variants (`md:`, `ir:`, `hover:`), and the variants before it. */
+function splitVariants(token: string): { variants: string[]; utility: string } {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let at = 0; at < token.length; at += 1) {
+    const char = token.charAt(at);
+    if (char === '[' || char === '(') depth += 1;
+    else if (char === ']' || char === ')') depth -= 1;
+    else if (char === ':' && depth === 0) {
+      parts.push(token.slice(start, at));
+      start = at + 1;
+    }
+  }
+  return { variants: parts, utility: token.slice(start) };
+}
+
+function typedLooksFound(code: string): { look: string; kind: LookKind }[] {
+  const found: { look: string; kind: LookKind }[] = [];
+  for (const text of stringsIn(code)) {
+    for (const token of text.split(/\s+/)) {
+      const match = /^(-?[a-z]+(?:-[a-z]+)*)-\[(.+)\]$/.exec(splitVariants(token).utility);
+      const kind = match === null ? undefined : utilityKind((match[1] ?? '').replace(/^-/, ''));
+      const value = match?.[2] ?? '';
+      if (kind !== undefined && !value.includes('var(') && TYPED_LENGTH.test(value)) found.push({ look: token, kind });
+    }
+    for (const mix of text.matchAll(/color-mix\(((?:[^()]|\([^()]*\))*)\)/g)) {
+      for (const share of (mix[1] ?? '').replace(/var\([^()]*\)/g, '').matchAll(/(?<![\w.-])\d*\.?\d+%/g)) found.push({ look: `color-mix(... ${share[0]} ...)`, kind: 'mix' });
+    }
+  }
+  for (const match of code.matchAll(/\.style\.([a-zA-Z]+)\s*=\s*(['"`])([^'"`]*)\2/g)) {
+    const kind = styleKind(match[1] ?? '');
+    const value = match[3] ?? '';
+    if (kind !== undefined && !value.includes('${') && !value.includes('var(') && TYPED_LENGTH.test(value)) found.push({ look: `${match[1]}: ${value}`, kind });
+  }
+  for (const match of code.matchAll(/setProperty\(\s*(['"])([a-z-]+)\1\s*,\s*(['"`])([^'"`]*)\3/g)) {
+    const kind = styleKind(match[2] ?? '');
+    const value = match[4] ?? '';
+    if (kind !== undefined && !value.includes('${') && !value.includes('var(') && TYPED_LENGTH.test(value)) found.push({ look: `${match[2]}: ${value}`, kind });
+  }
+  const seen = new Set<string>();
+  return found.filter(item => !seen.has(item.look) && seen.add(item.look));
+}
+
+/**
+ * Looks typed into a site's own atom (#295): a length in a look utility (`ir:h-[0.75rem]`) or on its style, and a mix with
+ * a typed share (`color-mix(... 40% ...)`). Geometry is left alone: a view box, plot margins as plain numbers, shares of the
+ * box (`ir:w-[18%]`), grid tracks, insets, moves, and any length that reads a setting with var().
+ */
+export function typedLooks(code: string): string[] {
+  return typedLooksFound(code).map(item => item.look);
+}
+
+/** The families of utility Tailwind makes, by the start of their name. A word that is not one of these is not read as a class. */
+const UTILITY = /^-?(?:flex|grid|block|inline|hidden|contents|table|flow-root|absolute|relative|fixed|sticky|static|overflow|overscroll|truncate|underline|overline|line-through|no-underline|uppercase|lowercase|capitalize|normal-case|italic|not-italic|sr-only|not-sr-only|items|justify|content|self|place|order|col|row|gap|space|p[xytrblse]?|m[xytrblse]?|w|h|size|min-w|min-h|max-w|max-h|inset|top|right|bottom|left|start|end|z|basis|grow|shrink|text|font|leading|tracking|bg|border|rounded|shadow|ring|outline|opacity|cursor|pointer-events|select|resize|transition|duration|ease|delay|animate|transform|translate|rotate|scale|skew|origin|aspect|object|whitespace|wrap|break|line-clamp|fill|stroke|list|decoration|align|visible|invisible|collapse|isolate|isolation|mix-blend|backdrop|blur|brightness|grayscale|filter|divide|columns|float|clear|box|container|appearance|touch|snap|scroll|will-change|accent|caret)(?:-|$)/;
+
+/**
+ * Utility classes a site's own atom writes without `ir:` (#295). A registered atom's classes are built with the product's
+ * stylesheet, where every utility starts with `ir:` (0045), so the class makes nothing. Read from where code sets classes:
+ * `className`, `classList`, a `class` attribute, and `class="..."` in markup.
+ */
+export function unmadeClasses(code: string): string[] {
+  const lists: string[] = [];
+  for (const match of code.matchAll(/\bclassName\s*[+]?=\s*(['"`])((?:(?!\1)[^\\])*)\1/g)) lists.push(match[2] ?? '');
+  for (const match of code.matchAll(/classList\.(?:add|remove|toggle|replace)\(([^)]*)\)/g)) lists.push(...stringsIn(match[1] ?? ''));
+  for (const match of code.matchAll(/setAttribute\(\s*['"]class['"]\s*,\s*(['"`])((?:(?!\1)[^\\])*)\1/g)) lists.push(match[2] ?? '');
+  for (const match of code.matchAll(/\bclass=\\?"([^"\\]*)/g)) lists.push(match[1] ?? '');
+  const found: string[] = [];
+  for (const token of lists.join(' ').replace(/\$\{[^}]*\}/g, ' ').split(/\s+/)) {
+    if (token === '' || token.startsWith('ir-') || token.includes('ir:')) continue;
+    const { variants, utility } = splitVariants(token);
+    if (variants.some(variant => variant === '')) continue;
+    if (UTILITY.test(utility) && !found.includes(token)) found.push(token);
+  }
+  return found;
 }
 
 /** What a piece of web code makes, as far as patterns can tell. */
@@ -315,6 +440,8 @@ function checkCode(definition: Definition, card: Card, out: Problem[]): void {
         ),
       );
     }
+    // A site's own atom (#295): the product's atoms are held to the same by their own tests, and a released one is locked.
+    if (target === 'web' && !inAtomsFolder(card.file)) checkOwnLooks(card, code, at, out);
     const colours = typedColours(code);
     if (colours.length > 0) {
       out.push(
@@ -326,6 +453,33 @@ function checkCode(definition: Definition, card: Card, out: Problem[]): void {
         ),
       );
     }
+  }
+}
+
+/** IR716 and IR717: a site's own atom takes its looks from brand settings, and writes only classes a stylesheet makes. */
+function checkOwnLooks(card: Card, code: string, at: string, out: Problem[]): void {
+  const looks = typedLooksFound(code);
+  if (looks.length > 0) {
+    const kinds = [...new Set(looks.map(item => item.kind))];
+    out.push(
+      warning(
+        'IR716',
+        `The web code for "${card.name}" types looks in: ${looks.map(item => item.look).join(', ')}. A brand cannot change them.`,
+        at,
+        `Use ${kinds.map(kind => LOOK_KINDS[kind]).join('; ')}. If no setting fits, add one to every brand file. Geometry, such as a view box, plot margins or a share of the box, may stay.`,
+      ),
+    );
+  }
+  const unmade = unmadeClasses(code);
+  if (unmade.length > 0) {
+    out.push(
+      warning(
+        'IR717',
+        `The web code for "${card.name}" writes the ${unmade.length === 1 ? 'class' : 'classes'} ${unmade.join(', ')}, which no stylesheet makes: a registered atom's classes are built with the product's stylesheet, where every utility starts with ir:.`,
+        at,
+        `Write ${unmade.map(token => `ir:${token}`).join(', ')}.`,
+      ),
+    );
   }
 }
 

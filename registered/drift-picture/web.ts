@@ -129,7 +129,7 @@ export class IrDriftPicture extends IrBlock {
       pill.style.fontSize = mix(`${size}px`, `${agreed[2]}px`);
       pill.style.fontWeight = mix(String(weight), String(agreed[3]));
       pill.style.paddingInline = mix(`${pad}px`, `${agreed[4]}px`);
-      pill.style.paddingBlock = '0.6em';
+      pill.style.paddingBlock = 'var(--button-padding-block)';
       pill.style.letterSpacing = mix(`${spacing}em`, '0em');
       // The words a screen wrote for itself, and the one word they all become.
       const own = box('span', 'ir:col-start-1 ir:row-start-1 ir:overflow-hidden ir:text-ellipsis');
