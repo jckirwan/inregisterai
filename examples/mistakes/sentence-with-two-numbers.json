@@ -1,0 +1,35 @@
+{
+  "story": "An AI tool built \"3rd of 12 entries\" as one word with forms, filled with a place and a total, and named neither of them count, so nothing said whether the place or the total picks \"entry\" or \"entries\".",
+  "words": {
+    "en": { "rank.of": { "one": "{rank} of {total} entry", "other": "{rank} of {total} entries" } },
+    "es": { "rank.of": { "one": "{rank} de {total} entrada", "many": "{rank} de {total} entradas", "other": "{rank} de {total} entradas" } },
+    "fr": { "rank.of": { "one": "{rank} sur {total} entrée", "many": "{rank} sur {total} entrées", "other": "{rank} sur {total} entrées" } }
+  },
+  "entries": [
+    {
+      "name": "entry-rank",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Says where one entry sits among all of them.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "place": { "type": "integer" },
+          "total": { "type": "integer" }
+        },
+        "required": ["place", "total"]
+      },
+      "composition": [
+        {
+          "use": "text",
+          "text": {
+            "text": {
+              "$word": "rank.of",
+              "values": { "rank": { "$bind": "props.place", "as": "ordinal" }, "total": { "$bind": "props.total", "as": "number" } }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

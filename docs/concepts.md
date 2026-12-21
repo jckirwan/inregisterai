@@ -54,7 +54,7 @@ More: [brands](brands.md#the-readability-floors), [accessibility](accessibility.
 
 ## Words and languages
 
-No block and no page holds any words. Every piece of text comes from a words file (`words/<language>.json`) or from page content, by key. A word may have number forms ("one person", "3 people"), and the browser's own plural rules pick the form.
+No block and no page holds any words. Every piece of text comes from a words file (`words/<language>.json`) or from page content, by key. A word may have number forms ("one person", "3 people"), and the browser's own plural rules pick the form. A value inside a word is written by a formatter for the reader's language and region, as in `{ "#rank.of": { "rank": "@entry.place as ordinal", "count": "@entries.length as number" } }` for "3rd highest of 12": the blank named `count` picks the form, by the ordinal rules when it is a place ([0067](decisions/0067-formatters-by-name-in-the-content-layer.md), [formatters](reference/formatters.md)).
 
 Every language must have every key. A word that exists in English but not in Spanish is refused (IR210). An AI tool that types a sentence straight into a page is refused too (IR201).
 

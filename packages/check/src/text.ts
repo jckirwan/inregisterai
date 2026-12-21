@@ -4,7 +4,7 @@ import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
-import { wordsFormattersNeed } from './formatters.ts';
+import { formPickerOf, wordsFormattersNeed, wordsPickedByPlace } from './formatters.ts';
 import type { Visit } from './walk.ts';
 
 /**
@@ -17,6 +17,7 @@ import type { Visit } from './walk.ts';
  * IR205 a word picked from data (`select`) is missing for some of the values the data can have
  * IR206 `values` does not fill exactly the blanks the word has
  * IR208 a formatter needs a word the default language does not have: the missing word, or an ordinal formatter's word (0067)
+ * IR209 a word with forms is filled with more than one number, and no blank named `count` says which picks the form
  * IR207 text is bound to something that is not text (a list, a group, or yes/no)
  * IR210 a language is missing a word the default language has
  * IR211 a language has a word the default language does not have
@@ -162,6 +163,24 @@ function checkWordRef(visit: Visit, ref: WordRef, at: string, out: Problem[]): v
     out.push(error('IR204', `"${card.name}" uses a shared word called "${ref.$word}", which does not exist.`, at, fix));
   }
   checkValues(visit, ref, keys.flatMap(key => blanksIn(words[key])), missing.length === keys.length, at, out);
+  checkFormPicker(ref, keys.filter(key => words[key] !== undefined && typeof words[key] !== 'string'), at, out);
+}
+
+/**
+ * A word with forms takes its form from one number. Filled with several blanks, as in "{rank} highest of {count}", the one named
+ * `count` says which, so a place and a total are never mixed up (IR209).
+ */
+function checkFormPicker(ref: WordRef, withForms: readonly string[], at: string, out: Problem[]): void {
+  const names = Object.keys(ref.values ?? {});
+  if (withForms.length === 0 || names.length < 2 || formPickerOf(ref.values ?? {}) !== undefined) return;
+  out.push(
+    error(
+      'IR209',
+      `The word "${ref.$word}" changes with a number and is filled with ${quoteList(names.map(name => `{${name}}`))}, so nothing says which of them picks its form.`,
+      at,
+      `Name the blank whose number picks the form "count", in the word and in "values", such as "{rank} highest of {count}". A place shown by an ordinal formatter as "count" picks by the language's ordinal rules.`,
+    ),
+  );
 }
 
 function checkValues(visit: Visit, ref: WordRef, blanks: readonly string[], wordUnknown: boolean, at: string, out: Problem[]): void {
@@ -259,7 +278,7 @@ function checkAgainstDefault(definition: Definition, language: string, out: Prob
 }
 
 function checkLanguages(definition: Definition, out: Problem[]): void {
-  const ordinal = new Set(wordsFormattersNeed(definition).ordinal.keys());
+  const ordinal = new Set([...wordsFormattersNeed(definition).ordinal.keys(), ...wordsPickedByPlace(definition)]);
   for (const language of definition.manifest.languages) {
     if (language !== definition.manifest.defaultLanguage) checkAgainstDefault(definition, language, out);
     checkForms(language, definition.words[language] ?? {}, ordinal, out);

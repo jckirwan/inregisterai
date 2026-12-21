@@ -62,3 +62,42 @@ describe('named formatters on the web (0067)', () => {
     expect(formatWith({ kind: 'money', currency: 'XX1' }, 3, {}, plain)).toBe('3');
   });
 });
+
+describe('sentences built from parts (#293)', () => {
+  const english: Language = {
+    id: 'en',
+    formatters: FORMATTERS,
+    words: {
+      ...wordsFor('en'),
+      'rank.of': '{rank} highest of {count}',
+      'team.size': { one: '{count} person', other: '{count} people' },
+      'race.place': { one: 'first-form {count}', two: 'second-form {count}', few: 'third-form {count}', other: 'other-form {count}' },
+    },
+  };
+  const at = (data: Readonly<Record<string, unknown>>) => scopeIn(english, data);
+
+  test('"3rd highest of 12": each blank written by its formatter', () => {
+    const ref = { $word: 'rank.of', values: { rank: { $bind: 'data.rank', as: 'ordinal' }, count: { $bind: 'data.total', as: 'number' } } };
+    expect(resolveText(ref, at({ rank: 3, total: 12 }), english)).toBe('3rd highest of 12');
+    expect(resolveText(ref, at({ rank: 3, total: 1200 }), english)).toBe('3rd highest of 1,200');
+  });
+
+  test('a count written by a formatter still picks the form by its number', () => {
+    const ref = { $word: 'team.size', values: { count: { $bind: 'data.n', as: 'number' } } };
+    expect(resolveText(ref, at({ n: 1 }), english)).toBe('1 person');
+    expect(resolveText(ref, at({ n: 2 }), english)).toBe('2 people');
+  });
+
+  test('a place shown by an ordinal formatter picks the form by the ordinal rules', () => {
+    const ref = { $word: 'race.place', values: { count: { $bind: 'data.place', as: 'ordinal' } } };
+    expect(resolveText(ref, at({ place: 1 }), english)).toBe('first-form 1st');
+    expect(resolveText(ref, at({ place: 2 }), english)).toBe('second-form 2nd');
+    expect(resolveText(ref, at({ place: 23 }), english)).toBe('third-form 23rd');
+    expect(resolveText(ref, at({ place: 11 }), english)).toBe('other-form 11th');
+  });
+
+  test('the blank named count picks the form, wherever it is written', () => {
+    const ref = { $word: 'team.size', values: { rank: { $bind: 'data.rank' }, count: { $bind: 'data.n' } } };
+    expect(resolveText(ref, at({ rank: 1, n: 5 }), english)).toBe('5 people');
+  });
+});
