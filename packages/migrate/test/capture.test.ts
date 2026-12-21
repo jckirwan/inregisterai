@@ -603,16 +603,21 @@ describe('pills and buttons drawn as words, read from a page', () => {
     await captureFixture();
     out = join(temp(), 'pills');
     // In a process of its own: a second browser launched in this one stalls now and then. A stalled process is
-    // stopped after 50 seconds and tried once more, so a stall fails in time with its reason, not at the hook's limit.
-    const once = async (): Promise<{ text: string; failed: string; code: number }> => {
-      const run = Bun.spawn(['bun', join(import.meta.dir, 'capture-in-own-process.ts'), siteAddress(), out, '/pills'], { stdout: 'pipe', stderr: 'pipe' });
-      const stop = setTimeout(() => run.kill(), 50000);
-      const [text, failed, code] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text(), run.exited]);
-      clearTimeout(stop);
-      return { text, failed: run.signalCode ? `stopped after 50 seconds (${run.signalCode}). ${failed}` : failed, code };
+    // stopped after 45 seconds and tried once more, so a stall fails in time with its reason, not at the hook's limit.
+    const once = async (attempt: number): Promise<{ text: string; failed: string; code: number }> => {
+      // Output goes to files, not pipes: a browser the capture started can keep a pipe open after its process is stopped.
+      const said = join(out, `pills-${attempt}.json`);
+      const complained = join(out, `pills-${attempt}.err`);
+      mkdirSync(out, { recursive: true });
+      const run = Bun.spawn(['bun', join(import.meta.dir, 'capture-in-own-process.ts'), siteAddress(), out, '/pills'], { stdout: Bun.file(said), stderr: Bun.file(complained) });
+      const finished = await Promise.race([run.exited.then(() => true), Bun.sleep(45000).then(() => false)]);
+      if (!finished) run.kill('SIGKILL');
+      const code = await run.exited;
+      const failed = existsSync(complained) ? readFileSync(complained, 'utf8') : '';
+      return { text: existsSync(said) ? readFileSync(said, 'utf8') : '', failed: finished ? failed : `stopped after 45 seconds. ${failed}`, code: finished ? code : 1 };
     };
-    let tried = await once();
-    if (tried.code !== 0) tried = await once();
+    let tried = await once(1);
+    if (tried.code !== 0) tried = await once(2);
     if (tried.code !== 0) throw new Error(`The capture of /pills failed twice: ${tried.failed}`);
     result = JSON.parse(tried.text) as CaptureResult;
   }, 120000);
