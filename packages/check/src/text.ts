@@ -26,6 +26,7 @@ import type { Visit } from './walk.ts';
  * IR216 a page ties an event to an action, and leaves out the words the control that raises it needs
  * IR214 a word in the default language nothing uses: no page, composite or image, and not app-words.json (a warning)
  * IR217 app-words.json lists a key or family that no word has (a warning)
+ * IR218 a word, or one of its number forms, is only spaces (any kind, non-breaking and zero-width too) or nothing (#294)
  * IR220 a page's content is missing for a language
  * IR221 a page's content does not fit the shape the page expects
  */
@@ -282,6 +283,26 @@ function checkLanguages(definition: Definition, out: Problem[]): void {
   for (const language of definition.manifest.languages) {
     if (language !== definition.manifest.defaultLanguage) checkAgainstDefault(definition, language, out);
     checkForms(language, definition.words[language] ?? {}, ordinal, out);
+    checkBlank(language, definition.words[language] ?? {}, out);
+  }
+}
+
+/** Nothing but space of any kind: plain, non-breaking, thin, ideographic, and the zero-width ones a plain trim leaves. */
+const ONLY_SPACE = /^[\s\u200b-\u200d\u2060\ufeff]*$/u;
+
+/** IR218: a word carries words. A blank one carries layout, which a translator cannot translate and a screen reader may read. */
+function checkBlank(language: string, words: Words, out: Problem[]): void {
+  for (const [key, word] of Object.entries(words)) {
+    const values: readonly (string | undefined)[] = typeof word === 'string' ? [word] : Object.values(word as Readonly<Record<string, string | undefined>>);
+    if (!values.some(value => typeof value === 'string' && ONLY_SPACE.test(value))) continue;
+    out.push(
+      error(
+        'IR218',
+        `The word "${key}" in "${language}" is only spaces, so a translator sees nothing to translate and a screen reader may read a blank.`,
+        `words/${language}.json: ${key}`,
+        `Take "${key}" out and leave the text empty when there is nothing to say. To keep the line's height while it is empty, give the text reserve: true.`,
+      ),
+    );
   }
 }
 

@@ -19,6 +19,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'unused-word.json': ['IR214'],
   // One listed key is a word that was renamed, so the list names nothing; the renamed word is then unused.
   'app-word-renamed.json': ['IR214', 'IR217'],
+  // Layout carried in the words: a word of one non-breaking space, in each language (#294).
+  'word-only-spaces.json': ['IR218', 'IR218', 'IR218'],
   'unreadable-brand.json': ['IR505'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
   'brand-value-with-css.json': [...Array(44).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
