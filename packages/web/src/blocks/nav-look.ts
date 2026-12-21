@@ -15,13 +15,13 @@ export const PILL_LINKS = [
 ].join(' ');
 
 /**
- * The room at each side of an item in a navigation, as the brand sets it (0065): the brand's `--nav-item-room`, read only by a
- * link or a words-only button placed straight in a row of a navigation, such as the items of a site's menu. A list of links in
- * a navigation (a breadcrumb, pagination, the links a menu opens) keeps the room its own look gives. It is a CSS rule on the
- * element the navigation region draws, so the item never reads where it is to change what it is. The room is on the item's own
- * block, not on the link or button inside it, so it adds to what a look already sets, and `0px`, the default, adds nothing.
+ * An item placed straight in a row of a navigation, such as the items of a site's menu (0065): a link, or a words-only button
+ * that opens a box. The `ir-nav-item` rule in the stylesheet gives it the brand's `--nav-item-room` at each side, inside it so
+ * a hover fill covers it, and fills a link under a pointer with `--nav-link-hover-surface`. A list of links in a navigation (a
+ * breadcrumb, pagination, the links a menu opens) is not straight in a row, so it keeps the room its own look gives. It is a CSS
+ * rule keyed on the navigation element, so the item never reads where it is to change what it is, and the defaults change nothing.
  */
-export const NAV_ROOM = 'ir:[nav>ir-row>&]:px-(--nav-item-room)';
+export const NAV_ITEM = 'ir-nav-item';
 
 /**
  * The colour of the line under a link in a navigation, as the brand sets it (0065): the brand's `--nav-link-line-colour`,

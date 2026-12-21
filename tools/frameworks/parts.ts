@@ -194,7 +194,7 @@ export async function checkParts(browser: Browser, script: string, planScript: s
   const older = whole
     .replaceAll('var(--space-4)', 'var(--space-3)')
     .replaceAll('var(--radius-control)', 'var(--radius-card)')
-    .replace(`--ir-release: "${RELEASE_VERSION}"`, `--ir-release: "${OLDER_RELEASE}"`);
+    .replace(/--ir-release:\s*"[^"]*"/, `--ir-release: "${OLDER_RELEASE}"`);
   if (older === whole || !older.includes(OLDER_RELEASE)) throw new Error('Could not make the older copy: the theme names or the release mark were not found in the blocks stylesheet.');
   const brands = readFileSync(join(root, 'generated', 'web', 'brands.css'), 'utf8');
   const brandB = olderBrands(brands, { '--radius-control': '12px', '--color-action': 'var(--palette-magenta)', '--space-4': '12px' });

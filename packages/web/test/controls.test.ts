@@ -30,9 +30,8 @@ interface Seen {
   navLink: string[];
   opener: string[];
   bareArrow: string[];
-  bareOpenerHost: string[];
-  navLinkHost: string[];
-  openerHost: string[];
+  bareOpenerButton: string[];
+  openerButton: string[];
   softTag: string[];
   edgeNoFill: string[];
   plainTag: string[];
@@ -116,10 +115,10 @@ describe('a navigation may drop a link\'s line and give its items room; the arro
     expect(seen.navLink).toContain('ir:underline');
     expect(seen.navLink).toContain('ir:[:where(nav)_&]:decoration-(color:--nav-link-line-colour)');
   });
-  test('a link and a words-only button that opens a box get the item room on their own block; a filled one does not', () => {
-    expect(seen.navLinkHost).toContain('ir:[nav>ir-row>&]:px-(--nav-item-room)');
-    expect(seen.bareOpenerHost).toContain('ir:[nav>ir-row>&]:px-(--nav-item-room)');
-    expect(seen.openerHost).not.toContain('ir:[nav>ir-row>&]:px-(--nav-item-room)');
+  test('a link and a words-only button that opens a box get the item room inside them, where a hover fill covers it; a filled one does not', () => {
+    expect(seen.navLink).toContain('ir-nav-item');
+    expect(seen.bareOpenerButton).toContain('ir-nav-item');
+    expect(seen.openerButton).not.toContain('ir-nav-item');
   });
   test('the arrow reads the brand arrow size, and adds only what its gap differs from the button gap', () => {
     expect(seen.opener).toContain('ir:size-(--arrow-size)');

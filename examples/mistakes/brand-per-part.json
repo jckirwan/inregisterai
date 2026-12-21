@@ -50,6 +50,7 @@
       "--menu-hold-page": "hold",
       "--nav-link-line-colour": "currentColor",
       "--nav-item-room": "0px",
+      "--nav-link-hover-surface": "transparent",
       "--arrow-gap": "var(--space-2)",
       "--arrow-size": "var(--icon-size)",
       "--notice-time": "6s",

@@ -191,11 +191,14 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
   };
   // The host's own elements: a box and a button with each class name the blocks' stylesheet has.
   const hostMarkup = ours.map(name => `<div class="${name.replaceAll('"', '&quot;')}"><span>Host</span><button class="${name.replaceAll('"', '&quot;')}">Host</button></div>`).join('\n');
-  const unscoped = blocks.replace(/^(\s*):where\(ir-[^)]*\) \{$/gm, '$1:where(html) {');
+  // The scope is the first rule in the layer (see `scopedToBlocks`), and the same selector opens every scoped block after it.
+  // The sheet ships minified, so the scope is found by its place, not by its line, and every copy of it is taken off.
+  const scope = /@layer inregister\s*\{\s*(:where\(ir-[^)]*\))\s*\{/.exec(blocks)?.[1];
+  const unscoped = scope === undefined ? blocks : blocks.replaceAll(new RegExp(`${scope.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s*\\{)`, 'g'), ':where(html)$1');
 
   const failures: string[] = [];
   if (unscoped === blocks) failures.push('could not find the scope rule of the blocks stylesheet');
-  if (!/^@layer inregister \{$/m.test(blocks)) failures.push('the blocks stylesheet is not in the inregister layer');
+  if (!/@layer inregister\s*\{/.test(blocks)) failures.push('the blocks stylesheet is not in the inregister layer');
 
   let display: { seen: number; wrong: string[] } = { seen: 0, wrong: [] };
   let foreign: string[] = [];

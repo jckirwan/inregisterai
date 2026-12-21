@@ -35,7 +35,7 @@ describe('the blocks stylesheet a release ships', () => {
   test('passes its gate, and carries its release', () => {
     const css = readFileSync(join(release, 'web', 'blocks.css'), 'utf8');
     expect(stylesheetGate(css, RELEASE.version)).toEqual([]);
-    expect(css).toContain(`--ir-release: "${RELEASE.version}"`);
+    expect(css).toMatch(new RegExp(`--ir-release:\\s*"${RELEASE.version.replaceAll('.', '\\.')}"`));
     expect(new TextEncoder().encode(css).length).toBeLessThan(STYLESHEET_BUDGET);
   });
 
