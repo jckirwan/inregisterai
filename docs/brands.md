@@ -207,6 +207,7 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 | `--heading-stretch` | `normal` | How wide or narrow the heading typeface is drawn, for a typeface that has a width to set, such as `75%` |
 | `--text-lede` | `calc(var(--text-body) * 1.35)` | The size of text set as a lede: the opening lines of a page or a section |
 | `--ratio-cap` | `100vh` | How much of the screen height a ratio box or video set to `cap: screen` may take, such as `70vh`. It keeps its shape, so it gets narrower |
+| `--section-gap`, `--section-heading-gap` | `var(--space-6)`, `var(--space-3)` | The section rhythm: the room between the sections of a stack with `"look": "sections"`, and the room after a heading in it. A page that uses the look needs no spacers between its parts. A run of spacers is a warning (IR179) |
 | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | see below | Motion |
 
 The three sample brands each set their own motion values. The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.

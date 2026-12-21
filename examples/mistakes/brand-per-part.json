@@ -177,6 +177,8 @@
       "--overlay-width-max": "24rem",
       "--list-height-max": "18rem",
       "--sidebar-width": "16rem",
+      "--section-gap": "var(--space-6)",
+      "--section-heading-gap": "var(--space-3)",
       "--button-hover-surface": "var(--color-action-hover)",
       "--button-press-surface": "var(--button-hover-surface)",
       "--button-hover-text": "var(--palette-white)",
