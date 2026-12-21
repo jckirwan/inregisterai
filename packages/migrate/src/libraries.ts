@@ -21,8 +21,14 @@ export interface RecipeMatch {
 
 /** What a recipe says about rewriting one library component as an atom. Data in `recipe.json`; a new recipe adds a rule with no change in code. */
 export interface SwapRule {
-  /** The element written, such as `ir-button`. */
+  /** The element written, such as `ir-button`. Empty for a rule that only leaves the use alone. */
   readonly tag: string;
+  /** A component the recipe says no atom stands in for. The use is left alone and this is the reason given. */
+  readonly leave?: string;
+  /** Children stay as they are and only the element's name changes, as a layout's do. */
+  readonly keep?: boolean;
+  /** The rule to use depends on the value of one prop, such as `direction`. */
+  readonly choose?: { readonly prop: string; readonly values: Readonly<Record<string, SwapRule>>; readonly whenAbsent?: string };
   /** The attribute a plain text child, or one `{expression}` child, becomes, such as `label`. Without it, a component with children is left alone. */
   readonly text?: string;
   /** The props that map, by the library's prop name. A prop not listed here means the use is left alone. */
@@ -40,6 +46,8 @@ export interface SwapAttribute {
   readonly variant?: boolean;
   /** For a variant: the settings each variant sets, read from the recipe's own card. */
   readonly looks?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** A number of the site's own theme spacing, written as the brand's space step of that size. Only `spacing` is known. */
+  readonly scale?: 'spacing';
   /** The value written when the prop is absent, where the library's default look is not the atom's. */
   readonly whenAbsent?: string;
 }
@@ -71,12 +79,28 @@ function looksOf(variants: unknown, names: readonly string[]): Record<string, Re
 /** A swap rule read from a recipe, or undefined when any part of it is not a plain name. Nothing odd is ever written into code. */
 export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
-  const r = raw as { tag?: unknown; text?: unknown; attributes?: unknown };
+  const r = raw as { tag?: unknown; text?: unknown; attributes?: unknown; leave?: unknown; keep?: unknown; choose?: unknown };
+  if (r.leave !== undefined) return typeof r.leave === 'string' && r.leave.length <= 300 && /^[^<>{}`\n]+$/.test(r.leave) ? { tag: '', attributes: {}, leave: r.leave } : undefined;
+  let choose: SwapRule['choose'];
+  if (r.choose !== undefined) {
+    const c = r.choose as { prop?: unknown; values?: unknown; whenAbsent?: unknown };
+    if (typeof c.prop !== 'string' || !PROP.test(c.prop) || typeof c.values !== 'object' || c.values === null) return undefined;
+    if (c.whenAbsent !== undefined && (typeof c.whenAbsent !== 'string' || !VALUE.test(c.whenAbsent))) return undefined;
+    const values: Record<string, SwapRule> = {};
+    for (const [value, body] of Object.entries(c.values)) {
+      const one = VALUE.test(value) ? readSwapRule(body, variants) : undefined;
+      if (one === undefined || one.choose !== undefined) return undefined;
+      values[value] = one;
+    }
+    if (typeof c.whenAbsent === 'string' && !Object.hasOwn(values, c.whenAbsent)) return undefined;
+    choose = { prop: c.prop, values, ...(typeof c.whenAbsent === 'string' ? { whenAbsent: c.whenAbsent } : {}) };
+  }
   if (typeof r.tag !== 'string' || !NAME.test(r.tag) || typeof r.attributes !== 'object' || r.attributes === null) return undefined;
   if (r.text !== undefined && (typeof r.text !== 'string' || !ATTR.test(r.text))) return undefined;
   const attributes: Record<string, SwapAttribute> = {};
   for (const [prop, a] of Object.entries(r.attributes as Record<string, unknown>)) {
-    const one = a as { to?: unknown; values?: unknown; flag?: unknown; whenAbsent?: unknown; variant?: unknown };
+    const one = a as { to?: unknown; values?: unknown; flag?: unknown; whenAbsent?: unknown; variant?: unknown; scale?: unknown };
+    if (one.scale !== undefined && one.scale !== 'spacing') return undefined;
     if (!PROP.test(prop) || typeof one !== 'object' || one === null || typeof one.to !== 'string' || !ATTR.test(one.to)) return undefined;
     const values: Record<string, string> = {};
     if (one.values !== undefined) {
@@ -89,9 +113,9 @@ export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undef
     if (one.whenAbsent !== undefined && (typeof one.whenAbsent !== 'string' || !VALUE.test(one.whenAbsent))) return undefined;
     const looks = one.variant === true ? looksOf(variants, [...Object.values(values), ...(typeof one.whenAbsent === 'string' ? [one.whenAbsent] : [])]) : undefined;
     if (one.variant === true && looks === undefined) return undefined;
-    attributes[prop] = { to: one.to, ...(looks === undefined ? {} : { variant: true, looks }), ...(one.values === undefined ? {} : { values }), ...(one.flag === true ? { flag: true } : {}), ...(typeof one.whenAbsent === 'string' ? { whenAbsent: one.whenAbsent } : {}) };
+    attributes[prop] = { to: one.to, ...(looks === undefined ? {} : { variant: true, looks }), ...(one.scale === 'spacing' ? { scale: 'spacing' as const } : {}), ...(one.values === undefined ? {} : { values }), ...(one.flag === true ? { flag: true } : {}), ...(typeof one.whenAbsent === 'string' ? { whenAbsent: one.whenAbsent } : {}) };
   }
-  return { tag: r.tag, ...(typeof r.text === 'string' ? { text: r.text } : {}), attributes };
+  return { tag: r.tag, ...(typeof r.text === 'string' ? { text: r.text } : {}), ...(r.keep === true ? { keep: true } : {}), ...(choose === undefined ? {} : { choose }), attributes };
 }
 
 /** Every match of every recipe in a recipes folder. A recipe with no `matches` adds nothing. */

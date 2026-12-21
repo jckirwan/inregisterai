@@ -14,6 +14,7 @@
 - `draft` reads the values the site gives MUI's `createTheme` (palette, font family, corner radius, font size) from its own source into the brand, never MUI's defaults. A value under a readability floor is raised to the nearest one that passes, and the draft and the command say which.
 - `swap <project> --recipes <folder>`: rewrites a use of a shadcn/ui or MUI component as the recipe's atom when every prop maps, from the `swap` rule of a match in `recipe.json`. A variant is written as the settings the recipe's card gives it. A use with classes, `sx`, a handler, a spread, an `asChild` parent or an unmapped value is left alone with the reason. A dry run unless `--write` is given.
 - `draft --recipes` lists open or selected values kept in local state beside a library component as `state` items, each with a drafted key for a person to confirm.
+- `swap` rewrites MUI's `Stack` as `ir-stack` or `ir-row` (direction, alignItems, justifyContent, spacing), reading the gap from the site's own theme spacing and the brand's space steps (`--brand <css>`). `Box` and `Grid` are left alone with a reason.
 
 ## 0.1.0 - 2026-12-15
 

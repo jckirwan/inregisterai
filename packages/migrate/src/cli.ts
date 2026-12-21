@@ -17,7 +17,7 @@ const USAGE = [
   'Usage:',
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
-  '  migrate swap <project folder> --recipes <folder> [--write]',
+  '  migrate swap <project folder> --recipes <folder> [--brand <css>] [--write]',
   '  migrate verify <before.json> <after.json> --keys <file>',
   '  migrate upgrade <definition folder> [--write]',
   '  migrate sidebar-groups <definition folder> [--write]',
@@ -168,7 +168,7 @@ function runSwap(): void {
   const recipes = one('--recipes');
   if (input === undefined || recipes === undefined) fail(USAGE);
   const project = resolve(input);
-  const result = planSwaps(project, readMatches(resolve(recipes)));
+  const result = planSwaps(project, readMatches(resolve(recipes)), { brand: (values.get('--brand') ?? []).map(f => resolve(f)) });
   const write = on.has('--write');
   console.log(result.changes.length === 0 ? 'Nothing is certain enough to swap.' : formatDiff(result));
   if (write) writeFixes(project, result);
