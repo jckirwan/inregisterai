@@ -120,3 +120,17 @@ describe('the list, number and group helpers compose through args (0069)', () =>
     expect(codes(found)).toEqual(['IR313']);
   });
 });
+
+describe('a site combines the product\'s helpers and cannot add its own (0069)', () => {
+  test('IR318 a helper the product does not ship has no code on any platform', () => {
+    const found = checkWith(d => {
+      d.helpers['double'] = { purpose: 'Twice a number.', value: { type: 'number' }, returns: { type: 'number' }, cases: [{ value: 2, gives: 4 }] };
+    });
+    expect(codes(found)).toEqual(['IR318']);
+    expect(found[0]?.where).toBe('helpers.json: double');
+  });
+
+  test('every helper the sample declares is one the product ships', () => {
+    expect(codes(checkWith(() => undefined))).toEqual([]);
+  });
+});

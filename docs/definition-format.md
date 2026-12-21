@@ -559,7 +559,7 @@ A stepper marks a step done when its place is before the current one. The value 
 "when": { "@props.active": "compare", "is": "above", "than": { "@step.key": "place-of", "in": "@props.steps" } }
 ```
 
-A site composes these. It cannot add an operation of its own: a new one is a change to the product, with its card, its cases and every platform's code.
+A site combines these. For now it cannot add a helper of its own: one the product does not ship has no code on any platform, and the check refuses it (IR318). A new one is a change to the product, with its card, its cases and every platform's code.
 
 ## Words
 

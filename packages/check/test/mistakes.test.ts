@@ -50,6 +50,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'list-without-a-key.json': ['IR144'],
   'unknown-helper.json': ['IR310'],
   'helper-wrong-value.json': ['IR317'],
+  'site-own-helper.json': ['IR318'],
   'unknown-formatter.json': ['IR314'],
   'sentence-with-two-numbers.json': ['IR209'],
   'link-to-nowhere.json': ['IR114'],

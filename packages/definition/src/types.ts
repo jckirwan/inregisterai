@@ -118,6 +118,43 @@ export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> 
   'relative-time': ['now'],
 };
 
+/**
+ * The helpers the product ships, each with code on every platform it targets (0069). A site combines these and cannot add its
+ * own: a helper named in a site's `helpers.json` that is not here has no code to run, and the check refuses it (IR318).
+ * The web's test holds this list to the code in `packages/web/src/helpers.ts`.
+ */
+export const SHIPPED_HELPERS: readonly string[] = [
+  'added',
+  'at',
+  'compare',
+  'count',
+  'dropped',
+  'equals',
+  'grid-pages',
+  'grid-rows',
+  'holds',
+  'holds-all',
+  'holds-part',
+  'join',
+  'kept',
+  'keys',
+  'match',
+  'moved',
+  'not',
+  'or',
+  'ordered',
+  'page-step',
+  'page-window',
+  'picture-file',
+  'place-of',
+  'plus',
+  'taken',
+  'toggled',
+  'tone-for',
+  'total',
+  'with-field',
+];
+
 /** The word every formatter shows for a value that is missing, in each language (0067). */
 export const MISSING_WORD = 'format.missing';
 

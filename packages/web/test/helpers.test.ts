@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { loadDefinition } from '@inregister/definition';
+import { loadDefinition, SHIPPED_HELPERS } from '@inregister/definition';
 import { applySets, initialState, stateAt, withStateAt } from '../src/contract/store.ts';
 import { HELPERS, runHelper } from '../src/helpers.ts';
 
@@ -9,6 +9,10 @@ const SAMPLE = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definitio
 describe('named helpers on the web', () => {
   test('the web has code for exactly the helpers the definition names', () => {
     expect(Object.keys(HELPERS).sort()).toEqual(Object.keys(SAMPLE.helpers).sort());
+  });
+
+  test('the web has code for exactly the helpers the product ships (0069, IR318)', () => {
+    expect(Object.keys(HELPERS).sort()).toEqual([...SHIPPED_HELPERS].sort());
   });
 
   for (const [name, helper] of Object.entries(SAMPLE.helpers)) {

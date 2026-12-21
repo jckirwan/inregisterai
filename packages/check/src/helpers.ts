@@ -1,4 +1,4 @@
-import { validate } from '@inregister/definition';
+import { SHIPPED_HELPERS, validate } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { error } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -11,12 +11,24 @@ import type { Problem } from './problem.ts';
  * IR312 a helper has no worked cases, so no platform can prove its version is right
  * IR313 a worked case does not fit the helper's own shapes. A case's value of null stands for a value left out, which every
  *       helper must take, so it is not held to `value` (0069)
+ * IR318 a helper the product does not ship, so no platform has code to run it (0069)
  * IR317 a bind passes a helper a value that does not fit the helper's `value` (raised in walk.ts)
  */
 export function checkHelpers(definition: Definition): Problem[] {
   const out: Problem[] = [];
   for (const [name, helper] of Object.entries(definition.helpers)) {
     const where = `helpers.json: ${name}`;
+    if (!SHIPPED_HELPERS.includes(name)) {
+      out.push(
+        error(
+          'IR318',
+          `The helper "${name}" is not one the product ships, so no platform has code to run it and a page that uses it would fail when drawn.`,
+          where,
+          'Use or combine the helpers the product ships, listed in docs/reference/helpers.md: an arg may be another bind with its own "via". If none fits, ask for a new helper in the product.',
+        ),
+      );
+      continue;
+    }
     const cases = Array.isArray(helper.cases) ? helper.cases : [];
     if (cases.length === 0) {
       out.push(

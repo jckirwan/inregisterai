@@ -38,6 +38,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `list-without-a-key.json` | A page repeats a plan card over a list with no key | IR144 |
 | `unknown-helper.json` | A bind is passed through a helper that was made up | IR310 |
 | `helper-wrong-value.json` | A list helper is passed a yes or no: `count` on whether a list is open, not on the ticked keys | IR317 |
+| `site-own-helper.json` | A site writes its own helper, `double`, which the product ships no code for | IR318 |
 | `link-to-nowhere.json` | A page links to a route no page has | IR114 |
 | `pagination-to-a-script.json` | Numbered pagination is given a script address to put page numbers after | IR137 |
 | `asks-for-a-hover-card.json` | A page asks for a hover card, which is left out on purpose | IR120 |
