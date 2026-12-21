@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { readTokens } from './brand.ts';
 import { colourOf, fullWords, screenOf, wordsOf } from './draft.ts';
-import { colourCodemod, controlCodemod, readBrandStylesheet, tokenBlockCodemod, wordsCodemod } from './codemods.ts';
+import { colourCodemod, importLineFor, controlCodemod, readBrandStylesheet, tokenBlockCodemod, wordsCodemod } from './codemods.ts';
 import type { Edit, Outcome } from './codemods.ts';
 import type { FindingRow, FindingsFile } from './findings.ts';
 import { isInside, ProjectError, projectFile, readProjectConfig, tokenFiles } from './project.ts';
@@ -64,7 +64,7 @@ export function planFixes(findings: FindingsFile, options: FixOptions): FixResul
   // The settings come from the files named, or else from the token files the project's scan config names.
   const tokens = tokenPaths.length === 0 ? undefined : readTokens(tokenPaths);
   const words = options.words === undefined ? undefined : (JSON.parse(readFileSync(resolve(options.words), 'utf8')) as Record<string, unknown>);
-  const wordImport = options.wordCall === undefined || options.wordFrom === undefined ? undefined : `import { ${options.wordCall} } from '${options.wordFrom}';`;
+  const wordImport = options.wordCall === undefined || options.wordFrom === undefined ? undefined : importLineFor(options.wordCall, options.wordFrom);
   // Each file is read once. Codemods read the lines as earlier changes left them, so two findings on one line both apply.
   const original = new Map<string, readonly string[]>();
   const working = new Map<string, string[]>();

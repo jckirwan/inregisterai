@@ -2,7 +2,8 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { normaliseColour, tokenFor } from '../src/codemods.ts';
+import { readdirSync } from 'node:fs';
+import { controlCodemod, importLineFor, normaliseColour, tokenFor } from '../src/codemods.ts';
 import { parseFindings } from '../src/findings.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from '../src/fix.ts';
 import type { FixOptions } from '../src/fix.ts';
@@ -373,5 +374,36 @@ describe('what is certain in practice', () => {
     expect(run.stderr.toString()).toBe('');
     expect(run.exitCode).toBe(0);
     expect(run.stdout.toString()).toMatch(/typed-in-words not looked at: give --words and --word-call/);
+  });
+});
+
+describe('values from a config are never written into code unchecked', () => {
+  const lines = ['export const A = () => <button onClick={go}>Go</button>;'];
+  test('a tag that is not a plain name is refused, with a reason', () => {
+    for (const tag of ['B}; evil();', 'Bu\ntton', 'Button;']) {
+      expect(controlCodemod(lines, 1, 'button', { tag, importLine: undefined })).toEqual({ left: 'The tag is not a plain name, so it is not written into code.' });
+    }
+    expect('edits' in controlCodemod(lines, 1, 'button', { tag: 'Ui.Button', importLine: "import { Ui } from '@acme/ui';" })).toBe(true);
+  });
+  test('an import is built only from plain names', () => {
+    expect(importLineFor('Button', '@acme/ui')).toBe("import { Button } from '@acme/ui';");
+    expect(importLineFor('Button', "@acme/ui';evil();//")).toBeUndefined();
+    expect(importLineFor('Button', 'a\nb')).toBeUndefined();
+    expect(importLineFor('B};x', '@acme/ui')).toBeUndefined();
+  });
+  test('the command line refuses a bad config and writes nothing', () => {
+    const folder = copy();
+    writeFileSync(join(folder, 'drift-scan.config.json'), JSON.stringify({ tokens: { css: ['styles/tokens.css'] }, shared: { roles: { button: 'Button' }, packageExports: [] } }));
+    const bad = JSON.stringify({ tokens: { css: ['styles/tokens.css'] }, shared: { roles: { button: 'B};process.exit();{' } } });
+    writeFileSync(join(folder, 'drift-scan.config.json'), bad);
+    const file = scan(folder);
+    const findingsPath = join(folder, '..', `${basename(folder)}-bad.json`);
+    writeFileSync(findingsPath, JSON.stringify({ formatVersion: 1, ...file }));
+    const beforeButton = read(folder, 'src/Controls.tsx');
+    const run = Bun.spawnSync(['bun', CLI, 'fix', findingsPath, '--project', folder, '--write']);
+    rmSync(findingsPath);
+    expect(run.stdout.toString()).toContain('is not a plain name');
+    expect(read(folder, 'src/Controls.tsx')).toBe(beforeButton);
+    expect(readdirSync(folder, { recursive: true }).map(String)).not.toContain('process.exit');
   });
 });

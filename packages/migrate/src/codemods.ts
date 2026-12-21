@@ -159,6 +159,7 @@ const sameValue = (a: string, b: string): boolean => normaliseColour(a) === norm
  */
 export function tokenBlockCodemod(lines: readonly string[], brand: ReadonlyMap<string, string>, importPath: string): { from: number; to: number; outcome: Outcome }[] {
   const out: { from: number; to: number; outcome: Outcome }[] = [];
+  if (!PLAIN_SPECIFIER.test(importPath.replace(/ /g, '_'))) return [{ from: 1, to: 1, outcome: left('The path to the brand stylesheet has characters that are not safe to write into a stylesheet, so the block is left alone.') }];
   const importLine = `@import url('${importPath}');`;
   let imported = lines.some(l => l.trim() === importLine);
   for (let i = 0; i < lines.length; i++) {
@@ -264,13 +265,25 @@ export interface ControlOptions {
   readonly importLine: string | undefined;
 }
 
-const hasImport = (lines: readonly string[], tag: string): boolean => lines.some(l => /^\s*import\b/.test(l) && new RegExp(`\\b${tag}\\b`).test(l));
+/** A tag is a plain name, or names joined by dots, such as `Ui.Button`. Anything else is never written into code. */
+export const PLAIN_TAG = /^[A-Z][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
+/** A module specifier is plain: letters, digits, `@`, `~`, `.`, `/`, `-` and `_`. No quote, backslash, semicolon or line break. */
+export const PLAIN_SPECIFIER = /^[@~\w./-]+$/;
+
+/** `import { Tag } from 'module';`, or nothing when the name or the module is not plain. Values from a config are never written into code unchecked. */
+export function importLineFor(name: string, from: string): string | undefined {
+  if (!/^[A-Za-z_$][\w$]*$/.test(name) || !PLAIN_SPECIFIER.test(from)) return undefined;
+  return `import { ${name} } from '${from}';`;
+}
+
+const hasImport = (lines: readonly string[], tag: string): boolean => lines.some(l => /^\s*import\b/.test(l) && new RegExp(`\\b${escape(tag)}\\b`).test(l));
 
 /**
  * A raw `<button>` or `<input>` becomes the shared tag only when every attribute is one the shared tag also takes with the same meaning.
  * Only the tag name changes. Anything else on the element, such as `className`, `style` or a spread, means the answer is not exact.
  */
 export function controlCodemod(lines: readonly string[], line: number, element: 'button' | 'input', options: ControlOptions): Outcome {
+  if (!PLAIN_TAG.test(options.tag)) return left('The tag is not a plain name, so it is not written into code.');
   const text = lines.join('\n');
   const offset = lines.slice(0, line - 1).reduce((n, l) => n + l.length + 1, 0);
   const at = text.indexOf(`<${element}`, offset);

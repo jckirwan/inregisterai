@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { draftDefinition, readFindingsFile } from './draft-definition.ts';
 import { FindingsError, parseFindings } from './findings.ts';
+import { importLineFor, PLAIN_TAG } from './codemods.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions } from './fix.ts';
 import { openByHandle } from './open-by-handle.ts';
@@ -99,7 +100,9 @@ function runDraft(): void {
 
 function control(tag: string | undefined, from: string | undefined): FixOptions['button'] {
   if (tag === undefined) return undefined;
-  return { tag, ...(from === undefined ? {} : { importLine: `import { ${tag} } from '${from}';` }) };
+  const importLine = from === undefined ? undefined : importLineFor(tag, from);
+  if (from !== undefined && importLine === undefined) fail(`${tag} or ${from} is not a plain name, so no import is written for it.`);
+  return { tag, ...(importLine === undefined ? {} : { importLine }) };
 }
 
 /** What turns each kind of finding into a fix, said when none of that kind was looked at. */
@@ -118,7 +121,14 @@ function runFix(): void {
   // A control the project's own scan config names is the one to use, when none is given.
   const fromConfig = (role: string): FixOptions['button'] => {
     const tag = config.roles[role];
-    return tag === undefined ? undefined : { tag, ...(config.importPath === undefined ? {} : { importLine: `import { ${tag} } from '${config.importPath}';` }) };
+    if (tag === undefined) return undefined;
+    // A name and a path from a config are written into code, so only plain ones are used; otherwise the control is left as it is.
+    const importLine = config.importPath === undefined ? undefined : importLineFor(tag, config.importPath);
+    if (!PLAIN_TAG.test(tag) || (config.importPath !== undefined && importLine === undefined)) {
+      console.log(`  The ${role} in "shared.roles" or the package import path of drift-scan.config.json is not a plain name, so ${role}s are left as they are.`);
+      return undefined;
+    }
+    return { tag, ...(importLine === undefined ? {} : { importLine }) };
   };
   const options: FixOptions = {
     project,
