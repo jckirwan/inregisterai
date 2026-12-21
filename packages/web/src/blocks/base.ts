@@ -222,8 +222,9 @@ export abstract class IrBlock extends HTMLElement {
       note.dataset['irReason'] = '';
       note.id = this.#reasonId;
       note.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
-      note.textContent = reason;
-      this.append(note);
+      // Only what changed is touched, so a redraw takes nothing out and puts nothing back (issue 184).
+      if (note.textContent !== reason) note.textContent = reason;
+      if (this.lastElementChild !== note) this.append(note);
     } else note?.remove();
     for (const control of controls) {
       const described = (control.getAttribute('aria-describedby') ?? '').split(' ').filter(one => one !== '' && one !== this.#reasonId);
