@@ -343,3 +343,35 @@ describe('files outside the project', () => {
     expect(readFileSync(join(outside, 'victim.tsx'), 'utf8')).toBe(original);
   });
 });
+
+describe('what is certain in practice', () => {
+  test('a colour in rgb() equals the setting with the same colour in hex', () => {
+    expect(normaliseColour('rgb(36, 71, 249)')).toBe('#2447f9');
+    expect(normaliseColour('rgb(36 71 249)')).toBe('#2447f9');
+    expect(normaliseColour('rgba(36,71,249,1)')).toBe('#2447f9');
+    expect(normaliseColour('#2447F9FF')).toBe('#2447f9');
+    expect(normaliseColour('#fff8')).toBe('#ffffff88');
+    expect(normaliseColour('rgba(0, 0, 0, .5)')).toBe('rgba(0,0,0,0.5)');
+    const tokens = new Map([['--brand', '#2447F9'], ['--shade', 'rgba(0,0,0,0.5)']]);
+    expect(tokenFor('rgb(36, 71, 249)', tokens)).toBe('--brand');
+    expect(tokenFor('rgba(0, 0, 0, 0.5)', tokens)).toBe('--shade');
+    expect(tokenFor('rgba(0, 0, 0, 0.4)', tokens)).toBeUndefined();
+  });
+
+  test('the token files, and the controls, come from the scan config when none is given', () => {
+    const folder = copy();
+    writeFileSync(join(folder, 'drift-scan.config.json'), JSON.stringify({ tokens: { css: ['styles/tokens.css'] }, shared: { roles: { button: 'Button' } } }));
+    const file = scan(folder);
+    const bare = planFixes(file, { project: folder });
+    const named = planFixes(file, { project: folder, tokens: [join(folder, 'styles', 'tokens.css')] });
+    expect(bare.changes.length).toBeGreaterThan(0);
+    expect(bare.changes.map(c => c.file)).toEqual(named.changes.map(c => c.file));
+    const findingsPath = join(folder, '..', `${basename(folder)}-findings.json`);
+    writeFileSync(findingsPath, JSON.stringify({ formatVersion: 1, ...file }));
+    const run = Bun.spawnSync(['bun', CLI, 'fix', findingsPath, '--project', folder]);
+    rmSync(findingsPath);
+    expect(run.stderr.toString()).toBe('');
+    expect(run.exitCode).toBe(0);
+    expect(run.stdout.toString()).toMatch(/typed-in-words not looked at: give --words and --word-call/);
+  });
+});

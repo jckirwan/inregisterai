@@ -13,23 +13,30 @@ export interface ProjectConfig {
   readonly libraries: readonly string[];
   /** Module specifiers the scan counts as shared, such as `@/components/ui/*`. */
   readonly importSources: readonly string[];
+  /** The tag the project's shared library uses for a role, such as `button`: `Button`. */
+  readonly roles: Readonly<Record<string, string>>;
+  /** Where the shared package is imported from, when the config names exactly one. */
+  readonly importPath?: string;
 }
 
 /** Reads `drift-scan.config.json` from the project, when there is one. The only coupling to the scanner besides findings.json. */
 export function readProjectConfig(project: string): ProjectConfig {
   const file = join(project, 'drift-scan.config.json');
-  if (!existsSync(file)) return { tokenCss: [], libraries: [], importSources: [] };
-  let data: { tokens?: { css?: unknown }; shared?: { packageExports?: { entry?: unknown }[]; importSources?: unknown } };
+  if (!existsSync(file)) return { tokenCss: [], libraries: [], importSources: [], roles: {} };
+  let data: { tokens?: { css?: unknown }; shared?: { packageExports?: { entry?: unknown; importPath?: unknown }[]; importSources?: unknown; roles?: Record<string, unknown> } };
   try {
     data = JSON.parse(readFileSync(file, 'utf8'));
   } catch {
     throw new ProjectError(`${file} is not valid JSON.`);
   }
+  const exports = data.shared?.packageExports ?? [];
   const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
   return {
     tokenCss: strings(data.tokens?.css),
     libraries: (data.shared?.packageExports ?? []).flatMap(p => (typeof p.entry === 'string' ? [p.entry] : [])),
     importSources: strings(data.shared?.importSources),
+    roles: Object.fromEntries(Object.entries(data.shared?.roles ?? {}).filter((pair): pair is [string, string] => typeof pair[1] === 'string')),
+    ...(exports.length === 1 && typeof exports[0]?.importPath === 'string' ? { importPath: exports[0].importPath } : {}),
   };
 }
 

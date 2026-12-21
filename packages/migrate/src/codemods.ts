@@ -17,11 +17,27 @@ export const left = (reason: string): Outcome => ({ left: reason });
 
 // ---- colours ----------------------------------------------------------------------------------------------
 
-/** `#FFF` and `#ffffff` are the same colour. Anything that is not a hex colour is compared as written, lower-cased. */
+const hex2 = (n: number): string => n.toString(16).padStart(2, '0');
+
+/**
+ * Colours that are the same colour compare equal: `#FFF` and `#ffffff`, and `rgb(255, 255, 255)` and `#ffffff`.
+ * A colour with some see-through in it keeps its own form, `rgba(r,g,b,a)`, so it matches only the same colour.
+ * Anything else is compared as written, lower-cased with no spaces. Names such as `hsl()` are not turned into hex,
+ * because the numbers would round.
+ */
 export function normaliseColour(value: string): string {
   const v = value.trim().toLowerCase();
-  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(v);
-  return short === null ? v.replace(/\s+/g, '') : `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`;
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f])?$/.exec(v);
+  if (short !== null) return normaliseColour(`#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}${short[4] === undefined ? '' : `${short[4]}${short[4]}`}`);
+  const eight = /^#([0-9a-f]{6})([0-9a-f]{2})$/.exec(v);
+  if (eight !== null) return eight[2] === 'ff' ? `#${eight[1]}` : v;
+  const rgb = /^rgba?\(\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*(?:[,/]\s*(\d*\.?\d+)\s*)?\)$/.exec(v);
+  if (rgb !== null) {
+    const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map(n => Number(n));
+    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
+    if ([r, g, b].every(n => (n ?? 0) <= 255)) return alpha === 1 ? `#${hex2(r ?? 0)}${hex2(g ?? 0)}${hex2(b ?? 0)}` : `rgba(${r},${g},${b},${alpha})`;
+  }
+  return v.replace(/\s+/g, '');
 }
 
 /** The setting that has exactly this colour. With two settings of one colour, no answer is the right one, so there is none. */
@@ -44,7 +60,7 @@ export function colourCodemod(file: string, lines: readonly string[], line: numb
   if (/^\s*--[\w-]+\s*:/.test(text)) {
     return left('This line sets a setting. A setting cannot point at itself. To swap the whole token block for the generated brand stylesheet, give --brand-css.');
   }
-  if (!/^#[0-9a-f]{3,8}$/i.test(colour.trim())) return left('Only colours written as hex are changed.');
+  if (!/^(?:#[0-9a-f]{3,8}|rgba?\([\d\s,./]+\))$/i.test(colour.trim())) return left('Only colours written as hex or rgb() are changed.');
   const hex = escape(colour.trim());
   let after: string;
   if (file.endsWith('.css')) {
