@@ -41,3 +41,11 @@ describe('a recipe rule with a prototype name', () => {
     expect(readSwapRule(rule)).toBeUndefined();
   });
 });
+
+describe('a variant named after Object.prototype', () => {
+  test('is not found in the recipe card, so a rule that names it is dropped', async () => {
+    const { readSwapRule } = await import('../src/libraries.ts');
+    const rule = { tag: 'ir-button', attributes: { variant: { to: 'variant', variant: true, values: { a: 'constructor' } } } };
+    expect(readSwapRule(rule, {})).toBeUndefined();
+  });
+});

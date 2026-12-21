@@ -47,7 +47,7 @@ function closeBrace(text: string, at: number): number {
 
 /** The attributes one mapped value is written as: the variant's own settings, or the one attribute. */
 function written(map: SwapAttribute, value: string): string[] {
-  const looks = map.looks?.[value];
+  const looks = own(map.looks, value);
   return looks === undefined ? [`${map.to}="${value}"`] : Object.entries(looks).map(([k, v]) => `${k}="${v}"`);
 }
 

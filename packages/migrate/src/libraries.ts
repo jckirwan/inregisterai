@@ -54,7 +54,8 @@ function looksOf(variants: unknown, names: readonly string[]): Record<string, Re
   if (typeof variants !== 'object' || variants === null) return undefined;
   const out: Record<string, Record<string, string>> = {};
   for (const name of names) {
-    const settings = (variants as Record<string, { settings?: unknown } | undefined>)[name]?.settings;
+    const table = variants as Record<string, { settings?: unknown } | undefined>;
+    const settings = Object.hasOwn(table, name) ? table[name]?.settings : undefined;
     if (typeof settings !== 'object' || settings === null) return undefined;
     const one: Record<string, string> = {};
     for (const [k, v] of Object.entries(settings)) {
