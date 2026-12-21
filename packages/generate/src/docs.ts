@@ -8,6 +8,7 @@
  *   compositions.md    every composition and page: what it uses, its settings, its words
  *   brand-settings.md  every brand setting with each brand's value, and the readability floors
  *   left-out.md        what is left out on purpose, and what to use instead
+ *   helpers.md         every named helper: what it is passed, what it takes, what it gives, and its worked cases
  */
 import { dirname, relative, resolve } from 'node:path';
 import { contrast, drawableTargets, elementExport, FORMATTER_ARGS, handledParts, MISSING_WORD, printDefault, tiedToAnId, usedNames } from '@inregister/definition';
@@ -410,10 +411,41 @@ function formattersPage(definition: Definition): OutputFile {
   return { path: 'formatters.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
 }
 
+/** The named helpers (0008, 0069): each one's value, args and answer, and the worked cases every platform's code must give. */
+function helpersPage(definition: Definition): OutputFile {
+  const all = Object.entries(definition.helpers).sort(([a], [b]) => a.localeCompare(b));
+  const gives = (helper: (typeof all)[number][1]): string => (helper.keepsShape === true ? 'the shape of its value' : typeText(helper.returns));
+  const lines: string[] = [
+    '# Helpers',
+    '',
+    NOTE,
+    '',
+    `A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with \`via\`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. In the list helpers an item is known by its \`key\` field, as words, or by itself when it has none. This definition has ${all.length} helpers.`,
+    '',
+    '```json',
+    '{ "set": { "local.right": { "@local.right": "added", "with": { "@local.left": "kept", "keys": "@local.ticked" } } } }',
+    '{ "when": { "@props.active": "compare", "is": "above", "than": { "@step.key": "place-of", "in": "@props.steps" } } }',
+    '```',
+    '',
+    ...table(['Name', 'Passed', 'Gives', 'Purpose'], all.map(([name, helper]) => [`[${name}](#${name})`, helper.value === undefined ? 'any' : cell(typeText(helper.value)), cell(gives(helper)), cell(helper.purpose)])),
+    '',
+  ];
+  for (const [name, helper] of all) {
+    lines.push(`## ${name}`, '', helper.purpose, '', `- **Passed:** ${helper.value === undefined ? 'any value' : cell(typeText(helper.value))}`, `- **Gives:** ${cell(gives(helper))}`);
+    const required = new Set(helper.takes?.required ?? []);
+    for (const [arg, shape] of Object.entries(helper.takes?.properties ?? {})) {
+      const kind = shape.enum !== undefined ? shape.enum.map(one => code(JSON.stringify(one))).join(', ') : cell(typeText(shape));
+      lines.push(`- **${code(arg)}**${required.has(arg) ? '' : ' (may be left out)'}: ${kind}. ${cell(shape.description ?? '')}`.trimEnd());
+    }
+    lines.push('', ...table(['Value', 'Handed', 'Gives'], helper.cases.map(example => [code(JSON.stringify(example.value)), example.args === undefined ? '' : code(JSON.stringify(example.args)), code(JSON.stringify(example.gives))])), '');
+  }
+  return { path: 'helpers.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
+}
+
 /**
  * The reference pages, worked out from a definition. Paths are relative to the reference folder.
  * `base` is the top of the repository, so a card's file is written the way a reader finds it.
  */
 export function referenceFiles(definition: Definition, base: string = dirname(definition.root)): OutputFile[] {
-  return [blocksPage(definition, base), behavioursPage(definition, base), compositionsPage(definition, base), formattersPage(definition), brandSettingsPage(definition), leftOutPage(definition)];
+  return [blocksPage(definition, base), behavioursPage(definition, base), compositionsPage(definition, base), formattersPage(definition), helpersPage(definition), brandSettingsPage(definition), leftOutPage(definition)];
 }

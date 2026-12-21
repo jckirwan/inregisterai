@@ -3,7 +3,8 @@
 # One setup job runs the quick checks (format, check, docs, types, the demo builds). Then the slow gates run side by side,
 # each split into shards on machines of their own: `bun test` by file (tools/shards/test.ts, balanced by how long each file
 # takes) and the WCAG 2.2 AA gate by groups of sections (tools/a11y/groups.ts). A failing shard uploads its output as an
-# artifact named after it. The job named `checks` waits for all of them and fails if any did, so a pull request still
+# artifact named after it. The a11y gate runs only on pull requests into main and pushes to main.
+# The job named `checks` waits for all of them and fails if any did, so a pull request still
 # needs only that one name.
 #
 # Branch protection on main requires the "checks", "sign-off" and "frameworks" jobs by name, and should require
@@ -90,8 +91,11 @@ jobs:
 
   # The WCAG 2.2 AA gate (docs/accessibility.md), one group of sections per machine. Each builds the React demo itself:
   # the build takes seconds, less than passing it from job to job.
+  # The WCAG 2.2 AA gate runs on a pull request into main and on every push to main. A pull request into an
+  # integration branch skips it: the whole gate runs once on the integration branch's pull request into main.
   a11y:
     name: a11y (${{ matrix.group }})
+    if: github.event_name == 'push' || github.base_ref == 'main'
     needs: setup
     runs-on: ubuntu-24.04
     timeout-minutes: 37 # Up to 18 minutes of slow installs, the gate step's 14, and the rest (#316)
@@ -135,10 +139,12 @@ jobs:
       - name: Every shard passed
         env:
           RESULTS: ${{ toJSON(needs) }}
+          BASE: ${{ github.base_ref }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          if echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success")' > /dev/null; then
+          if echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success" or (.key == "a11y" and .value.result == "skipped" and env.BASE != "main" and env.EVENT == "pull_request"))' > /dev/null; then
             echo 'Every check passed.'
           else
             echo '::error::A check failed or did not run. Its job above names the shard; its output is an artifact of this run.'

@@ -94,7 +94,9 @@
       { "value": ["a", "b", "c"], "args": { "from": 3, "to": 2 }, "gives": ["a", "c", "b"] },
       { "value": ["a", "b", "c"], "args": { "from": 2, "to": 9 }, "gives": ["a", "b", "c"] },
       { "value": null, "args": { "from": 1, "to": 2 }, "gives": [] }
-    ]
+    ],
+    "value": "array",
+    "keepsShape": true
   },
   "ordered": {
     "purpose": "The items of a list put in the order of a list of their keys, as a list a person put in order shows. An item whose key is not in the order comes after, in its own place in the list. A key with no item is passed over. With no order, the list as it was.",
@@ -117,7 +119,9 @@
       },
       { "value": [{ "key": "a" }, { "key": "b" }], "args": { "by": [] }, "gives": [{ "key": "a" }, { "key": "b" }] },
       { "value": null, "args": { "by": ["a"] }, "gives": [] }
-    ]
+    ],
+    "value": "array",
+    "keepsShape": true
   },
   "picture-file": {
     "purpose": "The address of a registered picture's own file, from its name, so a link can open the picture at full size. With brand it gives that brand's own picture where the image has one, and the picture every brand shows where it has not. A brand is chosen in the page's style, not known to the drawer, so a page that shows one brand's own picture names that brand here. It reads only the image registry, never the page, so it gives the same on every page of one definition. A name that is not registered gives nothing.",
@@ -326,7 +330,9 @@
       { "value": ["a", "b"], "args": { "item": "b" }, "gives": ["a"] },
       { "value": ["a"], "args": { "item": "c" }, "gives": ["a", "c"] },
       { "value": null, "args": { "item": "a" }, "gives": ["a"] }
-    ]
+    ],
+    "value": "array",
+    "keepsShape": true
   },
   "place-of": {
     "purpose": "The place, counted from 1, of the item with a key in a list, or 0 when no item has it, such as which column a grid is sorted by. With after, that many places come first, such as a column of boxes before the grid's own columns.",
@@ -547,5 +553,188 @@
       },
       { "value": null, "args": { "size": 2 }, "gives": 1 }
     ]
+  },
+  "kept": {
+    "purpose": "The items of a list whose key is one of the keys, in the list's own order. An item's key is its key field, as words, or the item itself when it has none.",
+    "value": "array",
+    "keepsShape": true,
+    "takes": { "keys": { "type": "array", "description": "The keys to keep." } },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [{ "key": "a", "label": "A" }, { "key": "b", "label": "B" }, { "key": "c", "label": "C" }],
+        "args": { "keys": ["c", "a"] },
+        "gives": [{ "key": "a", "label": "A" }, { "key": "c", "label": "C" }]
+      },
+      { "value": ["a", "b", "c"], "args": { "keys": ["b"] }, "gives": ["b"] },
+      {
+        "value": [{ "key": "a", "label": "A" }, { "key": "b", "label": "B" }, { "key": "c", "label": "C" }],
+        "args": { "keys": [] },
+        "gives": []
+      },
+      { "value": null, "args": { "keys": ["a"] }, "gives": [] }
+    ]
+  },
+  "dropped": {
+    "purpose": "The items of a list whose key is none of the keys, in the list's own order. An item's key is its key field, as words, or the item itself when it has none.",
+    "value": "array",
+    "keepsShape": true,
+    "takes": { "keys": { "type": "array", "description": "The keys to take out." } },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [{ "key": "a", "label": "A" }, { "key": "b", "label": "B" }, { "key": "c", "label": "C" }],
+        "args": { "keys": ["c", "a"] },
+        "gives": [{ "key": "b", "label": "B" }]
+      },
+      { "value": ["a", "b", "c"], "args": { "keys": ["b", "z"] }, "gives": ["a", "c"] },
+      {
+        "value": [{ "key": "a", "label": "A" }, { "key": "b", "label": "B" }, { "key": "c", "label": "C" }],
+        "args": { "keys": [] },
+        "gives": [{ "key": "a", "label": "A" }, { "key": "b", "label": "B" }, { "key": "c", "label": "C" }]
+      },
+      { "value": null, "args": { "keys": ["a"] }, "gives": [] }
+    ]
+  },
+  "added": {
+    "purpose": "A list with each item of another put at the end, in its order, unless the list already holds one with the same key. An item's key is its key field, as words, or the item itself when it has none.",
+    "value": "array",
+    "keepsShape": true,
+    "takes": { "with": { "type": "array", "description": "The items to put at the end." } },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [{ "key": "a", "label": "A" }],
+        "args": { "with": [{ "key": "c", "label": "C" }, { "key": "a", "label": "A" }, { "key": "b", "label": "B" }] },
+        "gives": [{ "key": "a", "label": "A" }, { "key": "c", "label": "C" }, { "key": "b", "label": "B" }]
+      },
+      { "value": ["a"], "args": { "with": ["b", "a", "b"] }, "gives": ["a", "b"] },
+      { "value": ["a"], "args": { "with": [] }, "gives": ["a"] },
+      { "value": null, "args": { "with": ["a"] }, "gives": ["a"] }
+    ]
+  },
+  "keys": {
+    "purpose": "The key of each item of a list, as words, in order. An item with no key field is left out.",
+    "value": "array",
+    "returns": ["string"],
+    "cases": [
+      {
+        "value": [{ "key": "a", "label": "A" }, { "key": "b", "label": "B" }, { "key": "c", "label": "C" }],
+        "gives": ["a", "b", "c"]
+      },
+      { "value": [{ "key": 1 }, { "label": "none" }, "loose"], "gives": ["1"] },
+      { "value": null, "gives": [] }
+    ]
+  },
+  "count": {
+    "purpose": "How many items a list holds. Anything that is not a list holds none.",
+    "value": "array",
+    "returns": "integer",
+    "cases": [{ "value": ["a", "b", "c"], "gives": 3 }, { "value": [], "gives": 0 }, { "value": null, "gives": 0 }]
+  },
+  "taken": {
+    "purpose": "Part of a list: from one place, counted from 1, for a number of items. Left out, from is 1 and count is every item after it. A place past the end gives an empty list.",
+    "value": "array",
+    "keepsShape": true,
+    "takes": {
+      "from?": { "type": "integer", "description": "The first place to take, from 1." },
+      "count?": { "type": "integer", "description": "How many items to take." }
+    },
+    "returns": "array",
+    "cases": [
+      { "value": ["a", "b", "c", "d"], "args": { "from": 2, "count": 2 }, "gives": ["b", "c"] },
+      { "value": ["a", "b", "c", "d"], "args": { "count": 1 }, "gives": ["a"] },
+      { "value": ["a", "b", "c", "d"], "args": { "from": 3 }, "gives": ["c", "d"] },
+      { "value": ["a", "b"], "args": { "from": 5, "count": 1 }, "gives": [] },
+      { "value": ["a", "b"], "args": { "from": 0, "count": -1 }, "gives": [] },
+      { "value": null, "args": {}, "gives": [] }
+    ]
+  },
+  "total": {
+    "purpose": "The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0.",
+    "value": "array",
+    "returns": "number",
+    "cases": [
+      { "value": [1, 2, 3.5], "gives": 6.5 },
+      { "value": [4, "x", null, -1], "gives": 3 },
+      { "value": [], "gives": 0 },
+      { "value": null, "gives": 0 }
+    ]
+  },
+  "at": {
+    "purpose": "One part of a value: in a group, the field named by the key; in a list, the first item with that key. Nothing when there is none.",
+    "takes": { "key": { "type": "string", "description": "The name of the field, or the key of the item." } },
+    "returns": {},
+    "cases": [
+      { "value": { "a": 1, "b": 2 }, "args": { "key": "b" }, "gives": 2 },
+      {
+        "value": [{ "key": "a", "label": "A" }, { "key": "b", "label": "B" }, { "key": "c", "label": "C" }],
+        "args": { "key": "c" },
+        "gives": { "key": "c", "label": "C" }
+      },
+      { "value": { "a": 1 }, "args": { "key": "z" }, "gives": null },
+      { "value": null, "args": { "key": "a" }, "gives": null }
+    ]
+  },
+  "with-field": {
+    "purpose": "A group with one field set to a value, the other fields as they were. Anything that is not a group starts empty.",
+    "value": { "[key]": {} },
+    "keepsShape": true,
+    "takes": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "description": "The name of the field." },
+        "to": { "description": "The value it is set to." }
+      },
+      "required": ["key", "to"]
+    },
+    "returns": { "[key]": {} },
+    "cases": [
+      { "value": { "a": 1, "b": 2 }, "args": { "key": "b", "to": 3 }, "gives": { "a": 1, "b": 3 } },
+      { "value": { "a": 1 }, "args": { "key": "c", "to": "x" }, "gives": { "a": 1, "c": "x" } },
+      { "value": null, "args": { "key": "a", "to": true }, "gives": { "a": true } }
+    ]
+  },
+  "plus": {
+    "purpose": "A number with another added, then held between a least and a most when they are given. A value that is not a number counts as 0. Use a negative number to take away, and by 0 with a most for the smaller of two.",
+    "value": "number",
+    "takes": {
+      "by": { "type": "number", "description": "The number to add." },
+      "least?": { "type": "number", "description": "The smallest it may be." },
+      "most?": { "type": "number", "description": "The largest it may be." }
+    },
+    "returns": "number",
+    "cases": [
+      { "value": 2, "args": { "by": 3 }, "gives": 5 },
+      { "value": 2, "args": { "by": -5 }, "gives": -3 },
+      { "value": 4, "args": { "by": 1, "most": 4 }, "gives": 4 },
+      { "value": 1, "args": { "by": -1, "least": 1 }, "gives": 1 },
+      { "value": 7, "args": { "by": 0, "most": 3 }, "gives": 3 },
+      { "value": null, "args": { "by": 1.5 }, "gives": 1.5 }
+    ],
+    "keepsShape": true
+  },
+  "compare": {
+    "purpose": "True when a number is below, at most, above or at least another. False when either is not a number.",
+    "value": "number",
+    "takes": {
+      "is": { "enum": ["below", "at-most", "above", "at-least"], "description": "How the value stands to the other." },
+      "than": { "type": "number", "description": "The other number." }
+    },
+    "returns": "boolean",
+    "cases": [
+      { "value": 1, "args": { "is": "below", "than": 2 }, "gives": true },
+      { "value": 2, "args": { "is": "below", "than": 2 }, "gives": false },
+      { "value": 2, "args": { "is": "at-most", "than": 2 }, "gives": true },
+      { "value": 3, "args": { "is": "above", "than": 2 }, "gives": true },
+      { "value": 2, "args": { "is": "at-least", "than": 3 }, "gives": false },
+      { "value": null, "args": { "is": "below", "than": 2 }, "gives": false }
+    ]
+  },
+  "not": {
+    "purpose": "True when a value is not true: false, left out, or anything else.",
+    "value": "boolean",
+    "returns": "boolean",
+    "cases": [{ "value": true, "gives": false }, { "value": false, "gives": true }, { "value": null, "gives": true }]
   }
 }

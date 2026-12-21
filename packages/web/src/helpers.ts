@@ -29,6 +29,21 @@ const words = (value: unknown): string => (typeof value === 'string' ? value.tri
 /** The key of an item of a list, as words, or nothing when it has none. */
 const keyOf = (item: unknown): string | undefined => (typeof item === 'object' && item !== null && 'key' in item ? String((item as { key: unknown }).key) : undefined);
 
+/** A list as it is, or an empty one for anything else, so a value left out is a list with nothing in it. */
+const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? (value as unknown[]) : []);
+
+/**
+ * What an item is known by in the list helpers (0069): its key field as words when it has one, else the item itself.
+ * Every platform uses this one rule, so `kept`, `dropped`, `added` and `at` agree on which items are the same.
+ */
+const identity = (item: unknown): unknown => keyOf(item) ?? item;
+
+/** True when the list holds an item known by the same key as this one. */
+const holdsKey = (list: readonly unknown[], key: unknown): boolean => list.some(one => same(identity(one), identity(key)));
+
+/** A finite number, or nothing. A number written as words is not a number here. */
+const numberOf = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
+
 /** How many items are on a page: a whole number above 0, else 0, which is every item on one page. */
 const pageSize = (size: unknown): number => {
   const wanted = typeof size === 'number' || typeof size === 'string' ? Number(size) : Number.NaN;
@@ -199,6 +214,67 @@ export const HELPERS = {
     const at = list.findIndex(item => keyOf(item) === String(value));
     return at < 0 ? 0 : at + 1 + Math.max(0, Math.trunc(Number(args['after'])) || 0);
   },
+  // The operations of 0069: lists, numbers, groups and yes or no. Each is pure and small, and they compose through args.
+  kept: (value, args) => {
+    const keys = listOf(args['keys']);
+    return listOf(value).filter(item => holdsKey(keys, item));
+  },
+  dropped: (value, args) => {
+    const keys = listOf(args['keys']);
+    return listOf(value).filter(item => !holdsKey(keys, item));
+  },
+  added: (value, args) => {
+    const list = [...listOf(value)];
+    for (const item of listOf(args['with'])) if (!holdsKey(list, item)) list.push(item);
+    return list;
+  },
+  keys: value => listOf(value).flatMap(item => (keyOf(item) === undefined ? [] : [keyOf(item) as string])),
+  count: value => listOf(value).length,
+  taken: (value, args) => {
+    const list = listOf(value);
+    const from = args['from'] === undefined ? 1 : Math.trunc(Number(args['from']));
+    const count = args['count'] === undefined ? list.length : Math.trunc(Number(args['count']));
+    if (!Number.isFinite(from) || !Number.isFinite(count) || from < 1 || count < 1) return [];
+    return list.slice(from - 1, from - 1 + count);
+  },
+  total: value => listOf(value).reduce<number>((sum, item) => sum + (numberOf(item) ?? 0), 0),
+  at: (value, args) => {
+    const key = args['key'];
+    if (Array.isArray(value)) return (value as unknown[]).find(item => keyOf(item) !== undefined && same(identity(item), identity(key))) ?? null;
+    if (typeof value === 'object' && value !== null && typeof key === 'string' && Object.hasOwn(value, key)) return (value as Record<string, unknown>)[key];
+    return null;
+  },
+  'with-field': (value, args) => {
+    const group = typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+    return { ...group, [String(args['key'])]: args['to'] };
+  },
+  // Added first, then held between the bounds: the least wins over the most when they cross, so the answer is always one number.
+  plus: (value, args) => {
+    let sum = (numberOf(value) ?? 0) + (numberOf(args['by']) ?? 0);
+    const most = numberOf(args['most']);
+    const least = numberOf(args['least']);
+    if (most !== undefined) sum = Math.min(sum, most);
+    if (least !== undefined) sum = Math.max(sum, least);
+    return sum;
+  },
+  compare: (value, args) => {
+    const one = numberOf(value);
+    const other = numberOf(args['than']);
+    if (one === undefined || other === undefined) return false;
+    switch (args['is']) {
+      case 'below':
+        return one < other;
+      case 'at-most':
+        return one <= other;
+      case 'above':
+        return one > other;
+      case 'at-least':
+        return one >= other;
+      default:
+        return false;
+    }
+  },
+  not: value => value !== true,
 } as const satisfies Readonly<Record<HelperName, HelperCode>>;
 
 /** Passes a value through a named helper. A name with no code is a mistake the check should have caught. */

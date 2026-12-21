@@ -315,6 +315,7 @@ export function resolveBind(scope: Scope, path: string): Resolved {
  *
  * IR310 `via` names a helper that does not exist
  * IR311 what the helper is handed does not fit what it takes
+ * IR317 the value itself does not fit what the helper takes as its value (0069)
  */
 export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[]): Schema | undefined {
   const resolved = resolveBind(scope, bind.$bind);
@@ -342,6 +343,48 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
     return undefined;
   }
   checkHelperArgs(scope, bind, bind.via, helper.takes, where, out);
+  const value = resolved.ok && !isOpen(resolved.schema) ? resolved.schema : undefined;
+  if (helper.value !== undefined && value !== undefined) {
+    const issues = provides(value, helper.value, bind.$bind);
+    if (issues.length > 0) {
+      out.push(
+        error(
+          'IR317',
+          `"${bind.$bind}" is passed through the helper "${bind.via}", which takes ${shapeWord(helper.value)}, but "${bind.$bind}" is ${shapeWord(value)}.`,
+          where,
+          `Bind a value that is ${shapeWord(helper.value)}, or use a helper that takes what "${bind.$bind}" is. Each helper says what it takes in docs/reference/helpers.md.`,
+        ),
+      );
+    }
+  }
+  return helperGives(helper, value);
+}
+
+/** A shape in a word or two, for a message: "a list", "a number". */
+function shapeWord(schema: Schema): string {
+  switch (schema.type) {
+    case 'array':
+      return 'a list';
+    case 'object':
+      return 'a group';
+    case 'boolean':
+      return 'yes or no';
+    case 'string':
+      return 'words';
+    case 'number':
+    case 'integer':
+      return 'a number';
+    default:
+      return 'a value of its shape';
+  }
+}
+
+/**
+ * The shape a helper gives. One that keeps the shape of its value (0069) gives the shape of what it was passed, so a list
+ * of rows with some kept is still a list of rows; when that is not known, nothing is known.
+ */
+function helperGives(helper: { readonly returns: Schema; readonly keepsShape?: boolean }, value: Schema | undefined): Schema | undefined {
+  if (helper.keepsShape === true) return value;
   return isOpen(helper.returns) ? undefined : helper.returns;
 }
 
@@ -371,9 +414,13 @@ function checkHelperArgs(scope: Scope, bind: Bind, name: string, takes: Schema |
 /** The shape a bind gives, without reporting anything. */
 function quietShape(scope: Scope, bind: Bind): Schema | undefined {
   if (bind.as !== undefined) return { type: 'string' };
-  if (bind.via !== undefined) return scope.definition.helpers[bind.via]?.returns;
   const resolved = resolveBind(scope, bind.$bind);
-  return resolved.ok ? resolved.schema : undefined;
+  const value = resolved.ok ? resolved.schema : undefined;
+  if (bind.via !== undefined) {
+    const helper = scope.definition.helpers[bind.via];
+    return helper === undefined ? undefined : helperGives(helper, isOpen(value) ? undefined : value);
+  }
+  return value;
 }
 
 function loopScope(outer: Scope, node: CompositionNode): Scope {
