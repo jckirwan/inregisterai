@@ -121,7 +121,7 @@ export class IrTable extends IrBlock {
       // A behaviour may make the table a grid (grid-cells). Then a person moves cell by cell with the arrows and the view follows
       // focus, so the box that scrolls is no Tab stop of its own: one stop for the grid, as the grid pattern asks (issue 229).
       const made = table;
-      new MutationObserver(() => this.#stop(box, made)).observe(table, { attributes: true, attributeFilter: ['role'] });
+      if (typeof MutationObserver !== 'undefined') new MutationObserver(() => this.#stop(box, made)).observe(table, { attributes: true, attributeFilter: ['role'] });
     }
     this.#stop(box, table);
     table.className = `ir:w-full ir:border-collapse ${this.looks(['minwidth'])} ${grid ? `ir:table-fixed ${GRID_HEAD_RULE}` : ''}`.trim();

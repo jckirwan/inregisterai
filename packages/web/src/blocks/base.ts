@@ -152,7 +152,9 @@ export abstract class IrBlock extends HTMLElement {
     const before = this.held;
     if (before !== undefined && before.length === nodes.length && before.every((node, index) => node === nodes[index])) return;
     this.held = [...nodes];
-    if (this.#ready) {
+    // The first hand-over is what the block was drawn from, by the drawer or by a server whose HTML is adopted (issue 184), so
+    // drawing again would only take out and put back what it holds. A later one is a change: rows sorted, paged or taken away.
+    if (this.#ready && before !== undefined) {
       this.update();
       this.#settle();
       this.#hand();
