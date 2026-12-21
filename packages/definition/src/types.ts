@@ -168,6 +168,13 @@ export interface Helper {
   readonly purpose: string;
   /** The shape of `args`. */
   readonly takes?: Schema;
+  /** The shape of the value it is passed (0069). The check refuses a bind whose value does not fit (IR317). Left out, any value. */
+  readonly value?: Schema;
+  /**
+   * What it gives has the shape of the value it was passed, such as a list with some items kept (0069). The check then reads
+   * the bind's shape from its value, so a list of rows stays a list of rows. `returns` still holds the worked cases.
+   */
+  readonly keepsShape?: boolean;
   readonly returns: Schema;
   readonly cases: readonly HelperCase[];
 }

@@ -9,7 +9,9 @@ import type { Problem } from './problem.ts';
  * IR310 a bind's `via` names a helper that does not exist (raised in walk.ts)
  * IR311 what a bind hands a helper does not fit what the helper takes (raised in walk.ts)
  * IR312 a helper has no worked cases, so no platform can prove its version is right
- * IR313 a worked case does not fit the helper's own shapes
+ * IR313 a worked case does not fit the helper's own shapes. A case's value of null stands for a value left out, which every
+ *       helper must take, so it is not held to `value` (0069)
+ * IR317 a bind passes a helper a value that does not fit the helper's `value` (raised in walk.ts)
  */
 export function checkHelpers(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -31,9 +33,10 @@ export function checkHelpers(definition: Definition): Problem[] {
       const at = `${where}.cases[${index}]`;
       const args = helper.takes === undefined ? [] : validate(example.args ?? {}, helper.takes, 'args');
       const gives = validate(example.gives, helper.returns, 'gives');
-      const issues = [...args, ...gives];
+      const value = helper.value === undefined || example.value === null ? [] : validate(example.value, helper.value, 'value');
+      const issues = [...value, ...args, ...gives];
       if (issues.length === 0) return;
-      out.push(error('IR313', `A worked case of the helper "${name}" does not fit the helper's own shapes: ${issues.join('; ')}.`, at, 'Make the case match "takes" and "returns", or correct those shapes.'));
+      out.push(error('IR313', `A worked case of the helper "${name}" does not fit the helper's own shapes: ${issues.join('; ')}.`, at, 'Make the case match "value", "takes" and "returns", or correct those shapes.'));
     });
   }
   return out;
