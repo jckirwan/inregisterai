@@ -36,6 +36,7 @@
     "../recipes/page-shell/blocks",
     "../recipes/pagination/blocks",
     "../recipes/removable-tag/blocks",
+    "../recipes/linked-image/blocks",
     "../recipes/popover/blocks",
     "../recipes/segmented/blocks",
     "../recipes/sidebar/blocks",

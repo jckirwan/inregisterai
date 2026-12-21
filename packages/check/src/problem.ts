@@ -60,3 +60,6 @@ export function plainIssue(issue: string): string {
 export function plainIssues(issues: readonly string[]): string {
   return issues.map(plainIssue).join('; ');
 }
+
+/** The fix for a use of the image's old link settings, which moved to the linked-image recipe (issue 268). */
+export const IMAGE_LINK_FIX = 'The image draws no link of its own now (issue 268). Use the "linked-image" recipe, which takes name, opens and newwindowlabel, or put the image in the picture slot of an "outside-link" whose href comes from the "picture-file" helper.';

@@ -1672,11 +1672,10 @@
                                               }
                                             },
                                             {
-                                              "image": {
+                                              "linked-image": {
                                                 "name": "landscape",
                                                 "maxheight": "short",
                                                 "place": "top",
-                                                "fullsize": true,
                                                 "opens": "new",
                                                 "newwindowlabel": "@content.samples.newWindow"
                                               }

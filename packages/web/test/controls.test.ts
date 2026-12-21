@@ -39,7 +39,7 @@ interface Seen {
   plainBadge: string[];
   capped: string[];
   logo: string[];
-  linked: Anchor & { img: string | null; href: string | null };
+  linked: Anchor & { img: string | null; href: string | null; links: number; underline: boolean };
   linkedNoHint: Anchor & { links: number };
   linkedHere: { links: number; images: number };
   whilePending: { children: number; missing: string | null; images: number };
@@ -143,21 +143,23 @@ describe('tag and badge weight, corners and edge (#149)', () => {
   });
 });
 
-describe('pictures: a height cap, a place, a link to full size (#150)', () => {
+describe('pictures: a height cap, a place, a link to full size (#150, #268)', () => {
   test('a height step cuts the picture, placed from the top', () => {
     expect(seen.capped).toEqual(expect.arrayContaining(['ir-maxheight-regular', 'ir:w-full', 'ir:object-cover', 'ir:object-top']));
   });
   test('a picture that keeps its shape moves to the end of its line', () => {
     expect(seen.logo).toContain('ir:ms-auto');
   });
-  test('a full size link opens the file in a new window, named by the alt text and the words', () => {
+  test('an outside-link holding an image is the picture as a link: one anchor round it, named by the alt text and the words, with no line (#268)', () => {
+    expect(seen.linked.links).toBe(1);
+    expect(seen.linked.underline).toBe(false);
     expect(seen.linked.target).toBe('_blank');
     expect(seen.linked.rel).toBe('noopener noreferrer');
     expect(seen.linked.href).toBe('https://pictures.example.com/shot.png');
     expect(seen.linked.img).toBe('The home page');
     expect(seen.linked.name.trim()).toBe('opens in a new window');
   });
-  test('fullsize alone opens here, and opens with no fullsize draws no link', () => {
+  test('a picture link opens here unless it says new, and an image alone draws no link of its own (#268)', () => {
     expect(seen.linkedNoHint.links).toBe(1);
     expect(seen.linkedNoHint.target).toBeNull();
     expect(seen.linkedHere).toEqual({ links: 0, images: 1 });

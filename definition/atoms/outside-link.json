@@ -2,7 +2,7 @@
   "name": "outside-link",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Goes to an address on another site, or gets a file. It can look like a link or like a button.",
+  "purpose": "Goes to an address on another site, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file.",
   "aliases": ["external-link", "download-link", "link-button"],
   "distinctFrom": [
     {
@@ -16,6 +16,8 @@
   ],
   "targets": { "web": "../../packages/web/src/blocks/outside-link.ts" },
   "control": "a",
+  "slots": ["picture"],
+  "children": "stable",
   "props": {
     "href": { "type": "string", "description": "The address. It must start with https:, http:, mailto:, tel:, / or #." },
     "look?": { "enum": ["link", "button"], "description": "Drawn as words with a line under them, or like a button." },
@@ -107,8 +109,8 @@
   "text": {
     "label": {
       "shape": "plain",
-      "required": true,
-      "purpose": "What the link says. It should say where it goes or what it gets. With show set to icon-only it is not seen, but it is still read out, so it names the link."
+      "required": false,
+      "purpose": "What the link says. It should say where it goes or what it gets. With show set to icon-only it is not seen, but it is still read out, so it names the link. It may be left out only when the link holds a picture with alt text, which then names it; the check refuses a link with neither (IR223)."
     },
     "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Read out when it opens a new window." }
   }

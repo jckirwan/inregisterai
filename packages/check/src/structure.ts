@@ -2,7 +2,7 @@ import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, i
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
-import { error, plainIssues, quoteList, warning } from './problem.ts';
+import { error, plainIssues, quoteList, warning, IMAGE_LINK_FIX } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { picksFrom } from './picks.ts';
@@ -224,7 +224,7 @@ function checkOpens(definition: Definition, card: Card, out: Problem[]): void {
   const drawsLink = source === undefined || source === '' ? true : /(?:inner|createElement)\(\s*['"]a['"]\s*\)/.test(source);
   const handsOn = card.kind === 'coded' || JSON.stringify(card.composition ?? []).includes('props.opens');
   if (!drawsLink || !handsOn) {
-    out.push(error('IR139', `"${card.name}" takes "opens", but it draws no link, so there is nothing to open in a new window.`, at, `Take "opens" off "${card.name}". Only a block that draws a link (link, outside-link, an image with fullsize) takes it${card.kind === 'coded' ? '' : ', and a composite that takes it hands it on with { "$bind": "props.opens" }'}.`));
+    out.push(error('IR139', `"${card.name}" takes "opens", but it draws no link, so there is nothing to open in a new window.`, at, `Take "opens" off "${card.name}". Only a block that draws a link (link, outside-link, or a composition over one, such as linked-image) takes it${card.kind === 'coded' ? '' : ', and a composite that takes it hands it on with { "$bind": "props.opens" }'}.`));
   }
 }
 
@@ -514,7 +514,8 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
         continue;
       }
       const names = Object.keys(known);
-      const fix = names.length > 0 ? `"${used.name}" accepts ${quoteList(names)}.` : `"${used.name}" has no settings. Remove this one.`;
+      const linkSetting = used.name === 'image' && ['fullsize', 'opens', 'newwindowlabel'].includes(name);
+      const fix = linkSetting ? IMAGE_LINK_FIX : names.length > 0 ? `"${used.name}" accepts ${quoteList(names)}.` : `"${used.name}" has no settings. Remove this one.`;
       out.push(error('IR105', `"${card.name}" gives "${used.name}" a setting called "${name}", which it does not accept.`, at, fix));
       continue;
     }

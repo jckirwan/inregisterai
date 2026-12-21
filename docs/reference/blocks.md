@@ -42,7 +42,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [heading](#heading) | atom | A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader. |
 | [highlight](#highlight) | atom | Marks words as found or important. |
 | [icon](#icon) | atom | A small symbol. |
-| [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height, placed in its box, and be a link to its full size in a new tab. |
+| [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height and placed in its box. It draws no link of its own: a picture that opens its full size is the linked-image recipe, an outside-link holding an image. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
 | [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. |
@@ -55,7 +55,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [number-field](#number-field) | atom | A field for a number. |
 | [option](#option) | atom | One choice inside a select, a list of suggestions or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a combobox it is a row: the words typed so far are drawn heavier, and the chosen one has a tick. |
 | [option-group](#option-group) | atom | A named group of options, such as buttons or ticks, that a listbox, a menu or a pick-one behaviour can sit on. It lays its options out one under another or side by side, and a screen reader says its name when focus enters it. It is a group until a behaviour tells it otherwise: the behaviour sets its role, and the group never takes it back. It holds no choice of its own and moves no focus. |
-| [outside-link](#outside-link) | atom | Goes to an address on another site, or gets a file. It can look like a link or like a button. |
+| [outside-link](#outside-link) | atom | Goes to an address on another site, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. |
 | [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. |
 | [placeholder](#placeholder) | atom | A grey shape that stands in for content still loading. |
 | [progress](#progress) | atom | How far along a task is. |
@@ -1041,7 +1041,7 @@ A small symbol.
 
 ### image
 
-A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height, placed in its box, and be a link to its full size in a new tab.
+A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height and placed in its box. It draws no link of its own: a picture that opens its full size is the linked-image recipe, an outside-link holding an image.
 
 - **Level:** atom
 - **Web element:** `<ir-image>`, exported as `IrImage`
@@ -1066,23 +1066,9 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 | `glow` | any | `none`, `soft`, `strong` | no |  |
 | `backing` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
-| `fullsize` | boolean |  | no | The picture is a link to its own file, named by its alt text. With opens set to new it opens in a new window. A decorative picture is never a link. |
-| `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
 | `presses` | boolean |  | no | With true a press on the picture raises press, and the pointer shows it enlarges, as a picture that opens a full view does. A pointer alone can press it: put a button beside it that does the same, for the keyboard and a screen reader. |
 | `loads` | boolean |  | no | Whether the picture's file may load yet. Left out, it loads at once. False holds the file back, so a picture in a window that is shut neither loads nor keeps the page waiting; once true it loads, and stays loaded. Bind it to whether its part is shown, such as "@open.view". |
 | `fitscreen` | boolean |  | no | With true the whole picture is drawn at its own size, never cropped, and never wider than its place, and never taller than the screen less the room a window leaves round it and one row of buttons above it, such as a picture in a full view. |
-
-**Settings that go together** (the check refuses a use that breaks one, IR136)
-
-- `presses` cannot go with `fullsize`. A picture that is a link already goes somewhere when pressed, so it cannot also raise press.
-- `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
-- `opens` needs `fullsize`. Only a picture that is a link to its full size opens anywhere.
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `newwindowlabel` | plain | no | Read out when it opens a new window. |
 
 **Events**
 
@@ -1426,7 +1412,7 @@ A named group of options, such as buttons or ticks, that a listbox, a menu or a 
 
 ### outside-link
 
-Goes to an address on another site, or gets a file. It can look like a link or like a button.
+Goes to an address on another site, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file.
 
 - **Level:** atom
 - **Web element:** `<ir-outside-link>`, exported as `IrOutsideLink`
@@ -1475,8 +1461,12 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
-| `label` | plain | yes | What the link says. It should say where it goes or what it gets. With show set to icon-only it is not seen, but it is still read out, so it names the link. |
+| `label` | plain | no | What the link says. It should say where it goes or what it gets. With show set to icon-only it is not seen, but it is still read out, so it names the link. It may be left out only when the link holds a picture with alt text, which then names it; the check refuses a link with neither (IR223). |
 | `newwindowlabel` | plain | no | Read out when it opens a new window. |
+
+**Slots:** `picture`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 **Not a copy of**
 

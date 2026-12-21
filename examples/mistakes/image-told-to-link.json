@@ -1,0 +1,28 @@
+{
+  "story": "An AI tool copied an older page that made a photo a link to its own file with the image's fullsize, opens and newwindowlabel. The image draws no link now.",
+  "entries": [
+    {
+      "name": "old-photo-link",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "text": {
+        "newwindow": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "Said when a new window opens."
+        }
+      },
+      "composition": [
+        {
+          "image": {
+            "name": "landscape",
+            "fullsize": true,
+            "opens": "new",
+            "newwindowlabel": "@text.newwindow"
+          }
+        }
+      ]
+    }
+  ]
+}

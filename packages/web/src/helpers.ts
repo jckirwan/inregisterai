@@ -1,4 +1,5 @@
-import { isSitePath } from './address.ts';
+import { isSafeAddress, isSitePath } from './address.ts';
+import { currentDefinition } from './defaults.ts';
 
 /** The most pages a list may say it has. More than this is a mistake, and draws no links. */
 const MOST_PAGES = 1_000_000;
@@ -82,6 +83,18 @@ export const HELPERS = {
     return [...placed, ...list.filter(item => !placed.includes(item))];
   },
   // The page links of a long list: one part at a time, from the place of the page shown and the number of pages.
+  // The one helper that reads the definition: the image registry the release ships, never the page or a block around it. So
+  // it is the same on every page of one definition (issue 268).
+  'picture-file': (value, args) => {
+    const items = currentDefinition()?.images?.items;
+    const name = typeof value === 'string' ? value : '';
+    const image = items !== undefined && name !== '' && Object.hasOwn(items, name) ? items[name] : undefined;
+    if (image === undefined) return '';
+    const brand = typeof args['brand'] === 'string' ? args['brand'] : '';
+    const variant = brand !== '' && Object.hasOwn(image.variants, brand) ? image.variants[brand] : image.variants['default'];
+    const url = variant?.url ?? '';
+    return url !== '' && isSafeAddress(url) ? url : '';
+  },
   'page-window': (value, args) => {
     // Only a whole number of pages, up to a cap: Infinity, 1e308, NaN, a negative or a fraction draws no links.
     const wanted = typeof args['count'] === 'number' || typeof args['count'] === 'string' ? Number(args['count']) : Number.NaN;

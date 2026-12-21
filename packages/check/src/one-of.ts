@@ -12,13 +12,15 @@ import type { Card } from './walk.ts';
  * IR171 `mark-current` is given both `current` and `last`, or neither: one says which item is current
  * IR172 `fold-when-narrow` folds `within` a container, but no node around it in the same card is marked `container`
  * IR173 an `icon` is given neither a `name` nor a `tone`, so nothing says which symbol it draws
+ * IR223 an `outside-link` has no `label` and holds no picture with alt text, so nothing names the link (issue 268)
+ * IR219 an `outside-link`'s picture slot holds something other than one `image`, or a picture beside `show: icon-only`
  * IR222 a `button` with an `iconframe`, or an `icon-button`, is given neither an `icon` nor a `move`, so nothing says which symbol it shows
  */
 export function checkOneOf(definition: Definition): Problem[] {
   const out: Problem[] = [];
   for (const card of allCards(definition)) {
     if (definition.locked.includes(card.name)) continue;
-    walk(card, card.composition ?? [], `${card.file}: composition`, false, out);
+    walk(definition, card, card.composition ?? [], `${card.file}: composition`, false, out);
   }
   return out;
 }
@@ -26,10 +28,14 @@ export function checkOneOf(definition: Definition): Problem[] {
 /** A value given at all: a word, a bind or a literal. A literal `false` counts as left out. */
 const given = (value: unknown): boolean => value !== undefined && value !== false && value !== '';
 
-function walk(card: Card, nodes: readonly CompositionNode[], at: string, inside: boolean, out: Problem[]): void {
+function walk(definition: Definition, card: Card, nodes: readonly CompositionNode[], at: string, inside: boolean, out: Problem[]): void {
   nodes.forEach((node, index) => {
     const where = `${at}[${index}]`;
     if (node.use === 'announce') announce(card, node, where, out);
+    if (node.use === 'outside-link') pictureLink(definition, card, node, where, out);
+    if (node.use === 'linked-image' && typeof node.props?.['name'] === 'string' && !named(definition, node.props['name'])) {
+      out.push(error('IR223', `A "linked-image" in "${card.name}" shows "${node.props['name']}", which has no alt text, so nothing names the link.`, `${where}.props.name`, `Give the image "${node.props['name']}" alt text in its asset card, or show a picture that has some. A decorative picture is never a link.`));
+    }
     if (node.use === 'icon' && !given(node.props?.['name']) && (!given(node.props?.['tone']) || node.props?.['tone'] === 'none')) {
       out.push(error('IR173', `An "icon" in "${card.name}" is given neither a "name" nor a "tone", so nothing says which symbol to draw.`, where, 'Give it a "name" from the brand\'s icon set, or a "tone" (info, success, warning or danger), which draws that tone\'s own symbol.'));
     }
@@ -53,8 +59,45 @@ function walk(card: Card, nodes: readonly CompositionNode[], at: string, inside:
       }
     }
     const holds = inside || node.container !== undefined;
-    for (const [name, children] of childLists(node)) walk(card, children, `${where}.${name}`, holds, out);
+    for (const [name, children] of childLists(node)) walk(definition, card, children, `${where}.${name}`, holds, out);
   });
+}
+
+/** A registered picture with alt text: a link holding it is named by it. A decorative picture or a name not registered is not. */
+function named(definition: Definition, name: string): boolean {
+  const image = Object.hasOwn(definition.images, name) ? definition.images[name] : undefined;
+  return image !== undefined && image.decorative !== true && typeof image.alt === 'string' && image.alt !== '';
+}
+
+/** Whether an image node has alt text that will name a link: a content picture (its alt is required), a bound name, or a registered picture with alt. */
+function hasAlt(definition: Definition, image: CompositionNode): boolean {
+  const picture = image.props?.['picture'];
+  const name = image.props?.['name'];
+  if (given(picture)) return true;
+  if (typeof name === 'string') return named(definition, name);
+  return given(name);
+}
+
+function pictureLink(definition: Definition, card: Card, node: CompositionNode, where: string, out: Problem[]): void {
+  const held = childLists(node).flatMap(([, children]) => children);
+  const image = held.length === 1 && held[0]?.use === 'image' ? held[0] : undefined;
+  if (held.length > 0 && image === undefined) {
+    out.push(error('IR219', `An "outside-link" in "${card.name}" holds ${held.length === 1 ? `a "${held[0]?.use ?? 'node'}"` : `${held.length} nodes`} in its picture slot, which takes one "image".`, where, 'Put one "image" in the outside-link, the picture that is the link. Words go in its label.'));
+  }
+  if (held.length > 0 && node.props?.['show'] === 'icon-only') {
+    out.push(error('IR219', `An "outside-link" in "${card.name}" holds a picture and is set to show only its icon.`, `${where}.props.show`, 'Take "show" off: the picture is what is seen, so there are no words to hide.'));
+  }
+  // A slot that holds something else is IR219's to say; a link with nothing in it, or a picture with no alt text, is this one.
+  if (!given(node.text?.['label']) && (held.length === 0 || (image !== undefined && !hasAlt(definition, image)))) {
+    out.push(
+      error(
+        'IR223',
+        image === undefined ? `An "outside-link" in "${card.name}" has no label and holds no picture, so nothing names the link.` : `An "outside-link" in "${card.name}" has no label, and the picture it holds has no alt text, so nothing names the link.`,
+        where,
+        image === undefined ? 'Give it a "label" that says where it goes, or put an "image" with alt text in it, which names it.' : 'Give it a "label", or show a picture that has alt text. A decorative picture never names a link.',
+      ),
+    );
+  }
 }
 
 function announce(card: Card, node: CompositionNode, where: string, out: Problem[]): void {

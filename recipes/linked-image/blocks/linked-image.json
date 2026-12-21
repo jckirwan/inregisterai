@@ -1,0 +1,63 @@
+{
+  "name": "linked-image",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A registered picture that is a link to its own full-size file, such as a photo a person can open larger. It is an outside-link holding an image: the link goes to the picture's file, found by picture-file, and is named by the picture's alt text. With opens set to new it opens in a new window, and a screen reader hears the newwindowlabel words. With brand it links to that brand's own picture where the image has one.",
+  "aliases": ["image-link", "full-size-image", "picture-link"],
+  "props": {
+    "name": "string:image",
+    "brand?": {
+      "type": "string",
+      "description": "The id of the brand whose own picture the link opens, where the image has one. Left out, the picture every brand shows."
+    },
+    "opens?": {
+      "enum": ["here", "new"],
+      "description": "Where the picture opens. Here, the default, is this window. New is a new window or tab, and needs newwindowlabel."
+    },
+    "fit?": "cover | contain",
+    "ratio?": "scale:ratio",
+    "round?": "scale:radius",
+    "width?": "scale:media",
+    "maxheight?": "scale:mediaheight",
+    "place?": {
+      "enum": ["center", "top", "bottom", "start", "end", "top-start", "top-end", "bottom-start", "bottom-end"],
+      "description": "Where the picture sits in its box, as on the image."
+    }
+  },
+  "together": [
+    {
+      "if": { "opens": "new" },
+      "needs": "newwindowlabel",
+      "why": "A person who cannot see a new window open must be told first."
+    }
+  ],
+  "text": {
+    "newwindowlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Read out after the picture's name when it opens a new window."
+    }
+  },
+  "composition": [
+    {
+      "outside-link": {
+        "href": { "@props.name": "picture-file", "brand": "@props.brand" },
+        "opens": "@props.opens",
+        "newwindowlabel": "@text.newwindowlabel",
+        "children": [
+          {
+            "image": {
+              "name": "@props.name",
+              "fit": "@props.fit",
+              "ratio": "@props.ratio",
+              "round": "@props.round",
+              "width": "@props.width",
+              "maxheight": "@props.maxheight",
+              "place": "@props.place"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
