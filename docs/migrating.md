@@ -93,8 +93,8 @@ The draft is built on the product's release, so `find` and `get` on it see the r
 | `words/en.json` | Words typed into screens, with keys like `invite-modal.send-invite`. Words the scan cut short are read back in full from the source. Words that cannot be read back exactly, such as words with a value in the middle, are left out |
 | `blocks/` | Empty. The shared library's exports (`--library`, or the config's package entries) are matched with `find` against the release's shared list, or `--against` a definition. A match uses the shared block. Everything else goes on the to-do list, because a card that points at a React component can never pass the check |
 | `compositions/` | One composition for each file where the scan found an overlay, key handling or local state done by hand, never a new coded block. A hand-built overlay becomes an `overlay` with the handles `window` and `title` and the `dismiss` and `trap-focus` behaviours. State held by hand becomes a value under `local`. Behaviours the scan saw with no overlay to hold them, and values formatted in code (the content layer's formatters are not built yet), go on the to-do list as `behaviour` and `format` items |
-| `contract/calls.json` | RTK Query endpoints in the source, and calls the scan found written by hand |
-| `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), most findings first. Each item points at real findings |
+| `contract/calls.json` | RTK Query endpoints in the source, and calls the scan found written by hand. When the scan kept no address for a call, it is read again from the call's line in the source; a call whose address is held in a name goes on the to-do list (code `call`) with the reason |
+| `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), and each hand-written call that could not be drafted (code `call`), most findings first. Each item points at real findings |
 
 The draft will not pass the check yet. The to-do list is the way there.
 

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { draftDefinition, draftWords, FindingsError, parseFindings, ProjectError } from '../src/index.ts';
-import { readRtkEndpoints, callName } from '../src/contract.ts';
+import { readRtkEndpoints, callName, readHandCall } from '../src/contract.ts';
 import { kebab, matchCards, readLibrary } from '../src/cards.ts';
 import { sharedList } from '../../generate/src/web.ts';
 import { loadDefinition } from '../../definition/src/index.ts';
@@ -288,5 +288,51 @@ describe('common colour names', () => {
   test('a setting the site already sets is left as it is', () => {
     expect(result.mapped.some(m => m.setting === '--color-text')).toBe(false);
     expect(readFileSync(join(result.out, 'brands', 'draft.css'), 'utf8')).not.toContain('--color-text: oklch');
+  });
+});
+
+describe('hand-written calls', () => {
+  const project = temp();
+  put(project, {
+    'src/Team.tsx': [
+      'export function Team() {',
+      '  const load = () => fetch(`${API_URL}/v2/team/members`, { method: "DELETE" });',
+      '  const send = () => fetch(url, { method: "POST" });',
+      '  const list = () => axios.get(`${base}/v2/plans`);',
+      '}',
+    ].join('\n'),
+  });
+  const findings = parseFindings(
+    make([
+      row('hand-written-call', 'src/Team.tsx', 'A backend call written by hand with fetch.', 2),
+      row('hand-written-call', 'src/Team.tsx', 'A backend call written by hand with fetch.', 3),
+      row('hand-written-call', 'src/Team.tsx', 'A backend call written by hand with axios.', 4),
+      row('hand-written-call', 'src/Team.tsx', 'A backend call written by hand with axios: GET /v2/sign-in.', 4),
+    ]),
+  );
+  const result = draftDefinition(findings, { project, out: join(temp(), 'draft') });
+  test('a call whose address the scan did not keep is read again from its line', () => {
+    expect(result.calls.map(c => [c.method, c.path])).toEqual([
+      ['DELETE', '/v2/team/members'],
+      ['GET', '/v2/plans'],
+      ['GET', '/v2/sign-in'],
+    ]);
+    const calls = JSON.parse(readFileSync(join(result.out, 'contract', 'calls.json'), 'utf8'));
+    expect(calls['team.members'].backend).toEqual({ method: 'DELETE', path: '/v2/team/members' });
+  });
+  test('a call that cannot be read is on the to-do list with why', () => {
+    expect(result.callsLeftOut).toBe(1);
+    const item = result.todo.find(t => t.code === 'call');
+    expect(item?.message).toMatch(/^1 backend call written by hand could not be drafted as a contract entry: its address is not written in the call/);
+    expect(item?.findings[0]?.line).toBe(3);
+    expect(readFileSync(join(result.out, 'TODO.md'), 'utf8')).toContain('Call: 1 backend call');
+  });
+});
+
+describe('a hand-written call keeps to its own options', () => {
+  test('the method of the next call is not read', () => {
+    const lines = ['const a = () => fetch(`${BASE}/v2/a`);', 'const b = () => fetch(`${BASE}/v2/b`, { method: "POST" });'];
+    const one = { kind: 'hand-written-call', file: 'a.ts', line: 1, what: 'A backend call written by hand with fetch.', instead: 'x', key: 'k' } as never;
+    expect(readHandCall(one, () => lines)).toEqual({ method: 'GET', path: '/v2/a' });
   });
 });

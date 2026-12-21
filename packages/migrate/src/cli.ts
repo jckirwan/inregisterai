@@ -91,7 +91,7 @@ function runDraft(): void {
   console.log(`  ${result.settings} brand settings, read from ${result.tokenFiles.length} file${result.tokenFiles.length === 1 ? '' : 's'}: ${result.tokenFiles.map(f => relative(resolve(one('--project') ?? file.folder), f)).join(', ') || 'none'}.`);
   if (result.mapped.length > 0) console.log(`  ${result.mapped.length} settings given from the site's own names: ${result.mapped.map(m => `${m.setting} from ${m.from}`).join(', ')}.`);
   console.log(
-    `  ${result.settings} brand settings, ${result.words} words (${result.wordsRestored} read back in full from the source, ${result.wordsLeftOut} left out because they could not be), ${result.calls.length} calls.`,
+    `  ${result.settings} brand settings, ${result.words} words (${result.wordsRestored} read back in full from the source, ${result.wordsLeftOut} left out because they could not be), ${result.calls.length} calls (${result.callsLeftOut} hand-written calls left for the to-do list).`,
   );
   console.log(`  ${result.cards.length} library components: ${count('matched')} use a shared block; ${count('probable')} look like one and ${count('new')} have none, so they are on the to-do list.`);
   console.log(`  ${result.todo.length} things for the check to be happy about. They are in ${result.out}/TODO.md, most findings first.`);
