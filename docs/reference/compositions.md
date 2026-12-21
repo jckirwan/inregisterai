@@ -278,8 +278,8 @@ A window over the page that must be dealt with before going on. It has a title, 
 - **Level:** block
 - **Other names:** `modal`, `modal-dialog`, `popup`
 - **Drawn by:** web
-- **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [close-button](blocks.md#close-button)
-- **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)), `description` ([text](blocks.md#text)), `close` ([close-button](blocks.md#close-button)). Write `<handle>.<setting>` on the use, such as `window.open`
+- **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [button](blocks.md#button)
+- **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)), `description` ([text](blocks.md#text)), `close` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `window.open`
 - **Defined in:** `recipes/dialog/blocks/dialog.json`
 
 **Settings**
@@ -332,8 +332,8 @@ A panel that slides in from one edge of the screen and must be dealt with before
 - **Level:** block
 - **Other names:** `side-sheet`, `sheet`, `slide-over`, `offcanvas`
 - **Drawn by:** web
-- **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [close-button](blocks.md#close-button)
-- **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)), `description` ([text](blocks.md#text)), `close` ([close-button](blocks.md#close-button)). Write `<handle>.<setting>` on the use, such as `window.open`
+- **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [button](blocks.md#button)
+- **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)), `description` ([text](blocks.md#text)), `close` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `window.open`
 - **Defined in:** `recipes/drawer/blocks/drawer.json`
 
 **Settings**
@@ -463,8 +463,8 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 - **Level:** block
 - **Other names:** `zoomable-image`, `image-viewer`, `picture-viewer`, `enlarge-image`
 - **Drawn by:** web
-- **Made from:** [layer](blocks.md#layer), [image](blocks.md#image), [icon-button](blocks.md#icon-button), [overlay](blocks.md#overlay), [stack](blocks.md#stack), [row](blocks.md#row), [close-button](blocks.md#close-button)
-- **Parts a use can set:** `opener` ([icon-button](blocks.md#icon-button)), `view` ([overlay](blocks.md#overlay)), `close` ([close-button](blocks.md#close-button)), `full` ([image](blocks.md#image)). Write `<handle>.<setting>` on the use, such as `opener.icon`
+- **Made from:** [layer](blocks.md#layer), [image](blocks.md#image), [button](blocks.md#button), [overlay](blocks.md#overlay), [stack](blocks.md#stack), [row](blocks.md#row)
+- **Parts a use can set:** `opener` ([button](blocks.md#button)), `view` ([overlay](blocks.md#overlay)), `close` ([button](blocks.md#button)), `full` ([image](blocks.md#image)). Write `<handle>.<setting>` on the use, such as `opener.submits`
 - **Defined in:** `recipes/lightbox/blocks/lightbox.json`
 
 **Settings**
@@ -636,8 +636,8 @@ The bar across the top of a site: a brand, the links and the actions, such as si
 - **Level:** block
 - **Other names:** `site-header`, `top-bar`, `app-bar`, `nav-bar`
 - **Drawn by:** web
-- **Made from:** [region](blocks.md#region), [row](blocks.md#row), [icon-button](blocks.md#icon-button)
-- **Parts a use can set:** `links` ([region](blocks.md#region)), `toggle` ([icon-button](blocks.md#icon-button)). Write `<handle>.<setting>` on the use, such as `links.kind`
+- **Made from:** [region](blocks.md#region), [row](blocks.md#row), [button](blocks.md#button)
+- **Parts a use can set:** `links` ([region](blocks.md#region)), `toggle` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `links.kind`
 - **Defined in:** `recipes/navbar/blocks/navbar.json`
 
 **Settings**
@@ -980,8 +980,8 @@ A navigation down the side of a page, with its links in groups that have heading
 - **Level:** block
 - **Other names:** `side-nav`, `side-navigation`, `nav-rail`, `left-nav`
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [icon-button](blocks.md#icon-button), [region](blocks.md#region)
-- **Parts a use can set:** `toggle` ([icon-button](blocks.md#icon-button)), `nav` ([region](blocks.md#region)). Write `<handle>.<setting>` on the use, such as `toggle.icon`
+- **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [region](blocks.md#region)
+- **Parts a use can set:** `toggle` ([button](blocks.md#button)), `nav` ([region](blocks.md#region)). Write `<handle>.<setting>` on the use, such as `toggle.submits`
 - **Defined in:** `recipes/sidebar/blocks/sidebar.json`
 
 **Settings**
@@ -1085,7 +1085,7 @@ A list a person can put in order. Give it its entries, each with a key and its w
 - **Level:** block
 - **Other names:** `reorderable-list`, `drag-list`, `sortable`, `drag-and-drop-list`
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [list](blocks.md#list), [row](blocks.md#row), [icon-button](blocks.md#icon-button), [announce](blocks.md#announce)
+- **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [list](blocks.md#list), [row](blocks.md#row), [button](blocks.md#button), [announce](blocks.md#announce)
 - **Parts a use can set:** `name` ([text](blocks.md#text)). Write `<handle>.<setting>` on the use, such as `name.size`
 - **Defined in:** `recipes/sortable-list/blocks/sortable-list.json`
 
@@ -1266,8 +1266,8 @@ A short note that a thing is done, such as "Saved", shown in a corner of the scr
 - **Level:** block
 - **Other names:** `snackbar`, `notification-toast`, `sonner`
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [card](blocks.md#card), [row](blocks.md#row), [text](blocks.md#text), [close-button](blocks.md#close-button)
-- **Parts a use can set:** `region` ([stack](blocks.md#stack)), `note` ([card](blocks.md#card)), `close` ([close-button](blocks.md#close-button)). Write `<handle>.<setting>` on the use, such as `region.gap`
+- **Made from:** [stack](blocks.md#stack), [card](blocks.md#card), [row](blocks.md#row), [text](blocks.md#text), [button](blocks.md#button)
+- **Parts a use can set:** `region` ([stack](blocks.md#stack)), `note` ([card](blocks.md#card)), `close` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `region.gap`
 - **Defined in:** `recipes/toast/blocks/toast.json`
 
 **Settings**
@@ -1358,7 +1358,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [popover](#popover), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [button](blocks.md#button), [toggle-button](blocks.md#toggle-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [popover](#popover), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`

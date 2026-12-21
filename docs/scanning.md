@@ -80,8 +80,8 @@ Top findings
       Use the plan-card composite from the shared list in both places.
   src/components/Header.tsx:11  An image with no description.
       Add a short description in alt, or an empty alt if it is only decoration.
-  src/styles/globals.css:2  Host CSS restyles the close-button block from outside the definition: ir-dialog ir-close-button sets --tap-min.
-      The close-button here is drawn by the dialog block. To change --tap-min for it alone, set closetap on the dialog use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.
+  src/styles/globals.css:2  Host CSS restyles the button block from outside the definition: ir-dialog ir-button sets --tap-min.
+      The button here is drawn by the dialog block. To change --tap-min for it alone, set closetap on the dialog use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.
   ...
 ```
 
@@ -110,7 +110,7 @@ The line "From the shared list" is the share of controls and sections on screen 
 The check reads the definition and never sees the site's own CSS. So a site can restyle a block, or change a brand setting, from outside the one place that holds it, and nothing says so. A global rule such as this passes the check and looks right on screen:
 
 ```css
-ir-dialog ir-close-button { --tap-min: 44px; }
+ir-dialog ir-button { --tap-min: 44px; }
 ```
 
 It is drift all the same: the next writer cannot see it, the floors never measured it, and the registry does not hold it. The `overrides` kind reports it, in the site's own code, when a rule, style or class:
@@ -130,7 +130,7 @@ A site may keep a host rule on purpose, written down. `overrides.allow` in the s
 {
   "overrides": {
     "allow": [
-      { "selector": "ir-dialog ir-close-button", "reason": "The legal dialog needs a 48px close target until the brand has a step for it." },
+      { "selector": "ir-dialog ir-button", "reason": "The legal dialog needs a 48px close target until the brand has a step for it." },
       { "file": "src/legacy/**", "reason": "Old pages, removed when the new checkout ships." }
     ]
   }

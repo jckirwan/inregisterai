@@ -188,7 +188,7 @@ const PLAIN_WRAPPERS: readonly string[] = ['div', 'span'];
 
 /** The browser elements the atoms are built on, and the atoms that cover each. The first that exists is named. */
 const COVERED: Readonly<Record<string, readonly string[]>> = {
-  button: ['button', 'icon-button', 'close-button', 'toggle-button'],
+  button: ['button', 'toggle-button'],
   a: ['link', 'skip-link'],
   input: ['text-field', 'checkbox', 'radio', 'switch', 'slider', 'number-field', 'date-field', 'time-field', 'colour-field', 'file-field'],
   select: ['select'],
@@ -365,7 +365,7 @@ function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void
         'IR703',
         `"${card.name}" is a coded ${card.level}, but its card does not say what it is made from.`,
         card.file,
-        'Add "madeFrom" with the names of the blocks its code uses, such as ["heading", "close-button"]. Use an empty list if it uses none.',
+        'Add "madeFrom" with the names of the blocks its code uses, such as ["heading", "button"]. Use an empty list if it uses none.',
       ),
     );
   }

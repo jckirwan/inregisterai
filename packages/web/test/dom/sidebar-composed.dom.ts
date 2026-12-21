@@ -1,5 +1,5 @@
 /**
- * The sidebar composed (0057): a stack with the side or rail look, an icon-button with the disclose behaviour, and a navigation
+ * The sidebar composed (0057): a stack with the side or rail look, a button with the disclose behaviour, and a navigation
  * region with the side look holding sidebar-group compositions, each a list named by its heading. Drawn by the live runtime in
  * a fake DOM (happy-dom) on a wide and a narrow screen, and on a server. Held to what the coded sidebar did: its groups and
  * their names, the current page, the fold to a rail and back, how it starts, Escape, its tap step, its print mark, and a redraw
@@ -66,7 +66,7 @@ const boxes = [...target.querySelectorAll<HTMLElement>(':scope > ir-stack')];
 const [box, closed] = boxes;
 const nav = box?.querySelector('nav') ?? null;
 const region = nav?.closest('ir-region') as HTMLElement | null;
-const toggle = box?.querySelector('ir-icon-button > button') as HTMLButtonElement | null;
+const toggle = box?.querySelector('ir-button[iconframe=padded] > button') as HTMLButtonElement | null;
 const lists = [...(region?.querySelectorAll('ir-list') ?? [])];
 const shape = (): Record<string, unknown> => ({ expanded: attr(toggle, 'aria-expanded'), hidden: region?.hidden ?? null, line: (box?.className ?? '').includes('ir:border-e-') && !(box?.className ?? '').includes('ir:[&:has(>[hidden])]:border-e-0') });
 
@@ -84,10 +84,10 @@ seen['shape'] = {
   toggleLabel: attr(toggle, 'aria-label'),
   look: { box: attr(box, 'look'), region: attr(region, 'look') },
   print: attr(box, 'data-ir-print'),
-  tap: { open: attr(box?.querySelector('ir-icon-button'), 'tap'), closed: attr(closed?.querySelector('ir-icon-button'), 'tap') },
+  tap: { open: attr(box?.querySelector('ir-button[iconframe=padded]'), 'tap'), closed: attr(closed?.querySelector('ir-button[iconframe=padded]'), 'tap') },
   ...shape(),
 };
-seen['startsFolded'] = { hidden: (closed?.querySelector('nav')?.closest('ir-region') as HTMLElement | null)?.hidden, expanded: attr(closed?.querySelector('ir-icon-button > button'), 'aria-expanded') };
+seen['startsFolded'] = { hidden: (closed?.querySelector('nav')?.closest('ir-region') as HTMLElement | null)?.hidden, expanded: attr(closed?.querySelector('ir-button[iconframe=padded] > button'), 'aria-expanded') };
 
 const before = [...target.querySelectorAll('*')];
 toggle?.click();
@@ -121,7 +121,7 @@ seen['redraw'] = before.every(one => one.isConnected);
   holder.innerHTML = html;
   const served = holder.querySelector('ir-stack');
   seen['server'] = {
-    expanded: attr(served?.querySelector('ir-icon-button button'), 'aria-expanded'),
+    expanded: attr(served?.querySelector('ir-button[iconframe=padded] button'), 'aria-expanded'),
     hidden: served?.querySelector('nav')?.closest('ir-region')?.hasAttribute('hidden'),
     named: [...holder.querySelectorAll('ir-list')].map(list => list.hasAttribute('aria-labelledby')),
   };

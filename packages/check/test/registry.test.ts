@@ -255,7 +255,7 @@ describe('the registry: a coded block above atom level', () => {
   });
 
   test('IR710 sees a block named through blockTag', () => {
-    expect(codes(checkRegistered(`    this.append(document.createElement(blockTag('close-button')));`))).toEqual(['IR710']);
+    expect(codes(checkRegistered(`    this.append(document.createElement(blockTag('toggle-button')));`))).toEqual(['IR710']);
   });
 
   test('IR711 when madeFrom names a block the code never uses', () => {
@@ -264,7 +264,7 @@ describe('the registry: a coded block above atom level', () => {
   });
 
   test('a block that uses exactly what it declares passes', () => {
-    expect(checkRegistered(`    this.append(document.createElement('ir-heading'), document.createElement(blockTag('close-button')));`, { madeFrom: ['heading', 'close-button'] })).toEqual([]);
+    expect(checkRegistered(`    this.append(document.createElement('ir-heading'), document.createElement(blockTag('toggle-button')));`, { madeFrom: ['heading', 'toggle-button'] })).toEqual([]);
   });
 });
 
@@ -409,7 +409,7 @@ describe('which targets can draw an entry', () => {
     const dialog = problems.find(problem => problem.message.includes('"dialog"'));
     expect(dialog?.message).toBe('"atoms-page" uses "dialog", which the "swift" target cannot draw yet.');
     // The dialog is a composition (0056): the code a target needs is its atoms'.
-    expect(dialog?.fix).toContain('"overlay", "row", "stack", "heading", "text" and "close-button"');
+    expect(dialog?.fix).toContain('"overlay", "row", "stack", "heading", "text" and "button"');
   });
 
   test('a composite can be drawn only where everything it uses can', () => {

@@ -101,7 +101,7 @@ On a coded block, each setting and word is an attribute of its element, so each 
 
 ### The code
 
-The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `close-button` is `IrCloseButton` (IR702 if it is missing). It extends `IrBlock` and calls `reflect` so each watched attribute is also a property:
+The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `toggle-button` is `IrToggleButton` (IR702 if it is missing). It extends `IrBlock` and calls `reflect` so each watched attribute is also a property:
 
 ```ts
 import { IrBlock, reflect } from '@inregister/web/block';

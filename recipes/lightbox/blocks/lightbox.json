@@ -62,7 +62,8 @@
         ],
         "top-end": [
           {
-            "icon-button": {
+            "button": {
+              "iconframe": "padded",
               "icon": "zoom-in",
               "tap": "@props.tap",
               "label": "@text.openlabel",
@@ -92,7 +93,9 @@
                     "spread": "end",
                     "children": [
                       {
-                        "close-button": {
+                        "button": {
+                          "iconframe": "square",
+                          "icon": "close",
                           "tap": "@props.tap",
                           "label": "@text.closelabel",
                           "handle": "close",

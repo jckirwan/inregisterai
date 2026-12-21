@@ -105,7 +105,7 @@ await pause(200);
 const plainState = state(plain);
 
 // ---- an icon button ----
-const iconButton = make('icon-button', { icon: 'search', label: 'Search' });
+const iconButton = make('button', { iconframe: 'padded', icon: 'search', label: 'Search' });
 const iconRun = slow(iconButton, 'press', 350);
 await pause(20);
 const iconInner = iconButton.querySelector('button') as HTMLButtonElement;

@@ -1083,6 +1083,10 @@
     "purpose": "How far the arrow of a button that opens a box sits toward the button's edge, past its side room. 0px keeps it at the side room. A brand whose select draws its arrow close to the edge sets it. A button of words alone has no side room, so it keeps its arrow where it is.",
     "default": "0px"
   },
+  "--symbol-hover-wash": {
+    "purpose": "How much of its own colour a button drawn as its symbol alone takes as a wash under a pointer, such as a close button with the text emphasis: a share from 0% to 100%. The default is 12%.",
+    "default": "12%"
+  },
   "--arrow-gap": {
     "purpose": "The room between the words of a button that opens a box and the small arrow after them (0065). The default is the second space step, the gap a button keeps between an icon and its words.",
     "default": "var(--space-2)"

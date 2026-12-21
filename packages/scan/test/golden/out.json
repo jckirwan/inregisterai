@@ -2231,9 +2231,9 @@
       "kind": "overrides",
       "file": "src/styles/globals.css",
       "line": 2,
-      "what": "Host CSS restyles the close-button block from outside the definition: ir-dialog ir-close-button sets --tap-min.",
-      "instead": "The close-button here is drawn by the dialog block. To change --tap-min for it alone, set closetap on the dialog use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.",
-      "key": "adf98a74e68e26ac",
+      "what": "Host CSS restyles the button block from outside the definition: ir-dialog ir-button sets --tap-min.",
+      "instead": "The button here is drawn by the dialog block. To change --tap-min for it alone, set closetap on the dialog use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.",
+      "key": "4862d262b5aa3868",
       "folder": "src"
     },
     {

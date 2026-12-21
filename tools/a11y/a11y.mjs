@@ -129,7 +129,7 @@ if (runs('states')) {
     ['dialog', 'button:has-text("Open the dialog")'],
     ['overlay', 'button:has-text("Open the overlay")'],
     ['drawer', 'button:has-text("Open the drawer")'],
-    ['lightbox', 'ir-layer > ir-icon-button[icon=zoom-in] button'],
+    ['lightbox', 'ir-layer > ir-button[icon=zoom-in] button'],
   ];
   for (const width of WIDTHS) for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', width, brand);
@@ -612,9 +612,9 @@ if (runs('layout')) {
       const host = document.createElement('div');
       host.id = 'tap-fixture';
       host.innerHTML = `
-        <div><ir-button label="Plain"></ir-button><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button><ir-icon-button label="Find" icon="search" tap="roomy"></ir-icon-button></div>
+        <div><ir-button label="Plain"></ir-button><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button><ir-button iconframe="padded" label="Find" icon="search" tap="roomy"></ir-button></div>
         <div style="--tap-roomy: 72px; --tap-compact: 40px"><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button></div>
-        <div><ir-overlay label="Edit"><ir-close-button label="Close" tap="roomy" data-ir-slot="top"></ir-close-button><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-overlay><ir-overlay label="Menu" side="end"><ir-close-button label="Close" tap="roomy" data-ir-slot="top"></ir-close-button></ir-overlay><ir-tag label="Red" removelabel="Remove red" tap="roomy"></ir-tag></div>`;
+        <div><ir-overlay label="Edit"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-overlay><ir-overlay label="Menu" side="end"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button></ir-overlay><ir-tag label="Red" removelabel="Remove red" tap="roomy"></ir-tag></div>`;
       document.querySelector('[data-ir-page]').prepend(host);
       const px = (value) => Math.round(parseFloat(value));
       const control = (e) => e.querySelector('button');
@@ -633,9 +633,9 @@ if (runs('layout')) {
         icon: least(first.children[3]),
         otherRoomy: least(second.children[0]),
         otherCompact: least(second.children[1]),
-        dialogClose: own('ir-overlay:not([side]) ir-close-button button'),
+        dialogClose: own('ir-overlay:not([side]) ir-button[iconframe=square] button'),
         dialogPage: own('ir-overlay:not([side]) ir-button[data-ir-slot=footer] button'),
-        drawerClose: own('ir-overlay[side] ir-close-button button'),
+        drawerClose: own('ir-overlay[side] ir-button[iconframe=square] button'),
         tagRemove: own('ir-tag button'),
       };
       host.remove();
@@ -1059,7 +1059,7 @@ if (runs('panels')) {
     await settle(page);
 
     // The lightbox: the button opens the full view, focus goes in, the picture loads, Escape closes, and focus comes back.
-    const opener = page.locator('ir-layer > ir-icon-button[icon=zoom-in] button').first();
+    const opener = page.locator('ir-layer > ir-button[icon=zoom-in] button').first();
     await opener.scrollIntoViewIfNeeded();
     await opener.click();
     const view = await page
@@ -1072,7 +1072,7 @@ if (runs('panels')) {
     }
     await page.keyboard.press('Escape');
     await settle(page);
-    const back = await page.evaluate(() => document.activeElement?.closest('ir-layer > ir-icon-button[icon=zoom-in]') !== null && document.querySelector('ir-overlay dialog[open]:has(ir-image[fitscreen])') === null);
+    const back = await page.evaluate(() => document.activeElement?.closest('ir-layer > ir-button[icon=zoom-in]') !== null && document.querySelector('ir-overlay dialog[open]:has(ir-image[fitscreen])') === null);
     if (!back) fail('panels', `${where}: closing the lightbox did not put focus back on its button`);
     // A press on the dimmed page around the full view closes it.
     await opener.click();

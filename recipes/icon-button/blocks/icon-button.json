@@ -1,0 +1,44 @@
+{
+  "name": "icon-button",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A button that shows only an icon. It was an atom; it is now the button atom with iconframe padded, kept under its old name for a page that used it. Its spoken label is required. The icon is named from the brand's set, or, with move, is the product's own up or down symbol, which the reorder behaviour listens for.",
+  "props": {
+    "icon?": "string:icon",
+    "move?": { "enum": ["up", "down"], "description": "Draws the product's own symbol for moving an item one place up or down a list. Give icon or move, not both." },
+    "iconsize?": "scale:icon",
+    "tone?": "scale:tone",
+    "density?": "scale:density",
+    "emphasis?": "scale:emphasis",
+    "disabled?": { "type": "boolean", "description": "The control cannot be used. It stays in the Tab order and says why, in its reason." },
+    "tap?": "scale:tap"
+  },
+  "together": [
+    { "if": "density", "refuses": "tap", "why": "Both set the least height of the same control." },
+    { "if": "move", "refuses": "icon", "why": "Both say which symbol the button shows." },
+    { "if": "tone", "needs": { "emphasis": ["secondary", "quiet", "text"] }, "why": "A tone is held readable on the page's surfaces, not on a fill." }
+  ],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What a screen reader says. Required, because nothing else names it." },
+    "reason": { "shape": "plain", "required": false, "purpose": "Why the control is disabled. Shown beside it and read out with it." }
+  },
+  "events": { "press": { "type": "object", "properties": {}, "required": [] } },
+  "composition": [
+    {
+      "button": {
+        "iconframe": "padded",
+        "icon": "@props.icon",
+        "move": "@props.move",
+        "iconsize": "@props.iconsize",
+        "tone": "@props.tone",
+        "density": "@props.density",
+        "emphasis": "@props.emphasis",
+        "disabled": "@props.disabled",
+        "tap": "@props.tap",
+        "label": "@text.label",
+        "reason": "@text.reason",
+        "on press": { "raise": { "press": {} } }
+      }
+    }
+  ]
+}

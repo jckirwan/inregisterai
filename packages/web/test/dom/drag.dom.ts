@@ -47,7 +47,7 @@ await wait();
 
 /** Opens one drawer by its button, and gives back its dialog, sized as a laid-out page would: 300 wide and 400 tall. */
 async function drawer(index: number): Promise<HTMLDialogElement> {
-  (target.querySelectorAll('ir-button button')[index] as HTMLElement).click();
+  (target.querySelectorAll('ir-button:not([iconframe]) button')[index] as HTMLElement).click();
   await wait();
   const dialog = target.querySelectorAll('ir-overlay dialog')[index] as HTMLDialogElement;
   Object.defineProperty(dialog, 'offsetWidth', { value: 300, configurable: true });
@@ -87,7 +87,7 @@ await wait();
 
 // A press that starts on a control is never a pull.
 const onControl = await drawer(2);
-const closeButton = onControl.querySelector('ir-close-button button') as HTMLElement;
+const closeButton = onControl.querySelector('ir-button[iconframe=square] button') as HTMLElement;
 pointer(closeButton, 'pointerdown', 10, 10);
 pointer(onControl, 'pointerup', 290, 10);
 await wait();
@@ -104,7 +104,7 @@ const bottomPull = { open: bottom.open };
 
 // The way that needs no pulling: the close button does the same.
 const instead = await drawer(4);
-(instead.querySelector('ir-close-button button') as HTMLElement).click();
+(instead.querySelector('ir-button[iconframe=square] button') as HTMLElement).click();
 await wait();
 const closeButtonWay = { open: instead.open, wasOpen: true };
 

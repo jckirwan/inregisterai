@@ -121,7 +121,7 @@ describe('a release library', () => {
     put('site/inregister.json', siteManifest(['dialog']));
     const definition = loadDefinition(join(dir, 'site'));
     // The dialog is a composition (0056): the blocks it uses are the atoms it is made of.
-    expect(usedBlocks(definition)).toEqual(['close-button', 'heading', 'overlay', 'row', 'stack', 'text']);
+    expect(usedBlocks(definition)).toEqual(['button', 'heading', 'overlay', 'row', 'stack', 'text']);
     const file = libraryBlocksFile(definition, join(dir, 'out')) ?? '';
     expect(file).toContain("import '../../library/../web/blocks/heading.js';".replace('../../library/../web', '../../web'));
     expect(file.match(/^import /gm)?.length).toBe(6);

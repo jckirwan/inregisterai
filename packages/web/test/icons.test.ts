@@ -83,7 +83,7 @@ describe('drawing an icon from the brand sets', () => {
     expect(seen.unnamed).toBe('info');
   });
 
-  test('ir-icon-button takes a pinned name', () => {
+  test('a button with an icon frame takes a pinned name', () => {
     expect(seen.button).toEqual({ icon: 'material:close', svgs: 1 });
   });
 

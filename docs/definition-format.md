@@ -775,7 +775,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
       "purpose": "A window over the page that must be dealt with before going on.",
       "kind": "coded",
       "targets": ["web"],
-      "madeFrom": ["heading", "close-button"],
+      "madeFrom": ["heading", "button"],
       "builtOn": "dialog",
       "text": ["title", "closelabel"],
       "props": ["open"],

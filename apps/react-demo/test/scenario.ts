@@ -285,8 +285,8 @@ export async function run(): Promise<Report> {
     await s.draw(link(undefined));
     seen.push(anchor());
     checks['newTabFollowsReact'] = seen.join('|');
-    await s.draw(h('ir-close-button', { label: 'Close', emphasis: 'text', icontone: 'accent' }));
-    const close = s.host.querySelector('ir-close-button button');
+    await s.draw(h('ir-button', { iconframe: 'square', icon: 'close', label: 'Close', emphasis: 'text', icontone: 'accent' }));
+    const close = s.host.querySelector('ir-button[iconframe=square] button');
     checks['bareCloseInReact'] = `${close?.getAttribute('aria-label') ?? ''},${close?.querySelector('[data-ir-icon]')?.classList.contains('ir-icontone-accent') === true}`;
     await s.end();
   }

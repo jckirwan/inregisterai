@@ -45,8 +45,8 @@ describe('the one list of web registrations', () => {
       .sort();
     const calls = [...written.matchAll(/register\(\{ name: '([a-z-]+)'/g)].map(match => match[1]);
     expect(calls).toEqual(coded);
-    // The tooltip left the sample's own coded blocks for a composition (#226).
-    expect(coded.length).toBe(76);
+    // The tooltip left the sample's own coded blocks for a composition (#226); close-button and icon-button became recipes over button (#291).
+    expect(coded.length).toBe(74);
   });
 
   test('a block from outside the product is written the same way as one inside it', () => {

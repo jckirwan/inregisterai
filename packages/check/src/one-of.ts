@@ -12,7 +12,7 @@ import type { Card } from './walk.ts';
  * IR171 `mark-current` is given both `current` and `last`, or neither: one says which item is current
  * IR172 `fold-when-narrow` folds `within` a container, but no node around it in the same card is marked `container`
  * IR173 an `icon` is given neither a `name` nor a `tone`, so nothing says which symbol it draws
- * IR222 an `icon-button` is given neither an `icon` nor a `move`, so nothing says which symbol it shows
+ * IR222 a `button` with an `iconframe`, or an `icon-button`, is given neither an `icon` nor a `move`, so nothing says which symbol it shows
  */
 export function checkOneOf(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -33,8 +33,10 @@ function walk(card: Card, nodes: readonly CompositionNode[], at: string, inside:
     if (node.use === 'icon' && !given(node.props?.['name']) && (!given(node.props?.['tone']) || node.props?.['tone'] === 'none')) {
       out.push(error('IR173', `An "icon" in "${card.name}" is given neither a "name" nor a "tone", so nothing says which symbol to draw.`, where, 'Give it a "name" from the brand\'s icon set, or a "tone" (info, success, warning or danger), which draws that tone\'s own symbol.'));
     }
-    if (node.use === 'icon-button' && !given(node.props?.['icon']) && !given(node.props?.['move'])) {
-      out.push(error('IR222', `An "icon-button" in "${card.name}" is given neither an "icon" nor a "move", so nothing says which symbol it shows.`, where, 'Give it an "icon" from the brand\'s icon set, or "move" (up or down), which draws the product\'s own symbol for moving an item.'));
+    const iconAlone = node.use === 'icon-button' || (node.use === 'button' && given(node.props?.['iconframe']));
+    if (iconAlone && !given(node.props?.['icon']) && !given(node.props?.['move'])) {
+      const what = node.use === 'button' ? 'A "button" with an "iconframe"' : 'An "icon-button"';
+      out.push(error('IR222', `${what} in "${card.name}" is given neither an "icon" nor a "move", so nothing says which symbol it shows.`, where, 'Give it an "icon" from the brand\'s icon set, or "move" (up or down), which draws the product\'s own symbol for moving an item.'));
     }
     const uses: readonly BehaviourUse[] = Array.isArray(node.behaviours) ? node.behaviours : [];
     for (const use of uses) {
