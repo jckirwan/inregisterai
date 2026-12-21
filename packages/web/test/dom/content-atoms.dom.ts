@@ -87,7 +87,7 @@ const tagWith = ((): HTMLElement => {
   const block = document.createElement('ir-tag');
   block.setAttribute('label', 'Red');
   const end = document.createElement('ir-button');
-  end.setAttribute('iconframe', 'square');
+  end.setAttribute('iconframe', 'padded');
   end.setAttribute('icon', 'close');
   end.setAttribute('label', 'Remove red');
   block.append(end);

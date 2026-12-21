@@ -618,7 +618,7 @@ if (runs('layout')) {
       host.innerHTML = `
         <div><ir-button label="Plain"></ir-button><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button><ir-button iconframe="padded" label="Find" icon="search" tap="roomy"></ir-button></div>
         <div style="--tap-roomy: 72px; --tap-compact: 40px"><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button></div>
-        <div><ir-overlay label="Edit"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-overlay><ir-overlay label="Menu" side="end"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button></ir-overlay><ir-tag label="Red"><ir-button iconframe="square" icon="close" label="Remove red" tap="roomy"></ir-button></ir-tag></div>`;
+        <div><ir-overlay label="Edit"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-overlay><ir-overlay label="Menu" side="end"><ir-button iconframe="square" icon="close" label="Close" tap="roomy" data-ir-slot="top"></ir-button></ir-overlay><ir-tag label="Red"><ir-button iconframe="padded" icon="close" label="Remove red" tap="roomy"></ir-button></ir-tag></div>`;
       document.querySelector('[data-ir-page]').prepend(host);
       const px = (value) => Math.round(parseFloat(value));
       const control = (e) => e.querySelector('button');
