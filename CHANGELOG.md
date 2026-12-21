@@ -10,7 +10,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - **Named operations on lists, numbers and groups** ([0069](docs/decisions/0069-a-small-set-of-named-operations-composed-through-args.md), #333). Twelve helpers, `kept`, `dropped`, `added`, `keys`, `count`, `taken`, `total`, `at`, `with-field`, `plus`, `compare` and `not`, composed by nesting binds in args, so a transfer list moves every ticked item and a stepper marks the steps before the current one. A helper card may give the `value` it is passed, refused when it does not fit (IR317), and `keepsShape`. A helper the product does not ship is refused (IR318). The helpers reference is generated.
 
-### Changed
+### For contributors
 
 - **The a11y gate runs on pull requests into main** (#336). A pull request into an integration branch skips it, and the whole gate runs once on that branch's pull request into main and on every push to main.
 

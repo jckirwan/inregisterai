@@ -99,7 +99,7 @@ describe('the list, number and group helpers compose through args (0069)', () =>
     } as unknown as Composite;
     const found = checkWith(d => addComposite(d, card));
     expect(codes(found)).toEqual(['IR317']);
-    expect(found[0]?.message).toBe('"local.open" is passed through the helper "count", which takes a list: "local.open" should be array, but is boolean.');
+    expect(found[0]?.message).toBe('"local.open" is passed through the helper "count", which takes a list, but "local.open" is yes or no.');
   });
 
   test('IR317 holds inside args too: comparing words with a number', () => {

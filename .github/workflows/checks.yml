@@ -3,7 +3,8 @@
 # One setup job runs the quick checks (format, check, docs, types, the demo builds). Then the slow gates run side by side,
 # each split into shards on machines of their own: `bun test` by file (tools/shards/test.ts, balanced by how long each file
 # takes) and the WCAG 2.2 AA gate by groups of sections (tools/a11y/groups.ts). A failing shard uploads its output as an
-# artifact named after it. The a11y gate runs only on pull requests into main and pushes to main. The job named `checks` waits for all of them and fails if any did, so a pull request still
+# artifact named after it. The a11y gate runs only on pull requests into main and pushes to main.
+# The job named `checks` waits for all of them and fails if any did, so a pull request still
 # needs only that one name.
 #
 # Branch protection on main requires the "checks", "sign-off" and "frameworks" jobs by name, and should require
