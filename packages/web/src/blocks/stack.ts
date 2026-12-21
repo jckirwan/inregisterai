@@ -56,7 +56,7 @@ const OPTION_ROWS = [
 ].join(' ');
 
 /**
- * The sections look (#296): the stack is a run of a page's sections. The room between them is the brand's --section-gap, and
+ * The sections look (issue 296): the stack is a run of a page's sections. The room between them is the brand's --section-gap, and
  * the room after a heading placed straight in it is the brand's --section-heading-gap, so a heading sits with what it names.
  * The flex gap is the section gap; after a heading a margin takes back the difference. Every value is a brand setting.
  */
