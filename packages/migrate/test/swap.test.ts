@@ -105,3 +105,73 @@ describe('local state beside a library component is drafted as a state key', () 
     expect(item?.message).toContain('"settings-panel.open"');
   });
 });
+
+describe('layout: MUI Stack becomes stack or row, with the gap from the site\'s own theme', () => {
+  const THEME = "import { createTheme } from '@mui/material/styles';\nexport const theme = createTheme({ spacing: 8 });\n";
+  const BRAND = ['--space-1: 4px;', '--space-2: 8px;', '--space-3: 12px;', '--space-4: 16px;', '--space-5: 24px;'].join('\n');
+  const layout = (files: Record<string, string>, brand: string | undefined = BRAND) => {
+    const project = put({ ...files });
+    const css = put({ 'brand.css': brand ?? '' });
+    const plan = planSwaps(project, matches, brand === undefined ? undefined : { brand: [join(css, 'brand.css')] });
+    writeFixes(project, plan);
+    return { plan, read: (f: string) => readFileSync(join(project, f), 'utf8') };
+  };
+  const STACK = (props: string, inner = '<span>a</span>') => ["import { Stack } from '@mui/material';", `export const A = () => <Stack${props}>${inner}</Stack>;`, ''].join('\n');
+
+  test('a row with spacing reads the site\'s theme spacing and finds the brand step of that size', () => {
+    const { read } = layout({ 'src/theme.ts': THEME, 'src/A.tsx': STACK(' direction="row" spacing={2} alignItems="center" justifyContent="space-between"') });
+    expect(read('src/A.tsx')).toContain('<ir-row gap="4" align="center" spread="apart"><span>a</span></ir-row>');
+    expect(read('src/A.tsx')).not.toContain('@mui/material');
+  });
+  test('a stack with no spacing has no gap, and the atom has a gap of its own, so it needs a brand step of 0px', () => {
+    const none = layout({ 'src/theme.ts': THEME, 'src/A.tsx': STACK('') });
+    expect(none.read('src/A.tsx')).toContain('<Stack>');
+    expect(none.plan.leftUses[0]?.reason).toContain('0px');
+    const zero = layout({ 'src/theme.ts': THEME, 'src/A.tsx': STACK('') }, `${BRAND}\n--space-0: 0px;`);
+    expect(zero.read('src/A.tsx')).toContain('<ir-stack gap="0"><span>a</span></ir-stack>');
+  });
+  test('without the site writing its own spacing, nothing is guessed from MUI\'s default', () => {
+    const { plan, read } = layout({ 'src/A.tsx': STACK(' spacing={2}') });
+    expect(read('src/A.tsx')).toContain('<Stack spacing={2}>');
+    expect(plan.leftUses[0]?.reason).toContain('spacing');
+  });
+  test('a spacing with no brand step of that size is left alone', () => {
+    const { plan } = layout({ 'src/theme.ts': THEME, 'src/A.tsx': STACK(' spacing={7}') });
+    expect(plan.changes).toEqual([]);
+    expect(plan.leftUses[0]?.reason).toContain('56px');
+  });
+  test('a reversed direction, a responsive value, sx and a divider are left alone', () => {
+    for (const props of [' direction="row-reverse"', ' spacing={{ xs: 1, sm: 2 }}', ' sx={{ p: 1 }}', ' divider={<hr />}', ' useFlexGap']) {
+      const { plan } = layout({ 'src/theme.ts': THEME, 'src/A.tsx': STACK(props) });
+      expect(plan.changes).toEqual([]);
+      expect(plan.leftUses.length).toBe(1);
+    }
+  });
+  test('Box and Grid are left alone with the reason, never rewritten', () => {
+    const src = ["import { Box, Grid } from '@mui/material';", 'export const A = () => <Box><Grid container>x</Grid></Box>;', ''].join('\n');
+    const { plan, read } = layout({ 'src/theme.ts': THEME, 'src/A.tsx': src });
+    expect(read('src/A.tsx')).toBe(src);
+    expect(plan.leftUses.map(l => l.name)).toEqual(['Box', 'Grid']);
+    expect(plan.leftUses[0]?.reason).toContain('no atom');
+  });
+  test('only plain step names are written: a brand setting with odd characters gives no step', () => {
+    const { plan } = layout({ 'src/theme.ts': THEME, 'src/A.tsx': STACK(' spacing={1}') }, '--space-1": 8px;\n--space-x: 8px;\n--space-9"><script>: 8px;');
+    expect(plan.changes).toEqual([]);
+  });
+});
+
+describe('a layout rule is read only when every name in it is plain', () => {
+  const body = { tag: 'ir-row', attributes: {} };
+  const good = { tag: 'ir-stack', attributes: {}, choose: { prop: 'direction', whenAbsent: 'column', values: { row: body, column: { tag: 'ir-stack', attributes: {} } } } };
+  test('a choice reads', () => expect(readSwapRule(good)?.choose?.values['row']?.tag).toBe('ir-row'));
+  test.each([
+    { ...good, choose: { ...good.choose, prop: 'dir ection' } },
+    { ...good, choose: { ...good.choose, values: { row: { tag: 'ir-row"><x', attributes: {} } } } },
+    { ...good, choose: { ...good.choose, whenAbsent: 'a b' } },
+    { ...good, attributes: { spacing: { to: 'gap', scale: 'px per step"' } } },
+  ])('a rule with %j is dropped', rule => expect(readSwapRule(rule)).toBeUndefined());
+  test('a leave-alone reason is words, not markup', () => {
+    expect(readSwapRule({ leave: 'Plain words.' })?.leave).toBe('Plain words.');
+    expect(readSwapRule({ leave: 'x'.repeat(400) })).toBeUndefined();
+  });
+});

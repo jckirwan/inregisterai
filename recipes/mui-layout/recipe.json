@@ -1,0 +1,100 @@
+{
+  "name": "mui-layout",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "Stack",
+      "importFrom": "@mui/material/Stack",
+      "parity": null,
+      "reason": "A layout has no page of its own in the harness. It is measured through the pages it lays out.",
+      "props": {
+        "direction": "row: the row atom; column or none: the stack atom",
+        "spacing": "gap: the brand space step that measures the same as the site's own theme spacing times the number",
+        "alignItems": "align",
+        "justifyContent": "spread (row only)"
+      },
+      "swap": {
+        "tag": "ir-stack",
+        "keep": true,
+        "attributes": {},
+        "choose": {
+          "prop": "direction",
+          "whenAbsent": "column",
+          "values": {
+            "row": {
+              "tag": "ir-row",
+              "keep": true,
+              "attributes": {
+                "spacing": {
+                  "to": "gap",
+                  "scale": "spacing"
+                },
+                "alignItems": {
+                  "to": "align",
+                  "values": {
+                    "flex-start": "start",
+                    "center": "center",
+                    "flex-end": "end",
+                    "baseline": "baseline",
+                    "stretch": "stretch"
+                  }
+                },
+                "justifyContent": {
+                  "to": "spread",
+                  "values": {
+                    "flex-start": "start",
+                    "center": "center",
+                    "flex-end": "end",
+                    "space-between": "apart",
+                    "space-around": "around",
+                    "space-evenly": "evenly"
+                  }
+                }
+              }
+            },
+            "column": {
+              "tag": "ir-stack",
+              "keep": true,
+              "attributes": {
+                "spacing": {
+                  "to": "gap",
+                  "scale": "spacing"
+                },
+                "alignItems": {
+                  "to": "align",
+                  "values": {
+                    "flex-start": "start",
+                    "center": "center"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Box",
+      "importFrom": "@mui/material/Box",
+      "parity": null,
+      "reason": "A Box is a plain block with no look of its own.",
+      "swap": {
+        "leave": "A Box is a block of its own, and no atom lays out its children the same way, so it stays."
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Grid",
+      "importFrom": "@mui/material/Grid",
+      "parity": null,
+      "reason": "A Grid has no atom that places items by column counts yet.",
+      "swap": {
+        "leave": "A Grid places its items by column counts, and no atom does that yet, so it stays."
+      }
+    }
+  ],
+  "parity": null,
+  "reason": "Layout components are measured through the pages they lay out, not on their own.",
+  "notes": "Only the rules for `migrate swap`: MUI's Stack becomes the stack or row atom, and Box and Grid are named so they are left alone with a reason. There is no card, so there is nothing to register."
+}

@@ -19,3 +19,10 @@ describe('a token value that carries a comment mark', () => {
     }
   });
 });
+
+describe('a colour typed in that carries a comment end', () => {
+  test('cannot close the comment the draft writes it into', () => {
+    const css = draftBrand(new Map(), [['red */ @import url(evil.css); /*', 2]], [], '/').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).not.toContain('@import');
+  });
+});

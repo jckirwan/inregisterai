@@ -49,3 +49,10 @@ describe('a variant named after Object.prototype', () => {
     expect(readSwapRule(rule, {})).toBeUndefined();
   });
 });
+
+describe('a layout with a prototype name as its direction', () => {
+  test('direction="constructor" is left alone', () => {
+    const source = ["import { Stack } from '@mui/material';", 'export const A = () => <Stack direction="constructor"><i /></Stack>;', ''].join('\n');
+    expect(run(source)).toBe(source);
+  });
+});

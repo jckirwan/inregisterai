@@ -126,7 +126,7 @@ export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly 
   }
   if (typed.length > 0) {
     lines.push('', '/* Colours typed in with no name. Name each one for what it is for, then use it above. */');
-    typed.forEach(([value, n], i) => lines.push(`/* --palette-draft-${i + 1}: ${value}; ${n} finding${n === 1 ? '' : 's'} */`));
+    typed.forEach(([value, n], i) => lines.push(`/* --palette-draft-${i + 1}: ${plainPath(value)}; ${n} finding${n === 1 ? '' : 's'} */`));
   }
   return `${lines.join('\n')}\n`;
 }
