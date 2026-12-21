@@ -154,7 +154,7 @@ describe('draftDefinition on a small project', () => {
     expect(readFileSync(join(out, 'brands', 'draft.css'), 'utf8')).toContain('--brand-blue: #2447F9;');
     expect(readFileSync(join(out, 'brands', 'draft.css'), 'utf8')).toContain('/* --palette-draft-1: #123456; 1 finding */');
     expect(JSON.parse(readFileSync(join(out, 'words', 'en.json'), 'utf8'))).toEqual({ 'app.hello-there': 'Hello there' });
-    expect(existsSync(join(out, 'blocks', 'gizmo.json'))).toBe(false);
+    expect(existsSync(join(out, 'atoms', 'gizmo.json'))).toBe(false);
     expect(Object.keys(JSON.parse(readFileSync(join(out, 'contract', 'calls.json'), 'utf8')))).toEqual(['plans.get']);
     expect(existsSync(join(out, 'TODO.md'))).toBe(true);
   });
@@ -166,7 +166,7 @@ describe('draftDefinition on a small project', () => {
     expect(result.todo.find(t => t.code === 'component')?.message).toMatch(/^Gizmo has no block/);
   });
   test('writes no card that cannot pass the check', () => {
-    expect(readdirSync(join(out, 'blocks'))).toEqual([]);
+    expect(readdirSync(join(out, 'atoms'))).toEqual([]);
   });
   test('names no library when the project has none', () => {
     expect(result.library).toBeUndefined();

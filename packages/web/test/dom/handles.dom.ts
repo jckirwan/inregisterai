@@ -20,7 +20,7 @@ const word = (text: string): unknown => ({ $bind: `text.${text}` });
 /** A composition that names its select and its heading, and points its label at the select and its group at the heading. */
 const picker = {
   name: 'size-picker',
-  level: 'molecule',
+  level: 'block',
   kind: 'composition',
   purpose: 'Test composition.',
   text: { title: { shape: 'plain', required: true }, label: { shape: 'plain', required: true } },

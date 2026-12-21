@@ -1,6 +1,6 @@
 {
   "name": "menubar",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A bar of menus side by side, as an editor's File, Edit and View. Give it menu blocks. The bar is one stop for the Tab key: Left and Right move between the menus' buttons, Home and End go to the ends, and with a menu open Left and Right carry it to the next. Each menu opens with Enter, Space or Down and works as a menu always does. It is for a set of menus of actions that belong together, not for going to pages (use a navbar). It is made of a row with the menubar-role behaviour.",
   "aliases": ["menu-bar", "application-menu", "file-menu-bar"],

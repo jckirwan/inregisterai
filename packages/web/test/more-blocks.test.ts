@@ -48,10 +48,10 @@ describe('the cards of the new blocks', () => {
     ]);
     // The accordion is a composition now (#174): its test is composed-selection.test.ts.
     expect(['accordion', 'breadcrumb', 'pagination', 'alert'].map(name => [name, card(name)?.level, card(name)?.kind])).toEqual([
-      ['accordion', 'molecule', 'composition'],
-      ['breadcrumb', 'molecule', 'composition'],
-      ['pagination', 'molecule', 'composition'],
-      ['alert', 'molecule', 'composition'],
+      ['accordion', 'block', 'composition'],
+      ['breadcrumb', 'block', 'composition'],
+      ['pagination', 'block', 'composition'],
+      ['alert', 'block', 'composition'],
     ]);
   });
 

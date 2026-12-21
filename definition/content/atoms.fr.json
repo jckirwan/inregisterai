@@ -1,6 +1,6 @@
 {
   "title": "Chaque bloc dont un agent a besoin.",
-  "lede": "Un atome est le plus petit des blocs : une seule chose, avec une seule tâche. Chacun est ici avec un exemple vivant, et quand vous changez la marque ou la langue, chacun suit. C'est une version légère du design atomique qui garde quatre de ses cinq niveaux : atomes, molécules, organismes et pages. Chaque niveau est une fiche dans le registre, donc un agent d'IA trouve le plus petit bloc qui fait déjà le travail. Un bloc peut aussi avoir des variantes : un aspect nommé pour ce seul bloc, comme un badge discret ou une carte avec son propre espace. Une variante ne désigne que les réglages et les paliers de la marque, jamais une couleur ou une taille, donc quand on change de marque, toutes les variantes la suivent.",
+  "lede": "Un atome est la plus petite chose de la page : une seule chose, avec une seule tâche, et la seule qui a du code. Chacun est ici avec un exemple vivant, et quand vous changez la marque ou la langue, chacun suit. Il y a trois niveaux : atomes, blocs et pages. Un bloc est fait d'atomes et d'autres blocs, et une page de blocs et d'atomes, avec une route. Chacun est une fiche dans le registre, donc un agent d'IA trouve la plus petite chose qui fait déjà le travail. Un atome peut aussi avoir des variantes : un aspect nommé pour ce seul atome, comme un badge discret ou une carte avec son propre espace. Une variante ne désigne que les réglages et les paliers de la marque, jamais une couleur ou une taille, donc quand on change de marque, toutes les variantes la suivent.",
   "ledes": {
     "words": "Le texte qui porte ce que la page a à dire.",
     "press": "Tout ce sur quoi une personne appuie pour qu'il se passe quelque chose.",
@@ -501,8 +501,8 @@
     "Ligne 12"
   ],
   "molecules": {
-    "title": "Molécules",
-    "intro": "Une molécule est un petit groupe fait d'atomes, avec un comportement propre. Chacune est sur la liste partagée parce qu'elle a été enregistrée, avec une fiche et le code qui la dessine.",
+    "title": "Blocs",
+    "intro": "Un bloc est un groupe fait d'atomes, avec un comportement propre. Chacun est sur la liste partagée parce qu'il a été enregistré, comme une fiche sans code propre.",
     "dialog": {
       "code": "dialog",
       "body": "Une fenêtre par-dessus la page. C'est le dialogue du navigateur lui-même : la page derrière est hors d'atteinte, Échap le ferme et le focus revient au bouton qui l'a ouvert. Son titre et son bouton de fermeture sont les atomes de la liste partagée. Il est enregistré dans le produit.",
@@ -707,8 +707,8 @@
     }
   },
   "organisms": {
-    "title": "Organismes",
-    "intro": "Un organisme est une section entière d'une page, faite de molécules et d'atomes, comme une barre d'en-tête ou une navigation latérale.",
+    "title": "Blocs pour une section entière",
+    "intro": "Certains blocs sont une section entière d'une page, faits d'autres blocs et d'atomes, comme une barre d'en-tête ou une navigation latérale.",
     "navbar": {
       "code": "navbar",
       "body": "La barre en haut d'un site. Rétrécissez cette boîte et les liens se replient derrière le bouton de menu, puis s'ouvrent dessous. La barre se mesure elle-même, pas l'écran. Elle est faite avec région, rangée et bouton d'icône.",

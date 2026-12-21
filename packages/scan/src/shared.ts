@@ -102,7 +102,7 @@ function exportedNames(file: string, seen: Set<string>): string[] {
 
 /**
  * The shared entries of a component package: every component its entry file exports, at level `atom`,
- * and every component in the files `composites` matches, at level `molecule`, imported from `<importPath>/composites/<folder>`.
+ * and every component in the files `composites` matches, at level `block`, imported from `<importPath>/composites/<folder>`.
  */
 export function readPackageExports(entry: string, importPath: string, composites?: string): SharedEntry[] {
   if (!existsSync(entry)) throw new ConfigError(`shared.packageExports names ${entry}, but there is no file there.`);
@@ -120,7 +120,7 @@ export function readPackageExports(entry: string, importPath: string, composites
       const stem = basename(file, extname(file));
       const folder = stem === 'index' ? basename(dirname(file)) : stem;
       for (const name of exportedNames(file, new Set())) {
-        if (isComponentName(name)) entries.set(name, { name, purpose: '', level: 'molecule', importPath: `${importPath}/composites/${folder}` });
+        if (isComponentName(name)) entries.set(name, { name, purpose: '', level: 'block', importPath: `${importPath}/composites/${folder}` });
       }
     }
   }

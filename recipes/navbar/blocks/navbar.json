@@ -1,6 +1,6 @@
 {
   "name": "navbar",
-  "level": "organism",
+  "level": "block",
   "kind": "composition",
   "purpose": "The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it.",
   "aliases": ["site-header", "top-bar", "app-bar", "nav-bar"],

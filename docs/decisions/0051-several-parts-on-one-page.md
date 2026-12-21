@@ -1,6 +1,6 @@
 # 0051. Several parts on one page: one blocks stylesheet per page, and a shadow root per part when isolation is wanted
 
-**Status:** Accepted, 2026-12-14, by the maintainer.
+**Status:** Accepted, 2026-12-14, by the maintainer. The stylesheet it calls `web/blocks.css` is named `web/ir-atoms.css` by [0066](0066-atoms-blocks-and-pages.md).
 **Box:** Components: atoms, block registry (the blocks' stylesheet, `web/blocks.css`), the page drawer. Also UI config and brand (a brand per root, 0007) and the registry (the stylesheet it serves).
 
 Adds to [0016](0016-html-first-and-agnostic.md), [0045](0045-block-utilities-carry-the-ir-prefix.md) and the one-runtime rule of issue [#125](https://github.com/jckirwan/inregisterai/issues/125). Weighs [0022](0022-blocks-and-frameworks-that-own-the-dom.md) again without replacing it. Issue [#153](https://github.com/jckirwan/inregisterai/issues/153).

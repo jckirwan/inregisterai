@@ -83,7 +83,7 @@ describe('coded blocks on the web', () => {
 
   test('the atoms page shows every atom of the product, and has words for each in every language', () => {
     // The site's own atoms in registered/ (the pictures on the landing page, the wordmark) are a company's, not the product's.
-    const atoms = coded.filter(card => card.level === 'atom' && card.file?.startsWith('blocks/') === true).map(card => card.name).sort();
+    const atoms = coded.filter(card => card.level === 'atom' && card.file?.startsWith('atoms/') === true).map(card => card.name).sort();
     const page = SAMPLE.entries['atoms-page'];
     const shown = new Set<string>();
     const visit = (value: unknown): void => {

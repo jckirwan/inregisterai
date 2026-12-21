@@ -1,6 +1,6 @@
 {
   "name": "empty-state",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "Says that there is nothing to show yet, and what to do about it. A symbol, a heading, a few words and, if wanted, a button, all centred in a dashed box.",
   "props": { "rank?": { "enum": [1, 2, 3, 4], "description": "The rank of its heading. Left out, it is 2." } },

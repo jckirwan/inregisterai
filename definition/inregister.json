@@ -32,6 +32,7 @@
     "../recipes/menubar/blocks",
     "../recipes/nav-disclosure/blocks",
     "../recipes/navbar/blocks",
+    "../recipes/page-shell/blocks",
     "../recipes/pagination/blocks",
     "../recipes/popover/blocks",
     "../recipes/segmented/blocks",

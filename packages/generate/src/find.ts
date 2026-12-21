@@ -9,6 +9,11 @@ export interface SharedListEntry {
   /** The targets that can draw it. */
   readonly targets: readonly string[];
   readonly madeFrom?: readonly string[];
+  /**
+   * For a composition: the blocks it places, not the atoms. Since there is one level for every composition (0066), this is
+   * how a reader such as the drift scanner tells a block that holds others from one that does not.
+   */
+  readonly holds?: readonly string[];
   readonly builtOn?: string;
   /** For an atom: the element it makes once and keeps, by tag, or `self` (0053). A behaviour writes to it. */
   readonly control?: string;

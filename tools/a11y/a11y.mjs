@@ -1383,7 +1383,7 @@ if (runs('brand')) {
 }
 
 // ---------- 12. every sample page inside a shadow-root part (record 0051) ----------
-// The page at /part/ draws one sample page inside mountPart(host, { shadow: true }), with the release's blocks stylesheet and
+// The page at /part/ draws one sample page inside mountPart(host, { shadow: true }), with the release's atoms stylesheet and
 // the brand stylesheet adopted in the part and none on the page. axe looks inside shadow roots; a planted image with no text
 // inside a part proves it does, or the section fails.
 if (runs('part')) {

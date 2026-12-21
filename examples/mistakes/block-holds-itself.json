@@ -1,0 +1,19 @@
+{
+  "story": "An AI tool made two blocks that each hold the other. With one level for every composition, nothing in the levels stops it, and the page could never finish drawing.",
+  "entries": [
+    {
+      "name": "promo-a",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "One half of a promotion.",
+      "composition": [{ "stack": { "children": [{ "use": "promo-b" }] } }]
+    },
+    {
+      "name": "promo-b",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The other half of a promotion.",
+      "composition": [{ "stack": { "children": [{ "use": "promo-a" }] } }]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 /**
- * The cascade layer the blocks' rules sit in, on a site: the release's `blocks.css` and the brand stylesheet's classes (#78).
+ * The cascade layer the blocks' rules sit in, on a site: the release's `ir-atoms.css` and the brand stylesheet's classes (#78).
  *
  * A site's own styles are mostly in no layer, and a style in no layer beats every layered style, so a site's reset
  * (`button { background: transparent }`) would beat the blocks. So the blocks' declarations are `!important`, which in a layer

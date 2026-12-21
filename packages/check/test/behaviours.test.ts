@@ -124,7 +124,7 @@ describe('behaviours (0053)', () => {
       checkWith(d => {
         addComposite(d, {
           name: 'note',
-          level: 'molecule',
+          level: 'block',
           props: { type: 'object', properties: { shown: { type: 'boolean' } } },
           events: { dismiss: { type: 'object', properties: { reason: { type: 'string' } } } },
           composition: [{ use: 'card', behaviours: [{ use: 'timed-dismiss', with: { active: { $bind: 'props.shown' } } }], on: { dismiss: { raise: 'dismiss' } }, slots: { body: inside } }],
@@ -139,7 +139,7 @@ describe('behaviours (0053)', () => {
     const problems = checkWith(d => {
       addComposite(d, {
         name: 'ranked',
-        level: 'molecule',
+        level: 'block',
         props: { type: 'object', properties: { rank: { enum: [2, 3] }, current: { type: 'string' } } },
         composition: [{ use: 'heading', props: { rank: { $bind: 'props.rank' } }, text: { text: words }, behaviours: [{ use: 'focus-restore', with: { active: true } }] }],
       });
@@ -150,7 +150,7 @@ describe('behaviours (0053)', () => {
   test('IR155 a value a behaviour does not read, and an event a composition says it raises that nothing raises', () => {
     expect(codes(checkPage([overlay([{ use: 'dismiss', with: { active: open, speed: 3 } }, { use: 'trap-focus', with: { active: open } }])]))).toEqual(['IR155']);
     const problems = checkWith(d => {
-      addComposite(d, { name: 'quiet', level: 'molecule', events: { dismiss: { type: 'object' } }, composition: [{ use: 'text', text: { text: words } }] });
+      addComposite(d, { name: 'quiet', level: 'block', events: { dismiss: { type: 'object' } }, composition: [{ use: 'text', text: { text: words } }] });
     });
     expect(codes(problems)).toEqual(['IR155']);
     expect(problems[0]?.message).toBe('"quiet" says it raises "dismiss", but nothing in it raises that event.');
@@ -164,7 +164,7 @@ describe('behaviours (0053)', () => {
   test('IR156 tabs without a panel per tab, and without roving-focus beside them', () => {
     const tabs = (panelEach: string | undefined, roving: boolean): unknown => ({
       name: 'bad-tabs',
-      level: 'molecule',
+      level: 'block',
       props: { type: 'object', properties: { tabs: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, label: { type: 'string' } } } }, other: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' } } } } } },
       composition: [
         {

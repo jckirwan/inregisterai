@@ -5,7 +5,7 @@
  * generate writes) gets a rule for every class name Tailwind knows in them. Its rules are in no layer, so they beat the
  * blocks' layered ones wherever a declaration is not important, and a host's `md:` is not the blocks' `md:`. So the blocks
  * write `ir:` before each utility, and here a stock Tailwind 3 and a stock Tailwind 4 read the blocks' code and stylesheet:
- * not one class name of `blocks.css`, or of the brand stylesheet, may come out of either.
+ * not one class name of `ir-atoms.css`, or of the brand stylesheet, may come out of either.
  */
 import { Glob } from 'bun';
 import { describe, expect, test } from 'bun:test';

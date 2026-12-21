@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "save-bar",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A button that saves what is being edited.",
       "text": { "label": { "shape": "plain", "required": true, "purpose": "The words on the button." } },

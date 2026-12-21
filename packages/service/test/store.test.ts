@@ -111,7 +111,7 @@ describe('follow: what is saved', () => {
     const kept = await restore(root, store);
     const registry = new Registry(root);
     kept.follow(registry);
-    const answer = registry.register({ cards: [{ name: 'probe-card', level: 'molecule', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never] });
+    const answer = registry.register({ cards: [{ name: 'probe-card', level: 'block', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never] });
     expect(answer.accepted).toBe(true);
     await kept.settled();
     const file = store.files.get('compositions/probe-card.json') as StoredFile;
@@ -126,7 +126,7 @@ describe('follow: what is saved', () => {
     const registry = new Registry(root);
     kept.follow(registry);
     // Every card in the sample is in use, so one of our own is added and then taken out.
-    expect(registry.register({ cards: [{ name: 'probe-card', level: 'molecule', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never] }).accepted).toBe(true);
+    expect(registry.register({ cards: [{ name: 'probe-card', level: 'block', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never] }).accepted).toBe(true);
     expect(registry.register({ removeCards: ['probe-card'] }).accepted).toBe(true);
     await kept.settled();
     const file = store.files.get('compositions/probe-card.json') as StoredFile;
@@ -345,7 +345,7 @@ describe('round trips', () => {
 
   test('a removed card', async () => {
     const { root, registry, kept } = await roundTrip(registry => {
-      expect(registry.register({ cards: [{ name: 'probe-card', level: 'molecule', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never] }).accepted).toBe(true);
+      expect(registry.register({ cards: [{ name: 'probe-card', level: 'block', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never] }).accepted).toBe(true);
       expect(registry.register({ removeCards: ['probe-card'] }).accepted).toBe(true);
     });
     // The file was new, was removed, and is stored as removed. Restoring it leaves it gone.
@@ -356,7 +356,7 @@ describe('round trips', () => {
 
   test('a removed card the repository had', async () => {
     // Every card in the sample is in use, so the repository gets one more that nothing uses.
-    const loose = (root: string): void => writeFileSync(join(root, 'compositions', 'loose.json'), `${JSON.stringify({ name: 'loose', level: 'molecule', kind: 'composition', purpose: 'Nothing uses this.', composition: [heading('#signup.name')] }, null, 2)}\n`);
+    const loose = (root: string): void => writeFileSync(join(root, 'compositions', 'loose.json'), `${JSON.stringify({ name: 'loose', level: 'block', kind: 'composition', purpose: 'Nothing uses this.', composition: [heading('#signup.name')] }, null, 2)}\n`);
     const { root, registry, kept, store } = await roundTrip((registry, root) => {
       expect(registry.get('loose')).toBeDefined();
       expect(registry.register({ removeCards: ['loose'] }).accepted).toBe(true);
@@ -417,7 +417,7 @@ describe('round trips', () => {
     const registry = new Registry(root);
     kept.follow(registry);
     const path = 'compositions/probe-card.json';
-    expect(registry.register({ cards: [{ name: 'probe-card', level: 'molecule', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never] }).accepted).toBe(true);
+    expect(registry.register({ cards: [{ name: 'probe-card', level: 'block', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never] }).accepted).toBe(true);
     await kept.settled();
     expect((await restore(root, store)).dropped).toEqual([]);
     expect(store.files.get(path)?.content).not.toBeNull();

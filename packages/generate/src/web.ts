@@ -771,6 +771,13 @@ export function webSources(definition: Definition, outDir: string): string {
   return `/* ${GENERATED_NOTE} */\n${folders.map(folder => `@source "${folder}";\n`).join('')}`;
 }
 
+/** The blocks a composition places, not its atoms, each once and sorted (0066). Left out when it places none. */
+function holdsOf(definition: Definition, card: Definition['entries'][string]): { holds?: string[] } {
+  if (card.kind !== 'composition') return {};
+  const blocks = [...new Set(usedNames(card.composition))].filter(name => definition.entries[name]?.level === 'block').sort();
+  return blocks.length === 0 ? {} : { holds: blocks };
+}
+
 /** The shared list on its own: what exists, what it is also called, who can draw it, and what was left out on purpose. */
 export function sharedList(definition: Definition): SharedList {
   const able = drawableTargets(definition);
@@ -786,6 +793,7 @@ export function sharedList(definition: Definition): SharedList {
       kind: card.kind,
       targets: able[card.name] ?? [],
       ...(card.madeFrom === undefined ? {} : { madeFrom: [...card.madeFrom] }),
+      ...holdsOf(definition, card),
       ...(card.builtOn === undefined ? {} : { builtOn: card.builtOn }),
       ...(card.control === undefined ? {} : { control: card.control }),
       ...(card.remakes === undefined ? {} : { remakes: [...card.remakes] }),

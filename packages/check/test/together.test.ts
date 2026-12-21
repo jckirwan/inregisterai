@@ -74,7 +74,7 @@ describe('IR136: settings that go together on one use', () => {
       ];
     });
     expect(codes(problems)).toEqual(['IR136', 'IR136', 'IR136', 'IR136']);
-    expect(problems.map(problem => problem.where)).toEqual(['blocks/outside-link.json: together[0]', 'blocks/outside-link.json: together[1]', 'blocks/outside-link.json: together[2]', 'blocks/outside-link.json: together[3]']);
+    expect(problems.map(problem => problem.where)).toEqual(['atoms/outside-link.json: together[0]', 'atoms/outside-link.json: together[1]', 'atoms/outside-link.json: together[2]', 'atoms/outside-link.json: together[3]']);
   });
 });
 
@@ -156,7 +156,7 @@ describe('the card’s own rules, with words and lists of values', () => {
         { if: 'lean', refuses: 'grow', why: 'A test rule.' },
       ];
     });
-    const onCard = problems.filter(problem => problem.where.startsWith('blocks/row.json'));
+    const onCard = problems.filter(problem => problem.where.startsWith('atoms/row.json'));
     expect(codes(onCard)).toEqual(['IR136', 'IR136']);
     expect(onCard.map(problem => problem.message).join(' ')).toContain('"nothing"');
   });

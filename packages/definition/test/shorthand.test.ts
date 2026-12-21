@@ -251,7 +251,7 @@ describe('placed blocks', () => {
 });
 
 describe('every card in the sample', () => {
-  const folders = ['blocks', 'compositions', 'pages'].map(folder => join(ROOT, 'definition', folder)).concat(join(ROOT, 'registered'), ...readdirSync(join(ROOT, 'recipes')).map(name => join(ROOT, 'recipes', name, 'blocks')));
+  const folders = ['atoms', 'compositions', 'pages'].map(folder => join(ROOT, 'definition', folder)).concat(join(ROOT, 'registered'), ...readdirSync(join(ROOT, 'recipes')).map(name => join(ROOT, 'recipes', name, 'blocks')));
   const files = folders.flatMap(folder => readdirSync(folder).filter(name => name.endsWith('.json')).map(name => join(folder, name)));
 
   test('turns into the shorthand and back without changing', () => {

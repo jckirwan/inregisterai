@@ -24,13 +24,13 @@ describe('the cards of the interactive blocks', () => {
   test('each is on the shared list at the level it was planned for', () => {
     const levels = ['popover', 'menu', 'drawer', 'tabs', 'combobox', 'navbar', 'sidebar'].map(name => [name, card(name)?.level, card(name)?.kind]);
     expect(levels).toEqual([
-      ['popover', 'molecule', 'composition'],
-      ['menu', 'molecule', 'composition'],
-      ['drawer', 'molecule', 'composition'],
-      ['tabs', 'molecule', 'composition'],
-      ['combobox', 'molecule', 'composition'],
-      ['navbar', 'organism', 'composition'],
-      ['sidebar', 'organism', 'composition'],
+      ['popover', 'block', 'composition'],
+      ['menu', 'block', 'composition'],
+      ['drawer', 'block', 'composition'],
+      ['tabs', 'block', 'composition'],
+      ['combobox', 'block', 'composition'],
+      ['navbar', 'block', 'composition'],
+      ['sidebar', 'block', 'composition'],
     ]);
   });
 

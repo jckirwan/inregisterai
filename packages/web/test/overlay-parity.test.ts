@@ -17,7 +17,7 @@ beforeAll(() => {
 
 describe('the overlays a common UI kit has, from atoms and behaviours (#226)', () => {
   test('the tooltip, the toast and their behaviours are registrations, with no coded block', () => {
-    for (const name of ['tooltip', 'toast']) expect([SAMPLE.entries[name]?.kind, SAMPLE.entries[name]?.level]).toEqual(['composition', 'molecule']);
+    for (const name of ['tooltip', 'toast']) expect([SAMPLE.entries[name]?.kind, SAMPLE.entries[name]?.level]).toEqual(['composition', 'block']);
     for (const name of ['hover-tip', 'dialog-role', 'live-region', 'timed-dismiss']) expect(SAMPLE.behaviours?.[name]?.kind).toBe('behaviour');
     expect(SAMPLE.leftOut.map(one => one.name)).not.toContain('toast');
   });

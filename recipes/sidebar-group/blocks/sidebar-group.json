@@ -1,6 +1,6 @@
 {
   "name": "sidebar-group",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "One group of links in a sidebar: a list named by the heading over it. Give it its heading words and its links. Without a heading it is a plain list of links. A sidebar gives its groups their look.",
   "aliases": ["nav-group", "link-group", "side-nav-section"],

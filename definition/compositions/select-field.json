@@ -1,6 +1,6 @@
 {
   "name": "select-field",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in.",
   "aliases": ["labelled-select"],

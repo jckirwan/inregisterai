@@ -64,7 +64,7 @@ describe('one of two settings, and a fold within a container (0055)', () => {
   test('slots.<name> says whether a use gave a slot anything, only in a composition with that slot', () => {
     const card = (when: string): Parameters<typeof addComposite>[1] => ({
       name: 'boxed',
-      level: 'molecule',
+      level: 'block',
       slots: ['extra'],
       composition: [{ use: 'stack', when: { $bind: when }, slots: { items: [{ outlet: 'extra' }] } }],
     });

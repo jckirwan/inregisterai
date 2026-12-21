@@ -282,7 +282,7 @@ describe('the care a hosted registry takes with projects', () => {
     const { projects, registries } = await fresh({ maxFiles: 3 });
     await projects.create('few');
     const registry = registries.get('few') as Registry;
-    const answer = registry.register({ cards: [{ name: 'probe-card', level: 'molecule', kind: 'composition', purpose: 'A probe.', composition: [] } as never] });
+    const answer = registry.register({ cards: [{ name: 'probe-card', level: 'block', kind: 'composition', purpose: 'A probe.', composition: [] } as never] });
     expect(answer.accepted).toBe(false);
     expect(answer.problems.map(problem => problem.message).join(' ')).toContain('is full');
   });

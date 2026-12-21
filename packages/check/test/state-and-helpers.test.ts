@@ -250,7 +250,7 @@ describe('named helpers', () => {
     const problems = checkWith(d =>
       addComposite(d, {
         name: 'choice-frame',
-        level: 'molecule',
+        level: 'block',
         props: { type: 'object', properties: { id: { type: 'string' }, chosen: { type: 'string' } }, required: ['id'] },
         slots: ['body'],
         composition: [{ use: 'card', props: { picked: { $bind: 'props.id', via: 'equals', args: { to: { $bind: 'props.chosen' } } } }, slots: { body: [{ outlet: 'body' }] } }],

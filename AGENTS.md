@@ -34,7 +34,7 @@ Specialist agents live in `.claude/agents/`. Pick the one whose box the work is 
 | The drift scanner, `packages/scan`, `@inregisterai/scan` | `scanner-engineer` |
 | Any change, before it merges: does it serve a box and keep the decision records? | `architecture-reviewer` |
 
-Task skills live in `.claude/skills/`: `add-a-block`, `add-a-check-rule`, `change-the-scanner`, `release-and-deploy`. `.agents/manifest.yaml` routes work for crew orchestrators.
+Task skills live in `.claude/skills/`: `add-an-atom`, `add-a-check-rule`, `change-the-scanner`, `release-and-deploy`. `.agents/manifest.yaml` routes work for crew orchestrators.
 
 ## Where things are
 

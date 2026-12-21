@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "chosen-plan-note",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "Shows the id of the plan the person chose.",
       "composition": [

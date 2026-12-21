@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "faq-box",
-      "level": "organism",
+      "level": "block",
       "kind": "composition",
       "purpose": "A test box.",
       "text": { "more": { "shape": "plain", "required": true, "purpose": "Words of a link." } },

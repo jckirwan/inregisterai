@@ -7,7 +7,7 @@
  * 2. Vue owns the children of a list atom (`vue-scenario.ts`), held to its own list of promises.
  * 3. A plain page drawn by `ir-page` (`page-scenario.ts`): drawn at once while a slow call waits, a failed call ends its busy
  *    part (#147), and a button in a list opens a dialog through an action that sets "@args.id" (#137).
- * 4. The release's `blocks.css` on four host pages (`stylesheet.ts`): no CSS, Tailwind 3, Tailwind 4 with its own theme, and
+ * 4. The release's `ir-atoms.css` on four host pages (`stylesheet.ts`): no CSS, Tailwind 3, Tailwind 4 with its own theme, and
  *    modern-normalize. The blocks look the same on all four, and the host's own elements are left alone.
  * 5. The live runtime's focus steps (`packages/web/test/live-scenario.ts`, #184), under ir-page in plain HTML, React and Vue:
  *    a person keeps focus and what they typed while values change, a keyed list reorders and loses an item, and the language
@@ -15,7 +15,7 @@
  * 6. Every page of the definition drawn once (`packages/web/test/draw-scenario.ts`, #184): drawn into an empty element it
  *    takes no node out, and HTML a server drew wakes and is adopted by the runtime with no node added or taken out.
  * 7. Two separately built parts on one page (`parts.ts`, #153, record 0051). Each part mounts with `mountPart`, which installs
- *    the one shared blocks stylesheet: every case (a second, smaller copy; a copy of an older release; a part unloading; a
+ *    the one shared atoms stylesheet: every case (a second, smaller copy; a copy of an older release; a part unloading; a
  *    brand stylesheet from an older definition; a part in a shadow root) must change 0 block boxes, and development must
  *    refuse a second copy. The same cases as the page was before 0051 are printed beside them.
  *
@@ -98,7 +98,7 @@ try {
   const script = await stylesheetScript(out);
   failures.push(...(await checkStylesheet(browser, script)).map(failure => `stylesheet: ${failure}`));
   const parts = await checkParts(browser, script, await partsScript(out));
-  console.log(`Two parts on one page, one shared blocks stylesheet (#153, record 0051):\n  ${parts.lines.join('\n  ')}`);
+  console.log(`Two parts on one page, one shared atoms stylesheet (#153, record 0051):\n  ${parts.lines.join('\n  ')}`);
   failures.push(...parts.failures.map(failure => `parts: ${failure}`));
 } finally {
   await browser.close();

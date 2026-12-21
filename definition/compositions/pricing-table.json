@@ -1,6 +1,6 @@
 {
   "name": "pricing-table",
-  "level": "organism",
+  "level": "block",
   "kind": "composition",
   "purpose": "Shows the plans side by side so someone can pick one.",
   "props": {

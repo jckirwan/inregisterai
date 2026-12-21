@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "wrong-behaviours",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A card that opens.",
       "props": { "open?": "boolean" },

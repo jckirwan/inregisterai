@@ -1,6 +1,6 @@
 {
   "title": "Every block an agent needs.",
-  "lede": "An atom is the smallest kind of block: one thing, doing one job. Every one is here with a live example, and when you switch the brand or the language, each one follows. This is a light take on atomic design that keeps four of its five levels: atoms, molecules, organisms and pages. Each level is a card in the registry, so an AI agent finds the smallest block that already does the job. A block can also have variants: a named look for that one block, such as a quiet badge or a card with its own room. A variant only points at the brand's settings and steps, never at a colour or a size, so when you switch the brand, every variant follows.",
+  "lede": "An atom is the smallest thing on the page: one thing, doing one job, and the only kind with code. Every one is here with a live example, and when you switch the brand or the language, each one follows. There are three levels: atoms, blocks and pages. A block is made from atoms and other blocks, and a page from blocks and atoms, with a route. Each is a card in the registry, so an AI agent finds the smallest thing that already does the job. An atom can also have variants: a named look for that one atom, such as a quiet badge or a card with its own room. A variant only points at the brand's settings and steps, never at a colour or a size, so when you switch the brand, every variant follows.",
   "ledes": {
     "words": "The text that carries what the page has to say.",
     "press": "Everything a person presses to make something happen.",
@@ -501,8 +501,8 @@
     "Line 12"
   ],
   "molecules": {
-    "title": "Molecules",
-    "intro": "A molecule is a small group made from atoms, with behaviour of its own. Each one is on the shared list because it was registered, with a card and the code that draws it.",
+    "title": "Blocks",
+    "intro": "A block is a group made from atoms, with behaviour of its own. Each one is on the shared list because it was registered, as a card with no code of its own.",
     "dialog": {
       "code": "dialog",
       "body": "A window over the page. It is the browser's own dialog, so the page behind it cannot be reached, Escape closes it, and focus goes back to the button that opened it. Its heading and its close button are the atoms from the shared list. It is registered inside the product.",
@@ -707,8 +707,8 @@
     }
   },
   "organisms": {
-    "title": "Organisms",
-    "intro": "An organism is a whole section of a page, made from molecules and atoms, such as a header bar or side navigation.",
+    "title": "Blocks for a whole section",
+    "intro": "Some blocks are a whole section of a page, made from other blocks and atoms, such as a header bar or side navigation.",
     "navbar": {
       "code": "navbar",
       "body": "The bar across the top of a site. Make this box narrow and the links fold away behind the menu button, then open under it. The bar measures itself, not the screen. It is made from region, row and icon-button.",

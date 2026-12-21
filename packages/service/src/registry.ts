@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
-import { childLists as listsInside, firstFamily, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
+import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, unsafeBrandText } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
@@ -364,12 +364,12 @@ export class Registry {
 
   /**
    * True for a coded block that is registered here and is not in the release. With a library, the release is the
-   * locked blocks. From source, the release is the product's own `blocks/` folder, and the rest came by `registerFrom`.
+   * locked blocks. From source, the release is the product's own `atoms/` folder, and the rest came by `registerFrom`.
    */
   outsideRelease(name: string): boolean {
     const card = this.#definition.entries[name];
     if (card === undefined || card.kind !== 'coded' || this.#definition.locked.includes(name)) return false;
-    return this.#definition.locked.length > 0 || !card.file.startsWith('blocks/');
+    return this.#definition.locked.length > 0 || !inAtomsFolder(card.file);
   }
 
   /**

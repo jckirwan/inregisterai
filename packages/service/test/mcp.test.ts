@@ -100,7 +100,7 @@ describe('the MCP server over stdio', () => {
   test('get with several names gives each, separated by a blank line', async () => {
     const answer = await call('get', { names: ['heading', 'home-page'] });
     expect(answer.isError).toBe(false);
-    expect(answer.text).toContain('heading (blocks/heading.json)');
+    expect(answer.text).toContain('heading (atoms/heading.json)');
     expect(answer.text).toContain('home-page (pages/home.json)');
     expect(answer.text).toContain('\n\nhome-page');
   });
@@ -108,7 +108,7 @@ describe('the MCP server over stdio', () => {
   test('get with a real name and an unknown one is not an error overall', async () => {
     const answer = await call('get', { names: ['heading', 'no-such-thing'] });
     expect(answer.isError).toBe(false);
-    expect(answer.text).toContain('heading (blocks/heading.json)');
+    expect(answer.text).toContain('heading (atoms/heading.json)');
     expect(answer.text).toContain('There is no entry called "no-such-thing"');
   });
 

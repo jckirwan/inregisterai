@@ -24,7 +24,7 @@ const bundle = JSON.parse((generate(sample).find(file => file.path === 'web/defi
 /** A composition that repeats what the page gives it, once for each of its own items. */
 const repeater = {
   name: 'repeater',
-  level: 'molecule',
+  level: 'block',
   kind: 'composition',
   purpose: 'Test composition.',
   props: { type: 'object', properties: { items: { type: 'array', items: { type: 'string' } } }, required: ['items'] },

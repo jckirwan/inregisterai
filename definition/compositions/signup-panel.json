@@ -1,6 +1,6 @@
 {
   "name": "signup-panel",
-  "level": "organism",
+  "level": "block",
   "kind": "composition",
   "purpose": "Invites someone to start a free trial.",
   "props": {

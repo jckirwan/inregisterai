@@ -38,7 +38,7 @@ const picked = (from: string): CompositionNode[] => [
 function addPicker(definition: Mutable<Definition>, extra: Partial<BlockCard> = {}): void {
   addComposite(definition, {
     name: 'size-picker',
-    level: 'molecule',
+    level: 'block',
     props: { type: 'object', properties: { size: { type: 'string', enum: ['compact', 'roomy'], scale: 'tap' } }, required: [] },
     composition: picked('size'),
     ...extra,
@@ -97,7 +97,7 @@ describe('a use sets a setting on a handle of a composition (0053)', () => {
   test('a handle setting is held to every floor too: a data colour that is not readable as words is refused (IR513)', () => {
     const noted = (tone: string): ReturnType<typeof checkWith> =>
       checkWith(d => {
-        addComposite(d, { name: 'noted', level: 'molecule', composition: [raw({ use: 'text', handle: 'note', text: { text: word } })] });
+        addComposite(d, { name: 'noted', level: 'block', composition: [raw({ use: 'text', handle: 'note', text: { text: word } })] });
         addPage(d, [raw({ use: 'noted', reach: { note: { tone } } })]);
       });
     expect(codes(noted('data-1'))).toEqual([]);
@@ -176,7 +176,7 @@ describe('locks: the application owner locks a setting in their own registry', (
   test('a lock holds inside a composition too', () => {
     const problems = checkWith(d => {
       lock(d, { 'select-field': { 'choice.tap': REASON } });
-      addComposite(d, { name: 'size-row', level: 'organism', composition: [field({ tap: 'roomy' })] });
+      addComposite(d, { name: 'size-row', level: 'block', composition: [field({ tap: 'roomy' })] });
     });
     expect(codes(problems)).toEqual(['IR308']);
   });

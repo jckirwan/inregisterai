@@ -17,12 +17,10 @@ Every entry on the shared list has a level, from smallest to largest:
 | Level | What it is | Example |
 |---|---|---|
 | `atom` | One thing, built on one browser element | `button`, `heading`, `text-field` |
-| `molecule` | A few atoms working together | `dialog`, `tabs`, `plan-card` |
-| `organism` | A larger part of a screen | `navbar`, `sidebar`, `pricing-table` |
-| `template` | The frame a page sits in | `page-shell` |
+| `block` | Atoms and other blocks working together, from a few to a whole part of a screen or the frame a page sits in. A composition: no code of its own | `dialog`, `tabs`, `plan-card`, `navbar`, `pricing-table`, `page-shell` |
 | `page` | A whole screen at an address | `pricing-page` |
 
-An entry may only use entries at a lower level. A molecule that uses an organism is refused (IR103). An atom is never built out of other entries (IR104).
+A block may use atoms and other blocks, and a page may use atoms and blocks. Nothing may use a page (IR103), a block may not hold itself, straight or through others (IR178), and an atom is never built out of other entries (IR104). The levels were five until [0066](decisions/0066-atoms-blocks-and-pages.md); `molecule`, `organism` and `template` are read as `block` for one release, with a warning (IR177).
 
 More: [blocks](reference/blocks.md), [compositions and pages](reference/compositions.md).
 

@@ -16,7 +16,7 @@ definition/
   brands/<id>.css          one brand's settings
   brands/floors.json       limits no brand may break
   brands/optional.json     settings a brand may leave out, each with a purpose and a default (optional)
-  blocks/*.json            cards for the product's own blocks: coded atoms, and the blocks composed of them (0053), which a release ships
+  atoms/*.json             cards for the product's own atoms, the only coded kind (0053, 0066), which a release ships. Read from blocks/ for one more release
   compositions/*.json      cards for composites described as data
   pages/*.json             cards for pages, always described as data
   words/<language>.json    shared words, in one file, or split by area:
@@ -76,9 +76,9 @@ A site does not need the product's source. It adds a release (`bun run release` 
 { "library": "../vendor/inregister/library" }
 ```
 
-- The library's blocks are read as if they sat in `blocks/`. They are locked: their code was checked when the release was made, and the check does not read it again.
+- The library's atoms are read as if they sat in `atoms/`. They are locked: their code was checked when the release was made, and the check does not read it again.
 - Every brand must set each setting in the library's `brands/required.json` (IR508). The library's shared settings, optional settings, floors, helpers and left-out list are laid under the definition's own.
-- With a library, a definition needs no `blocks/` folder and no `brands/shared.css` of its own.
+- With a library, a definition needs no `atoms/` folder and no `brands/shared.css` of its own.
 - The release's `cli.mjs` runs `check`, `generate` and `find` under plain Node.
 
 ## The shorthand
@@ -165,7 +165,7 @@ Every block, composite and page has a card. All the cards together are the share
 | Field | Meaning |
 |---|---|
 | `name` | Unique, kebab case |
-| `level` | `atom`, `molecule`, `organism`, `template` or `page` |
+| `level` | `atom`, `block` or `page` ([0066](decisions/0066-atoms-blocks-and-pages.md)). `molecule`, `organism` and `template` are read as `block` for one release, with a warning (IR177) |
 | `purpose` | One sentence. People and AI tools search this |
 | `kind` | `coded` (built in a target's own code) or `composition` (described as data) |
 | `props` | The plain-data settings it accepts, as a schema |
@@ -226,7 +226,7 @@ Everything above an atom gets onto the shared list by being registered. A regist
 { "targets": ["web"], "registerFrom": ["../registered"] }
 ```
 
-Each folder is read like `blocks/`: every `.json` file in it is a card. In the sample, `registered/wordmark.json` is the card and `registered/wordmark/web.ts` is its web code, in a folder of its own so nothing else shares its name. The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `close-button` is `IrCloseButton`.
+Each folder is read like `atoms/`: every `.json` file in it is a card. In the sample, `registered/wordmark.json` is the card and `registered/wordmark/web.ts` is its web code, in a folder of its own so nothing else shares its name. The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `close-button` is `IrCloseButton`.
 
 `pictureHosts` in `inregister.json` lists the hosts a picture's address may come from when content supplies it, such as `["pictures.example.com"]`: exact host names, with no scheme, port, path or wildcard (IR829). Left out, no content picture is drawn. See [pictures from content](brands.md#pictures-from-content) and [0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md).
 
@@ -319,7 +319,7 @@ A node places one entry inside a composite or a page.
 | `enterOn` | When `enter` plays. `draw`, the default, plays it each time the node is drawn: on the page's first paint, and each time `when` turns it on. `view` waits, unseen, until the node first comes into view. Nothing waits for a person who asked for less motion, on a page drawn on a server, or in print. Only with `enter` (IR136) |
 | `stagger` | With `each` and `enter`: each item starts its `enter` one step of the brand's `stagger` scale (`short`, `regular`, `long`) after the one before, so cards arrive one after another. It counts no further than the eighth item. A step the scale does not have is IR105; without `each` or `enter` it is IR136 |
 | `print` | Whether what the node draws is on paper, on any block: `hide` keeps it off paper, `only` shows it on paper and never on screen (a phone number for the printed page), `show` prints a block its card hides in print, such as a closed drawer, which then prints its panel as page content. Left out, the card decides: controls, navigation and overlays are hidden, content prints (IR140, [0032](decisions/0032-print-looks-are-brand-settings.md)) |
-| `part` | `true` draws what the node draws as a part of its own, inside a shadow root, apart from the page's CSS, with the page's one shared blocks stylesheet adopted there. Only at the root of a whole part: never inside a list, term list, table, form, field group, tabs or another block that owns what it holds, and no label, hint or error may point at a field across its edge (IR141, [0051](decisions/0051-several-parts-on-one-page.md)). With no shared sheet installed, as on a server, the part draws in the page |
+| `part` | `true` draws what the node draws as a part of its own, inside a shadow root, apart from the page's CSS, with the page's one shared atoms stylesheet adopted there. Only at the root of a whole part: never inside a list, term list, table, form, field group, tabs or another block that owns what it holds, and no label, hint or error may point at a field across its edge (IR141, [0051](decisions/0051-several-parts-on-one-page.md)). With no shared sheet installed, as on a server, the part draws in the page |
 | `handle` | Names this part of the composition, such as `"title"`, so a bind in the same composition can point at it with `@handle.title`. The bind gives the part's id, for a field's label, hint or error and for ARIA links such as `aria-labelledby` and `aria-controls`. No one types an id: it is made from the part's address, so the same composition drawn twice on a page gets two ids, and a server and a browser make the same one. Lowercase letters, digits and hyphens, once per composition (IR143); a pointer at a handle the composition does not have is refused (IR304). See [handles](#handles-name-a-part) |
 | `reach` | On a use of a composition: settings for the parts it names with `handle`, by handle and setting, as `{ "choice": { "tap": "roomy" } }`. Written in the shorthand as `"choice.tap": "roomy"`. See [a use sets a setting on a handle](#a-use-sets-a-setting-on-a-handle) |
 
@@ -771,7 +771,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
     {
       "name": "dialog",
       "aliases": ["modal", "modal-dialog", "popup"],
-      "level": "molecule",
+      "level": "block",
       "purpose": "A window over the page that must be dealt with before going on.",
       "kind": "coded",
       "targets": ["web"],

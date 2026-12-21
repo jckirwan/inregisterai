@@ -1,6 +1,6 @@
 {
   "name": "fold-links",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A row of links that folds behind a menu button on a narrow screen, made of atoms and the fold-when-narrow behaviour. The page owns whether the folded links are shown.",
   "props": {

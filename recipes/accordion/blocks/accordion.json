@@ -1,6 +1,6 @@
 {
   "name": "accordion",
-  "level": "molecule",
+  "level": "block",
   "kind": "composition",
   "purpose": "A stack of disclosures where only one is open at a time, made of disclosure atoms. Each disclosure gets one group name, made from the stack's handle, so the browser closes the open one when another opens, with no script. With many, any number can be open at once. A section says its body words, and holds any blocks the page places in panels with that section's key.",
   "aliases": ["accordion-group", "stacked-disclosures"],

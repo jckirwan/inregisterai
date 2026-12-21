@@ -3,7 +3,7 @@
   "entries": [
     {
       "name": "nameless-window",
-      "level": "molecule",
+      "level": "block",
       "kind": "composition",
       "purpose": "A window that says one thing.",
       "text": { "title": { "shape": "plain", "required": true, "purpose": "Names the window." } },

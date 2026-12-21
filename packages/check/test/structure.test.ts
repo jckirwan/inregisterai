@@ -37,12 +37,34 @@ describe('shared list and structure', () => {
     expect(codes(checkPage([raw({ use: 'heading', outlet: 'main' })]))).toEqual(['IR102']);
   });
 
-  test('IR103 an entry may only use entries at a lower level', () => {
+  test('IR103 a block may hold atoms and blocks, never a page (0066)', () => {
+    expect(codes(checkWith(d => addComposite(d, { name: 'row-of-people', level: 'block', composition: [{ use: 'person-row', props: { name: 'Ana' } }] })))).not.toContain('IR103');
+    const problems = checkWith(d => addComposite(d, { name: 'holds-a-page', level: 'block', composition: [{ use: 'home-page' }] }));
+    expect(codes(problems)).toContain('IR103');
+    expect(problems.find(problem => problem.code === 'IR103')?.message).toBe('"holds-a-page" is a block and uses "home-page", which is a page. Nothing may hold a page.');
+  });
+
+  test('IR177 a level name from before 0066 is read as a block, with a warning and the fix', () => {
     const problems = checkWith(d => {
-      entry(d, 'person-row').level = 'organism';
+      (d as { oldNames?: unknown }).oldNames = { levels: [{ name: 'person-row', level: 'molecule', file: 'compositions/person-row.json' }], atomsFolder: true };
     });
-    expect(codes(problems)).toEqual(['IR103']);
-    expect(problems[0]?.message).toContain('"team-list" is an organism and uses "person-row", which is an organism');
+    const old = problems.filter(problem => problem.code === 'IR177');
+    expect(old.map(problem => problem.severity)).toEqual(['warning', 'warning']);
+    expect(old[0]?.message).toBe('"person-row" says it is a molecule. Since 0066 there are three levels: atom, block and page, so it is read as a block.');
+    expect(old[0]?.fix).toContain('"level": "block"');
+    expect(old[1]?.fix).toBe('Move the folder: rename blocks/ to atoms/. The cards and the code they name need no change.');
+  });
+
+  test('IR178 a block that holds itself, straight or through another block, is named once', () => {
+    const straight = checkWith(d => addComposite(d, { name: 'loop', level: 'block', composition: [{ use: 'stack', slots: { items: [{ use: 'loop' }] } }] }));
+    expect(codes(straight)).toContain('IR178');
+    const round = checkWith(d => {
+      addComposite(d, { name: 'ping', level: 'block', composition: [{ use: 'pong' }] });
+      addComposite(d, { name: 'pong', level: 'block', composition: [{ use: 'ping' }] });
+    });
+    const named = round.filter(problem => problem.code === 'IR178');
+    expect(named).toHaveLength(1);
+    expect(named[0]?.message).toMatch(/^"(ping|pong)" holds itself: "(ping|pong)" holds "(ping|pong)" holds "(ping|pong)"\. It could never finish drawing\.$/);
   });
 
   test('IR104 an atom may not be built out of other entries', () => {
@@ -116,7 +138,7 @@ describe('shared list and structure', () => {
   });
 
   test('IR108 an outlet for a slot the card does not declare', () => {
-    const problems = checkWith(d => addComposite(d, { name: 'frame', level: 'template', composition: [{ use: 'card', slots: { body: [{ outlet: 'side' }] } }] }));
+    const problems = checkWith(d => addComposite(d, { name: 'frame', level: 'block', composition: [{ use: 'card', slots: { body: [{ outlet: 'side' }] } }] }));
     expect(codes(problems)).toEqual(['IR108']);
   });
 
@@ -274,13 +296,13 @@ describe('IR143 and IR304: a handle names a part, once in its composition, and a
 
   test('a handle and a label that points at it are fine, on a page and in a composition', () => {
     expect(codes(checkPage(pair()))).toEqual([]);
-    expect(codes(checkWith(d => addComposite(d, { name: 'size-picker', level: 'molecule', composition: pair() })))).toEqual([]);
+    expect(codes(checkWith(d => addComposite(d, { name: 'size-picker', level: 'block', composition: pair() })))).toEqual([]);
   });
 
   test('the same handle in two compositions is fine: each composition has its own', () => {
     const problems = checkWith(d => {
-      addComposite(d, { name: 'size-picker', level: 'molecule', composition: pair() });
-      addComposite(d, { name: 'size-caption', level: 'molecule', composition: [{ use: 'stack', slots: { items: [raw({ use: 'heading', handle: 'size', text: { text: word } })] } }] });
+      addComposite(d, { name: 'size-picker', level: 'block', composition: pair() });
+      addComposite(d, { name: 'size-caption', level: 'block', composition: [{ use: 'stack', slots: { items: [raw({ use: 'heading', handle: 'size', text: { text: word } })] } }] });
     });
     expect(codes(problems)).toEqual([]);
   });
@@ -298,7 +320,7 @@ describe('IR143 and IR304: a handle names a part, once in its composition, and a
     expect(codes(bad)).toEqual(['IR143']);
     expect(bad[0]?.fix).toBe('Write the handle in lowercase letters, digits and hyphens, starting with a letter, such as "title".');
     expect(codes(checkPage([raw({ use: 'heading', handle: 3, text: { text: word } })]))).toEqual(['IR143']);
-    const outlet = checkWith(d => addComposite(d, { name: 'odd-frame', level: 'molecule', slots: ['body'], composition: [{ use: 'stack', slots: { items: [raw({ outlet: 'body', handle: 'body' })] } }] }));
+    const outlet = checkWith(d => addComposite(d, { name: 'odd-frame', level: 'block', slots: ['body'], composition: [{ use: 'stack', slots: { items: [raw({ outlet: 'body', handle: 'body' })] } }] }));
     expect(codes(outlet)).toEqual(['IR143']);
     expect(outlet[0]?.fix).toBe('Put the handle on a placed block. An outlet draws what the page hands in, which is the page\'s own to name.');
   });
@@ -314,7 +336,7 @@ describe('IR143 and IR304: a handle names a part, once in its composition, and a
 
   test('IR304 a handle in another composition is not reached, and a pointer must name one handle', () => {
     const problems = checkWith(d => {
-      addComposite(d, { name: 'size-picker', level: 'molecule', composition: [select('size', 'size')] });
+      addComposite(d, { name: 'size-picker', level: 'block', composition: [select('size', 'size')] });
       addPage(d, [{ use: 'size-picker' }, label({ $bind: 'handle.size' })]);
     });
     expect(codes(problems)).toContain('IR304');

@@ -11,9 +11,9 @@ const SHARED: readonly SharedEntry[] = [
   { name: 'text-field', purpose: 'One line of typed input.', level: 'atom' },
   { name: 'heading', purpose: 'A heading for a section.', level: 'atom' },
   { name: 'card', purpose: 'A framed surface that holds other blocks.', level: 'atom' },
-  { name: 'plan-card', purpose: 'Shows one plan and lets the person choose it.', level: 'molecule' },
-  { name: 'pricing-table', purpose: 'Shows the plans side by side.', level: 'organism' },
-  { name: 'signup-form', purpose: 'Asks for a name and starts a sign-up.', level: 'molecule' },
+  { name: 'plan-card', purpose: 'Shows one plan and lets the person choose it.', level: 'block' },
+  { name: 'pricing-table', purpose: 'Shows the plans side by side.', level: 'block' },
+  { name: 'signup-form', purpose: 'Asks for a name and starts a sign-up.', level: 'block' },
 ];
 
 const made: string[] = [];

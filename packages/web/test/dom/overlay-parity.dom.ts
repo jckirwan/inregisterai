@@ -45,7 +45,7 @@ const button = (label: string, on?: unknown): Record<string, unknown> => ({ use:
 /** A toast the page shows with a button and puts away when the toast says, noting why. */
 const toastDemo = {
   name: 'toast-demo',
-  level: 'organism',
+  level: 'block',
   kind: 'composition',
   purpose: 'Shows a toast.',
   local: { shown: { shape: { type: 'boolean' }, start: false }, why: { shape: { type: 'string' }, start: 'none' } },

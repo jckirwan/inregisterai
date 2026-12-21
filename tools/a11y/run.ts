@@ -88,7 +88,7 @@ async function listening(server: Bun.Subprocess<'ignore', 'pipe', 'inherit'>, ad
 }
 
 /**
- * The page the `part` section audits (record 0051): `dist/part/`, with the runtime, the release's blocks stylesheet and the
+ * The page the `part` section audits (record 0051): `dist/part/`, with the runtime, the release's atoms stylesheet and the
  * sample's brand stylesheet. Each sample page is drawn inside a shadow-root part, with nothing on the page itself.
  */
 async function partPage(dist: string): Promise<void> {

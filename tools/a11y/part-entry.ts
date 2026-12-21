@@ -1,6 +1,6 @@
 /**
  * The page the WCAG gate audits inside a shadow-root part (record 0051, the `part` section of `a11y.mjs`). It draws one sample
- * page, in one brand and language, inside `mountPart(host, { shadow: true })`, with the release's blocks stylesheet and the
+ * page, in one brand and language, inside `mountPart(host, { shadow: true })`, with the release's atoms stylesheet and the
  * site's brand stylesheet adopted there, and nothing on the page itself. `?plant` adds an image with no text inside the part:
  * the gate must find it, which proves it looks inside shadow roots.
  */
