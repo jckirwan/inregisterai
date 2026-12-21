@@ -83,9 +83,16 @@ function closeOf(text: string, from: number, name: string): { at: number; end: n
   let depth = 0;
   for (let m = re.exec(text); m !== null; m = re.exec(text)) {
     if (m[1] === '/') {
-      if (depth === 0) return { at: m.index, end: text.indexOf('>', m.index) + 1 };
+      const end = text.indexOf('>', m.index);
+      if (end < 0) return undefined;
+      if (depth === 0) return { at: m.index, end: end + 1 };
       depth--;
-    } else if (readTag(text, m.index)?.selfClosing === false) depth++;
+    } else {
+      // An inner element of the same name that cannot be read (a spread, say) could be the one this closing tag belongs to, so the whole use is left alone.
+      const inner = readTag(text, m.index);
+      if (inner === undefined) return undefined;
+      if (!inner.selfClosing) depth++;
+    }
   }
   return undefined;
 }
@@ -109,6 +116,7 @@ function rewrite(text: string, at: number, name: string, whole: SwapRule, contex
     const body = chosen === undefined ? undefined : own(whole.choose.values, chosen);
     if (body === undefined) return { reason: `The value of ${whole.choose.prop} is not one the recipe maps.` };
     rule = body;
+    if (rule.leave !== undefined) return { reason: rule.leave };
   }
   const out: string[] = [];
   const seen = new Set<string>();
@@ -149,7 +157,7 @@ function rewrite(text: string, at: number, name: string, whole: SwapRule, contex
   const open = (self: boolean): string => `<${rule.tag}${out.length === 0 ? '' : ` ${out.join(' ')}`}${self ? ' />' : '>'}`;
   if (tag.selfClosing) return { spans: [{ from: at, to: tag.end, text: open(true) }] };
   const close = closeOf(text, tag.end, name);
-  if (close === undefined) return { reason: 'The closing tag could not be found.' };
+  if (close === undefined) return { reason: 'The closing tag could not be found, or an element inside it could not be read.' };
   if (rule.keep === true) return { spans: [{ from: at, to: tag.end, text: open(false) }, { from: close.at, to: close.end, text: `</${rule.tag}>` }] };
   const body = text.slice(tag.end, close.at).trim();
   const attrs = [...out];

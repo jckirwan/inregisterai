@@ -80,7 +80,7 @@ function looksOf(variants: unknown, names: readonly string[]): Record<string, Re
 export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const r = raw as { tag?: unknown; text?: unknown; attributes?: unknown; leave?: unknown; keep?: unknown; choose?: unknown };
-  if (r.leave !== undefined) return typeof r.leave === 'string' && r.leave.length <= 300 && /^[^<>{}`\n]+$/.test(r.leave) ? { tag: '', attributes: {}, leave: r.leave } : undefined;
+  if (r.leave !== undefined) return typeof r.leave === 'string' && r.leave.length <= 300 && /^[^<>{}`\x00-\x1f\x7f]+$/.test(r.leave) ? { tag: '', attributes: {}, leave: r.leave } : undefined;
   let choose: SwapRule['choose'];
   if (r.choose !== undefined) {
     const c = r.choose as { prop?: unknown; values?: unknown; whenAbsent?: unknown };
@@ -89,7 +89,7 @@ export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undef
     const values: Record<string, SwapRule> = {};
     for (const [value, body] of Object.entries(c.values)) {
       const one = VALUE.test(value) ? readSwapRule(body, variants) : undefined;
-      if (one === undefined || one.choose !== undefined) return undefined;
+      if (one === undefined || one.choose !== undefined || one.leave !== undefined) return undefined;
       values[value] = one;
     }
     if (typeof c.whenAbsent === 'string' && !Object.hasOwn(values, c.whenAbsent)) return undefined;
