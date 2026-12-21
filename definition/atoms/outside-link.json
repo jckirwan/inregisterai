@@ -110,7 +110,7 @@
     "label": {
       "shape": "plain",
       "required": false,
-      "purpose": "What the link says. It should say where it goes or what it gets. With show set to icon-only it is not seen, but it is still read out, so it names the link. It may be left out only when the link holds a picture with alt text, which then names it; the check refuses a link with neither (IR218)."
+      "purpose": "What the link says. It should say where it goes or what it gets. With show set to icon-only it is not seen, but it is still read out, so it names the link. It may be left out only when the link holds a picture with alt text, which then names it; the check refuses a link with neither (IR223)."
     },
     "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Read out when it opens a new window." }
   }

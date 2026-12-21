@@ -12,7 +12,7 @@ import type { Card } from './walk.ts';
  * IR171 `mark-current` is given both `current` and `last`, or neither: one says which item is current
  * IR172 `fold-when-narrow` folds `within` a container, but no node around it in the same card is marked `container`
  * IR173 an `icon` is given neither a `name` nor a `tone`, so nothing says which symbol it draws
- * IR218 an `outside-link` has no `label` and holds no picture with alt text, so nothing names the link (issue 268)
+ * IR223 an `outside-link` has no `label` and holds no picture with alt text, so nothing names the link (issue 268)
  * IR219 an `outside-link`'s picture slot holds something other than one `image`, or a picture beside `show: icon-only`
  * IR222 a `button` with an `iconframe`, or an `icon-button`, is given neither an `icon` nor a `move`, so nothing says which symbol it shows
  */
@@ -34,7 +34,7 @@ function walk(definition: Definition, card: Card, nodes: readonly CompositionNod
     if (node.use === 'announce') announce(card, node, where, out);
     if (node.use === 'outside-link') pictureLink(definition, card, node, where, out);
     if (node.use === 'linked-image' && typeof node.props?.['name'] === 'string' && !named(definition, node.props['name'])) {
-      out.push(error('IR218', `A "linked-image" in "${card.name}" shows "${node.props['name']}", which has no alt text, so nothing names the link.`, `${where}.props.name`, `Give the image "${node.props['name']}" alt text in its asset card, or show a picture that has some. A decorative picture is never a link.`));
+      out.push(error('IR223', `A "linked-image" in "${card.name}" shows "${node.props['name']}", which has no alt text, so nothing names the link.`, `${where}.props.name`, `Give the image "${node.props['name']}" alt text in its asset card, or show a picture that has some. A decorative picture is never a link.`));
     }
     if (node.use === 'icon' && !given(node.props?.['name']) && (!given(node.props?.['tone']) || node.props?.['tone'] === 'none')) {
       out.push(error('IR173', `An "icon" in "${card.name}" is given neither a "name" nor a "tone", so nothing says which symbol to draw.`, where, 'Give it a "name" from the brand\'s icon set, or a "tone" (info, success, warning or danger), which draws that tone\'s own symbol.'));
@@ -91,7 +91,7 @@ function pictureLink(definition: Definition, card: Card, node: CompositionNode, 
   if (!given(node.text?.['label']) && (held.length === 0 || (image !== undefined && !hasAlt(definition, image)))) {
     out.push(
       error(
-        'IR218',
+        'IR223',
         image === undefined ? `An "outside-link" in "${card.name}" has no label and holds no picture, so nothing names the link.` : `An "outside-link" in "${card.name}" has no label, and the picture it holds has no alt text, so nothing names the link.`,
         where,
         image === undefined ? 'Give it a "label" that says where it goes, or put an "image" with alt text in it, which names it.' : 'Give it a "label", or show a picture that has alt text. A decorative picture never names a link.',

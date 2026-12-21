@@ -52,16 +52,16 @@ describe('one of two settings, and a fold within a container (0055)', () => {
     expect(codes(checkPage([{ use: 'icon', props: { tone: 'none' } }]))).toEqual(['IR173']);
   });
 
-  test('IR218 an outside-link with no label and no picture with alt text: nothing names it (#268)', () => {
+  test('IR223 an outside-link with no label and no picture with alt text: nothing names it (#268)', () => {
     const href = 'https://example.com/file.png';
     const picture = (name: string): CompositionNode => ({ use: 'image', props: { name } });
     expect(checkPage([{ use: 'outside-link', props: { href }, text: { label: words } }])).toEqual([]);
     expect(checkPage([{ use: 'outside-link', props: { href }, slots: { picture: [picture('landscape')] } }])).toEqual([]);
     const bare = checkPage([{ use: 'outside-link', props: { href } }]);
-    expect(codes(bare)).toEqual(['IR218']);
+    expect(codes(bare)).toEqual(['IR223']);
     expect(bare[0]?.message).toBe('An "outside-link" in "test-page" has no label and holds no picture, so nothing names the link.');
-    expect(codes(checkPage([{ use: 'outside-link', props: { href }, slots: { picture: [picture('no-such-picture')] } }]))).toContain('IR218');
-    expect(codes(checkPage([{ use: 'linked-image', props: { name: 'no-such-picture' } }]))).toContain('IR218');
+    expect(codes(checkPage([{ use: 'outside-link', props: { href }, slots: { picture: [picture('no-such-picture')] } }]))).toContain('IR223');
+    expect(codes(checkPage([{ use: 'linked-image', props: { name: 'no-such-picture' } }]))).toContain('IR223');
     expect(checkPage([{ use: 'linked-image', props: { name: 'landscape' } }])).toEqual([]);
   });
 

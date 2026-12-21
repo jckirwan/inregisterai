@@ -239,7 +239,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'variant-with-a-raw-colour.json': ['IR175'],
   'icon-button-with-no-symbol.json': ['IR222'],
   // A picture is a link only inside an outside-link, which a label or the picture's alt text names (#268, 0068).
-  'link-with-no-name.json': ['IR218'],
+  'link-with-no-name.json': ['IR223'],
   'two-pictures-in-one-link.json': ['IR219'],
   'image-told-to-link.json': ['IR105', 'IR105', 'IR105'],
   // Outlets that pick the page's blocks for one item (0057).

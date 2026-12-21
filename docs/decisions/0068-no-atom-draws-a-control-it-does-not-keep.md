@@ -26,7 +26,7 @@ One more atom listed a control: rich text draws the links that come inside a doc
 - **The tag draws no button.** It takes what is put at its end, inside the chip. The `removable-tag` recipe puts a button there, drawn as an icon, with required words for a screen reader, and raises `remove`.
 - **The image draws no link.** It loses `fullsize`, `opens` and `newwindowlabel`. A use that still gives them is refused (IR105 or IR202), and the fix names the `linked-image` recipe.
 - **An `outside-link` may hold one picture.** It has a `picture` slot that takes one `image`. With a picture, the anchor holds it, so the link is named by the picture's alt text, and its `label` is optional.
-  - The check refuses a link with no label and no picture with alt text (IR218). A decorative picture never names a link.
+  - The check refuses a link with no label and no picture with alt text (IR223). A decorative picture never names a link.
   - The slot holds one image and nothing else, and not beside `show: icon-only` (IR219).
 - **`picture-file`, a named helper, gives a registered picture's file address from its name.**
   - With `brand` it gives that brand's own picture where the image has one, and the picture every brand shows where it has not.

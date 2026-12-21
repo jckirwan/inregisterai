@@ -1461,7 +1461,7 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
-| `label` | plain | no | What the link says. It should say where it goes or what it gets. With show set to icon-only it is not seen, but it is still read out, so it names the link. It may be left out only when the link holds a picture with alt text, which then names it; the check refuses a link with neither (IR218). |
+| `label` | plain | no | What the link says. It should say where it goes or what it gets. With show set to icon-only it is not seen, but it is still read out, so it names the link. It may be left out only when the link holds a picture with alt text, which then names it; the check refuses a link with neither (IR223). |
 | `newwindowlabel` | plain | no | Read out when it opens a new window. |
 
 **Slots:** `picture`
