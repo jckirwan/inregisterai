@@ -22,6 +22,33 @@
       "screenshots": {
         "reference": "shots/mui-button-reference.webp",
         "inregisterai": "shots/mui-button-inregisterai.webp"
+      },
+      "swap": {
+        "tag": "ir-button",
+        "text": "label",
+        "attributes": {
+          "variant": {
+            "to": "variant",
+            "values": {
+              "text": "text",
+              "outlined": "outlined",
+              "contained": "contained"
+            },
+            "whenAbsent": "text"
+          },
+          "size": {
+            "to": "density",
+            "values": {
+              "small": "compact",
+              "medium": "regular",
+              "large": "roomy"
+            }
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          }
+        }
       }
     }
   ],

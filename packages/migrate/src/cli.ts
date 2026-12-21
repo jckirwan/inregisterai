@@ -5,6 +5,8 @@ import { FindingsError, parseFindings } from './findings.ts';
 import { importLineFor, PLAIN_TAG } from './codemods.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions } from './fix.ts';
+import { planSwaps } from './swap.ts';
+import { readMatches } from './libraries.ts';
 import { openByHandle } from './open-by-handle.ts';
 import { ProjectError, readProjectConfig } from './project.ts';
 import { slotsToEntries } from './entries.ts';
@@ -15,6 +17,7 @@ const USAGE = [
   'Usage:',
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
+  '  migrate swap <project folder> --recipes <folder> [--write]',
   '  migrate verify <before.json> <after.json> --keys <file>',
   '  migrate upgrade <definition folder> [--write]',
   '  migrate sidebar-groups <definition folder> [--write]',
@@ -160,6 +163,20 @@ function runFix(): void {
   if (keysOut !== undefined) writeFileSync(keysOut, `${JSON.stringify({ expected: result.expected }, null, 2)}\n`);
 }
 
+function runSwap(): void {
+  const input = positional[0];
+  const recipes = one('--recipes');
+  if (input === undefined || recipes === undefined) fail(USAGE);
+  const project = resolve(input);
+  const result = planSwaps(project, readMatches(resolve(recipes)));
+  const write = on.has('--write');
+  console.log(result.changes.length === 0 ? 'Nothing is certain enough to swap.' : formatDiff(result));
+  if (write) writeFixes(project, result);
+  console.log(`${write ? 'Changed' : 'Would change'} ${result.changes.length} files.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
+  console.log(`Left alone: ${result.leftUses.length} uses. Classes, sx and props the recipe does not map stay as findings for the scan.`);
+  for (const l of result.leftUses.slice(0, 20)) console.log(`  ${l.file}:${l.line} ${l.name}: ${l.reason}`);
+}
+
 function runVerify(): void {
   const [beforePath, afterPath] = positional;
   const keysPath = one('--keys');
@@ -270,6 +287,7 @@ try {
   else if (command === 'sidebar-groups') runSidebarGroups();
   else if (command === 'open-by-handle') runOpenByHandle();
   else if (command === 'fix') runFix();
+  else if (command === 'swap') runSwap();
   else if (command === 'verify') runVerify();
   else fail(USAGE);
 } catch (error) {

@@ -16,6 +16,10 @@ Each lives in `recipes/<name>/`:
 
 `recipe.json` says `parity` as the worst figures over its measured matches: `visual` is the ink difference at 1280 wide in percent (lower is closer), and `behaviourDiffs` is the number of keyboard and ARIA differences in the harness's press script. Each match also carries its own figures, the settings it maps and the harness gaps still open. A match also carries `visualOpen`, the same figure with the overlay open, where the component opens. A match or a recipe with `parity: null` has nothing to measure, and its `reason` says why: the harness has no page for it, or the libraries have no such component. A recipe with no matches has no library component to measure against. The figures are the harness's: they move with the brand, so read them beside the readability floors a brand keeps (a pale border the library draws may be drawn darker here).
 
+## The swap rule
+
+A match may carry a `swap` rule, which `migrate swap` reads to rewrite a use of the library component as the atom ([migrating](migrating.md#swap-a-library-component-for-its-atom)). `tag` is the element, `text` the attribute a plain text child becomes, and `attributes` lists each prop that maps: `to` is the attribute, `values` maps each library value to the atom's, `flag` is for a prop that is only present or absent, and `whenAbsent` is the value to write when the prop is left out and the library's default look is not the atom's. Every name in a rule is a plain name; a rule with anything else in it is ignored. A prop that is not listed means the use is left alone.
+
 ## Using one
 
 A site registers a recipe in one of three ways:
