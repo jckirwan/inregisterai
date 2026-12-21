@@ -2,7 +2,7 @@
   "name": "removable-tag",
   "level": "block",
   "kind": "composition",
-  "purpose": "A tag a person can take away, such as a filter that is on. It is the tag atom with an icon button inside it, after the words, showing the brand's close symbol. The button's words are what a screen reader says for it. Pressing it raises remove. The tag does not take itself away: the page hears remove and drops it from its list.",
+  "purpose": "A tag a person can take away, such as a filter that is on. It is the tag atom with a button inside it, drawn as an icon alone (iconframe square), after the words, showing the brand's close symbol. The button's words are what a screen reader says for it. Pressing it raises remove. The tag does not take itself away: the page hears remove and drops it from its list.",
   "aliases": ["removable-chip", "deletable-chip", "dismissible-tag"],
   "props": {
     "fill?": "scale:fill",
@@ -31,7 +31,8 @@
         "label": "@text.label",
         "children": [
           {
-            "icon-button": {
+            "button": {
+              "iconframe": "square",
               "icon": "close",
               "emphasis": "text",
               "density": "compact",

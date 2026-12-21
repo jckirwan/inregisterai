@@ -86,7 +86,8 @@ const tagWith = ((): HTMLElement => {
   const wrap = document.createElement('div');
   const block = document.createElement('ir-tag');
   block.setAttribute('label', 'Red');
-  const end = document.createElement('ir-icon-button');
+  const end = document.createElement('ir-button');
+  end.setAttribute('iconframe', 'square');
   end.setAttribute('icon', 'close');
   end.setAttribute('label', 'Remove red');
   block.append(end);
@@ -96,7 +97,7 @@ const tagWith = ((): HTMLElement => {
 })();
 const tagPlain = place('ir-tag', { label: 'Red', fill: 'data-2' });
 const tag = {
-  withButton: { classes: inner(tagWith)?.className ?? '', button: inner(tagWith)?.querySelector(':scope > span + ir-icon-button button')?.getAttribute('aria-label') ?? null, missing: tagWith.dataset['irMissing'] ?? null },
+  withButton: { classes: inner(tagWith)?.className ?? '', button: inner(tagWith)?.querySelector(':scope > span + ir-button button')?.getAttribute('aria-label') ?? null, missing: tagWith.dataset['irMissing'] ?? null },
   plain: { classes: inner(tagPlain)?.className ?? '', button: tagPlain.querySelector('button') !== null, missing: tagPlain.dataset['irMissing'] ?? null },
 };
 

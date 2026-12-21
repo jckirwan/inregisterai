@@ -40,13 +40,13 @@ await tick();
 
 const tag = target.querySelector('ir-tag');
 const span = tag?.querySelector(':scope > span');
-const button = span?.querySelector('ir-icon-button button') as HTMLButtonElement | null;
+const button = span?.querySelector('ir-button button') as HTMLButtonElement | null;
 const drawn = {
   words: span?.firstElementChild?.textContent ?? null,
   inside: button !== null && button !== undefined,
   name: button?.getAttribute('aria-label') ?? null,
   fill: [...(span?.classList ?? [])].includes('ir-fill-data-2'),
-  ownButtons: [...(tag?.querySelectorAll('button') ?? [])].filter(one => one.closest('ir-icon-button') === null).length,
+  ownButtons: [...(tag?.querySelectorAll('button') ?? [])].filter(one => one.closest('ir-button') === null).length,
 };
 button?.click();
 await tick();
