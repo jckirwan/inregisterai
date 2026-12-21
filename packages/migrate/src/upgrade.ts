@@ -12,6 +12,9 @@
  *   `padded`, and a use of hidden-text a `text` with `unseen`, unless the definition has its own card of that name. A close
  *   button that says nothing about a press is listed, since it no longer closes the dialog round it.
  * - The tag draws no remove button (release 0.8): a tag with a remove label or a remove action is listed, with the removable-tag recipe.
+ * - The image draws no link (release 0.8, #324): an image with `fullsize` becomes the linked-image recipe when the site
+ *   registers it and every setting on the use is one the recipe takes; any other image with `fullsize`, `opens` or
+ *   `newwindowlabel` is listed, with the recipe or an outside-link holding the image.
  * - Levels are atom, block and page (0066, IR177): `molecule`, `organism` and `template` become `block`. Atoms kept in the old
  *   `blocks/` folder are listed, to be moved to `atoms/`.
  *
@@ -151,10 +154,12 @@ const BECAME: Readonly<Record<string, { readonly atom: string; readonly adds: Js
   'icon-button': { atom: 'button', adds: { iconframe: 'padded' } },
   'hidden-text': { atom: 'text', adds: { unseen: true } },
 };
+/** What a use of the linked-image recipe takes, besides `fullsize`, which it means (#324). */
+const LINKED_IMAGE_TAKES = new Set(['name', 'opens', 'newwindowlabel', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'each', 'key', 'when']);
 const OLD_LEVELS = new Set(['molecule', 'organism', 'template']);
 
 /** Rewrites each use of an atom that became another atom, and lists what the new release asks a person to decide. */
-function renameUses(file: string, card: JsonObject, own: ReadonlySet<string>): { card: JsonObject; done: string[]; left: string[] } {
+function renameUses(file: string, card: JsonObject, own: ReadonlySet<string>, linkedImage: boolean): { card: JsonObject; done: string[]; left: string[] } {
   const done: string[] = [];
   const left: string[] = [];
   const walk = (value: Json): Json => {
@@ -169,6 +174,15 @@ function renameUses(file: string, card: JsonObject, own: ReadonlySet<string>): {
         done.push(`${file}: ${name} is now ${became.atom} with ${Object.entries(became.adds).map(([key, one]) => `${key} ${String(one)}`).join(', ')}`);
         if (name === 'close-button' && use['on press'] === undefined) left.push(`${file}: a close button says nothing about a press. It no longer closes the dialog round it. Add "on press", such as { "close": "window" }.`);
         return { [became.atom]: { ...became.adds, ...walkUse(use) } };
+      }
+      if (name === 'image' && (use['fullsize'] !== undefined || use['opens'] !== undefined || use['newwindowlabel'] !== undefined)) {
+        const { fullsize, ...rest } = use;
+        const fits = fullsize === true && typeof use['name'] === 'string' && Object.keys(rest).every(key => LINKED_IMAGE_TAKES.has(key));
+        if (linkedImage && fits) {
+          done.push(`${file}: an image with fullsize is now the linked-image recipe`);
+          return { 'linked-image': walkUse(rest) };
+        }
+        left.push(`${file}: an image with fullsize, opens or newwindowlabel. The image no longer draws a link. ${fits ? 'Register the linked-image recipe and use it with the same settings' : 'Use the linked-image recipe for a registered picture, or put the image inside an outside-link whose href is the picture\'s file'}, as the check's fix for IR105 says.`);
       }
       if (name === 'tag' && (use['removelabel'] !== undefined || use['on remove'] !== undefined || use['tap'] !== undefined)) left.push(`${file}: a tag with a remove button. The tag no longer draws one. Register the removable-tag recipe and use it, with "label", "removelabel" and "on remove".`);
     }
@@ -195,7 +209,10 @@ export function upgradeDefinition(files: JsonFiles, readText: (path: string) => 
   const left: string[] = [];
   const calls = files.get('contract/calls.json');
   const returns = (call: string): Json => (isObject(calls) && isObject(calls[call]) ? calls[call]['returns'] : undefined);
+  const config = files.get('inregister.json');
+  const from = isObject(config) && Array.isArray(config['registerFrom']) ? config['registerFrom'] : [];
   const own = new Set([...files.values()].flatMap(one => (isObject(one) && typeof one['name'] === 'string' ? [one['name']] : [])));
+  const linkedImage = own.has('linked-image') || from.some(one => typeof one === 'string' && /(^|\/)linked-image\/blocks\/?$/.test(one));
   const oldFolder = [...files].filter(([file, one]) => file.startsWith('blocks/') && isObject(one) && one['level'] === 'atom').map(([file]) => file);
   if (oldFolder.length > 0) left.push(`blocks/: ${oldFolder.length} atom${oldFolder.length === 1 ? ' is' : 's are'} in the old folder (IR177). Move the folder to atoms/, and the web paths in each card with it.`);
   for (const [file, content] of [...files].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -206,7 +223,7 @@ export function upgradeDefinition(files: JsonFiles, readText: (path: string) => 
       card = { ...card, level: 'block' };
     }
     if (content['composition'] !== undefined) {
-      const uses = renameUses(file, card, own);
+      const uses = renameUses(file, card, own, linkedImage);
       card = uses.card;
       done.push(...uses.done);
       left.push(...uses.left);
