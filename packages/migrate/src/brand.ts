@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { colourOf } from './draft.ts';
+import type { Raised, ThemeSetting } from './mui-theme.ts';
 import type { FindingsFile } from './findings.ts';
 
 const DECLARATION = /(--[\w-]+)\s*:\s*([^;{}]+);/g;
@@ -102,13 +103,20 @@ export function typedColours(file: FindingsFile): [string, number][] {
  * A draft brand: the project's own token settings, as they are, then the colours typed in with no name, commented out.
  * Which settings the brand must set is the check's business, so what is missing comes back as its refusals.
  */
-export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly [string, number][], from: readonly string[], base: string, mapped: readonly Mapped[] = []): string {
+export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly [string, number][], from: readonly string[], base: string, mapped: readonly Mapped[] = [], themed: readonly ThemeSetting[] = [], raised: readonly Raised[] = []): string {
   const lines = ['/* Draft brand from a scan. The check says which settings are still missing. */', ''];
   if (from.length > 0) lines.push(`/* Settings read from ${from.map(f => relative(base, f)).join(', ')}. */`);
   for (const [name, value] of tokens) lines.push(`${name}: ${value};`);
   if (mapped.length > 0) {
     lines.push('', "/* Settings given from the names this site already uses. Delete a line to undo it, or set the setting yourself. */");
     for (const one of mapped) lines.push(`${one.setting}: ${one.value}; /* from ${one.from} */`);
+  }
+  if (themed.length > 0) {
+    lines.push('', "/* Settings read from the site's own MUI theme. Only values the site wrote are here. Delete a line to undo it. */");
+    for (const one of themed) {
+      const was = raised.find(r => r.setting === one.setting);
+      lines.push(`${one.setting}: ${one.value}; /* from ${one.from}${was === undefined ? '' : `; raised from ${was.was}: ${was.why}`} */`);
+    }
   }
   if (typed.length > 0) {
     lines.push('', '/* Colours typed in with no name. Name each one for what it is for, then use it above. */');

@@ -9,6 +9,7 @@
 - `fix` reads the token files and the shared controls from `drift-scan.config.json` when none are given, treats `rgb()` and hex as the same colour, and says which flag would bring in each kind of finding it did not look at.
 - `upgrade <definition>`: moves a definition to a newer release. It adds a key where each item of a repeated list has an obvious id (IR144) and names the control of an atom whose code makes one element (IR714), and lists the rest. A dry run unless `--write` is given.
 - `draft --recipes <folder>` lists the shadcn/ui and MUI components a site imports, with the recipe that stands in for each, as `swap` items on the to-do list.
+- `draft` reads the values the site gives MUI's `createTheme` (palette, font family, corner radius, font size) from its own source into the brand, never MUI's defaults. A value under a readability floor is raised to the nearest one that passes, and the draft and the command say which.
 
 ## 0.1.0 - 2026-12-15
 

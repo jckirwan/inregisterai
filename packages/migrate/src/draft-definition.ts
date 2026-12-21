@@ -16,6 +16,8 @@ import type { CallDraft } from './contract.ts';
 import { draftWords } from './draft.ts';
 import type { FindingsFile } from './findings.ts';
 import { filesUnder, findReleases, importSourceFolders, isInside, isSource, libraryFolder, ProjectError, projectLines, readProjectConfig, tokenFiles } from './project.ts';
+import { raiseToFloors, readMuiThemes, readThemeSettings } from './mui-theme.ts';
+import type { Raised, ThemeSetting } from './mui-theme.ts';
 import { callTodo, componentTodo, makeTodo, todoMarkdown } from './todo.ts';
 import type { TodoItem } from './todo.ts';
 
@@ -61,6 +63,10 @@ export interface DraftResult {
   readonly callsLeftOut: number;
   /** Uses of shadcn/ui and MUI components found, when recipes were given. */
   readonly swaps: number;
+  /** Brand settings read from the site's MUI theme, after any were raised to the floors. */
+  readonly themed: readonly ThemeSetting[];
+  /** The theme values the floors would refuse, each moved to the nearest value that passes. */
+  readonly raised: readonly Raised[];
   readonly todo: readonly TodoItem[];
   /** Compositions drafted from overlays, key handling and local state the scan found. */
   readonly compositions: readonly CompositionDraft[];
@@ -85,7 +91,14 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   const tokenPaths = tokenFiles(project, options.tokens ?? [], config);
   const read = readTokenFiles(tokenPaths);
   const mapped = mapCommonNames(read.tokens);
-  const brand = draftBrand(read.tokens, typedColours(file), read.read, project, mapped);
+  // MUI's createTheme, read from the site's own source. A setting the token files or a common name already gave is the site's CSS word, and stays.
+  const themes = filesUnder(project, isSource).flatMap(path => {
+    const text = readFileSync(path, 'utf8');
+    return text.includes('createTheme') || text.includes('extendTheme') ? readMuiThemes(relative(project, path), text) : [];
+  });
+  const given = new Set([...read.tokens.keys(), ...mapped.map(m => m.setting)]);
+  const floored = raiseToFloors(readThemeSettings(themes).filter(s => !given.has(s.setting)));
+  const brand = draftBrand(read.tokens, typedColours(file), read.read, project, mapped, floored.settings, floored.raised);
   write(join(out, 'brands', 'draft.css'), brand);
   write(join(out, 'brands', 'shared.css'), '/* Settings every brand shares. */\n');
 
@@ -147,8 +160,10 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
     wordsRestored: words.restored,
     ...(library === undefined ? {} : { library }),
     releasesFound,
-    settings: read.tokens.size + mapped.length,
+    settings: read.tokens.size + mapped.length + floored.settings.length,
     mapped,
+    themed: floored.settings,
+    raised: floored.raised,
     tokenFiles: read.read,
     cards,
     calls,
