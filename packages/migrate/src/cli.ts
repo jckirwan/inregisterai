@@ -13,7 +13,7 @@ import { groupSidebars } from './sidebar-groups.ts';
 
 const USAGE = [
   'Usage:',
-  '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--name <text>]',
+  '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate verify <before.json> <after.json> --keys <file>',
   '  migrate upgrade <definition folder> [--write]',
@@ -84,6 +84,7 @@ function runDraft(): void {
     ...spread('library', values.get('--library')),
     ...spread('against', one('--against')),
     ...spread('libraryRelease', one('--library-release')),
+    ...spread('recipes', one('--recipes')),
     ...spread('name', one('--name')),
   });
   const count = (m: string): number => result.cards.filter(c => c.match === m).length;
@@ -97,6 +98,7 @@ function runDraft(): void {
     `  ${result.settings} brand settings, ${result.words} words (${result.wordsRestored} read back in full from the source, ${result.wordsLeftOut} left out because they could not be), ${result.calls.length} calls (${result.callsLeftOut} hand-written calls left for the to-do list).`,
   );
   console.log(`  ${result.cards.length} library components: ${count('matched')} use a shared block; ${count('probable')} look like one and ${count('new')} have none, so they are on the to-do list.`);
+  if (result.swaps > 0) console.log(`  ${result.swaps} uses of shadcn/ui or MUI components: matched to recipes on the to-do list.`);
   console.log(`  ${result.todo.length} things for the check to be happy about. They are in ${result.out}/TODO.md, most findings first.`);
 }
 

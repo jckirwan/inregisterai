@@ -10,6 +10,7 @@ import { librarySharedList, matchCards, readLibrary } from './cards.ts';
 import type { CardDraft } from './cards.ts';
 import { composeTodo, draftCompositions } from './compose.ts';
 import type { CompositionDraft } from './compose.ts';
+import { libraryUsesIn, matchUses, readMatches, swapTodo } from './libraries.ts';
 import { callsJson, callsLeftOut, draftCalls, readSources } from './contract.ts';
 import type { CallDraft } from './contract.ts';
 import { draftWords } from './draft.ts';
@@ -34,6 +35,8 @@ export interface DraftOptions {
    * Default: the one release found in the project (an installed `@inregister/release`, or a `library/library.json` a few folders down).
    */
   readonly libraryRelease?: string;
+  /** A recipes folder (`recipes/` of this repository, or a release's). With it, shadcn/ui and MUI components the site imports are matched to recipes and listed on the to-do list. */
+  readonly recipes?: string;
   readonly name?: string;
 }
 
@@ -56,6 +59,8 @@ export interface DraftResult {
   readonly calls: readonly CallDraft[];
   /** Hand-written calls that could not be drafted. Each is on the to-do list with why. */
   readonly callsLeftOut: number;
+  /** Uses of shadcn/ui and MUI components found, when recipes were given. */
+  readonly swaps: number;
   readonly todo: readonly TodoItem[];
   /** Compositions drafted from overlays, key handling and local state the scan found. */
   readonly compositions: readonly CompositionDraft[];
@@ -128,7 +133,9 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
 
   // The check is the only rulebook. Its refusals are the to-do list.
   const problems = check(loadDefinition(out));
-  const todo = [...makeTodo(problems, file), ...composeTodo(compositions, file), ...callTodo(callsNotDrafted), ...componentTodo(cards, file, path => relative(project, path))].sort(
+  // shadcn/ui and MUI components the site uses, and the recipe that stands in for each. The mapping is the recipes' own matches.
+  const swaps = options.recipes === undefined ? [] : matchUses(filesUnder(project, isSource).flatMap(path => libraryUsesIn(relative(project, path), readFileSync(path, 'utf8'))), readMatches(resolve(options.recipes)));
+  const todo = [...makeTodo(problems, file), ...swapTodo(swaps), ...composeTodo(compositions, file), ...callTodo(callsNotDrafted), ...componentTodo(cards, file, path => relative(project, path))].sort(
     (a, b) => b.clears - a.clears || b.where.length - a.where.length || a.code.localeCompare(b.code),
   );
   write(join(out, 'TODO.md'), todoMarkdown(todo));
@@ -146,6 +153,7 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
     cards,
     calls,
     callsLeftOut: callsNotDrafted.length,
+    swaps: swaps.length,
     todo,
     compositions,
   };

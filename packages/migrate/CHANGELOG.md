@@ -8,6 +8,7 @@
 - `draft` reads the components in the folders `shared.importSources` name, the same as package exports.
 - `fix` reads the token files and the shared controls from `drift-scan.config.json` when none are given, treats `rgb()` and hex as the same colour, and says which flag would bring in each kind of finding it did not look at.
 - `upgrade <definition>`: moves a definition to a newer release. It adds a key where each item of a repeated list has an obvious id (IR144) and names the control of an atom whose code makes one element (IR714), and lists the rest. A dry run unless `--write` is given.
+- `draft --recipes <folder>` lists the shadcn/ui and MUI components a site imports, with the recipe that stands in for each, as `swap` items on the to-do list.
 
 ## 0.1.0 - 2026-12-15
 
