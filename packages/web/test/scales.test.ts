@@ -47,6 +47,14 @@ describe('a divider and a tag take a tone', () => {
   });
 });
 
+describe('the section rhythm (#296)', () => {
+  test('a stack with the sections look takes its room from the brand, and no gap step', () => {
+    has('stackSections', 'ir:gap-(--section-gap)', 'ir:[&>ir-heading+*]:mt-[calc(var(--section-heading-gap)-var(--section-gap))]');
+    lacks('stackSections', /^ir-gap-/);
+    has('stackDefault', 'ir-gap-3');
+  });
+});
+
 describe('a step a site adds in the middle of a scale', () => {
   test('a step named from the one it follows is drawn as its class, and a typed-in length is not', () => {
     has('stepAfter', 'ir-gap-4-half');

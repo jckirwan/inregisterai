@@ -1,0 +1,25 @@
+{
+  "story": "An AI tool moved a dashboard over and rebuilt the old page's margins with spacers, two in a row between the summary and the table. Each is a legal step, but together they copy an accident of the old page into structure.",
+  "entries": [
+    {
+      "name": "spaced-dashboard-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/spaced-dashboard",
+      "purpose": "A summary over a table, moved from an old page.",
+      "composition": [
+        {
+          "use": "stack",
+          "slots": {
+            "items": [
+              { "use": "heading", "props": { "rank": 1 }, "text": { "text": { "$word": "nav.pricing" } } },
+              { "use": "spacer", "props": { "size": 5 } },
+              { "use": "spacer", "props": { "size": 3 } },
+              { "use": "text", "text": { "text": { "$word": "nav.pricing" } } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

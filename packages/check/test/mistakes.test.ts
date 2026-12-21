@@ -48,6 +48,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'list-without-a-key.json': ['IR144'],
   'unknown-helper.json': ['IR310'],
   'link-to-nowhere.json': ['IR114'],
+  // A run of spacers copies an old page's room; the sections look gives it from the brand (#296).
+  'spacers-in-a-row.json': ['IR179'],
   'pagination-to-a-script.json': ['IR137'],
   // One word is a number and one is no step of the column scale, so the one rule names both.
   'table-widths-typed-in.json': ['IR176'],

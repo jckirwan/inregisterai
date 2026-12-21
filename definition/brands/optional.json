@@ -135,6 +135,14 @@
     "purpose": "Space step 8 of the space scale: the room a block puts between or inside things when a page names step 8. Steps must not shrink as they go up.",
     "default": "96px"
   },
+  "--section-gap": {
+    "purpose": "The room between the sections of a stack with the sections look, such as the parts of a page, in place of a gap per use. It is one value for the whole brand, so every page keeps the same rhythm. The default is space step 6.",
+    "default": "var(--space-6)"
+  },
+  "--section-heading-gap": {
+    "purpose": "The room between a heading and what follows it in a stack with the sections look, so a heading sits with its own section rather than halfway between two. The default is space step 3.",
+    "default": "var(--space-3)"
+  },
   "--text-title": {
     "purpose": "The size of the title step of the size scale: text a little larger than lede, below a heading. The default is the size of a rank 3 heading.",
     "default": "calc(var(--heading-size) * 0.85)"

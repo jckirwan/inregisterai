@@ -68,6 +68,7 @@ console.log(
     stack: classes('stack', { gap: '6', padding: '4', 'paddinginline': '2' }),
     stackOld: classes('stack', { gap: 'large' }),
     stackDefault: classes('stack'),
+    stackSections: classes('stack', { look: 'sections' }),
     stackTyped: classes('stack', { gap: '20px', padding: 'var(--x)' }),
     row: classes('row', { gap: '5', 'paddingblock': '1' }),
     rowDefault: classes('row'),

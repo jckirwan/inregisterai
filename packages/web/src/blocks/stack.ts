@@ -16,7 +16,7 @@ const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options', 'notices'] as const;
+const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options', 'notices', 'sections'] as const;
 
 /**
  * The notices look (0055): the stack holds short notes, such as a toast's, fixed in the bottom corner at the reading end of the
@@ -55,6 +55,13 @@ const OPTION_ROWS = [
   'ir:[&>ir-option:hover]:bg-ir-highlight ir:[&>ir-option[aria-selected=true]]:bg-ir-highlight',
 ].join(' ');
 
+/**
+ * The sections look (#296): the stack is a run of a page's sections. The room between them is the brand's --section-gap, and
+ * the room after a heading placed straight in it is the brand's --section-heading-gap, so a heading sits with what it names.
+ * The flex gap is the section gap; after a heading a margin takes back the difference. Every value is a brand setting.
+ */
+const SECTIONS = 'ir:gap-(--section-gap) ir:[&>ir-heading+*]:mt-[calc(var(--section-heading-gap)-var(--section-gap))]';
+
 const SIDE = 'ir:h-full ir:w-full ir:max-w-(--sidebar-width) ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
 
 /** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
@@ -68,6 +75,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   menu: MENU_ROWS,
   options: OPTION_ROWS,
   notices: NOTICES,
+  sections: SECTIONS,
 };
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `padding`, `paddinginline`, `paddingblock`, `wash`. Slot: `items` (its children). */
@@ -84,7 +92,9 @@ export class IrStack extends IrBlock {
     const named = this.scaleStep('gap', '3');
     const gap = OLD_GAPS[named] ?? named;
     const push = this.choice('push', PUSHES, 'none');
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir-gap-${gap} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${this.looks(['wash'])} ${LOOK_CLASSES[this.choice('look', LOOKS, 'none')]}`);
+    const look = this.choice('look', LOOKS, 'none');
+    // The sections look takes its room from the brand's rhythm, not a step.
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${this.looks(['wash'])} ${LOOK_CLASSES[look]}`);
   }
 }
 

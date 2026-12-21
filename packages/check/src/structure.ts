@@ -49,6 +49,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  *       or `part` is not true
  * IR177 a card says a level from before 0066 (molecule, organism or template), or the definition keeps its atoms in the old
  *       `blocks/` folder. Both are read as they are today for this release (a warning); a later release refuses them
+ * IR179 two spacers in a row, in one list of a composition (a warning): the room between sections is the brand's rhythm (#296)
  * IR178 a block holds itself, straight or through other blocks, so it could never finish drawing (0066)
  * IR144 a node repeated by `each` has no `key`, or its `key` is not a binding, or a node has a `key` and no `each` (0053). The
  *       page drawer keeps each item by its key, so a list that changes keeps the elements, focus and typing of the items that stay
@@ -73,9 +74,34 @@ export function checkStructure(definition: Definition): Problem[] {
     checkOpens(definition, card, out);
     checkParts(definition, card, out);
     checkHandles(card, out);
+    checkSpacerRuns(card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
+}
+
+/**
+ * IR179 (a warning): two spacers side by side in one list. Each is a legal step, but a run of them copies the room of an old page
+ * into structure, and breaks when the content moves (#296). The room between sections is the brand's rhythm: a stack with the
+ * sections look. One spacer stays allowed, for a push or a single gap no rhythm gives.
+ */
+function checkSpacerRuns(card: Card, out: Problem[]): void {
+  const walk = (nodes: readonly CompositionNode[], where: string): void => {
+    nodes.forEach((node, index) => {
+      if (node.use === 'spacer' && index > 0 && nodes[index - 1]?.use === 'spacer' && nodes[index - 2]?.use !== 'spacer') {
+        out.push(
+          warning(
+            'IR179',
+            `"${card.name}" puts two or more spacers in a row.`,
+            `${where}[${index - 1}]`,
+            'Give the stack around them the sections look, so the room comes from the brand\'s section rhythm, or keep one spacer with the step you mean.',
+          ),
+        );
+      }
+      for (const [slot, children] of childLists(node)) walk(children, children === node.otherwise ? `${where}[${index}].otherwise` : `${where}[${index}].slots.${slot}`);
+    });
+  };
+  walk(card.composition ?? [], `${card.file}: composition`);
 }
 
 /** What a handle may be: lowercase letters, digits and hyphens, starting with a letter, so the id made from it is plain. */
