@@ -2,10 +2,11 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { draftDefinition, readFindingsFile } from './draft-definition.ts';
 import { FindingsError, parseFindings } from './findings.ts';
+import { importLineFor, PLAIN_TAG } from './codemods.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions } from './fix.ts';
 import { openByHandle } from './open-by-handle.ts';
-import { ProjectError } from './project.ts';
+import { ProjectError, readProjectConfig } from './project.ts';
 import { slotsToEntries } from './entries.ts';
 import { groupSidebars } from './sidebar-groups.ts';
 
@@ -99,14 +100,36 @@ function runDraft(): void {
 
 function control(tag: string | undefined, from: string | undefined): FixOptions['button'] {
   if (tag === undefined) return undefined;
-  return { tag, ...(from === undefined ? {} : { importLine: `import { ${tag} } from '${from}';` }) };
+  const importLine = from === undefined ? undefined : importLineFor(tag, from);
+  if (from !== undefined && importLine === undefined) fail(`${tag} or ${from} is not a plain name, so no import is written for it.`);
+  return { tag, ...(importLine === undefined ? {} : { importLine }) };
 }
+
+/** What turns each kind of finding into a fix, said when none of that kind was looked at. */
+const SWITCH: Readonly<Record<string, string>> = {
+  'typed-in-words': 'give --words and --word-call',
+  'typed-in-colour': 'name token files with --tokens, or in "tokens.css" of drift-scan.config.json',
+  'hand-rolled-control': 'give --button or --text-field, or name the roles in "shared.roles" of drift-scan.config.json',
+};
 
 function runFix(): void {
   const input = positional[0];
   if (input === undefined) fail(USAGE);
   const file = parseFindings(readFindingsFile(input));
   const project = resolve(one('--project') ?? file.folder);
+  const config = readProjectConfig(project);
+  // A control the project's own scan config names is the one to use, when none is given.
+  const fromConfig = (role: string): FixOptions['button'] => {
+    const tag = config.roles[role];
+    if (tag === undefined) return undefined;
+    // A name and a path from a config are written into code, so only plain ones are used; otherwise the control is left as it is.
+    const importLine = config.importPath === undefined ? undefined : importLineFor(tag, config.importPath);
+    if (!PLAIN_TAG.test(tag) || (config.importPath !== undefined && importLine === undefined)) {
+      console.log(`  The ${role} in "shared.roles" or the package import path of drift-scan.config.json is not a plain name, so ${role}s are left as they are.`);
+      return undefined;
+    }
+    return { tag, ...(importLine === undefined ? {} : { importLine }) };
+  };
   const options: FixOptions = {
     project,
     ...spread('tokens', values.get('--tokens')),
@@ -114,8 +137,8 @@ function runFix(): void {
     ...spread('wordCall', one('--word-call')),
     ...spread('wordFrom', one('--word-from')),
     ...spread('brandCss', one('--brand-css')),
-    ...spread('button', control(one('--button'), one('--button-from'))),
-    ...spread('textField', control(one('--text-field'), one('--text-field-from'))),
+    ...spread('button', control(one('--button'), one('--button-from')) ?? fromConfig('button')),
+    ...spread('textField', control(one('--text-field'), one('--text-field-from')) ?? fromConfig('text-field')),
   };
   if ((options.words === undefined) !== (options.wordCall === undefined)) fail('--words and --word-call go together.');
   const result = planFixes(file, options);
@@ -125,6 +148,7 @@ function runFix(): void {
   const edits = result.changes.reduce((n, c) => n + c.findings.length, 0);
   console.log(`${write ? 'Changed' : 'Would change'} ${result.changes.length} files, clearing ${edits} findings.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
   console.log(`Left alone on purpose: ${result.left.length}. Not looked at: ${result.untouched}. They stay in the report for the AI loop or a person.`);
+  for (const [kind, n] of Object.entries(result.untouchedKinds)) if (SWITCH[kind] !== undefined) console.log(`  ${n} ${kind} not looked at: ${SWITCH[kind]}.`);
   for (const l of result.left.slice(0, 20)) console.log(`  ${l.finding.file}:${l.finding.line} ${l.reason}`);
   const keysOut = one('--keys-out');
   if (keysOut !== undefined) writeFileSync(keysOut, `${JSON.stringify({ expected: result.expected }, null, 2)}\n`);

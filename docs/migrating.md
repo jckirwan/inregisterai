@@ -111,12 +111,12 @@ bun packages/migrate/src/cli.ts fix findings.json --project apps/messy-app \
 
 It prints a diff and changes nothing. Add `--write` to change files. A change is made only when it is certain:
 
-- A colour becomes `var(--setting)` only when exactly one setting has that colour, in a CSS value or as the whole quoted value of a property.
+- A colour becomes `var(--setting)` only when exactly one setting has that colour, in a CSS value or as the whole quoted value of a property. The same colour written another way is the same colour: `#FFF`, `#ffffff` and `rgb(255, 255, 255)` match, and a see-through `rgba()` matches only the same colour. The token files are those of `--tokens`, or else the `tokens.css` list in `drift-scan.config.json`, and their local `@import`s are followed.
 - Typed-in words become `{word('key')}` only when a key has exactly those words and the key is plain (letters, digits, `.`, `_`, `-`). With several such keys, one is picked: the key of the same screen first, then the first in the words file. Words the scan cut short are read back from the source. Text wrapped over several whole lines becomes one call, and several words on one line are all changed. Needs `--word-call`, and the call imported in the file or `--word-from` to add the import.
 - A `:root` token block becomes `@import url('<path>');` of the generated brand stylesheet, with `--brand-css generated/web/brands.css`, only when it sets nothing but settings and the stylesheet sets every one to the same value, and nothing but comments and imports comes above it. The token files are read directly, from `--tokens` or else the `tokens.css` list in `drift-scan.config.json`, so no finding is needed: the scanner does not report a colour that defines a setting in a token file. Without `--brand-css`, each token block is listed as left alone, with a note that offers it.
-- A raw `<button>` or `<input>` becomes the shared tag only when every attribute maps cleanly. A `className`, `style` or spread means it is left alone. Needs the tag.
+- A raw `<button>` or `<input>` becomes the shared tag only when every attribute maps cleanly. A `className`, `style` or spread means it is left alone. Needs the tag: `--button` and `--text-field`, or else the tags the config names in `shared.roles` (`button`, `text-field`), imported from the config's one package export when it names exactly one.
 
-Everything else is listed as left alone, with the reason, and stays in the report.
+Everything else is listed as left alone, with the reason, and stays in the report. A kind of finding no codemod was switched on for is counted, with the flag that switches it on, so "nothing is certain" never hides a missing flag.
 
 ### Open a dialog or a drawer by its handle
 

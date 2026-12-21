@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { readTokens } from './brand.ts';
 import { colourOf, fullWords, screenOf, wordsOf } from './draft.ts';
-import { colourCodemod, controlCodemod, readBrandStylesheet, tokenBlockCodemod, wordsCodemod } from './codemods.ts';
+import { colourCodemod, importLineFor, controlCodemod, readBrandStylesheet, tokenBlockCodemod, wordsCodemod } from './codemods.ts';
 import type { Edit, Outcome } from './codemods.ts';
 import type { FindingRow, FindingsFile } from './findings.ts';
 import { isInside, ProjectError, projectFile, readProjectConfig, tokenFiles } from './project.ts';
@@ -12,8 +12,8 @@ export { projectFile } from './project.ts';
 export interface FixOptions {
   readonly project: string;
   /**
-   * Token CSS files or folders. Colours are changed only when one is given. Without them, the token block is looked for in
-   * the files `tokens.css` names in the project's `drift-scan.config.json`.
+   * Token CSS files or folders. Without them, the files `tokens.css` names in the project's `drift-scan.config.json` are read.
+   * Colours are changed only when there are token files to read.
    */
   readonly tokens?: readonly string[];
   /** A words file. Words are changed only when this and `wordCall` are given. */
@@ -45,6 +45,8 @@ export interface FixResult {
   readonly changes: readonly FileChange[];
   /** Findings no codemod looked at: there was no codemod for them, or none was switched on. */
   readonly untouched: number;
+  /** The same, by kind of finding, so a person can see which switch would bring each in. */
+  readonly untouchedKinds: Readonly<Record<string, number>>;
   /** Findings a codemod looked at and left alone, with the reason. */
   readonly left: readonly { readonly finding: FindingRow; readonly reason: string }[];
   /** The keys the changes should clear. A re-scan confirms them. */
@@ -59,9 +61,10 @@ export function planFixes(findings: FindingsFile, options: FixOptions): FixResul
   const project = resolve(options.project);
   if (!existsSync(project)) throw new ProjectError(`There is no project folder at ${project}.`);
   const tokenPaths = tokenFiles(project, options.tokens ?? [], readProjectConfig(project));
-  const tokens = options.tokens === undefined ? undefined : readTokens(tokenPaths);
+  // The settings come from the files named, or else from the token files the project's scan config names.
+  const tokens = tokenPaths.length === 0 ? undefined : readTokens(tokenPaths);
   const words = options.words === undefined ? undefined : (JSON.parse(readFileSync(resolve(options.words), 'utf8')) as Record<string, unknown>);
-  const wordImport = options.wordCall === undefined || options.wordFrom === undefined ? undefined : `import { ${options.wordCall} } from '${options.wordFrom}';`;
+  const wordImport = options.wordCall === undefined || options.wordFrom === undefined ? undefined : importLineFor(options.wordCall, options.wordFrom);
   // Each file is read once. Codemods read the lines as earlier changes left them, so two findings on one line both apply.
   const original = new Map<string, readonly string[]>();
   const working = new Map<string, string[]>();
@@ -79,6 +82,7 @@ export function planFixes(findings: FindingsFile, options: FixOptions): FixResul
   const byFile = new Map<string, Entry>();
   const leftAlone: { finding: FindingRow; reason: string }[] = [];
   let untouched = 0;
+  const untouchedKinds: Record<string, number> = {};
   const apply = (file: string, outcome: { edits: readonly Edit[]; imports?: readonly string[] }, finding?: FindingRow): void => {
     const entry: Entry = byFile.get(file) ?? { edits: new Map(), imports: new Set(), findings: [] };
     const now = working.get(file) ?? [];
@@ -154,6 +158,7 @@ export function planFixes(findings: FindingsFile, options: FixOptions): FixResul
     }
     if (outcome === undefined) {
       untouched++;
+      untouchedKinds[finding.kind] = (untouchedKinds[finding.kind] ?? 0) + 1;
       continue;
     }
     if ('left' in outcome) {
@@ -170,7 +175,7 @@ export function planFixes(findings: FindingsFile, options: FixOptions): FixResul
     findings: entry.findings,
   }));
   const expected = changes.flatMap(c => c.findings.flatMap(f => (f.key === undefined ? [] : [f.key])));
-  return { changes, untouched, left: leftAlone, expected };
+  return { changes, untouched, untouchedKinds, left: leftAlone, expected };
 }
 
 /** Writes the changes into the project. */
