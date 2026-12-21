@@ -1,0 +1,18 @@
+{
+  "story": "An AI tool migrated a dashboard and registered its own bar list as a coded atom. It typed the bar height, the corner and the tooltip width straight into the code, and wrote one utility without ir:, so that class made nothing and the bars stayed clipped. No colour was typed, so nothing used to catch it.",
+  "entries": [
+    {
+      "name": "bar-list",
+      "level": "atom",
+      "kind": "coded",
+      "purpose": "A ranked list of bars.",
+      "targets": { "web": "bar-list.ts" },
+      "control": "div"
+    }
+  ],
+  "sources": {
+    "bar-list": {
+      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrBarList extends IrBlock {\n  protected override update(): void {\n    const box = this.inner('div');\n    box.className = 'ir:grid ir:gap-ir-2 overflow-visible';\n    const bar = document.createElement('div');\n    bar.className = 'ir:h-[0.75rem] ir:rounded-[2px] ir:bg-ir-accent';\n    const tip = document.createElement('div');\n    tip.className = 'ir:w-[12rem]';\n    box.replaceChildren(bar, tip);\n  }\n}\n\nreflect(IrBarList);\n"
+    }
+  }
+}

@@ -58,6 +58,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'asks-for-a-hover-card.json': ['IR120'],
   'registered-block-rolls-a-button.json': ['IR706'],
   'atom-rolls-a-button.json': ['IR706'],
+  // A site's own atom with looks typed in, and a utility without ir: that no stylesheet makes (#295).
+  'own-atom-types-looks.json': ['IR716', 'IR717'],
   // alsoMakes is no way round it: only the product's own atoms may list a control (0064).
   'atom-leaves-out-a-button.json': ['IR715'],
   'icon-brand-b-lacks.json': ['IR803'],

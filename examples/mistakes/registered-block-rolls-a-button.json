@@ -17,7 +17,7 @@
   ],
   "sources": {
     "cookie-banner": {
-      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrCookieBanner extends IrBlock {\n  static readonly observedAttributes = ['text', 'acceptlabel'] as const;\n\n  protected override update(): void {\n    const box = this.inner('div');\n    const words = document.createElement('ir-text');\n    words.setAttribute('text', this.getAttribute('text') ?? '');\n    const accept = document.createElement('button');\n    accept.className = 'rounded-ir-control bg-ir-button-surface px-ir-3 py-ir-2 text-ir-button-ink';\n    accept.textContent = this.getAttribute('acceptlabel') ?? '';\n    accept.addEventListener('click', () => this.raise('accept', {}));\n    box.replaceChildren(words, accept);\n  }\n}\n\nreflect(IrCookieBanner);\n"
+      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrCookieBanner extends IrBlock {\n  static readonly observedAttributes = ['text', 'acceptlabel'] as const;\n\n  protected override update(): void {\n    const box = this.inner('div');\n    const words = document.createElement('ir-text');\n    words.setAttribute('text', this.getAttribute('text') ?? '');\n    const accept = document.createElement('button');\n    accept.className = 'ir:rounded-ir-control ir:bg-ir-button-surface ir:px-ir-3 ir:py-ir-2 ir:text-ir-button-ink';\n    accept.textContent = this.getAttribute('acceptlabel') ?? '';\n    accept.addEventListener('click', () => this.raise('accept', {}));\n    box.replaceChildren(words, accept);\n  }\n}\n\nreflect(IrCookieBanner);\n"
     }
   }
 }
