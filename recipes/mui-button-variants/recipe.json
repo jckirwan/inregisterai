@@ -34,7 +34,8 @@
               "outlined": "outlined",
               "contained": "contained"
             },
-            "whenAbsent": "text"
+            "whenAbsent": "text",
+            "variant": true
           },
           "size": {
             "to": "density",

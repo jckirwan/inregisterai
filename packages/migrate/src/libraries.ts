@@ -36,6 +36,10 @@ export interface SwapAttribute {
   readonly values?: Readonly<Record<string, string>>;
   /** For a prop that is only present or absent (`disabled`). */
   readonly flag?: boolean;
+  /** The written value names a variant of this recipe's card. The variant's settings are written as attributes, since a bare element does not read a variant by name. */
+  readonly variant?: boolean;
+  /** For a variant: the settings each variant sets, read from the recipe's own card. */
+  readonly looks?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** The value written when the prop is absent, where the library's default look is not the atom's. */
   readonly whenAbsent?: string;
 }
@@ -45,15 +49,33 @@ const ATTR = /^[a-z][\w-]*$/;
 const VALUE = /^(?!__proto__$)[\w-]+$/;
 const PROP = /^[A-Za-z][\w]*$/;
 
+/** The plain settings of each named variant in a card's `variants`, or undefined when a name is missing or any setting is not plain. */
+function looksOf(variants: unknown, names: readonly string[]): Record<string, Record<string, string>> | undefined {
+  if (typeof variants !== 'object' || variants === null) return undefined;
+  const out: Record<string, Record<string, string>> = {};
+  for (const name of names) {
+    const settings = (variants as Record<string, { settings?: unknown } | undefined>)[name]?.settings;
+    if (typeof settings !== 'object' || settings === null) return undefined;
+    const one: Record<string, string> = {};
+    for (const [k, v] of Object.entries(settings)) {
+      const text = typeof v === 'boolean' ? String(v) : v;
+      if (!ATTR.test(k) || typeof text !== 'string' || !VALUE.test(text)) return undefined;
+      one[k] = text;
+    }
+    out[name] = one;
+  }
+  return out;
+}
+
 /** A swap rule read from a recipe, or undefined when any part of it is not a plain name. Nothing odd is ever written into code. */
-export function readSwapRule(raw: unknown): SwapRule | undefined {
+export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const r = raw as { tag?: unknown; text?: unknown; attributes?: unknown };
   if (typeof r.tag !== 'string' || !NAME.test(r.tag) || typeof r.attributes !== 'object' || r.attributes === null) return undefined;
   if (r.text !== undefined && (typeof r.text !== 'string' || !ATTR.test(r.text))) return undefined;
   const attributes: Record<string, SwapAttribute> = {};
   for (const [prop, a] of Object.entries(r.attributes as Record<string, unknown>)) {
-    const one = a as { to?: unknown; values?: unknown; flag?: unknown; whenAbsent?: unknown };
+    const one = a as { to?: unknown; values?: unknown; flag?: unknown; whenAbsent?: unknown; variant?: unknown };
     if (!PROP.test(prop) || typeof one !== 'object' || one === null || typeof one.to !== 'string' || !ATTR.test(one.to)) return undefined;
     const values: Record<string, string> = {};
     if (one.values !== undefined) {
@@ -64,7 +86,9 @@ export function readSwapRule(raw: unknown): SwapRule | undefined {
       }
     }
     if (one.whenAbsent !== undefined && (typeof one.whenAbsent !== 'string' || !VALUE.test(one.whenAbsent))) return undefined;
-    attributes[prop] = { to: one.to, ...(one.values === undefined ? {} : { values }), ...(one.flag === true ? { flag: true } : {}), ...(typeof one.whenAbsent === 'string' ? { whenAbsent: one.whenAbsent } : {}) };
+    const looks = one.variant === true ? looksOf(variants, [...Object.values(values), ...(typeof one.whenAbsent === 'string' ? [one.whenAbsent] : [])]) : undefined;
+    if (one.variant === true && looks === undefined) return undefined;
+    attributes[prop] = { to: one.to, ...(looks === undefined ? {} : { variant: true, looks }), ...(one.values === undefined ? {} : { values }), ...(one.flag === true ? { flag: true } : {}), ...(typeof one.whenAbsent === 'string' ? { whenAbsent: one.whenAbsent } : {}) };
   }
   return { tag: r.tag, ...(typeof r.text === 'string' ? { text: r.text } : {}), attributes };
 }
@@ -82,9 +106,15 @@ export function readMatches(recipes: string): RecipeMatch[] {
     } catch {
       continue;
     }
+    let variants: unknown;
+    try {
+      variants = (JSON.parse(readFileSync(join(recipes, entry.name, 'blocks', `${entry.name}.json`), 'utf8')) as { variants?: unknown }).variants;
+    } catch {
+      variants = undefined;
+    }
     for (const match of data.matches ?? []) {
       if ((match.library !== 'shadcn' && match.library !== 'mui') || typeof match.component !== 'string' || typeof match.importFrom !== 'string') continue;
-      out.push({ recipe: typeof data.name === 'string' ? data.name : entry.name, library: match.library, component: match.component, importFrom: match.importFrom, measured: match.parity !== null && match.parity !== undefined, ...(readSwapRule(match.swap) === undefined ? {} : { swap: readSwapRule(match.swap) as SwapRule }) });
+      out.push({ recipe: typeof data.name === 'string' ? data.name : entry.name, library: match.library, component: match.component, importFrom: match.importFrom, measured: match.parity !== null && match.parity !== undefined, ...(readSwapRule(match.swap, variants) === undefined ? {} : { swap: readSwapRule(match.swap, variants) as SwapRule }) });
     }
   }
   return out;

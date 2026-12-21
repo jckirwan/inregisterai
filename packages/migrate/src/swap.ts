@@ -10,7 +10,7 @@ import { readTag } from './codemods.ts';
 import type { Attr, Edit } from './codemods.ts';
 import type { FileChange, FixResult } from './fix.ts';
 import { libraryUsesIn, matchUses } from './libraries.ts';
-import type { RecipeMatch, SwapRule } from './libraries.ts';
+import type { RecipeMatch, SwapAttribute, SwapRule } from './libraries.ts';
 import { filesUnder, isSource } from './project.ts';
 
 /** A use that was left alone, and why. */
@@ -45,6 +45,12 @@ function closeBrace(text: string, at: number): number {
   return -1;
 }
 
+/** The attributes one mapped value is written as: the variant's own settings, or the one attribute. */
+function written(map: SwapAttribute, value: string): string[] {
+  const looks = map.looks?.[value];
+  return looks === undefined ? [`${map.to}="${value}"`] : Object.entries(looks).map(([k, v]) => `${k}="${v}"`);
+}
+
 /** One element rewritten, as the span it replaces and what replaces it, or the reason it stays. */
 function rewrite(text: string, at: number, name: string, rule: SwapRule): { from: number; to: number; text: string } | { reason: string } {
   const tag = readTag(text, at);
@@ -64,9 +70,9 @@ function rewrite(text: string, at: number, name: string, rule: SwapRule): { from
     const given = literal(attr.value);
     const to = given === undefined ? undefined : own(map.values, given);
     if (to === undefined) return { reason: `The value of ${attr.name} is not one the recipe maps.` };
-    out.push(`${map.to}="${to}"`);
+    out.push(...written(map, to));
   }
-  for (const [prop, map] of Object.entries(rule.attributes)) if (!seen.has(prop) && map.whenAbsent !== undefined) out.push(`${map.to}="${map.whenAbsent}"`);
+  for (const [prop, map] of Object.entries(rule.attributes)) if (!seen.has(prop) && map.whenAbsent !== undefined) out.push(...written(map, map.whenAbsent));
   let end = tag.end;
   if (!tag.selfClosing) {
     const close = text.indexOf(`</${name}>`, tag.end);

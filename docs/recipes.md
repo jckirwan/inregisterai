@@ -18,7 +18,7 @@ Each lives in `recipes/<name>/`:
 
 ## The swap rule
 
-A match may carry a `swap` rule, which `migrate swap` reads to rewrite a use of the library component as the atom ([migrating](migrating.md#swap-a-library-component-for-its-atom)). `tag` is the element, `text` the attribute a plain text child becomes, and `attributes` lists each prop that maps: `to` is the attribute, `values` maps each library value to the atom's, `flag` is for a prop that is only present or absent, and `whenAbsent` is the value to write when the prop is left out and the library's default look is not the atom's. Every name in a rule is a plain name; a rule with anything else in it is ignored. A prop that is not listed means the use is left alone.
+A match may carry a `swap` rule, which `migrate swap` reads to rewrite a use of the library component as the atom ([migrating](migrating.md#swap-a-library-component-for-its-atom)). `tag` is the element, `text` the attribute a plain text child becomes, and `attributes` lists each prop that maps: `to` is the attribute, `values` maps each library value to the atom's, `flag` is for a prop that is only present or absent, `whenAbsent` is the value to write when the prop is left out and the library's default look is not the atom's, and `variant: true` says the written value names a variant of the recipe's own card. A bare element does not read a variant by name, so the variant's settings from the card (`emphasis`, `leading` and the rest) are written as attributes. Every name in a rule is a plain name; a rule with anything else in it is ignored. A prop that is not listed means the use is left alone.
 
 ## Using one
 
