@@ -616,6 +616,8 @@ export function expandItems<T>(items: Readonly<Record<string, T>>, file: string,
       if (!isObject(item)) return [name, item];
       const result: JsonObject = mapActionValues(item, expandValue);
       for (const field of SHAPE_FIELDS) if (field in item) result[field] = expandSchema(item[field], problems, `${file}: ${name}.${field}`);
+      // A helper's `value` is the shape of what it is passed (0069). Only helpers have one.
+      if (file === 'helpers.json' && 'value' in item) result['value'] = expandSchema(item['value'], problems, `${file}: ${name}.value`);
       return [name, result as T];
     }),
   );
@@ -628,6 +630,7 @@ export function shortenItems(items: Readonly<Record<string, Json>>): Record<stri
       if (!isObject(item)) return [name, item];
       const result: JsonObject = mapActionValues(item, shortenValue);
       for (const field of SHAPE_FIELDS) if (isObject(item[field])) result[field] = shortenSchema(item[field] as Schema);
+      if (isObject(item['value']) && 'cases' in item) result['value'] = shortenSchema(item['value'] as Schema);
       return [name, result];
     }),
   );

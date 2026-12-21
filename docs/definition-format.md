@@ -527,6 +527,40 @@ A structure never holds a formula. A computed value is a **named helper**: a sma
 
 The definition holds no code for a helper. Each platform writes its own version, and proves it by running every one of the `cases`: the helper passed `value` with `args` must give `gives`. A helper needs at least one case, and every case must fit `takes` and `returns`. The web's versions are in `packages/web/src/helpers.ts`, and `packages/web/test/helpers.test.ts` runs the cases.
 
+- `value` (optional) is the shape of what the helper is passed. A bind whose value does not fit is refused (IR317), so `count` cannot be passed a yes or no. A case whose `value` is `null` stands for a value left out, which every helper must take.
+- `keepsShape: true` says the helper gives back the shape of its value, such as a list of rows with some kept. The check then reads the bind's shape from its value, so the rows can be set into a local value that holds rows, and not into one that holds keys (IR309).
+
+#### Operations on lists, numbers and groups
+
+A small closed set of helpers works on lists, numbers, groups and yes or no ([0069](decisions/0069-a-small-set-of-named-operations-composed-through-args.md)). Each is named, pure and proved by its cases, and they compose: an arg may be another bind with its own `via`. The full list, with every case, is in [the helpers reference](reference/helpers.md).
+
+| Kind | Helpers |
+|---|---|
+| Lists | `kept` and `dropped` (the items whose key is, or is not, among `keys`), `added` (the items of `with` put at the end, none twice), `keys`, `count`, `taken` (part of a list, `from` a place for a `count`), `total`, `at`; and `holds`, `holds-all`, `holds-part`, `toggled`, `moved`, `ordered`, `place-of` |
+| Numbers | `plus` (`by`, then held between `least` and `most`), `compare` (`is` one of below, at-most, above, at-least, `than` another) |
+| Groups | `at` (a field by its `key`), `with-field` (one field set `to` a value) |
+| Yes or no | `not`, `equals`, `match` |
+
+In the list helpers an item is known by its `key` field, as words, or by itself when it has none. So the same helpers serve a list of keys and a list of rows.
+
+A transfer list moves every ticked row to the other list in three steps. Each step reads the values as the step before left them:
+
+```json
+"on press": [
+  { "set": { "local.right": { "@local.right": "added", "with": { "@local.left": "kept", "keys": "@local.ticked" } } } },
+  { "set": { "local.left": { "@local.left": "dropped", "keys": "@local.ticked" } } },
+  { "set": { "local.ticked": [] } }
+]
+```
+
+A stepper marks a step done when its place is before the current one. The value of a bind is always a path, so when both sides are worked out, put the plain one first: here the current step is compared with the step's place.
+
+```json
+"when": { "@props.active": "compare", "is": "above", "than": { "@step.key": "place-of", "in": "@props.steps" } }
+```
+
+A site combines these. For now it cannot add a helper of its own: one the product does not ship has no code on any platform, and the check refuses it (IR318). A new one is a change to the product, with its card, its cases and every platform's code.
+
 ## Words
 
 Words may be split by area so that changing one word means reading one small file: put `words/<language>/<area>.json` files in place of `words/<language>.json`, such as `words/en/nav.json` for every `nav.*` key. Both layouts read the same, and the registry writes the layout it finds, touching only the areas a change names. Use `get` with `words` to look a word up without opening any file.

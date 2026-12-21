@@ -1,0 +1,556 @@
+# Helpers
+
+This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
+
+A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 29 helpers.
+
+```json
+{ "set": { "local.right": { "@local.right": "added", "with": { "@local.left": "kept", "keys": "@local.ticked" } } } }
+{ "when": { "@props.active": "compare", "is": "above", "than": { "@step.key": "place-of", "in": "@props.steps" } } }
+```
+
+| Name | Passed | Gives | Purpose |
+|---|---|---|---|
+| [added](#added) | list of any | the shape of its value | A list with each item of another put at the end, in its order, unless the list already holds one with the same key. An item's key is its key field, as words, or the item itself when it has none. |
+| [at](#at) | any | any | One part of a value: in a group, the field named by the key; in a list, the first item with that key. Nothing when there is none. |
+| [compare](#compare) | number | boolean | True when a number is below, at most, above or at least another. False when either is not a number. |
+| [count](#count) | list of any | integer | How many items a list holds. Anything that is not a list holds none. |
+| [dropped](#dropped) | list of any | the shape of its value | The items of a list whose key is none of the keys, in the list's own order. An item's key is its key field, as words, or the item itself when it has none. |
+| [equals](#equals) | any | boolean | True when two values are the same. |
+| [grid-pages](#grid-pages) | any | integer | How many pages a data grid's rows fill at a size, at least 1, so the grid can say "2 of 5" and knows its last page. With no size, or one that is not a whole number above 0, it is 1. |
+| [grid-rows](#grid-rows) | any | list of any | What a data grid shows from its rows: put in order by one column, then cut to one page. Each row has a key and its cells in the order of the columns. Numbers are put in order as numbers and words by their letters, the same in every language. With direction descending the order is turned round; a column not in the list, or no direction, keeps the rows as they were, and rows that are the same in that column keep their own order. Pages count from 1; with no size every row is on page 1, and a page past the end is the last page. Ask for one part: rows, the rows on the page, or keys, their keys. grid-pages says how many pages there are. |
+| [holds](#holds) | any | boolean | True when a list holds a value, such as whether a row's key is among the chosen ones. |
+| [holds-all](#holds-all) | any | boolean | True when a list holds every one of some values, and there is at least one, as the box that ticks every row of a grid is ticked when each row is. |
+| [holds-part](#holds-part) | any | boolean | True when a list holds some of a few values but not every one, as the box that ticks every row of a grid shows it is part ticked. |
+| [join](#join) | any | string | Words put together with a space between them, leaving out any that are empty, such as the words of a button and the item it acts on, or a place and a total. Each part is the page's own words or a number, so nothing is typed. |
+| [kept](#kept) | list of any | the shape of its value | The items of a list whose key is one of the keys, in the list's own order. An item's key is its key field, as words, or the item itself when it has none. |
+| [keys](#keys) | list of any | list of string | The key of each item of a list, as words, in order. An item with no key field is left out. |
+| [match](#match) | any | any | One value when the value is the same as another, and a second value when it is not, so a composition can turn one of its settings into a setting of a part without a formula. |
+| [moved](#moved) | list of any | the shape of its value | A list with one item moved from one place to another, both counted from 1, as a person puts a list in a new order. A place outside the list gives the list as it was. |
+| [not](#not) | boolean | boolean | True when a value is not true: false, left out, or anything else. |
+| [or](#or) | any | any | The value, or another when the value is left out or empty, so a composition can give a setting a default the page may change. |
+| [ordered](#ordered) | list of any | the shape of its value | The items of a list put in the order of a list of their keys, as a list a person put in order shows. An item whose key is not in the order comes after, in its own place in the list. A key with no item is passed over. With no order, the list as it was. |
+| [page-step](#page-step) | any | integer | The page before or after one, held between the first and the last, as the previous and next buttons of a grid move. Pages count from 1. |
+| [page-window](#page-window) | any | any | The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links. |
+| [picture-file](#picture-file) | any | string | The address of a registered picture's own file, from its name, so a link can open the picture at full size. With brand it gives that brand's own picture where the image has one, and the picture every brand shows where it has not. A brand is chosen in the page's style, not known to the drawer, so a page that shows one brand's own picture names that brand here. It reads only the image registry, never the page, so it gives the same on every page of one definition. A name that is not registered gives nothing. |
+| [place-of](#place-of) | any | number | The place, counted from 1, of the item with a key in a list, or 0 when no item has it, such as which column a grid is sorted by. With after, that many places come first, such as a column of boxes before the grid's own columns. |
+| [plus](#plus) | number | the shape of its value | A number with another added, then held between a least and a most when they are given. A value that is not a number counts as 0. Use a negative number to take away, and by 0 with a most for the smaller of two. |
+| [taken](#taken) | list of any | the shape of its value | Part of a list: from one place, counted from 1, for a number of items. Left out, from is 1 and count is every item after it. A place past the end gives an empty list. |
+| [toggled](#toggled) | list of any | the shape of its value | A list with a value taken out when it holds it, and put at the end when it does not, as a person ticks and unticks a row. |
+| [tone-for](#tone-for) | any | any | Turns a stable id (a person, a team, a topic) into one of the eight data colours, so the same id always gets the same colour in every brand and on every platform. |
+| [total](#total) | list of any | number | The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0. |
+| [with-field](#with-field) | map of any | the shape of its value | A group with one field set to a value, the other fields as they were. Anything that is not a group starts empty. |
+
+## added
+
+A list with each item of another put at the end, in its order, unless the list already holds one with the same key. An item's key is its key field, as words, or the item itself when it has none.
+
+- **Passed:** list of any
+- **Gives:** the shape of its value
+- **`with`**: list of any. The items to put at the end.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"key":"a","label":"A"}]` | `{"with":[{"key":"c","label":"C"},{"key":"a","label":"A"},{"key":"b","label":"B"}]}` | `[{"key":"a","label":"A"},{"key":"c","label":"C"},{"key":"b","label":"B"}]` |
+| `["a"]` | `{"with":["b","a","b"]}` | `["a","b"]` |
+| `["a"]` | `{"with":[]}` | `["a"]` |
+| `null` | `{"with":["a"]}` | `["a"]` |
+
+## at
+
+One part of a value: in a group, the field named by the key; in a list, the first item with that key. Nothing when there is none.
+
+- **Passed:** any value
+- **Gives:** any
+- **`key`**: string. The name of the field, or the key of the item.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `{"a":1,"b":2}` | `{"key":"b"}` | `2` |
+| `[{"key":"a","label":"A"},{"key":"b","label":"B"},{"key":"c","label":"C"}]` | `{"key":"c"}` | `{"key":"c","label":"C"}` |
+| `{"a":1}` | `{"key":"z"}` | `null` |
+| `null` | `{"key":"a"}` | `null` |
+
+## compare
+
+True when a number is below, at most, above or at least another. False when either is not a number.
+
+- **Passed:** number
+- **Gives:** boolean
+- **`is`**: `"below"`, `"at-most"`, `"above"`, `"at-least"`. How the value stands to the other.
+- **`than`**: number. The other number.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `1` | `{"is":"below","than":2}` | `true` |
+| `2` | `{"is":"below","than":2}` | `false` |
+| `2` | `{"is":"at-most","than":2}` | `true` |
+| `3` | `{"is":"above","than":2}` | `true` |
+| `2` | `{"is":"at-least","than":3}` | `false` |
+| `null` | `{"is":"below","than":2}` | `false` |
+
+## count
+
+How many items a list holds. Anything that is not a list holds none.
+
+- **Passed:** list of any
+- **Gives:** integer
+
+| Value | Handed | Gives |
+|---|---|---|
+| `["a","b","c"]` |  | `3` |
+| `[]` |  | `0` |
+| `null` |  | `0` |
+
+## dropped
+
+The items of a list whose key is none of the keys, in the list's own order. An item's key is its key field, as words, or the item itself when it has none.
+
+- **Passed:** list of any
+- **Gives:** the shape of its value
+- **`keys`**: list of any. The keys to take out.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"key":"a","label":"A"},{"key":"b","label":"B"},{"key":"c","label":"C"}]` | `{"keys":["c","a"]}` | `[{"key":"b","label":"B"}]` |
+| `["a","b","c"]` | `{"keys":["b","z"]}` | `["a","c"]` |
+| `[{"key":"a","label":"A"},{"key":"b","label":"B"},{"key":"c","label":"C"}]` | `{"keys":[]}` | `[{"key":"a","label":"A"},{"key":"b","label":"B"},{"key":"c","label":"C"}]` |
+| `null` | `{"keys":["a"]}` | `[]` |
+
+## equals
+
+True when two values are the same.
+
+- **Passed:** any value
+- **Gives:** boolean
+- **`to`**: any. The value to compare with.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"a"` | `{"to":"a"}` | `true` |
+| `"a"` | `{"to":"b"}` | `false` |
+| `2` | `{"to":2}` | `true` |
+| `"2"` | `{"to":2}` | `false` |
+| `""` | `{"to":""}` | `true` |
+
+## grid-pages
+
+How many pages a data grid's rows fill at a size, at least 1, so the grid can say "2 of 5" and knows its last page. With no size, or one that is not a whole number above 0, it is 1.
+
+- **Passed:** any value
+- **Gives:** integer
+- **`size`**: any. How many rows are on a page.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"size":2}` | `2` |
+| `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"size":0}` | `1` |
+| `null` | `{"size":2}` | `1` |
+
+## grid-rows
+
+What a data grid shows from its rows: put in order by one column, then cut to one page. Each row has a key and its cells in the order of the columns. Numbers are put in order as numbers and words by their letters, the same in every language. With direction descending the order is turned round; a column not in the list, or no direction, keeps the rows as they were, and rows that are the same in that column keep their own order. Pages count from 1; with no size every row is on page 1, and a page past the end is the last page. Ask for one part: rows, the rows on the page, or keys, their keys. grid-pages says how many pages there are.
+
+- **Passed:** any value
+- **Gives:** list of any
+- **`by`** (may be left out): any. The key of the column to sort by. Empty, the rows keep their order.
+- **`columns`**: any. The columns, in order, each with a key, so the place of the column is known.
+- **`direction`** (may be left out): any. ascending or descending. Anything else keeps the order.
+- **`page`** (may be left out): any. The page shown, from 1.
+- **`size`** (may be left out): any. How many rows are on a page. Left out or not a whole number above 0, every row is on one page.
+- **`part`**: any. Which part to give: rows or keys.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"by":"age","direction":"ascending","part":"rows"}` | `[{"key":"c","cells":["Arya",11]},{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]}]` |
+| `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"by":"name","direction":"descending","part":"rows"}` | `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` |
+| `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"by":"name","direction":"ascending","part":"keys"}` | `["c","b","a"]` |
+| `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"by":"","direction":"ascending","part":"keys"}` | `["a","b","c"]` |
+| `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"by":"age","direction":"none","part":"keys"}` | `["a","b","c"]` |
+| `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"by":"age","direction":"ascending","page":2,"size":2,"part":"keys"}` | `["b"]` |
+| `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"page":9,"size":2,"part":"keys"}` | `["c"]` |
+| `null` | `{"columns":[{"key":"name"},{"key":"age"}],"part":"rows"}` | `[]` |
+| `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"part":"other"}` | `[]` |
+
+## holds
+
+True when a list holds a value, such as whether a row's key is among the chosen ones.
+
+- **Passed:** any value
+- **Gives:** boolean
+- **`item`**: any. The value to look for.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `["a","b"]` | `{"item":"b"}` | `true` |
+| `["a","b"]` | `{"item":"c"}` | `false` |
+| `null` | `{"item":"a"}` | `false` |
+
+## holds-all
+
+True when a list holds every one of some values, and there is at least one, as the box that ticks every row of a grid is ticked when each row is.
+
+- **Passed:** any value
+- **Gives:** boolean
+- **`all`**: any. The values to look for.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `["a","b","c"]` | `{"all":["a","b"]}` | `true` |
+| `["a"]` | `{"all":["a","b"]}` | `false` |
+| `["a"]` | `{"all":[]}` | `false` |
+| `null` | `{"all":["a"]}` | `false` |
+
+## holds-part
+
+True when a list holds some of a few values but not every one, as the box that ticks every row of a grid shows it is part ticked.
+
+- **Passed:** any value
+- **Gives:** boolean
+- **`all`**: any. The values to look for.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `["a"]` | `{"all":["a","b"]}` | `true` |
+| `["a","b"]` | `{"all":["a","b"]}` | `false` |
+| `["c"]` | `{"all":["a","b"]}` | `false` |
+| `null` | `{"all":["a"]}` | `false` |
+
+## join
+
+Words put together with a space between them, leaving out any that are empty, such as the words of a button and the item it acts on, or a place and a total. Each part is the page's own words or a number, so nothing is typed.
+
+- **Passed:** any value
+- **Gives:** string
+- **`with`**: any. What comes after the value.
+- **`then`** (may be left out): any. What comes after that.
+- **`last`** (may be left out): any. What comes last.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"Move up"` | `{"with":"Milk"}` | `"Move up Milk"` |
+| `"Position"` | `{"with":2,"then":"of","last":5}` | `"Position 2 of 5"` |
+| `""` | `{"with":"Milk"}` | `"Milk"` |
+| `null` | `{"with":"Milk","then":""}` | `"Milk"` |
+
+## kept
+
+The items of a list whose key is one of the keys, in the list's own order. An item's key is its key field, as words, or the item itself when it has none.
+
+- **Passed:** list of any
+- **Gives:** the shape of its value
+- **`keys`**: list of any. The keys to keep.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"key":"a","label":"A"},{"key":"b","label":"B"},{"key":"c","label":"C"}]` | `{"keys":["c","a"]}` | `[{"key":"a","label":"A"},{"key":"c","label":"C"}]` |
+| `["a","b","c"]` | `{"keys":["b"]}` | `["b"]` |
+| `[{"key":"a","label":"A"},{"key":"b","label":"B"},{"key":"c","label":"C"}]` | `{"keys":[]}` | `[]` |
+| `null` | `{"keys":["a"]}` | `[]` |
+
+## keys
+
+The key of each item of a list, as words, in order. An item with no key field is left out.
+
+- **Passed:** list of any
+- **Gives:** list of string
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"key":"a","label":"A"},{"key":"b","label":"B"},{"key":"c","label":"C"}]` |  | `["a","b","c"]` |
+| `[{"key":1},{"label":"none"},"loose"]` |  | `["1"]` |
+| `null` |  | `[]` |
+
+## match
+
+One value when the value is the same as another, and a second value when it is not, so a composition can turn one of its settings into a setting of a part without a formula.
+
+- **Passed:** any value
+- **Gives:** any
+- **`to`**: any. The value to compare with.
+- **`then`**: any. What to give when the two are the same.
+- **`else`**: any. What to give when they are not.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"rail"` | `{"to":"rail","then":"rail","else":"side"}` | `"rail"` |
+| `"hide"` | `{"to":"rail","then":"rail","else":"side"}` | `"side"` |
+| `null` | `{"to":"rail","then":"rail","else":"side"}` | `"side"` |
+| `2` | `{"to":"2","then":true,"else":false}` | `false` |
+
+## moved
+
+A list with one item moved from one place to another, both counted from 1, as a person puts a list in a new order. A place outside the list gives the list as it was.
+
+- **Passed:** list of any
+- **Gives:** the shape of its value
+- **`from`**: integer. The place the item was at, from 1.
+- **`to`**: integer. The place it goes to, from 1.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `["a","b","c"]` | `{"from":1,"to":3}` | `["b","c","a"]` |
+| `["a","b","c"]` | `{"from":3,"to":2}` | `["a","c","b"]` |
+| `["a","b","c"]` | `{"from":2,"to":9}` | `["a","b","c"]` |
+| `null` | `{"from":1,"to":2}` | `[]` |
+
+## not
+
+True when a value is not true: false, left out, or anything else.
+
+- **Passed:** boolean
+- **Gives:** boolean
+
+| Value | Handed | Gives |
+|---|---|---|
+| `true` |  | `false` |
+| `false` |  | `true` |
+| `null` |  | `true` |
+
+## or
+
+The value, or another when the value is left out or empty, so a composition can give a setting a default the page may change.
+
+- **Passed:** any value
+- **Gives:** any
+- **`else`**: any. What to give when the value is left out or empty.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"warning"` | `{"else":"info"}` | `"warning"` |
+| `null` | `{"else":"info"}` | `"info"` |
+| `""` | `{"else":"compact"}` | `"compact"` |
+| `0` | `{"else":3}` | `0` |
+| `false` | `{"else":true}` | `false` |
+
+## ordered
+
+The items of a list put in the order of a list of their keys, as a list a person put in order shows. An item whose key is not in the order comes after, in its own place in the list. A key with no item is passed over. With no order, the list as it was.
+
+- **Passed:** list of any
+- **Gives:** the shape of its value
+- **`by`**: any. The keys of the items, in the order to show them.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"key":"a"},{"key":"b"},{"key":"c"}]` | `{"by":["c","a","b"]}` | `[{"key":"c"},{"key":"a"},{"key":"b"}]` |
+| `[{"key":"a"},{"key":"b"},{"key":"c"}]` | `{"by":["b","x"]}` | `[{"key":"b"},{"key":"a"},{"key":"c"}]` |
+| `[{"key":"a"},{"key":"b"}]` | `{"by":[]}` | `[{"key":"a"},{"key":"b"}]` |
+| `null` | `{"by":["a"]}` | `[]` |
+
+## page-step
+
+The page before or after one, held between the first and the last, as the previous and next buttons of a grid move. Pages count from 1.
+
+- **Passed:** any value
+- **Gives:** integer
+- **`by`**: any. How far to move: -1 for the page before, 1 for the page after.
+- **`count`**: any. How many pages there are.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `2` | `{"by":1,"count":3}` | `3` |
+| `3` | `{"by":1,"count":3}` | `3` |
+| `1` | `{"by":-1,"count":3}` | `1` |
+| `"x"` | `{"by":1,"count":3}` | `2` |
+
+## page-window
+
+The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.
+
+- **Passed:** any value
+- **Gives:** any
+- **`count`**: any. How many pages there are.
+- **`part`**: any. Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off.
+- **`to`**: any. The address of a page, with its number put after it, such as /list?page=.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `1` | `{"count":5,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"},{"key":"2","label":2,"to":"/p?page=2"},{"key":"3","label":3,"to":"/p?page=3"},{"key":"4","label":4,"to":"/p?page=4"},{"key":"5","label":5,"to":"/p?page=5"}]` |
+| `1` | `{"count":5,"part":"last","to":"/p?page="}` | `[]` |
+| `1` | `{"count":5,"part":"gap-end","to":"/p?page="}` | `[]` |
+| `1` | `{"count":5,"part":"previous","to":"/p?page="}` | `[]` |
+| `1` | `{"count":5,"part":"next","to":"/p?page="}` | `[{"key":"next","to":"/p?page=2"}]` |
+| `5` | `{"count":5,"part":"next","to":"/p?page="}` | `[]` |
+| `1` | `{"count":5,"part":"previous-off","to":"/p?page="}` | `[{"key":"previous-off"}]` |
+| `2` | `{"count":5,"part":"previous-off","to":"/p?page="}` | `[]` |
+| `5` | `{"count":5,"part":"next-off","to":"/p?page="}` | `[{"key":"next-off"}]` |
+| `4` | `{"count":5,"part":"next-off","to":"/p?page="}` | `[]` |
+| `5` | `{"count":5,"part":"previous","to":"/p?page="}` | `[{"key":"previous","to":"/p?page=4"}]` |
+| `1` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"},{"key":"2","label":2,"to":"/p?page=2"},{"key":"3","label":3,"to":"/p?page=3"},{"key":"4","label":4,"to":"/p?page=4"},{"key":"5","label":5,"to":"/p?page=5"}]` |
+| `1` | `{"count":10,"part":"gap-end","to":"/p?page="}` | `[{"key":"gap-end"}]` |
+| `1` | `{"count":10,"part":"gap-start","to":"/p?page="}` | `[]` |
+| `1` | `{"count":10,"part":"last","to":"/p?page="}` | `[{"key":"10","label":10,"to":"/p?page=10"}]` |
+| `5` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"}]` |
+| `5` | `{"count":10,"part":"gap-start","to":"/p?page="}` | `[{"key":"gap-start"}]` |
+| `5` | `{"count":10,"part":"middle","to":"/p?page="}` | `[{"key":"4","label":4,"to":"/p?page=4"},{"key":"5","label":5,"to":"/p?page=5"},{"key":"6","label":6,"to":"/p?page=6"}]` |
+| `5` | `{"count":10,"part":"gap-end","to":"/p?page="}` | `[{"key":"gap-end"}]` |
+| `5` | `{"count":10,"part":"last","to":"/p?page="}` | `[{"key":"10","label":10,"to":"/p?page=10"}]` |
+| `8` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"}]` |
+| `8` | `{"count":10,"part":"gap-start","to":"/p?page="}` | `[{"key":"gap-start"}]` |
+| `8` | `{"count":10,"part":"middle","to":"/p?page="}` | `[]` |
+| `8` | `{"count":10,"part":"gap-end","to":"/p?page="}` | `[]` |
+| `8` | `{"count":10,"part":"last","to":"/p?page="}` | `[{"key":"6","label":6,"to":"/p?page=6"},{"key":"7","label":7,"to":"/p?page=7"},{"key":"8","label":8,"to":"/p?page=8"},{"key":"9","label":9,"to":"/p?page=9"},{"key":"10","label":10,"to":"/p?page=10"}]` |
+| `4` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"},{"key":"2","label":2,"to":"/p?page=2"},{"key":"3","label":3,"to":"/p?page=3"},{"key":"4","label":4,"to":"/p?page=4"},{"key":"5","label":5,"to":"/p?page=5"}]` |
+| `null` | `{"count":3,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"},{"key":"2","label":2,"to":"/p?page=2"},{"key":"3","label":3,"to":"/p?page=3"}]` |
+| `99` | `{"count":3,"part":"previous","to":"/p?page="}` | `[{"key":"previous","to":"/p?page=2"}]` |
+| `2` | `{"count":0,"part":"first","to":"/p?page="}` | `[]` |
+| `2` | `{"count":5,"part":"first","to":"javascript:alert(1)//"}` | `[]` |
+| `2` | `{"count":5,"part":"previous","to":"javascript:alert(1)//"}` | `[]` |
+| `2` | `{"count":5,"part":"next","to":"javascript:alert(1)//"}` | `[]` |
+| `2` | `{"count":5,"part":"first","to":"data:text/html,x"}` | `[]` |
+| `2` | `{"count":5,"part":"previous","to":"data:text/html,x"}` | `[]` |
+| `2` | `{"count":5,"part":"next","to":"data:text/html,x"}` | `[]` |
+| `2` | `{"count":5,"part":"first","to":"//evil.example/"}` | `[]` |
+| `2` | `{"count":5,"part":"previous","to":"//evil.example/"}` | `[]` |
+| `2` | `{"count":5,"part":"next","to":"//evil.example/"}` | `[]` |
+| `2` | `{"count":5,"part":"first","to":"/\\evil.example"}` | `[]` |
+| `2` | `{"count":5,"part":"previous","to":"/\\evil.example"}` | `[]` |
+| `2` | `{"count":5,"part":"next","to":"/\\evil.example"}` | `[]` |
+| `2` | `{"count":5,"part":"first","to":" JaVaScRiPt:alert(1)"}` | `[]` |
+| `2` | `{"count":5,"part":"previous","to":" JaVaScRiPt:alert(1)"}` | `[]` |
+| `2` | `{"count":5,"part":"next","to":" JaVaScRiPt:alert(1)"}` | `[]` |
+| `2` | `{"count":5,"part":"first","to":"/ x"}` | `[]` |
+| `2` | `{"count":5,"part":"previous","to":"/ x"}` | `[]` |
+| `2` | `{"count":5,"part":"next","to":"/ x"}` | `[]` |
+| `2` | `{"count":5,"part":"first","to":"/\t/evil.example"}` | `[]` |
+| `2` | `{"count":5,"part":"previous","to":"/\t/evil.example"}` | `[]` |
+| `2` | `{"count":5,"part":"next","to":"/\t/evil.example"}` | `[]` |
+| `2` | `{"count":5,"part":"first","to":"https://evil.example/?p="}` | `[]` |
+| `2` | `{"count":5,"part":"previous","to":"https://evil.example/?p="}` | `[]` |
+| `2` | `{"count":5,"part":"next","to":"https://evil.example/?p="}` | `[]` |
+| `2` | `{"count":5,"part":"first","to":"list?page="}` | `[]` |
+| `2` | `{"count":5,"part":"previous","to":"list?page="}` | `[]` |
+| `2` | `{"count":5,"part":"next","to":"list?page="}` | `[]` |
+| `2` | `{"count":5,"part":"first","to":""}` | `[]` |
+| `2` | `{"count":5,"part":"previous","to":""}` | `[]` |
+| `2` | `{"count":5,"part":"next","to":""}` | `[]` |
+
+## picture-file
+
+The address of a registered picture's own file, from its name, so a link can open the picture at full size. With brand it gives that brand's own picture where the image has one, and the picture every brand shows where it has not. A brand is chosen in the page's style, not known to the drawer, so a page that shows one brand's own picture names that brand here. It reads only the image registry, never the page, so it gives the same on every page of one definition. A name that is not registered gives nothing.
+
+- **Passed:** any value
+- **Gives:** string
+- **`brand`** (may be left out): any. The id of a brand, such as b. Left out, the picture every brand shows.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `""` | `{}` | `""` |
+| `"not-a-registered-picture"` | `{}` | `""` |
+| `"not-a-registered-picture"` | `{"brand":"b"}` | `""` |
+| `7` | `{}` | `""` |
+
+## place-of
+
+The place, counted from 1, of the item with a key in a list, or 0 when no item has it, such as which column a grid is sorted by. With after, that many places come first, such as a column of boxes before the grid's own columns.
+
+- **Passed:** any value
+- **Gives:** number
+- **`in`**: any. The list, each item with a key.
+- **`after`** (may be left out): any. How many places come before the list. Left out, none.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"age"` | `{"in":[{"key":"name"},{"key":"age"}]}` | `2` |
+| `"height"` | `{"in":[{"key":"name"},{"key":"age"}]}` | `0` |
+| `""` | `{"in":[{"key":"name"},{"key":"age"}]}` | `0` |
+| `"age"` | `{"in":[{"key":"name"},{"key":"age"}],"after":1}` | `3` |
+| `"height"` | `{"in":[{"key":"name"},{"key":"age"}],"after":1}` | `0` |
+
+## plus
+
+A number with another added, then held between a least and a most when they are given. A value that is not a number counts as 0. Use a negative number to take away, and by 0 with a most for the smaller of two.
+
+- **Passed:** number
+- **Gives:** the shape of its value
+- **`by`**: number. The number to add.
+- **`least`** (may be left out): number. The smallest it may be.
+- **`most`** (may be left out): number. The largest it may be.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `2` | `{"by":3}` | `5` |
+| `2` | `{"by":-5}` | `-3` |
+| `4` | `{"by":1,"most":4}` | `4` |
+| `1` | `{"by":-1,"least":1}` | `1` |
+| `7` | `{"by":0,"most":3}` | `3` |
+| `null` | `{"by":1.5}` | `1.5` |
+
+## taken
+
+Part of a list: from one place, counted from 1, for a number of items. Left out, from is 1 and count is every item after it. A place past the end gives an empty list.
+
+- **Passed:** list of any
+- **Gives:** the shape of its value
+- **`from`** (may be left out): integer. The first place to take, from 1.
+- **`count`** (may be left out): integer. How many items to take.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `["a","b","c","d"]` | `{"from":2,"count":2}` | `["b","c"]` |
+| `["a","b","c","d"]` | `{"count":1}` | `["a"]` |
+| `["a","b","c","d"]` | `{"from":3}` | `["c","d"]` |
+| `["a","b"]` | `{"from":5,"count":1}` | `[]` |
+| `["a","b"]` | `{"from":0,"count":-1}` | `[]` |
+| `null` | `{}` | `[]` |
+
+## toggled
+
+A list with a value taken out when it holds it, and put at the end when it does not, as a person ticks and unticks a row.
+
+- **Passed:** list of any
+- **Gives:** the shape of its value
+- **`item`**: any. The value to put in or take out.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `["a","b"]` | `{"item":"b"}` | `["a"]` |
+| `["a"]` | `{"item":"c"}` | `["a","c"]` |
+| `null` | `{"item":"a"}` | `["a"]` |
+
+## tone-for
+
+Turns a stable id (a person, a team, a topic) into one of the eight data colours, so the same id always gets the same colour in every brand and on every platform.
+
+- **Passed:** any value
+- **Gives:** any
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"ada"` | `{}` | `"data-7"` |
+| `"grace"` | `{}` | `"data-1"` |
+| `""` | `{}` | `"data-1"` |
+| `"user-42"` | `{}` | `"data-1"` |
+| `"team/blue"` | `{}` | `"data-5"` |
+| `"é"` | `{}` | `"data-2"` |
+| `7` | `{}` | `"data-8"` |
+
+## total
+
+The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0.
+
+- **Passed:** list of any
+- **Gives:** number
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[1,2,3.5]` |  | `6.5` |
+| `[4,"x",null,-1]` |  | `3` |
+| `[]` |  | `0` |
+| `null` |  | `0` |
+
+## with-field
+
+A group with one field set to a value, the other fields as they were. Anything that is not a group starts empty.
+
+- **Passed:** map of any
+- **Gives:** the shape of its value
+- **`key`**: string. The name of the field.
+- **`to`**: any. The value it is set to.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `{"a":1,"b":2}` | `{"key":"b","to":3}` | `{"a":1,"b":3}` |
+| `{"a":1}` | `{"key":"c","to":"x"}` | `{"a":1,"c":"x"}` |
+| `null` | `{"key":"a","to":true}` | `{"a":true}` |

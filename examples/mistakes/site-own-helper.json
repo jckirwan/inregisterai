@@ -1,0 +1,11 @@
+{
+  "story": "An AI tool needed twice a number and wrote a helper called \"double\" into the site's helpers.json, when the product ships no code for it and \"plus\" by the same number gives the answer.",
+  "helpers": {
+    "double": {
+      "purpose": "Twice a number.",
+      "value": "number",
+      "returns": "number",
+      "cases": [{ "value": 2, "gives": 4 }]
+    }
+  }
+}

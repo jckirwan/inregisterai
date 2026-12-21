@@ -1,0 +1,23 @@
+{
+  "story": "An AI tool wanted to know how many rows were ticked, and counted the yes or no that says whether the list is open, when the ticked keys are a list.",
+  "entries": [
+    {
+      "name": "ticked-count",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Holds which rows are ticked and how many.",
+      "local": {
+        "open": { "shape": "boolean", "start": false },
+        "ticked": { "shape": ["string"], "start": [] },
+        "many": { "shape": "integer", "start": 0 }
+      },
+      "composition": [
+        {
+          "use": "button",
+          "text": { "label": { "$word": "plans.choose" } },
+          "on": { "press": [{ "set": { "local.many": { "$bind": "local.open", "via": "count" } } }] }
+        }
+      ]
+    }
+  ]
+}
