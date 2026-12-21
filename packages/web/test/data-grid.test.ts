@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
+import { BASE_BEHAVIOURS } from '../src/behaviours/base.ts';
 
 const SAMPLE = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
 
@@ -16,6 +17,10 @@ beforeAll(() => {
 }, 60_000);
 
 describe('the data grid is composed of atoms and a behaviour (#229, 0053)', () => {
+  test('every behaviour card of the product is in the base a release registers, so a site without the generator has it too', () => {
+    expect(BASE_BEHAVIOURS.map(one => one.name).sort()).toEqual(Object.keys(SAMPLE.behaviours ?? {}).sort());
+  });
+
   test('its parts are compositions, and the one new coded part is the grid-cells behaviour; nothing is said on the console', () => {
     for (const name of ['data-grid', 'data-grid-head', 'data-grid-row']) expect([SAMPLE.entries[name]?.kind, SAMPLE.entries[name]?.level]).toEqual(['composition', 'block']);
     expect(SAMPLE.behaviours?.['grid-cells']?.targets?.['web']).toContain('behaviours/grid-cells.ts');
