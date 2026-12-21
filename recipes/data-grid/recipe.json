@@ -1,0 +1,20 @@
+{
+  "name": "data-grid",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "DataGrid",
+      "importFrom": "@mui/x-data-grid",
+      "page": "muix-data-grid-composed",
+      "props": {
+        "columns": "columns, each with a key and the words of its header",
+        "rows": "rows, each with a key and its cells in the order of the columns",
+        "checkboxSelection": "selectable",
+        "pageSizeOptions, paginationModel": "pagesize"
+      },
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "The table atom with the grid look and the grid-cells behaviour, sort buttons in the headers, and a row composition for each row's cells."
+}

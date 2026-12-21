@@ -393,10 +393,11 @@ export interface BehaviourRead {
 
 /**
  * Where a behaviour keeps ARIA true. `element` is the atom's own element, `control` the one its card names, `items` the
- * control of each block in its slots, `outside` the rest of the page. Any other place is a read of type `handle` or
+ * control of each block in its slots, `outside` the rest of the page, `cells` the cells of a control that is a table and
+ * what is in them (#229). Any other place is a read of type `handle` or
  * `parts`: the part it points at. Fixed by the product.
  */
-export const BEHAVIOUR_PLACES = ['element', 'control', 'items', 'outside'] as const;
+export const BEHAVIOUR_PLACES = ['element', 'control', 'items', 'outside', 'cells'] as const;
 
 /** A WCAG 2.2 success criterion a behaviour meets, how it meets it, and any alternative it needs beside it. */
 export interface BehaviourCriterion {

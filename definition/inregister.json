@@ -17,6 +17,7 @@
     "../recipes/alert/blocks",
     "../recipes/breadcrumb/blocks",
     "../recipes/combobox/blocks",
+    "../recipes/data-grid/blocks",
     "../recipes/dialog/blocks",
     "../recipes/shadcn-badge-variants/blocks",
     "../recipes/shadcn-control-variants/blocks",

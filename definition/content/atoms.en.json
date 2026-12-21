@@ -476,7 +476,55 @@
     "overlayOpen": "Open the overlay",
     "overlayLabel": "A note over the page",
     "overlayBody": "The page behind is out of reach until this closes. Escape closes it.",
-    "overlayDone": "Done"
+    "overlayDone": "Done",
+    "gridCaption": "Team members",
+    "gridColumns": [
+      {
+        "key": "name",
+        "label": "Name"
+      },
+      {
+        "key": "role",
+        "label": "Role"
+      },
+      {
+        "key": "seats",
+        "label": "Seats"
+      }
+    ],
+    "gridRows": [
+      {
+        "key": "1",
+        "cells": [
+          "Ana",
+          "Owner",
+          "10"
+        ]
+      },
+      {
+        "key": "2",
+        "cells": [
+          "Ben",
+          "Editor",
+          "3"
+        ]
+      },
+      {
+        "key": "3",
+        "cells": [
+          "Chloe",
+          "Viewer",
+          "1"
+        ]
+      }
+    ],
+    "gridSelectRow": "Select row",
+    "gridSelectAll": "Select all rows",
+    "gridPrevious": "Previous page",
+    "gridNext": "Next page",
+    "gridOf": "of",
+    "gridFirst": "This is the first page",
+    "gridLast": "This is the last page"
   },
   "lines": [
     "Line 1",

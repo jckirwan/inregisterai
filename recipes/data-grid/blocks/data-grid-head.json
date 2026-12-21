@@ -1,0 +1,43 @@
+{
+  "name": "data-grid-head",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "The header of one column of a data grid: a button with the column's words that sorts the rows by it, and, when the rows are sorted by it, the brand's up or down arrow after the words, hidden from a screen reader. The grid says which way the column runs in aria-sort, so the arrow never carries the meaning alone. Pressing the button raises sort; the grid keeps which column and which way.",
+  "aliases": ["grid-header", "sort-header"],
+  "props": {
+    "label": { "type": "string", "description": "The words of the header." },
+    "direction?": {
+      "enum": ["ascending", "descending", "none"],
+      "description": "Which way the rows are sorted by this column. None, the default, shows no arrow."
+    }
+  },
+  "events": { "sort": { "type": "object", "properties": {}, "required": [] } },
+  "composition": [
+    {
+      "row": {
+        "gap": 1,
+        "narrow": "keep",
+        "align": "center",
+        "children": [
+          {
+            "button": { "emphasis": "text", "size": "small", "label": "@props.label", "on press": { "raise": "sort" } }
+          },
+          {
+            "icon": {
+              "name": "arrow-up",
+              "iconsize": "small",
+              "when": { "@props.direction": "equals", "to": "ascending" }
+            }
+          },
+          {
+            "icon": {
+              "name": "arrow-down",
+              "iconsize": "small",
+              "when": { "@props.direction": "equals", "to": "descending" }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

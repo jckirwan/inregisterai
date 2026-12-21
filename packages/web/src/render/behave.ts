@@ -133,6 +133,12 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
     control: () => controlIn(element, options.source()),
     controlOf: one => controlIn(one, options.source()),
     items,
+    cells() {
+      const table = controlIn(element, options.source());
+      // By its name, not its class, so it works wherever the page is drawn.
+      if (table.localName !== 'table') return [];
+      return [...(table as HTMLTableElement).rows].map(row => [...row.cells]);
+    },
     raise(event, detail = {}) {
       const send = (): void => void element.dispatchEvent(new CustomEvent(event, { bubbles: true, composed: true, detail }));
       if (state.settling) state.raised.push(send);

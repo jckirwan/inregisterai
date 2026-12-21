@@ -137,6 +137,29 @@ export abstract class IrBlock extends HTMLElement {
   }
 
   /**
+   * Whether the block reads what the page drawer holds in its slots from `held`, in order, in place of its own children. Only
+   * a block that moves what it holds into elements of its own needs it, such as a table that puts each cell in a <td>: once a
+   * node is in its cell the drawer leaves it there, so the block's children no longer say the order (#229).
+   */
+  protected readonly takesHeld: boolean = false;
+
+  /** What the page drawer holds in the block's slots now, in order, for a block that `takesHeld`. Unset until it is told. */
+  protected held: readonly Node[] | undefined;
+
+  /** The page drawer says what it holds in the block's slots now, in order. A block that does not take them ignores it. */
+  takeHeld(nodes: readonly Node[]): void {
+    if (!this.takesHeld) return;
+    const before = this.held;
+    if (before !== undefined && before.length === nodes.length && before.every((node, index) => node === nodes[index])) return;
+    this.held = [...nodes];
+    if (this.#ready) {
+      this.update();
+      this.#settle();
+      this.#hand();
+    }
+  }
+
+  /**
    * Whether `id` and `aria-*` set on the block belong to the element it drew. A block says yes when the drawn element is
    * the one a screen reader or a label should find (the list, the form, the picture). A block that sets its own `aria-*` on itself says no.
    */

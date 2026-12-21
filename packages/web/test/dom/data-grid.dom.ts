@@ -1,0 +1,122 @@
+/**
+ * The data grid composed (#229): the table atom with the grid look and the grid-cells behaviour, sort buttons in the headers,
+ * boxes that pick rows, and paging. Drawn by the live runtime in a fake DOM (happy-dom). Run in its own process by
+ * `data-grid.test.ts`. Prints one JSON line.
+ */
+import { join } from 'node:path';
+import { Window } from 'happy-dom';
+
+const window = new Window({ url: 'http://localhost/', width: 1024, height: 768 });
+const names = ['window', 'document', 'navigator', 'HTMLElement', 'HTMLImageElement', 'Element', 'Node', 'Text', 'Comment', 'CustomEvent', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent', 'PointerEvent', 'MutationObserver', 'customElements', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'HTMLDetailsElement', 'HTMLDialogElement', 'SVGElement', 'DocumentFragment', 'matchMedia'] as const;
+for (const name of names) Reflect.set(globalThis, name, name === 'window' ? window : Reflect.get(window, name));
+
+const errors: string[] = [];
+console.warn = (...said: unknown[]) => void errors.push(said.map(String).join(' '));
+console.error = console.warn;
+
+const ROOT = join(import.meta.dir, '..', '..', '..', '..');
+((await import(join(ROOT, 'generated', 'web', 'registered.ts'))) as { registerOwnBlocks: () => void }).registerOwnBlocks();
+const { drawPage } = await import('../../src/render/render-page.ts');
+const { useDefinition } = await import('../../src/defaults.ts');
+const { definition: bundle } = await import('../../src/definition.ts');
+
+const columns = [
+  { key: 'name', label: 'Name' },
+  { key: 'age', label: 'Age' },
+];
+const rows = [
+  { key: 'a', cells: ['Jon', 14] },
+  { key: 'b', cells: ['Cersei', 31] },
+  { key: 'c', cells: ['Arya', 11] },
+];
+const page = {
+  name: 'grid-test',
+  level: 'page',
+  kind: 'composition',
+  route: '/grid-test',
+  purpose: 'Test page.',
+  frame: 'plain',
+  composition: [
+    {
+      use: 'data-grid',
+      props: { columns, rows, selectable: true, pagesize: 2 },
+      text: { caption: 'People', selectlabel: 'Select row', selectalllabel: 'Select all rows', previouslabel: 'Previous page', nextlabel: 'Next page', pagesword: 'of', previousreason: 'First page', nextreason: 'Last page' },
+      on: { sort: { action: 'sorted', args: { column: { $bind: 'event.column' }, direction: { $bind: 'event.direction' } } } },
+    },
+  ],
+};
+const definition = { ...bundle, entries: { ...bundle.entries, [page.name]: page } };
+useDefinition(definition as never);
+const target = document.createElement('div');
+document.body.append(target);
+const actions: unknown[] = [];
+drawPage(target, { definition: definition as never, page: page.name, language: 'en', onAction: ({ action, args }) => void actions.push({ action, ...args }) });
+const tick = (): Promise<void> => new Promise(done => setTimeout(done, 40));
+await tick();
+
+const table = (): HTMLTableElement => target.querySelector('table') as HTMLTableElement;
+const words = (cell: Element): string => (cell.textContent ?? '').trim();
+const body = (): string[][] => [...table().querySelectorAll('tbody > tr')].map(row => [...row.querySelectorAll(':scope > td, :scope > th')].slice(1).map(words));
+const heads = (): HTMLTableCellElement[] => [...table().querySelectorAll<HTMLTableCellElement>('thead > tr > th')];
+const stops = (): number => [...table().querySelectorAll('[tabindex="0"]')].length;
+function press(key: string, extra: Record<string, unknown> = {}): void {
+  const on = document.activeElement ?? document.body;
+  on.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra }) as unknown as Event);
+}
+const focusedCell = (): string => {
+  const cell = (document.activeElement as HTMLElement | null)?.closest('td, th');
+  if (cell === null || cell === undefined) return 'none';
+  const rows: Element[] = [...table().querySelectorAll('tr')];
+  const row = cell.parentElement as Element;
+  return `${rows.indexOf(row)}:${[...row.children].indexOf(cell)}`;
+};
+const seen: Record<string, unknown> = {};
+
+seen["roles"] = {
+  table: table().getAttribute('role'),
+  heads: heads().map(cell => cell.getAttribute('role')),
+  cell: table().querySelector('tbody > tr > td + td')?.getAttribute('role'),
+  sort: heads().map(cell => cell.getAttribute('aria-sort')),
+  stops: stops(),
+  shown: body(),
+};
+
+// Sort by name: ascending, then descending, with the arrow drawn and aria-sort on the header.
+const sortButton = (place: number): HTMLButtonElement => heads()[place]!.querySelector('button') as HTMLButtonElement;
+sortButton(1).click();
+await tick();
+seen['ascending'] = { shown: body(), sort: heads().map(cell => cell.getAttribute('aria-sort')), arrows: heads()[1]!.querySelectorAll('ir-icon').length };
+sortButton(1).click();
+await tick();
+seen['descending'] = { shown: body(), sort: heads().map(cell => cell.getAttribute('aria-sort')) };
+sortButton(2).click();
+await tick();
+seen['byAge'] = { shown: body(), sort: heads().map(cell => cell.getAttribute('aria-sort')), actions };
+
+// The keys: from the age header, down, left, Home and Control with End.
+sortButton(2).focus();
+const walk: string[] = [focusedCell()];
+for (const [key, extra] of [['ArrowDown', {}], ['ArrowLeft', {}], ['ArrowLeft', {}], ['End', {}], ['Home', { ctrlKey: true }], ['End', { ctrlKey: true }]] as const) {
+  press(key, extra);
+  walk.push(focusedCell());
+}
+seen['keys'] = { walk, stops: stops() };
+
+// Picking rows: one box, then the box for every row on the page.
+const boxes = (): HTMLInputElement[] => [...table().querySelectorAll<HTMLInputElement>('input[type=checkbox]')];
+boxes()[1]!.click();
+await tick();
+seen['one'] = { all: boxes()[0]!.checked, mixed: boxes()[0]!.indeterminate, rows: boxes().slice(1).map(box => box.checked), name: boxes()[1]!.closest('label')?.textContent?.trim() };
+boxes()[0]!.click();
+await tick();
+seen['all'] = { all: boxes()[0]!.checked, rows: boxes().slice(1).map(box => box.checked) };
+
+// Paging.
+const pager = (): HTMLButtonElement[] => [...target.querySelectorAll<HTMLButtonElement>('ir-icon-button button')];
+const place = (): string => [...target.querySelectorAll('ir-text')].map(words).filter(one => / of /.test(one))[0] ?? '';
+seen['pageOne'] = { place: place(), previous: pager()[0]?.getAttribute('aria-disabled'), next: pager()[1]?.getAttribute('aria-disabled') };
+pager()[1]!.click();
+await tick();
+seen['pageTwo'] = { place: place(), shown: body(), next: pager()[1]?.getAttribute('aria-disabled') };
+
+console.log(JSON.stringify({ ...seen, errors }));

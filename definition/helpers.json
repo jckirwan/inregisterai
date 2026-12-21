@@ -282,5 +282,253 @@
       { "value": 2, "args": { "count": 5, "part": "previous", "to": "" }, "gives": [] },
       { "value": 2, "args": { "count": 5, "part": "next", "to": "" }, "gives": [] }
     ]
+  },
+  "holds": {
+    "purpose": "True when a list holds a value, such as whether a row's key is among the chosen ones.",
+    "takes": {
+      "type": "object",
+      "properties": { "item": { "description": "The value to look for." } },
+      "required": ["item"]
+    },
+    "returns": "boolean",
+    "cases": [
+      { "value": ["a", "b"], "args": { "item": "b" }, "gives": true },
+      { "value": ["a", "b"], "args": { "item": "c" }, "gives": false },
+      { "value": null, "args": { "item": "a" }, "gives": false }
+    ]
+  },
+  "toggled": {
+    "purpose": "A list with a value taken out when it holds it, and put at the end when it does not, as a person ticks and unticks a row.",
+    "takes": {
+      "type": "object",
+      "properties": { "item": { "description": "The value to put in or take out." } },
+      "required": ["item"]
+    },
+    "returns": {},
+    "cases": [
+      { "value": ["a", "b"], "args": { "item": "b" }, "gives": ["a"] },
+      { "value": ["a"], "args": { "item": "c" }, "gives": ["a", "c"] },
+      { "value": null, "args": { "item": "a" }, "gives": ["a"] }
+    ]
+  },
+  "place-of": {
+    "purpose": "The place, counted from 1, of the item with a key in a list, or 0 when no item has it, such as which column a grid is sorted by. With after, that many places come first, such as a column of boxes before the grid's own columns.",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "in": { "description": "The list, each item with a key." },
+        "after": { "description": "How many places come before the list. Left out, none." }
+      },
+      "required": ["in"]
+    },
+    "returns": "number",
+    "cases": [
+      { "value": "age", "args": { "in": [{ "key": "name" }, { "key": "age" }] }, "gives": 2 },
+      { "value": "height", "args": { "in": [{ "key": "name" }, { "key": "age" }] }, "gives": 0 },
+      { "value": "", "args": { "in": [{ "key": "name" }, { "key": "age" }] }, "gives": 0 },
+      { "value": "age", "args": { "in": [{ "key": "name" }, { "key": "age" }], "after": 1 }, "gives": 3 },
+      { "value": "height", "args": { "in": [{ "key": "name" }, { "key": "age" }], "after": 1 }, "gives": 0 }
+    ]
+  },
+  "grid-rows": {
+    "purpose": "What a data grid shows from its rows: put in order by one column, then cut to one page. Each row has a key and its cells in the order of the columns. Numbers are put in order as numbers and words by their letters, the same in every language. With direction descending the order is turned round; a column not in the list, or no direction, keeps the rows as they were, and rows that are the same in that column keep their own order. Pages count from 1; with no size every row is on page 1, and a page past the end is the last page. Ask for one part: rows, the rows on the page, or keys, their keys. grid-pages says how many pages there are.",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "by": { "description": "The key of the column to sort by. Empty, the rows keep their order." },
+        "columns": { "description": "The columns, in order, each with a key, so the place of the column is known." },
+        "direction": { "description": "ascending or descending. Anything else keeps the order." },
+        "page": { "description": "The page shown, from 1." },
+        "size": {
+          "description": "How many rows are on a page. Left out or not a whole number above 0, every row is on one page."
+        },
+        "part": { "description": "Which part to give: rows or keys." }
+      },
+      "required": ["columns", "part"]
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] },
+          { "key": "c", "cells": ["Arya", 11] }
+        ],
+        "args": {
+          "columns": [{ "key": "name" }, { "key": "age" }],
+          "by": "age",
+          "direction": "ascending",
+          "part": "rows"
+        },
+        "gives": [
+          { "key": "c", "cells": ["Arya", 11] },
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] },
+          { "key": "c", "cells": ["Arya", 11] }
+        ],
+        "args": {
+          "columns": [{ "key": "name" }, { "key": "age" }],
+          "by": "name",
+          "direction": "descending",
+          "part": "rows"
+        },
+        "gives": [
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] },
+          { "key": "c", "cells": ["Arya", 11] }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] },
+          { "key": "c", "cells": ["Arya", 11] }
+        ],
+        "args": {
+          "columns": [{ "key": "name" }, { "key": "age" }],
+          "by": "name",
+          "direction": "ascending",
+          "part": "keys"
+        },
+        "gives": ["c", "b", "a"]
+      },
+      {
+        "value": [
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] },
+          { "key": "c", "cells": ["Arya", 11] }
+        ],
+        "args": { "columns": [{ "key": "name" }, { "key": "age" }], "by": "", "direction": "ascending", "part": "keys" },
+        "gives": ["a", "b", "c"]
+      },
+      {
+        "value": [
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] },
+          { "key": "c", "cells": ["Arya", 11] }
+        ],
+        "args": { "columns": [{ "key": "name" }, { "key": "age" }], "by": "age", "direction": "none", "part": "keys" },
+        "gives": ["a", "b", "c"]
+      },
+      {
+        "value": [
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] },
+          { "key": "c", "cells": ["Arya", 11] }
+        ],
+        "args": {
+          "columns": [{ "key": "name" }, { "key": "age" }],
+          "by": "age",
+          "direction": "ascending",
+          "page": 2,
+          "size": 2,
+          "part": "keys"
+        },
+        "gives": ["b"]
+      },
+      {
+        "value": [
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] },
+          { "key": "c", "cells": ["Arya", 11] }
+        ],
+        "args": { "columns": [{ "key": "name" }, { "key": "age" }], "page": 9, "size": 2, "part": "keys" },
+        "gives": ["c"]
+      },
+      { "value": null, "args": { "columns": [{ "key": "name" }, { "key": "age" }], "part": "rows" }, "gives": [] },
+      {
+        "value": [
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] },
+          { "key": "c", "cells": ["Arya", 11] }
+        ],
+        "args": { "columns": [{ "key": "name" }, { "key": "age" }], "part": "other" },
+        "gives": []
+      }
+    ]
+  },
+  "holds-all": {
+    "purpose": "True when a list holds every one of some values, and there is at least one, as the box that ticks every row of a grid is ticked when each row is.",
+    "takes": {
+      "type": "object",
+      "properties": { "all": { "description": "The values to look for." } },
+      "required": ["all"]
+    },
+    "returns": "boolean",
+    "cases": [
+      { "value": ["a", "b", "c"], "args": { "all": ["a", "b"] }, "gives": true },
+      { "value": ["a"], "args": { "all": ["a", "b"] }, "gives": false },
+      { "value": ["a"], "args": { "all": [] }, "gives": false },
+      { "value": null, "args": { "all": ["a"] }, "gives": false }
+    ]
+  },
+  "holds-part": {
+    "purpose": "True when a list holds some of a few values but not every one, as the box that ticks every row of a grid shows it is part ticked.",
+    "takes": {
+      "type": "object",
+      "properties": { "all": { "description": "The values to look for." } },
+      "required": ["all"]
+    },
+    "returns": "boolean",
+    "cases": [
+      { "value": ["a"], "args": { "all": ["a", "b"] }, "gives": true },
+      { "value": ["a", "b"], "args": { "all": ["a", "b"] }, "gives": false },
+      { "value": ["c"], "args": { "all": ["a", "b"] }, "gives": false },
+      { "value": null, "args": { "all": ["a"] }, "gives": false }
+    ]
+  },
+  "page-step": {
+    "purpose": "The page before or after one, held between the first and the last, as the previous and next buttons of a grid move. Pages count from 1.",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "by": { "description": "How far to move: -1 for the page before, 1 for the page after." },
+        "count": { "description": "How many pages there are." }
+      },
+      "required": ["by", "count"]
+    },
+    "returns": "integer",
+    "cases": [
+      { "value": 2, "args": { "by": 1, "count": 3 }, "gives": 3 },
+      { "value": 3, "args": { "by": 1, "count": 3 }, "gives": 3 },
+      { "value": 1, "args": { "by": -1, "count": 3 }, "gives": 1 },
+      { "value": "x", "args": { "by": 1, "count": 3 }, "gives": 2 }
+    ]
+  },
+  "grid-pages": {
+    "purpose": "How many pages a data grid's rows fill at a size, at least 1, so the grid can say \"2 of 5\" and knows its last page. With no size, or one that is not a whole number above 0, it is 1.",
+    "takes": {
+      "type": "object",
+      "properties": { "size": { "description": "How many rows are on a page." } },
+      "required": ["size"]
+    },
+    "returns": "integer",
+    "cases": [
+      {
+        "value": [
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] },
+          { "key": "c", "cells": ["Arya", 11] }
+        ],
+        "args": { "size": 2 },
+        "gives": 2
+      },
+      {
+        "value": [
+          { "key": "a", "cells": ["Jon", 14] },
+          { "key": "b", "cells": ["Cersei", 31] },
+          { "key": "c", "cells": ["Arya", 11] }
+        ],
+        "args": { "size": 0 },
+        "gives": 1
+      },
+      { "value": null, "args": { "size": 2 }, "gives": 1 }
+    ]
   }
 }

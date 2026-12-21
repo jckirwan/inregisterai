@@ -38,6 +38,8 @@ export interface BehaviourContext {
   controlOf(element: HTMLElement): HTMLElement;
   /** The atom's items, in page order, for a behaviour whose card says `items`. */
   items(): readonly Item[];
+  /** The cells of the atom's control when it is a table, row by row, the header row first (#229). None for any other control. */
+  cells(): readonly (readonly HTMLTableCellElement[])[];
   /** Raises an event on the atom. The node's `on` hears it, as it hears the atom's own. */
   raise(event: string, detail?: Readonly<Record<string, unknown>>): void;
   /** How long a brand motion setting lasts, in milliseconds, such as `motion-quick`. Nothing for a person who asked for less. */

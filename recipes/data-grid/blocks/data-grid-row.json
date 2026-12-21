@@ -1,0 +1,40 @@
+{
+  "name": "data-grid-row",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "The cells of one row of a data grid: a box to tick the row when the grid lets rows be picked, then one cell for each value, in the order of the columns. It is placed in a table's cells, once for each row. Ticking the box raises toggle; the grid keeps which rows are picked.",
+  "aliases": ["grid-row"],
+  "props": {
+    "cells": { "type": "array", "description": "The values of the row, one for each column, in order." },
+    "selectable?": { "type": "boolean", "description": "Whether the row starts with a box to tick it." },
+    "checked?": { "type": "boolean", "description": "Whether the row is picked." }
+  },
+  "text": {
+    "selectlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says for the box that picks the row, such as \"Select row\". Needed when the row can be picked."
+    }
+  },
+  "together": [
+    {
+      "if": "selectable",
+      "needs": "selectlabel",
+      "why": "The box that picks a row shows no words, so a screen reader needs these."
+    }
+  ],
+  "events": { "toggle": { "type": "object", "properties": {}, "required": [] } },
+  "composition": [
+    {
+      "checkbox": {
+        "name": "row",
+        "labelunseen": true,
+        "checked": "@props.checked",
+        "label": "@text.selectlabel",
+        "when": "@props.selectable",
+        "on change": { "raise": "toggle" }
+      }
+    },
+    { "text": { "size": "small", "text": "@cell", "each": "@props.cells as cell", "key": "@cell" } }
+  ]
+}

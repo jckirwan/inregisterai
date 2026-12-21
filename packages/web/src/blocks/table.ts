@@ -61,9 +61,16 @@ export class IrTable extends IrBlock {
   #cells: HTMLElement[] = [];
   #own = '';
 
-  /** The blocks the page put in each slot. New ones replace the ones kept from before. */
+  protected override readonly takesHeld = true;
+
+  /**
+   * The blocks the page put in each slot. From the page drawer, what it holds now, in order, so rows that are sorted or paged
+   * are drawn in their new order (#229). Otherwise its own children, as a framework or a server's page gives them: new ones
+   * replace the ones kept from before.
+   */
   #take(): void {
-    const given = (slot: string): HTMLElement[] => [...this.children].filter((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irSlot === slot);
+    const from = this.held ?? [...this.children];
+    const given = (slot: string): HTMLElement[] => from.filter((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irSlot === slot);
     const heads = given('headers');
     const cells = given('cells');
     if (heads.length > 0) this.#heads = heads;
