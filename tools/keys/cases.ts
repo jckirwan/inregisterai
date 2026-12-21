@@ -441,8 +441,7 @@ export const CASES: readonly Case[] = [
     },
     async run(page) {
       const said: string[] = [];
-      // The scrolling box of the table is one stop, the grid is the next, and the button after it the one after.
-      await page.keyboard.press('Tab');
+      // The grid is one stop, and the box that scrolls it none of its own: the arrows reach every cell, and the view follows focus.
       await page.keyboard.press('Tab');
       await expectFocus(page, 'Tab into the grid', /^button\|\|Name/, said);
       await page.keyboard.press('Enter');

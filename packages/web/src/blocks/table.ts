@@ -65,7 +65,7 @@ export class IrTable extends IrBlock {
 
   /**
    * The blocks the page put in each slot. From the page drawer, what it holds now, in order, so rows that are sorted or paged
-   * are drawn in their new order (#229), and an empty list empties them. Otherwise its own children, as a framework or a
+   * are drawn in their new order (issue 229), and an empty list empties them. Otherwise its own children, as a framework or a
    * server's page gives them: new ones replace the ones kept from before.
    */
   #take(): void {
@@ -85,6 +85,12 @@ export class IrTable extends IrBlock {
     return new Set(listed.filter(column => Number.isInteger(column) && column > 0));
   }
 
+  /** The box that scrolls is a Tab stop, unless what it holds is a grid, whose cells the arrows reach one by one. */
+  #stop(box: HTMLElement, table: HTMLElement): void {
+    if (table.getAttribute('role') === 'grid') box.removeAttribute('tabindex');
+    else if (box.getAttribute('tabindex') !== '0') box.tabIndex = 0;
+  }
+
   protected override update(): void {
     this.paint('ir:block ir:min-w-0');
     this.#take();
@@ -100,7 +106,6 @@ export class IrTable extends IrBlock {
       const box = document.createElement('div');
       // A box that scrolls must be reachable from the keyboard, and so it must have a name. The caption is that name.
       box.setAttribute('role', 'region');
-      box.tabIndex = 0;
       box.setAttribute('aria-labelledby', `${this.#own}-caption`);
       this.#box = box;
     }
@@ -109,8 +114,16 @@ export class IrTable extends IrBlock {
     box.className = `ir:ir-focus ir:block ir:max-w-full ir:min-w-0 ir:overflow-x-auto ${grid ? GRID_BOX : ''} ${this.looks(['minheight'])}`.replace(/\s+/g, ' ').trim();
     if (box.parentElement !== this) this.append(box);
 
-    const table = this.#table ?? document.createElement('table');
-    this.#table = table;
+    let table = this.#table;
+    if (table === undefined) {
+      table = document.createElement('table');
+      this.#table = table;
+      // A behaviour may make the table a grid (grid-cells). Then a person moves cell by cell with the arrows and the view follows
+      // focus, so the box that scrolls is no Tab stop of its own: one stop for the grid, as the grid pattern asks (issue 229).
+      const made = table;
+      new MutationObserver(() => this.#stop(box, made)).observe(table, { attributes: true, attributeFilter: ['role'] });
+    }
+    this.#stop(box, table);
     table.className = `ir:w-full ir:border-collapse ${this.looks(['minwidth'])} ${grid ? `ir:table-fixed ${GRID_HEAD_RULE}` : ''}`.trim();
     const title = document.createElement('caption');
     title.id = `${this.#own}-caption`;

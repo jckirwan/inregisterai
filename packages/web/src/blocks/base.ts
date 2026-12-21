@@ -139,7 +139,7 @@ export abstract class IrBlock extends HTMLElement {
   /**
    * Whether the block reads what the page drawer holds in its slots from `held`, in order, in place of its own children. Only
    * a block that moves what it holds into elements of its own needs it, such as a table that puts each cell in a <td>: once a
-   * node is in its cell the drawer leaves it there, so the block's children no longer say the order (#229).
+   * node is in its cell the drawer leaves it there, so the block's children no longer say the order (issue 229).
    */
   protected readonly takesHeld: boolean = false;
 

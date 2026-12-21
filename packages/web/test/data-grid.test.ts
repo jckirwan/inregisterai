@@ -61,4 +61,8 @@ describe('the data grid is composed of atoms and a behaviour (#229, 0053)', () =
   test('what the drawer holds is the whole truth: rows set to fewer, then to none, leave no old row on screen', () => {
     expect(seen['emptied']).toEqual({ all: ['Jon', 'Cersei', 'Arya'], fewer: ['Arya'], none: [], headers: 1 });
   });
+
+  test('the box round a grid is no Tab stop of its own, since the arrows reach every cell; a plain table keeps its stop', () => {
+    expect(seen['scrollStop']).toEqual({ grid: null, plain: '0' });
+  });
 });

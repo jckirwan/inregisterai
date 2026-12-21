@@ -101,6 +101,18 @@ for (const [key, extra] of [['ArrowDown', {}], ['ArrowLeft', {}], ['ArrowLeft', 
   walk.push(focusedCell());
 }
 seen['keys'] = { walk, stops: stops() };
+// The box round a grid that scrolls is no Tab stop of its own: the arrows reach every cell, and the view follows focus. A plain table's box still is one.
+const boxOf = (host: Element | null): string | null | undefined => host?.querySelector(':scope > [role="region"]')?.getAttribute('tabindex');
+const plain = document.createElement('ir-table');
+plain.setAttribute('caption', 'Plain');
+const plainHead = document.createElement('ir-text');
+plainHead.setAttribute('text', 'Name');
+plainHead.dataset['irSlot'] = 'headers';
+plain.append(plainHead);
+document.body.append(plain);
+await tick();
+seen['scrollStop'] = { grid: boxOf(document.querySelector('ir-table[look="grid"]')), plain: boxOf(plain) };
+plain.remove();
 
 // Picking rows: one box, then the box for every row on the page.
 const boxes = (): HTMLInputElement[] => [...table().querySelectorAll<HTMLInputElement>('input[type=checkbox]')];

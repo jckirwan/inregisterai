@@ -90,7 +90,7 @@ export abstract class IrTick extends IrBlock {
       input.checked = checked === 'true';
     }
     this.#words.textContent = text;
-    // A box in a grid's row is named by its words for a screen reader, and shows only the box (#229).
+    // A box in a grid's row is named by its words for a screen reader, and shows only the box (issue 229).
     this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : '';
   }
 }
