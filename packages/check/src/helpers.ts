@@ -11,8 +11,8 @@ import type { Problem } from './problem.ts';
  * IR312 a helper has no worked cases, so no platform can prove its version is right
  * IR313 a worked case does not fit the helper's own shapes. A case's value of null stands for a value left out, which every
  *       helper must take, so it is not held to `value` (0069)
- * IR318 a helper the product does not ship, so no platform has code to run it (0069)
  * IR317 a bind passes a helper a value that does not fit the helper's `value` (raised in walk.ts)
+ * IR318 a helper the product does not ship, so no platform has code to run it (0069)
  */
 export function checkHelpers(definition: Definition): Problem[] {
   const out: Problem[] = [];

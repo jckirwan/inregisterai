@@ -350,7 +350,7 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
       out.push(
         error(
           'IR317',
-          `"${bind.$bind}" is passed through the helper "${bind.via}", which takes ${shapeWord(helper.value)}: ${plainIssues(issues)}.`,
+          `"${bind.$bind}" is passed through the helper "${bind.via}", which takes ${shapeWord(helper.value)}, but "${bind.$bind}" is ${shapeWord(value)}.`,
           where,
           `Bind a value that is ${shapeWord(helper.value)}, or use a helper that takes what "${bind.$bind}" is. Each helper says what it takes in docs/reference/helpers.md.`,
         ),
