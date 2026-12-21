@@ -47,7 +47,7 @@ export class IrText extends IrBlock {
     const looks = [sized, this.looks(['weight', 'face', 'leading', 'tracking']), this.letterCase(), named === '' ? '' : `ir-tone-${named}`].join(' ');
     const reserve = this.flag('reserve');
     const words = this.getAttribute('text') ?? '';
-    paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks} ${reserve ? 'ir:min-h-lh' : ''} ${this.behave()}`;
+    paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks}${reserve ? ' ir:min-h-lh' : ''} ${this.behave()}`;
     this.setText(paragraph, words);
     // Kept room with nothing in it says nothing: a screen reader passes over it until words arrive.
     if (reserve && words.trim() === '') paragraph.setAttribute('aria-hidden', 'true');
