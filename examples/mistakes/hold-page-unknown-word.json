@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool wanted brand a's menus to leave the page scrollable, and typed the word wrong, so every open menu would still hold the page and nobody would know why.",
+  "brands": {
+    "a": { "--menu-hold-page": "freee" }
+  }
+}
