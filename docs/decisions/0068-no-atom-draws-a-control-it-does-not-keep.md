@@ -1,6 +1,6 @@
 # 0068. No atom draws a control it does not keep; the tag and the image are recipes
 
-**Status:** Proposed, 2026-12-21, #268. Replaces [0064](0064-also-makes-and-the-two-controls-it-allows.md). Keeps [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) (only atoms are coded) and [0015](0015-agnostic-icon-atom.md) (icons by name)
+**Status:** Accepted, 2026-12-21, #268. The maintainer decided the rich-text exception. Replaces [0064](0064-also-makes-and-the-two-controls-it-allows.md). Keeps [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) (only atoms are coded) and [0015](0015-agnostic-icon-atom.md) (icons by name)
 **Box:** Components: atoms, the block registry, the door (the check at the registry)
 
 ## Context
@@ -22,7 +22,7 @@ One more atom listed a control: rich text draws the links that come inside a doc
 ## Decision
 
 - **No atom lists a control in `alsoMakes`.** IR715 refuses `button`, `a`, `input`, `select`, `textarea`, `summary` and `details` on every card, the product's own included. The fix names the recipe way: a composition that holds the atom and the block that is already that control.
-- **One exception, named here:** the links of the product's `rich-text`, inside a document that comes as one value. The check allows `<a>` for that card in the product's atoms, and nothing else. A new exception needs a record that replaces this one.
+- **One exception, decided by the maintainer:** the links of the product's `rich-text`. They come inside a document that arrives as one value, so they cannot be blocks of their own, and they are words of the document, not a control the atom keeps. The check allows `<a>` for that card in the product's atoms, and nothing else: a company's own atom gets no such exception. A new exception needs a record that replaces this one.
 - **The tag draws no button.** It takes what is put at its end, inside the chip. The `removable-tag` recipe puts a button there, drawn as an icon, with required words for a screen reader, and raises `remove`.
 - **The image draws no link.** It loses `fullsize`, `opens` and `newwindowlabel`. A use that still gives them is refused (IR105 or IR202), and the fix names the `linked-image` recipe.
 - **An `outside-link` may hold one picture.** It has a `picture` slot that takes one `image`. With a picture, the anchor holds it, so the link is named by the picture's alt text, and its `label` is optional.
