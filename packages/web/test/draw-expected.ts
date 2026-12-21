@@ -29,7 +29,7 @@ export interface DrawReport {
  * their inside again when they wake over a server's page, and join this list one by one as each is made to adopt. The runtime
  * adopts every block's own element whatever this list says (`takeover`).
  */
-export const ADOPTING: readonly string[] = ['ir-badge', 'ir-code-sample', 'ir-field-label', 'ir-heading', 'ir-hidden-text', 'ir-highlight', 'ir-inline-code', 'ir-key', 'ir-rich-text', 'ir-skip-link', 'ir-text'];
+export const ADOPTING: readonly string[] = ['ir-badge', 'ir-code-sample', 'ir-field-label', 'ir-heading', 'ir-highlight', 'ir-inline-code', 'ir-key', 'ir-rich-text', 'ir-skip-link', 'ir-text'];
 
 export const DRAW_EXPECTED = {
   firstDraw: 'drawn into an empty element, a page takes no node out: nothing is drawn twice',

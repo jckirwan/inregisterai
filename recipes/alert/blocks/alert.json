@@ -44,7 +44,7 @@
                           "gap": 2,
                           "handle": "said",
                           "children": [
-                            { "hidden-text": { "text": "@text.toneword" } },
+                            { "text": { "unseen": true, "text": "@text.toneword" } },
                             {
                               "text": {
                                 "weight": "bold",

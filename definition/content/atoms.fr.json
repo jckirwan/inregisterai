@@ -70,10 +70,6 @@
       "name": "amount",
       "what": "Un nombre ou une somme d'argent, écrit comme la langue l'écrit."
     },
-    "hidden-text": {
-      "name": "hidden-text",
-      "what": "Des mots lus à voix haute par un lecteur d'écran et non affichés."
-    },
     "button": {
       "name": "button",
       "what": "Lance une action."
@@ -320,8 +316,6 @@
     "term2": "Début",
     "key": "Entrée",
     "highlight": "trouvé",
-    "hiddenNote": "Il y a ici des mots que seul un lecteur d'écran reçoit.",
-    "hidden": "Ces mots sont lus à voix haute et non affichés.",
     "button": "Enregistrer",
     "search": "Rechercher",
     "toggle": "Gras",

@@ -72,14 +72,14 @@ await tick(150);
 // ---- alert ----
 {
   const [first, second] = $$('ir-card');
-  const head = first?.querySelector('ir-text');
+  const head = first?.querySelector('ir-text:not([unseen])');
   seen['alert'] = {
     role: attr(first, 'role'),
     named: attr(first, 'aria-labelledby') === head?.id && head?.id !== '',
     edge: (first?.className ?? '').includes('ir:border-s-ir-danger'),
     icon: attr(first?.querySelector('ir-icon'), 'tone'),
     symbol: first?.querySelector('ir-icon [data-ir-icon]')?.getAttribute('data-ir-icon'),
-    word: attr(first?.querySelector('ir-hidden-text'), 'text'),
+    word: attr(first?.querySelector('ir-text[unseen]'), 'text'),
     headline: attr(head, 'text'),
     body: (first?.querySelector('ir-stack[look="quiet"]')?.textContent ?? '').includes('Try another card.'),
     action: attr(first?.querySelector('ir-button'), 'label'),
@@ -147,7 +147,7 @@ await tick(150);
   const kept = $$('*');
   drawPage(target, { definition: definition as never, page: page.name, content: { word: 'Note' } });
   await tick(150);
-  seen['redraw'] = { same: kept.every(one => one.isConnected), before, after: $$('*').length, spoken: $('ir-hidden-text', $$('ir-card')[1])?.getAttribute('text') };
+  seen['redraw'] = { same: kept.every(one => one.isConnected), before, after: $$('*').length, spoken: $('ir-text[unseen]', $$('ir-card')[1])?.getAttribute('text') };
 }
 
 // ---- a page drawn on a server: folded by CSS before any script runs ----

@@ -7,6 +7,13 @@ import { RELEASE_VERSION } from '../../web/src/release.ts';
 /** What a release says about itself. */
 export const RELEASE: LibraryNote = { name: 'InRegisterAi', version: RELEASE_VERSION, package: '@inregister/release' };
 
+/**
+ * The file name of the release's stylesheet for the atoms (0053: only atoms are coded), inside `web/` and as the package's
+ * `./<name>` export. It is named once here, so a new name is a one-line change. Sites import it by this name, so a change
+ * keeps the old name as well for at least one release.
+ */
+export const STYLESHEET_FILE = 'blocks.css';
+
 /** Where, inside a release, the library's cards point for their web code. Read from `library/blocks/`. */
 const WEB_CODE = '../../web/index.js';
 

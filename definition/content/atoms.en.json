@@ -70,10 +70,6 @@
       "name": "amount",
       "what": "A number or sum of money, written the way the language writes it."
     },
-    "hidden-text": {
-      "name": "hidden-text",
-      "what": "Words read aloud by a screen reader and not shown."
-    },
     "button": {
       "name": "button",
       "what": "Starts an action."
@@ -320,8 +316,6 @@
     "term2": "Starts",
     "key": "Enter",
     "highlight": "found",
-    "hiddenNote": "There are words here that only a screen reader gets.",
-    "hidden": "These words are read aloud and not shown.",
     "button": "Save",
     "search": "Search",
     "toggle": "Bold",

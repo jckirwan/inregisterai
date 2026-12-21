@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 77 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 76 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -41,7 +41,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [file-field](#file-field) | atom | Choose a file to send. It uses the browser's own file control. |
 | [form](#form) | atom | Gathers fields and sends them. Pressing Enter in a field sends it. |
 | [heading](#heading) | atom | A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader. |
-| [hidden-text](#hidden-text) | atom | Words read aloud by a screen reader and not shown. |
 | [highlight](#highlight) | atom | Marks words as found or important. |
 | [icon](#icon) | atom | A small symbol. |
 | [icon-button](#icon-button) | atom | A button that shows only an icon. Its spoken label is required. The icon is named from the brand's set, or, with move, is the product's own up or down symbol. |
@@ -1023,23 +1022,6 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `text` | plain | yes | The words of the heading. |
-
-### hidden-text
-
-Words read aloud by a screen reader and not shown.
-
-- **Level:** atom
-- **Web element:** `<ir-hidden-text>`, exported as `IrHiddenText`
-- **Other names:** `visually-hidden`, `sr-only`
-- **Drawn by:** web
-- **Control:** `<span>`, made once and kept
-- **Defined in:** `definition/blocks/hidden-text.json`
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `text` | plain | yes | The words to read aloud. |
 
 ### highlight
 

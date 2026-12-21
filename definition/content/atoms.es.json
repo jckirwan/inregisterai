@@ -70,10 +70,6 @@
       "name": "amount",
       "what": "Un número o una suma de dinero, escrito como lo escribe el idioma."
     },
-    "hidden-text": {
-      "name": "hidden-text",
-      "what": "Palabras que un lector de pantalla lee en voz alta y que no se muestran."
-    },
     "button": {
       "name": "button",
       "what": "Inicia una acción."
@@ -320,8 +316,6 @@
     "term2": "Empieza",
     "key": "Intro",
     "highlight": "encontrado",
-    "hiddenNote": "Aquí hay palabras que solo recibe un lector de pantalla.",
-    "hidden": "Estas palabras se leen en voz alta y no se muestran.",
     "button": "Guardar",
     "search": "Buscar",
     "toggle": "Negrita",
