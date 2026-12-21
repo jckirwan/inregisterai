@@ -32,6 +32,8 @@ MUI works the same way: `mui-chip-variants` gives the tag `filled` and `outlined
 { "toggle-button": { "label": "#bold", "variant": "ghost", "iconalone": true, "content": [{ "icon": { "name": "bold" } }] } }
 ```
 
+A composition may have a variant set too. Its variants set the composition's own settings, and the drawer hands them to the parts that read them by binding, as an atom takes its own. The same guard holds: only a setting that takes a step of a scale, or a flag that changes only how it is drawn.
+
 ## Looks that are not variants
 
 Some looks need a setting the block did not have, not a variant. These are settings, each a step or a fixed choice, so a variant or a page may use them: `unseen` (words read aloud and not drawn), `overhang` on a layer, `labelplace: inside` on a text field, the `track` look of tabs, `panelgap` on tabs, `closeemphasis` on a dialog, `closebutton: none` and `description` on a toast. A brand that draws a count and a chip at two heights sets `--tag-height` apart from `--badge-height`.

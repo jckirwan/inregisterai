@@ -28,7 +28,7 @@ import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
 import { livePaths } from './bindings.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
-import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf } from './resolve.ts';
+import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf, withVariant } from './resolve.ts';
 import type { Language, LocalFrame, Scope, SlotFill } from './resolve.ts';
 
 /** A block raised an event, and the page asks for a named action. */
@@ -365,9 +365,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   let stacked: ReturnType<typeof onStack> | undefined;
   const sync = (): void => {
     const props = settingsOf(now.node, now.scope);
-    // A variant (0063) is a bundle of the block's own settings. What the use gives itself wins over the variant's.
-    const variant = props['variant'];
-    if (typeof variant === 'string') for (const [name, value] of Object.entries((Object.hasOwn(drawing.source.variants ?? {}, now.node.use ?? '') ? drawing.source.variants?.[now.node.use ?? ''] : undefined)?.[variant] ?? {})) if (!Object.hasOwn(props, name)) props[name] = value;
+    withVariant(props, now.node.use, drawing.source.variants);
     // An overlay with a handle is on the overlay stack, which alone says whether it is open (0053).
     const key = stackKey(now.node, now.scope, drawing.source.entries[now.node.use ?? '']);
     if (key !== undefined && drawing.overlays !== undefined) {
@@ -460,6 +458,8 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
   const inner = (): Scope => {
     const props: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(now.node.props ?? {})) props[name] = resolveValue(value, now.scope);
+    // A variant on a composition (0063, issue 267) sets the composition's own settings, which its parts read by binding.
+    withVariant(props, now.node.use, drawing.source.variants);
     const text: Record<string, string> = {};
     for (const [name, value] of Object.entries(now.node.text ?? {})) text[name] = resolveText(value, now.scope, drawing.language);
     // Slot content belongs to the scope it was written in, so that scope goes with it.
