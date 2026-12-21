@@ -199,6 +199,10 @@
     "purpose": "The least height of a control at the roomy density step, for a large button or field. It may not be smaller than the regular step.",
     "default": "56px"
   },
+  "--tick-mark-width": {
+    "purpose": "The width of the line that draws the tick in a ticked checkbox drawn from the brand's settings. A small length such as 2px. It is drawn in the button text colour on the action colour.",
+    "default": "2px"
+  },
   "--tick-size": {
     "purpose": "How wide and tall the box of a checkbox or a radio is. The row it sits in keeps the tap height, so the target stays as large. The default is 20px.",
     "default": "20px"
