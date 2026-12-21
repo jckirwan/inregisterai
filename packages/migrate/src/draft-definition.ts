@@ -14,7 +14,7 @@ import { callsJson, callsLeftOut, draftCalls, readSources } from './contract.ts'
 import type { CallDraft } from './contract.ts';
 import { draftWords } from './draft.ts';
 import type { FindingsFile } from './findings.ts';
-import { filesUnder, findReleases, isInside, isSource, libraryFolder, ProjectError, projectLines, readProjectConfig, tokenFiles } from './project.ts';
+import { filesUnder, findReleases, importSourceFolders, isInside, isSource, libraryFolder, ProjectError, projectLines, readProjectConfig, tokenFiles } from './project.ts';
 import { callTodo, componentTodo, makeTodo, todoMarkdown } from './todo.ts';
 import type { TodoItem } from './todo.ts';
 
@@ -94,7 +94,8 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
 
   // Blocks: the library's exports, matched against the shared list. No card is written: a card that points at a
   // React component can never pass the check. A match uses the shared block; anything else is a to-do item.
-  const libraryPaths = (options.library ?? config.libraries.map(p => resolve(project, p))).flatMap(p => filesUnder(resolve(p), isSource));
+  // A library is the package export folders the scan config names, and the folders its `shared.importSources` name.
+  const libraryPaths = (options.library ?? [...config.libraries.map(p => resolve(project, p)), ...importSourceFolders(project, config.importSources)]).flatMap(p => filesUnder(resolve(p), isSource));
   const list: SharedList | undefined =
     options.against !== undefined ? sharedList(loadDefinition(resolve(options.against))) : library === undefined ? undefined : librarySharedList(library);
   const cards = matchCards(readLibrary(libraryPaths), list);
