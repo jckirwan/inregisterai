@@ -97,9 +97,56 @@ export const d = (n: number) => n.toFixed(2);
 `,
     );
     const hits = pick('hand-formatted-value', found);
-    expect(hits.map(h => h.line)).toEqual([1, 2, 3]);
+    expect(hits.map(h => h.line)).toEqual([1, 2, 3, 4]);
     expect(hits[0]?.what).toContain('Intl.NumberFormat');
     expect(hits[0]?.instead).toContain('formatter');
+    // The advice names the formatter that does the job: money for a currency, number for digits after the point.
+    expect(hits[0]?.instead).toContain('"@value as money"');
+    expect(hits[3]?.what).toContain('toFixed');
+    expect(hits[3]?.instead).toContain('"@value as number"');
+  });
+
+  test('a unit joined to a value by hand is a formatter job, with the formatter named (#293)', () => {
+    const found = scanFile(
+      'Stats.tsx',
+      [
+        'export const share = (n: number) => `${Math.round(n * 100)}%`;',
+        'export const price = (n: number) => `$${n}`;',
+        "export const hours = (h: number, m: number) => h + 'h ' + m + ' min';",
+        'export const time = (h: number) => `${h} hrs`;',
+        'export const axis = (n: number) => `${n / 1000}k`;',
+        "export const place = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;",
+        "export const names = (all: string[]) => all.join(', ');",
+        "export const total = (n: number) => n + '%';",
+      ].join('\n') + '\n',
+    );
+    const hits = pick('hand-formatted-value', found);
+    expect(hits.map(h => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    const named = hits.map(h => /"@value as ([\w-]+)"/.exec(h.instead)?.[1]);
+    expect(named).toEqual(['percent', 'money', 'duration', 'duration', 'compact', 'ordinal', 'list', 'percent']);
+  });
+
+  test('a percent or a unit in a style is a size, not words, and is left alone', () => {
+    const found = scanFile(
+      'Bar.tsx',
+      'export const Bar = ({ p }: { p: number }) => <div style={{ width: `${p}%`, transform: `translateX(${p}%)` }} />;\nexport const gap = (n: number) => `${n}px`;\nexport const cls = (a: string[]) => a.join(\' \');\n',
+    );
+    expect(pick('hand-formatted-value', found)).toEqual([]);
+  });
+
+  test('an Intl call names the formatter its options do', () => {
+    const found = scanFile(
+      'Intl.ts',
+      [
+        "export const a = new Intl.NumberFormat('en', { style: 'percent' });",
+        "export const b = new Intl.NumberFormat('en', { notation: 'compact' });",
+        "export const c = new Intl.RelativeTimeFormat('en');",
+        "export const d = new Intl.ListFormat('en');",
+        "export const e = new Intl.PluralRules('en', { type: 'ordinal' });",
+      ].join('\n') + '\n',
+    );
+    const named = pick('hand-formatted-value', found).map(h => /"@value as ([\w-]+)"/.exec(h.instead)?.[1]);
+    expect(named).toEqual(['percent', 'compact', 'relative-time', 'list', 'ordinal']);
   });
 
   test('without the product preset the advice names no product word', () => {
@@ -110,6 +157,11 @@ export const d = (n: number) => n.toFixed(2);
     );
     const mine = found.findings.filter(f => NEW_KINDS.includes(f.kind));
     expect(mine.length).toBe(4);
+    const generic = scanFile('Money.tsx', 'export const price = (n: number) => `$${n.toFixed(2)}`;\n', true);
+    for (const f of pick('hand-formatted-value', generic)) {
+      expect(f.instead).not.toMatch(/@value| as money|content layer/);
+      mine.push(f);
+    }
     for (const f of mine) {
       expect(f.what.endsWith('.')).toBe(true);
       expect(f.instead.endsWith('.')).toBe(true);
