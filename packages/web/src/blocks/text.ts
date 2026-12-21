@@ -12,7 +12,7 @@ const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
  * `measure` is how long a line may run before it wraps. Left out it is the regular step, 70 characters in every sample brand.
  *
  * `reserve` keeps one line of the text's own line height when it has no words, so a row of cards stays even when one has
- * nothing to say (#294). While it is empty it is hidden from a screen reader. Never give a word of only spaces instead (IR218).
+ * nothing to say (issue 294). While it is empty it is hidden from a screen reader. Never give a word of only spaces instead (IR218).
  */
 export class IrText extends IrBlock {
   static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers', 'unseen', 'reserve'] as const;
