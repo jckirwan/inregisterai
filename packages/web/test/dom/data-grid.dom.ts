@@ -119,4 +119,28 @@ pager()[1]!.click();
 await tick();
 seen['pageTwo'] = { place: place(), shown: body(), next: pager()[1]?.getAttribute('aria-disabled') };
 
+// What the drawer holds is the whole truth, even when it is empty: rows set to fewer, then to none, leave no old row (#229 review).
+const lone = document.createElement('ir-table') as HTMLElement & { takeHeld(nodes: readonly Node[]): void };
+lone.setAttribute('caption', 'Lone');
+const part = (slot: string, words: string): HTMLElement => {
+  const one = document.createElement('ir-text');
+  one.setAttribute('text', words);
+  one.dataset['irSlot'] = slot;
+  return one;
+};
+const head = part('headers', 'Name');
+const [jon, cersei, arya] = ['Jon', 'Cersei', 'Arya'].map(name => part('cells', name)) as [HTMLElement, HTMLElement, HTMLElement];
+lone.append(head, jon, cersei, arya);
+lone.takeHeld([head, jon, cersei, arya]);
+document.body.append(lone);
+await tick();
+const loneRows = (): string[] => [...lone.querySelectorAll('tbody > tr')].map(row => (row.textContent ?? '').trim());
+const all = loneRows();
+lone.takeHeld([head, arya]);
+await tick();
+const fewer = loneRows();
+lone.takeHeld([head]);
+await tick();
+seen['emptied'] = { all, fewer, none: loneRows(), headers: lone.querySelectorAll('thead th').length };
+
 console.log(JSON.stringify({ ...seen, errors }));

@@ -65,16 +65,18 @@ export class IrTable extends IrBlock {
 
   /**
    * The blocks the page put in each slot. From the page drawer, what it holds now, in order, so rows that are sorted or paged
-   * are drawn in their new order (#229). Otherwise its own children, as a framework or a server's page gives them: new ones
-   * replace the ones kept from before.
+   * are drawn in their new order (#229), and an empty list empties them. Otherwise its own children, as a framework or a
+   * server's page gives them: new ones replace the ones kept from before.
    */
   #take(): void {
     const from = this.held ?? [...this.children];
     const given = (slot: string): HTMLElement[] => from.filter((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irSlot === slot);
     const heads = given('headers');
     const cells = given('cells');
-    if (heads.length > 0) this.#heads = heads;
-    if (cells.length > 0) this.#cells = cells;
+    // What the drawer holds is the whole truth, even when it is empty, so rows set to none leave no old row on screen.
+    // Its own children are kept only until new ones come, as a server's page or a framework hands them over.
+    if (this.held !== undefined || heads.length > 0) this.#heads = heads;
+    if (this.held !== undefined || cells.length > 0) this.#cells = cells;
   }
 
   /** The columns, counted from 1, that hold numbers. */

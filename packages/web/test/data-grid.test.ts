@@ -52,4 +52,8 @@ describe('the data grid is composed of atoms and a behaviour (#229, 0053)', () =
     expect(seen['pageOne']).toEqual({ place: '1 of 2', previous: 'true', next: null });
     expect(seen['pageTwo']).toEqual({ place: '2 of 2', shown: [['Cersei', '31']], next: 'true' });
   });
+
+  test('what the drawer holds is the whole truth: rows set to fewer, then to none, leave no old row on screen', () => {
+    expect(seen['emptied']).toEqual({ all: ['Jon', 'Cersei', 'Arya'], fewer: ['Arya'], none: [], headers: 1 });
+  });
 });
