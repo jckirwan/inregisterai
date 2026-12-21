@@ -159,7 +159,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tag-with-no-edge-or-fill.json': ['IR136', 'IR136'],
   'picture-from-data-no-hosts.json': ['IR832'],
   'disabled-without-reason.json': ['IR215'],
-  'tag-remove-without-words.json': ['IR216'],
+  // A plain tag raises no remove: the removable-tag recipe does (#268).
+  'plain-tag-told-to-remove.json': ['IR109'],
   'compact-too-small.json': ['IR512'],
   'line-height-in-pixels.json': ['IR516'],
   // The tap size, and the regular control height that reads it, are both under 24px.
@@ -175,7 +176,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tap-and-density-on-one-use.json': ['IR136'],
   // A control a block draws itself takes its tap step from a setting named for it (#163): a size there, or a step not on the
   // scale, is refused like any tap step, and a tag's tap needs the remove button it sizes.
-  'close-tap-not-a-step.json': ['IR105', 'IR125', 'IR136'],
+  // The tag takes no tap at all now (#268), so its tap is IR105 beside the navbar's.
+  'close-tap-not-a-step.json': ['IR105', 'IR105', 'IR125'],
   // A card hands a setting of another scale to its close button's tap, and another to a block it is not made from.
   'still-writes-passes.json': ['IR142'],
   'body-text-too-small.json': ['IR512'],
