@@ -1,19 +1,50 @@
-import { readFileSync } from 'node:fs';
-import { relative } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import { colourOf } from './draft.ts';
 import type { FindingsFile } from './findings.ts';
 
 const DECLARATION = /(--[\w-]+)\s*:\s*([^;{}]+);/g;
+const IMPORT = /@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?[^;]*;/g;
 
-/** Every custom property the token CSS sets. A later file wins over an earlier one. */
-export function readTokens(files: readonly string[]): Map<string, string> {
+/** The files an `@import` names on this machine: a path starting with `.` or `/`. A web address or a package name is not followed. */
+function localImport(from: string, target: string): string | undefined {
+  if (!target.startsWith('.') && !target.startsWith('/')) return undefined;
+  const path = resolve(dirname(from), target);
+  for (const candidate of [path, `${path}.css`]) if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+  return undefined;
+}
+
+/**
+ * Every custom property the token CSS sets, and every file that was read to find them.
+ * A local `@import` is followed, once for each file, and what it brings in comes before the file's own settings, as in a browser.
+ * A later setting wins over an earlier one.
+ */
+export function readTokenFiles(files: readonly string[]): { tokens: Map<string, string>; read: string[] } {
   const tokens = new Map<string, string>();
-  for (const file of files) {
-    const text = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const read: string[] = [];
+  const seen = new Set<string>();
+  const visit = (file: string): void => {
+    const path = resolve(file);
+    if (seen.has(path)) return;
+    seen.add(path);
+    read.push(path);
+    const text = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    IMPORT.lastIndex = 0;
+    for (let m = IMPORT.exec(text); m !== null; m = IMPORT.exec(text)) {
+      const next = localImport(path, m[1] ?? '');
+      if (next !== undefined) visit(next);
+    }
+    const own = text.replace(IMPORT, '');
     DECLARATION.lastIndex = 0;
-    for (let m = DECLARATION.exec(text); m !== null; m = DECLARATION.exec(text)) tokens.set(m[1] ?? '', (m[2] ?? '').trim());
-  }
-  return tokens;
+    for (let m = DECLARATION.exec(own); m !== null; m = DECLARATION.exec(own)) tokens.set(m[1] ?? '', (m[2] ?? '').trim());
+  };
+  for (const file of files) visit(file);
+  return { tokens, read };
+}
+
+/** Every custom property the token CSS sets, following local imports. A later file wins over an earlier one. */
+export function readTokens(files: readonly string[]): Map<string, string> {
+  return readTokenFiles(files).tokens;
 }
 
 /** Colours typed in, most used first, as `[value, findings]`. */
