@@ -245,3 +245,24 @@ describe('on the scanner golden findings.json and apps/messy-app', () => {
     expect(Bun.spawnSync(['bun', CLI, 'draft', '/nope.json', '--out', '/tmp/x']).exitCode).toBe(2);
   });
 });
+
+describe('token files that import other files', () => {
+  const project = temp();
+  put(project, {
+    'src/index.css': '@import "tailwindcss";\n@import url("./theme/base.css") layer(base);\n@import "https://example.com/x.css";\n:root { --accent: #111111; }\n',
+    'src/theme/base.css': "@import './more';\n:root { --accent: #222222; --space-1: 4px; }\n",
+    'src/theme/more.css': '@import "../index.css";\n:root { --radius: 6px; }\n',
+  });
+  const findings = parseFindings(make([]));
+  const result = draftDefinition(findings, { project, out: join(temp(), 'draft'), tokens: [join(project, 'src', 'index.css')] });
+  test('reads what the file imports, once each, and says which files', () => {
+    expect(result.settings).toBe(3);
+    expect(result.tokenFiles.map(f => f.slice(f.indexOf('src')))).toEqual(['src/index.css', 'src/theme/base.css', 'src/theme/more.css']);
+  });
+  test('the importing file own settings win over what it imports', () => {
+    const brand = readFileSync(join(result.out, 'brands', 'draft.css'), 'utf8');
+    expect(brand).toContain('--accent: #111111;');
+    expect(brand).not.toContain('#222222');
+    expect(brand).toContain('Settings read from src/index.css, src/theme/base.css, src/theme/more.css.');
+  });
+});

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `draft` follows local `@import`s in the token files, once each, and says which files it read.
+
 ## 0.1.0 - 2026-12-15
 
 The first release on npm, as `@inregisterai/migrate`. It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
