@@ -42,7 +42,7 @@ export interface SwapAttribute {
 
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/;
 const ATTR = /^[a-z][\w-]*$/;
-const VALUE = /^[\w-]+$/;
+const VALUE = /^(?!__proto__$)[\w-]+$/;
 const PROP = /^[A-Za-z][\w]*$/;
 
 /** A swap rule read from a recipe, or undefined when any part of it is not a plain name. Nothing odd is ever written into code. */

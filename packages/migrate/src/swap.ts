@@ -53,7 +53,7 @@ function rewrite(text: string, at: number, name: string, rule: SwapRule): { from
   const seen = new Set<string>();
   for (const attr of tag.attrs as Attr[]) {
     if (CLASSES.has(attr.name)) return { reason: `${attr.name} is written on the element. Classes and sx stay as findings for the scan, so the use is left alone.` };
-    const map = rule.attributes[attr.name];
+    const map = own(rule.attributes, attr.name);
     if (map === undefined) return { reason: `The ${attr.name} prop is not one the recipe maps.` };
     seen.add(attr.name);
     if (map.flag === true) {
@@ -62,7 +62,7 @@ function rewrite(text: string, at: number, name: string, rule: SwapRule): { from
       continue;
     }
     const given = literal(attr.value);
-    const to = given === undefined ? undefined : map.values?.[given];
+    const to = given === undefined ? undefined : own(map.values, given);
     if (to === undefined) return { reason: `The value of ${attr.name} is not one the recipe maps.` };
     out.push(`${map.to}="${to}"`);
   }
@@ -84,6 +84,9 @@ function rewrite(text: string, at: number, name: string, rule: SwapRule): { from
   }
   return { from: at, to: end, text: `<${rule.tag}${out.length === 0 ? '' : ` ${out.join(' ')}`} />` };
 }
+
+/** A value the object holds itself. A name such as `constructor` or `toString` is on every object and is never found. */
+const own = <T>(table: Readonly<Record<string, T>> | undefined, key: string): T | undefined => (table !== undefined && Object.hasOwn(table, key) ? table[key] : undefined);
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
