@@ -6,6 +6,7 @@
  */
 import type { Messages } from './config.ts';
 import type { KnownCall, SharedEntry } from './types.ts';
+import type { FormatJob } from './behaviours.ts';
 
 export interface Advice {
   /** Use this shared entry. */
@@ -49,9 +50,22 @@ export interface Advice {
   readonly behaviour: (job: 'dismiss' | 'roving-focus' | 'trap-focus') => string;
   /** State for what is open, shown or chosen, held by the code itself. */
   readonly localState: string;
-  /** Money, numbers, dates or lists shaped in code. */
-  readonly format: string;
+  /** Money, numbers, dates or lists shaped in code. `use` is the job a shared formatter would do in its place. */
+  readonly format: (use: FormatJob) => string;
 }
+
+/** What each formatting job writes, in plain words. */
+const FORMAT_NOUNS: Readonly<Record<FormatJob, string>> = {
+  number: 'numbers',
+  money: 'sums of money',
+  percent: 'percents',
+  duration: 'lengths of time',
+  compact: 'short large numbers, such as 12K',
+  ordinal: 'places in an order, such as 1st and 2nd',
+  list: 'lists of names',
+  'relative-time': 'times such as 3 days ago',
+  date: 'dates and times',
+};
 
 /** `a`, `a and b`, `a, b and c`. */
 export function sayList(items: readonly string[]): string {
@@ -99,7 +113,10 @@ const INREGISTER: Advice = {
         ? 'Use the roving-focus behaviour on the atom. It moves focus with the arrow keys and keeps one tab stop.'
         : 'Use the trap-focus behaviour on the atom, or put the atom in the overlay stack. It keeps focus inside and gives it back.',
   localState: 'Declare it under local in the composition, read it as @local.name, and change it with set. It does not belong in the state registry.',
-  format: 'Use a formatter from the content layer, so the reader\'s language and region decide how it shows. Do not shape it in code.',
+  format: use =>
+    use === 'date'
+      ? 'Use a formatter from the content layer, so the reader\'s language and region decide how it shows. Do not shape it in code.'
+      : `Bind the raw value and show it with the content layer's ${use} formatter, such as "@value as ${use}"${use === 'money' ? ', handing it the currency' : ''}, so the reader's language and region decide how it shows. Do not shape it in code.`,
 };
 
 /** `Button from @acme/ui`, or `Button from your component library` when the import path is not known. */
@@ -138,7 +155,7 @@ const GENERIC: Advice = {
         ? 'Use the shared menu, tabs or list component that moves focus with the arrow keys.'
         : 'Use the shared dialog component, which keeps focus inside and gives it back.',
   localState: 'Keep it in the one shared place your codebase uses for state that belongs to a single component, not in each component by hand.',
-  format: 'Use your shared formatting helpers or your translation library, so one place decides how money, numbers and dates show for each language and region.',
+  format: use => `Use your shared formatting helpers or your translation library, so one place decides how ${FORMAT_NOUNS[use]} show for each language and region.`,
 };
 
 export function adviceFor(messages: Messages): Advice {

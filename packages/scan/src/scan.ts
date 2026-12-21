@@ -653,7 +653,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
               ? say.behaviour(made.job)
               : made.kind === 'local-ui-state'
                 ? say.localState
-                : say.format;
+                : say.format(made.use);
         add(made.kind, made.offset, made.what, instead);
       }
     }

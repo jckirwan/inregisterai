@@ -101,7 +101,7 @@ Do not copy anything from `apps/messy-app`. It is written to drift on purpose.
 | `hand-rolled-overlay` | A dialog or modal put on screen by hand: a portal, `aria-modal`, the `dialog` role, a `<dialog>` element or `showModal`. The advice: use a composition on the overlay stack, which owns whether it is open, Escape, focus and the page behind |
 | `hand-rolled-behaviour` | The Escape key, the arrow keys or the Tab key handled in code. The advice names the behaviour that does the job: `dismiss`, `roving-focus` or `trap-focus` |
 | `local-ui-state` | State for what is open, shown, selected or current, held in a state hook or a Vue ref. The advice: declare it under `local` in a composition |
-| `hand-formatted-value` | Money, numbers, dates or lists formatted in code with `Intl` or `toLocaleString` and its kin. The advice: a formatter from the content layer (record 0054) |
+| `hand-formatted-value` | Money, numbers, dates or lists formatted in code: `Intl` or `toLocaleString` and its kin, digits chosen with `toFixed` or `toPrecision`, items joined with `join(", ")`, or a unit joined to a value by hand (a template that ends a value with `%`, `h` or `k`, starts it with `$`, or adds an English ordinal ending). A percent or unit on a line that sets a size in a style is left alone. The advice names the formatter that does the job, such as `money` or `duration` ([0067](decisions/0067-formatters-by-name-in-the-content-layer.md)); with the generic preset it names the job in plain words |
 
 The line "From the shared list" is the share of controls and sections on screen that come from the shared list, out of those it found.
 

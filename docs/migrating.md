@@ -191,7 +191,7 @@ Anything else is not done. The agent leaves the finding for a person and says wh
 | `hand-rolled-overlay` | Fits when a composition on the overlay stack, such as `confirm-overlay`, does the job. Otherwise the draft's composition is the start |
 | `hand-rolled-behaviour` | Fits when the behaviour named in the finding goes on an atom of the composition |
 | `local-ui-state` | Fits. Declare it under `local` in the composition, and bind it as `@local.name` |
-| `hand-formatted-value` | Waits for the formatters of record 0054. Leave it and keep the list |
+| `hand-formatted-value` | Fits. Bind the raw value and show it with the formatter the finding names, such as `"@order.total as money"` ([0067](decisions/0067-formatters-by-name-in-the-content-layer.md)). A sentence built from parts becomes a word with formatted blanks. Dates wait for a date formatter: leave those and keep the list |
 | `overrides` | Fits when a setting of the block's use, such as `tap`, says it. Otherwise the brand file. A new setting on a block is a design choice for a person |
 
 ### Check the loop works
