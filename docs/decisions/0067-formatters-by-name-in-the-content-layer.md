@@ -20,13 +20,13 @@ Named helpers ([helpers.json](../../definition/helpers.json)) were the nearest t
 - **Ordinals come from words, picked by ordinal rules.** `Intl` gives the rule (one, two, few, other) but no words, so an ordinal formatter names a shared word with one form per ordinal rule and the number at `{count}`: `{ "one": "{count}st", "two": "{count}nd", "few": "{count}rd", "other": "{count}th" }`. The check holds that word to the language's ordinal rules, not its counting rules (IR212).
 - **The region is the reader's or the page's, never a brand's (0054).** The page drawer takes `region` beside `language`, and writes values for both, such as `en` and `NZ` as `en-NZ`. Left out, the language alone decides.
 - **The `amount` atom writes its three kinds with the same code**, so an amount reads the same as a value a page formats. **Pagination's page links** take their number from `page-window` and show it `as number`.
-- The check: IR314 a formatter that does not exist, IR315 a card that is wrong (a kind not coded, a setting its kind does not take, no worked cases), IR316 a bind that hands it the wrong things, IR208 a word it needs is missing.
+- **Sentences built from parts are words with blanks** (#293, second part): "3rd highest of 12" is the word `"{rank} highest of {count}"` with `rank` shown `as ordinal` and `count` `as number`, never strings joined in code. A word with forms takes its form from the raw number of its blank named `count`, even when a formatter writes it, so a formatted count still says "1 person". Filled with two blanks or more, one must be named `count` (IR209). When `count` is shown by an ordinal formatter, the form is picked by the language's ordinal rules, and the check holds that word's forms to them in every language (IR212).
+- The check: IR314 a formatter that does not exist, IR315 a card that is wrong (a kind not coded, a setting its kind does not take, no worked cases), IR316 a bind that hands it the wrong things, IR208 a word it needs is missing, IR209 a word with forms and no blank named `count` to pick them.
 
 ## Consequences
 
 - A value is written in one place. A language or region changes every page at once, and the check sees every formatted value.
 - Helpers stay pure and the same everywhere. A formatter is the one place a language changes the answer.
-- Sentences built from parts ("3rd highest of 12") are words with blanks, each blank a formatted value. Picking a plural or ordinal form by a named blank, and checking it like other words, is the next slice of #293.
 - A definition built on the release must add `format.missing`, and the ordinal word if it formats ordinals, to its own words. The check says so.
 - `relative-time` with no `now` reads the clock, so a page drawn on a server and again in the browser can differ by a step. A page that needs them the same hands `now`.
 - Open: dates and times as their own kind, and units such as kilometres, are left for a later slice, researched the way the eight were.

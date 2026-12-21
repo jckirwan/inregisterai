@@ -174,3 +174,39 @@ export function wordsFormattersNeed(definition: Definition): { readonly plain: S
   }
   return { plain, ordinal, needed };
 }
+
+/** The blank whose number picks a word's form: `count` when the word ref fills one, or else its only blank. With more, IR209 asks for `count`. */
+export function formPickerOf(values: Readonly<Record<string, unknown>>): string | undefined {
+  if (Object.hasOwn(values, 'count')) return 'count';
+  const names = Object.keys(values);
+  return names.length === 1 ? names[0] : undefined;
+}
+
+/** True when a value is shown as a place in an order, by an ordinal formatter. */
+export function shownAsPlace(definition: Definition, value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const name = (value as { as?: unknown }).as;
+  return typeof name === 'string' && definition.formatters?.[name]?.kind === 'ordinal';
+}
+
+/**
+ * Words whose form is picked by a place in an order, not a count (0067): a word with forms whose picking blank is shown by an
+ * ordinal formatter, such as { "#race.place": { "count": "@runner.place as ordinal" } }. Their forms follow the ordinal rules.
+ */
+export function wordsPickedByPlace(definition: Definition): Set<string> {
+  const found = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) for (const item of value) walk(item);
+    else if (typeof value === 'object' && value !== null) {
+      const record = value as Record<string, unknown>;
+      const values = record['values'];
+      if (typeof record['$word'] === 'string' && record['select'] === undefined && typeof values === 'object' && values !== null) {
+        const pick = formPickerOf(values as Record<string, unknown>);
+        if (pick !== undefined && shownAsPlace(definition, (values as Record<string, unknown>)[pick])) found.add(record['$word']);
+      }
+      for (const inner of Object.values(record)) walk(inner);
+    }
+  };
+  for (const card of Object.values(definition.entries)) walk(card);
+  return found;
+}

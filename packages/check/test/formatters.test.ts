@@ -89,3 +89,52 @@ describe('formatters (0067)', () => {
     expect(codes(short)).toEqual(['IR212']);
   });
 });
+
+/** The word ref that fills the team count in the team list, so a test can fill it in another way. */
+function teamCount(definition: Mutable<Definition>): Record<string, unknown> {
+  let found: Record<string, unknown> | undefined;
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) for (const item of value) walk(item);
+    else if (typeof value === 'object' && value !== null) {
+      const record = value as Record<string, unknown>;
+      if (record['$word'] === 'team.count') found = record;
+      for (const inner of Object.values(record)) walk(inner);
+    }
+  };
+  walk(entry(definition, 'team-list').composition);
+  if (found === undefined) throw new Error('the team list shows no team count');
+  return found;
+}
+
+describe('sentences built from parts (#293)', () => {
+  test('a word with forms filled with two blanks names the one that picks its form "count" (IR209)', () => {
+    const problems = checkWith(definition => {
+      for (const words of Object.values(definition.words)) {
+        const forms = words['team.count'] as Record<string, string>;
+        for (const form of Object.keys(forms)) forms[form] = `{rank} ${forms[form]?.replace('{count}', '{total}') ?? ''}`;
+      }
+      teamCount(definition)['values'] = { rank: { $bind: 'props.people.length', as: 'ordinal' }, total: { $bind: 'props.people.length' } };
+    });
+    expect(codes(problems)).toContain('IR209');
+  });
+
+  test('with the total named count, "3rd of 12" passes', () => {
+    const problems = checkWith(definition => {
+      for (const words of Object.values(definition.words)) {
+        const forms = words['team.count'] as Record<string, string>;
+        for (const form of Object.keys(forms)) forms[form] = `{rank} ${forms[form] ?? ''}`;
+      }
+      teamCount(definition)['values'] = { rank: { $bind: 'props.people.length', as: 'ordinal' }, count: { $bind: 'props.people.length', as: 'number' } };
+    });
+    expect(codes(problems)).toEqual([]);
+  });
+
+  test('a word whose form a place picks follows the ordinal rules in every language (IR212)', () => {
+    const problems = checkWith(definition => {
+      teamCount(definition)['values'] = { count: { $bind: 'props.people.length', as: 'ordinal' } };
+    });
+    // English places need "one", "two", "few" and "other"; the count word has only "one" and "other". French and Spanish already fit.
+    expect(codes(problems)).toEqual(['IR212']);
+    expect(problems[0]?.message).toContain('a place in an order');
+  });
+});

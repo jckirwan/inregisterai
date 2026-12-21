@@ -261,6 +261,15 @@ function warnMissing(key: string, language: string): void {
   console.warn(`InRegisterAi: the word "${key}" has no text in the language "${language}", so it shows as nothing. Add it to the words for "${language}".`);
 }
 
+/**
+ * The blank whose number picks a word's form: the one named `count`, or else the first that holds a number, in the order
+ * written. The check asks for `count` wherever two blanks could hold numbers (IR209).
+ */
+function formPicker(ref: WordRef, raw: Readonly<Record<string, unknown>>): string | undefined {
+  if (Object.hasOwn(raw, 'count')) return 'count';
+  return Object.keys(ref.values ?? {}).find(name => typeof raw[name] === 'number');
+}
+
 function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
   const key = ref.select === undefined ? ref.$word : `${ref.$word}.${asText(resolveValue(ref.select, scope))}`;
   const word = language.words[key];
@@ -269,14 +278,22 @@ function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
     return '';
   }
 
+  // Each blank as it is shown, and as the value it holds: a blank shown by a formatter is words, but its number still picks the form.
   const values: Record<string, unknown> = {};
-  for (const [name, bind] of Object.entries(ref.values ?? {})) values[name] = resolveValue(bind, scope);
+  const raw: Record<string, unknown> = {};
+  for (const [name, bind] of Object.entries(ref.values ?? {})) {
+    values[name] = resolveValue(bind, scope);
+    raw[name] = isBind(bind) && bind.as !== undefined ? resolveBind(bind.$bind, scope) : values[name];
+  }
 
   let sentence: string;
   if (isPluralForms(word)) {
-    // The number that picks the form is the first number among the blanks.
-    const count = Object.values(values).find((value): value is number => typeof value === 'number') ?? 0;
-    const form = new Intl.PluralRules(language.locale ?? language.id).select(count);
+    const pick = formPicker(ref, raw);
+    const count = Number(pick === undefined ? 0 : raw[pick]);
+    // A blank shown as a place in an order picks by the language's ordinal rules: 1st, 2nd, 3rd (0067).
+    const by = pick === undefined ? undefined : ref.values?.[pick];
+    const type: Intl.PluralRuleType = isBind(by) && by.as !== undefined && language.formatters?.[by.as]?.kind === 'ordinal' ? 'ordinal' : 'cardinal';
+    const form = new Intl.PluralRules(language.locale ?? language.id, { type }).select(Number.isFinite(count) ? count : 0);
     sentence = word[form] ?? word.other ?? '';
   } else {
     sentence = word;
