@@ -9,10 +9,10 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.7.0 to dist/release/ with 70 atoms.
+Wrote InRegisterAi 0.8.0 to dist/release/ with 68 atoms.
 ```
 
-The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/release/src/library.ts`.
+The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
 
 What `dist/release/` holds:
 
@@ -245,7 +245,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.7.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.8.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
@@ -449,13 +449,7 @@ A page whose card says `"handedIn": true` gets its content from the app while it
 
 ## Upgrading from 0.7
 
-Five changes a site may feel:
-
-- **Your own blocks register by a call.** `generated/web/registered.ts` no longer registers blocks when it is imported. Call `registerOwnBlocks()` from it. An import kept only for its side effect now gives no blocks and no error. Keep each block's code in a folder of its own, `registered/<name>/web.ts`; the check refuses code beside its card (IR713).
-- **Images are drawn by name.** `ir-image` takes only `name`, the name of a registered image. Register each picture as an image asset with its alt text, then replace `src`, `width`, `height` and `description` with `name`. A page that still uses the old settings draws nothing.
-- **A DELETE call sends its fields in the address.** The contract client puts what a GET, HEAD or DELETE call takes in the query string, not in a body. Check that your backend reads a DELETE's fields from there.
-- **Rows wrap on narrow screens.** A row with `grow="first"` still stacks when narrow. Any other row now wraps, so small groups share a line on a phone. Set `narrow` on the row to choose.
-- **`targets` is honoured.** `generate` writes only the targets `inregister.json` names, and removes the files it wrote for a target you take out. Leaving out `web` removes `web/`.
+What a site changes to move to 0.8, with the fix for each change that breaks, is in the [changelog](../CHANGELOG.md#upgrading-from-07). Start with `migrate upgrade`, which makes the renames it can be certain of and lists the rest ([migrating](migrating.md#move-a-definition-to-a-newer-release)).
 
 ## On Windows and in .NET
 

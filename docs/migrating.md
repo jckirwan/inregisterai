@@ -141,6 +141,7 @@ It is a dry run. Add `--write` to change the files, then run `bun run format` on
 
 - IR144, a list that repeats with no key: a `key` is added where each item has an obvious id (`id`, then `key`, `uuid` or `slug`), or where the items are plain words or numbers. The item's shape is read from the card's props, the page's content shape, or what the call returns. A list whose items have no id, or whose shape is not known, is listed with where it is.
 - IR714, an atom that does not name its control: the control is named when the atom's web code makes exactly one element with `createElement`. An atom whose code makes several, or none, is listed. A card above atom level that names a control has it taken off.
+- Release 0.8 renames ([CHANGELOG](../CHANGELOG.md#upgrading-from-07)): a use of the old `close-button` atom becomes a `button` with `iconframe: square` and `icon: close`, a use of `icon-button` a `button` with `iconframe: padded`, and a use of `hidden-text` a `text` with `unseen: true`, each keeping its settings. A definition with its own card of that name is left alone. The level names `molecule`, `organism` and `template` become `block` (IR177). It lists a close button that says nothing about a press, since it no longer closes the dialog round it, a tag with a remove label or action (use the `removable-tag` recipe), and atoms still in the old `blocks/` folder.
 
 Each new rule that refuses old definitions says in its record whether `upgrade` handles it.
 
