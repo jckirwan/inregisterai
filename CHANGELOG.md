@@ -4,13 +4,27 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## 0.8.0 - Unreleased
+## 0.9.0 - Unreleased
+
+### Added
+
+- **Named operations on lists, numbers and groups** ([0069](docs/decisions/0069-a-small-set-of-named-operations-composed-through-args.md), #333). Twelve helpers, `kept`, `dropped`, `added`, `keys`, `count`, `taken`, `total`, `at`, `with-field`, `plus`, `compare` and `not`, composed by nesting binds in args, so a transfer list moves every ticked item and a stepper marks the steps before the current one. A helper card may give the `value` it is passed, refused when it does not fit (IR317), and `keepsShape`. A helper the product does not ship is refused (IR318). The helpers reference is generated.
+
+### Changed
+
+- **The a11y gate runs on pull requests into main** (#336). A pull request into an integration branch skips it, and the whole gate runs once on that branch's pull request into main and on every push to main.
+
+### Upgrading from 0.8
+
+- **A helper your definition declares itself is refused** (IR318). No platform has code to run it, so a page using it failed when drawn. Use the product's helpers, combining them through args, or ask for a new one in the product. A helper code registry for a site's own helpers is #335.
+- **A value a helper cannot take is refused** (IR317). Most often a list of rows set into a list of keys through `toggled`, `moved` or `ordered`, which now give back the shape they were passed. Set the value into a local of the same shape, or pass it through `keys` first.
+
+## 0.8.0 - 2026-12-22
 
 The first entry in this file. It covers what changed since 0.7.0, the release this repository started at. Each line names its pull request or decision record.
 
 ### Added
 
-- **Named operations on lists, numbers and groups** ([0069](docs/decisions/0069-a-small-set-of-named-operations-composed-through-args.md), #333). Twelve helpers, `kept`, `dropped`, `added`, `keys`, `count`, `taken`, `total`, `at`, `with-field`, `plus`, `compare` and `not`, composed by nesting binds in args, so a transfer list moves every ticked item and a stepper marks the steps before the current one. A helper card may give the `value` it is passed, refused when it does not fit (IR317), and `keepsShape`. A helper the product does not ship is refused (IR318). The helpers reference is generated.
 - **Formatters by name in the content layer** ([0067](docs/decisions/0067-formatters-by-name-in-the-content-layer.md), #310). A bind names one with `as`, such as `"@order.total as money"`. Eight kinds, written once on `Intl`: number, money, percent, duration, compact, ordinal, list and relative time. A site registers its own in `formatters.json`, laid over the release's `library/formatters.json`. `drawPage` takes `region` beside `language`. One missing-value word per language, `format.missing`. New check rules IR314 (unknown formatter), IR315 (a wrong card), IR316 (a wrong bind) and IR208 (a needed word missing, only when a bind uses a formatter).
 - **Sentences built from formatted parts** (#311). A word's forms are picked by the plural rules, or by the ordinal rules when `count` is shown by an ordinal formatter (IR212). IR209: a word with two blanks or more names the one called `count`.
 - **A section rhythm** (#315). The stack atom's `look: sections` takes its room from the new brand settings `--section-gap` and `--section-heading-gap`. IR179 (a warning) names two or more spacers in a row.
@@ -64,6 +78,7 @@ bun run check
 
 Then, for each change:
 
+- **Add the missing-value word.** A page whose binds use a formatter (`as money` and the like) needs a `format.missing` word in its default language, such as "Not known", or the check refuses it (IR208). `upgrade` does not add it, since only you know the words.
 - **Register the recipes you use.** The release ships atoms and behaviours only. A dialog, tabs, menu or any other composition a page uses is unknown until you register its recipe: name the recipe's `blocks` folder in `registerFrom` (a release carries them under `recipes/`), or ask MCP `get` for the recipe and register it. The check names a missing one as an unknown block.
 - **`close-button` and `icon-button`.** `upgrade` rewrites each use to `button`: `close-button` gets `"iconframe": "square", "icon": "close"`, `icon-button` gets `"iconframe": "padded"`, and every other setting stays. A definition with its own card of that name is left alone. Or register the recipes of the same name, kept for this release only.
 - **A close button must say what it closes.** It no longer closes the dialog round it. Give it `"on press": { "close": "window" }`, or the handle of what it closes. `upgrade` lists each one with no `on press`.
