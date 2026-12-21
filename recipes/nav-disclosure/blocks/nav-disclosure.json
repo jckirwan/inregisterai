@@ -21,8 +21,6 @@
         "emphasis": "text",
         "tap": "@props.tap",
         "expands": true,
-        "icon": "chevron-down",
-        "iconplace": "end",
         "label": "@text.label",
         "handle": "trigger",
         "behaviours": [{ "disclose": { "open": "@local.open", "panel": "@handle.panel" } }],

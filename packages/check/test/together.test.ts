@@ -33,6 +33,15 @@ describe('IR136: settings that go together on one use', () => {
     expect(codes(checkPage([button({ iconplace: 'end' })]))).toEqual(['IR136']);
   });
 
+  test('a button that opens a box draws its own arrow, so an icon at its end would draw a second', () => {
+    const problems = checkPage([button({ expands: true, icon: 'next', iconplace: 'end' })]);
+    expect(codes(problems)).toEqual(['IR136']);
+    expect(problems[0]?.message).toContain('which fight.');
+    expect(codes(checkPage([button({ expands: true, arrowicon: 'next' })]))).toEqual([]);
+    expect(codes(checkPage([button({ expands: true, icon: 'next' })]))).toEqual([]);
+    expect(codes(checkPage([button({ icon: 'next', iconplace: 'end' })]))).toEqual([]);
+  });
+
   test('two settings that fight are refused', () => {
     const problems = checkPage([outside({ look: 'button', cardhover: 'action' })]);
     expect(codes(problems)).toEqual(['IR136']);

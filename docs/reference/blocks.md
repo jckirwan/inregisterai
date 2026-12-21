@@ -389,6 +389,7 @@ Starts an action when pressed.
 - `paddinginline` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
 - `paddingblock` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
 - `arrowicon` needs `expands`. The arrow is the cue that a button opens a box, so there is no arrow to change without expands.
+- `expands` cannot go with `iconplace: end`. A button that opens a box draws its own arrow after its words, so an icon at its end would draw a second. Use arrowicon to change that arrow.
 
 **Words**
 
