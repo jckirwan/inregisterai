@@ -266,3 +266,27 @@ describe('token files that import other files', () => {
     expect(brand).toContain('Settings read from src/index.css, src/theme/base.css, src/theme/more.css.');
   });
 });
+
+describe('common colour names', () => {
+  const project = temp();
+  put(project, {
+    'src/theme.css': ':root { --background: 0 0% 100%; --foreground: oklch(0.2 0 0); --primary: #2447F9; --border: #dddddd; --color-text: #000000; --muted-foreground: var(--foreground); }\n',
+  });
+  const findings = parseFindings(make([]));
+  const result = draftDefinition(findings, { project, out: join(temp(), 'draft'), tokens: [join(project, 'src', 'theme.css')] });
+  test('gives the check settings from the names the site uses, and lists each one', () => {
+    expect(result.mapped.map(m => [m.setting, m.from, m.value])).toEqual([
+      ['--color-surface', '--background', 'hsl(0 0% 100%)'],
+      ['--color-action', '--primary', '#2447F9'],
+      ['--color-muted', '--muted-foreground', 'var(--foreground)'],
+      ['--color-line', '--border', '#dddddd'],
+    ]);
+    const brand = readFileSync(join(result.out, 'brands', 'draft.css'), 'utf8');
+    expect(brand).toContain('--color-surface: hsl(0 0% 100%); /* from --background */');
+    expect(brand).toContain('Delete a line to undo it');
+  });
+  test('a setting the site already sets is left as it is', () => {
+    expect(result.mapped.some(m => m.setting === '--color-text')).toBe(false);
+    expect(readFileSync(join(result.out, 'brands', 'draft.css'), 'utf8')).not.toContain('--color-text: oklch');
+  });
+});

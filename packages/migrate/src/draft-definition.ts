@@ -4,7 +4,8 @@ import { check } from '../../check/src/index.ts';
 import { loadDefinition } from '../../definition/src/index.ts';
 import { sharedList } from '../../generate/src/web.ts';
 import type { SharedList } from '../../generate/src/find.ts';
-import { draftBrand, readTokenFiles, typedColours } from './brand.ts';
+import type { Mapped } from './brand.ts';
+import { draftBrand, mapCommonNames, readTokenFiles, typedColours } from './brand.ts';
 import { librarySharedList, matchCards, readLibrary } from './cards.ts';
 import type { CardDraft } from './cards.ts';
 import { composeTodo, draftCompositions } from './compose.ts';
@@ -47,6 +48,8 @@ export interface DraftResult {
   /** Every release found in the project when none was given. More than one means none is named: say which with libraryRelease. */
   readonly releasesFound: readonly string[];
   readonly settings: number;
+  /** Settings given from a name the site already used, such as `--foreground` for `--color-text`. Each is a comment line in the draft brand. */
+  readonly mapped: readonly Mapped[];
   /** Every token file read: the ones named, and the ones they import. */
   readonly tokenFiles: readonly string[];
   readonly cards: readonly CardDraft[];
@@ -74,7 +77,8 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   // Brand: the project's own token settings.
   const tokenPaths = tokenFiles(project, options.tokens ?? [], config);
   const read = readTokenFiles(tokenPaths);
-  const brand = draftBrand(read.tokens, typedColours(file), read.read, project);
+  const mapped = mapCommonNames(read.tokens);
+  const brand = draftBrand(read.tokens, typedColours(file), read.read, project, mapped);
   write(join(out, 'brands', 'draft.css'), brand);
   write(join(out, 'brands', 'shared.css'), '/* Settings every brand shares. */\n');
 
@@ -131,7 +135,8 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
     wordsRestored: words.restored,
     ...(library === undefined ? {} : { library }),
     releasesFound,
-    settings: read.tokens.size,
+    settings: read.tokens.size + mapped.length,
+    mapped,
     tokenFiles: read.read,
     cards,
     calls,

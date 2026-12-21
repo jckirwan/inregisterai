@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `draft` follows local `@import`s in the token files, once each, and says which files it read.
+- `draft` gives brand settings from well-known colour names (`--foreground` for `--color-text`, and so on), and lists each mapping in the draft so it can be undone.
 
 ## 0.1.0 - 2026-12-15
 

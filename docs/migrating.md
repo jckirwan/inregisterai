@@ -88,7 +88,7 @@ The draft is built on the product's release, so `find` and `get` on it see the r
 
 | In the draft | Comes from |
 |---|---|
-| `brands/draft.css` | The app's own token CSS (`--tokens`, or the `tokens.css` paths of `drift-scan.config.json`). A local `@import` in a token file is followed, once for each file, and the draft lists every file it read. Colours typed in with no name are listed, commented out, for you to name |
+| `brands/draft.css` | The app's own token CSS (`--tokens`, or the `tokens.css` paths of `drift-scan.config.json`). A local `@import` in a token file is followed, once for each file, and the draft lists every file it read. Where the site names its colours as most themes do (`--foreground`, `--background`, `--primary`, `--muted-foreground`, `--border`, `--destructive`, `--card`, `--popover`, `--ring`), the draft sets the matching brand setting from it and lists each one as a comment line, so you can delete it. A setting the site already sets is never overridden. Colours typed in with no name are listed, commented out, for you to name |
 | `inregister.json` | The manifest, naming the release's library as `library` |
 | `words/en.json` | Words typed into screens, with keys like `invite-modal.send-invite`. Words the scan cut short are read back in full from the source. Words that cannot be read back exactly, such as words with a value in the middle, are left out |
 | `blocks/` | Empty. The shared library's exports (`--library`, or the config's package entries) are matched with `find` against the release's shared list, or `--against` a definition. A match uses the shared block. Everything else goes on the to-do list, because a card that points at a React component can never pass the check |
