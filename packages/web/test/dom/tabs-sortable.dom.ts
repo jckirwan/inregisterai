@@ -204,11 +204,11 @@ const seen: Record<string, unknown> = {};
 
 const sortables = (): HTMLElement[] => [...target.querySelectorAll<HTMLElement>('ir-list[role=list]')];
 const itemsOf = (list: HTMLElement | undefined): string => [...(list?.querySelectorAll(':scope > [role=listitem]') ?? [])].map(one => one.querySelector('ir-text')?.getAttribute('text')).join(',');
-const moves = (list: HTMLElement | undefined): HTMLElement[] => [...(list?.querySelectorAll<HTMLElement>('ir-icon-button[move]') ?? [])];
+const moves = (list: HTMLElement | undefined): HTMLElement[] => [...(list?.querySelectorAll<HTMLElement>('ir-button[move]') ?? [])];
 const reach = (list: HTMLElement | undefined): string => moves(list).map(one => (one.hasAttribute('inert') ? '-' : one.getAttribute('move')?.charAt(0))).join('');
 const spoken = (list: HTMLElement | undefined): string => list?.closest('ir-stack')?.querySelector('ir-announce')?.getAttribute('text') ?? '';
 const focusedMove = (): string => {
-  const host = (document.activeElement as HTMLElement | null)?.closest('ir-icon-button');
+  const host = (document.activeElement as HTMLElement | null)?.closest('ir-button');
   return host === null || host === undefined ? 'none' : (host.getAttribute('label') ?? '');
 };
 

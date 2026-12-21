@@ -74,17 +74,9 @@
       "name": "button",
       "what": "Lance une action."
     },
-    "icon-button": {
-      "name": "icon-button",
-      "what": "Un bouton qui ne montre qu'une icône. Son libellé parlé est obligatoire."
-    },
     "toggle-button": {
       "name": "toggle-button",
       "what": "Un bouton qui reste enfoncé ou relâché."
-    },
-    "close-button": {
-      "name": "close-button",
-      "what": "Ferme la boîte de dialogue ou le panneau où il se trouve. Son libellé parlé est obligatoire."
     },
     "skip-link": {
       "name": "skip-link",

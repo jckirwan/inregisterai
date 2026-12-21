@@ -33,7 +33,15 @@
     },
     "iconalone?": {
       "type": "boolean",
-      "description": "With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, use icon-button."
+      "description": "With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, give it an iconframe."
+    },
+    "iconframe?": {
+      "enum": ["square", "padded"],
+      "description": "Shows only the icon, in a frame of its own; the label stays as the name a screen reader says, and with no label nothing is drawn. square is at least the tap size each way with the second space step all round, as a close button is; with the text emphasis it is the bare symbol, with no fill and no edge, and under a pointer a wash of its own colour as strong as the brand's --symbol-hover-wash. padded is the tap height with room to the sides, as an icon button in a toolbar is, and less room at the compact density."
+    },
+    "move?": {
+      "enum": ["up", "down"],
+      "description": "Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. The reorder behaviour listens for it. Give icon or move, not both."
     },
     "fieldheight?": {
       "type": "boolean",
@@ -84,6 +92,13 @@
   "together": [
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
     { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." },
+    { "if": "move", "needs": "iconframe", "why": "The move symbol is drawn alone, so it needs a frame to sit in." },
+    {
+      "if": "move",
+      "refuses": "icon",
+      "why": "Both say which symbol the button shows. Use move for the product's own up or down symbol, or icon for a symbol named from the brand's set."
+    },
+    { "if": "iconframe", "refuses": "iconalone", "why": "The frame already shows the icon alone." },
     { "if": { "cardhover": "nudge" }, "needs": "icon", "why": "Only the icon moves, so with no icon nothing would." },
     {
       "if": "density",

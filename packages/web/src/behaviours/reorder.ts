@@ -1,9 +1,9 @@
 import { setAttr, text, type Behaviour, type Item } from './behaviour.ts';
 
-/** The ways a move button inside an item can point, as `icon-button`'s `move` says. */
+/** The ways a move button inside an item can point, as `button`'s `move` says. */
 const WAYS = { up: -1, down: 1 } as const;
 
-/** The move button of one way inside an item, if it has one: an `icon-button` with that `move`. */
+/** The move button of one way inside an item, if it has one: a `button` with that `move`. */
 function moveButton(item: Item, way: keyof typeof WAYS): HTMLElement | null {
   return item.element.querySelector<HTMLElement>(`[move="${way}"]`);
 }
@@ -15,7 +15,7 @@ function controlOf(button: HTMLElement): HTMLElement {
 
 /**
  * `reorder`: the atom's items can be put in another order. Alt with an arrow key moves the item whose control has focus one
- * place along `orientation` (vertical unless said); a press on a move button in an item (an `icon-button` with `move` set to
+ * place along `orientation` (vertical unless said); a press on a move button in an item (a `button` with `move` set to
  * `up` or `down`) moves it one place; a drag with the pointer moves an item to where it is let go. Each way raises `reorder`
  * with the item's key, the place it came from and the place it goes to (from 1), and the keys in the new order; the page, or
  * the composition's own local value, changes the list.

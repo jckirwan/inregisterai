@@ -129,7 +129,9 @@
                   }
                 },
                 {
-                  "close-button": {
+                  "button": {
+                    "iconframe": "square",
+                    "icon": "close",
                     "tap": "@props.closetap",
                     "label": "@text.closelabel",
                     "when": { "@props.closebutton": "match", "to": "none", "then": false, "else": true },

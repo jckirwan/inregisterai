@@ -70,7 +70,7 @@ const page = {
   purpose: 'Test page.',
   frame: 'plain',
   composition: [
-    { use: 'tooltip', text: { text: 'Deletes the row' }, slots: { trigger: [{ use: 'icon-button', props: { icon: 'info' }, text: { label: 'Delete' } }] } },
+    { use: 'tooltip', text: { text: 'Deletes the row' }, slots: { trigger: [{ use: 'button', props: { iconframe: 'padded', icon: 'info' }, text: { label: 'Delete' } }] } },
     { use: 'popover', text: { label: 'Open panel' }, slots: { body: [words('Panel words')] } },
     { use: 'popover', reach: { trigger: { icon: 'info', iconalone: true } }, text: { label: 'More' }, slots: { body: [words('Icon panel')] } },
     { use: 'menu', text: { label: 'Actions' }, slots: { items: [words('My account'), button('Edit'), { use: 'divider' }, button('Delete')] } },
@@ -117,7 +117,7 @@ await wait();
 const seen: Record<string, unknown> = {};
 
 // The tooltip: a note tied to its trigger, shown on focus at once and on hover after the brand's wait, put away by Escape.
-const tipButton = target.querySelector('ir-icon-button button') as HTMLButtonElement;
+const tipButton = target.querySelector('ir-button[iconframe=padded] button') as HTMLButtonElement;
 const note = document.getElementById(attr(tipButton, 'aria-describedby') ?? '') as HTMLElement | null;
 const tipTrigger = tipButton.closest('ir-row') as HTMLElement;
 seen['tip'] = { role: attr(note, 'role'), hidden: note?.hidden ?? null, words: note?.textContent?.trim() ?? null, surface: (note?.className ?? '').includes('ir:bg-(--tip-surface)'), coded: target.querySelectorAll('ir-tooltip').length };
@@ -179,7 +179,7 @@ const alertOpener = press('Open alert');
 alertOpener.focus();
 alertOpener.click();
 await wait();
-seen['alert'] = { role: attr(alert, 'role'), open: alert.open, described: said?.textContent?.trim() ?? null, first: document.activeElement?.textContent?.trim() ?? null, closers: alert.querySelectorAll('ir-close-button').length };
+seen['alert'] = { role: attr(alert, 'role'), open: alert.open, described: said?.textContent?.trim() ?? null, first: document.activeElement?.textContent?.trim() ?? null, closers: alert.querySelectorAll('ir-button[iconframe=square]').length };
 press('Cancel').click();
 await wait();
 
@@ -187,7 +187,7 @@ await wait();
 const profile = dialogOf('Profile');
 press('Open profile').click();
 await wait();
-seen['profile'] = { first: document.activeElement?.localName ?? null, inside: profile.contains(document.activeElement), closers: profile.querySelectorAll('ir-close-button').length, described: attr(profile, 'aria-describedby') };
+seen['profile'] = { first: document.activeElement?.localName ?? null, inside: profile.contains(document.activeElement), closers: profile.querySelectorAll('ir-button[iconframe=square]').length, described: attr(profile, 'aria-describedby') };
 profile.dispatchEvent(new Event('cancel', { cancelable: true }));
 await wait();
 

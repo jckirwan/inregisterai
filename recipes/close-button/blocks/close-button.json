@@ -1,0 +1,29 @@
+{
+  "name": "close-button",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A button with the close symbol alone, for a dialog or a panel. It was an atom; it is now the button atom with iconframe square and the close icon, kept under its old name for a page that used it. Its spoken label is required. With the text emphasis it is the bare symbol. It raises press: the page or the composition it sits in says what closes, such as { \"close\": \"window\" }. It no longer closes the dialog round it by itself, because an atom never reads where it is.",
+  "aliases": ["dismiss-button"],
+  "props": { "emphasis?": "scale:emphasis", "icontone?": "scale:tone", "iconsize?": "scale:icon", "tap?": "scale:tap" },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What a screen reader says. Required, because nothing else names it." }
+  },
+  "events": { "press": { "type": "object", "properties": {}, "required": [] } },
+  "together": [
+    { "if": "icontone", "needs": { "emphasis": ["secondary", "quiet", "text"] }, "why": "A tone is held on the page's surfaces, not on a fill." }
+  ],
+  "composition": [
+    {
+      "button": {
+        "iconframe": "square",
+        "icon": "close",
+        "emphasis": "@props.emphasis",
+        "icontone": "@props.icontone",
+        "iconsize": "@props.iconsize",
+        "tap": "@props.tap",
+        "label": "@text.label",
+        "on press": { "raise": { "press": {} } }
+      }
+    }
+  ]
+}

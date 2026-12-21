@@ -74,17 +74,9 @@
       "name": "button",
       "what": "Inicia una acción."
     },
-    "icon-button": {
-      "name": "icon-button",
-      "what": "Un botón que solo muestra un icono. Su etiqueta hablada es obligatoria."
-    },
     "toggle-button": {
       "name": "toggle-button",
       "what": "Un botón que se queda pulsado o sin pulsar."
-    },
-    "close-button": {
-      "name": "close-button",
-      "what": "Cierra el diálogo o el panel en el que está. Su etiqueta hablada es obligatoria."
     },
     "skip-link": {
       "name": "skip-link",

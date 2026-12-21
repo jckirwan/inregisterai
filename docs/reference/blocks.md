@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 76 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 74 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -23,7 +23,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [card](#card) | atom | A framed surface that holds other blocks, named as a group when it has a label. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. |
 | [change-story](#change-story) | atom | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [checkbox](#checkbox) | atom | One yes or no. |
-| [close-button](#close-button) | atom | Closes the dialog or panel it sits in. Its spoken label is required. It is drawn like a button with a close symbol. With the text emphasis it is the bare symbol, and its tone may be a step of the brand's tones. |
 | [code-sample](#code-sample) | atom | Shows a piece of code or a file's contents exactly as written. |
 | [colour-field](#colour-field) | atom | Pick a colour. It uses the browser's own colour control. |
 | [columns](#columns) | atom | Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion from a screen size it names, one of which may stay in view while the other scrolls. Its widest and its space may be steps that change with the screen. |
@@ -43,7 +42,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [heading](#heading) | atom | A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader. |
 | [highlight](#highlight) | atom | Marks words as found or important. |
 | [icon](#icon) | atom | A small symbol. |
-| [icon-button](#icon-button) | atom | A button that shows only an icon. Its spoken label is required. The icon is named from the brand's set, or, with move, is the product's own up or down symbol. |
 | [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height, placed in its box, and be a link to its full size in a new tab. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
@@ -348,7 +346,9 @@ Starts an action when pressed.
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
-| `iconalone` | boolean |  | no | With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, use icon-button. |
+| `iconalone` | boolean |  | no | With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, give it an iconframe. |
+| `iconframe` | any | `square`, `padded` | no | Shows only the icon, in a frame of its own; the label stays as the name a screen reader says, and with no label nothing is drawn. square is at least the tap size each way with the second space step all round, as a close button is; with the text emphasis it is the bare symbol, with no fill and no edge, and under a pointer a wash of its own colour as strong as the brand's --symbol-hover-wash. padded is the tap height with room to the sides, as an icon button in a toolbar is, and less room at the compact density. |
+| `move` | any | `up`, `down` | no | Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. The reorder behaviour listens for it. Give icon or move, not both. |
 | `fieldheight` | boolean |  | no | Draws the button at the brand's field height instead of its button height, so a button drawn as a field, such as the trigger of a select, stands at the height of the text fields beside it. Not for the text emphasis. |
 | `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -372,6 +372,9 @@ Starts an action when pressed.
 
 - `iconplace` needs `icon`. It places an icon, so it needs one.
 - `iconalone` needs `icon`. With only the icon shown, there must be an icon to show.
+- `move` needs `iconframe`. The move symbol is drawn alone, so it needs a frame to sit in.
+- `move` cannot go with `icon`. Both say which symbol the button shows. Use move for the product's own up or down symbol, or icon for a symbol named from the brand's set.
+- `iconframe` cannot go with `iconalone`. The frame already shows the icon alone.
 - `cardhover: nudge` needs `icon`. Only the icon moves, so with no icon nothing would.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 - `fieldheight` cannot go with `density`. Both set how tall the button is.
@@ -517,43 +520,6 @@ One yes or no.
 | Name | Carries |
 |---|---|
 | `change` | `value`: boolean |
-
-### close-button
-
-Closes the dialog or panel it sits in. Its spoken label is required. It is drawn like a button with a close symbol. With the text emphasis it is the bare symbol, and its tone may be a step of the brand's tones.
-
-- **Level:** atom
-- **Web element:** `<ir-close-button>`, exported as `IrCloseButton`
-- **Other names:** `dismiss-button`
-- **Drawn by:** web
-- **Control:** `<button>`, made once and kept
-- **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/atoms/close-button.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
-| `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
-| `tap` | any | `compact`, `roomy` | no |  |
-
-**Settings that go together** (the check refuses a use that breaks one, IR136)
-
-- `icontone` needs `emphasis: secondary` or `emphasis: quiet` or `emphasis: text`. A tone is held on the page's surfaces, not on a fill.
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What a screen reader says. Required, because nothing else names it. |
-
-**Events**
-
-| Name | Carries |
-|---|---|
-| `press` | nothing |
 
 ### code-sample
 
@@ -1071,50 +1037,6 @@ A small symbol.
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | no | What a screen reader says. Give it when the icon carries meaning. Without it the icon is hidden from screen readers. |
-
-### icon-button
-
-A button that shows only an icon. Its spoken label is required. The icon is named from the brand's set, or, with move, is the product's own up or down symbol.
-
-- **Level:** atom
-- **Web element:** `<ir-icon-button>`, exported as `IrIconButton`
-- **Other names:** none
-- **Drawn by:** web
-- **Control:** `<button>`, made once and kept
-- **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/atoms/icon-button.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `icon` | string (icon) |  | no |  |
-| `move` | any | `up`, `down` | no | Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. Give icon or move, not both. |
-| `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
-| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `density` | any | `compact`, `regular`, `roomy` | no |  |
-| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
-| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
-| `tap` | any | `compact`, `roomy` | no |  |
-
-**Settings that go together** (the check refuses a use that breaks one, IR136)
-
-- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
-- `move` cannot go with `icon`. Both say which symbol the button shows. Use move for the product's own up or down symbol, or icon for a symbol named from the brand's set.
-- `tone` needs `emphasis: secondary` or `emphasis: quiet` or `emphasis: text`. A tone is held readable on the page's surfaces, not on a fill, so a filled button keeps its own colour.
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What a screen reader says. Required, because nothing else names it. |
-| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
-
-**Events**
-
-| Name | Carries |
-|---|---|
-| `press` | nothing |
 
 ### image
 

@@ -132,7 +132,7 @@ describe('behaviours (0053)', () => {
       });
     // Going by itself is no way out a person chose: a press inside must ask the page to put it away.
     expect(codes(note([{ use: 'text', text: { text: words } }]))).toEqual(['IR153']);
-    expect(note([{ use: 'close-button', text: { label: words }, on: { press: { raise: 'dismiss' } } }])).toEqual([]);
+    expect(note([{ use: 'button', props: { iconframe: 'square', icon: 'close' }, text: { label: words }, on: { press: { raise: 'dismiss' } } }])).toEqual([]);
   });
 
   test('IR154 a behaviour on an atom whose remakes setting is bound', () => {

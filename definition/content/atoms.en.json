@@ -74,17 +74,9 @@
       "name": "button",
       "what": "Starts an action."
     },
-    "icon-button": {
-      "name": "icon-button",
-      "what": "A button that shows only an icon. Its spoken label is required."
-    },
     "toggle-button": {
       "name": "toggle-button",
       "what": "A button that stays pressed or not pressed."
-    },
-    "close-button": {
-      "name": "close-button",
-      "what": "Closes the dialog or panel it sits in. Its spoken label is required."
     },
     "skip-link": {
       "name": "skip-link",

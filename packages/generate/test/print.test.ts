@@ -11,7 +11,7 @@ const SAMPLE = loadDefinition(join(ROOT, 'definition'));
 
 describe('which blocks are on paper (0032)', () => {
   test('a card says it: controls, navigation and overlays are hidden, content prints', () => {
-    for (const name of ['button', 'icon-button', 'close-button', 'text-field', 'navbar', 'drawer', 'dialog', 'skip-link']) expect(printDefault(SAMPLE, name)).toBe('hidden');
+    for (const name of ['button', 'toggle-button', 'text-field', 'navbar', 'drawer', 'dialog', 'skip-link']) expect(printDefault(SAMPLE, name)).toBe('hidden');
     for (const name of ['text', 'heading', 'link', 'image', 'card', 'table', 'rich-text']) expect(printDefault(SAMPLE, name)).toBe('prints');
   });
 

@@ -1,0 +1,7 @@
+{
+  "name": "icon-button",
+  "matches": [],
+  "parity": null,
+  "reason": "no harness page measures it alone; it is measured inside the recipes that hold it (dialog, drawer, toast, lightbox, navbar, sidebar and sortable-list), where no pair moved",
+  "notes": "Was an atom until #291. The button atom with an iconframe draws the same button, so this recipe only keeps the old name for a page that used it."
+}

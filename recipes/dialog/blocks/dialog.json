@@ -152,7 +152,9 @@
                   }
                 },
                 {
-                  "close-button": {
+                  "button": {
+                    "iconframe": "square",
+                    "icon": "close",
                     "tap": "@props.closetap",
                     "emphasis": "@props.closeemphasis",
                     "label": "@text.closelabel",

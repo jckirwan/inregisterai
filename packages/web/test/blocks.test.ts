@@ -37,8 +37,7 @@ describe('coded blocks on the web', () => {
 
   test('every word a screen reader needs is a required text slot', () => {
     const spoken: Readonly<Record<string, readonly string[]>> = {
-      'icon-button': ['label'],
-      'close-button': ['label'],
+      button: ['label'],
       busy: ['label'],
       'status-dot': ['label'],
       avatar: ['name'],
@@ -64,7 +63,7 @@ describe('coded blocks on the web', () => {
   test('an icon setting takes any icon a brand set has', () => {
     // Any icon in a brand's set may be asked for; the check holds the name to the sets, not a list in the card.
     expect(SAMPLE.entries['icon']?.props?.properties?.['name']?.format).toBe('icon');
-    expect(SAMPLE.entries['icon-button']?.props?.properties?.['icon']?.format).toBe('icon');
+    expect(SAMPLE.entries['button']?.props?.properties?.['icon']?.format).toBe('icon');
   });
 
   test('the image block takes a registered image by name, or a picture from content or an answer (0031, 0048), steps for its shape, and only the new tab hint as words', () => {

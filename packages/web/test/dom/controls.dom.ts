@@ -42,9 +42,9 @@ const bareRegular = make('outside-link', { label: 'Reference', href: 'https://ex
 const tonedLink = make('outside-link', { label: 'Read', href: 'https://example.com', look: 'button', emphasis: 'quiet', icon: 'next', icontone: 'accent', iconsize: 'large' });
 const tonedPrimary = make('outside-link', { label: 'Read', href: 'https://example.com', look: 'button', icon: 'next', icontone: 'accent' });
 const tonedButton = make('button', { label: 'Next', emphasis: 'secondary', icon: 'next', icontone: 'accent', iconsize: 'small' });
-const plainClose = make('close-button', { label: 'Close' });
-const bareClose = make('close-button', { label: 'Close', emphasis: 'text', icontone: 'accent' });
-const quietClose = make('close-button', { label: 'Close', emphasis: 'quiet' });
+const plainClose = make('button', { iconframe: 'square', icon: 'close', label: 'Close' });
+const bareClose = make('button', { iconframe: 'square', icon: 'close', label: 'Close', emphasis: 'text', icontone: 'accent' });
+const quietClose = make('button', { iconframe: 'square', icon: 'close', label: 'Close', emphasis: 'quiet' });
 const shortText = make('button', { label: 'View details', emphasis: 'text', reach: 'words' });
 const shortLoud = make('button', { label: 'View details', reach: 'words' });
 // #283 (0065): a link keeps its underline class and adds only a rule keyed on a nav; the arrow of a button that opens a box reads the brand's size and gap.

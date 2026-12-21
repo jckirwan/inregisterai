@@ -54,18 +54,18 @@ await tick();
 
 const layer = target.querySelector('ir-layer') as HTMLElement;
 const thumb = layer.querySelector('ir-image img') as HTMLImageElement | null;
-const opener = layer.querySelector('ir-icon-button button') as HTMLButtonElement;
+const opener = layer.querySelector('ir-button[iconframe=padded] button') as HTMLButtonElement;
 const overlay = target.querySelector('ir-overlay') as HTMLElement;
 const view = overlay.querySelector('dialog') as HTMLDialogElement;
 const full = view.querySelector('ir-image img') as HTMLImageElement | null;
-const closer = view.querySelector('ir-close-button button') as HTMLButtonElement;
+const closer = view.querySelector('ir-button[iconframe=square] button') as HTMLButtonElement;
 const seen: Record<string, unknown> = {};
 
 seen['before'] = {
   layer: classes(layer),
   thumbImage: classes(layer.querySelector('ir-image')),
   thumb: { src: thumb?.getAttribute('src') ?? null, classes: classes(thumb) },
-  opener: { label: opener.getAttribute('aria-label'), icon: layer.querySelector('ir-icon-button')?.getAttribute('icon') ?? null, tap: classes(opener).some(name => name.includes('tap-roomy')) || classes(layer.querySelector('ir-icon-button')).some(name => name.includes('tap-roomy')) },
+  opener: { label: opener.getAttribute('aria-label'), icon: layer.querySelector('ir-button[iconframe=padded]')?.getAttribute('icon') ?? null, tap: classes(opener).some(name => name.includes('tap-roomy')) || classes(layer.querySelector('ir-button[iconframe=padded]')).some(name => name.includes('tap-roomy')) },
   full: { src: full?.getAttribute('src') ?? null, held: full?.getAttribute('data-ir-src') ?? null },
   view: { open: view.open, labelledBy: (view.getAttribute('aria-labelledby') ?? '') !== '' && document.getElementById(view.getAttribute('aria-labelledby') ?? '')?.contains(full) === true, name: full?.alt ?? null, classes: classes(view), body: classes(view.querySelector('[data-ir-part=body]')) },
   closeLabel: closer.getAttribute('aria-label'),
@@ -94,7 +94,7 @@ await tick();
 seen['escape'] = { open: view.open };
 
 // Two lightboxes keep their own views.
-const second = target.querySelectorAll('ir-layer')[1]?.querySelector('ir-icon-button button') as HTMLButtonElement;
+const second = target.querySelectorAll('ir-layer')[1]?.querySelector('ir-button[iconframe=padded] button') as HTMLButtonElement;
 second.focus();
 second.click();
 await tick();
