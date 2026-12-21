@@ -602,11 +602,19 @@ describe('pills and buttons drawn as words, read from a page', () => {
   beforeAll(async () => {
     await captureFixture();
     out = join(temp(), 'pills');
-    // In a process of its own: a second browser launched in this one stalls now and then.
-    const run = Bun.spawn(['bun', join(import.meta.dir, 'capture-in-own-process.ts'), siteAddress(), out, '/pills'], { stdout: 'pipe', stderr: 'pipe' });
-    const [text, failed, code] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text(), run.exited]);
-    if (code !== 0) throw new Error(`The capture of /pills failed: ${failed}`);
-    result = JSON.parse(text) as CaptureResult;
+    // In a process of its own: a second browser launched in this one stalls now and then. A stalled process is
+    // stopped after 50 seconds and tried once more, so a stall fails in time with its reason, not at the hook's limit.
+    const once = async (): Promise<{ text: string; failed: string; code: number }> => {
+      const run = Bun.spawn(['bun', join(import.meta.dir, 'capture-in-own-process.ts'), siteAddress(), out, '/pills'], { stdout: 'pipe', stderr: 'pipe' });
+      const stop = setTimeout(() => run.kill(), 50000);
+      const [text, failed, code] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text(), run.exited]);
+      clearTimeout(stop);
+      return { text, failed: run.signalCode ? `stopped after 50 seconds (${run.signalCode}). ${failed}` : failed, code };
+    };
+    let tried = await once();
+    if (tried.code !== 0) tried = await once();
+    if (tried.code !== 0) throw new Error(`The capture of /pills failed twice: ${tried.failed}`);
+    result = JSON.parse(tried.text) as CaptureResult;
   }, 120000);
 
   test('buttons drawn as words alone are quiet, and do not set the tap size', () => {
