@@ -1444,6 +1444,20 @@ html {
 }
 
 /* The link that covers its card: an empty layer over the whole card, so the card is one big press target. */
+/*
+ * An item placed straight in a row of a navigation, such as a site's menu (0065): a link, or a words-only button that opens a
+ * box. Its room at each side is the brand's --nav-item-room, inside it so a hover fill covers it. A link is filled under a
+ * pointer by --nav-link-hover-surface, with the control corners only while filled; a button's fill is its own hover setting.
+ * Every value is a brand setting, and each default (0px, transparent) changes nothing. Nothing outside a <nav> is reached.
+ */
+nav > ir-row > * > .ir-nav-item {
+  padding-inline: var(--nav-item-room);
+}
+nav > ir-row > ir-link > .ir-nav-item:hover {
+  background-color: var(--nav-link-hover-surface);
+  border-radius: var(--radius-control);
+}
+
 @utility ir-cover {
   position: static;
   &::after {

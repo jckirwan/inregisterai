@@ -179,11 +179,11 @@ describe('the release stylesheet', () => {
       'html:has(ir-bar)',
       ':where(ir-button, ir-page, [data-ir-page])',
     ]);
-    expect((layer.nodes?.[0] as postcss.Rule).toString()).toContain(`--ir-release: "${RELEASE_VERSION}"`);
+    expect((layer.nodes?.[0] as postcss.Rule).toString()).toMatch(new RegExp(`--ir-release:\\s*"${RELEASE_VERSION.replaceAll('.', '\\.')}"`));
     expect(css).not.toContain('--tw-');
     expect(css).not.toMatch(/@keyframes (spin|pulse)\b/);
     // The reset is built in, and kept to the blocks: no bare element selector is left.
-    expect(css).toContain('&:is(button), & :is(button)');
+    expect(css).toMatch(/&:is\(button\),\s*& :is\(button\)/);
     expect(css).toContain('&:not(:where(ir-button, ir-page, [data-ir-page]) *)');
   });
 

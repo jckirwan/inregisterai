@@ -261,7 +261,7 @@ export async function blocksStylesheet(webSource: string, tags: readonly string[
   const scanner = new Scanner({ sources: compiler.sources.map(entry => ({ base: entry.base, pattern: entry.pattern, negated: entry.negated })) });
   const built = compiler.build(scanner.scan());
   if (tags.length === 0) throw new Error("The blocks stylesheet needs the blocks' element names, so its rules can be kept to the blocks.");
-  const css = scopedToBlocks(withoutLayers(optimize(built, { minify: false }).code), tags);
+  const css = scopedToBlocks(withoutLayers(optimize(built, { minify: true }).code), tags);
   assertParses(css);
   return css;
 }
@@ -293,7 +293,8 @@ export function tailwindPreset(webSource: string): string {
 
 /**
  * The most the blocks stylesheet may weigh, in bytes, before the release build fails. Every block's look comes through it, and
- * a page made of parts loads it once, so it is held to a budget rather than left to grow. Raise it on purpose, in review.
+ * a page made of parts loads it once, so it is held to a budget rather than left to grow. It is measured as shipped, minified.
+ * Raise it on purpose, in review.
  */
 export const STYLESHEET_BUDGET = 200 * 1024;
 
