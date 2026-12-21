@@ -17,7 +17,7 @@
       },
       "parity": {
         "visual": 29.26,
-        "visualOpen": 27.06,
+        "visualOpen": 2.91,
         "behaviourDiffs": 0,
         "gaps": [
           "G037",
@@ -46,7 +46,7 @@
       },
       "parity": {
         "visual": 27.83,
-        "visualOpen": 5.78,
+        "visualOpen": 1.78,
         "behaviourDiffs": 2,
         "gaps": [
           "G038",
@@ -76,7 +76,7 @@
       },
       "parity": {
         "visual": 0,
-        "visualOpen": 81.7,
+        "visualOpen": 0.24,
         "behaviourDiffs": 1,
         "gaps": [
           "G039",
