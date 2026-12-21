@@ -174,11 +174,12 @@ describe('the registry: a coded block above atom level', () => {
     const atom = (body: string, card: Record<string, unknown> = {}): ReturnType<typeof checkWith> => checkRegistered(body, { level: 'atom', control: 'span', ...card } as Partial<Omit<BlockCard, 'file'>>);
     const make = (tag: string): string => `    this.append(document.createElement('${tag}'));`;
 
-    test('IR706 for a button, with the fix saying how to leave it out with a reason', () => {
+    test('IR706 for a button, with the fix saying to compose it (0068); for a structural element, to leave it out with a reason', () => {
       const problems = atom(make('button'));
       expect(codes(problems)).toEqual(['IR706']);
       expect(problems[0]?.message).toContain('atom "notice"');
-      expect(problems[0]?.fix).toContain('alsoMakes');
+      expect(problems[0]?.fix).toContain('composition');
+      expect(problems[0]?.fix).not.toContain('alsoMakes');
     });
 
     test('its own control and plain wrappers pass, and so does an element the atom itself covers', () => {
@@ -191,9 +192,9 @@ describe('the registry: a coded block above atom level', () => {
     });
 
     test('a left-out with a reason passes, without a reason or when the code never makes it it does not', () => {
-      expect(atom(make('button'), { alsoMakes: { button: 'The remove part of this atom.' }, file: 'atoms/notice.json' })).toEqual([]);
-      expect(codes(atom(make('button'), { alsoMakes: { button: '' }, file: 'atoms/notice.json' }))).toEqual(['IR706']);
-      expect(codes(atom(make('div'), { alsoMakes: { button: 'Not used.' }, file: 'atoms/notice.json' }))).toEqual(['IR706']);
+      expect(atom(make('p'), { alsoMakes: { p: 'The paragraphs of this atom.' }, file: 'atoms/notice.json' })).toEqual([]);
+      expect(codes(atom(make('p'), { alsoMakes: { p: '' }, file: 'atoms/notice.json' }))).toEqual(['IR706']);
+      expect(codes(atom(make('div'), { alsoMakes: { p: 'Not used.' }, file: 'atoms/notice.json' }))).toEqual(['IR706']);
     });
 
     test('an atom a company registered may not leave out a control, but may leave out a structural element', () => {
@@ -201,18 +202,25 @@ describe('the registry: a coded block above atom level', () => {
         const problems = atom(make(tag), { alsoMakes: { [tag]: 'The atom needs it.' } });
         expect(codes(problems)).toEqual(['IR715']);
         expect(problems[0]?.message).toContain(`<${tag}>`);
-        expect(problems[0]?.message).toContain("product's own atoms");
+        expect(problems[0]?.message).toContain('no atom may');
       }
       for (const tag of ['p', 'li', 'code', 'figcaption', 'option', 'label']) {
         expect(atom(make(tag), { alsoMakes: { [tag]: 'Its own part.' } }).filter(problem => problem.message.includes('alsoMakes'))).toEqual([]);
       }
     });
 
-    test('a card in the product base may leave out a control with a reason', () => {
+    test('a card in the product base may not leave out a control either, now the tag and image are recipes (0068)', () => {
       const problems = checkWith(definition => {
         register(definition, make('button'), { level: 'atom', control: 'span', alsoMakes: { button: 'The remove part.' }, file: 'atoms/notice.json' } as Partial<Omit<BlockCard, 'file'>>);
       });
-      expect(codes(problems)).toEqual([]);
+      expect(codes(problems)).toEqual(['IR715']);
+      expect(problems[0]?.fix).toContain('removable-tag and linked-image');
+    });
+
+    test('only the links of the product rich text, inside a document that comes as one value, are still allowed (0068)', () => {
+      expect(atom(make('a'), { name: 'rich-text', control: 'div', alsoMakes: { a: 'The links of the document.' }, file: 'atoms/rich-text.json' }).filter(problem => problem.code === 'IR715')).toEqual([]);
+      expect(codes(atom(make('a'), { name: 'rich-text', control: 'div', alsoMakes: { a: 'The links of the document.' } }))).toContain('IR715');
+      expect(codes(atom(make('button'), { name: 'rich-text', control: 'div', alsoMakes: { button: 'A button.' }, file: 'atoms/rich-text.json' }))).toContain('IR715');
     });
   });
 

@@ -1,0 +1,19 @@
+{
+  "story": "An AI tool put a photo and its thumbnail together inside one outside-link, as two pictures. A picture link holds one image, which names it.",
+  "entries": [
+    {
+      "name": "double-picture-link",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "composition": [
+        {
+          "outside-link": {
+            "href": "https://example.com/photo.png",
+            "children": [{ "image": { "name": "landscape" } }, { "image": { "name": "logo" } }]
+          }
+        }
+      ]
+    }
+  ]
+}

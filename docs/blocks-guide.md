@@ -149,7 +149,7 @@ For a coded block above atom level, the check reads the card and the code, with 
 | IR703 | A coded block above atom level with no `madeFrom` |
 | IR704 | `madeFrom` names something not on the list, or not at a lower level |
 | IR705 | `builtOn` names an element an atom already covers, or a plain wrapper |
-| IR706 | The code makes a browser element that another atom covers (`button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img`, `label`...). The message names the atom to use. An atom may make its own control (`control`) and the elements it covers itself; any other it must name in `alsoMakes` with the reason, such as `"alsoMakes": { "button": "why" }` |
+| IR706 | The code makes a browser element that another atom covers (`button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img`, `label`...). The message names the atom to use. An atom may make its own control (`control`) and the elements it covers itself; any other structural element it must name in `alsoMakes` with the reason, such as `"alsoMakes": { "p": "why" }`. A control it may not name there (IR715): make a composition of the atom and the block that is that control |
 | IR707 | The code makes an element the card does not declare, or in a way the check cannot read (a name worked out while it runs, or markup written as text) |
 | IR708 | The code has words typed in. This holds for atoms too |
 | IR709 | The code has a colour typed in. This holds for atoms too |
@@ -157,7 +157,7 @@ For a coded block above atom level, the check reads the card and the code, with 
 | IR711 | `madeFrom` names a block the code never uses |
 | IR712 | Warning. A page uses an entry that a target in `inregister.json` cannot draw |
 | IR713 | Web code that sits beside a file of the same name (its card), where an import without an extension could reach the wrong one |
-| IR715 | An atom outside the product's base that lists a control (`button`, `a`, `input`, `select`, `textarea`, `summary`, `details`) in `alsoMakes` ([0064](decisions/0064-also-makes-and-the-two-controls-it-allows.md)) |
+| IR715 | An atom that lists a control (`button`, `a`, `input`, `select`, `textarea`, `summary`, `details`) in `alsoMakes`. No atom may, the product's own included; the one exception is the links inside rich text's document ([0068](decisions/0068-no-atom-draws-a-control-it-does-not-keep.md)). Make it a composition of the atom and the block that is that control, as `removable-tag` and `linked-image` are |
 | IR714 | An atom whose card names no `control`, or names one that is not an element name or `self`, or a `remakes` that names no setting of the card; or a block above atom level that names a control |
 | IR716 | Warning, for a site's own atom. A look typed into the code: a length in a look utility (`ir:h-[0.75rem]`, `ir:rounded-[2px]`, `ir:text-[1.75rem]`) or on its style (`style.borderRadius = '2px'`), or a mix with a typed share (`color-mix(... 40% ...)`). The fix names the utility that reads a brand setting: a space step (`ir:h-ir-3`), a corner (`ir:rounded-ir-control`), a type size, a tracking or leading step, or the rule width. Geometry may stay: a view box, plot margins as plain numbers, a share of the box (`ir:w-[18%]`), grid tracks, insets and moves, and any length that reads a setting with `var()` |
 | IR717 | Warning, for a site's own atom. A utility written without `ir:`, such as `overflow-visible`. The registry builds a registered atom's classes with the product's stylesheet, where every utility starts with `ir:`, so the class makes nothing. Write `ir:overflow-visible` |

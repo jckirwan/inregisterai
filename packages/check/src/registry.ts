@@ -29,7 +29,7 @@ import type { Card } from './walk.ts';
  * IR711 `madeFrom` names a block the code never uses
  * IR713 the code of a coded block sits beside a file with the same name (its card), so an import without an extension can reach the wrong one
  * IR712 a page uses something that a target named in inregister.json cannot draw (a warning)
- * IR715 an atom outside the product's base lists a control in "alsoMakes" (0064)
+ * IR715 an atom lists a control in "alsoMakes": no atom may, but the links of the product's rich text (0064, replaced by 0068)
  * IR716 a site's own atom types a look into its code (a length in a look utility or style, a mix with a typed share), not geometry (a warning, #295)
  * IR717 a site's own atom writes a utility class without ir:, which no stylesheet makes (a warning, #295)
  * IR714 an atom does not name the control it makes once and keeps, or names it badly, or a block above atom level names one (0053)
@@ -592,6 +592,12 @@ function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void
 /** Elements a person operates. A company's atom may not leave one out of the shared list's reach: see 0064. */
 const CONTROLS: readonly string[] = ['button', 'a', 'input', 'select', 'textarea', 'summary', 'details'];
 
+/**
+ * The one control an atom may still draw itself (0068): the links inside a document that arrives as one value, which the
+ * product's rich text draws in the order they came. They are words of the document, not a control the atom keeps.
+ */
+const DOCUMENT_LINKS: readonly string[] = ['rich-text'];
+
 function checkAtomElements(definition: Definition, card: Card, out: Problem[]): void {
   const source = definition.sources[card.name]?.['web'];
   if (source === undefined) return;
@@ -607,20 +613,22 @@ function checkAtomElements(definition: Definition, card: Card, out: Problem[]): 
         'IR706',
         `The web code for atom "${card.name}" makes its own <${tag}>, which ${quoteList(covering.slice(0, 3))} already ${covering.length === 1 ? 'is' : 'are'}.`,
         at,
-        `Make it from that block instead. If this atom must draw a <${tag}> itself, add "alsoMakes": { "${tag}": "why" } to its card, with the reason.`,
+        CONTROLS.includes(tag)
+          ? `Make it from that block instead: a composition that holds this atom and that block. No atom draws a control it does not keep (0068).`
+          : `Make it from that block instead. If this atom must draw a <${tag}> itself, add "alsoMakes": { "${tag}": "why" } to its card, with the reason.`,
       ),
     );
   }
   for (const [tag, why] of Object.entries(card.alsoMakes ?? {})) {
     if (typeof why !== 'string' || why.trim() === '') {
       out.push(error('IR706', `"${card.name}" lists <${tag}> in "alsoMakes" without a reason.`, `${card.file}.alsoMakes`, 'Say in one sentence why this atom must draw the element itself.'));
-    } else if (CONTROLS.includes(tag) && !inAtomsFolder(card.file)) {
+    } else if (CONTROLS.includes(tag) && !(tag === 'a' && DOCUMENT_LINKS.includes(card.name) && inAtomsFolder(card.file))) {
       out.push(
         error(
           'IR715',
-          `"${card.name}" lists <${tag}> in "alsoMakes", but only the product's own atoms may draw a <${tag}> themselves.`,
+          `"${card.name}" lists <${tag}> in "alsoMakes", but no atom may draw a <${tag}> itself: an atom keeps one control (0053, 0068).`,
           `${card.file}.alsoMakes`,
-          `Make it from the block that already is a ${tag}, and name that block in "madeFrom". "alsoMakes" is for structural elements such as <p>, <li> or <code>.`,
+          `Make it from the block that already is a ${tag}: a composition that holds this atom and that block, as removable-tag and linked-image do. "alsoMakes" is for structural elements such as <p>, <li> or <code>.`,
         ),
       );
     } else if (!made.elements.includes(tag)) {

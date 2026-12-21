@@ -1,6 +1,6 @@
 import { PLURAL_CASES, isBind, isPage, isWordRef, validate } from '@inregister/definition';
 import type { Definition, PageCard, PluralForms, WordRef, Words } from '@inregister/definition';
-import { error, quoteList, warning } from './problem.ts';
+import { error, quoteList, warning, IMAGE_LINK_FIX } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
@@ -68,7 +68,8 @@ function checkNodeText(visit: Visit, out: Problem[]): void {
     const at = `${where}.text.${slot}`;
     if (slots[slot] === undefined) {
       const names = Object.keys(slots);
-      const fix = names.length > 0 ? `"${used.name}" has ${quoteList(names)}.` : `"${used.name}" shows no text. Remove this.`;
+      const linkWord = used.name === 'image' && slot === 'newwindowlabel';
+      const fix = linkWord ? IMAGE_LINK_FIX : names.length > 0 ? `"${used.name}" has ${quoteList(names)}.` : `"${used.name}" shows no text. Remove this.`;
       out.push(error('IR202', `"${card.name}" gives "${used.name}" text for "${slot}", which it does not have.`, at, fix));
     }
     checkTextValue(visit, value, at, out);

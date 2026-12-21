@@ -1,0 +1,12 @@
+{
+  "story": "An AI tool turned a download into a plain outside-link and left out its words, thinking the address says enough. Nothing names the link for a screen reader.",
+  "entries": [
+    {
+      "name": "nameless-download",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "composition": [{ "outside-link": { "href": "https://example.com/report.pdf", "download": true } }]
+    }
+  ]
+}

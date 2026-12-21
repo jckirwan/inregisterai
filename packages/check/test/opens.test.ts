@@ -21,8 +21,9 @@ function cardWith(name: string, change: (card: Record<string, unknown>) => Recor
 const link = (props: Record<string, unknown>, text: Record<string, unknown> = {}): CompositionNode => ({ use: 'link', props: { to: '/how-it-works', ...props }, text: { label: { $word: 'nav.pricing' }, ...text } }) as CompositionNode;
 
 describe('opens: one setting on every block that draws a link (0048)', () => {
-  test('link, outside-link and image take it, and the sample passes', () => {
-    for (const name of ['link', 'outside-link', 'image']) expect(SAMPLE.entries[name]?.props?.properties?.['opens']?.enum).toEqual(['here', 'new']);
+  test('link, outside-link and the linked-image recipe take it, the image no longer does, and the sample passes (#268)', () => {
+    for (const name of ['link', 'outside-link', 'linked-image']) expect(SAMPLE.entries[name]?.props?.properties?.['opens']?.enum).toEqual(['here', 'new']);
+    expect(SAMPLE.entries['image']?.props?.properties?.['opens']).toBeUndefined();
     expect(codes(checkPage([link({ opens: 'new' }, { newwindowlabel: { $word: 'nav.pricing' } })]))).toEqual([]);
   });
 

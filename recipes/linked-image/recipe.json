@@ -1,0 +1,7 @@
+{
+  "name": "linked-image",
+  "matches": [],
+  "parity": null,
+  "reason": "the shadcn/ui and MUI pairs in the harness draw no picture that links to its own file, so there is no pair to measure",
+  "notes": "Neither library has a block for this: both put an img inside their own link. It replaces the image atom's fullsize, opens and newwindowlabel (issue 268)."
+}

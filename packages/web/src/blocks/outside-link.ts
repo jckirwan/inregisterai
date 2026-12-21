@@ -21,7 +21,7 @@ const UNDERLINE = 'ir:underline ir:decoration-(length:--rule-width) ir:underline
 /**
  * `ir-outside-link`: goes to an address on another site, or gets a file. Props: `href`, `look`, `emphasis`, `download`,
  * `opens`, `size`, `weight`, `face`, `case`, `underline`, `icon`, `iconplace`, `iconsize`, `icontone`, `show`, `cover` and
- * `cardhover`. Text slots: `label`, `newwindowlabel`.
+ * `cardhover`. Text slots: `label`, `newwindowlabel`. Slot: `picture`, one `image`.
  *
  * It draws a real `<a href>`. Unlike `link`, the address is not a page of this site, so the check cannot know it exists.
  * Only an address that starts with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#` is used. Any other address leaves
@@ -36,6 +36,11 @@ const UNDERLINE = 'ir:underline ir:decoration-(length:--rule-width) ir:underline
  * With `opens: new` the address opens in a new window, as on `link` (see `opens.ts`): `rel="noopener noreferrer"`, the words
  * of `newwindowlabel` after the label for a screen reader, and the brand's new window symbol after the words when the use
  * names no icon of its own. With no `newwindowlabel` the link opens here (IR136).
+ *
+ * With an `image` in its `picture` slot the picture is the link (issue 268). The anchor holds the picture, so the link is named by
+ * the picture's alt text, and `label`, if given, after it. It takes no look of words: no line, no colour of its own, only the
+ * brand's focus ring round the picture. The check refuses a link with no label and no picture with alt text (IR218). The image
+ * draws only the picture: where the link goes is the page's, such as a registered picture's own file from `picture-file`.
  *
  * `size`, `weight` and `face` are steps of the brand's scales, and `case` a fixed list. With `underline: none` the link
  * look drops its line, which the check allows only with a bold or heavy weight, so the link is still marked by something
@@ -65,8 +70,23 @@ export class IrOutsideLink extends IrBlock {
   declare cover: string;
   declare cardhover: string;
 
+  /** What the page put in the picture slot, taken once. */
+  #pictures: ChildNode[] | undefined;
+
+  /** What the page put inside the link. A link drawn on a server already holds its anchor: what is in it there is the page's. */
+  #given(): ChildNode[] {
+    const drawn = this.querySelector(':scope > a');
+    const from = drawn === null ? [...this.childNodes] : [...drawn.childNodes];
+    return from.filter(node => node instanceof Element && node.localName === 'ir-image');
+  }
+
   protected override update(): void {
+    this.#pictures ??= this.#given();
     const look = this.choice('look', LOOKS, 'link');
+    if (this.#pictures.length > 0) {
+      this.#drawPicture();
+      return;
+    }
     // A button drawn as words alone is only as wide as its words, as `button` is.
     const bare = look === 'button' && this.scaleStep('emphasis', '') === 'text';
     this.paint(look === 'button' && !bare ? 'ir:block' : 'ir:inline-block');
@@ -102,6 +122,34 @@ export class IrOutsideLink extends IrBlock {
     // A new window is told in words for a screen reader, and shown by the brand's symbol where the use has no icon of its own.
     if (fresh) words.push(...(icon === '' ? [newWindowIcon()] : []), newWindowWords(this));
     link.replaceChildren(...words);
+  }
+
+  /** The picture as the link: the anchor round the picture, then the label and the new window words, if any. */
+  #drawPicture(): void {
+    this.paint('ir:inline-block ir:max-w-full');
+    const link = this.inner('a');
+    const href = this.getAttribute('href') ?? '';
+    if (href !== '' && isSafeAddress(href)) link.setAttribute('href', href.trim());
+    else {
+      if (href !== '') console.warn(`InRegisterAi: outside-link left out the address ${JSON.stringify(href)}. Only https:, http:, mailto:, tel:, / and # addresses are used.`);
+      link.removeAttribute('href');
+    }
+    if (this.flag('download')) link.setAttribute('download', '');
+    else link.removeAttribute('download');
+    const fresh = opensNew(this);
+    markOpens(link, fresh);
+    link.className = `ir:ir-focus ir:block ir:max-w-full ${this.flag('cover') ? 'ir:ir-cover' : ''}`.trim();
+    const label = this.getAttribute('label') ?? '';
+    const words: Node[] = [];
+    if (label !== '') {
+      const said = document.createElement('span');
+      this.setText(said, label);
+      said.className = 'ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
+      words.push(said);
+    }
+    const next = [...(this.#pictures ?? []), ...words, ...(fresh ? [newWindowWords(this)] : [])];
+    // The same picture in the same place is left where it is, so drawing again takes nothing out (issue 184).
+    if (next.length !== link.childNodes.length || next.some((one, index) => link.childNodes[index] !== one)) link.replaceChildren(...next);
   }
 }
 

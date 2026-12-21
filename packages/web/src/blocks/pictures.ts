@@ -127,10 +127,9 @@ export function holdPictures(root: ParentNode, hidden: boolean, shown: WeakSet<E
   }
 }
 
-/** The element whose brand class says whether it shows: the picture, or the link it moved its class to (`fullsize`). */
+/** The element whose brand class says whether it shows: the picture itself, which keeps its class even inside a link. */
 function brandBox(picture: Element): Element | undefined {
-  for (const box of [picture, picture.parentElement]) if (box !== null && [...box.classList].some(name => name.startsWith('ir-img-'))) return box;
-  return undefined;
+  return [...picture.classList].some(name => name.startsWith('ir-img-')) ? picture : undefined;
 }
 
 /** Whether `picture` is one brand's picture of an image, and the brand in force here does not show it. */

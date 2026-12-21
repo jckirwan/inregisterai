@@ -1,6 +1,4 @@
-import { isSafeAddress } from '../address.ts';
 import { IrBlock, reflect } from './base.ts';
-import { markOpens, newWindowWords, opensNew } from './opens.ts';
 import { HELD_SRC, contentPicture, followBrand, holdOtherBrands, holdPictures, registeredPictures } from './pictures.ts';
 
 export type { ContentPicture } from './pictures.ts';
@@ -48,8 +46,8 @@ const PLACE_CLASSES: Readonly<Record<(typeof PLACES)[number], { framed: string; 
  * `maxheight` is a step of the mediaheight scale: a taller picture is cut to it, keeping its width. `place` says where the
  * picture sits in its box (a fixed list), such as `top` for a screenshot cut from the top, or `end` for a logo in a corner.
  *
- * With `fullsize` the picture is a link to its own file, named by the alt text. A decorative picture has no alt text, so it
- * is never a link. With `opens: new` the link opens a new window, as every link-like block does (see `opens.ts`).
+ * It draws no link of its own (issue 268). A picture that opens its full size is the `linked-image` recipe: an `outside-link`
+ * holding an image, pointed at the picture's own file by the `picture-file` helper.
  *
  * `ring` and `glow` draw an edge and a soft light round the picture, each a step the brand sets. With `round: round`
  * they make a round photo with a ring and a glow. They are only looks: what the picture says is in its alt text.
@@ -65,7 +63,7 @@ const PLACE_CLASSES: Readonly<Record<(typeof PLACES)[number], { framed: string; 
 export class IrImage extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'fullsize', 'opens', 'presses', 'loads', 'fitscreen', 'newwindowlabel'] as const;
+  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen'] as const;
 
   declare backing: string;
   declare padding: string;
@@ -79,9 +77,6 @@ export class IrImage extends IrBlock {
   declare glow: string;
   declare maxheight: string;
   declare place: string;
-  declare fullsize: string;
-  declare opens: string;
-  declare newwindowlabel: string;
   declare presses: string;
   declare loads: string;
   declare fitscreen: string;
@@ -128,7 +123,7 @@ export class IrImage extends IrBlock {
     }
     delete this.dataset.irMissing;
     this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.trim());
-    const shown = this.#linked(this.#keep(drawn.pictures));
+    const shown = this.#keep(drawn.pictures);
     // The same pictures in the same order are left where they are, so drawing again takes nothing out (issue 184).
     if (shown.length !== this.childNodes.length || shown.some((one, index) => this.childNodes[index] !== one)) this.replaceChildren(...shown);
     if (this.flag('presses') && !this.#pressing) {
@@ -192,31 +187,6 @@ export class IrImage extends IrBlock {
       if (held !== null && held !== next.getAttribute('src')) picture.removeAttribute(HELD_SRC);
     });
     return kept;
-  }
-
-  /**
-   * Each picture as a link to its own file when `fullsize` is given, in a new window with `opens: new`. A picture with no
-   * alt text would make a link with no name, so it stays a plain picture. A brand's picture class moves to its link, so
-   * the link of a picture the brand does not show is hidden with it and cannot take focus.
-   */
-  #linked(pictures: HTMLImageElement[]): HTMLElement[] {
-    if (!this.flag('fullsize')) return pictures;
-    const fresh = opensNew(this);
-    return pictures.map(picture => {
-      const src = picture.getAttribute('src') ?? '';
-      // A picture is only linked to an address a link may go to: a registered image's own file, or a content picture that passed the host list.
-      if (picture.alt.trim() === '' || src === '' || !isSafeAddress(src)) return picture;
-      const link = document.createElement('a');
-      link.href = src;
-      markOpens(link, fresh);
-      const brand = [...picture.classList].filter(name => name.startsWith('ir-img-'));
-      for (const name of brand) picture.classList.remove(name);
-      picture.classList.add('ir:block');
-      // The brand's class says whether the link shows, so it takes no display of its own beside it.
-      link.className = brand.length > 0 ? `ir:ir-focus ir:max-w-full ${brand.join(' ')}` : 'ir:ir-focus ir:block ir:max-w-full';
-      link.append(picture, ...(fresh ? [newWindowWords(this)] : []));
-      return link;
-    });
   }
 }
 

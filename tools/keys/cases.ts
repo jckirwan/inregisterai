@@ -220,25 +220,29 @@ export const CASES: readonly Case[] = [
     },
   },
   {
-    name: 'image: a full-size link only goes to an address a link may go to',
+    name: 'picture link: an outside-link holding an image only goes to an address a link may go to, and shows only a listed picture (#268)',
     page: { ...base, name: 'k-image', route: '/k-image', composition: [{ use: 'text', text: { text: 'Pictures' } }] },
     async run(page) {
       const said: string[] = [];
       const seen = await page.evaluate(async () => {
-        const draw = async (src: string): Promise<{ images: number; hrefs: string[] }> => {
-          const block = document.createElement('ir-image');
-          block.setAttribute('fullsize', 'true');
-          (block as unknown as { picture: unknown }).picture = { src, alt: 'A shot' };
+        const draw = async (src: string): Promise<{ images: number; hrefs: string[]; ownLinks: number }> => {
+          const picture = document.createElement('ir-image');
+          (picture as unknown as { picture: unknown }).picture = { src, alt: 'A shot' };
+          const block = document.createElement('ir-outside-link');
+          block.setAttribute('href', src);
+          block.append(picture);
           document.body.append(block);
           await new Promise(done => setTimeout(done, 50));
-          const result = { images: block.querySelectorAll('img').length, hrefs: [...block.querySelectorAll('a')].map(link => link.getAttribute('href') ?? '') };
+          const result = { images: block.querySelectorAll('img').length, hrefs: [...block.querySelectorAll('a[href]')].map(link => link.getAttribute('href') ?? ''), ownLinks: picture.querySelectorAll('a').length };
           block.remove();
           return result;
         };
         return { good: await draw('https://pictures.example.com/a.png'), script: await draw('javascript:alert(1)'), other: await draw('https://evil.example.com/a.png') };
       });
-      if (seen.good.hrefs[0] !== 'https://pictures.example.com/a.png') said.push(`a listed picture was not linked: ${JSON.stringify(seen.good)}`);
-      for (const [name, one] of Object.entries({ script: seen.script, other: seen.other })) if (one.images > 0 || one.hrefs.length > 0) said.push(`${name}: drew ${JSON.stringify(one)}`);
+      if (seen.good.hrefs[0] !== 'https://pictures.example.com/a.png' || seen.good.images !== 1) said.push(`a listed picture was not linked: ${JSON.stringify(seen.good)}`);
+      if (seen.good.ownLinks !== 0) said.push('the image drew a link of its own');
+      if (seen.script.images > 0 || seen.script.hrefs.length > 0) said.push(`script: drew ${JSON.stringify(seen.script)}`);
+      if (seen.other.images > 0) said.push(`a picture off the host list was drawn: ${JSON.stringify(seen.other)}`);
       return said;
     },
   },
