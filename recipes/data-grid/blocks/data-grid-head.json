@@ -20,7 +20,16 @@
         "align": "center",
         "children": [
           {
-            "button": { "emphasis": "text", "size": "small", "label": "@props.label", "on press": { "raise": "sort" } }
+            "button": {
+              "emphasis": "text",
+              "size": "small",
+              "case": "none",
+              "tone": "text",
+              "weight": "medium",
+              "tracking": "normal",
+              "label": "@props.label",
+              "on press": { "raise": "sort" }
+            }
           },
           {
             "icon": {
