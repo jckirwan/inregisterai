@@ -7,12 +7,15 @@ const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
 
 /**
  * `ir-text`: a line or paragraph of text. Props: `size`, `weight`, `face`, `tone`, `leading`, `tracking` and `measure` (steps of
- * brand scales; `size` and `leading` may also take a step per screen, such as `"small lg:body"`), `case`, `align`, `clamp`, `truncate` and `numbers`. Text slot: `text`.
+ * brand scales; `size` and `leading` may also take a step per screen, such as `"small lg:body"`), `case`, `align`, `clamp`, `truncate`, `numbers` and `reserve`. Text slot: `text`.
  *
  * `measure` is how long a line may run before it wraps. Left out it is the regular step, 70 characters in every sample brand.
+ *
+ * `reserve` keeps one line of the text's own line height when it has no words, so a row of cards stays even when one has
+ * nothing to say (issue 294). While it is empty it is hidden from a screen reader. Never give a word of only spaces instead (IR218).
  */
 export class IrText extends IrBlock {
-  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers', 'unseen'] as const;
+  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers', 'unseen', 'reserve'] as const;
 
   declare text: string;
   declare tone: string;
@@ -28,6 +31,7 @@ export class IrText extends IrBlock {
   declare numbers: string;
   declare measure: string;
   declare unseen: string;
+  declare reserve: string;
 
   protected override update(): void {
     this.paint(this.flag('unseen') ? 'ir:sr-only' : 'ir:block');
@@ -41,8 +45,13 @@ export class IrText extends IrBlock {
     // With no leading or tracking step, the lines stand the brand's body leading apart and the letters the brand's body tracking.
     const own = `${sized === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? `${this.space(['leading']) === '' ? 'ir:leading-snug' : ''} ir:text-pretty` : this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.hasAttribute('tracking') ? '' : 'ir:tracking-(--body-tracking,inherit)'}`;
     const looks = [sized, this.looks(['weight', 'face', 'leading', 'tracking']), this.letterCase(), named === '' ? '' : `ir-tone-${named}`].join(' ');
-    paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks} ${this.behave()}`;
-    this.setText(paragraph, this.getAttribute('text') ?? '');
+    const reserve = this.flag('reserve');
+    const words = this.getAttribute('text') ?? '';
+    paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks}${reserve ? ' ir:min-h-lh' : ''} ${this.behave()}`;
+    this.setText(paragraph, words);
+    // Kept room with nothing in it says nothing: a screen reader passes over it until words arrive.
+    if (reserve && words.trim() === '') paragraph.setAttribute('aria-hidden', 'true');
+    else paragraph.removeAttribute('aria-hidden');
   }
 }
 

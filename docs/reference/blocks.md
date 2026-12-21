@@ -2187,6 +2187,7 @@ A line or paragraph of text.
 | `numbers` | any | `tabular`, `proportional` | no |  |
 | `measure` | any | `narrow`, `regular`, `wide`, `none` | no |  |
 | `unseen` | boolean |  | no | The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required. |
+| `reserve` | boolean |  | no | Keeps one line of the text's own line height when its words are empty, such as a change a card has not got, so a row of cards stays even. While it is empty it is hidden from a screen reader. Use it in place of a word of only spaces, which the check refuses (IR218). |
 
 **Words**
 
