@@ -336,3 +336,20 @@ describe('a hand-written call keeps to its own options', () => {
     expect(readHandCall(one, () => lines)).toEqual({ method: 'GET', path: '/v2/a' });
   });
 });
+
+describe('shared components named by importSources', () => {
+  const project = temp();
+  put(project, {
+    'drift-scan.config.json': JSON.stringify({ shared: { importSources: ['@/components/ui/*', '~/widgets/*', '@acme/design/*', '!@/components/ui/legacy/*'] } }),
+    'tsconfig.json': '{\n  // comment\n  "compilerOptions": { "paths": { "~/*": ["./src/*",], }, },\n}\n',
+    'src/components/ui/Button.tsx': 'export function Button() { return null }\n',
+    'src/components/ui/Gizmo.tsx': 'export const Gizmo = () => null;\n',
+    'src/widgets/Chart.tsx': 'export const Chart = () => null;\n',
+    'src/other/Skip.tsx': 'export const Skip = () => null;\n',
+  });
+  const result = draftDefinition(parseFindings(make([])), { project, out: join(temp(), 'draft') });
+  test('their components are drafted, the same as package exports', () => {
+    expect(result.cards.map(c => c.export.name).sort()).toEqual(['Button', 'Chart', 'Gizmo']);
+    expect(result.todo.filter(t => t.code === 'component').map(t => t.message.split(' ')[0]).sort()).toEqual(['Button', 'Chart', 'Gizmo']);
+  });
+});

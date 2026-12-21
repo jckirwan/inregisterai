@@ -5,6 +5,7 @@
 - `draft` follows local `@import`s in the token files, once each, and says which files it read.
 - `draft` gives brand settings from well-known colour names (`--foreground` for `--color-text`, and so on), and lists each mapping in the draft so it can be undone.
 - `draft` writes hand-written calls into the contract even when the scan kept no address (it is read from the call's line), and lists the ones it cannot read on the to-do list with the reason.
+- `draft` reads the components in the folders `shared.importSources` name, the same as package exports.
 
 ## 0.1.0 - 2026-12-15
 
