@@ -124,7 +124,7 @@ await tick();
 seen['all'] = { all: boxes()[0]!.checked, rows: boxes().slice(1).map(box => box.checked) };
 
 // Paging.
-const pager = (): HTMLButtonElement[] => [...target.querySelectorAll<HTMLButtonElement>('ir-icon-button button')];
+const pager = (): HTMLButtonElement[] => [...target.querySelectorAll<HTMLButtonElement>('ir-button[iconframe] button')];
 const place = (): string => [...target.querySelectorAll('ir-text')].map(words).filter(one => / of /.test(one))[0] ?? '';
 seen['pageOne'] = { place: place(), previous: pager()[0]?.getAttribute('aria-disabled'), next: pager()[1]?.getAttribute('aria-disabled') };
 pager()[1]!.click();

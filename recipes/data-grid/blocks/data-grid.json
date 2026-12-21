@@ -299,7 +299,8 @@
                   }
                 },
                 {
-                  "icon-button": {
+                  "button": {
+                    "iconframe": "padded",
                     "icon": "chevron-left",
                     "emphasis": "text",
                     "disabled": { "@local.page": "match", "to": 1, "then": true, "else": false },
@@ -320,7 +321,8 @@
                   }
                 },
                 {
-                  "icon-button": {
+                  "button": {
+                    "iconframe": "padded",
                     "icon": "chevron-right",
                     "emphasis": "text",
                     "disabled": {
