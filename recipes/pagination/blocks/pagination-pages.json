@@ -94,7 +94,7 @@
                 {
                   "link": {
                     "to": "@page.to",
-                    "label": "@page.label",
+                    "label": "@page.label as number",
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",
@@ -121,7 +121,7 @@
                 {
                   "link": {
                     "to": "@page.to",
-                    "label": "@page.label",
+                    "label": "@page.label as number",
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",
@@ -148,7 +148,7 @@
                 {
                   "link": {
                     "to": "@page.to",
-                    "label": "@page.label",
+                    "label": "@page.label as number",
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",

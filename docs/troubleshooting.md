@@ -87,6 +87,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR205 | A word picked from data (`select`) is missing for some values the data can have, or `select` points at nothing | Add every word in the family |
 | IR206 | `values` does not fill exactly the blanks the word has | Fill each `{blank}` and no others, with a `@bind` |
 | IR207 | Text is bound to something that is not text | Bind to a string or a number |
+| IR208 | `A value on a page is shown by a formatter, but "en" has no word "format.missing" to show when the value is missing.` Also: an ordinal formatter's word is missing, or is a plain word with no forms | Add `format.missing` to the default language's words, such as "Not known", and give the ordinal word one form for each ordinal rule with the number at `{count}`. Never a dash typed into a block. See [0067](decisions/0067-formatters-by-name-in-the-content-layer.md) |
 | IR210 | A language is missing a word the default language has. Example: `The word "plans.compare" exists in "en" but not in "es".` | Add it. Give new words in every language in the same change |
 | IR211 | A language has a word the default language does not | Add it to the default language, or remove it |
 | IR212 | A word with number forms is missing a form its language needs | English needs `one` and `other`. Spanish and French need `one`, `many` and `other` |
@@ -117,6 +118,9 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR310 | A bind passes through a helper that does not exist | Use a name in `helpers.json` |
 | IR311 | What a bind hands a helper does not fit what the helper takes, or an arg is missing or extra | Match the helper's `takes` |
 | IR312, IR313 | A helper has no worked cases, or a case does not fit its own shapes | Give each helper at least one case that fits |
+| IR314 | `"props.total" is shown by a formatter called "currency", which does not exist.` | Use a formatter that exists, such as `money`, or add your own to `formatters.json` first, with its kind, its settings and worked cases. See [the formatters reference](reference/formatters.md) and [0067](decisions/0067-formatters-by-name-in-the-content-layer.md) |
+| IR315 | `The formatter "whole" sets "currency", which a number formatter does not take.` Also: a kind no platform codes, a precision that is not a whole number from 0 to 20, a currency that is not an ISO 4217 code, no worked cases, or a case in something that is not a language tag | Use one of the eight kinds with only the settings it takes, and give worked cases in more than one language, a missing value among them |
+| IR316 | `"order.total" is shown as money by "money", but nothing says which currency.` Also: a bind with both `via` and `as`, an arg the kind does not take, or a value the kind cannot show (a list for a number) | Hand the currency in the bind, `{ "@order.total as money": { "currency": "@order.currency" } }`, or use a formatter that names one. Keep `as` and drop `via`: the missing word covers a value that is left out |
 
 ### Duplicates (IR4xx)
 

@@ -6,6 +6,8 @@
  *   "@plan.name"                                    { "$bind": "plan.name" }
  *   "#bio.title"                                    { "$word": "bio.title" }
  *   { "@plan.id": "equals", "to": "@props.chosen" }   a bind passed through the helper "equals", with its args
+ *   "@order.total as money"                         a bind shown by the formatter "money", in the page's language and region (0067)
+ *   { "@order.total as money": { "currency": "@order.currency" } }   the same, with what the formatter is handed
  *   { "#team.count": { "count": "@people.length" } }  a word with its blanks filled; "select" sits beside it
  *   "\@name"                                        the plain text "@name". The same for "#" and "\".
  *
@@ -58,6 +60,8 @@ const PER_SCREEN = ' per screen';
 const MAP_KEY = '[key]';
 /** A key that sets a setting on a handled part of the composition a node uses: `<handle>.<setting>`, such as `close.tap` (0053). */
 const REACH = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
+/** A value shown by a named formatter (0067): `@order.total as money`. */
+const SHOWN_AS = /^@(\S+) as (\S+)$/;
 /** Keys of a placed block that are never a setting, a word or a slot. */
 const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'part', 'handle', 'behaviours', 'children'] as const;
 
@@ -85,7 +89,10 @@ export function sameData(one: Json, two: Json): boolean {
 /** Turns a short value into the long form. A long-form bind or word is returned exactly as it is. */
 export function expandValue(value: Json): Json {
   if (typeof value === 'string') {
-    if (value.startsWith('@')) return { $bind: value.slice(1) };
+    if (value.startsWith('@')) {
+      const shown = SHOWN_AS.exec(value);
+      return shown === null ? { $bind: value.slice(1) } : { $bind: shown[1] as string, as: shown[2] as string };
+    }
     if (value.startsWith('#')) return { $word: value.slice(1) };
     if (value.startsWith('\\')) return value.slice(1);
     return value;
@@ -95,6 +102,12 @@ export function expandValue(value: Json): Json {
   if (isBind(value) || isWordRef(value)) return value;
 
   const keys = Object.keys(value);
+  // `{ "@order.total as money": { "currency": "@order.currency" } }`: a value shown by a formatter, with what it is handed (0067).
+  const shownKey = keys.length === 1 ? SHOWN_AS.exec(keys[0] as string) : null;
+  if (shownKey !== null && isObject(value[shownKey[0]])) {
+    const args = Object.fromEntries(Object.entries(value[shownKey[0]] as JsonObject).map(([name, arg]) => [name, expandValue(arg)]));
+    return { $bind: shownKey[1] as string, as: shownKey[2] as string, ...(Object.keys(args).length === 0 ? {} : { args }) };
+  }
   const bindKey = keys.find(key => key.startsWith('@'));
   if (bindKey !== undefined && typeof value[bindKey] === 'string') {
     const args = Object.fromEntries(keys.filter(key => key !== bindKey).map(key => [key, expandValue(value[key])]));
@@ -117,8 +130,14 @@ function shortValue(value: Json): Json {
   if (Array.isArray(value)) return value.map(shortenValue);
   if (!isObject(value)) return value;
   if (isBind(value)) {
-    const { $bind, via, args, ...rest } = value as JsonObject;
+    const { $bind, via, as, args, ...rest } = value as JsonObject;
     if (Object.keys(rest).length > 0) return value;
+    if (as !== undefined) {
+      // Only a formatter name and a path with no spaces read back the same; anything else stays long.
+      if (via !== undefined || typeof as !== 'string' || !/^\S+$/.test(as) || !/^\S+$/.test(String($bind)) || (args !== undefined && !isObject(args))) return value;
+      const shown = `@${String($bind)} as ${as}`;
+      return args === undefined ? shown : { [shown]: Object.fromEntries(Object.entries(args).map(([name, arg]) => [name, shortenValue(arg)])) };
+    }
     if (via === undefined && args === undefined) return `@${String($bind)}`;
     if (typeof via !== 'string' || (args !== undefined && !isObject(args))) return value;
     return { [`@${String($bind)}`]: via, ...Object.fromEntries(Object.entries(args ?? {}).map(([name, arg]) => [name, shortenValue(arg)])) };

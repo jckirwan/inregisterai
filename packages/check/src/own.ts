@@ -1,4 +1,4 @@
-import { childLists, isBind, isPage, provides, stepsOf, validate } from '@inregister/definition';
+import { childLists, isBind, isPage, isShaped, provides, stepsOf, validate } from '@inregister/definition';
 import type { ActionRef, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -185,7 +185,7 @@ function checkOverlayNode(card: Card, node: CompositionNode, at: string, out: Pr
   const label: unknown = node.text?.['label'];
   const named = label !== undefined && !(typeof label === 'string' && label.trim() === '');
   const pointer = node.props?.['labelledby'];
-  const points = isBind(pointer) && pointer.$bind.startsWith('handle.') && pointer.via === undefined;
+  const points = isBind(pointer) && pointer.$bind.startsWith('handle.') && !isShaped(pointer);
   if (pointer !== undefined && !points) {
     out.push(error('IR149', `"${card.name}" gives an overlay a "labelledby" that does not point at a handle.`, `${at}.props.labelledby`, 'Point it at the heading that names the overlay, by its handle: "labelledby": "@handle.title".'));
   } else if (!named && !points) {

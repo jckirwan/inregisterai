@@ -1,0 +1,25 @@
+{
+  "story": "An AI tool wanted to show an order's total as money, and named a formatter called \"currency\" that it made up, when the formatter that exists is \"money\".",
+  "entries": [
+    {
+      "name": "order-total",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Shows the total of one order in its own currency.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "total": { "type": "number" },
+          "currency": { "type": "string" }
+        },
+        "required": ["total", "currency"]
+      },
+      "composition": [
+        {
+          "use": "text",
+          "text": { "text": { "$bind": "props.total", "as": "currency", "args": { "currency": { "$bind": "props.currency" } } } }
+        }
+      ]
+    }
+  ]
+}

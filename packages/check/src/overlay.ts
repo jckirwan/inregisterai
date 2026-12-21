@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
 import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, VariantCard, WrittenCard } from '@inregister/definition';
-import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
+import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
 type CardInFile = Omit<BlockCard, 'file'> | Omit<PageCard, 'file'>;
@@ -33,6 +33,8 @@ export interface Overlay {
   readonly content?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   /** helpers[name] */
   readonly helpers?: Readonly<Record<string, Helper | null>>;
+  /** formatters[name] (0067) */
+  readonly formatters?: Readonly<Record<string, Formatter | null>>;
   /** sources[entry name][target]: the code that draws a coded entry, as text. */
   readonly sources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** variants[name]: a variant set (0063). A set with the name of an existing one replaces it. */
@@ -212,6 +214,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     owners,
     tiers: overlay.tiers === undefined ? definition.tiers : tiersFrom(overlay.tiers ?? {}, overlay.tiers !== null),
     helpers: merged(definition.helpers, overlay.helpers),
+    formatters: merged(definition.formatters ?? {}, overlay.formatters),
     sources: mergedDeep(definition.sources, overlay.sources),
     ownerSources: mergedDeep(definition.ownerSources ?? {}, overlay.ownerSources),
     ...(overlay.variants === undefined && definition.variants === undefined ? {} : { variants: { ...(definition.variants ?? {}), ...Object.fromEntries(Object.entries(overlay.variants ?? {}).map(([name, card]) => [name, { ...card, kind: 'variants', file }])) } }),

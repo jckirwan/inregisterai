@@ -1,4 +1,4 @@
-import { MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, leftOutFor, provides, stepsOf, validate } from '@inregister/definition';
+import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
@@ -500,7 +500,7 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   }
   // A value bound to a setting of the composition the page may leave out is not known to be given (IR136).
   const optional = isPage(card) ? new Set<string>() : new Set(Object.keys(card.props?.properties ?? {}).filter(name => !(card.props?.required ?? []).includes(name)));
-  const mayBeLeftOut = (value: unknown): boolean => isBind(value) && value.via === undefined && value.$bind.startsWith('props.') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
+  const mayBeLeftOut = (value: unknown): boolean => isBind(value) && !isShaped(value) && value.$bind.startsWith('props.') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
   out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut));
   for (const name of used.props?.required ?? []) {
     if (name in given) continue;
@@ -546,13 +546,14 @@ function checkBoundProp(visit: Visit, used: Card, name: string, bind: Bind, want
   if (given === undefined) return;
   const issues = provides(given, wanted);
   if (issues.length === 0) return;
-  if (bind.via !== undefined) {
+  if (isShaped(bind)) {
+    const what = bind.via !== undefined ? `what the helper "${bind.via}" gives` : `the words the formatter "${String(bind.as)}" writes`;
     out.push(
       error(
         'IR105',
-        `"${card.name}" hands "${used.name}" what the helper "${bind.via}" gives as "${name}", but it does not fit: ${plainIssues(issues)}.`,
+        `"${card.name}" hands "${used.name}" ${what} as "${name}", but it does not fit: ${plainIssues(issues)}.`,
         at,
-        `Use a helper that gives what "${used.name}" expects for "${name}", or bind "${name}" to a value with that shape.`,
+        bind.via !== undefined ? `Use a helper that gives what "${used.name}" expects for "${name}", or bind "${name}" to a value with that shape.` : `A formatter gives words, for a block's words. Bind "${name}" to the value itself, and let "${used.name}" show it.`,
       ),
     );
     return;

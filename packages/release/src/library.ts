@@ -59,7 +59,7 @@ function json(value: unknown): string {
 /**
  * The `library/` folder of a release (0062: atoms and behaviours only; every composition is a recipe, kept in `recipes/`): what a definition built on the release reads.
  * The atoms' cards (locked), the settings a brand must give and may give, the shared settings, the floors
- * that apply to those settings, the helpers, what was left out on purpose, and the shared list for `find`.
+ * that apply to those settings, the helpers, the formatters, what was left out on purpose, and the shared list for `find`.
  */
 export function libraryFiles(definition: Definition, styles: string): OutputFile[] {
   const blocks = productBlocks(definition);
@@ -79,6 +79,8 @@ export function libraryFiles(definition: Definition, styles: string): OutputFile
     { path: 'library/brands/scales.json', content: json({ scales: definition.scales, renames: definition.renames }) },
     { path: 'library/brands/shared.css', content: `/* Settings every brand shares, from ${RELEASE.name} ${RELEASE.version}. A brand may not change these. */\n${shared.join('\n')}\n` },
     { path: 'library/helpers.json', content: json(definition.helpers) },
+    // The formatters (0067): the product's one of each kind. A site's own words say the missing value and the ordinal forms.
+    { path: 'library/formatters.json', content: json(definition.formatters ?? {}) },
     // A left-out entry may point at a recipe (0062). The library holds no recipe, so it keeps only the names that are in it.
     { path: 'library/left-out.json', content: json(definition.leftOut.map(item => ({ ...item, use: (item.use ?? []).filter(name => names.has(name)) }))) },
     { path: 'library/shared-list.json', content: json({ ...list, entries: list.entries.filter(entry => names.has(entry.name)) }) },

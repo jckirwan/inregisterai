@@ -52,5 +52,10 @@
   "team.seats.side.link": "Comparar planes",
   "nav.scan": "Empezar desde un escaneo",
   "images.logo.alt": "El símbolo de InRegisterAi",
-  "images.landscape.alt": "Una colina bajo un sol pálido."
+  "images.landscape.alt": "Una colina bajo un sol pálido.",
+  "format.missing": "Sin dato",
+  "format.ordinal": {
+    "one": "{count}.º",
+    "other": "{count}.º"
+  }
 }

@@ -3,6 +3,7 @@ import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } f
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
+import { formattedShape } from './formatters.ts';
 
 export type Card = BlockCard | PageCard;
 
@@ -318,6 +319,11 @@ export function resolveBind(scope: Scope, path: string): Resolved {
 export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[]): Schema | undefined {
   const resolved = resolveBind(scope, bind.$bind);
   if (!resolved.ok) out.push(error(resolved.code, resolved.message, where, resolved.fix));
+  // Shown by a formatter (0067): what it gives is words. Its args are read where they are written, as a helper's are.
+  if (bind.as !== undefined) {
+    for (const [arg, value] of Object.entries(bind.args ?? {})) if (isBind(value)) bindShape(scope, value, `${where}.args.${arg}`, out);
+    return formattedShape(scope.definition, bind, resolved.ok && !isOpen(resolved.schema) ? resolved.schema : undefined, where, out);
+  }
   if (bind.via === undefined) {
     if (bind.args !== undefined) {
       out.push(error('IR311', `"${bind.$bind}" has "args" but names no helper to hand them to.`, where, 'Add "via" with the name of a helper, or remove "args".'));
@@ -364,6 +370,7 @@ function checkHelperArgs(scope: Scope, bind: Bind, name: string, takes: Schema |
 
 /** The shape a bind gives, without reporting anything. */
 function quietShape(scope: Scope, bind: Bind): Schema | undefined {
+  if (bind.as !== undefined) return { type: 'string' };
   if (bind.via !== undefined) return scope.definition.helpers[bind.via]?.returns;
   const resolved = resolveBind(scope, bind.$bind);
   return resolved.ok ? resolved.schema : undefined;

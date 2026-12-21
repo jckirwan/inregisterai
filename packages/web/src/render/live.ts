@@ -473,7 +473,7 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
     const root = now.node.handle === undefined ? undefined : rootOverlay(card(), drawing.source.entries);
     const id = root === undefined || now.node.handle === undefined ? undefined : handleIdIn(outer, now.node.handle);
     const own = { local: frame, ...(outer.overlays === undefined ? {} : { overlays: outer.overlays }), ...(root === undefined || id === undefined ? {} : { stackAs: { handle: root, id } }) };
-    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [], reach: reachOf(now.node, now.scope), ...own };
+    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [], reach: reachOf(now.node, now.scope), language: drawing.language, ...own };
   };
   // This copy's own values (0053). Setting one walks the page again; each piece touches only what now reads differently.
   let drawn: Group | undefined;
