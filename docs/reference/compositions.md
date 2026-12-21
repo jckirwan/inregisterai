@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 45 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 48 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -15,6 +15,9 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [breadcrumb](#breadcrumb) | block | The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown. |
 | [combobox](#combobox) | block | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count. |
 | [confirm-overlay](#confirm-overlay) | block | A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it. |
+| [data-grid](#data-grid) | block | Rows of facts a person sorts, picks and pages through, as a data grid. It is the table atom with the grid look and the grid-cells behaviour: the table is one stop for the Tab key and the arrow keys move cell by cell. Each column's header is a data-grid-head: a button that sorts the rows by it, and pressing it again turns the order round. The sorted column's header shows the way it runs with the brand's up or down arrow, hidden from a screen reader, and says it in aria-sort. With selectable each row starts with a box to tick it, and the header with a box that ticks every row on the page, part ticked when only some are. With pagesize it shows that many rows at a time, with the page it is on and buttons for the page before and after. It keeps its own sort, picks and page, and raises sort, select and page so the page can follow them. Use the table atom for facts a person only reads. |
+| [data-grid-head](#data-grid-head) | block | The header of one column of a data grid: a button with the column's words that sorts the rows by it, and, when the rows are sorted by it, the brand's up or down arrow after the words, hidden from a screen reader. The grid says which way the column runs in aria-sort, so the arrow never carries the meaning alone. Pressing the button raises sort; the grid keeps which column and which way. |
+| [data-grid-row](#data-grid-row) | block | The cells of one row of a data grid: a box to tick the row when the grid lets rows be picked, then one cell for each value, in the order of the columns. It is placed in a table's cells, once for each row. Ticking the box raises toggle; the grid keeps which rows are picked. |
 | [demo-shell](#demo-shell) | block | The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones. |
 | [dialog](#dialog) | block | A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }, and read whether it is open as @open.<handle>. It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours. |
 | [drawer](#drawer) | block | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, on the overlay stack the same way: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }; it has no open setting and no close event (0056). The page behind it cannot be reached, and Escape, its close button, a press outside or pulling it back the way it came in closes it, and focus goes back to where it was. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, the brand's drawer width when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, weight, face, case, letter spacing and tone, with an icon beside it in the same tone, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. A use may say print: show to print what it holds as page content. It may describe itself in words under its title, hold a footer for its actions that stays in view, leave out its close button, and put first focus in its body, in its footer or on itself. It is made of an overlay on a side holding a heading, a close button and the page's blocks, with the dismiss, trap-focus and swipe-dismiss behaviours. |
@@ -259,6 +262,125 @@ A small modal window that asks one thing, made of atoms and behaviours. It is on
 | Name | Carries |
 |---|---|
 | `done` | nothing |
+
+### data-grid
+
+Rows of facts a person sorts, picks and pages through, as a data grid. It is the table atom with the grid look and the grid-cells behaviour: the table is one stop for the Tab key and the arrow keys move cell by cell. Each column's header is a data-grid-head: a button that sorts the rows by it, and pressing it again turns the order round. The sorted column's header shows the way it runs with the brand's up or down arrow, hidden from a screen reader, and says it in aria-sort. With selectable each row starts with a box to tick it, and the header with a box that ticks every row on the page, part ticked when only some are. With pagesize it shows that many rows at a time, with the page it is on and buttons for the page before and after. It keeps its own sort, picks and page, and raises sort, select and page so the page can follow them. Use the table atom for facts a person only reads.
+
+- **Level:** block
+- **Other names:** `datagrid`, `sortable-table`, `grid-view`
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [table](blocks.md#table), [checkbox](blocks.md#checkbox), [data-grid-head](#data-grid-head), [data-grid-row](#data-grid-row), [row](blocks.md#row), [text](blocks.md#text), [button](blocks.md#button)
+- **Defined in:** `recipes/data-grid/blocks/data-grid.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `columns` | list of { key: string, label: string } |  | yes | The columns, in order, each with a key and the words of its header. |
+| `rows` | list of { key: string, cells: list of any } |  | yes | The rows, each with a key and its values in the order of the columns. A number is sorted as a number. |
+| `selectable` | boolean |  | no | Each row starts with a box to tick it, and the header with a box that ticks every row on the page. |
+| `pagesize` | number |  | no | How many rows are shown at a time. Left out, every row is shown. |
+| `numeric` | string |  | no | The columns that hold numbers, counted from 1 with the box column when there is one, written with spaces, such as "4". Their words sit at the end of the cell. |
+| `widths` | string (column-steps) |  | no | The width of each column from the first, as steps of the column scale, such as "narrow wide wide regular". |
+| `minheight` | any | `short`, `regular`, `tall` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `selectable` needs `selectlabel`. The boxes that pick rows show no words, so a screen reader needs these.
+- `selectable` needs `selectalllabel`. The box that ticks every row shows no words, so a screen reader needs these.
+- `pagesize` needs `previouslabel`. The button for the page before shows only an arrow, so a screen reader needs these.
+- `pagesize` needs `nextlabel`. The button for the page after shows only an arrow, so a screen reader needs these.
+- `pagesize` needs `pagesword`. The place of the page, such as 2 of 5, needs the word between the two numbers.
+- `pagesize` needs `previousreason`. The button for the page before cannot be pressed on the first page, and a person must be told why.
+- `pagesize` needs `nextreason`. The button for the page after cannot be pressed on the last page, and a person must be told why.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `caption` | plain | yes | Says what the grid shows. Read aloud, not drawn, as the grid's name. |
+| `selectlabel` | plain | no | What a screen reader says for the box that picks a row, such as "Select row". Needed with selectable. |
+| `selectalllabel` | plain | no | What a screen reader says for the box that picks every row on the page, such as "Select all rows". Needed with selectable. |
+| `previouslabel` | plain | no | What a screen reader says for the button for the page before, such as "Previous page". Needed with pagesize. |
+| `nextlabel` | plain | no | What a screen reader says for the button for the page after, such as "Next page". Needed with pagesize. |
+| `pagesword` | plain | no | The word between the page and the number of pages, such as "of" in "2 of 5". Needed with pagesize. |
+| `previousreason` | plain | no | Said beside the button for the page before while it cannot be pressed, such as "This is the first page". Needed with pagesize. |
+| `nextreason` | plain | no | Said beside the button for the page after while it cannot be pressed, such as "This is the last page". Needed with pagesize. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `sort` | `column`: string, `direction`: string |
+| `select` | `count`: number |
+| `page` | `page`: number |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `sortby` | string | `""` | The key of the column the rows are sorted by. Empty, the rows keep their order. |
+| `direction` | string | `"none"` | Which way the sorted column runs: ascending, descending or none. |
+| `chosen` | list of string | `[]` | The keys of the rows a person picked. |
+| `page` | number | `1` | The page shown, from 1. |
+
+### data-grid-head
+
+The header of one column of a data grid: a button with the column's words that sorts the rows by it, and, when the rows are sorted by it, the brand's up or down arrow after the words, hidden from a screen reader. The grid says which way the column runs in aria-sort, so the arrow never carries the meaning alone. Pressing the button raises sort; the grid keeps which column and which way.
+
+- **Level:** block
+- **Other names:** `grid-header`, `sort-header`
+- **Drawn by:** web
+- **Made from:** [row](blocks.md#row), [button](blocks.md#button), [icon](blocks.md#icon)
+- **Defined in:** `recipes/data-grid/blocks/data-grid-head.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `label` | string |  | yes | The words of the header. |
+| `direction` | any | `ascending`, `descending`, `none` | no | Which way the rows are sorted by this column. None, the default, shows no arrow. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `sort` | nothing |
+
+### data-grid-row
+
+The cells of one row of a data grid: a box to tick the row when the grid lets rows be picked, then one cell for each value, in the order of the columns. It is placed in a table's cells, once for each row. Ticking the box raises toggle; the grid keeps which rows are picked.
+
+- **Level:** block
+- **Other names:** `grid-row`
+- **Drawn by:** web
+- **Made from:** [checkbox](blocks.md#checkbox), [text](blocks.md#text)
+- **Defined in:** `recipes/data-grid/blocks/data-grid-row.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `cells` | list of any |  | yes | The values of the row, one for each column, in order. |
+| `selectable` | boolean |  | no | Whether the row starts with a box to tick it. |
+| `checked` | boolean |  | no | Whether the row is picked. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `selectable` needs `selectlabel`. The box that picks a row shows no words, so a screen reader needs these.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `selectlabel` | plain | no | What a screen reader says for the box that picks the row, such as "Select row". Needed when the row can be picked. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `toggle` | nothing |
 
 ### demo-shell
 
@@ -1392,7 +1514,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [button](blocks.md#button), [toggle-button](blocks.md#toggle-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [removable-tag](#removable-tag), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [popover](#popover), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [data-grid](#data-grid), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [button](blocks.md#button), [toggle-button](blocks.md#toggle-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [removable-tag](#removable-tag), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [popover](#popover), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`
