@@ -12,7 +12,7 @@
 - `upgrade` moves a definition to release 0.8: a use of the old `close-button` or `icon-button` atom becomes a `button` with `iconframe`, a use of `hidden-text` a `text` with `unseen`, and the level names `molecule`, `organism` and `template` become `block`. It lists a close button with no `on press`, a tag with a remove button (use the `removable-tag` recipe), and atoms in the old `blocks/` folder.
 - `draft --recipes <folder>` lists the shadcn/ui and MUI components a site imports, with the recipe that stands in for each, as `swap` items on the to-do list.
 - `draft` reads the values the site gives MUI's `createTheme` (palette, font family, corner radius, font size) from its own source into the brand, never MUI's defaults. A value under a readability floor is raised to the nearest one that passes, and the draft and the command say which.
-- `swap <project> --recipes <folder>`: rewrites a use of a shadcn/ui or MUI component as the recipe's atom when every prop maps, from the `swap` rule of a match in `recipe.json`. A use with classes, `sx`, a handler, a spread or an unmapped value is left alone with the reason. A dry run unless `--write` is given.
+- `swap <project> --recipes <folder>`: rewrites a use of a shadcn/ui or MUI component as the recipe's atom when every prop maps, from the `swap` rule of a match in `recipe.json`. A variant is written as the settings the recipe's card gives it. A use with classes, `sx`, a handler, a spread, an `asChild` parent or an unmapped value is left alone with the reason. A dry run unless `--write` is given.
 - `draft --recipes` lists open or selected values kept in local state beside a library component as `state` items, each with a drafted key for a person to confirm.
 
 ## 0.1.0 - 2026-12-15

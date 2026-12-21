@@ -39,7 +39,8 @@
               "ghost": "ghost",
               "destructive": "destructive",
               "link": "link"
-            }
+            },
+            "variant": true
           },
           "size": {
             "to": "density",

@@ -33,21 +33,23 @@ describe('swap codemod', () => {
   test('reads the rule from the recipes, as data', () => {
     expect(matches.find(m => m.library === 'shadcn' && m.component === 'Button')?.swap?.tag).toBe('ir-button');
     expect(matches.find(m => m.library === 'mui' && m.component === 'Button')?.swap?.attributes['variant']?.whenAbsent).toBe('text');
+    // A bare element does not read a variant by name, so the variant's own settings are what is written.
+    expect(matches.find(m => m.library === 'shadcn' && m.component === 'Button')?.swap?.attributes['variant']?.looks?.['outline']).toEqual({ emphasis: 'secondary', leading: 'normal' });
   });
   test('a shadcn button whose every prop maps becomes the atom, and its import goes', () => {
     const { after, plan } = run(["import { Button } from '@/components/ui/button';", 'export const A = () => (', '  <div>', '    <Button variant="outline" size="sm" disabled>Save</Button>', '  </div>', ');', ''].join('\n'));
-    expect(after).toBe(['export const A = () => (', '  <div>', '    <ir-button variant="outline" density="compact" disabled label={"Save"} />', '  </div>', ');', ''].join('\n'));
+    expect(after).toBe(['export const A = () => (', '  <div>', '    <ir-button emphasis="secondary" leading="normal" density="compact" disabled label={"Save"} />', '  </div>', ');', ''].join('\n'));
     expect(plan.leftUses).toEqual([]);
-    expect(formatDiff(plan)).toContain('<ir-button variant="outline"');
+    expect(formatDiff(plan)).toContain('<ir-button emphasis="secondary"');
   });
   test('a word from a call stays the call, and a MUI button with no variant takes the text look', () => {
     const { after } = run(["import { Button } from '@mui/material';", "import { word } from './words';", 'export const A = () => <Button>{word("save")}</Button>;', ''].join('\n'));
-    expect(after).toContain('<ir-button variant="text" label={word("save")} />');
+    expect(after).toContain('<ir-button emphasis="quiet" shadow="none" leading="loose" label={word("save")} />');
     expect(after).not.toContain("from '@mui/material'");
   });
   test('a multi-line element keeps the lines around it', () => {
     const { after } = run(["import { Button } from '@/components/ui/button';", 'export const A = () => (', '  <Button', '    variant="ghost"', '  >', '    Go', '  </Button>', ');', ''].join('\n'));
-    expect(after.split('\n').filter(l => l.trim() !== '')).toEqual(['export const A = () => (', '  <ir-button variant="ghost" label={"Go"} />', ');']);
+    expect(after.split('\n').filter(l => l.trim() !== '')).toEqual(['export const A = () => (', '  <ir-button emphasis="quiet" leading="normal" label={"Go"} />', ');']);
   });
   test('classes, sx, handlers and spreads stay: nothing is written, and each says why', () => {
     const source = ["import { Button } from '@/components/ui/button';", 'export const A = () => (', '  <>', '    <Button className={cn("a")}>A</Button>', '    <Button onClick={go}>B</Button>', '    <Button {...rest}>C</Button>', '    <Button variant="weird">D</Button>', '  </>', ');', ''].join('\n');
@@ -87,6 +89,7 @@ describe('a rule in recipe.json is read only when every name in it is plain', ()
     { ...good, attributes: { variant: { to: 'v"x' } } },
     { ...good, attributes: { variant: { to: 'v', values: { a: 'b" onload="x' } } } },
     { ...good, attributes: { variant: { to: 'v', whenAbsent: 'a b' } } },
+    { ...good, attributes: { variant: { to: 'variant', values: { a: 'b' }, variant: true } } },
   ])('a rule with %j is dropped', rule => expect(readSwapRule(rule)).toBeUndefined());
 });
 
