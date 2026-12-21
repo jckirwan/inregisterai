@@ -117,7 +117,8 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[]): Fix
       if (!PLAIN_NAME.test(name)) continue;
       const open = new RegExp(`<${escape(name)}(?=[\\s/>])`, 'g');
       for (let m = open.exec(text); m !== null; m = open.exec(text)) {
-        const done = rewrite(text, m.index, name, entry.swap as SwapRule);
+        // A parent with `asChild` hands its own props and handlers to this element, which the recipe does not know about.
+        const done = /\basChild(?:=\{true\})?\s*>\s*$/.test(text.slice(Math.max(0, m.index - 200), m.index)) ? { reason: 'The parent passes its own props with asChild, so the use is left alone.' } : rewrite(text, m.index, name, entry.swap as SwapRule);
         if ('reason' in done) leftUses.push({ file, line: text.slice(0, m.index).split('\n').length, name, reason: done.reason });
         else replacements.push(done);
       }

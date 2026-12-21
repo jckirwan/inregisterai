@@ -61,6 +61,12 @@ describe('swap codemod', () => {
       expect.stringContaining('variant'),
     ]);
   });
+  test('a button handed props by an asChild parent is left alone', () => {
+    const source = ["import { Button } from '@/components/ui/button';", 'export const A = () => <DialogTrigger asChild><Button variant="outline">Open</Button></DialogTrigger>;', ''].join('\n');
+    const { after, plan } = run(source);
+    expect(after).toBe(source);
+    expect(plan.leftUses[0]?.reason).toContain('asChild');
+  });
   test('the import stays while the name is still used', () => {
     const { after } = run(["import { Button, buttonVariants } from '@/components/ui/button';", 'const c = buttonVariants();', 'export const A = () => <Button>Go</Button>;', ''].join('\n'));
     expect(after).toContain("import { buttonVariants } from '@/components/ui/button';");
