@@ -34,7 +34,10 @@ export interface Raised {
 const CALL = /\b(?:createTheme|extendTheme)\s*\(/g;
 
 /** Reads one object literal that starts at `start` (a `{`). Returns the flat values and where it ends, or undefined when it is not balanced. */
-function readObject(text: string, start: number, prefix: string, out: ThemeValues): number | undefined {
+const MAX_DEPTH = 64;
+
+function readObject(text: string, start: number, prefix: string, out: ThemeValues, level = 0): number | undefined {
+  if (level > MAX_DEPTH) return undefined;
   let i = start + 1;
   const skipSpace = (): void => {
     for (;;) {
@@ -54,14 +57,21 @@ function readObject(text: string, start: number, prefix: string, out: ThemeValue
         if (close < 0) return false;
         i = close;
       } else if (c === '(' || c === '[' || c === '{') depth++;
-      else if (c === ')' || c === ']' || c === '}') {
+      else if (c === ')' || c === ']') {
+        // A closer with nothing open is not part of an object we can read: give up on this theme.
+        if (depth === 0) return false;
+        depth--;
+      } else if (c === '}') {
         if (depth === 0) return true;
         depth--;
       } else if (c === ',' && depth === 0) return true;
     }
     return false;
   };
-  for (;;) {
+  for (let before = -1; ; ) {
+    // Every turn moves on. A turn that did not is a source this reader does not understand.
+    if (i <= before) return undefined;
+    before = i;
     skipSpace();
     const c = text.charAt(i);
     if (c === '') return undefined;
@@ -89,7 +99,7 @@ function readObject(text: string, start: number, prefix: string, out: ThemeValue
     const path = prefix === '' ? key : `${prefix}.${key}`;
     const v = text.charAt(i);
     if (v === '{') {
-      const end = readObject(text, i, path, out);
+      const end = readObject(text, i, path, out, level + 1);
       if (end === undefined) return undefined;
       i = end;
     } else if (v === '"' || v === "'") {
@@ -151,10 +161,13 @@ const PLAIN_FONT = /^[\w\s,'"-]+$/;
 
 const px = (n: number): string => `${Math.round(n * 100) / 100}px`;
 
+/** Text as it may be written into a CSS comment: a comment end becomes harmless and a line break becomes a space, so it can never close the comment. */
+export const plainPath = (path: string): string => path.replace(/[\r\n]/g, ' ').replace(/\*+\//g, m => `${m.slice(0, -1)}_/`);
+
 /** The settings one theme gives. A later theme in the same site wins over an earlier one in `readThemeSettings`. */
 export function themeSettings(theme: MuiTheme): ThemeSetting[] {
   const out: ThemeSetting[] = [];
-  const from = (path: string): string => `createTheme ${path} in ${theme.file}`;
+  const from = (path: string): string => `createTheme ${path} in ${plainPath(theme.file)}`;
   for (const [path, setting] of COLOUR_MAP) {
     const value = theme.values.get(path);
     if (typeof value !== 'string' || !PLAIN_COLOUR.test(value) || parseColour(value) === undefined) continue;
