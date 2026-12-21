@@ -10,12 +10,12 @@ import { librarySharedList, matchCards, readLibrary } from './cards.ts';
 import type { CardDraft } from './cards.ts';
 import { composeTodo, draftCompositions } from './compose.ts';
 import type { CompositionDraft } from './compose.ts';
-import { callsJson, draftCalls, readSources } from './contract.ts';
+import { callsJson, callsLeftOut, draftCalls, readSources } from './contract.ts';
 import type { CallDraft } from './contract.ts';
 import { draftWords } from './draft.ts';
 import type { FindingsFile } from './findings.ts';
 import { filesUnder, findReleases, isInside, isSource, libraryFolder, ProjectError, projectLines, readProjectConfig, tokenFiles } from './project.ts';
-import { componentTodo, makeTodo, todoMarkdown } from './todo.ts';
+import { callTodo, componentTodo, makeTodo, todoMarkdown } from './todo.ts';
 import type { TodoItem } from './todo.ts';
 
 export interface DraftOptions {
@@ -54,6 +54,8 @@ export interface DraftResult {
   readonly tokenFiles: readonly string[];
   readonly cards: readonly CardDraft[];
   readonly calls: readonly CallDraft[];
+  /** Hand-written calls that could not be drafted. Each is on the to-do list with why. */
+  readonly callsLeftOut: number;
   readonly todo: readonly TodoItem[];
   /** Compositions drafted from overlays, key handling and local state the scan found. */
   readonly compositions: readonly CompositionDraft[];
@@ -99,7 +101,9 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   mkdirSync(join(out, 'atoms'), { recursive: true });
 
   // Contract: RTK Query endpoints and calls the scan found written by hand.
-  const calls = draftCalls(readSources(filesUnder(project, isSource)), file);
+  const readLines = (path: string): readonly string[] | undefined => projectLines(project, path);
+  const calls = draftCalls(readSources(filesUnder(project, isSource)), file, readLines);
+  const callsNotDrafted = callsLeftOut(file, readLines);
   write(join(out, 'contract', 'calls.json'), json(callsJson(calls)));
 
   write(
@@ -123,7 +127,7 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
 
   // The check is the only rulebook. Its refusals are the to-do list.
   const problems = check(loadDefinition(out));
-  const todo = [...makeTodo(problems, file), ...composeTodo(compositions, file), ...componentTodo(cards, file, path => relative(project, path))].sort(
+  const todo = [...makeTodo(problems, file), ...composeTodo(compositions, file), ...callTodo(callsNotDrafted), ...componentTodo(cards, file, path => relative(project, path))].sort(
     (a, b) => b.clears - a.clears || b.where.length - a.where.length || a.code.localeCompare(b.code),
   );
   write(join(out, 'TODO.md'), todoMarkdown(todo));
@@ -140,6 +144,7 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
     tokenFiles: read.read,
     cards,
     calls,
+    callsLeftOut: callsNotDrafted.length,
     todo,
     compositions,
   };
