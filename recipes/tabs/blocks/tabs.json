@@ -83,7 +83,7 @@
       "stack": {
         "gap": { "@props.panelgap": "or", "else": 4 },
         "children": [
-          { "hidden-text": { "text": "@text.label", "handle": "name" } },
+          { "text": { "unseen": true, "text": "@text.label", "handle": "name" } },
           {
             "row": {
               "look": {

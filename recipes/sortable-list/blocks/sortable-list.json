@@ -67,7 +67,7 @@
       "stack": {
         "gap": 2,
         "children": [
-          { "hidden-text": { "text": "@text.label", "handle": "name" } },
+          { "text": { "unseen": true, "text": "@text.label", "handle": "name" } },
           {
             "list": {
               "kind": "bare",

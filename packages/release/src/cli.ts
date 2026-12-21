@@ -21,7 +21,7 @@ import { elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
 import { createHash } from 'node:crypto';
 import { STYLESHEET_BUDGET, blocksStylesheet, stylesheetGate, tailwindPreset } from './css.ts';
-import { RELEASE, libraryFiles, productBlocks } from './library.ts';
+import { RELEASE, STYLESHEET_FILE, libraryFiles, productBlocks } from './library.ts';
 import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
 
@@ -317,7 +317,7 @@ if (gate.length > 0) {
   console.error('\nNo release was made: the blocks stylesheet did not pass its gate.');
   process.exit(1);
 }
-write('web/blocks.css', blocksCss);
+write(`web/${STYLESHEET_FILE}`, blocksCss);
 
 // 3a. The script and the sheet as a matched pair, each also written under a name with its hash, and one manifest naming both,
 //     so a site serving them with a long cache never pairs a cached old sheet with a new runtime (record 0051).
@@ -337,7 +337,7 @@ write(
       note: 'The script and the blocks stylesheet of one release. Serve them together; the runtime refuses a sheet of another release.',
       script: hashed('web/index.js', readFileSync(join(out, 'web', 'index.js'), 'utf8')),
       core: hashed('web/core.js', readFileSync(join(out, 'web', 'core.js'), 'utf8')),
-      stylesheet: { ...hashed('web/blocks.css', blocksCss), budget: STYLESHEET_BUDGET },
+      stylesheet: { ...hashed(`web/${STYLESHEET_FILE}`, blocksCss), budget: STYLESHEET_BUDGET },
     },
     null,
     2,
@@ -387,7 +387,7 @@ write(
         ['./gateway', { browser: null, import: { types: './web/gateway.d.ts', default: './web/gateway.js' }, require: { types: './web/gateway.d.cts', default: './web/gateway.cjs' } }],
         // One block each, by the package's name, so a site's generated blocks.js reaches the same copy as its import of `./core` (#125).
         ['./blocks/*', './web/blocks/*.js'],
-        ['./blocks.css', './web/blocks.css'],
+        [`./${STYLESHEET_FILE}`, `./web/${STYLESHEET_FILE}`],
         ['./manifest.json', './web/manifest.json'],
         ['./tailwind.css', './web/tailwind.css'],
         ['./package.json', './package.json'],

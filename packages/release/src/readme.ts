@@ -1,4 +1,4 @@
-import { RELEASE } from './library.ts';
+import { RELEASE, STYLESHEET_FILE } from './library.ts';
 
 /** The short README a release carries. Plain words, for the person adding it to a site. */
 export function readme(blockCount: number): string {
@@ -18,7 +18,7 @@ A release of InRegisterAi: the web runtime, ${blockCount} blocks, and the check.
 | \`web/gateway.js\` | The gateway a site's own server mounts for sign-in and calls by name (record 0060), as \`@inregister/release/gateway\`. Node only, on your server, never in a page. |
 | \`web/core.cjs\`, \`web/index.cjs\`, \`web/server.cjs\`, \`web/react.cjs\`, \`web/gateway.cjs\` | The same as CommonJS, for Jest and other tools that cannot load an ES module. |
 | \`web/*.d.ts\`, \`web/types/\` | Type declarations. \`package.json\` points at them. |
-| \`web/blocks.css\` | The blocks' stylesheet, as plain CSS. It holds no brand. Your brand comes from your own \`generate\`. |
+| \`web/${STYLESHEET_FILE}\` | The atoms' stylesheet, as plain CSS. It holds no brand. Your brand comes from your own \`generate\`. |
 | \`web/tailwind.css\` | The same look as a Tailwind v4 preset, for a site's own coded blocks: \`@import "${RELEASE.package}/tailwind.css";\`. Every class reads a brand setting. |
 | \`cli.mjs\` | The tool: \`check\`, \`generate\`, \`find\`, \`format\` and \`serve\`. |
 | \`library/\` | What your definition is built on: the blocks' cards (locked), the settings every brand must give, the ones it may give, and the shared list. |
@@ -36,7 +36,7 @@ inregister find "download link"
 inregister format definition
 \`\`\`
 
-4. In the browser, load \`${RELEASE.package}/blocks.css\`, then the brand stylesheet \`generate\` wrote, then draw a page. \`blocks.css\` needs no CSS framework and brings its own reset. It sits in the \`inregister\` layer and touches only the blocks, so your own CSS and the blocks leave each other alone:
+4. In the browser, load \`${RELEASE.package}/${STYLESHEET_FILE}\`, then the brand stylesheet \`generate\` wrote, then draw a page. \`${STYLESHEET_FILE}\` needs no CSS framework and brings its own reset. It sits in the \`inregister\` layer and touches only the blocks, so your own CSS and the blocks leave each other alone:
 
 \`\`\`js
 const [ir] = await Promise.all([
