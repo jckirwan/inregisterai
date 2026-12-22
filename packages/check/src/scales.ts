@@ -16,6 +16,8 @@ import type { Card } from './walk.ts';
  * IR512 a step is under the least size the scale allows (a compact control under 24px), or a brand sets the tap size or a
  *       floored type size under the product's least (LEAST_SETTINGS: 24px tap size, 14px body, 12px small), or in a way the check cannot read
  * IR510 a ramp scale's steps are out of order in a brand
+ * IR526 (warning) words under 12px, which the site allows with `smallWords` in inregister.json (0082)
+ * IR527 `smallWords` in inregister.json is written so it allows nothing: no reason, or no size under 12px
  * IR516 a step is not written in the unit its scale asks for (a line height in pixels, a letter spacing not in em)
  * IR128 two sticky bars on the same edge of one page
  * IR130 a block whose code drags, with no non-drag way to do the same declared on its card
@@ -166,8 +168,10 @@ function checkPasses(card: Card, out: Problem[]): void {
 /** Every brand sets what every step reads, and a ramp does not shrink. */
 function checkSteps(definition: Definition, out: Problem[]): void {
   checkStepNames(definition, out);
+  const allowed = smallWordsLeast(definition, out);
   for (const [id, tokens] of Object.entries(definition.brands)) {
-    checkLeastSettings(id, tokens, definition, out);
+    checkLeastSettings(id, tokens, definition, allowed, out);
+    checkWords(id, tokens, definition, allowed, out);
     for (const [name, scale] of Object.entries(definition.scales)) {
       const file = `brands/${id}.css`;
       const missing = scale.steps.flatMap(step => (scale.suffixes ?? ['']).map(suffix => stepSetting(scale, step) + suffix)).filter(setting => resolveToken(setting, tokens, definition.sharedTokens) === undefined);
@@ -215,6 +219,76 @@ function pixels(value: string): number | undefined {
   if (match === null) return undefined;
   const size = Number(match[1]);
   return match[2] === 'rem' || match[2] === 'em' ? size * 16 : size;
+}
+
+/** The least size of words, in px (0030). Only `smallWords` in a site's inregister.json goes under it (0082). */
+export const LEAST_WORDS = 12;
+
+/**
+ * Settings that size words and have no floor of their own. Each is read by a floored setting that follows it unless a brand
+ * sets that one (a tag follows a badge), or follows a floored setting. A site that allows small words is warned for these too.
+ */
+const OTHER_WORD_SETTINGS = ['--text-badge', '--button-size', '--menu-row-size', '--disclosure-size'];
+
+/** The size `smallWords` allows words down to, in px, or undefined when there is none or it is not written so it can be used (IR527). */
+function smallWordsLeast(definition: Definition, out: Problem[]): number | undefined {
+  const said: unknown = definition.manifest.smallWords;
+  if (said === undefined) return undefined;
+  const { least, reason } = (typeof said === 'object' && said !== null ? said : {}) as { least?: unknown; reason?: unknown };
+  const size = typeof least === 'string' && /^\s*\d*\.?\d+(px|rem)\s*$/.test(least) ? pixels(least) : undefined;
+  if (size !== undefined && size > 0 && size < LEAST_WORDS && typeof reason === 'string' && reason.trim() !== '') return size;
+  out.push(error('IR527', `"smallWords" in inregister.json needs "least", a size under ${LEAST_WORDS}px in px or rem, and "reason", words that say why. As written it allows nothing.`, 'inregister.json: smallWords', 'Write it as { "least": "10px", "reason": "why these words are small" }, or take "smallWords" out.'));
+  return undefined;
+}
+
+/**
+ * The words the floors above do not reach: the steps of the size scale, and the settings in OTHER_WORD_SETTINGS. A step placed
+ * before small is held to 12px here (IR512), as the order of the steps no longer holds it (IR510). With `smallWords`, each
+ * setting that sizes words under 12px is warned about once in each brand (IR526).
+ */
+function checkWords(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, allowed: number | undefined, out: Problem[]): void {
+  const scale = definition.scales['size'];
+  const steps = scale?.steps ?? [];
+  const small = steps.indexOf('small');
+  const under = new Set(scale === undefined ? [] : steps.slice(0, Math.max(small, 0)).map(step => stepSetting(scale, step)));
+  const floored = Object.entries(LEAST_SETTINGS).filter(([, least]) => least.pixels === LEAST_WORDS).map(([setting]) => setting);
+  const settings = new Set([...(scale === undefined ? [] : steps.map(step => stepSetting(scale, step))), ...floored, ...OTHER_WORD_SETTINGS]);
+  for (const setting of settings) {
+    const value = resolveToken(setting, tokens, definition.sharedTokens);
+    if (value === undefined) continue;
+    const size = leastPixels(value) ?? rampPixels(value);
+    const at = `brands/${id}.css: ${setting}`;
+    const held = floored.includes(setting);
+    if (under.has(setting) && !held) {
+      const least = allowed ?? LEAST_WORDS;
+      if (leastPixels(value) === undefined) {
+        out.push(error('IR512', `In brand "${id}", ${setting} (${value}) cannot be read as a size, so the check cannot prove it is at least ${least}px, the smallest any text may be (record 0030).`, at, `Write ${setting} in px or rem, or as clamp() whose first value is in px or rem, at least ${least}px.`));
+        continue;
+      }
+      if ((size as number) < least) {
+        out.push(tooSmall(id, setting, value, least, allowed, at));
+        continue;
+      }
+    }
+    // Under what the site allows, a floored setting is already an error above.
+    if (allowed === undefined || size === undefined || size >= LEAST_WORDS || (held && size < allowed)) continue;
+    const shown = value.trim() === `${size}px` ? value.trim() : `${value.trim()} (${size}px)`;
+    out.push(
+      warning(
+        'IR526',
+        `In brand "${id}", ${setting} is ${shown}, under ${LEAST_WORDS}px. "smallWords" in inregister.json allows it, but words this small are hard to read for many people.`,
+        at,
+        'Keep it for second lines and labels, never for words a person must read to finish a task, and check that the page still works zoomed to 200% and with wider text spacing.',
+      ),
+    );
+  }
+}
+
+/** IR512 for words under 12px, or under the size `smallWords` allows. */
+function tooSmall(id: string, setting: string, value: string, least: number, allowed: number | undefined, at: string): Problem {
+  const why = allowed === undefined ? 'the smallest any text may be (record 0030)' : 'the smallest size "smallWords" in inregister.json allows';
+  const fix = allowed === undefined ? `Make ${setting} at least ${least}px.` : `Make ${setting} at least ${least}px, or lower "least" in "smallWords" if the smaller size is meant.`;
+  return error('IR512', `In brand "${id}", ${setting} (${value}) is under ${least}px, ${why}.`, at, fix);
 }
 
 /**
@@ -272,8 +346,11 @@ function splitArgs(inside: string): string[] {
 }
 
 /** IR512: a brand setting under the least size the product allows, or written so the check cannot prove it is not. */
-function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): void {
-  for (const [setting, least] of Object.entries(LEAST_SETTINGS)) {
+function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, allowed: number | undefined, out: Problem[]): void {
+  for (const [setting, floor] of Object.entries(LEAST_SETTINGS)) {
+    // Words are the one floor a site may lower, on purpose (0082).
+    const lowered = floor.pixels === LEAST_WORDS && allowed !== undefined;
+    const least = lowered ? { pixels: allowed, why: 'the smallest size "smallWords" in inregister.json allows' } : floor;
     const value = resolveToken(setting, tokens, definition.sharedTokens);
     if (value === undefined) continue;
     const size = leastPixels(value);
