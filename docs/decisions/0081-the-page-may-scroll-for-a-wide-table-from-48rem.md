@@ -14,6 +14,8 @@ A page that scrolls sideways does not reflow. WCAG 1.4.10 excepts the data table
 - **`pagescroll`, with `stickyheads`, is opt-in.** The box then clips nothing, the page scrolls both ways, and the heads stop below a sticky bar and move with their columns.
 - **Only from 48rem of width up.** Under that the box scrolls, as in 0078. A phone, and a desktop at 400% zoom, get a page that reflows. The width is fixed in the block, not a setting.
 - **A plain table may say how it is sorted**, with `sortcolumn` and `direction`, the names the `grid-cells` behaviour reads. It stays a table, with the usual Tab order.
+- **A row header may be a column other than the first**, with `rowheadercolumn`. The released `rowheader: true` stays for the first column. A card gives a setting one type, so one setting cannot take true or a column number. The check refuses both at once (IR136).
+- **A field group with no frame is `look: bare`**, the name a card with no frame already has.
 - **A head that explains itself is made from what there is**: the words and a `popover` in the head. No new setting, and no `title` attribute.
 
 ## Consequences

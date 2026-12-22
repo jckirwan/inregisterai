@@ -22,7 +22,7 @@ A box that scrolls sideways is also the box a sticky head sticks to. So a head c
 - **A strong band shows no tint and no hover.** Its words have only the room the button pair holds, so a tint would put them under 4.5.
 - **Colour is never the only cue** (WCAG 1.4.1). The card says a cell must say what the tint means. The check cannot read that.
 - **`rowhover` is opt-in.** A tinted row keeps its tint.
-- **`paddinginline` and `paddingblock`** go over `padding`. **`cellroom: fine`** reads `--table-fine-padding-inline` and `--table-fine-padding-block`, as `itemgap: fine` does (0077).
+- **`paddinginline` and `paddingblock`** go over `padding`. A close cell is `paddinginline: 1` with `paddingblock: "1-5"` (0079), so there is no setting or brand setting for it.
 
 ## Consequences
 
