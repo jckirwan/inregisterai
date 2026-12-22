@@ -618,6 +618,9 @@
         },
         "separatortone": {
           "--ir-separator-tone": "{setting}"
+        },
+        "markertone": {
+          "--ir-marker-tone": "{setting}"
         }
       },
       "settings": {

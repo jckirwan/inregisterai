@@ -8,6 +8,7 @@ import { checkBrands } from './brands.ts';
 import { checkContract } from './contract.ts';
 import { checkImages } from './images.ts';
 import { checkPictures } from './pictures.ts';
+import { checkRichText } from './rich-text.ts';
 import { checkPicks } from './picks.ts';
 import { checkReach } from './reach.ts';
 import { checkDuplicates } from './duplicates.ts';
@@ -66,6 +67,7 @@ export function check(definition: Definition): Problem[] {
     ...checkRegistry(definition),
     ...assetProblems(definition),
     ...checkPictures(definition),
+    ...checkRichText(definition),
   ];
   return problems.sort((a, b) => a.code.localeCompare(b.code));
 }

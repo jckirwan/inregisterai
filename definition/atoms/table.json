@@ -20,6 +20,10 @@
       "description": "Where a drawn caption sits. Above is the default. Below puts it under the rows, in the middle, in the muted colour, as a note about the whole table."
     },
     "padding?": "scale:space",
+    "headlook?": {
+      "enum": ["plain", "muted"],
+      "description": "How the column heads are drawn. Plain, the default, is the head weight in the text colour. Muted draws them small, muted and in the regular weight, and text or rich text in a head takes that look, so bold words and links still show."
+    },
     "rowheader?": {
       "type": "boolean",
       "description": "Makes the first cell of every row its header, so a screen reader names the row."

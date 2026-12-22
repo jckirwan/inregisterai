@@ -23,6 +23,7 @@ const RICH_PART: Schema = {
     bold: { type: 'boolean' },
     emphasis: { type: 'boolean' },
     link: { type: 'string' },
+    opens: { enum: ['here', 'new'] },
     break: { type: 'boolean' },
     leftOut: { type: 'string' },
   },

@@ -1,0 +1,21 @@
+{
+  "story": "An AI tool set a link in rich text to open a new window, and gave no words to say so.",
+  "entries": [
+    {
+      "name": "notes-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/notes",
+      "purpose": "Shows one note with a link.",
+      "content": { "key": "notes", "shape": { "type": "object", "properties": { "body": "rich-text" }, "required": ["body"] } },
+      "composition": [{ "use": "page-shell", "slots": { "main": [{ "use": "rich-text", "props": { "value": { "$bind": "content.body" } } }] } }]
+    }
+  ],
+  "content": {
+    "notes": {
+      "en": { "body": [{ "parts": [{ "text": "guide", "link": "https://example.com/", "opens": "new" }] }] },
+      "es": { "body": [{ "parts": [{ "text": "guía", "link": "https://example.com/", "opens": "new" }] }] },
+      "fr": { "body": [{ "parts": [{ "text": "guide", "link": "https://example.com/", "opens": "new" }] }] }
+    }
+  }
+}

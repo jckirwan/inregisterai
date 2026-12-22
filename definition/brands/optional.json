@@ -1119,6 +1119,10 @@
     "purpose": "The colour of the line under a link in a navigation (a nav region): currentColor, the default, draws it in the colour of the words, and transparent draws no line. It never reaches a link in running text, and a navigation look that draws no line already keeps none (0065, which amends 0024).",
     "default": "currentColor"
   },
+  "--list-item-gap": {
+    "purpose": "The room between the items of a list that asks for the fine item gap. A length such as 6px. The default is half way between the first and second space steps.",
+    "default": "calc((var(--space-1) + var(--space-2)) / 2)"
+  },
   "--link-underline-offset": {
     "purpose": "How far below its words the line under a link is drawn. A length such as 2px, or auto to leave it to the typeface. The default is the first space step.",
     "default": "var(--space-1)"

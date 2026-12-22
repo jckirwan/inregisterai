@@ -12,6 +12,12 @@
       "description": "How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets."
     },
     "size?": "scale:size",
+    "leading?": "scale:leading per screen",
+    "markertone?": "scale:tone",
+    "itemgap?": {
+      "enum": ["fine"],
+      "description": "A finer room between items than the space steps give: the brand's list item gap, half way between its first two steps unless the brand sets it."
+    },
     "separatortone?": "scale:tone",
     "tracking?": "scale:tracking",
     "look?": {
@@ -30,6 +36,27 @@
     "gap?": "scale:space"
   },
   "together": [
+    { "if": "itemgap", "refuses": "gap", "why": "Both set the room between items, so give one." },
+    {
+      "if": "itemgap",
+      "refuses": { "kind": "inline" },
+      "why": "The items of an inline list run on in one line, so there is no room between them to set."
+    },
+    {
+      "if": "itemgap",
+      "refuses": { "look": ["trail", "pages"] },
+      "why": "The trail and pages looks set their own room between items."
+    },
+    {
+      "if": "markertone",
+      "refuses": { "kind": ["bare", "inline"] },
+      "why": "A bare or inline list draws no bullet or number to colour."
+    },
+    {
+      "if": "markertone",
+      "refuses": { "look": ["trail", "pages"] },
+      "why": "The trail and pages looks draw no bullet or number to colour."
+    },
     {
       "if": { "look": "pages" },
       "refuses": "separator",
