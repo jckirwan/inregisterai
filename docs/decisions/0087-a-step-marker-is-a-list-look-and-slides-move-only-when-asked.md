@@ -26,7 +26,7 @@ Both come through the service: each is found with `find`, registered at the one 
 - A `slides` behaviour shows one item of an atom at a time. A press on the buttons a use names, or a swipe, raises `move`, and the page sets `current`. The slide that comes in slides from that side.
 - Nothing moves by itself unless `playing` is true (WCAG 2.2.2). The `carousel` recipe starts it false.
 - The check refuses a `playing` that nothing can set back to false, such as `true` typed in (IR153). A button that turns the value over now counts as such a way.
-- The buttons for previous, next and play are settings a use must give. So a swipe is never the only way (2.5.1, 2.5.7).
+- The buttons for previous, next and play are settings a use must give. So a swipe is never the only way (2.5.1, 2.5.7). Each of those parts must be a button: the check refuses words or a link (IR151). A behaviour card says which of its parts are pressed with `press` on the read, and the same rule holds for `fold-when-narrow`, `pick-option`, `menu-role` and `dialog-role`.
 - A moving carousel waits under the pointer and while focus is in the slides or the previous and next buttons. It waits the brand's `--notice-time` on each slide, the time a brand already gives a person to read, so it is never under 5 seconds (IR524).
 - For a person who asked for less motion there is no timed move, no slide and no play button. A swipe still changes the slide, at once: it moves only when they move it.
 - The `auto-playing-carousel` stays left out. `carousel` is no longer one of its other names.
@@ -34,6 +34,6 @@ Both come through the service: each is found with `find`, registered at the one 
 ## Consequences
 
 - The atoms stylesheet grows by the classes of one look.
-- The check cannot tell that the parts named as previous, next and play are buttons. The recipe is the safe way.
+- The check cannot tell that the button named as next is the one a person reads as next. The recipe is the safe way.
 - The lines between steps run along a row. There is no upright step marker: no page needs one yet.
 - A carousel shows one slide at a time, with no row of dots: nothing has needed them.

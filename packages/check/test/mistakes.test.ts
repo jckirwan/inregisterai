@@ -164,6 +164,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'done-step-with-no-done-word.json': ['IR136'],
   'step-that-is-not-a-button.json': ['IR183', 'IR183'],
   'slides-that-cannot-be-paused.json': ['IR153'],
+  'slides-with-buttons-nobody-can-press.json': ['IR151', 'IR151'],
   'two-arrows.json': ['IR136'],
   'drawer-surface-colour.json': ['IR125'],
   'lightbox-picture-typed-in.json': ['IR826'],

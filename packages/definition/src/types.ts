@@ -442,6 +442,8 @@ export interface BehaviourRead {
   readonly enum?: readonly string[];
   /** Whether a use must give it. */
   readonly required?: boolean;
+  /** For a `handle`: the part must be something a person can press, a button, since the behaviour waits for its press. */
+  readonly press?: boolean;
 }
 
 /**
