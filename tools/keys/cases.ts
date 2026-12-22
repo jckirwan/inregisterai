@@ -836,7 +836,7 @@ export const CASES: readonly Case[] = [
     },
   },
   {
-    name: 'a dense filter panel: two 96px boxes, a plain group and a button with a set width (#357)',
+    name: 'a dense filter panel: two 96px boxes, a bare group and a button with a set width (#357)',
     page: {
       ...base,
       name: 'k-filters',
@@ -844,7 +844,7 @@ export const CASES: readonly Case[] = [
       composition: [
         {
           use: 'field-group',
-          props: { look: 'plain' },
+          props: { look: 'bare' },
           text: { legend: 'Price' },
           slots: {
             body: [

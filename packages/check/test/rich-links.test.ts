@@ -44,10 +44,9 @@ describe('a rich text link that opens a new window has its words (#352)', () => 
 describe('list settings that fight (#352)', () => {
   const list = (props: Readonly<Record<string, unknown>>) => page({ use: 'list', props });
 
-  test('IR136: a fine item gap beside a gap, or in a list whose items run on', () => {
-    expect(list({ itemgap: 'fine' })).toEqual([]);
-    expect(list({ itemgap: 'fine', gap: 2 })).toEqual(['IR136']);
-    expect(list({ itemgap: 'fine', kind: 'inline' })).toEqual(['IR136']);
+  test('a fine room between items is a step of the list\'s own gap', () => {
+    expect(list({ gap: '1-5' })).toEqual([]);
+    expect(list({ itemgap: 'fine' })).toEqual(['IR105']);
   });
 
   test('IR136: a marker tone where there is no marker', () => {

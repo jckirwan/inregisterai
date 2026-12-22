@@ -70,7 +70,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * that look, with their bold words and links.
  * `look: grid` draws it as a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, and a thin mark at the end of each header cell. With `widths` it is drawn in fixed columns and the rest of the width is left empty, the rules still running across it. `widths` lists a step of the column scale for each column from the first, such as `narrow wide wide regular`, so a plain table can fix its first column alone. `minheight` is a step of the media height scale, the least height of the box, so a grid holds its place while it has few rows. `firstweight` is a step of the weight scale for the words of the first column, so a row's name stands out without being a header. The room in a header, the height of its row, where the words sit across the height of a header and of a cell (`--table-head-align`, `--table-body-align`), the line height of the words and the last rule are brand settings.
  * `paddinginline` and `paddingblock` are steps of the space scale for the sides and for the top and bottom of each cell, over
- * `padding`. `cellroom: fine` is the brand's `--table-fine-padding-inline` and `--table-fine-padding-block`.
+ * `padding`.
  * `rowtones` has one item for each row, in order: a tone (`muted`, `warning`, `danger`, `chosen`, or nothing), or the row's own
  * record, whose `tone` is read. Colour is never the only cue (WCAG 1.4.1): a cell must say what the tint means. `rowhover`
  * tints an untinted row under a pointer.
@@ -90,7 +90,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * With no caption, or no headers, nothing is drawn, so a table is never unnamed or without column names.
  */
 export class IrTable extends IrBlock {
-  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'cellroom', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction'] as const;
+  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction'] as const;
 
   declare caption: string;
   declare numeric: string;
@@ -107,7 +107,6 @@ export class IrTable extends IrBlock {
   declare headlook: string;
   declare paddinginline: string;
   declare paddingblock: string;
-  declare cellroom: string;
   declare rowhover: string;
   declare stickyheads: string;
   declare pagescroll: string;
@@ -180,15 +179,14 @@ export class IrTable extends IrBlock {
     });
   }
 
-  /** The room in a head or a cell: a side or a top and bottom step over `padding`, or the brand's fine room, or the usual. */
+  /** The room in a head or a cell: a side or a top and bottom step over `padding`, or the usual. */
   #room(): string {
-    const fine = this.choice('cellroom', ['fine', ''] as const, '') === 'fine';
     const all = this.scaleStep('padding', '');
     const sides = this.scaleStep('paddinginline', '');
     const ends = this.scaleStep('paddingblock', '');
-    if (sides === '' && ends === '' && !fine) return all === '' ? ROOM : this.space(['padding']);
-    const inline = sides !== '' ? `ir-paddinginline-${sides}` : all !== '' ? `ir-paddinginline-${all}` : fine ? 'ir:px-(--table-fine-padding-inline)' : 'ir:px-ir-3';
-    const block = ends !== '' ? `ir-paddingblock-${ends}` : all !== '' ? `ir-paddingblock-${all}` : fine ? 'ir:py-(--table-fine-padding-block)' : 'ir:py-ir-2';
+    if (sides === '' && ends === '') return all === '' ? ROOM : this.space(['padding']);
+    const inline = sides !== '' ? `ir-paddinginline-${sides}` : all !== '' ? `ir-paddinginline-${all}` : 'ir:px-ir-3';
+    const block = ends !== '' ? `ir-paddingblock-${ends}` : all !== '' ? `ir-paddingblock-${all}` : 'ir:py-ir-2';
     return `${inline} ${block}`;
   }
 

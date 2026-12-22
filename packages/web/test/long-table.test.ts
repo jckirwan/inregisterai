@@ -63,7 +63,7 @@ describe('cell room by side (#354)', () => {
     expect(words(seen.padded.cells[0])).toContain('ir-padding-4');
   });
 
-  test('the fine room reads the brand', () => {
-    expect(words(seen.fine.cells[0])).toEqual(expect.arrayContaining(['ir:px-(--table-fine-padding-inline)', 'ir:py-(--table-fine-padding-block)']));
+  test('a close room is the side steps, with the half step above and below', () => {
+    expect(words(seen.fine.cells[0])).toEqual(expect.arrayContaining(['ir-paddinginline-1', 'ir-paddingblock-1-5']));
   });
 });

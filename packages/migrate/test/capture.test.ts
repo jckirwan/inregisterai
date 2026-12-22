@@ -387,7 +387,7 @@ describe('values become steps, not a list', () => {
       ['6-plus', '56px', 6, ['56px']],
       ['7-plus', '72px', 7, ['72px', '71px']],
     ]);
-    const order = [0, 1, 2, '2-5', '2-5-plus', 3, '3-plus', '3-5', 4, '4-plus', '4-5', 5, '5-plus', 6, '6-plus', 7, '7-plus', 8];
+    const order = [0, 1, '1-5', 2, '2-5', '2-5-plus', 3, '3-plus', '3-5', 4, '4-plus', '4-5', 5, '5-plus', 6, '6-plus', 7, '7-plus', 8];
     const scales = JSON.parse(readFileSync(join(draft.out, 'brands', 'scales.json'), 'utf8'));
     expect(scales.scales.space.steps).toEqual(order);
     expect(loadDefinition(draft.out).scales.space?.steps).toEqual(order);
@@ -408,7 +408,7 @@ describe('values become steps, not a list', () => {
     const own = JSON.parse(readFileSync(join(draft.out, 'brands', 'scales.json'), 'utf8')).scales.space;
     expect(own.steps).toEqual(['2-5-plus', '3-plus', '4-plus', '5-plus', '6-plus', '7-plus']);
     expect(own.after).toEqual({ '2-5-plus': '2-5', '3-plus': 3, '4-plus': 4, '5-plus': 5, '6-plus': 6, '7-plus': 7 });
-    expect(loadDefinition(draft.out).scales.space?.steps).toEqual([0, 1, 2, '2-5', '2-5-plus', 3, '3-plus', '3-5', 4, '4-plus', '4-5', 5, '5-plus', 6, '6-plus', 7, '7-plus', 8]);
+    expect(loadDefinition(draft.out).scales.space?.steps).toEqual([0, 1, '1-5', 2, '2-5', '2-5-plus', 3, '3-plus', '3-5', 4, '4-plus', '4-5', 5, '5-plus', 6, '6-plus', 7, '7-plus', 8]);
   });
 
   test('radius steps are named in order of size, never after none, and a glow drawn as a hard line is not a step', () => {

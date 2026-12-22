@@ -65,7 +65,7 @@ const table = async (attributes: Readonly<Record<string, string>>, then: Readonl
 console.log(
   JSON.stringify({
     framed: await group({}),
-    plain: await group({ look: 'plain' }),
+    bare: await group({ look: 'bare' }),
     seen: await field({}),
     unseen: await field({ labelunseen: 'true' }),
     unseenList: await field({ labelunseen: 'true', expands: 'true' }),

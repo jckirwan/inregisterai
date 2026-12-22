@@ -14,7 +14,7 @@ Rich text and lists could not be drawn like the running text beside them. Their 
 - **The new window symbol takes `iconsize` and `icontone`**, as on `outside-link`, and never changes the height of its line.
 - **Bold words read the brand's `--weight-bold`.**
 - **The named shape `rich-text` gains `opens`** in a part. It may be left out, so content written before still fits.
-- **`itemgap: fine` on `list`** reads the brand setting `--list-item-gap`, half way between the first two space steps unless the brand sets it. A use still types no length, and a brand keeps its space steps.
+- **A finer room between list items is a space step, `1-5`,** half way between steps 1 and 2 unless the brand sets `--space-1-5`. It is given to the list's own `gap`, so a list has no second setting and no brand setting of its own. A use still types no length.
 - **`markertone` on `list`** is a step of the tone scale.
 - **`headlook: muted` on `table`** draws the column heads small, muted and in the regular weight. Text and rich text in a head take that look, unless the use names their own tone or size. So a head can hold bold words and a link.
 - **No setting for the colour of the line under a rich text link.** The brand has one only for links in a navigation, and [0065](0065-a-link-in-a-navigation-may-drop-its-underline.md) keeps it out of running text. The line stays the colour of the words.

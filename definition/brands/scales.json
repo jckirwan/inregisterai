@@ -1,10 +1,11 @@
 {
   "scales": {
     "space": {
-      "purpose": "Room between and inside blocks. Step 0 is none. Each step reads the brand setting --space-N, so a brand may give every step its own size. The steps must not shrink as they go up. 2-5, 3-5 and 4-5 are the steps between, for a close layout: each is half way between its neighbours unless the brand sets it.",
+      "purpose": "Room between and inside blocks. Step 0 is none. Each step reads the brand setting --space-N, so a brand may give every step its own size. The steps must not shrink as they go up. 1-5, 2-5, 3-5 and 4-5 are the steps between, for a close layout: each is half way between its neighbours unless the brand sets it.",
       "steps": [
         0,
         1,
+        "1-5",
         2,
         "2-5",
         3,

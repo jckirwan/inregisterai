@@ -17,12 +17,12 @@ const stackWith = (gap: unknown): CompositionNode => ({ use: 'stack', props: { g
 
 describe('scales', () => {
   test('the sample has a space scale of nine numbered steps and three between that every brand sets', () => {
-    expect(SAMPLE.scales['space']?.steps).toEqual([0, 1, 2, '2-5', 3, '3-5', 4, '4-5', 5, 6, 7, 8]);
+    expect(SAMPLE.scales['space']?.steps).toEqual([0, 1, '1-5', 2, '2-5', 3, '3-5', 4, '4-5', 5, 6, 7, 8]);
     for (const id of Object.keys(SAMPLE.brands)) for (let step = 0; step <= 8; step += 1) expect(SAMPLE.brands[id]?.[`--space-${step}`] ?? SAMPLE.sharedTokens[`--space-${step}`]).toBeDefined();
   });
 
   test('a card that names scale:space gets its steps as a list', () => {
-    expect(SAMPLE.entries['stack']?.props?.properties?.['gap']).toEqual({ scale: 'space', enum: [0, 1, 2, '2-5', 3, '3-5', 4, '4-5', 5, 6, 7, 8] });
+    expect(SAMPLE.entries['stack']?.props?.properties?.['gap']).toEqual({ scale: 'space', enum: [0, 1, '1-5', 2, '2-5', 3, '3-5', 4, '4-5', 5, 6, 7, 8] });
   });
 
   test('a step is accepted', () => {
@@ -33,7 +33,7 @@ describe('scales', () => {
     for (const value of ['20px', '1.5rem', '50%', '#fff', 'var(--space-2)', 'calc(1px + 2px)']) {
       const problems = checkPage([stackWith(value)]);
       expect(codes(problems)).toEqual(['IR125']);
-      expect(problems[0]?.fix).toContain('0, 1, 2, 2-5, 3, 3-5, 4, 4-5, 5, 6, 7, 8');
+      expect(problems[0]?.fix).toContain('0, 1, 1-5, 2, 2-5, 3, 3-5, 4, 4-5, 5, 6, 7, 8');
     }
   });
 

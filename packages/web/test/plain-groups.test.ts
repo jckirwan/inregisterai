@@ -15,7 +15,7 @@ interface Table {
   readonly sorts: readonly (string | null)[];
   readonly row: readonly string[];
 }
-type Seen = Readonly<Record<'framed' | 'plain', Group>> &
+type Seen = Readonly<Record<'framed' | 'bare', Group>> &
   Readonly<Record<'seen' | 'unseen' | 'unseenList', Field>> &
   Readonly<Record<'number' | 'hinted', { readonly placeholder: string | null; readonly classes: string }>> &
   Readonly<Record<'unsorted' | 'sorted' | 'resorted' | 'cleared' | 'third' | 'first', Table>> & { readonly errors: readonly string[] };
@@ -30,16 +30,16 @@ beforeAll(() => {
 
 const words = (classes: string): string[] => classes.split(' ').filter(one => one !== '');
 
-describe('a plain field group (#357)', () => {
+describe('a bare field group (#357)', () => {
   test('a group with no look set keeps its frame', () => {
     expect(words(seen.framed.set)).toEqual(expect.arrayContaining(['ir:ir-frame-tier', 'ir:p-ir-4']));
     expect(words(seen.framed.legend)).toContain('ir:text-ir-ink');
   });
 
-  test('plain has no frame and no padding, and a small muted title close over its fields', () => {
-    expect(words(seen.plain.set)).toEqual(expect.arrayContaining(['ir:m-0', 'ir:border-0', 'ir:p-0']));
-    expect(seen.plain.set).not.toContain('ir-frame-tier');
-    expect(words(seen.plain.legend)).toEqual(expect.arrayContaining(['ir:p-0', 'ir:pb-ir-1', 'ir:text-ir-size-small', 'ir:text-ir-muted']));
+  test('bare has no frame and no padding, and a small muted title close over its fields', () => {
+    expect(words(seen.bare.set)).toEqual(expect.arrayContaining(['ir:m-0', 'ir:border-0', 'ir:p-0']));
+    expect(seen.bare.set).not.toContain('ir-frame-tier');
+    expect(words(seen.bare.legend)).toEqual(expect.arrayContaining(['ir:p-0', 'ir:pb-ir-1', 'ir:text-ir-size-small', 'ir:text-ir-muted']));
   });
 });
 
