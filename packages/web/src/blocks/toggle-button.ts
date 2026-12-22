@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { Hold } from './hold.ts';
 import { drawIcon } from './icons.ts';
 
 /**
@@ -6,6 +7,8 @@ import { drawIcon } from './icons.ts';
  * Event: `change` with `{ value }`, which is true when it is now pressed.
  *
  * It draws a real `<button>` with `aria-pressed`, so a screen reader says which state it is in.
+ * While the action a press started is still running, further presses are ignored, and after the brand's short wait it says
+ * `aria-busy` and `aria-disabled`, as a button does, with no spinner.
  * With `iconalone` at the compact density, or with a `tap` step, it is a square of that height with no room round the icon.
  * Pressed is shown by a tick as well as by colour, and always by a heavier edge. With `mark` none the tick is left out.
  * With `icon` and `mark` filled, the pressed state is the symbol's filled form, such as a filled star, and there is no tick.
@@ -22,6 +25,9 @@ export class IrToggleButton extends IrBlock {
   declare icon: string;
 
   #button: HTMLButtonElement | undefined;
+  // While the action a press started is running, further presses are ignored, as on a button. No spinner: the state shows the press.
+  readonly #hold = new Hold(this, () => ({ button: this.#button, hide: [], spinner: false }));
+
   /** What the page put inside the block, taken once: more blocks shown after the words. */
   #extras: ChildNode[] | undefined;
 
@@ -41,10 +47,15 @@ export class IrToggleButton extends IrBlock {
     if (this.#button === undefined) {
       const button = this.inner('button');
       button.type = 'button';
-      button.addEventListener('click', () => {
+      button.addEventListener('click', event => {
+        if (this.#hold.active) {
+          event.preventDefault();
+          return;
+        }
         const next = !this.flag('pressed');
         this.setAttribute('pressed', String(next));
-        this.raise('change', { value: next });
+        const run = this.raiseAndWait('change', { value: next });
+        if (run !== undefined) this.#hold.start(run);
       });
       this.#button = button;
       this.guardChildren(() => [this.#button]);
@@ -78,6 +89,7 @@ export class IrToggleButton extends IrBlock {
     // With a fill it keeps the colour of the words, which are held readable on that fill.
     if (swapped && this.scaleStep('wash', '') === 'clear' && !this.flag('disabled')) symbol[0]?.classList.add('ir:text-[color:var(--chosen-line,var(--pick-line))]');
     this.#button.replaceChildren(...mark, ...symbol, words, ...this.#extras);
+    this.#hold.paint();
   }
 }
 

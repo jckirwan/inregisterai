@@ -8,8 +8,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- **A toggle button waits for its own save** (#368). While the action its `change` runs is under way, it takes no second press, and after the brand's short wait says `aria-busy` and `aria-disabled`, with focus kept and nothing drawn differently. A button already did this, with a spinner. No setting is needed, and `disabled` with a `reason` stays for a control that cannot be used.
 - **A small toggle button with an icon alone** (#368). With `iconalone` at the compact density, or with a `tap` step, it is a square of that height, down to 24px where the brand asks for it.
 - **A pressed state shown by a filled symbol** ([0083](docs/decisions/0083-marks-in-a-long-list.md), #368). `toggle-button` takes `icon`, and `mark: "filled"` draws that symbol's filled form while pressed, such as a filled star. With `wash: "clear"` there is no fill, and the filled symbol takes the brand's `--chosen-line`, or `--pick-line`. Both icon sets gain `star-filled`; a set of your own names a filled form with `-filled` on the end. The check refuses a use where only colour would change: `mark: "none"` with a `wash` (IR136), or a filled symbol drawn the same as the outlined one (IR833). A brand whose set has no filled form is refused (IR803).
+
+### Fixed
+
+- A button held while its action runs keeps saying `aria-disabled` when it is drawn again in the meantime.
 
 ### Upgrading from 0.11
 

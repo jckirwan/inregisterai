@@ -2,7 +2,7 @@
   "name": "toggle-button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A button that stays pressed or not pressed.",
+  "purpose": "A button that stays pressed or not pressed. While the action its change runs is saving, it ignores further presses and says it is unavailable, so a page writes nothing for that and never uses disabled for it.",
   "targets": { "web": "../../packages/web/src/blocks/toggle-button.ts" },
   "control": "button",
   "props": {

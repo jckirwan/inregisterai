@@ -56,6 +56,38 @@ seen['pressed'] = {
   square: pressedOf(toggle({ ...marked, density: 'compact' })).className.includes('ir:p-0'),
 };
 
+// Point 3: waiting on a save. A button whose press runs an action is held until the run ends.
+const { trackRun } = await import('../../src/blocks/runs.ts');
+const saving = async (tag: string, event: string) => {
+  const block = make(tag, { label: 'Save' });
+  let raised = 0;
+  let done = (): void => {};
+  block.addEventListener(event, raisedEvent => {
+    raised += 1;
+    trackRun(raisedEvent, new Promise<void>(resolve => (done = resolve)));
+  });
+  const button = pressedOf(block);
+  button.focus();
+  button.click();
+  button.click();
+  await new Promise(resolve => setTimeout(resolve, 250));
+  const running = {
+    raised,
+    said: button.getAttribute('aria-disabled'),
+    native: button.disabled,
+    focused: document.activeElement === button,
+    pressed: button.getAttribute('aria-pressed'),
+    ring: block.querySelector('[data-ir-ring]') !== null,
+  };
+  // A redraw while the run is under way keeps what was said.
+  block.setAttribute('label', 'Saving');
+  const redrawn = button.getAttribute('aria-disabled');
+  done();
+  await tick();
+  return { running, redrawn, after: button.getAttribute('aria-disabled') };
+};
+seen['saving'] = { button: await saving('ir-button', 'press'), toggle: await saving('ir-toggle-button', 'change') };
+
 await tick();
 console.log(JSON.stringify({ ...seen, errors }));
 process.exit(0);

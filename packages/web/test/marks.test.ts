@@ -1,6 +1,11 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
+interface Saved {
+  readonly running: Readonly<Record<string, unknown>>;
+  readonly redrawn: string | null;
+  readonly after: string | null;
+}
 interface Shown {
   readonly icon: string;
   readonly tinted: boolean;
@@ -9,6 +14,7 @@ interface Shown {
 interface Seen {
   readonly small: { readonly compact: string; readonly tap: string; readonly regular: string; readonly words: string };
   readonly pressed: { readonly before: Shown; readonly after: Shown; readonly washed: boolean; readonly filled: boolean; readonly square: boolean };
+  readonly saving: { readonly button: Saved; readonly toggle: Saved };
   readonly errors: readonly string[];
 }
 
@@ -50,5 +56,17 @@ describe('a pressed toggle button marked by its filled symbol (#368)', () => {
 
   test('its own symbol counts for an icon alone', () => {
     expect(seen.pressed.square).toBe(true);
+  });
+});
+
+describe('a button waiting on a save its press started (#368)', () => {
+  test('a button ignores presses, keeps focus and says it is unavailable, with its spinner', () => {
+    expect(seen.saving.button.running).toEqual({ raised: 1, said: 'true', native: false, focused: true, pressed: null, ring: true });
+    expect([seen.saving.button.redrawn, seen.saving.button.after]).toEqual(['true', null]);
+  });
+
+  test('a toggle button does the same, shows its new state and draws no spinner', () => {
+    expect(seen.saving.toggle.running).toEqual({ raised: 1, said: 'true', native: false, focused: true, pressed: 'true', ring: false });
+    expect([seen.saving.toggle.redrawn, seen.saving.toggle.after]).toEqual(['true', null]);
   });
 });

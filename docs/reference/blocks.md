@@ -19,7 +19,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. |
 | [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show or switch more than one whole brand. It is never a way to restyle one part: a look for one use is a step on the block's own settings. |
 | [busy](#busy) | atom | Shows that something is loading. |
-| [button](#button) | atom | Starts an action when pressed. |
+| [button](#button) | atom | Starts an action when pressed. While that action runs it shows it is working and ignores further presses, so a page writes nothing for that and never uses disabled for it. |
 | [card](#card) | atom | A framed surface that holds other blocks, named as a group when it has a label. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. |
 | [change-story](#change-story) | atom | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [checkbox](#checkbox) | atom | One yes or no. |
@@ -81,7 +81,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
 | [text-field](#text-field) | atom | One line of typed input. Its label is read aloud by screen readers. |
 | [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. |
-| [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. |
+| [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. While the action its change runs is saving, it ignores further presses and says it is unavailable, so a page writes nothing for that and never uses disabled for it. |
 | [video](#video) | atom | A video, with captions. |
 | [wordmark](#wordmark) | atom | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
 
@@ -319,7 +319,7 @@ Shows that something is loading.
 
 ### button
 
-Starts an action when pressed.
+Starts an action when pressed. While that action runs it shows it is working and ignores further presses, so a page writes nothing for that and never uses disabled for it.
 
 - **Level:** atom
 - **Web element:** `<ir-button>`, exported as `IrButton`
@@ -2392,7 +2392,7 @@ A field for a time. It uses the browser's own time control.
 
 ### toggle-button
 
-A button that stays pressed or not pressed.
+A button that stays pressed or not pressed. While the action its change runs is saving, it ignores further presses and says it is unavailable, so a page writes nothing for that and never uses disabled for it.
 
 - **Level:** atom
 - **Web element:** `<ir-toggle-button>`, exported as `IrToggleButton`

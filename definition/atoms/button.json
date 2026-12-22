@@ -2,7 +2,7 @@
   "name": "button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Starts an action when pressed.",
+  "purpose": "Starts an action when pressed. While that action runs it shows it is working and ignores further presses, so a page writes nothing for that and never uses disabled for it.",
   "aliases": ["btn"],
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
