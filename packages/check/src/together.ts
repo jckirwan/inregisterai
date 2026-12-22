@@ -1,3 +1,4 @@
+import { ownValue } from '@inregister/definition';
 import type { BlockCard, CompositionNode, SettingGiven, SettingValue, Together } from '@inregister/definition';
 import { error } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -101,12 +102,12 @@ function broken(rules: readonly Together[], read: Read, maybe?: (value: unknown)
 export function togetherProblems(used: BlockCard, node: CompositionNode, where: string, card: string, maybe?: (value: unknown) => boolean): Problem[] {
   const props: Readonly<Record<string, unknown>> = node.props ?? {};
   const text: Readonly<Record<string, unknown>> = node.text ?? {};
-  const read: Read = name => (name in props ? props[name] : text[name]);
+  const read: Read = name => (Object.hasOwn(props, name) ? ownValue(props, name) : ownValue(text, name));
   // The file is plain JSON, so a card may hold something other than a list. checkTogetherRules says so.
   const rules: unknown = used.together;
   return broken(Array.isArray(rules) ? (rules as Together[]) : [], read, maybe).map(({ rule, kind }) => {
     const name = parts(rule.if).name;
-    const at = `${where}.${name in props || used.text?.[name] === undefined ? 'props' : 'text'}.${name}`;
+    const at = `${where}.${Object.hasOwn(props, name) || ownValue(used.text, name) === undefined ? 'props' : 'text'}.${name}`;
     const first = saidAsGiven(rule.if, read);
     if (kind === 'needs') {
       const other = saidNeed(rule.needs as SettingGiven | readonly SettingGiven[]);
@@ -130,7 +131,7 @@ const NODE_RULES: readonly Together[] = [
 /** IR136 on a node's own fields: `otherwise` needs `when`, `enterOn` needs `enter`, and `stagger` needs `each` and `enter`. */
 export function nodeTogetherProblems(node: CompositionNode, where: string, card: string): Problem[] {
   const fields = node as unknown as Readonly<Record<string, unknown>>;
-  const read: Read = name => fields[name];
+  const read: Read = name => ownValue(fields, name);
   return broken(NODE_RULES, read).map(({ rule, kind }) => {
     const name = parts(rule.if).name;
     const first = saidAsGiven(rule.if, read);
@@ -163,7 +164,7 @@ export function checkTogetherRules(card: BlockCard, out: Problem[]): void {
     for (const given of named) {
       if (given === undefined) continue;
       const { name, values } = parts(given);
-      const isWord = !(name in props) && name in words;
+      const isWord = !Object.hasOwn(props, name) && Object.hasOwn(words, name);
       if (!known.includes(name) || (typeof given === 'object' && Object.keys(given).length !== 1)) {
         out.push(error('IR136', `Rule ${index + 1} of "together" on "${card.name}" names ${name === '' ? 'no setting' : `"${name}"`}, which is not one setting or word of the card.`, at, `Name one of the card's settings or words: ${known.map(one => `"${one}"`).join(', ')}.`));
         continue;
@@ -173,7 +174,7 @@ export function checkTogetherRules(card: BlockCard, out: Problem[]): void {
         out.push(error('IR136', `Rule ${index + 1} of "together" on "${card.name}" gives the word "${name}" a value. A word is only given or left out.`, at, `Name the word alone: "${name}".`));
         continue;
       }
-      const shape = props[name];
+      const shape = ownValue(props, name);
       const allowed = shape?.enum ?? (shape?.type === 'boolean' ? [true, false] : undefined);
       for (const value of values) {
         if (allowed !== undefined && !allowed.map(String).includes(String(value))) {

@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 
 /** The old names of a gap, until the check refuses them (0024). They mean steps 2, 3 and 5 of the space scale. */
@@ -90,7 +91,7 @@ export class IrStack extends IrBlock {
 
   protected override update(): void {
     const named = this.scaleStep('gap', '3');
-    const gap = OLD_GAPS[named] ?? named;
+    const gap = ownValue(OLD_GAPS, named) ?? named;
     const push = this.choice('push', PUSHES, 'none');
     const look = this.choice('look', LOOKS, 'none');
     // The sections look takes its room from the brand's rhythm, not a step.

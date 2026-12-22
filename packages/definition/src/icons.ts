@@ -1,17 +1,10 @@
+import { ownValue } from './own.ts';
 import { handledParts } from './registry.ts';
 import { childLists, isBind } from './types.ts';
 import type { BlockCard, CompositionNode, Definition, IconNode, IconSet, PageCard } from './types.ts';
 
 /** The icons coded blocks draw for themselves, such as a close cross or an open arrow. Every brand's set must have them. */
 export const BLOCK_ICONS = ['close', 'down', 'check', 'warning', 'person', 'next', 'back', 'info', 'add', 'menu', 'zoom-in', 'external-link'] as const;
-
-/**
- * A value a record holds as its own, never one every object inherits. Icon and set names come from pages, so a name such
- * as "constructor" or "__proto__" must find nothing, not a built-in function.
- */
-export function ownValue<T>(record: Readonly<Record<string, T>> | undefined, key: string): T | undefined {
-  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
-}
 
 /** An icon found in a set: the set, the set's own name for it, and how to draw it. */
 export interface FoundIcon {
@@ -73,7 +66,7 @@ function iconNames(card: BlockCard | PageCard, value: unknown): readonly string[
   };
   if (value.via === 'match') return either(value.args?.['then'], value.args?.['else']);
   if (value.via !== undefined && value.via !== 'or') return undefined;
-  const own = value.$bind.startsWith('props.') ? card.props?.properties?.[value.$bind.slice('props.'.length)] : undefined;
+  const own = value.$bind.startsWith('props.') ? ownValue(card.props?.properties, value.$bind.slice('props.'.length)) : undefined;
   const given = own?.format === 'icon' ? [] : own?.enum?.every(one => typeof one === 'string') === true ? (own.enum as readonly string[]).filter(one => one !== '') : undefined;
   if (value.via === undefined) return given;
   const otherwise = either(value.args?.['else']);
@@ -88,9 +81,9 @@ export function iconUses(definition: Definition): { readonly card: string; reado
   const found: { card: string; file: string; name: string | undefined; value: unknown }[] = [];
   for (const card of Object.values(definition.entries)) {
     const take = (use: string | undefined, settings: Readonly<Record<string, unknown>> | undefined): void => {
-      const used = use === undefined ? undefined : definition.entries[use];
+      const used = use === undefined ? undefined : ownValue(definition.entries, use);
       for (const [prop, schema] of Object.entries(used?.props?.properties ?? {})) {
-        const value = settings?.[prop];
+        const value = ownValue(settings, prop);
         if (schema.format !== 'icon' || value === undefined) continue;
         const names = iconNames(card, value);
         for (const name of names ?? [undefined]) found.push({ card: card.name, file: card.file, name, value });
@@ -99,7 +92,7 @@ export function iconUses(definition: Definition): { readonly card: string; reado
     const visit = (nodes: readonly CompositionNode[]): void => {
       for (const node of nodes) {
         take(node.use, node.props);
-        const used = node.use === undefined ? undefined : definition.entries[node.use];
+        const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
         if (node.reach !== undefined && used?.composition !== undefined) {
           const parts = handledParts(used.composition);
           for (const [handle, settings] of Object.entries(node.reach)) take(parts.get(handle)?.use, settings);

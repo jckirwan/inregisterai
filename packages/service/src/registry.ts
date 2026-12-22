@@ -192,10 +192,21 @@ function unknownParts(change: object, parts: Readonly<Record<string, true | Read
       const said = unknownPart(part, Object.keys(parts), inside);
       return [refusal(said.message, inside === undefined ? '(the change)' : `(the change): ${inside}`, said.fix)];
     }
-    const own = parts[part];
+    const own = ownValue(parts, part);
     if (own === undefined || own === true) return [];
     return (Array.isArray(value) ? (value as unknown[]) : [value]).flatMap(one => (isObject(one) ? unknownParts(one as object, own, part) : []));
   });
+}
+
+/** The place of a name no map can hold: setting it changes what the map is, and the name itself is lost. */
+function lostName(value: unknown, at = '(the change)'): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  if (Object.hasOwn(value, '__proto__')) return at;
+  for (const [name, one] of Object.entries(value)) {
+    const found = lostName(one, `${at}.${name}`);
+    if (found !== undefined) return found;
+  }
+  return undefined;
 }
 
 /** Names a change takes out with `null` that are not there to take out. A word is there when any language has it. */
@@ -230,12 +241,12 @@ const MAX_SETTINGS_IN_VARIANT = 32;
 function withoutSets(candidate: Definition, before: Definition, gone: ReadonlySet<string>): Definition {
   const names = new Map<string, Set<string>>();
   for (const name of gone) {
-    const set = before.variants?.[name];
+    const set = ownValue(before.variants, name);
     if (set !== undefined) names.set(set.block, new Set([...(names.get(set.block) ?? []), ...variantKeys(set)]));
   }
   const entries = { ...candidate.entries };
   for (const [block, taken] of names) {
-    const card = entries[block];
+    const card = ownValue(entries, block);
     const have = card?.props?.properties?.['variant'];
     if (card === undefined || have === undefined) continue;
     const left = ((have.enum ?? []) as readonly string[]).filter(step => !taken.has(step));
@@ -265,7 +276,7 @@ function outlineOf(nodes: readonly CompositionNode[], cards: Definition['entries
     const { slots: _slots, otherwise: _otherwise, ...own } = node;
     const use = node.use ?? '';
     const short = use === '' ? undefined : shortenNode(own, cards);
-    const body = isObject(short) && use in short ? short[use] : undefined;
+    const body = isObject(short) && Object.hasOwn(short, use) ? ownValue(short, use) : undefined;
     const written = node.outlet !== undefined ? `outlet ${node.outlet}` : isObject(body) && Object.keys(body).length > 0 ? JSON.stringify(body) : '';
     lines.push(`${'  '.repeat(depth)}${address}  ${node.use ?? ''}${written === '' ? '' : `  ${written}`}`.trimEnd());
     outlineOf(childLists(node).flat(), cards, address, depth + 1, lines);
@@ -430,7 +441,7 @@ export class Registry {
    * locked blocks. From source, the release is the product's own `atoms/` folder, and the rest came by `registerFrom`.
    */
   outsideRelease(name: string): boolean {
-    const card = this.#definition.entries[name];
+    const card = ownValue(this.#definition.entries, name);
     if (card === undefined || card.kind !== 'coded' || this.#definition.locked.includes(name)) return false;
     return this.#definition.locked.length > 0 || !inAtomsFolder(card.file);
   }
@@ -442,13 +453,13 @@ export class Registry {
   lookWords(queries: readonly string[]): { readonly key: string; readonly text: unknown; readonly missing: readonly string[] }[] {
     this.#catchUp();
     const { words, manifest } = this.#definition;
-    const said = words[manifest.defaultLanguage] ?? {};
+    const said = ownValue(words, manifest.defaultLanguage) ?? {};
     const keys = new Set<string>();
     for (const query of queries) {
       const prefix = query.endsWith('*') ? query.slice(0, -1) : query.endsWith('.') ? query : undefined;
       for (const key of Object.keys(said)) if (prefix === undefined ? key === query : key.startsWith(prefix)) keys.add(key);
     }
-    return [...keys].sort().map(key => ({ key, text: said[key], missing: Object.keys(words).filter(language => words[language]?.[key] === undefined) }));
+    return [...keys].sort().map(key => ({ key, text: ownValue(said, key), missing: Object.keys(words).filter(language => ownValue(ownValue(words, language), key) === undefined) }));
   }
 
   /** One card in the shorthand, or one placed block of it when `at` is given. `undefined` when there is no such thing. */
@@ -472,8 +483,8 @@ export class Registry {
     }
     const lines: string[] = [];
     outlineOf(composition, this.#definition.entries, '', 0, lines);
-    const said = this.#definition.words[this.#definition.manifest.defaultLanguage] ?? {};
-    const words = Object.fromEntries([...wordKeys(composition)].sort().map(key => [key, said[key] ?? null]));
+    const said = ownValue(this.#definition.words, this.#definition.manifest.defaultLanguage) ?? {};
+    const words = Object.fromEntries([...wordKeys(composition)].sort().map(key => [key, ownValue(said, key) ?? null]));
     return {
       name,
       file,
@@ -491,20 +502,21 @@ export class Registry {
   register(given: Change, options: { dryRun?: boolean; who?: string; maintainer?: boolean } = {}): Answer {
     this.#catchUp();
     const before = this.#definition;
-    const unknown = unknownParts(given);
+    const lost = lostName(given);
+    const unknown = lost === undefined ? unknownParts(given) : [refusal('"__proto__" cannot be a name, so what it holds would not be kept.', lost, 'Give it another name.')];
     if (unknown.length > 0) return { accepted: false, version: this.#version, problems: unknown, written: [] };
     const languages = [...before.manifest.languages, ...(given.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
     const refused: Problem[] = absentNames(given, before);
     // `remove.words` is the same as a null for the key in every language, so it takes the same road through the check.
-    const defaults = before.words[before.manifest.defaultLanguage] ?? {};
+    const defaults = ownValue(before.words, before.manifest.defaultLanguage) ?? {};
     const gone = given.remove?.words ?? [];
     for (const key of gone) {
-      if (defaults[key] === undefined) refused.push(refusal(`There is no word called "${key}" to remove.`, `words/${before.manifest.defaultLanguage}.json: ${key}`, 'Use get on a page to see the words it uses.'));
+      if (ownValue(defaults, key) === undefined) refused.push(refusal(`There is no word called "${key}" to remove.`, `words/${before.manifest.defaultLanguage}.json: ${key}`, 'Use get on a page to see the words it uses.'));
     }
     const change: Change =
       gone.length === 0
         ? given
-        : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...given.words?.[language], ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
+        : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...ownValue(given.words, language), ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
     const written: string[] = [];
     const cards = new Map<string, WrittenCard>();
     // A behaviour's card (0053). Its code is never sent through the door: it lives in a folder named in "registerFrom".
@@ -521,7 +533,7 @@ export class Registry {
     // An owner's code runs on every site that activates it, so only the maintainer may add it, point it elsewhere or take it away (record 0034).
     if (options.maintainer !== true) {
       for (const [name, value] of Object.entries(change.owners ?? {})) {
-        const had = before.owners[name]?.code;
+        const had = ownValue(before.owners, name)?.code;
         const wants = isObject(value) ? (value as Record<string, unknown>)['code'] : undefined;
         if (stableJson(had) !== stableJson(wants)) {
           refused.push({ code: 'IR902', severity: 'error', message: `Only the maintainer may change the code of the owner "${name}", which runs on every site that activates it.`, where: `state/${name}.json: code`, fix: `Leave "code" as it is in this change, and ask the maintainer (on a project, one of its owners) to make the code change while signed in.` });
@@ -536,11 +548,11 @@ export class Registry {
     }
     for (const name of Object.keys(change.owners ?? {})) {
       if (!OWNER_NAME.test(name) || name === 'tiers' || name === LEGACY_OWNER) refused.push(refusal(`"${name}" cannot be the name of an owner.`, `state/${name}.json`, 'Use letters and digits only, starting with a letter, such as "cart". "tiers" and "app" are taken.'));
-      else if (change.owners?.[name] !== null && !isObject(change.owners?.[name])) refused.push(refusal(`The owner "${name}" must be an object, with its slices and actions.`, `state/${name}.json`));
+      else if (ownValue(change.owners, name) !== null && !isObject(ownValue(change.owners, name))) refused.push(refusal(`The owner "${name}" must be an object, with its slices and actions.`, `state/${name}.json`));
     }
     for (const kind of ['state', 'actions'] as const) {
       for (const name of Object.keys(change[kind] ?? {})) {
-        const holder = Object.values(before.owners).find(owner => owner.legacy !== true && name in owner[kind === 'state' ? 'slices' : 'actions']);
+        const holder = Object.values(before.owners).find(owner => owner.legacy !== true && Object.hasOwn(owner[kind === 'state' ? 'slices' : 'actions'], name));
         if (holder !== undefined) refused.push(refusal(`"${name}" belongs to the owner "${holder.name}", so it is changed there.`, `${holder.file}: ${name}`, `Send the change in "owners", as "${holder.name}".`));
       }
     }
@@ -558,7 +570,7 @@ export class Registry {
       if (name === '') refused.push(refusal('A card needs a name.', '(the change)'));
       else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be changed.`, name, 'Register a card of your own with another name.'));
       else if (given['kind'] === 'behaviour') {
-        const had = before.behaviours?.[name];
+        const had = ownValue(before.behaviours, name);
         const file = had?.file ?? join('behaviours', `${name}.json`);
         const targets = isObject(given['targets']) ? (given['targets'] as Record<string, unknown>) : {};
         // A behaviour's code runs on every site that uses it, so only the maintainer may name it or point it elsewhere, as with an owner's code (IR902).
@@ -575,7 +587,7 @@ export class Registry {
         if (unsafe.length === 0) behaviourCards.set(name, given);
       }
       else if (given['kind'] === 'provider') {
-        const had = before.providers?.[name];
+        const had = ownValue(before.providers, name);
         const file = had?.file ?? join('providers', `${name}.json`);
         const targets = isObject(given['targets']) ? (given['targets'] as Record<string, unknown>) : {};
         if (options.maintainer !== true && (had === undefined || stableJson(had.targets) !== stableJson(targets))) {
@@ -598,7 +610,7 @@ export class Registry {
       else cards.set(name, given);
     }
     for (const edit of change.edits ?? []) {
-      const entry = before.entries[edit.card];
+      const entry = ownValue(before.entries, edit.card);
       const current = cards.get(edit.card) ?? (entry === undefined ? undefined : (({ file: _file, ...rest }) => rest as unknown as WrittenCard)(entry));
       if (current === undefined || before.locked.includes(edit.card) || !Array.isArray(current['composition'])) {
         refused.push(refusal(`There is no page or composite called "${edit.card}" to change.`, edit.card, 'Use find to look for it, or register it whole.'));
@@ -615,13 +627,13 @@ export class Registry {
     const goneSets = new Set<string>();
     for (const name of change.removeCards ?? []) {
       const set = Object.hasOwn(before.variants ?? {}, name) ? before.variants?.[name] : undefined;
-      if (before.entries[name] === undefined && set !== undefined) {
+      if (ownValue(before.entries, name) === undefined && set !== undefined) {
         if (set.file === variantFile(name)) goneSets.add(name);
         else refused.push(refusal(`The variant set "${name}" comes from ${set.file}, not from a register call, so it cannot be removed here.`, name));
         continue;
       }
       for (const own of Object.values(before.variants ?? {})) if (own.block === name && own.file === variantFile(own.name)) goneSets.add(own.name);
-      if (before.entries[name] === undefined) refused.push(refusal(`There is no entry called "${name}" to remove.`, name));
+      if (ownValue(before.entries, name) === undefined) refused.push(refusal(`There is no entry called "${name}" to remove.`, name));
       else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be removed.`, name));
     }
     for (const language of Object.keys(change.words ?? {})) {
@@ -664,7 +676,7 @@ export class Registry {
     const lockedAssets = new Set(before.lockedAssets ?? []);
     for (const name of change.remove?.assets ?? []) {
       const kind = Object.hasOwn(before.fonts, name) ? 'fonts' : Object.hasOwn(before.iconSets, name) ? 'iconSets' : Object.hasOwn(before.images, name) ? 'images' : undefined;
-      const file = kind === undefined ? undefined : before[kind][name]?.file;
+      const file = kind === undefined ? undefined : ownValue<{ readonly file?: string }>(before[kind], name)?.file;
       const path = file === undefined ? undefined : this.#ownAssetPath(join(this.root, file), 'assets');
       if (kind === undefined) refused.push(refusal(`There is no font, icon set or image called "${name}" to remove.`, `assets/${name}.json`, 'Run the check: IR830 names each asset nothing uses.'));
       else if (path === undefined || lockedAssets.has(name) || name === before.baseIconSet) refused.push(refusal(`"${name}" is not this definition's own asset, so it cannot be removed here.`, file ?? name));
@@ -681,7 +693,7 @@ export class Registry {
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
 
     // Where each card lives, so the check can name the file.
-    const fileOf = (name: string, card: WrittenCard): string => before.entries[name]?.file ?? join(card['level'] === 'page' ? 'pages' : 'compositions', `${name}.json`);
+    const fileOf = (name: string, card: WrittenCard): string => ownValue(before.entries, name)?.file ?? join(card['level'] === 'page' ? 'pages' : 'compositions', `${name}.json`);
     const shapeProblems: string[] = [];
     const contract = {
       calls: this.#items(change.calls, 'calls', shapeProblems),
@@ -717,7 +729,7 @@ export class Registry {
     // A font a brand still draws in would only bring a warning (IR816), so the door refuses its removal itself.
     const drawn = new Set(Object.values([candidate.sharedTokens, ...Object.values(candidate.brands)]).flatMap(tokens => Object.entries(tokens).flatMap(([setting, value]) => (setting.startsWith('--font-') ? [firstFamily(value)] : []))));
     for (const gone of goneAssets.filter(gone => gone.kind === 'fonts')) {
-      const family = before.fonts[gone.name]?.family;
+      const family = ownValue(before.fonts, gone.name)?.family;
       if (family !== undefined && drawn.has(family)) refused.push(refusal(`The font "${gone.name}" cannot be removed: a brand still draws in "${family}".`, gone.path, `Put another family first in that brand's --font-* setting in the same change, then remove "${gone.name}".`));
     }
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
@@ -745,14 +757,14 @@ export class Registry {
     const writes = new Map<string, string>();
     const removals: string[] = [];
     for (const [name, card] of cards) {
-      const { file: _file, ...long } = candidate.entries[name] as Card;
+      const { file: _file, ...long } = ownValue(candidate.entries, name) as Card;
       writes.set(fileOf(name, card), print(shortenCard(long as unknown as WrittenCard, candidate.entries)));
     }
     for (const [name, card] of variantCards) writes.set(variantFile(name), print(card as unknown as Json));
-    for (const [name, card] of providerCards) writes.set(before.providers?.[name]?.file ?? join('providers', `${name}.json`), print(card as unknown as Json));
-    for (const [name, card] of behaviourCards) writes.set(before.behaviours?.[name]?.file ?? join('behaviours', `${name}.json`), print(card as unknown as Json));
+    for (const [name, card] of providerCards) writes.set(ownValue(before.providers, name)?.file ?? join('providers', `${name}.json`), print(card as unknown as Json));
+    for (const [name, card] of behaviourCards) writes.set(ownValue(before.behaviours, name)?.file ?? join('behaviours', `${name}.json`), print(card as unknown as Json));
     for (const name of change.removeCards ?? []) {
-      const file = before.entries[name]?.file;
+      const file = ownValue(before.entries, name)?.file;
       if (file !== undefined) removals.push(file);
     }
     for (const name of goneSets) removals.push(variantFile(name));
@@ -762,7 +774,7 @@ export class Registry {
     }
     const split = existsSync(join(this.root, 'words', before.manifest.defaultLanguage)) && !existsSync(join(this.root, 'words', `${before.manifest.defaultLanguage}.json`));
     for (const [language, changed] of Object.entries(change.words ?? {})) {
-      const all = candidate.words[language] ?? {};
+      const all = ownValue(candidate.words, language) ?? {};
       if (!split && !existsSync(join(this.root, 'words', language))) {
         writes.set(join('words', `${language}.json`), `${JSON.stringify(all, null, 2)}\n`);
         continue;
@@ -794,7 +806,7 @@ export class Registry {
     }
     for (const [name, value] of Object.entries(change.owners ?? {})) {
       const path = join('state', `${name}.json`);
-      const owner = candidate.owners[name];
+      const owner = ownValue(candidate.owners, name);
       if (value === null || owner === undefined) {
         if (existsSync(join(this.root, path))) removals.push(path);
       } else writes.set(path, print(ownerToFile(owner) as unknown as Json));
@@ -916,7 +928,7 @@ export class Registry {
     const file = createHash('sha256').update(bytes).digest('hex');
     const path = `assets/files/${file}.${type}`;
     const target = join(this.root, path);
-    if (this.#definition.assetFiles[file] !== undefined && existsSync(target)) return { accepted: true, file, type, created: false, version: this.#version };
+    if (ownValue(this.#definition.assetFiles, file) !== undefined && existsSync(target)) return { accepted: true, file, type, created: false, version: this.#version };
     const full = this.#options.room?.({ bytes: bytes.length, files: 1 });
     if (full !== undefined) return { accepted: false, status: 413, message: full };
     const temp = join(dirname(target), `.ir-tmp-${process.pid}-file`);
@@ -1037,7 +1049,7 @@ export class Registry {
   #newBehaviourCode(before: Definition, cards: ReadonlyMap<string, WrittenCard>): Record<string, Record<string, string>> {
     const sources: Record<string, Record<string, string>> = {};
     for (const [name, card] of cards) {
-      const had = before.behaviours?.[name];
+      const had = ownValue(before.behaviours, name);
       const targets = (isObject(card['targets']) ? card['targets'] : {}) as Record<string, string>;
       if (stableJson(had?.targets ?? {}) === stableJson(targets)) continue;
       const folder = dirname(resolve(this.root, had?.file ?? join('behaviours', `${name}.json`)));
@@ -1050,7 +1062,7 @@ export class Registry {
   #providerCode(before: Definition, cards: ReadonlyMap<string, WrittenCard>): Record<string, Record<string, string>> {
     const sources: Record<string, Record<string, string>> = {};
     for (const [name, card] of cards) {
-      const folder = dirname(resolve(this.root, before.providers?.[name]?.file ?? join('providers', `${name}.json`)));
+      const folder = dirname(resolve(this.root, ownValue(before.providers, name)?.file ?? join('providers', `${name}.json`)));
       const targets = (isObject(card['targets']) ? card['targets'] : {}) as Record<string, string>;
       sources[name] = Object.fromEntries(Object.entries(targets).flatMap(([target, path]) => (existsSync(resolve(folder, path)) ? [[target, readFileSync(resolve(folder, path), 'utf8')]] : [])));
     }
@@ -1141,11 +1153,11 @@ export class Registry {
       else if (what === 'after') found.list.splice(found.index + 1, 0, placed as CompositionNode);
       else if (what === 'append') {
         const parent = found.list[found.index] as CompositionNode & { slots?: Record<string, CompositionNode[]> };
-        const slots = entries[parent.use ?? '']?.slots ?? [];
+        const slots = ownValue(entries, parent.use ?? '')?.slots ?? [];
         const slot = edit.slot ?? (slots.length === 1 ? slots[0] : undefined);
         if (slot === undefined || !slots.includes(slot)) return `"${parent.use ?? ''}" has ${slots.length === 0 ? 'no slots' : `the slots ${slots.join(', ')}`}. Say which with "slot".`;
         const slotsNow = { ...(parent.slots ?? {}) };
-        slotsNow[slot] = [...(slotsNow[slot] ?? []), placed as CompositionNode];
+        slotsNow[slot] = [...(ownValue(slotsNow, slot) ?? []), placed as CompositionNode];
         found.list[found.index] = { ...parent, slots: slotsNow };
       } else found.list.splice(found.index, 1);
     }
@@ -1163,7 +1175,7 @@ function locksThatBreak(given: NonNullable<Change['locks']>, before: Definition,
   for (const [composition, settings] of Object.entries(given)) {
     if (!isObject(settings as Json)) continue;
     for (const key of Object.keys(settings as Record<string, string>)) {
-      if (before.locks?.[composition]?.[key] !== undefined) continue;
+      if (ownValue(ownValue(before.locks, composition), key) !== undefined) continue;
       // The check says `"<card>" sets "<key>" on "<composition>", which ...`, or `... which reaches "<key>", locked ...`.
       const users = [
         ...new Set(

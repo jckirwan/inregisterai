@@ -1,4 +1,4 @@
-import { expandItems, sameData, SHIPPED_HELPERS, validate } from '@inregister/definition';
+import { expandItems, sameData, SHIPPED_HELPERS, validate, ownValue } from '@inregister/definition';
 import type { Definition, Helper } from '@inregister/definition';
 import productFile from '../../../definition/helpers.json';
 import { error } from './problem.ts';
@@ -42,7 +42,7 @@ export function checkHelpers(definition: Definition): Problem[] {
       );
       continue;
     }
-    if (!sameData(helper as unknown as Card, PRODUCT[name] as unknown as Card)) {
+    if (!sameData(helper as unknown as Card, ownValue(PRODUCT, name) as unknown as Card)) {
       out.push(
         error(
           'IR319',

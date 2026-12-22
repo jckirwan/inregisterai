@@ -15,6 +15,15 @@ import type { HelperName } from '../../../generated/contract/names.ts';
  */
 export type HelperCode = (value: unknown, args: Readonly<Record<string, unknown>>, language: string) => unknown;
 
+/**
+ * A value as words, for a name, a key or a tone. Only a plain value has any: `String` runs a group's own `toString`, and a
+ * backend may answer with a field of that name, which would throw while the page is drawn.
+ */
+const nameOf = (value: unknown): string => (typeof value === 'object' && value !== null ? '' : String(value));
+
+/** A value as a number, or not one. A list or a group is not one, for the same reason. */
+const asNumber = (value: unknown): number => (typeof value === 'object' && value !== null ? Number.NaN : Number(value));
+
 /** Plain data only: the same text, number or yes/no, or lists and groups that hold the same things. */
 function same(a: unknown, b: unknown): boolean {
   if (a === b) return true;
@@ -30,7 +39,7 @@ function same(a: unknown, b: unknown): boolean {
 const words = (value: unknown): string => (typeof value === 'string' ? value.trim() : typeof value === 'number' && Number.isFinite(value) ? String(value) : '');
 
 /** The key of an item of a list, as words, or nothing when it has none. */
-const keyOf = (item: unknown): string | undefined => (typeof item === 'object' && item !== null && 'key' in item ? String((item as { key: unknown }).key) : undefined);
+const keyOf = (item: unknown): string | undefined => (typeof item === 'object' && item !== null && Object.hasOwn(item, 'key') ? nameOf((item as { key: unknown }).key) : undefined);
 
 /** A list as it is, or an empty one for anything else, so a value left out is a list with nothing in it. */
 const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? (value as unknown[]) : []);
@@ -149,7 +158,7 @@ function inOrder(language: string): (one: unknown, other: unknown) => number {
     const right = size(other);
     if (left !== undefined && right !== undefined) return left - right;
     if (left !== undefined || right !== undefined) return left !== undefined ? -1 : 1;
-    return collator.compare(String(one), String(other));
+    return collator.compare(nameOf(one), nameOf(other));
   };
 }
 
@@ -180,7 +189,7 @@ export const HELPERS = {
   // The same hash on every platform: multiply by 31 and add each character's code, in 32 bits, then take the remainder of 8.
   'tone-for': value => {
     let hash = 0;
-    for (const character of String(value)) hash = (Math.imul(hash, 31) + (character.codePointAt(0) ?? 0)) >>> 0;
+    for (const character of nameOf(value)) hash = (Math.imul(hash, 31) + (character.codePointAt(0) ?? 0)) >>> 0;
     return `data-${(hash % 8) + 1}`;
   },
   // Left out (nothing, or no value at all) or empty words give the other value; any other value, even 0 or false, is kept.
@@ -192,8 +201,8 @@ export const HELPERS = {
   // Places count from 1. A place outside the list leaves it as it was.
   moved: (value, args) => {
     const list = Array.isArray(value) ? [...(value as unknown[])] : [];
-    const from = Number(args['from']) - 1;
-    const to = Number(args['to']) - 1;
+    const from = asNumber(args['from']) - 1;
+    const to = asNumber(args['to']) - 1;
     if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
     const [item] = list.splice(from, 1);
     list.splice(to, 0, item);
@@ -202,7 +211,7 @@ export const HELPERS = {
   // Items whose key is in `by`, in that order, then the rest in their own order.
   ordered: (value, args) => {
     const list = Array.isArray(value) ? (value as unknown[]) : [];
-    const by = Array.isArray(args['by']) ? (args['by'] as unknown[]).map(String) : [];
+    const by = Array.isArray(args['by']) ? (args['by'] as unknown[]).map(nameOf) : [];
     const placed = [...new Set(by)].flatMap(key => list.filter(item => keyOf(item) === key).slice(0, 1));
     return [...placed, ...list.filter(item => !placed.includes(item))];
   },
@@ -228,7 +237,7 @@ export const HELPERS = {
     // Only a path on this site: a script, data or another site's address draws no links at all.
     const base = typeof args['to'] === 'string' && isSitePath(args['to']) ? args['to'] : undefined;
     if (base === undefined) {
-      const refused = String(args['to']).slice(0, 80);
+      const refused = nameOf(args['to']).slice(0, 80);
       if (said.size < MOST_SAID && !said.has(refused)) {
         said.add(refused);
         console.warn(`InRegisterAi: page-window left out the address ${JSON.stringify(refused)}. Only a path on this site, starting with one /, is used.`);
@@ -266,7 +275,7 @@ export const HELPERS = {
   'grid-rows': (value, args) => {
     const rows = Array.isArray(value) ? [...(value as unknown[])] : [];
     const columns = Array.isArray(args['columns']) ? (args['columns'] as unknown[]) : [];
-    const by = String(args['by'] ?? '');
+    const by = nameOf(args['by'] ?? '');
     const at = by === '' ? -1 : columns.findIndex(column => keyOf(column) === by);
     const turn = args['direction'] === 'ascending' ? 1 : args['direction'] === 'descending' ? -1 : 0;
     const cell = (row: unknown): unknown => (typeof row === 'object' && row !== null && Array.isArray((row as { cells?: unknown }).cells) ? (row as { cells: unknown[] }).cells[at] : undefined);
@@ -279,7 +288,7 @@ export const HELPERS = {
     const ordered = at < 0 || turn === 0 ? rows : rows.map((row, index) => ({ row, index })).sort((a, b) => turn * compare(cell(a.row), cell(b.row)) || a.index - b.index).map(one => one.row);
     const size = pageSize(args['size']);
     const pages = size === 0 ? 1 : Math.max(1, Math.ceil(ordered.length / size));
-    const page = Math.min(pages, Math.max(1, Math.trunc(Number(args['page'])) || 1));
+    const page = Math.min(pages, Math.max(1, Math.trunc(asNumber(args['page'])) || 1));
     const shown = size === 0 ? ordered : ordered.slice((page - 1) * size, page * size);
     switch (args['part']) {
       case 'rows':
@@ -313,15 +322,15 @@ export const HELPERS = {
   },
   // Held between page 1 and the last; a page that is not a number is page 1.
   'page-step': (value, args) => {
-    const count = Math.max(1, Math.trunc(Number(args['count'])) || 1);
-    const from = Math.trunc(Number(value)) || 1;
-    return Math.min(count, Math.max(1, from + (Math.trunc(Number(args['by'])) || 0)));
+    const count = Math.max(1, Math.trunc(asNumber(args['count'])) || 1);
+    const from = Math.trunc(asNumber(value)) || 1;
+    return Math.min(count, Math.max(1, from + (Math.trunc(asNumber(args['by'])) || 0)));
   },
   'place-of': (value, args) => {
     const list = Array.isArray(args['in']) ? (args['in'] as unknown[]) : [];
     if (value === '' || value === undefined || value === null) return 0;
-    const at = list.findIndex(item => keyOf(item) === String(value));
-    return at < 0 ? 0 : at + 1 + Math.max(0, Math.trunc(Number(args['after'])) || 0);
+    const at = list.findIndex(item => keyOf(item) === nameOf(value));
+    return at < 0 ? 0 : at + 1 + Math.max(0, Math.trunc(asNumber(args['after'])) || 0);
   },
   // The operations of 0069: lists, numbers, groups and yes or no. Each is pure and small, and they compose through args.
   kept: (value, args) => {
@@ -344,14 +353,14 @@ export const HELPERS = {
   },
   // The list operations of 0074: they look at a field of each item, by its name.
   where: (value, args) => {
-    const tests = listOf(args['tests']).map(test => ({ field: String(fieldOf(test, 'field')), is: fieldOf(test, 'is'), to: fieldOf(test, 'to') }));
+    const tests = listOf(args['tests']).map(test => ({ field: nameOf(fieldOf(test, 'field')), is: fieldOf(test, 'is'), to: fieldOf(test, 'to') }));
     // Tests that are off are left out first, so a long list is not asked about them.
     const on = tests.filter(test => !missing(test.to));
     return listOf(value).filter(item => on.every(test => passes(item, test.field, test.is, test.to)));
   },
   sorted: (value, args, language) => {
     const list = listOf(value);
-    const by = String(args['by'] ?? '');
+    const by = nameOf(args['by'] ?? '');
     const turn = args['direction'] === 'ascending' ? 1 : args['direction'] === 'descending' ? -1 : 0;
     if (by === '' || turn === 0) return [...list];
     const compare = inOrder(language);
@@ -365,7 +374,7 @@ export const HELPERS = {
       .map(one => one.item);
   },
   values: (value, args, language) => {
-    const name = String(args['field']);
+    const name = nameOf(args['field']);
     const found = new Set<unknown>();
     for (const item of listOf(value)) for (const one of namesOf(fieldOf(item, name))) if (!missing(one)) found.add(one);
     return [...found].sort(inOrder(language));
@@ -373,12 +382,12 @@ export const HELPERS = {
   'read-number': (value, args, language) => {
     const number = typedNumber(value, moneySigns(args['currency'], language));
     if (args['part'] !== 'unreadable') return number;
-    return number === null && value !== undefined && value !== null && String(value).trim() !== '';
+    return number === null && value !== undefined && value !== null && nameOf(value).trim() !== '';
   },
   taken: (value, args) => {
     const list = listOf(value);
-    const from = args['from'] === undefined ? 1 : Math.trunc(Number(args['from']));
-    const count = args['count'] === undefined ? list.length : Math.trunc(Number(args['count']));
+    const from = args['from'] === undefined ? 1 : Math.trunc(asNumber(args['from']));
+    const count = args['count'] === undefined ? list.length : Math.trunc(asNumber(args['count']));
     if (!Number.isFinite(from) || !Number.isFinite(count) || from < 1 || count < 1) return [];
     return list.slice(from - 1, from - 1 + count);
   },
@@ -391,7 +400,7 @@ export const HELPERS = {
   },
   'with-field': (value, args) => {
     const group = typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-    return { ...group, [String(args['key'])]: args['to'] };
+    return { ...group, [nameOf(args['key'])]: args['to'] };
   },
   // Added first, then held between the bounds: the least wins over the most when they cross, so the answer is always one number.
   plus: (value, args) => {

@@ -31,7 +31,7 @@ describe('a part the door does not know is refused', () => {
   const unknown: [string, unknown, string][] = [
     ['beside the other parts', { gadgets: { double: {} } }, 'gadgets'],
     ['beside a part it does know', { words: { en: { 'nav.home': 'Home' } }, gadgets: {} }, 'gadgets'],
-    ['named as every object has it', JSON.parse('{ "constructor": {}, "__proto__": {} }'), 'constructor'],
+    ['named as every object has it', { constructor: {} }, 'constructor'],
     ['in an edit', { edits: [{ card: 'saved-toast', at: '0', after: busy, note: 'x' }] }, 'note'],
     ['in remove', { remove: { cards: ['menu'] } }, 'cards'],
     ['in assets', { assets: { sounds: [{ name: 'ping' }] } }, 'sounds'],
@@ -49,6 +49,14 @@ describe('a part the door does not know is refused', () => {
         expect(answer.problems[0]?.fix).toContain('takes');
       }
     });
+  }
+});
+
+test('a name no map can hold is refused, however deep it is', () => {
+  for (const change of ['{ "__proto__": {} }', '{ "words": { "en": { "__proto__": "x" } } }', '{ "calls": { "team.list": { "takes": { "__proto__": "string" } } } }']) {
+    const answer = registry.register(JSON.parse(change) as Change, { maintainer: true });
+    expect(answer.accepted).toBe(false);
+    expect(answer.problems[0]?.message).toContain('"__proto__" cannot be a name');
   }
 });
 

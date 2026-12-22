@@ -1,3 +1,4 @@
+import { ownValue } from './own.ts';
 /**
  * What the registry knows about state before anything loads. This file has no imports, so a browser can use it.
  * `planOf` (in owners.ts) works the plan out from a definition; a site reads it from the bundle.
@@ -51,7 +52,7 @@ export async function entryHash(call: string, by: readonly string[], input: Read
   const lines = [...by]
     .sort()
     .filter(name => input !== undefined && Object.hasOwn(input, name) && (typeof input[name] === 'string' || typeof input[name] === 'number'))
-    .map(name => `${name}=${String(input?.[name])}`);
+    .map(name => `${name}=${String(ownValue(input, name))}`);
   const bytes = new TextEncoder().encode([...(salt === undefined ? [] : [`salt=${salt}`]), call, ...lines].join('\n'));
   const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');

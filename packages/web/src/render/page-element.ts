@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { ContractLayer } from '../contract/layer.ts';
 import { defaultDefinition } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
@@ -246,11 +247,11 @@ export class IrPage extends HTMLElement {
     // The same page asked for again starts from the answers it already shows. A call that failed is waited for again.
     const before = this.#before?.page === page.name ? this.#before : undefined;
     this.#before = undefined;
-    const data = Object.fromEntries(names.filter(name => before?.status[name] === 'ready').map(name => [name, before?.data[name]]));
+    const data = Object.fromEntries(names.filter(name => ownValue(before?.status, name) === 'ready').map(name => [name, ownValue(before?.data, name)]));
     const loaded: Loaded = { page: page.name, data, status: Object.fromEntries(names.map(name => [name, Object.hasOwn(data, name) ? 'ready' : 'pending'])) };
     this.#loaded = loaded;
     for (const [name, answer] of Object.entries(contract.loading(page))) {
-      const call = page.data?.[name]?.call ?? '';
+      const call = ownValue(page.data, name)?.call ?? '';
       answer.then(
         value => this.#settle(loaded, name, { name, call, status: 'ready' }, value),
         (error: unknown) => {

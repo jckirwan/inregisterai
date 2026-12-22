@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 
 // What the text is drawn in when a page names no step. A step of the size, weight, face or tone scale takes the place of each.
@@ -42,7 +43,7 @@ export class IrText extends IrBlock {
     // A step, or a step per screen such as "small lg:body" (0040, issue 145): each part reads the same brand setting at every screen.
     const sized = this.space(['size']);
     const tone = this.scaleStep('tone', '');
-    const named = OLD_TONES[tone] ?? tone;
+    const named = ownValue(OLD_TONES, tone) ?? tone;
     // A leading step takes the place of the lede's own line height, so the two never meet on one paragraph.
     // With no leading or tracking step, the lines stand the brand's body leading apart and the letters the brand's body tracking.
     const own = `${sized === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? `${this.space(['leading']) === '' ? 'ir:leading-snug' : ''} ir:text-pretty` : this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.hasAttribute('tracking') ? '' : 'ir:tracking-(--body-tracking,inherit)'}`;

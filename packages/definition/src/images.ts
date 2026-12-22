@@ -1,3 +1,4 @@
+import { ownValue } from './own.ts';
 import { childLists, isBind } from './types.ts';
 import type { CompositionNode, Definition } from './types.ts';
 
@@ -148,10 +149,10 @@ export function imageUses(definition: Definition): { readonly card: string; read
   for (const card of Object.values(definition.entries)) {
     const visit = (nodes: readonly CompositionNode[]): void => {
       for (const node of nodes) {
-        const used = node.use === undefined ? undefined : definition.entries[node.use];
+        const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
         for (const [prop, schema] of Object.entries(used?.props?.properties ?? {})) {
-          if (schema.format !== 'image' || node.props?.[prop] === undefined) continue;
-          const value = node.props[prop];
+          if (schema.format !== 'image' || ownValue(node.props, prop) === undefined) continue;
+          const value = ownValue(node.props, prop);
           found.push({ card: card.name, file: card.file, name: typeof value === 'string' && !isBind(value) ? value : undefined });
         }
         for (const [, children] of childLists(node)) visit(children);

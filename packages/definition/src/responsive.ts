@@ -69,12 +69,12 @@ export function parseResponsive(text: string, min: number, max: number): { value
     let size: string;
     let rem: number;
     let raw: string;
-    if (screen !== null && (screen[1] ?? '') in BREAKPOINTS) {
+    if (screen !== null && Object.hasOwn(BREAKPOINTS, screen[1] ?? '')) {
       here = { kind: 'screen' };
       size = screen[1] ?? '';
       rem = BREAKPOINTS[size as Breakpoint];
       raw = screen[2] ?? '';
-    } else if (container !== null && (container[1] ?? '') in CONTAINERS) {
+    } else if (container !== null && Object.hasOwn(CONTAINERS, container[1] ?? '')) {
       const name = container[2];
       if (name !== undefined && !isContainerName(name)) return { problem: `"${name}" in "${part}" is not a container name. A name is lower-case words joined by "-"` };
       here = { kind: 'container', name };
@@ -133,7 +133,7 @@ export function parseScreenSteps(value: unknown, allowed: readonly (string | num
   for (const part of rest) {
     const match = /^([a-z0-9]+):(\S+)$/.exec(part);
     const size = match?.[1] ?? '';
-    if (match === null || !(size in BREAKPOINTS)) return { problem: `"${part}" is not a screen size and a step. Use ${BREAKPOINT_NAMES.map(name => `${name}:`).join(', ')}` };
+    if (match === null || !Object.hasOwn(BREAKPOINTS, size)) return { problem: `"${part}" is not a screen size and a step. Use ${BREAKPOINT_NAMES.map(name => `${name}:`).join(', ')}` };
     const step = match[2] ?? '';
     if (!known.includes(step)) return { problem: `"${part}" names "${step}", which is not one of ${known.join(', ')}` };
     const last = steps[steps.length - 1];

@@ -1,4 +1,4 @@
-import { addressFields, isActionRef, isBind, isPage, stepsOf } from '@inregister/definition';
+import { addressFields, isActionRef, isBind, isPage, stepsOf, ownValue } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, PageCard } from '@inregister/definition';
 
 /**
@@ -53,14 +53,14 @@ const oneOf = (values: unknown): Possible => (Array.isArray(values) && values.ev
 
 /** What a shape along a dotted path can be, when it is a closed list of words. */
 function shapeWords(shape: unknown, path: readonly string[]): Possible {
-  const at = path.reduce<unknown>((from, key) => (isObject(from) && isObject(from['properties']) ? from['properties'][key] : undefined), shape);
+  const at = path.reduce<unknown>((from, key) => (isObject(from) && isObject(from['properties']) ? ownValue(from['properties'], key) : undefined), shape);
   return isObject(at) ? oneOf(at['enum']) : null;
 }
 
 /** The words a setting of a block can hold by its card: a closed list, or any. Nothing when the block has no such setting. */
 function declared(card: BlockCard | PageCard | undefined, name: string): Possible {
   const props = card !== undefined && !isPage(card) && isObject(card.props) ? card.props['properties'] : undefined;
-  const at = isObject(props) ? props[name] : undefined;
+  const at = isObject(props) ? ownValue(props, name) : undefined;
   return at === undefined ? [] : isObject(at) ? oneOf(at['enum']) : null;
 }
 
@@ -111,9 +111,9 @@ export function traceValues(definition: Definition): (path: string) => Marks {
   const calls = definition.contract.calls;
   const places = new Places();
   const isVisitorCall = (name: string): boolean => {
-    const call = calls[name];
+    const call = ownValue(calls, name);
     const api = call?.backend.api;
-    const source = api === undefined ? undefined : definition.contract.apis?.[api]?.session?.source;
+    const source = api === undefined ? undefined : ownValue(definition.contract.apis, api)?.session?.source;
     return call?.visitor === true || source === 'visitor-session' || source === 'provider';
   };
   const answerOf = (call: string | undefined, why: string): Marks =>
@@ -137,7 +137,12 @@ export function traceValues(definition: Definition): (path: string) => Marks {
       if (head === 'result' && env.action !== undefined) return env.action.answer;
       if (head === 'data' && env.data !== undefined) {
         const names = rest[0] === undefined ? Object.keys(env.data) : [rest[0]];
-        return union(...names.map(name => (env.data?.[name] === undefined ? NONE : answerOf(env.data[name].call, `what "${env.data[name].call}" answered`))));
+        return union(
+          ...names.map(name => {
+            const item = ownValue(env.data, name);
+            return item === undefined ? NONE : answerOf(item.call, `what "${item.call}" answered`);
+          }),
+        );
       }
       if (head === 'event' && env.event !== undefined) return env.event(inside);
       if (head === 'local' && env.instance !== undefined) return places.read(`local ${env.instance}`, inside);
@@ -157,7 +162,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     if ('via' in value) return null;
     const [head = '', ...rest] = value.$bind.split('.');
     if (head === 'props' && rest.length === 1) return env.settings?.[rest[0] as string] ?? (Object.hasOwn(env.settings ?? {}, rest[0] as string) ? null : []);
-    if (head === 'state') return shapeWords(slices[rest[0] ?? '']?.shape, rest.slice(1));
+    if (head === 'state') return shapeWords(ownValue(slices, rest[0] ?? '')?.shape, rest.slice(1));
     return null;
   };
 
@@ -169,10 +174,10 @@ export function traceValues(definition: Definition): (path: string) => Marks {
 
   /** Is what is typed or picked here a secret? A setting the definition cannot work out counts by what the block allows. */
   const secretField = (use: string | undefined, settings: Settings): boolean => {
-    const card = use === undefined ? undefined : definition.entries[use];
+    const card = use === undefined ? undefined : ownValue(definition.entries, use);
     for (const [name, secrets] of Object.entries(SECRET_BY_WORD)) {
       if (!Object.hasOwn(settings, name)) continue;
-      const words = settings[name] ?? declared(card, name);
+      const words = ownValue(settings, name) ?? declared(card, name);
       if (words === null || words.some(word => tokensOf(word).some(token => secrets.includes(token)))) return true;
     }
     return [settings['field'], settings['name']].some(words => words?.some(readsAsSecret) === true);
@@ -185,7 +190,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     const keys: string[] = [];
     for (const [naming, named] of Object.entries(NAMES_ANOTHER)) {
       if (Object.hasOwn(settings, naming)) {
-        for (const word of settings[naming] ?? ['*']) {
+        for (const word of ownValue(settings, naming) ?? ['*']) {
           const key = `${named} ${word}`;
           keys.push(key);
           if (!asked.has(key)) {
@@ -195,7 +200,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
         }
       }
       if (Object.hasOwn(settings, named)) {
-        for (const word of settings[named] ?? ['*']) {
+        for (const word of ownValue(settings, named) ?? ['*']) {
           for (const key of asked) if (key === `${named} ${word}` || key === `${named} *` || (word === '*' && key.startsWith(`${named} `))) keys.push(key);
         }
       }
@@ -211,14 +216,14 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     const items = node.each === undefined ? NONE : valueOf(node.each, outer);
     const env: Env = node.each === undefined ? outer : { ...outer, vars: { ...outer.vars, [node.as ?? 'item']: items } };
     const otherwise = walk(node.otherwise ?? [], outer, `${at}.otherwise`, scope);
-    if (node.outlet !== undefined) return union(scope.slots[node.outlet] ?? NONE, items, otherwise);
+    if (node.outlet !== undefined) return union(ownValue(scope.slots, node.outlet) ?? NONE, items, otherwise);
 
-    const given = node.handle === undefined ? undefined : scope.reach[node.handle];
+    const given = node.handle === undefined ? undefined : ownValue(scope.reach, node.handle);
     const reached: Record<string, Reached> = Object.fromEntries(
       Object.entries(node.reach ?? {}).map(([handle, settings]) => [handle, { marks: union(...Object.values(settings).map(value => valueOf(value, env))), settings: Object.fromEntries(Object.entries(settings).map(([name, value]) => [name, possible(value, env)])) }]),
     );
     const settings = settingsOf(node, env, given?.settings);
-    const card = node.use === undefined ? undefined : definition.entries[node.use];
+    const card = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
     const reads = [node.props, node.text, node.key, (node.behaviours ?? []).map(behaviour => behaviour.with)];
     const isComposition = card !== undefined && !isPage(card) && card.kind === 'composition';
     const password = !isComposition && secretField(node.use, settings) ? marked('secret', 'what is typed in a password field') : NONE;
@@ -281,7 +286,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     for (const name of Object.keys(owner.actions)) places.write(`args ${name}`, '', code);
   }
 
-  const fileOf = (name: string): string => Object.values(definition.owners).find(owner => name in owner.actions)?.file ?? 'contract/actions.json';
+  const fileOf = (name: string): string => Object.values(definition.owners).find(owner => Object.hasOwn(owner.actions, name))?.file ?? 'contract/actions.json';
   let linksChanged = true;
   while (places.changed || linksChanged) {
     places.changed = false;

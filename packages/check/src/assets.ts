@@ -367,19 +367,19 @@ function checkBrandFonts(definition: Definition, out: Problem[]): void {
     const file = `brands/${id}.css`;
     for (const role of ['heading', 'body'] as const) {
       const setting = `--font-${role}`;
-      const stack = ownValue(definition.brands[id] ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
+      const stack = ownValue(ownValue(definition.brands, id) ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
       // The device's own font is a choice the brand made: no file, nothing to measure, no weight to miss (0071).
-      if (stack === undefined || deviceFont(resolveToken(setting, definition.brands[id] ?? {}, definition.sharedTokens) ?? stack) !== undefined) continue;
+      if (stack === undefined || deviceFont(resolveToken(setting, ownValue(definition.brands, id) ?? {}, definition.sharedTokens) ?? stack) !== undefined) continue;
       const name = brandFont(definition, id, role);
       const family = firstFamily(stack);
       if (name === undefined) {
         out.push(warning('IR816', `Brand "${id}" draws its ${role} in "${family ?? stack}", which is not a registered font, so it looks different on each device.`, file, `Register "${family ?? 'the font'}" as a font with its WOFF2 files. If the site loads it itself, register it with "loaded": "site" and no faces. If the device\'s own interface font is what you want, put system-ui first. Or keep the system font and accept that it will differ between devices.`));
         continue;
       }
-      const font = definition.fonts[name];
+      const font = ownValue(definition.fonts, name);
       // A font the site loads itself has no faces here, so its weights cannot be known.
       if (font === undefined || font.loaded === 'site') continue;
-      const own = (setting: string): string | undefined => ownValue(definition.brands[id] ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
+      const own = (setting: string): string | undefined => ownValue(ownValue(definition.brands, id) ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
       // The body font is drawn at the weights the blocks name through utilities (`font-normal`, `font-medium`, `font-semibold`,
       // `font-bold`), and at `--button-weight`, since buttons are set in it.
       const wanted: [string, number][] =

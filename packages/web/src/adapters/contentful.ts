@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import { pictureAddressProblem } from '../address.ts';
 import { currentDefinition } from '../defaults.ts';
 import type { ContentPicture } from '../blocks/image.ts';
@@ -134,7 +135,7 @@ function topBlock(block: ContentfulNode, reading: Reading): RichBlock[] {
     if (level === 1) once(reading, 'InRegisterAi: the Contentful rich text has a level 1 heading. The page has its own, so it is drawn at level 2.');
     return [{ heading: Math.max(2, level) as RichHeading, parts: inline(children(block), {}, reading) }];
   }
-  const kind = LISTS[block.nodeType];
+  const kind = ownValue(LISTS, block.nodeType);
   if (kind !== undefined) return list(block, kind, 1, reading);
   if (block.nodeType === 'embedded-asset-block') return [picture(block, reading)];
   return [{ leftOut: reading.note(`a "${block.nodeType}" block`) }];
@@ -160,7 +161,7 @@ function list(node: ContentfulNode, kind: RichListKind, depth: number, reading: 
     const parts: RichPart[] = [];
     const inside: RichBlock[] = [];
     for (const child of children(item)) {
-      const innerKind = LISTS[child.nodeType];
+      const innerKind = ownValue(LISTS, child.nodeType);
       if (child.nodeType === 'paragraph') {
         if (parts.length > 0) parts.push({ break: true });
         parts.push(...inline(children(child), {}, reading));
@@ -227,7 +228,7 @@ function words(node: ContentfulNode, carried: Carried, reading: Reading): RichPa
   for (const mark of Array.isArray(node.marks) ? (node.marks as readonly unknown[]) : []) {
     const type = (mark as { type?: unknown } | null)?.type;
     if (typeof type !== 'string') continue;
-    const kept = KEPT_MARKS[type];
+    const kept = ownValue(KEPT_MARKS, type);
     if (kept === undefined) lost.push(reading.note(`the "${type}" mark`));
     else look[kept] = true;
   }

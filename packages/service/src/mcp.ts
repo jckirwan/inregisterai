@@ -6,7 +6,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { formatFound } from '../../generate/src/find.ts';
-import { print, printDefault } from '@inregister/definition';
+import { print, printDefault, ownValue } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 import { unknownPart } from './registry.ts';
 import type { Change, Registry } from './registry.ts';
@@ -138,7 +138,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     },
     // The release comes first, so an agent that expects a block this registry lacks can see why.
     async ({ query }) => {
-      const recipes = formatRecipes(registry.findRecipes(query), name => registry.definition.entries[name] !== undefined);
+      const recipes = formatRecipes(registry.findRecipes(query), name => ownValue(registry.definition.entries, name) !== undefined);
       // A variant set is not a block, so it is listed apart: the block it is for, and the looks it gives (0063).
       const sets = registry.findVariants(query).filter(set => !registry.recipes.some(recipe => recipe.name === set.name));
       const setLines = sets.length === 0 ? '' : `\n\nVariant sets (read with get, register with kind "variants"):\n${sets.map(set => `- ${set.name}: for ${set.block}, gives ${set.variants.join(', ')}. ${set.purpose}`).join('\n')}`;
@@ -180,7 +180,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
         const head = `${got.name} (${got.file})${got.locked ? ', from the released library: it can be used, not changed' : registry.outsideRelease(got.name) ? `, registered here, not in release ${version}: a site built on the release cannot draw it` : ''}`;
         // Every use of a block takes print: show, hide or only (0032). The card, or the blocks it is made from, says what a use that says nothing does.
         const note = recipe === undefined ? '' : `\nThis is the ${recipe.name} recipe (0062). It ${matchLine(recipe)}.`;
-        const paper = (got.card as { level?: unknown }).level === 'page' || registry.definition.entries[got.name] === undefined ? '' : `\nOn paper: ${printDefault(registry.definition, got.name) === 'hidden' ? 'hidden in print' : 'prints'} (a use may say print: show, hide or only)`;
+        const paper = (got.card as { level?: unknown }).level === 'page' || ownValue(registry.definition.entries, got.name) === undefined ? '' : `\nOn paper: ${printDefault(registry.definition, got.name) === 'hidden' ? 'hidden in print' : 'prints'} (a use may say print: show, hide or only)`;
         if (got.outline === undefined) return [`${head}${paper}${note}`, print(got.card).trimEnd()].join('\n');
         const purpose = typeof (got.card as { purpose?: unknown }).purpose === 'string' ? [(got.card as { purpose: string }).purpose] : [];
         if (liveUrl !== undefined && (got.card as { level?: unknown }).level === 'page') purpose.push(`As HTML5: ${liveUrl}/pages/${encodeURIComponent(got.name)}`);

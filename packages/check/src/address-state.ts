@@ -1,4 +1,4 @@
-import { addressFields, isPage } from '@inregister/definition';
+import { addressFields, isPage, ownValue } from '@inregister/definition';
 import type { Definition, PageCard, Schema, StateSlice } from '@inregister/definition';
 import { addressedPaths, readsAsSecret, traceValues } from './address-flow.ts';
 import { error, quoteList, warning } from './problem.ts';
@@ -29,9 +29,9 @@ function writable(shape: Schema): boolean {
 
 export function checkAddress(definition: Definition, out: Problem[]): void {
   const slices = definition.contract.state;
-  const addressed = Object.keys(slices).filter(name => slices[name]?.address !== undefined);
+  const addressed = Object.keys(slices).filter(name => ownValue(slices, name)?.address !== undefined);
 
-  for (const name of addressed) checkSlice(name, slices[name] as StateSlice, `${fileOf(definition, name)}: ${name}`, out);
+  for (const name of addressed) checkSlice(name, ownValue(slices, name) as StateSlice, `${fileOf(definition, name)}: ${name}`, out);
   checkRoutes(definition, out);
 
   const listed = new Set<string>();
@@ -57,7 +57,7 @@ function checkSlice(name: string, slice: StateSlice, where: string, out: Problem
   const claimed = new Map<string, string>();
   for (const [field, written] of Object.entries(address)) {
     const place = `${at}.${field}`;
-    const shape = slice.shape.properties?.[field] ?? slice.shape.values;
+    const shape = ownValue(slice.shape.properties, field) ?? slice.shape.values;
     if (shape === undefined) {
       const close = closestNames(field, Object.keys(slice.shape.properties ?? {}));
       unwritable(`"${name}" has no field "${field}" to keep in the address.`, place, close.length > 0 ? `Name a field of the slice. The closest are ${quoteList(close)}.` : 'Add the field to the slice, or take it out of "address".');
@@ -110,7 +110,7 @@ function checkRoutes(definition: Definition, out: Problem[]): void {
   }
 }
 
-const fileOf = (definition: Definition, slice: string): string => Object.values(definition.owners).find(owner => slice in owner.slices)?.file ?? 'contract/state.json';
+const fileOf = (definition: Definition, slice: string): string => Object.values(definition.owners).find(owner => Object.hasOwn(owner.slices, slice))?.file ?? 'contract/state.json';
 
 /** One page's address: every name it lists is a slice with `address`, and no two fields there have one name. */
 function checkPage(definition: Definition, page: PageCard, listed: Set<string>, out: Problem[]): void {
@@ -125,7 +125,7 @@ function checkPage(definition: Definition, page: PageCard, listed: Set<string>, 
   for (const name of list as unknown[]) {
     const slice = typeof name === 'string' && Object.hasOwn(slices, name) ? slices[name] : undefined;
     if (typeof name !== 'string' || slice?.address === undefined) {
-      const close = closestNames(String(name), Object.keys(slices).filter(known => slices[known]?.address !== undefined));
+      const close = closestNames(String(name), Object.keys(slices).filter(known => ownValue(slices, known)?.address !== undefined));
       out.push(error('IR660', `"${page.name}" keeps "${String(name)}" in its address, but that is not a slice with "address".`, where, close.length > 0 ? `Name a slice that has "address". The closest are ${quoteList(close)}.` : `Give the slice an "address", as { "<field>": "<name>" }, or take "${String(name)}" out of the page.`));
       continue;
     }

@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { Action, AnswerMap, Api, Call, StateSlice } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { ownerOfName } from '@inregister/definition/plan';
@@ -278,7 +279,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   async function waitForOwner(action: string, signal: AbortSignal | undefined): Promise<'ready' | 'superseded' | 'withdrawn' | { timeout: number } | { error: string }> {
     slots.get(action)?.('superseded');
     const owner = ownerOfName(plan.names, action);
-    const wait = (owner === undefined ? undefined : plan.owners[owner]?.wait) ?? 5000;
+    const wait = (owner === undefined ? undefined : ownValue(plan.owners, owner)?.wait) ?? 5000;
     const started = now();
     tell({ action, status: 'pending' });
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -316,7 +317,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   async function run(request: RunRequest, since = visitor?.left() ?? 0): Promise<ActionOutcome> {
     const { action, origin, signal } = request;
     let { args } = request;
-    const known = actions[action];
+    const known = ownValue(actions, action);
     if (known === undefined) return tell({ action, status: 'unknown' });
     if (activation.refuseWhileDrawing(action)) return tell({ action, status: 'error', reason: 'asked while a page was drawing' });
     const aborted = (): boolean => signal?.aborted === true;
@@ -368,7 +369,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     }
 
     if (client === undefined || !isCallName(known.call)) return tell({ action, status: 'unknown' });
-    const fields = origin === undefined ? {} : collectFields(origin, calls[known.call]?.takes?.required ?? []);
+    const fields = origin === undefined ? {} : collectFields(origin, ownValue(calls, known.call)?.takes?.required ?? []);
     if (fields === undefined) return tell({ action, status: 'invalid' });
     // Calls of one action can finish in another order than they began. Only the latest call may set state.
     const turn = (turns.get(action) ?? 0) + 1;

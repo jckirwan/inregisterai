@@ -1,3 +1,4 @@
+import { ownValue } from '@inregister/definition';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
 import { createGateway, readLimited } from '@inregister/gateway';
@@ -120,7 +121,7 @@ function canonical(value: unknown, settings: ReadonlyMap<string, string>): unkno
   const o = Object.fromEntries(
     Object.keys(record)
       .sort()
-      .map(key => [key, canonical(record[key], settings)]),
+      .map(key => [key, canonical(ownValue(record, key), settings)]),
   );
   return typeof record['$setting'] === 'string' ? { o, s: settings.get(record['$setting']) ?? null } : { o };
 }
@@ -160,7 +161,7 @@ function bindingOf(definition: Definition, secret: string, settings: ReadonlyMap
  */
 export function isRegistryGatewayCall(definition: Definition, name: string): boolean {
   const call = Object.hasOwn(definition.contract.calls, name) ? definition.contract.calls[name] : undefined;
-  const api = call?.backend.api === undefined ? undefined : definition.contract.apis?.[call.backend.api];
+  const api = call?.backend.api === undefined ? undefined : ownValue(definition.contract.apis, call.backend.api);
   return call !== undefined && api?.session?.source === 'site-token' && call.backend.method === 'GET';
 }
 

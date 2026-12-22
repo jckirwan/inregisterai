@@ -1,4 +1,4 @@
-import { childLists, isBind, isPage, isShaped, provides, stepsOf, validate } from '@inregister/definition';
+import { childLists, isBind, isPage, isShaped, provides, stepsOf, validate, ownValue } from '@inregister/definition';
 import type { ActionRef, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -74,7 +74,7 @@ function sample(shape: Schema | undefined): unknown {
 
 /** IR145 at a use: a page hands a composition a value the composition keeps under `local`. */
 export function passedLocal(used: Card, name: string, by: string, at: string): Problem | undefined {
-  if (isPage(used) || used.local?.[name] === undefined) return undefined;
+  if (isPage(used) || ownValue(used.local, name) === undefined) return undefined;
   return error('IR145', `"${by}" passes "${name}" to "${used.name}", but "${used.name}" keeps "${name}" as a local value of its own. A value has one owner.`, at, `Leave "${name}" out. To have the page decide it, "${used.name}" must make it a setting instead of a local value.`);
 }
 
@@ -85,7 +85,7 @@ export function checkOwnRef(scope: Scope, ref: Exclude<OnRef, ActionRef>, at: st
     for (const [path, value] of Object.entries(ref.set)) {
       const here = `${at}.set.${path}`;
       const name = path.startsWith('local.') ? path.slice('local.'.length) : undefined;
-      const local = isPage(card) || name === undefined ? undefined : card.local?.[name];
+      const local = isPage(card) || name === undefined ? undefined : ownValue(card.local, name);
       if (isBind(value)) bindShape(scope, value, here, out);
       if (local === undefined) {
         const declared = isPage(card) ? [] : Object.keys(card.local ?? {}).map(one => `local.${one}`);
@@ -109,11 +109,11 @@ export function checkOwnRef(scope: Scope, ref: Exclude<OnRef, ActionRef>, at: st
   }
   if ('raise' in ref) {
     const events = isPage(card) || card.kind !== 'composition' ? undefined : card.events;
-    const carries = events?.[ref.raise];
+    const carries = ownValue(events, ref.raise);
     for (const [name, value] of Object.entries(ref.args ?? {})) {
       const here = `${at}.args.${name}`;
       const given = isBind(value) ? bindShape(scope, value, here, out) : undefined;
-      const wanted = carries?.properties?.[name];
+      const wanted = ownValue(carries?.properties, name);
       if (carries === undefined || wanted === undefined) continue;
       const issues = isBind(value) ? (given === undefined ? [] : provides(given, wanted, name)) : validate(value, wanted, name);
       if (issues.length > 0) out.push(error('IR146', `What "${card.name}" raises with "${ref.raise}" does not fit the event: ${plainIssues(issues)}.`, here, `Hand over a value with the shape "${ref.raise}" carries on the card.`));
@@ -149,7 +149,7 @@ function checkOverlays(definition: Definition, card: Card, out: Problem[]): void
   const walk = (nodes: readonly CompositionNode[], where: string, inside: string | undefined): void => {
     nodes.forEach((node, index) => {
       const at = `${where}[${index}]`;
-      const used = node.use === undefined ? undefined : definition.entries[node.use];
+      const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
       const isOverlay = isOverlayCard(used);
       if (isOverlay) checkOverlayNode(card, node, at, out);
       for (const [event, written] of Object.entries(node.on ?? {})) stepsOf(written).forEach((ref, index) => {

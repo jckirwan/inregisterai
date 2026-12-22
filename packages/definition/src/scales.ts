@@ -5,11 +5,12 @@
  * scale by writing `"gap?": "scale:space"`; the loader turns that into the list of steps, so the card cannot invent
  * step names of its own.
  */
+import { ownValue } from './own.ts';
 import type { Scale, ScaleFile, Schema } from './types.ts';
 
 /** The brand setting a step reads, such as `--space-4` for step 4 of `space`. */
 export function stepSetting(scale: Scale, step: string | number): string {
-  return scale.settings?.[String(step)] ?? scale.reads.replace('{step}', String(step));
+  return ownValue(scale.settings, String(step)) ?? scale.reads.replace('{step}', String(step));
 }
 
 /**
@@ -23,7 +24,7 @@ export function mergeScales(base: ScaleFile, own: ScaleFile, problems: string[] 
   const scales: Record<string, Scale> = { ...base.scales };
   const same = (a: string | number | undefined, b: string | number | undefined): boolean => String(a) === String(b);
   for (const [name, mine] of Object.entries(own.scales ?? {})) {
-    const earlier = scales[name];
+    const earlier = ownValue(scales, name);
     if (earlier === undefined) {
       scales[name] = mine;
       continue;
@@ -74,9 +75,9 @@ export function mergeScales(base: ScaleFile, own: ScaleFile, problems: string[] 
 export function addedSteps(base: ScaleFile, own: ScaleFile, earlier: Readonly<Record<string, readonly (string | number)[]>> = {}): Record<string, (string | number)[]> {
   const out: Record<string, (string | number)[]> = Object.fromEntries(Object.entries(earlier).map(([name, steps]) => [name, [...steps]]));
   for (const [name, mine] of Object.entries(own.scales ?? {})) {
-    const known = (base.scales[name]?.steps ?? []).map(String);
+    const known = (ownValue(base.scales, name)?.steps ?? []).map(String);
     const added = (mine.steps ?? []).filter(step => !known.includes(String(step)));
-    const list = out[name] ?? [];
+    const list = ownValue(out, name) ?? [];
     for (const step of added) if (!list.some(have => String(have) === String(step))) list.push(step);
     if (list.length > 0) out[name] = list;
   }
@@ -87,7 +88,7 @@ export function addedSteps(base: ScaleFile, own: ScaleFile, earlier: Readonly<Re
 export function resolveScales(schema: Schema, scales: Readonly<Record<string, Scale>>): Schema {
   let result = schema;
   if (schema.scale !== undefined) {
-    const scale = scales[schema.scale];
+    const scale = ownValue(scales, schema.scale);
     if (scale !== undefined) result = { ...result, enum: [...(schema.extra ?? []), ...scale.steps] };
   }
   if (schema.properties !== undefined) {

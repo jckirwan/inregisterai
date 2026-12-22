@@ -9,6 +9,7 @@
  * - **Overlays on the stack.** An overlay atom with a handle is on the overlay stack by the id its handle makes. The stack says
  *   whether it is open; the overlay asks the stack to close itself when the browser closes it or a person dismisses it.
  */
+import { ownValue } from '../own.ts';
 import type { ActionRef, BlockCard, CompositionNode, OnRef } from '@inregister/definition';
 import type { OverlayStack } from '../contract/overlays.ts';
 import type { WebDefinition } from '../definition.ts';
@@ -96,7 +97,7 @@ export function isOverlay(card: Card | undefined): boolean {
  * is that overlay to the page: the page opens it by the composition's handle.
  */
 export function rootOverlay(card: Card | undefined, entries: WebDefinition['entries']): string | undefined {
-  const roots = (card?.composition ?? []).filter((node: CompositionNode) => node.use !== undefined && isOverlay(entries[node.use]));
+  const roots = (card?.composition ?? []).filter((node: CompositionNode) => node.use !== undefined && isOverlay(ownValue(entries, node.use)));
   const only = roots.length === 1 ? roots[0] : undefined;
   return typeof only?.handle === 'string' ? only.handle : undefined;
 }

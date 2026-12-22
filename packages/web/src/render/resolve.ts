@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { Bind, CompositionNode, Formatter, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
 import { handleId } from '../handles.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
@@ -121,7 +122,7 @@ export function reachOf(node: CompositionNode, scope: Scope): Scope['reach'] {
 export function withVariant(props: Record<string, unknown>, use: string | undefined, variants: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>> | undefined): void {
   const variant = props['variant'];
   if (typeof variant !== 'string' || use === undefined || variants === undefined || !Object.hasOwn(variants, use)) return;
-  const sets = variants[use];
+  const sets = ownValue(variants, use);
   const settings = sets !== undefined && Object.hasOwn(sets, variant) ? sets[variant] : undefined;
   for (const [name, value] of Object.entries(settings ?? {})) if (!Object.hasOwn(props, name)) props[name] = value;
 }
@@ -133,7 +134,7 @@ export function withVariant(props: Record<string, unknown>, use: string | undefi
 export function settingsOf(node: CompositionNode, scope: Scope): Record<string, unknown> {
   const props: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(node.props ?? {})) props[name] = resolveValue(value, scope);
-  const reached = node.handle === undefined ? undefined : scope.reach?.[node.handle];
+  const reached = node.handle === undefined ? undefined : ownValue(scope.reach, node.handle);
   if (reached !== undefined) Object.assign(props, reached);
   return props;
 }
@@ -157,7 +158,7 @@ export function isWordRef(value: unknown): value is WordRef {
 function step(from: unknown, key: string): unknown {
   if (from === null || from === undefined) return undefined;
   if (Array.isArray(from)) return key === 'length' ? from.length : from[Number(key)];
-  if (typeof from === 'object') return (from as Readonly<Record<string, unknown>>)[key];
+  if (typeof from === 'object') return ownValue(from as Readonly<Record<string, unknown>>, key);
   return undefined;
 }
 
@@ -213,7 +214,7 @@ export function resolveBind(path: string, scope: Scope): unknown {
     case 'slots':
       // `slots.<name>`: whether the use gave the composition's slot of that name anything (0055). A loop variable called `slots` wins.
       if (Object.hasOwn(scope.vars, 'slots')) value = scope.vars['slots'];
-      else return rest.length === 1 && rest[0] !== undefined ? (scope.slots[rest[0]]?.nodes.length ?? 0) > 0 : undefined;
+      else return rest.length === 1 && rest[0] !== undefined ? (ownValue(scope.slots, rest[0])?.nodes.length ?? 0) > 0 : undefined;
       break;
     case 'handle':
       // `handle.<name>` gives the id of the part with that handle (0053). A loop variable called `handle` wins, as the check reads it.
@@ -221,7 +222,7 @@ export function resolveBind(path: string, scope: Scope): unknown {
       else return rest.length === 1 && rest[0] !== undefined ? handleIdIn(scope, rest[0]) : undefined;
       break;
     default:
-      value = scope.vars[head];
+      value = ownValue(scope.vars, head);
   }
   for (const key of rest) value = step(value, key);
   return value;
@@ -317,12 +318,12 @@ function warnMissing(key: string, language: string): void {
  */
 function formPicker(ref: WordRef, raw: Readonly<Record<string, unknown>>): string | undefined {
   if (Object.hasOwn(raw, 'count')) return 'count';
-  return Object.keys(ref.values ?? {}).find(name => typeof raw[name] === 'number');
+  return Object.keys(ref.values ?? {}).find(name => typeof ownValue(raw, name) === 'number');
 }
 
 function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
   const key = ref.select === undefined ? ref.$word : `${ref.$word}.${asText(resolveValue(ref.select, scope))}`;
-  const word = language.words[key];
+  const word = ownValue(language.words, key);
   if (word === undefined) {
     warnMissing(key, language.id);
     return '';
@@ -333,16 +334,16 @@ function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
   const raw: Record<string, unknown> = {};
   for (const [name, bind] of Object.entries(ref.values ?? {})) {
     values[name] = resolveValue(bind, scope);
-    raw[name] = isBind(bind) && bind.as !== undefined ? resolveBind(bind.$bind, scope) : values[name];
+    raw[name] = isBind(bind) && bind.as !== undefined ? resolveBind(bind.$bind, scope) : ownValue(values, name);
   }
 
   let sentence: string;
   if (isPluralForms(word)) {
     const pick = formPicker(ref, raw);
-    const count = Number(pick === undefined ? 0 : raw[pick]);
+    const count = Number(pick === undefined ? 0 : ownValue(raw, pick));
     // A blank shown as a place in an order picks by the language's ordinal rules: 1st, 2nd, 3rd (0067).
-    const by = pick === undefined ? undefined : ref.values?.[pick];
-    const type: Intl.PluralRuleType = isBind(by) && by.as !== undefined && language.formatters?.[by.as]?.kind === 'ordinal' ? 'ordinal' : 'cardinal';
+    const by = pick === undefined ? undefined : ownValue(ref.values, pick);
+    const type: Intl.PluralRuleType = isBind(by) && by.as !== undefined && ownValue(language.formatters, by.as)?.kind === 'ordinal' ? 'ordinal' : 'cardinal';
     const form = new Intl.PluralRules(language.locale ?? language.id, { type }).select(Number.isFinite(count) ? count : 0);
     sentence = word[form] ?? word.other ?? '';
   } else {
@@ -351,7 +352,7 @@ function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
 
   const numbers = numberFormat(language.locale ?? language.id);
   return sentence.replace(/\{(\w+)\}/g, (blank, name: string) => {
-    const value = values[name];
+    const value = ownValue(values, name);
     if (typeof value === 'number') return numbers.format(value);
     return value === undefined ? blank : asText(value);
   });

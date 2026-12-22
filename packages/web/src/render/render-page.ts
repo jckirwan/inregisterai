@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import { validate } from '@inregister/definition/schema';
 import { defineRegistered } from '../blocks/register.ts';
 import { defaultDefinition, drawingWith } from '../defaults.ts';
@@ -302,8 +303,8 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   defineRegistered();
 
   const id = options.language ?? source.manifest.defaultLanguage;
-  const language: Language = { id, words: source.words[id] ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {} };
-  const content = options.content !== undefined ? options.content : page.content === undefined ? undefined : source.content[page.content.key]?.[id];
+  const language: Language = { id, words: ownValue(source.words, id) ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {} };
+  const content = options.content !== undefined ? options.content : page.content === undefined ? undefined : ownValue(ownValue(source.content, page.content.key), id);
   for (const problem of contentProblems(page, options.content)) console.error(problem);
   const given = options.state ?? initialState(source.contract.state);
   const state = options.address === undefined ? given : stateForAddress(source, page.address, options.address, given);
@@ -390,7 +391,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
  * none is. Nothing is drawn from it: it is there so a test, a tool or a site's own code can wait for a page to fill in.
  */
 function markWaiting(target: HTMLElement, status: Readonly<Record<string, CallStatus>>): void {
-  const waiting = Object.keys(status).filter(name => status[name] === 'pending');
+  const waiting = Object.keys(status).filter(name => ownValue(status, name) === 'pending');
   setMark(target, 'data-ir-waiting', waiting.length > 0 ? waiting.join(' ') : undefined);
 }
 
