@@ -26,7 +26,8 @@ function pixels(element: Element, setting: string): number {
  * `anchor-position`: places the atom beside the part `anchor` points at, on `side` (below unless said), and keeps it on the
  * screen: with no room on that side it takes the other, and along the edge it slides back in. It lines up with the part's start
  * unless `align` says its middle or its end. The gap between them is the brand's `space-2`, or its `--tip-offset` with `gap` tip and
- * its `--panel-offset` with `gap` panel. With `samewidth` it is as wide as the part. It follows the part while the page scrolls or the screen changes size, and lets go when `active` is false.
+ * its `--panel-offset` with `gap` panel. As it opens beside a button that opens it, that button is scrolled into view if any of
+ * it is out of sight. With `samewidth` it is as wide as the part. It follows the part while the page scrolls or the screen changes size, and lets go when `active` is false.
  */
 export const behaviour: Behaviour = {
   name: 'anchor-position',
@@ -56,6 +57,24 @@ export const behaviour: Behaviour = {
         lifted = on;
       }
     };
+    /**
+     * Sets how it is placed, as important. A card holds its own `position` in the atoms' stylesheet, and that stylesheet is
+     * important on a site, so a plain inline value would lose to it and the atom would scroll away with the page (issue 361).
+     */
+    const hold = (name: string, value: string): void => element.style.setProperty(name, value, 'important');
+    /** Whether it was placed the last time, so a change to open is told from a page drawn already open. Undefined before the first. */
+    let was: boolean | undefined;
+    /**
+     * As it opens beside a button that opens it (one that says it is expanded), brings that button wholly into view where it
+     * can be. A button in view moves nothing, and the scroll is never animated, so it suits a person who asked for less motion.
+     */
+    const reveal = (): void => {
+      const anchor = partAt(element, anchorId);
+      if (anchor === null) return;
+      const button = context.controlOf(anchor);
+      if (button.getAttribute('aria-expanded') !== 'true' || typeof button.scrollIntoView !== 'function') return;
+      button.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    };
     const place = (): void => {
       const anchor = partAt(element, anchorId);
       if (!active || anchor === null || view === null) {
@@ -72,12 +91,12 @@ export const behaviour: Behaviour = {
         return;
       }
       layer(!element.hidden);
-      element.style.position = 'fixed';
-      element.style.margin = '0';
-      element.style.right = 'auto';
-      element.style.bottom = 'auto';
+      hold('position', 'fixed');
+      hold('margin', '0');
+      hold('right', 'auto');
+      hold('bottom', 'auto');
       // As wide as the part it sits beside, such as a list of choices under its field.
-      if (sameWidth) element.style.width = `${Math.round(anchor.getBoundingClientRect().width)}px`;
+      if (sameWidth) hold('width', `${Math.round(anchor.getBoundingClientRect().width)}px`);
       else element.style.removeProperty('width');
       const room = { width: view.innerWidth, height: view.innerHeight };
       const at = anchor.getBoundingClientRect();
@@ -87,9 +106,9 @@ export const behaviour: Behaviour = {
       element.style.removeProperty('overscroll-behavior');
       const natural = element.getBoundingClientRect();
       if (natural.height > room.height) {
-        element.style.maxHeight = `${room.height}px`;
-        element.style.overflowY = 'auto';
-        element.style.overscrollBehavior = 'contain';
+        hold('max-height', `${room.height}px`);
+        hold('overflow-y', 'auto');
+        hold('overscroll-behavior', 'contain');
       }
       const own = { width: natural.width, height: Math.min(natural.height, room.height) };
       const gap = pixels(element, DISTANCES[distance] ?? '--space-2');
@@ -120,8 +139,8 @@ export const behaviour: Behaviour = {
       // Never off an edge: slid back inside, the top and the start edge winning on a screen too small for it.
       const left = Math.max(0, Math.min(where.left, room.width - own.width));
       const top = Math.max(0, Math.min(where.top, room.height - own.height));
-      element.style.left = `${Math.round(left)}px`;
-      element.style.top = `${Math.round(top)}px`;
+      hold('left', `${Math.round(left)}px`);
+      hold('top', `${Math.round(top)}px`);
       // Where the atom sits, and where the part's middle falls along it, so a tip can draw an arrow that points at the part (the brand's --tip-arrow-size).
       const physicalUsed = physical(used);
       element.dataset.irSide = used;
@@ -143,6 +162,9 @@ export const behaviour: Behaviour = {
         const lined = text(reads['align']);
         align = (ALIGNS as readonly string[]).includes(lined) ? (lined as Align) : 'start';
         distance = text(reads['gap']);
+        // Before it is placed, so it is placed beside where the button ends up.
+        if (active && was === false) reveal();
+        was = active;
         place();
       },
       detach() {
