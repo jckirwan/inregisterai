@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { loadDefinition, resolveToken } from '@inregister/definition';
 import { check } from '../../check/src/index.ts';
-import { libraryBlocksFile, usedBlocks, webRegistrations } from '../../generate/src/web.ts';
+import { runCheck } from '../../check/src/run.ts';
+import { libraryBlocksFile, scaleRules, usedBlocks, webRegistrations } from '../../generate/src/web.ts';
 import { compile } from '@tailwindcss/node';
 import postcss from 'postcss';
 import { assertParses, blocksStylesheet, scopedToBlocks, splitPseudoElement, tailwindPreset, withoutLayers } from '../src/css.ts';
@@ -98,6 +99,27 @@ describe('a release library', () => {
     const problems = check(definition);
     expect(problems.filter(problem => problem.severity === 'error')).toEqual([]);
     expect(problems.filter(problem => problem.code !== 'IR816')).toEqual([]);
+  });
+
+  test('a site built on it may choose words under 12px: warnings, check ends well, and the stylesheet gets its steps (0082)', () => {
+    put('small/inregister.json', { ...(siteManifest() as object), smallWords: { least: '10px', reason: 'Second lines on a dense screen.' } });
+    put('small/words/en.json', { 'press.note': 'Note' });
+    put('small/brands/scales.json', { scales: { size: { purpose: '', reads: '', steps: ['micro', 'mini'], before: { micro: 'small', mini: 'small' } } } });
+    put('small/brands/site.css', `${brandFile()}\n--text-micro: 10px;\n--text-mini: 11px;\n--text-small: 12px;`);
+    put('small/pages/press.json', { ...PAGE, composition: [...PAGE.composition, { use: 'badge', props: { size: 'micro' }, text: { label: { $word: 'press.note' } } }, { use: 'text', props: { size: 'mini' }, text: { text: { $word: 'press.note' } } }] });
+    const definition = loadDefinition(join(dir, 'small'));
+    expect(definition.loadProblems).toEqual([]);
+    const problems = check(definition);
+    expect(problems.filter(problem => problem.severity === 'error')).toEqual([]);
+    expect(problems.filter(problem => problem.code === 'IR526').map(problem => problem.where)).toEqual(['brands/site.css: --text-micro', 'brands/site.css: --text-mini']);
+    const log = console.log;
+    console.log = () => {};
+    try {
+      expect(runCheck([join(dir, 'small')])).toBe(0);
+    } finally {
+      console.log = log;
+    }
+    expect(scaleRules(definition)).toContain('.ir-size-micro{font-size:var(--text-micro)}');
   });
 
   test('IR319 a site built on it may repeat a shipped helper card unchanged, and may not change it', () => {

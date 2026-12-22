@@ -1,4 +1,4 @@
-import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate } from '@inregister/definition';
+import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
@@ -248,6 +248,7 @@ function checkManifestKeys(definition: Definition, out: Problem[]): void {
   };
   unknown('', definition.manifest, MANIFEST_KEYS);
   unknown('state', definition.manifest.state, MANIFEST_STATE_KEYS);
+  unknown('smallWords', definition.manifest.smallWords, MANIFEST_SMALL_WORDS_KEYS);
 }
 
 function checkAtom(card: Card, out: Problem[]): void {

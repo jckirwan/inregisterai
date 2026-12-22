@@ -52,7 +52,7 @@
     "default": "var(--button-border-width)"
   },
   "--text-small": {
-    "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030), and it may not be larger than body text.",
+    "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030) unless the site allows small words (0082). It may not be larger than body text.",
     "default": "13px"
   },
   "--text-body": {
@@ -860,7 +860,7 @@
     "default": "var(--highlight-surface)"
   },
   "--tip-size": {
-    "purpose": "The size of the words in a tooltip's note. It may not be under 12px (record 0030). The default is the body size.",
+    "purpose": "The size of the words in a tooltip's note. It may not be under 12px (record 0030) unless the site allows small words (0082). The default is the body size.",
     "default": "var(--text-body)"
   },
   "--overlay-border-width": {
@@ -1072,11 +1072,11 @@
     "default": "var(--rule-width)"
   },
   "--text-tag": {
-    "purpose": "The size of the words of a tag (a chip, a skill label). The default is the size of a badge's words. It may not be under 12px (record 0030).",
+    "purpose": "The size of the words of a tag (a chip, a skill label). The default is the size of a badge's words. It may not be under 12px (record 0030) unless the site allows small words (0082).",
     "default": "var(--text-badge)"
   },
   "--button-size-compact": {
-    "purpose": "The size of the words of a button at the compact density. The default is the button's own word size. It may not be under 12px (record 0030).",
+    "purpose": "The size of the words of a button at the compact density. The default is the button's own word size. It may not be under 12px (record 0030) unless the site allows small words (0082).",
     "default": "var(--button-size)"
   },
   "--button-quiet-padding-inline": {
