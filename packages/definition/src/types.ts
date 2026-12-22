@@ -1191,6 +1191,11 @@ export interface Definition {
   /** Files, or parts of a change, that nest more than MOST_NESTED deep (IR182). None of what they hold is in this definition. */
   readonly tooDeep?: readonly string[];
   /**
+   * The recipe that gives each block a registry could hand out and does not hold, by the block's name (0062). Only a registry
+   * knows it, so it is left out of a definition read from files. IR101 names the recipe from it.
+   */
+  readonly fromRecipe?: Readonly<Record<string, string>>;
+  /**
    * Cards read with a level name from before 0066, and the name they gave, and the definition's own atoms read from the old
    * `blocks/` folder. Each is read as it is today, and the check warns (IR177). Left out where a definition was made by hand.
    */

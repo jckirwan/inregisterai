@@ -311,9 +311,18 @@ export class Registry {
     return this.#checked();
   }
 
+  /** The check, told which recipe gives each block a site may ask for and not hold, so a refusal can name it. */
+  #check(definition: Definition): Problem[] {
+    const fromRecipe: Record<string, string> = {};
+    // A recipe of the block's own name wins over one that is only made with it.
+    for (const recipe of this.recipes) for (const card of recipe.parts) fromRecipe[String(card['name'])] ??= recipe.name;
+    for (const recipe of this.recipes) fromRecipe[recipe.name] = recipe.name;
+    return check({ ...definition, fromRecipe });
+  }
+
   /** The check over the definition as it stands, run once per read of the files. */
   #checked(): Problem[] {
-    this.#problems ??= check(this.#definition);
+    this.#problems ??= this.#check(this.#definition);
     return this.#problems;
   }
 
@@ -680,7 +689,7 @@ export class Registry {
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
 
     // Every page is checked again, so a lock that would break a use that already sets it is refused (IR308).
-    const after = check(candidate);
+    const after = this.#check(candidate);
     const fresh = after.filter(problem => problem.severity === 'error' && !this.#checked().some(old => sameProblem(old, problem)));
     const added = [
       ...shapeProblems.map(problem => refusal(problem, '(the change)')),

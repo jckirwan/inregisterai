@@ -3,8 +3,9 @@
   "matches": [],
   "parity": null,
   "reason": "It is a whole list page wired to an API, not one library component: the harness has no page for it.",
-  "notes": "Register paged-list, pagination-pages, data-grid-head and data-grid-row (get gives all four), then the wiring with your own names: an owner whose slice holds the search, sort, direction, page and size and keeps them in the address; one action for each, those that narrow or sort setting the page to 1; a call that takes them and returns rows, total and pages; and a page that binds the call's input to that state and gives paged-list the answer. The call goes to your API's own path, which contract/backend.json describes. The guide is docs/paged-lists.md.",
+  "notes": "Register paged-list, alert, pagination-pages, data-grid-head and data-grid-row (get gives all five), then the wiring with your own names: an owner whose slice holds the search, sort, direction, page and size and keeps them in the address; one action for each, those that narrow or sort setting the page to 1; a call that takes them and returns rows, total and pages; and a page that binds the call's input to that state and gives paged-list the answer. The call goes to your API's own path, which contract/backend.json describes. The guide is docs/paged-lists.md.",
   "uses": [
+    "alert",
     "data-grid-head",
     "data-grid-row",
     "pagination-pages"
