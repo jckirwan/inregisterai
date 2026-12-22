@@ -186,10 +186,22 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
           ...(given.session === undefined ? {} : { session: () => (given.session as () => Promise<{ signedIn: boolean }>).call(given) }),
           ...(given.signOut === undefined ? {} : { signOut: () => (given.signOut as () => Promise<void>).call(given) }),
           async call(name, input, init) {
+            const mine = visitor?.isVisitorCall(name) === true;
+            // A sign-in may have just happened: a visitor's call waits to hear who it would be made as.
+            if (mine && visitor?.asking() === true) {
+              const was = visitor.left();
+              await visitor.settled();
+              if (visitor.left() !== was) throw new Error('The visitor changed, so the call was not made.');
+            }
+            const turn = visitor?.turn();
+            // A visitor's call is stopped when its visitor leaves.
+            const leaves = mine ? visitor?.signal() : undefined;
+            const signal = leaves === undefined ? init?.signal : init?.signal === undefined ? leaves : AbortSignal.any([init.signal, leaves]);
             try {
-              return await given.call(name, input, init);
+              return await given.call(name, input, signal === undefined ? init : { ...init, signal });
             } catch (error) {
-              if (isSignedOut(error)) visitor?.refused(name);
+              // A refusal of a call begun before a sign-in ended is the old session's: it signs no one out.
+              if (isSignedOut(error) && visitor?.turn() === turn) visitor?.refused(name);
               throw error;
             }
           },
@@ -225,6 +237,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     store: state,
     keepAs,
     mayKeep: name => visitor?.mayKeep(name) ?? true,
+    tag: name => visitor?.tag(name) ?? null,
     ...(options.modules === undefined ? {} : { modules: options.modules }),
     ...(options.chunks === undefined ? {} : { chunks: options.chunks }),
     ...(options.gate === undefined ? {} : { gate: options.gate }),
@@ -299,7 +312,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     return out;
   }
 
-  async function run(request: RunRequest): Promise<ActionOutcome> {
+  async function run(request: RunRequest, since = visitor?.left() ?? 0): Promise<ActionOutcome> {
     const { action, origin, signal } = request;
     let { args } = request;
     const known = actions[action];
@@ -307,13 +320,18 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     if (activation.refuseWhileDrawing(action)) return tell({ action, status: 'error', reason: 'asked while a page was drawing' });
     const aborted = (): boolean => signal?.aborted === true;
     if (aborted()) return tell(withdrawn(action));
+    // What one visitor began is never carried on as another: looked at again after every wait (0075).
+    const changed = (): boolean => (visitor?.left() ?? 0) !== since;
+    const stopped = (): ActionOutcome => tell({ action, status: 'failed', error: new Error(`The visitor changed while "${action}" was on its way, so it was not done.`) });
+    if (changed()) return stopped();
     // What is the visitor's waits to hear who they are, so a press made while the page loads is not lost (0075).
     if (visitor !== undefined && (visitor.writes(Object.keys(known.sets ?? {})) || (known.call !== undefined && visitor.isVisitorCall(known.call)))) {
       const held = visitor.status() === 'unknown';
-      if (held) await visitor.settled();
+      if (held || visitor.asking()) await visitor.settled();
       // After the wait, the page draws what came back before anything is read from it.
       if (held) await new Promise(done => setTimeout(done, 0));
       if (aborted()) return tell(withdrawn(action));
+      if (changed()) return stopped();
       if (visitor.status() !== 'signed-in') return tell({ action, status: 'failed', error: new Error(`No visitor is signed in, so "${action}" was not done.`) });
       // What was worked out before the wait may have been read from a visitor's slice while it still held its start.
       if (held && visitor.keeps() && (request.again !== undefined || Object.keys(args).length > 0)) {
@@ -337,13 +355,14 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       }
       // Aborted while the owner was activating, in the same moment it became ready.
       if (aborted()) return tell(withdrawn(action));
+      if (changed()) return stopped();
     }
 
     // Which state an action changes is written in the definition, as `sets`. Nothing about any one action is written here.
     if (known.call === undefined) {
       state.set(applySets(state.get(), known.sets, { args }));
       cache.invalidate(known.invalidates ?? []);
-      void runAfter(known, args, undefined, signal);
+      void runAfter(known, args, undefined, signal, since);
       return tell({ action, status: 'done', result: undefined });
     }
 
@@ -363,11 +382,12 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       if (turns.get(action) === turn) state.set(applySets(state.get(), known.sets, { args, result }));
       // The answers this action made old are marked so, and fetched again where someone is listening.
       cache.invalidate(known.invalidates ?? []);
-      void runAfter(known, args, result, signal);
+      void runAfter(known, args, result, signal, since);
       return tell({ action, status: 'done', result });
     } catch (error) {
       // An abort after the call was sent is the caller's own withdrawal, not a failure.
       if (aborted()) return tell(withdrawn(action));
+      if (changed()) return stopped();
       return tell({ action, status: 'failed', error: error instanceof Error ? error : new Error(String(error)) });
     }
   }
@@ -383,9 +403,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   }
 
   /** After an action's own state and call have worked, it runs the other owners' actions it names. Each one tells its own outcome. */
-  async function runAfter(known: Action, args: Readonly<Record<string, unknown>>, result: unknown, signal: AbortSignal | undefined): Promise<void> {
+  async function runAfter(known: Action, args: Readonly<Record<string, unknown>>, result: unknown, signal: AbortSignal | undefined, since: number): Promise<void> {
     for (const next of known.runs ?? []) {
-      await run({ action: next.action, args: withValues(next.with, { args, ...(result === undefined ? {} : { result }) }), ...(signal === undefined ? {} : { signal }) });
+      await run({ action: next.action, args: withValues(next.with, { args, ...(result === undefined ? {} : { result }) }), ...(signal === undefined ? {} : { signal }) }, since);
     }
   }
 
@@ -450,7 +470,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     loading,
     registerMap,
     map,
-    run,
+    run: request => run(request),
     query: cache.query,
     invalidate: calls => cache.invalidate(calls),
     catchUp: () => cache.catchUp(),

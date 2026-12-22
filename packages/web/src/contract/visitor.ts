@@ -81,8 +81,16 @@ export interface Visitor {
    * name: only a keyed hash, so the page can tell the same visitor came back. A chosen sign-out forgets it.
    */
   subject(): string | undefined;
-  /** Resolves once the status is no longer `unknown`, or the layer is closed. */
+  /** Resolves once the status is known and no sign-in is waiting for its answer, or the layer is closed. */
   settled(): Promise<void>;
+  /** A sign-in may have happened and the ask about it has not answered: what is the visitor's waits. */
+  asking(): boolean;
+  /** Counts each time a visitor who was shown left the page. What was begun or drawn under one count is not the next one's. */
+  left(): number;
+  /** Aborts when the visitor shown now leaves. */
+  signal(): AbortSignal | undefined;
+  /** For a visitor's slice, whose it is now, to say when it is sent to other tabs. `null` for any other slice. */
+  tag(name: string): string | undefined | null;
   /** Do these state paths reach a slice marked as the visitor's? */
   writes(paths: readonly string[]): boolean;
   /** Is any slice marked as the visitor's? Only then could a value have been read from one. */
@@ -102,7 +110,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
   const used = Object.values(apis).some(api => VISITOR_SOURCES.includes(api.session?.source ?? 'none'));
   // A site with no sign-in: nothing is read, nothing joins the store, nothing is asked.
   if (!used) {
-    return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, keeps: () => false, mayKeep: () => true, close: () => undefined };
+    return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, keeps: () => false, mayKeep: () => true, asking: () => false, left: () => 0, signal: () => undefined, tag: () => null, close: () => undefined };
   }
   const sourceOfCall = (name: string): string => {
     const api = calls[name]?.backend?.api;
@@ -121,6 +129,10 @@ export function createVisitor(options: VisitorOptions): Visitor {
   let channel: BroadcastChannel | undefined;
   let forgotten = 0;
   let subject: string | undefined;
+  let left = 0;
+  let epoch = new AbortController();
+  /** Signed out here: an ask begun before the sign-out ended does not bring the same visitor back. */
+  let out: { readonly who: string; upTo: number } | undefined;
   /**
    * Whose kept slices are in each storage area (0075): the subject, kept beside them in that same area, since one tab's
    * storage can outlive what another tab did. Storage can be read and changed by any script on the site, so this only
@@ -158,6 +170,11 @@ export function createVisitor(options: VisitorOptions): Visitor {
   /** Every answer and slice that was the visitor's is forgotten: the cache, the store and storage. Public content stays. */
   const forget = (next: 'signed-out' | 'expired' | 'unknown', tell: boolean): void => {
     forgotten += 1;
+    if (status() === 'signed-in') {
+      left += 1;
+      epoch.abort();
+      epoch = new AbortController();
+    }
     // A chosen sign-out forgets who it was. A session that ran out keeps it, so the same visitor can have their work back.
     if (next === 'signed-out') {
       subject = undefined;
@@ -180,6 +197,8 @@ export function createVisitor(options: VisitorOptions): Visitor {
   interface Told {
     readonly who: string | undefined;
     readonly relayed: boolean;
+    /** Nothing learned from this ask is told back. */
+    readonly quiet?: boolean;
   }
   if (typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel(`${keepAs}:visitor`);
@@ -189,6 +208,10 @@ export function createVisitor(options: VisitorOptions): Visitor {
       if (data.kind === 'signed-out' || (data.kind === 'expired' && status() === 'signed-in')) {
         end();
         forget(data.kind, false);
+      } else if (data.kind === 'expired' && status() === 'unknown') {
+        // The ask under way may be answered by the session that just ended: it is dropped, and asked again.
+        end();
+        void check({ who: undefined, relayed: true, quiet: true });
       } else if (data.kind === 'signed-in') {
         // Another tab signed in: this tab asks the gateway, and believes only it. The same visitor changes nothing.
         const who = typeof data.subject === 'string' ? data.subject : undefined;
@@ -224,13 +247,15 @@ export function createVisitor(options: VisitorOptions): Visitor {
     ended += 1;
     unconfirmed = false;
     suspected = undefined;
+    wake();
     stopAsking();
     stopWaiting();
   };
   /** The ask from which someone else may have signed in. Kept beside the asks, so no later one can lose it. */
   let suspected: number | undefined;
   const suspect = (): void => {
-    suspected ??= asked + 1;
+    // Always the newest: an answer to an ask made before it says nothing about it.
+    suspected = asked + 1;
   };
   const stopAsking = (): void => {
     if (again !== undefined) clearTimeout(again);
@@ -239,6 +264,11 @@ export function createVisitor(options: VisitorOptions): Visitor {
 
   /** Who waits to hear who the visitor is. */
   const waiting = new Set<() => void>();
+  const known = (): boolean => closed || (status() !== 'unknown' && (status() !== 'signed-in' || suspected === undefined));
+  const wake = (): void => {
+    if (!known()) return;
+    for (const finish of [...waiting]) finish();
+  };
 
   /** Nothing waits for ever: the sign-in step may show. Nothing is forgotten, and no visitor slice is shown. */
   const startWaiting = (wait: number): void => {
@@ -257,9 +287,9 @@ export function createVisitor(options: VisitorOptions): Visitor {
   };
 
   /** No answer: the visitor shown stays, unless someone else may have signed in. Either way it is asked again. */
-  const unanswered = (told: Told | undefined): void => {
+  const unanswered = (told: Told | undefined, routine: boolean): void => {
     if (suspected !== undefined && status() === 'signed-in') hold();
-    again = setTimeout(() => void check(told), pause);
+    again = setTimeout(() => void check(told, routine), pause);
     pause = Math.min(pause * 2, SESSION_RETRY_MOST);
   };
 
@@ -293,14 +323,14 @@ export function createVisitor(options: VisitorOptions): Visitor {
   };
 
   /** The gateway says no one is signed in. */
-  const noOne = (): void => {
+  const noOne = (quiet: boolean): void => {
     const before = status();
     // The session ended somewhere else. What was the visitor's goes, as at any sign-out.
     if (before === 'signed-in') return forget('expired', true);
     // Anything of a visitor's left in storage from before is old, and goes.
     if (before === 'unknown' || unconfirmed) forget('signed-out', false);
     // A tab still showing a visitor is told. One that is not takes no notice.
-    channel?.postMessage({ kind: 'expired' });
+    if (!quiet) channel?.postMessage({ kind: 'expired' });
   };
 
   const check = async (told: Told | undefined, routine = false): Promise<VisitorStatus> => {
@@ -325,7 +355,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       } catch (error) {
         if (!isSignedOut(error)) {
           // Only the newest ask is made again, and only if nothing ended meanwhile.
-          if (!closed && turn === asked && began === ended) unanswered(told);
+          if (!closed && turn === asked && began === ended) unanswered(told, routine);
           return status();
         }
       } finally {
@@ -333,6 +363,8 @@ export function createVisitor(options: VisitorOptions): Visitor {
       }
     }
     if (closed || turn < answered || began !== ended) return status();
+    // Signed out here since it was asked: the same visitor is not brought back by an old answer.
+    if (signedIn && out !== undefined && who === out.who && turn <= out.upTo) return status();
     answered = turn;
     // An ask begun before the suspicion says nothing about who may have signed in since.
     if (suspected !== undefined && turn >= suspected) suspected = undefined;
@@ -340,10 +372,26 @@ export function createVisitor(options: VisitorOptions): Visitor {
     stopWaiting();
     pause = options.retry ?? SESSION_RETRY;
     if (signedIn) someone(who, told);
-    else noOne();
+    else noOne(told?.quiet === true);
     unconfirmed = false;
+    wake();
     return status();
   };
+
+  /** The page as it was comes back from the browser's cache: whoever it shows may not be signed in any more. */
+  const shownAgain = (event: Event): void => {
+    if ((event as PageTransitionEvent).persisted !== true) return;
+    if (status() === 'signed-in') hold();
+    void check(undefined, false);
+  };
+  /** With no channel to hear other tabs on, a tab that is looked at again asks who is there. */
+  const lookedAt = (): void => {
+    if (document.visibilityState === 'visible') void check(undefined, true);
+  };
+  const host = typeof window === 'undefined' ? undefined : window;
+  host?.addEventListener?.('pageshow', shownAgain);
+  const page = channel === undefined && typeof document !== 'undefined' ? document : undefined;
+  page?.addEventListener?.('visibilitychange', lookedAt);
 
   return {
     used,
@@ -351,13 +399,21 @@ export function createVisitor(options: VisitorOptions): Visitor {
     check: given => check(undefined, given?.routine === true),
     async signOut() {
       end();
+      // This page and the other tabs forget first, so a gateway that does not answer keeps nothing on screen.
+      const leaving = subject === undefined ? undefined : { who: subject, upTo: Number.POSITIVE_INFINITY };
+      out = leaving;
+      forget('signed-out', true);
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        await options.client?.signOut?.();
+        await Promise.race([
+          options.client?.signOut?.(),
+          new Promise<never>((_resolve, reject) => {
+            timer = setTimeout(() => reject(new Error('The sign-out got no answer in time, so the session may not have ended.')), options.wait ?? SESSION_WAIT);
+          }),
+        ]);
       } finally {
-        // Even when the gateway cannot be reached, this page forgets everything that was the visitor's.
-        // An ask made while the sign-out was on its way is the old visitor's too.
-        end();
-        forget('signed-out', true);
+        if (timer !== undefined) clearTimeout(timer);
+        if (leaving !== undefined) leaving.upTo = asked;
       }
     },
     refused(call) {
@@ -380,19 +436,21 @@ export function createVisitor(options: VisitorOptions): Visitor {
     },
     subject: () => subject,
     settled() {
-      if (closed || status() !== 'unknown') return Promise.resolve();
+      if (known()) return Promise.resolve();
       return new Promise(done => {
         const finish = (): void => {
           stop();
           waiting.delete(finish);
           done();
         };
-        const stop = store.subscribe(() => {
-          if (status() !== 'unknown') finish();
-        });
+        const stop = store.subscribe(wake);
         waiting.add(finish);
       });
     },
+    asking: () => suspected !== undefined && status() === 'signed-in',
+    left: () => left,
+    signal: () => epoch.signal,
+    tag: name => (visitorSlices.includes(name) ? (status() === 'signed-in' ? subject : undefined) : null),
     writes: paths => paths.some(path => visitorSlices.some(name => path === name || path.startsWith(`${name}.`) || name.startsWith(`${path}.`))),
     keeps: () => visitorSlices.length > 0,
     mayKeep(name) {
@@ -402,7 +460,9 @@ export function createVisitor(options: VisitorOptions): Visitor {
     },
     close() {
       closed = true;
-      for (const finish of [...waiting]) finish();
+      wake();
+      host?.removeEventListener?.('pageshow', shownAgain);
+      page?.removeEventListener?.('visibilitychange', lookedAt);
       stopAsking();
       stopWaiting();
       channel?.close();

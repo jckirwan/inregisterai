@@ -53,6 +53,8 @@ interface Shared {
   readonly name: string;
   readonly value?: unknown;
   readonly fields?: Readonly<Record<string, unknown>>;
+  /** For a visitor's slice: the subject of the visitor it is of. A tab with another, or none, ignores it. */
+  readonly who?: string;
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -85,7 +87,7 @@ export interface Keeper {
  * Slices are added as their owners activate. A write that storage refuses (it may be full) is said once on the console,
  * and the rest carry on.
  */
-export function createKeeper(store: Store<ContractState>, prefix: string, mayKeep: (name: string) => boolean = () => true): Keeper {
+export function createKeeper(store: Store<ContractState>, prefix: string, mayKeep: (name: string) => boolean = () => true, tag: (name: string) => string | undefined | null = () => null): Keeper {
   const slices: Record<string, StateSlice> = {};
   let channel: BroadcastChannel | undefined;
   let fromOtherTab = false;
@@ -105,7 +107,10 @@ export function createKeeper(store: Store<ContractState>, prefix: string, mayKee
         said = true;
       }
       // A change that came from another tab is not sent back.
-      if (slice.shareAcrossTabs === true && !fromOtherTab) channel?.postMessage(changes(name, was, now));
+      if (slice.shareAcrossTabs !== true || fromOtherTab) continue;
+      const who = tag(name);
+      // A visitor's slice with no one to name is not sent: a reset at sign-out is no one else's business.
+      if (who !== undefined) channel?.postMessage(who === null ? changes(name, was, now) : { ...changes(name, was, now), who });
     }
     before = next;
   });
@@ -118,6 +123,8 @@ export function createKeeper(store: Store<ContractState>, prefix: string, mayKee
       if (!isShared(data)) return;
       const slice = Object.hasOwn(slices, data.name) ? slices[data.name] : undefined;
       if (slice?.shareAcrossTabs !== true) return;
+      const mine = tag(data.name);
+      if (mine !== null && (mine === undefined || data.who !== mine)) return;
       const current = stateAt(store.get(), data.name);
       // Fields are laid over the slice as it is here. A whole slice from an older tab replaces it.
       const value = data.fields !== undefined && isRecord(current) ? { ...current, ...data.fields } : data.value;
