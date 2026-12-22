@@ -38,6 +38,8 @@ export interface ActionRequest {
   readonly args: Readonly<Record<string, unknown>>;
   /** The element that raised the event. The contract layer reads nearby fields from here. */
   readonly origin: Element;
+  /** Works `args` out again from the page as it is now. See `RunRequest.again`. */
+  readonly again?: () => Readonly<Record<string, unknown>> | undefined;
 }
 
 /** What every piece of one drawn page reads as it is now. The page drawer changes it, and walks the tree again. */
@@ -311,13 +313,25 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
           const withEvent: Scope = { ...scope, event: event instanceof CustomEvent ? (event.detail as unknown) : undefined };
           const origin = event.target instanceof Element ? event.target : element;
           // An action that runs for a while hands back its run, so a button can show that it is working until it ends.
-          const run = runSteps(stepsOf(written), withEvent, origin, drawing);
+          // For a press that has to wait (0075): the same event, read against the page as it is by then.
+          const shown = JSON.stringify(settingsOf(node, scope));
+          const later = (): Scope | undefined => {
+            const fresh = current();
+            if (!origin.isConnected) return undefined;
+            // A list or group the event hands on was built from what the control showed. If that changed, it is not used.
+            if (carriesMany(withEvent.event) && JSON.stringify(settingsOf(fresh.node, fresh.scope)) !== shown) return undefined;
+            return { ...fresh.scope, event: withEvent.event, ...(scope.local === undefined ? {} : { local: scope.local }) };
+          };
+          const run = runSteps(stepsOf(written), withEvent, origin, drawing, later);
           if (run !== undefined) trackRun(event, run);
         });
       }
     }
   };
 }
+
+/** Does an event carry a list, such as everything ticked in a group? */
+const carriesMany = (event: unknown): boolean => typeof event === 'object' && event !== null && Object.values(event).some(Array.isArray);
 
 /** The steps of one event, in order. Written here, not imported, so the page drawer pulls in nothing that reads files. */
 const stepsOf = (written: OnSteps): readonly OnRef[] => (Array.isArray(written) ? written : [written as OnRef]);
@@ -330,19 +344,22 @@ const isAction = (ref: OnRef): ref is ActionRef => typeof (ref as Partial<Action
  * run once it has worked, and not at all if it fails, so `["team.save", { "close": "edit" }]` closes only what was saved.
  * Each step reads the page as it is when it runs, so a raise after a set carries the new value. The whole run is handed back.
  */
-function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing): Promise<unknown> | undefined {
+function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing, later?: () => Scope | undefined): Promise<unknown> | undefined {
   for (const [index, ref] of steps.entries()) {
     if (!isAction(ref)) {
       answerOwn(ref, scope, drawing.overlays);
       continue;
     }
-    const args: Record<string, unknown> = {};
-    for (const [name, value] of Object.entries(ref.args ?? {})) args[name] = resolveValue(value, scope);
-    const run = drawing.onAction?.({ action: ref.action, args, origin });
+    const work = (from: Scope): Record<string, unknown> => Object.fromEntries(Object.entries(ref.args ?? {}).map(([name, value]) => [name, resolveValue(value, from)]));
+    const again = later === undefined ? undefined : (): Record<string, unknown> | undefined => {
+      const from = later();
+      return from === undefined ? undefined : work(from);
+    };
+    const run = drawing.onAction?.({ action: ref.action, args: work(scope), origin, ...(again === undefined ? {} : { again }) });
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
     if (rest.length === 0) return run;
-    const after = run.then(() => runSteps(rest, scope, origin, drawing));
+    const after = run.then(() => runSteps(rest, scope, origin, drawing, later));
     // A failed action already says so where it runs; the steps after it are simply not taken.
     after.catch(() => undefined);
     return after;

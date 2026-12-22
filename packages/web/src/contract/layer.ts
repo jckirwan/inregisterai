@@ -110,6 +110,11 @@ export type RunRequest = Omit<ActionRequest, 'origin'> & {
   readonly origin?: Element;
   /** Abort it to withdraw the call. Before the call is sent it is never sent; once sent, the signal goes to the client's fetch. */
   readonly signal?: AbortSignal;
+  /**
+   * Works `args` out again from the page as it is now, with what the event carried as it was. Asked when the run waited
+   * to hear who the visitor is (0075). `undefined` when it cannot be done.
+   */
+  readonly again?: () => Readonly<Record<string, unknown>> | undefined;
 };
 
 /** The contract layer for plain web use. Pages reach the backend and shared state only through this. */
@@ -295,7 +300,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   }
 
   async function run(request: RunRequest): Promise<ActionOutcome> {
-    const { action, args, origin, signal } = request;
+    const { action, origin, signal } = request;
+    let { args } = request;
     const known = actions[action];
     if (known === undefined) return tell({ action, status: 'unknown' });
     if (activation.refuseWhileDrawing(action)) return tell({ action, status: 'error', reason: 'asked while a page was drawing' });
@@ -303,9 +309,18 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     if (aborted()) return tell(withdrawn(action));
     // What is the visitor's waits to hear who they are, so a press made while the page loads is not lost (0075).
     if (visitor !== undefined && (visitor.writes(Object.keys(known.sets ?? {})) || (known.call !== undefined && visitor.isVisitorCall(known.call)))) {
-      if (visitor.status() === 'unknown') await visitor.settled();
+      const held = visitor.status() === 'unknown';
+      if (held) await visitor.settled();
+      // After the wait, the page draws what came back before anything is read from it.
+      if (held) await new Promise(done => setTimeout(done, 0));
       if (aborted()) return tell(withdrawn(action));
       if (visitor.status() !== 'signed-in') return tell({ action, status: 'failed', error: new Error(`No visitor is signed in, so "${action}" was not done.`) });
+      // What was worked out before the wait may have been read from a visitor's slice while it still held its start.
+      if (held && visitor.keeps() && (request.again !== undefined || Object.keys(args).length > 0)) {
+        const fresh = request.again?.();
+        if (fresh === undefined) return tell({ action, status: 'failed', error: new Error(`Sign-in was still being checked when "${action}" was asked, so it was not done. Try again.`) });
+        args = fresh;
+      }
     }
     // An action whose owner is cold activates it first. The state it sets is the owner's own, so it is there to set.
     if (!activation.isActive(action)) {
