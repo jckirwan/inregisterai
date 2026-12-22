@@ -284,9 +284,14 @@ export class IrPage extends HTMLElement {
   /** Brings the drawn page up to date with where the calls are. Only the parts that read them change. */
   #report(loaded: Loaded, detail?: DataDetail): void {
     if (this.#loaded !== loaded) return;
+    // The cache forgets before the store says the visitor left. `#drop` runs next and takes it all off, keeping what was
+    // typed first, so the page is not redrawn under it here.
+    if ((this.#contract?.visitor.left() ?? 0) !== this.#left) return;
     // While shared state is being taken in, the page is walked once, at the end.
     if (this.#drawn?.page.name === loaded.page && !this.#taking) this.#drawn.loaded(loaded.followed.data, loaded.followed.status);
-    this.#giveBackTyped(loaded.page, Object.values(loaded.followed.status).includes('pending'));
+    // An answer already to hand is reported while the page is being loaded, before it is on screen. What was typed goes back
+    // only into the page itself; `#refresh` gives it back once that is drawn.
+    if (this.#drawn?.page.name === loaded.page) this.#giveBackTyped(loaded.page, Object.values(loaded.followed.status).includes('pending'));
     if (detail !== undefined) this.dispatchEvent(new CustomEvent<DataDetail>('ir-data', { bubbles: true, composed: true, detail }));
   }
 
