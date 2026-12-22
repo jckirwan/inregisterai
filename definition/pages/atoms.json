@@ -4,6 +4,7 @@
   "kind": "composition",
   "route": "/atoms",
   "activates": ["atoms"],
+  "address": ["atoms"],
   "purpose": "Shows every atom, group by group, each with a live example.",
   "content": {
     "key": "atoms",

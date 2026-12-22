@@ -7,7 +7,11 @@ import type { ActionRequest } from '../render/render-page.ts';
 import { collectFields } from './fields.ts';
 import { createCache } from './cache.ts';
 import type { Cache, QueryHandle } from './cache.ts';
+import { createAddressKeeper } from './address-bar.ts';
+import type { AddressHost } from './address-bar.ts';
 import { createActivation } from './activation.ts';
+import { overlayStack } from './overlays.ts';
+import type { OverlayStack } from './overlays.ts';
 import type { ActivationOptions, Answer, Gate, Reason, Report } from './activation.ts';
 import { applySets, createStore, stateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
@@ -87,6 +91,13 @@ export interface ContractLayerOptions {
   readonly throwOnDrawing?: boolean;
   /** Say each report on the console. */
   readonly debug?: boolean;
+  /**
+   * Where the page's address is read and written (0073). Left out, the window when there is one. A test or another host
+   * gives its own.
+   */
+  readonly address?: AddressHost;
+  /** The overlay stack whose history entries the address leaves alone. Left out, the document's own. */
+  readonly overlays?: OverlayStack;
 }
 
 /** The code of a map: it turns a call's answer into the shape a block draws. It must not change the answer it is given. */
@@ -111,6 +122,8 @@ export interface ContractLayer {
   need(name: string, why: Reason): Promise<Answer>;
   /** The route's effect: activates the page's `activates` and warms its `warms` at idle. Waits while the page is prefetched or hidden. */
   enter(page: string): void;
+  /** The site changed the query of the page it is on, without moving to another: read it again (0073). */
+  addressChanged(): void;
   /** The owners active in this session, in the order they joined. It only grows. */
   active(): readonly string[];
   /** Runs `draw`. Activating anything meanwhile is refused and reported. The page drawer wraps its drawing in this. */
@@ -184,7 +197,19 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(visitor === undefined ? next : visitor.screen(next)) };
   let plan = options.plan ?? fallbackPlan(options);
   const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }) });
+  // The overlay stack is made first, so it hears each pop before the address does and can say which were its own.
+  const overlays = options.overlays ?? (typeof document === 'undefined' ? undefined : overlayStack());
+  let said: ((reason: string) => void) | undefined;
+  const address = createAddressKeeper({
+    host: options.address ?? (typeof window === 'undefined' || typeof window.history?.replaceState !== 'function' ? undefined : window),
+    slices: options.state,
+    store: state,
+    plan: () => plan,
+    ...(overlays === undefined ? {} : { overlays }),
+    report: reason => said?.(reason),
+  });
   const activation = createActivation({
+    joining: address.joining,
     plan,
     slices: options.state,
     store: state,
@@ -199,6 +224,10 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     ...(options.debug === undefined ? {} : { debug: options.debug }),
     runAction: (action, args) => run({ action, args }),
   });
+  said = reason => {
+    activation.report({ kind: 'fallback', reason });
+    console.warn(`InRegisterAi: ${reason}`);
+  };
   visitor = createVisitor({ apis: options.apis, calls, slices: options.state, store: state, cache: () => cache, client, keepAs });
   const signIn = visitor;
   // Who is signed in is asked once, as the layer starts: an effect, never while drawing. A public site asks nothing.
@@ -409,11 +438,18 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       if (saltChanged) cache.rewatch();
     },
     need: activation.need,
-    enter: activation.enter,
+    // The page is bound first, so a slice that joins as its owner activates reads this page's address.
+    enter(page) {
+      if (activation.refuseWhileDrawing(page)) return;
+      address.enter(page);
+      activation.enter(page);
+    },
+    addressChanged: address.changed,
     active: activation.active,
     whileDrawing: activation.whileDrawing,
     onReport: activation.onReport,
     close() {
+      address.close();
       cache.close();
       activation.close();
       signIn.close();

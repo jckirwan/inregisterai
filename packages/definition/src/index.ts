@@ -27,3 +27,5 @@ export type { FormatOptions, FormatResult } from './format.ts';
 export { BUDGET_RANGE, DEFAULT_BUDGET, DEFAULT_WAIT, LEGACY_OWNER, OWNER_FIELDS, WAIT_RANGE, mergeOwners, ownerFromFile, ownerToFile, planOf, tiersFrom } from './owners.ts';
 export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from './plan.ts';
 export type { Plan } from './plan.ts';
+export { addressFields } from './address.ts';
+export type { AddressField } from './address.ts';

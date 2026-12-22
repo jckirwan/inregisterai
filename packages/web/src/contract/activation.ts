@@ -66,6 +66,8 @@ export interface ActivationOptions {
   readonly warm?: (owner: string, address: string) => void;
   readonly idle?: (then: () => void) => void;
   readonly now?: () => number;
+  /** A slice is joining the store: what it starts with, after what was kept. The page's address has the last word (0073). */
+  readonly joining?: (name: string, value: unknown) => unknown;
   /** Runs an action of the owner, for its own code. */
   readonly runAction: (action: string, args: Readonly<Record<string, unknown>>) => Promise<unknown>;
   /** Throw, rather than only report, when something activates while a page is drawing. Defaults to on under a test runner. */
@@ -183,7 +185,8 @@ export function createActivation(options: ActivationOptions): Activation {
       const slice = own[name] as StateSlice;
       if (stateAt(next, name) !== undefined) continue;
       const starting = readKept({ [name]: slice }, initialState({ [name]: slice }), keepAs);
-      next = withStateAt(next, name, stateAt(starting, name));
+      const value = stateAt(starting, name);
+      next = withStateAt(next, name, options.joining === undefined ? value : options.joining(name, value));
     }
     store.set(next);
     keeper.add(own);

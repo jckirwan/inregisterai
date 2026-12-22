@@ -691,6 +691,37 @@ Each piece of the app is an owner, and has one file, `state/<owner>.json`. The f
 - A page may set `"backdrop": true` or `false`: whether it draws the brand's page backdrop, its glows and grain over the surface. Left out, a `full` page draws it and a `plain` page does not. So a `plain` page, such as a page for a missing address, can have its glows with no padding and no least height. A page that draws its frame or its backdrop also paints the document canvas behind it in its surface. Anything but `true` or `false` is refused when the definition is read.
 - A page may also set `"budget": { "activates": 3 }`, the most owners that may be active right after entering it: the always owners plus those of its `activates`. Left out, it is `state.budget` in `inregister.json`, or 6. A page over its budget is refused (IR624). The check warns when a page shows or runs a name whose owner it does not activate (IR619), or warms what is already active or has no code (IR618).
 
+### Keeping fields in the page's address
+
+A filtered view can be bookmarked, shared and reopened: a slice names the fields kept in the address, and a page names the slices ([0073](decisions/0073-a-slice-may-keep-chosen-fields-in-the-pages-address.md)).
+
+```json
+"slices": {
+  "list.filters": {
+    "purpose": "What the list is narrowed by.",
+    "shape": { "query": "string", "areas": ["string"], "low": "string", "offers": "boolean", "open": "boolean" },
+    "initial": { "query": "", "areas": [], "low": "", "offers": false, "open": true },
+    "address": { "query": "q", "areas": "area", "low": "min", "offers": "offer", "open": { "name": "open", "yes": "1", "no": "0" } }
+  }
+}
+```
+
+```json
+{ "name": "list-page", "level": "page", "address": ["list.filters"] }
+```
+
+That page's address then reads and writes like `/list?q=sea&area=north,south&min=500000&offer=1&open=0`.
+
+- A field not listed is never in the address. A field at its `initial` value is left out, and a name that is missing means `initial`.
+- A field may be words, a number, a whole number, yes or no, one of a fixed set, or a list of words or of a fixed set. Keep a number a person types as words, so it is written back as typed.
+- `yes` and `no` are `1` and `0` when left out. A list is written with commas, a comma inside an item as `\,`, and blanks and repeats are dropped.
+- A value that does not fit its shape is the starting value, with no error. Names the slices do not own are left as they are.
+- A change replaces the history entry. Back, Forward, a reload and a change of page read the address. A page lists the slice, so its owner is active before the page is first drawn.
+- `keep` still works for the slice's other fields; a field in the address is never taken from storage. `shareAcrossTabs` with `address` is refused.
+- A visitor's slice, a password, token, secret or one-time code, and a value from a call's answer never go in an address (IR661).
+
+On the web the contract layer does it all from the plan: give `createContractLayer` the definition's `plan`, and let `ir-page` draw (or call `layer.enter(page)` before drawing). A site that changes the query of the page it is on calls `layer.addressChanged()`, and one that writes its own names keeps the others. A server draws the same page with `renderPageToHtml({ ..., address: '?q=sea' })`, or reads the state itself with `stateForAddress`.
+
 ### What an action sets
 
 An action says which shared state it changes with `sets`, a map from a state path to a value:

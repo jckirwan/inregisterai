@@ -20,7 +20,8 @@
         "tab": "plan",
         "foldOpen": false,
         "moved": ""
-      }
+      },
+      "address": { "moreOpen": "more" }
     }
   },
   "actions": {

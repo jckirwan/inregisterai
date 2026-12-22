@@ -1,0 +1,16 @@
+{
+  "story": "An AI tool listed a slice in a page's address that names no field for it.",
+  "entries": [
+    {
+      "name": "list-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/list",
+      "purpose": "A list that is narrowed.",
+      "address": [
+        "session"
+      ],
+      "composition": []
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { defaultDefinition, drawingWith } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage, isRightToLeft } from '../lookup.ts';
 import { initialState } from '../contract/store.ts';
+import { stateForAddress } from '../contract/address-bar.ts';
 import type { ContractState } from '../contract/store.ts';
 import { handleDepths, isBind } from './resolve.ts';
 import type { Language, Scope } from './resolve.ts';
@@ -46,6 +47,11 @@ export interface RenderPageOptions {
   readonly status?: Readonly<Record<string, CallStatus>>;
   /** Shared state, by the names in `contract/state.json`. Defaults to the starting state the contract describes. */
   readonly state?: Readonly<Record<string, unknown>>;
+  /**
+   * The query of the address the page is drawn for, such as `?q=sea` (0073), for a server: the fields the page's `address`
+   * slices keep there are read into the state before anything is drawn. In a browser the contract layer does this.
+   */
+  readonly address?: string;
   /** Called when a block raises an event that the page ties to a named action. */
   readonly onAction?: (request: ActionRequest) => void | Promise<unknown>;
   /** Defaults to the definition set with `useDefinition`. */
@@ -279,7 +285,8 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   const language: Language = { id, words: source.words[id] ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {} };
   const content = options.content !== undefined ? options.content : page.content === undefined ? undefined : source.content[page.content.key]?.[id];
   for (const problem of contentProblems(page, options.content)) console.error(problem);
-  const state = options.state ?? initialState(source.contract.state);
+  const given = options.state ?? initialState(source.contract.state);
+  const state = options.address === undefined ? given : stateForAddress(source, page.address, options.address, given);
   const data = options.data ?? {};
   const live: Live = { state, data, status: options.status ?? statusOf(page, data) };
 

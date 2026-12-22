@@ -1,0 +1,22 @@
+{
+  "story": "An AI tool named address fields and forgot to list the slice on the page (a warning).",
+  "owners": {
+    "list": {
+      "purpose": "The list.",
+      "slices": {
+        "list": {
+          "purpose": "What the list is narrowed by.",
+          "shape": {
+            "query": "string"
+          },
+          "initial": {
+            "query": ""
+          },
+          "address": {
+            "query": "q"
+          }
+        }
+      }
+    }
+  }
+}

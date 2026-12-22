@@ -77,11 +77,13 @@ export function planOf(definition: Pick<Definition, 'owners' | 'tiers' | 'entrie
   // The old central files are one owner, always active, so a definition that has not moved works as it did.
   const always = [...new Set([...Object.values(definition.owners).filter(owner => owner.legacy === true).map(owner => owner.name), ...definition.tiers.always.filter(name => name in owners)])];
   const resolve = (list: readonly string[] | undefined): string[] => [...new Set((list ?? []).map(name => ownerOfName(names, name)).filter((owner): owner is string => owner !== undefined))];
-  const pages: Record<string, { activates: string[]; warms: string[] }> = {};
+  const pages: Record<string, { activates: string[]; warms: string[]; address?: string[] }> = {};
   for (const card of Object.values(definition.entries)) {
     if (card.level !== 'page') continue;
     const page = card as PageCard;
-    pages[page.name] = { activates: resolve(page.activates), warms: resolve(page.warms) };
+    // A slice the page keeps in its address is there before the page is first drawn, so it activates with it.
+    const address = Array.isArray(page.address) ? page.address.filter((name): name is string => typeof name === 'string') : [];
+    pages[page.name] = { activates: resolve([...(page.activates ?? []), ...address]), warms: resolve(page.warms), ...(address.length === 0 ? {} : { address }) };
   }
   return { owners, names, always, pages };
 }
