@@ -369,6 +369,11 @@ export class IrTable extends IrBlock {
     // The column that heads each row, from 0, or none.
     const named = Number(this.getAttribute('rowheadercolumn'));
     const heading = Number.isInteger(named) && named > 0 ? named - 1 : this.flag('rowheader') ? 0 : -1;
+    // The classes of each column are worked out once, not once for each cell of a long table (issue 362).
+    const column = (index: number, end: string): string =>
+      `${CELL} ${keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(index + 1) ? NUMBER : START} ${index === heading ? 'ir:font-(weight:--table-row-head-weight)' : index === 0 ? lead : ''} ${end}`.replace(/\s+/g, ' ').trim();
+    const plain = Array.from({ length: columns }, (_, index) => column(index, ''));
+    const last = Array.from({ length: columns }, (_, index) => column(index, LAST));
     const body = (this.#body ??= document.createElement('tbody'));
     const rows = new Map<Node, HTMLTableRowElement>();
     const order: HTMLTableRowElement[] = [];
@@ -379,7 +384,7 @@ export class IrTable extends IrBlock {
       order.push(row);
       // A new row is drawn plain, and tinted with the rest.
       if (!row.hasAttribute('class')) row.setAttribute('class', grid ? GRID_RULE : '');
-      const ends = !grid && start + columns >= this.#cells.length;
+      const looks = !grid && start + columns >= this.#cells.length ? last : plain;
       for (let column = 0; column < columns; column += 1) {
         const header = column === heading;
         const tag = header ? 'th' : 'td';
@@ -391,7 +396,7 @@ export class IrTable extends IrBlock {
           cell = made;
         }
         if (header) write(cell, 'scope', 'row');
-        write(cell, 'class', `${CELL} ${keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(column + 1) ? NUMBER : START} ${header ? 'ir:font-(weight:--table-row-head-weight)' : column === 0 ? lead : ''} ${ends ? LAST : ''}`.replace(/\s+/g, ' ').trim());
+        write(cell, 'class', looks[column] as string);
         hold(cell, this.#cells[start + column]);
       }
       while (row.children.length > columns) row.lastElementChild?.remove();

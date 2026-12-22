@@ -63,6 +63,8 @@ export interface Drawing {
   made: number;
   /** While the page is first made over HTML a server drew: the server's elements, taken in the order they were made (issue 184). */
   adoption?: Adoption | undefined;
+  /** While a block that places what it holds is brought up to date: the nodes that went, to take out once it has (issue 362). */
+  leaving?: Node[] | undefined;
 }
 
 /** Takes off the overlay stack every overlay a piece took off the page. */
@@ -118,11 +120,11 @@ export function make(node: CompositionNode, scope: Scope, drawing: Drawing, stag
 
 function bodyFor(kind: string, node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   if (kind === 'part') return part(node, scope, drawing);
-  if (kind === 'wait') return gate(node, scope, (at, where) => (waitsFor(at, where).length > 0 ? 'wait' : 'go'), (shown, at, where) => (shown === 'wait' ? NOTHING : held(at, where, drawing, 2)));
+  if (kind === 'wait') return gate(node, scope, drawing, (at, where) => (waitsFor(at, where).length > 0 ? 'wait' : 'go'), (shown, at, where) => (shown === 'wait' ? NOTHING : held(at, where, drawing, 2)));
   if (kind === 'each') return each(node, scope, drawing);
   if (kind === 'when') {
     // While `when` is false, what the node says to draw otherwise is drawn in its place, in the same scope.
-    return gate(node, scope, (at, where) => (resolveValue(at.when, where) ? 'yes' : 'no'), (shown, at, where) => (shown === 'yes' ? held(at, where, drawing, 4) : otherwise(at, where, drawing)));
+    return gate(node, scope, drawing, (at, where) => (resolveValue(at.when, where) ? 'yes' : 'no'), (shown, at, where) => (shown === 'yes' ? held(at, where, drawing, 4) : otherwise(at, where, drawing)));
   }
   if (kind === 'outlet') return outlet(node, scope, drawing);
   if (kind === 'none') return NOTHING;
@@ -132,7 +134,7 @@ function bodyFor(kind: string, node: CompositionNode, scope: Scope, drawing: Dra
 /** The piece already there when it is still the same kind of thing, brought up to date. Otherwise a new one in its place. */
 function reuse(old: Piece | undefined, node: CompositionNode, scope: Scope, drawing: Drawing, stage: Stage = 0): Piece {
   if (old?.update(node, scope) === true) return old;
-  if (old !== undefined) drop(old.nodes());
+  if (old !== undefined) drop(drawing, old.nodes());
   return make(node, scope, drawing, stage);
 }
 
@@ -148,7 +150,7 @@ export function group(nodes: readonly CompositionNode[], scope: Scope, drawing: 
   let pieces = nodes.map((node, index) => make(node, placed(scope, index), drawing));
   const update = (next: readonly CompositionNode[], at: Scope): void => {
     const kept = next.map((node, index) => reuse(pieces[index], node, placed(at, index), drawing));
-    for (const gone of pieces.slice(next.length)) drop(gone.nodes());
+    for (const gone of pieces.slice(next.length)) drop(drawing, gone.nodes());
     pieces = kept;
   };
   return { nodes: () => pieces.flatMap(piece => piece.nodes()), update };
@@ -158,7 +160,7 @@ export function group(nodes: readonly CompositionNode[], scope: Scope, drawing: 
  * A node shown one of two ways: while it waits for a call or not, or as itself or its `otherwise`. The way it is shown keeps its
  * piece while it stays the same; when it turns, the old one plays the node's `leave` and the new one is made.
  */
-function gate(node: CompositionNode, scope: Scope, test: (node: CompositionNode, scope: Scope) => string, branch: (name: string, node: CompositionNode, scope: Scope) => Body): Body {
+function gate(node: CompositionNode, scope: Scope, drawing: Drawing, test: (node: CompositionNode, scope: Scope) => string, branch: (name: string, node: CompositionNode, scope: Scope) => Body): Body {
   let shown = test(node, scope);
   let inside = branch(shown, node, scope);
   return {
@@ -169,7 +171,7 @@ function gate(node: CompositionNode, scope: Scope, test: (node: CompositionNode,
         inside.update(next, at);
         return;
       }
-      drop(inside.nodes(), next.leave);
+      drop(drawing, inside.nodes(), next.leave);
       shown = now;
       inside = branch(now, next, at);
     },
@@ -220,7 +222,7 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       const old = items.get(id);
       let piece = old?.update(once, inner) === true ? old : undefined;
       if (piece === undefined) {
-        if (old !== undefined) drop(old.nodes());
+        if (old !== undefined) drop(drawing, old.nodes());
         piece = make(once, inner, drawing);
         if (stagger !== undefined && STEP.test(stagger)) for (const one of piece.nodes()) if (one instanceof HTMLElement) staggerOne(one, stagger, index);
       }
@@ -228,7 +230,7 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       // A behaviour over the list knows each item by its key, so it can keep its ARIA true when the list changes (0053).
       if (key !== undefined) for (const one of piece.nodes()) itemKeys.set(one, id);
     });
-    for (const [id, piece] of items) if (!next.has(id)) drop(piece.nodes(), at.leave);
+    for (const [id, piece] of items) if (!next.has(id)) drop(drawing, piece.nodes(), at.leave);
     items = next;
   };
   draw(node, scope);
@@ -419,7 +421,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   /** Each slot's content, in the order the card lists them. A block with more than one slot is told which slot each came from. */
   const filled = (): Node[] => {
     const names = cardSlots();
-    for (const [name, gone] of slots) if (!names.includes(name)) (drop(gone.nodes()), slots.delete(name));
+    for (const [name, gone] of slots) if (!names.includes(name)) (drop(drawing, gone.nodes()), slots.delete(name));
     return names.flatMap(name => {
       const written = now.node.slots?.[name] ?? [];
       const at: Scope = { ...now.scope, place: `${now.scope.place ?? ''}.${name}` };
@@ -461,8 +463,18 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     update(next, at) {
       now = { node: next, scope: at };
       sync();
-      held = filled();
-      if (!handHeld(element, held)) arrange(element, held);
+      // A block that places what it holds, such as a table, takes a whole row away at once. So what went is taken out after
+      // it has, and only what it left there: not one by one out of every cell of a row that goes anyway (issue 362).
+      const outer = drawing.leaving;
+      const leaving: Node[] | undefined = Reflect.get(element, 'takesHeld') === true ? [] : undefined;
+      drawing.leaving = leaving;
+      try {
+        held = filled();
+        if (!handHeld(element, held)) arrange(element, held);
+      } finally {
+        drawing.leaving = outer;
+      }
+      for (const node of leaving ?? []) if (element.contains(node)) node.parentNode?.removeChild(node);
       hear([element]);
       mark([element], next, false);
       markPrint([element], next.print);
@@ -687,10 +699,11 @@ export function letGo(nodes: readonly Node[]): void {
 }
 
 /** Takes a piece's nodes off the page. With a `leave` step, an element plays it first. */
-function drop(nodes: readonly Node[], leave?: MotionStep): void {
+function drop(drawing: Drawing, nodes: readonly Node[], leave?: MotionStep): void {
   for (const node of nodes) {
     gone.add(node);
     if (leave !== undefined && leave !== 'none' && node instanceof Element && !lessMotion()) goOut(node, leave);
+    else if (drawing.leaving !== undefined) drawing.leaving.push(node);
     else node.parentNode?.removeChild(node);
   }
 }

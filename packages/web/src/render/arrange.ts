@@ -9,6 +9,8 @@ export type Move = (node: Node, before: Node | null) => void;
  * the better. Nodes the container holds that are not in the list (a block's own inner parts, a block going out) are left be.
  */
 export function arrange(container: ParentNode, desired: readonly Node[], move?: Move): void {
+  // Most blocks hold nothing of the drawer's, and a long list has thousands of them (issue 362).
+  if (desired.length === 0) return;
   const rank = new Map<Node, number>();
   const placed = desired.filter(node => node.parentNode !== null);
   if (!placed.every(node => node.parentNode === container)) {
