@@ -29,7 +29,7 @@ export interface Schema {
 }
 
 /** The things a string setting can be required to name. */
-export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value'] as const;
+export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value', 'changing'] as const;
 export type Format = (typeof FORMATS)[number];
 
 /**
@@ -128,6 +128,7 @@ const SHIPPED = [
   'at',
   'compare',
   'count',
+  'day-refusal',
   'dropped',
   'equals',
   'grid-pages',
@@ -730,17 +731,25 @@ export interface Manifest {
    * warning (IR526) and not an error. Left out, 12px is the least size of words. No other floor moves.
    */
   readonly smallWords?: { readonly least: string; readonly reason: string };
+  /**
+   * Says the site is fixed at build time (record 0089): `generate` leaves out the cards and stylesheet rules its pages do not
+   * reach. `keep` names blocks the site places in code of its own. Off unless asked for, and refused on a site that follows
+   * a registry live, which is the normal way.
+   */
+  readonly fixedAtBuild?: boolean | { readonly keep?: readonly string[] };
 }
 
 /**
  * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
  * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
  */
-export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
 /** Every key `state` in `inregister.json` may have. */
 export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
 /** Every key `smallWords` in `inregister.json` may have. */
 export const MANIFEST_SMALL_WORDS_KEYS = ['least', 'reason'] as const satisfies readonly (keyof NonNullable<Manifest['smallWords']>)[];
+/** Every key `fixedAtBuild` in `inregister.json` may have. */
+export const MANIFEST_FIXED_KEYS = ['keep'] as const;
 // A key added to Manifest and not to the lists above fails the typecheck here, so the check never refuses a key the product reads.
 type UnlistedKeys = Exclude<keyof Manifest, (typeof MANIFEST_KEYS)[number]> | Exclude<keyof NonNullable<Manifest['state']>, (typeof MANIFEST_STATE_KEYS)[number]> | Exclude<keyof NonNullable<Manifest['smallWords']>, (typeof MANIFEST_SMALL_WORDS_KEYS)[number]>;
 export const MANIFEST_KEYS_ARE_LISTED: [UnlistedKeys] extends [never] ? true : UnlistedKeys = true;
@@ -1186,6 +1195,8 @@ export interface Definition {
   readonly images: Readonly<Record<string, ImageAsset>>;
   /** Problems found while reading, such as two entries with one name. */
   readonly loadProblems: readonly string[];
+  /** Files, or parts of a change, that nest more than MOST_NESTED deep (IR182). None of what they hold is in this definition. */
+  readonly tooDeep?: readonly string[];
   /**
    * Cards read with a level name from before 0066, and the name they gave, and the definition's own atoms read from the old
    * `blocks/` folder. Each is read as it is today, and the check warns (IR177). Left out where a definition was made by hand.

@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 33 helpers.
+A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 34 helpers.
 
 ```json
 { "set": { "local.right": { "@local.right": "added", "with": { "@local.left": "kept", "keys": "@local.ticked" } } } }
@@ -15,6 +15,7 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [at](#at) | any | any | One part of a value: in a group, the field named by the key; in a list, the first item with that key. Nothing when there is none. |
 | [compare](#compare) | number | boolean | True when a number is below, at most, above or at least another. False when either is not a number. |
 | [count](#count) | list of any | integer | How many items a list holds, or how many fields a group has. With filled, only those that hold something: not left out, null, empty words, an empty list or false, such as how many filters are set. Anything else holds none. |
+| [day-refusal](#day-refusal) | any | string | Why a day cannot be picked, in the page's own words, or nothing when it can. It reads the same list of days as the calendar, so a date typed in a date-field is held to what the calendar shows. With from it looks at every day from that one to this, since a range never passes over a day that cannot be picked. A day is its date alone, such as 2026-12-25, with no time zone. |
 | [dropped](#dropped) | list of any | the shape of its value | The items of a list whose key is none of the keys, in the list's own order. An item's key is its key field, as words, or the item itself when it has none. |
 | [equals](#equals) | any | boolean | True when two values are the same. |
 | [grid-pages](#grid-pages) | any | integer | How many pages a data grid's rows fill at a size, at least 1, so the grid can say "2 of 5" and knows its last page. With no size, or one that is not a whole number above 0, it is 1. |
@@ -109,6 +110,24 @@ How many items a list holds, or how many fields a group has. With filled, only t
 | `{"min":"","max":"950k","genres":[],"signed":false,"words":"sea"}` |  | `5` |
 | `{"min":"","max":"950k","genres":[],"signed":false,"words":"sea"}` | `{"filled":true}` | `2` |
 | `["a","",0]` | `{"filled":true}` | `2` |
+
+## day-refusal
+
+Why a day cannot be picked, in the page's own words, or nothing when it can. It reads the same list of days as the calendar, so a date typed in a date-field is held to what the calendar shows. With from it looks at every day from that one to this, since a range never passes over a day that cannot be picked. A day is its date alone, such as 2026-12-25, with no time zone.
+
+- **Passed:** any value
+- **Gives:** string
+- **`in`**: any. The days that cannot be picked: a list of groups with date, the last day of a run in to, and reason.
+- **`from`** (may be left out): any. The first day of a range this day ends. Left out or empty, only the day itself is looked at.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"2026-12-25"` | `{"in":[{"date":"2026-12-24","to":"2026-12-26","reason":"Closed"}]}` | `"Closed"` |
+| `"2026-12-27"` | `{"in":[{"date":"2026-12-24","to":"2026-12-26","reason":"Closed"}]}` | `""` |
+| `"2026-12-28"` | `{"in":[{"date":"2026-12-25","reason":"Closed"}],"from":"2026-12-20"}` | `"Closed"` |
+| `"2026-12-28"` | `{"in":[{"date":"2026-12-25","reason":"Closed"}],"from":"2026-12-26"}` | `""` |
+| `""` | `{"in":[{"date":"2026-12-25","reason":"Closed"}]}` | `""` |
+| `"2026-12-25"` | `{"in":null}` | `""` |
 
 ## dropped
 

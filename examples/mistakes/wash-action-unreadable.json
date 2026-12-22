@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool gave brand A's filled sections a softer fill by eye and kept the words white, so they fade into the pale blue.",
+  "brands": {
+    "a": {
+      "--wash-action": "#C5CEE6"
+    }
+  }
+}

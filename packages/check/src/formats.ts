@@ -1,4 +1,4 @@
-import { childLists, FORMATS, isPage, parseResponsive } from '@inregister/definition';
+import { childLists, FORMATS, isBind, isPage, parseResponsive } from '@inregister/definition';
 import type { CompositionNode, Definition, Schema } from '@inregister/definition';
 import { isSitePath } from '@inregister/definition/address';
 import { error, quoteList } from './problem.ts';
@@ -15,6 +15,7 @@ import type { Card, Visit } from './walk.ts';
  * IR122 a setting with the format "columns" is given a count of columns that cannot be read
  * IR137 a setting with the format "path" is given something that is not a path on this site
  * IR176 a setting with the format "column-steps" has a word that is not a step of the column scale, such as a bare number
+ * IR181 a setting with the format "changing" is typed in, or bound to something no press can change
  * IR124 a count of columns follows a named container that no page or composite names
  *
  * The format "field" (IR117) is checked in fields.ts, because it looks at a whole card at once.
@@ -135,6 +136,26 @@ export function checkLiteralFormat(visit: Visit, used: Card, name: string, value
               ? columnStepsProblem(visit, used, name, value, at)
               : undefined;
   if (problem !== undefined) out.push(problem);
+}
+
+/**
+ * A setting a person changes by using the block, such as the month a grid of days shows, must be bound to a value something
+ * can set. Typed in, or read from content, the block looks whole and its way to change is missing (0086).
+ */
+export function checkChanging(visit: Visit, used: Card, out: Problem[]): void {
+  for (const [name, setting] of Object.entries(used.props?.properties ?? {})) {
+    const value = visit.node.props?.[name];
+    if (setting.format !== 'changing' || value === undefined) continue;
+    if (isBind(value) && /^(?:local|state|props)\./.test(value.$bind)) continue;
+    out.push(
+      error(
+        'IR181',
+        `"${visit.card.name}" gives "${used.name}" a "${name}" that nothing on the page can change, so a person with a pointer or a finger is stuck on it.`,
+        `${visit.where}.props.${name}`,
+        `Use a block that already joins "${used.name}" to its buttons (search for it with find), or bind "${name}" to a local or state value that buttons beside it set.`,
+      ),
+    );
+  }
 }
 
 /** Checks that every format on a card's own settings is one the check knows, and sits on a string. */

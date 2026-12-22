@@ -104,6 +104,201 @@ const pressHalfSeen = async (page: Page, name: string, edge: 'top' | 'foot'): Pr
 
 export const CASES: readonly Case[] = [
   {
+    name: 'step marker: each step is pressed by keyboard, numbered or checked, with a line to the next and the current one said',
+    page: {
+      ...base,
+      name: 'k-steps',
+      route: '/k-steps',
+      composition: [{ use: 'step-marker', props: { current: 'build', steps: [{ key: 'plan', label: 'Plan', done: true }, { key: 'build', label: 'Build' }, { key: 'ship', label: 'Ship' }] }, text: { done: 'Done' } }],
+    },
+    run: async page => {
+      const said: string[] = [];
+      const seen = await page.evaluate(() =>
+        [...document.querySelectorAll('ir-list > ir-button')].map(item => {
+          const button = item.querySelector('button') as HTMLButtonElement;
+          return `${getComputedStyle(button, '::before').content}|${getComputedStyle(item, '::after').content}|${button.getAttribute('aria-current')}`;
+        }),
+      );
+      const want = ['none|""|null', 'counter(ir-step)|""|step', 'counter(ir-step)|none|null'];
+      if (seen.join() !== want.join()) said.push(`drawn as ${seen.join(' ')}`);
+      if ((await page.getByRole('button', { name: /^Plan\s*Done$/ }).count()) !== 1) said.push('the done step does not say Done');
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'the first step', /button.*Plan/, said);
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'the next step', /button.*Build/, said);
+      return said;
+    },
+  },
+  {
+    name: 'carousel: hidden slides are not drawn, the buttons and a drag change the slide, and play starts and pauses it',
+    page: {
+      ...base,
+      name: 'k-carousel',
+      route: '/k-carousel',
+      composition: [{ use: 'carousel', props: { slides: [{ key: 'a', title: 'One', body: 'The first slide.' }, { key: 'b', title: 'Two', body: 'The second slide.' }] }, text: { label: 'Highlights', previouslabel: 'Previous', nextlabel: 'Next', playlabel: 'Play', pauselabel: 'Pause' } }],
+    },
+    run: async page => {
+      const said: string[] = [];
+      const shows = async (step: string, want: string): Promise<void> => {
+        await settle(page);
+        const got = (await page.locator('h3:visible').allTextContents()).join();
+        if (got !== want) said.push(`${step}: shows ${got}, wanted ${want}`);
+      };
+      await shows('at the start', 'One');
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'the first stop', /button.*Play/, said);
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await expectFocus(page, 'after play', /button.*Pause/, said);
+      await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: 'Next' }).press('Enter');
+      await shows('after next', 'Two');
+      const box = await page.locator('h3:visible').boundingBox();
+      if (box === null) return [...said, 'no slide to drag'];
+      await page.mouse.move(box.x + 200, box.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 40, box.y + 10, { steps: 5 });
+      await page.mouse.up();
+      await shows('after a drag toward the start', 'One');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.getByRole('button', { name: 'Next' }).press('Enter');
+      await shows('with less motion', 'Two');
+      if (await page.getByRole('button', { name: 'Play' }).isVisible()) said.push('the play button is still shown with less motion');
+      return said;
+    },
+  },
+  {
+    name: 'dates: a range by keyboard alone, from the button to the form (0086)',
+    page: {
+      ...base,
+      name: 'k-dates',
+      route: '/k-dates',
+      composition: [
+        {
+          use: 'form',
+          slots: {
+            body: [
+              {
+                use: 'date-range',
+                props: { startname: 'arrive', endname: 'leave', start: '2026-12-07', end: '2026-12-11', min: '2026-12-01', max: '2027-01-31', required: true, unavailable: [{ date: '2026-12-24', to: '2026-12-26', reason: 'Closed' }] },
+                text: { label: 'Stay', startlabel: 'Arrive', endlabel: 'Leave', open: 'Choose dates', previouslabel: 'Previous month', nextlabel: 'Next month', previousreason: 'First month', nextreason: 'Last month', startprompt: 'Pick the first day', endprompt: 'Pick the last day' },
+              },
+            ],
+          },
+        },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      const sent = (): Promise<string> => page.evaluate(() => new URLSearchParams(new FormData(document.querySelector('form') as HTMLFormElement) as never).toString());
+      const press = async (...keys: string[]): Promise<void> => {
+        for (const key of keys) await page.keyboard.press(key);
+        await settle(page);
+      };
+      const open = page.getByRole('button', { name: 'Choose dates' });
+      if ((await sent()) !== 'arrive=2026-12-07&leave=2026-12-11') said.push(`the form starts with ${await sent()}`);
+      if ((await page.getByRole('group', { name: 'Stay' }).count()) !== 1) said.push('the two dates are not one named group');
+      await open.focus();
+      await press('Enter');
+      await expectFocus(page, 'opening', /td\|gridcell\|Monday, December 7, 2026/, said);
+      if ((await page.getByRole('grid', { name: 'December 2026' }).count()) !== 1) said.push('the grid is not named by its month');
+      if ((await page.getByRole('gridcell', { selected: true }).count()) !== 5) said.push('the five days are not said to be picked');
+      // The one stop: Shift+Tab goes to the button for the next month, and Tab comes back to the day.
+      await press('ArrowRight', 'Shift+Tab');
+      await expectFocus(page, 'Shift+Tab', /Next month/, said);
+      await press('Tab');
+      for (const [keys, want] of [
+        [[], 'Tuesday, December 8'], [['End'], 'Saturday, December 12'], [['Home'], 'Sunday, December 6'], [['ArrowDown'], 'Sunday, December 13'], [['ArrowUp', 'ArrowLeft'], 'Saturday, December 5'],
+        [['PageDown'], 'Tuesday, January 5'], [['PageDown'], 'Sunday, January 31'], [['PageUp'], 'Thursday, December 31'], [['Shift+PageUp'], 'Tuesday, December 1'], [['ArrowLeft'], 'Tuesday, December 1'],
+      ] as const) {
+        await press(...keys);
+        await expectFocus(page, keys.join(' '), new RegExp(want), said);
+      }
+      // The button stops at the first month and says why, and goes on to the next one.
+      if ((await page.getByRole('button', { name: 'Previous month' }).getAttribute('aria-disabled')) !== 'true') said.push('the button for the month before the first can be pressed');
+      await page.getByRole('button', { name: 'Next month' }).press('Enter');
+      await settle(page);
+      if ((await page.getByRole('grid').getAttribute('aria-label')) !== 'January 2027') said.push('the button did not change the month');
+      await expectFocus(page, 'Next month', /Next month/, said);
+      if ((await page.getByRole('button', { name: 'Next month' }).getAttribute('aria-disabled')) !== 'true') said.push('the button for the month after the last can be pressed');
+      await page.getByRole('button', { name: 'Previous month' }).press('Enter');
+      await settle(page);
+      // A closed day is reached, says why, and is not picked. A range does not pass over it.
+      await page.getByRole('gridcell', { name: /December 22/ }).focus();
+      await press('Enter');
+      if (!(await page.getByText('Pick the last day').isVisible())) said.push('the first day taken, the page does not ask for the last');
+      await press('ArrowDown', 'Enter');
+      await expectFocus(page, 'over a closed day', /December 24, 2026, Closed/, said);
+      if (!(await page.locator('ir-day-grid').getByText('Closed', { exact: true }).isVisible())) said.push('the reason is not shown');
+      if ((await sent()) !== 'arrive=2026-12-07&leave=2026-12-11') said.push(`half a range changed the form to ${await sent()}`);
+      // Escape lets go of half a range, and focus goes back to the button.
+      await press('Escape');
+      await expectFocus(page, 'Escape', /Choose dates/, said);
+      await press('Enter');
+      await expectFocus(page, 'opening again', /December 7, 2026/, said);
+      // The other end may come first.
+      await press('ArrowDown', 'Enter', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'Space');
+      await expectFocus(page, 'both picked', /Choose dates/, said);
+      if ((await sent()) !== 'arrive=2026-12-07&leave=2026-12-14') said.push(`picked by keyboard, the form sends ${await sent()}`);
+      // Typed on a closed day, the reason is shown and tied to its field; the end cannot be before the start.
+      await page.getByLabel('Leave').fill('2026-12-28');
+      await settle(page);
+      const end = page.getByLabel('Leave');
+      const heardAs = await end.evaluate(one => `${one.getAttribute('aria-invalid')}|${document.getElementById(one.getAttribute('aria-describedby') ?? '')?.textContent}`);
+      if (heardAs !== 'true|Closed') said.push(`a typed range over a closed day is heard as ${heardAs}`);
+      await end.fill('2026-12-02');
+      await settle(page);
+      if (await end.evaluate(one => (one as HTMLInputElement).checkValidity())) said.push('an end before the start passes');
+      if (await end.evaluate(one => one.getAttribute('aria-invalid'))) said.push('the reason stayed after the day changed');
+      // One part cleared leaves the others as typed: Chromium keeps them only if nothing is written back.
+      await end.focus();
+      await press('Backspace');
+      const kept = await end.evaluate(one => (one as HTMLInputElement).validity.badInput);
+      if (!kept) said.push('clearing one part of a date cleared all of it');
+      const found = await new AxeBuilder({ page }).setLegacyMode(true).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      for (const one of found.violations) said.push(`axe: ${one.id} ${one.nodes[0]?.html}`);
+      return said;
+    },
+  },
+  {
+    name: 'dates: by touch at 320px, and a day picked alone says so (0086)',
+    page: {
+      ...base,
+      name: 'k-calendar',
+      route: '/k-calendar',
+      composition: [
+        { use: 'date-range', props: { startname: 'a', endname: 'b', start: '2026-12-07' }, text: { label: 'Stay', startlabel: 'Arrive', endlabel: 'Leave', open: 'Choose dates', previouslabel: 'Before', nextlabel: 'After', startprompt: 'First', endprompt: 'Last' } },
+        { use: 'calendar', props: { start: '2026-12-07' }, text: { previouslabel: 'Previous month', nextlabel: 'Next month' } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.setViewportSize({ width: 320, height: 640 });
+      await listen(page);
+      await page.getByRole('button', { name: 'Choose dates' }).click();
+      await settle(page);
+      const wide = await page.evaluate(() => {
+        const cells = [...document.querySelectorAll('[role=dialog] td[tabindex]')].map(one => one.getBoundingClientRect());
+        return { page: document.documentElement.scrollWidth, least: Math.min(...cells.map(one => Math.min(one.width, one.height))), out: cells.filter(one => one.left < 0 || one.right > 320).length };
+      });
+      if (wide.page > 320 || wide.least < 24 || wide.out > 0) said.push(`at 320px: ${JSON.stringify(wide)}`);
+      const found = await new AxeBuilder({ page }).setLegacyMode(true).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      for (const one of found.violations) said.push(`axe: ${one.id} ${one.nodes[0]?.html}`);
+      const panel = page.getByRole('dialog');
+      await panel.getByRole('gridcell', { name: /December 15/ }).click();
+      await panel.getByRole('gridcell', { name: /December 9/ }).click();
+      await settle(page);
+      const values = await page.evaluate(() => [...document.querySelectorAll('input[type=date]')].map(one => (one as HTMLInputElement).value).join(' '));
+      if (values !== '2026-12-09 2026-12-15') said.push(`two presses gave ${values}`);
+      await heard(page);
+      await page.getByRole('gridcell', { name: /December 18/ }).click();
+      const alone = await page.getByRole('gridcell', { selected: true }).getAttribute('aria-label');
+      if (alone !== 'Friday, December 18, 2026') said.push(`one day picked: ${alone}`);
+      if (!/change/.test(await heard(page))) said.push('the calendar did not say the day changed');
+      return said;
+    },
+  },
+  {
     name: 'switch toggles on Space and Enter',
     page: { ...base, name: 'k-switch', route: '/k-switch', composition: [{ use: 'switch', props: { name: 's' }, text: { label: 'Wifi' } }] },
     async run(page) {

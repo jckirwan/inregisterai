@@ -64,7 +64,9 @@ const server = await import('vendor/inregister/web/server.js');
 const html = server.renderPageToHtml({ definition, page: 'press-kit-page', content });
 \`\`\`
 
-The HTML is the page as it first looks, with CSS for layout only the browser can measure. Once the runtime is in the browser, draw the page again and swap it in.
+The HTML is the page as it first looks, with CSS for layout only the browser can measure. Once the runtime is in the browser, call \`drawPage\` on the page's element with the same options, and it takes the page over with every atom's own element kept.
+
+A site whose server is not JavaScript runs \`inregister draw src/inregister/web/definition.json --port 4180 --follow https://your-registry.example\` beside it, with a key in \`INREGISTER_DRAW_KEY\`, and posts \`{ "page", "data" }\` to \`http://127.0.0.1:4180/draw\` for the same HTML. It answers this machine only.
 
 ## Writing a page or a block
 

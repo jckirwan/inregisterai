@@ -12,6 +12,7 @@ export { FALLBACK_FONTS, isReadableFont, readFontMetrics } from './font-metrics.
 export type { FontInstance, FontMetrics } from './font-metrics.ts';
 export { ASSET_EXTENSIONS, ASSET_FILE, IMAGE_TYPES, SVG_ELEMENTS, assetMime, imageUses, sniffImage, unsafeSvg } from './images.ts';
 export type { ImageType } from './images.ts';
+export { MOST_NESTED, MOST_NESTED_WHOLE, nestsPast } from './depth.ts';
 export { provides, schemaAt, toTypeScript, validate } from './schema.ts';
 export { NAMED_SHAPES, namedShape } from './shapes.ts';
 export { contrast, parseHex } from './color.ts';
@@ -33,3 +34,4 @@ export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '.
 export type { Plan } from './plan.ts';
 export { addressFields } from './address.ts';
 export type { AddressField } from './address.ts';
+export { childLists } from './types.ts';

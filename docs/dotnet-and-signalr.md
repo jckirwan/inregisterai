@@ -201,7 +201,7 @@ This is a gap you should know about: there is no live key for ready-made tokens.
 
 - **Blazor WebAssembly.** The browser's WebSocket is used under `ClientWebSocket`, so the follower above works in the browser. Or use the web runtime from a release in JavaScript (`followRegistry`) through JS interop. See [using it in a site](using-in-a-site.md#following-a-registry-live).
 - **Blazor Server and ASP.NET Core.** Run the follower in a `BackgroundService` on the server. It can keep the latest `brands` CSS and `definition` JSON in memory and serve them to pages, or push to clients (next section).
-- **Pages as HTML.** The registry serves each page as HTML5 at `/pages/<name>?lang=en&brand=a`. A server app can fetch and embed it, or you can use `web/server.js` from a release under Node. See [using it in a site](using-in-a-site.md#drawing-on-a-server).
+- **Pages as HTML.** The registry serves each page as HTML5 at `/pages/<name>?lang=en&brand=a`. That page is drawn with the definition's sample answers, not your data. To draw a page with real data, run the release's drawing service beside your app and post the data to it: see [drawing pages on a server that is not JavaScript](server-rendering.md).
 
 ## SignalR: when it fits
 

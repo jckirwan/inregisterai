@@ -27,18 +27,19 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // An allowance with no reason allows nothing (0082).
   'small-words-with-no-reason.json': ['IR512', 'IR527'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(57).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
+  'brand-value-with-css.json': [...Array(58).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too. Brand A
   // has a page backdrop, so the two pale edges fail again where its glows meet.
   'button-hover-unreadable.json': Array(6).fill('IR505'),
+  'wash-action-unreadable.json': ['IR505'],
   // Each floor that sits on the page is measured again where the glows meet: here the edge of a disabled control and accent words.
   'backdrop-too-strong.json': ['IR505', 'IR505'],
   'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(61).fill('IR509'),
+  'see-through-page-colour.json': Array(62).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
@@ -49,6 +50,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // An atom does not say which element it makes once and keeps (0053).
   'atom-names-no-control.json': ['IR714'],
   'misspelled-manifest-key.json': ['IR135'],
+  // A name kept in a build fixed at build time is not a block, so the build would leave the atom out (0089).
+  'fixed-at-build-keeps-nothing.json': ['IR180'],
   'state-in-a-composite.json': ['IR303'],
   // A repeated list with no key: an item could not keep its place when the list changes (0053).
   'list-without-a-key.json': ['IR144'],
@@ -68,9 +71,13 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-to-nowhere.json': ['IR114'],
   // A run of spacers copies an old page's room; the sections look gives it from the brand (#296).
   'spacers-in-a-row.json': ['IR179'],
+  // Read as if it were not there, so no other rule walks it.
+  'nested-too-deep.json': ['IR182'],
   'pagination-to-a-script.json': ['IR137'],
   // One word is a number and one is no step of the column scale, so the one rule names both.
   'table-widths-typed-in.json': ['IR176'],
+  // The bare grid of days with its month typed in: the fix leads to the calendar (0086).
+  'days-with-no-way-on.json': ['IR181'],
   'asks-for-a-hover-card.json': ['IR120'],
   'registered-block-rolls-a-button.json': ['IR706'],
   'atom-rolls-a-button.json': ['IR706'],
@@ -106,6 +113,14 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'answer-runs-into-the-address.json': ['IR661'],
   'address-shared-across-tabs.json': ['IR662'],
   'address-no-page-lists.json': ['IR663'],
+  // A list its API searches and pages (0088), each with one piece left out.
+  'call-asked-with-a-setting-of-the-page.json': ['IR664'],
+  'list-with-no-loading-or-failure.json': ['IR665'],
+  'paged-list-not-in-the-address.json': ['IR666'],
+  'search-that-keeps-the-page.json': ['IR667'],
+  // A typed route with a query is no page's route either (IR114). IR668 says what it drops and what to write.
+  'page-link-that-drops-the-search.json': ['IR114', 'IR668'],
+  'search-field-wired-to-nothing.json': ['IR669'],
   // "@args.planId" in sets is read as a bind, as on a page, so the argument it names must be one the action takes (#137).
   'action-sets-from-a-misspelled-arg.json': ['IR609'],
   'owner-wait-too-short.json': ['IR623'],
@@ -152,6 +167,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'two-sticky-bars.json': ['IR128'],
   'drag-only.json': ['IR130'],
   'dialog-width-and-height.json': ['IR136'],
+  'done-word-without-the-steps-look.json': ['IR136'],
+  'steps-without-a-done-word.json': ['IR136'],
+  'slides-that-cannot-be-paused.json': ['IR153'],
   'two-arrows.json': ['IR136'],
   'drawer-surface-colour.json': ['IR125'],
   'lightbox-picture-typed-in.json': ['IR826'],
@@ -172,6 +190,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'look-setting-with-margin.json': ['IR126', 'IR127'],
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],
+  // The dark fill is under the toned button on the atoms page, and the recipe whose button takes a tone from a value (#350).
+  'toned-button-on-a-dark-fill.json': ['IR528', 'IR528'],
   'link-without-underline.json': ['IR132'],
   'icon-only-link-without-icon.json': ['IR136'],
   'outside-link-loud-and-coloured.json': ['IR136'],
@@ -200,6 +220,16 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tap-step-not-on-scale.json': ['IR105'],
   // One use sets both density and tap, which both set the least height of the control (0038).
   'tap-and-density-on-one-use.json': ['IR136'],
+  // A pressed state never rests on colour alone (#368).
+  'pressed-mark-none-with-a-wash.json': ['IR136'],
+  'filled-mark-without-an-icon.json': ['IR136'],
+  'filled-mark-with-no-filled-symbol.json': ['IR803', 'IR803', 'IR803'],
+  'filled-symbol-drawn-the-same.json': ['IR833'],
+  // Only a framed card may be skipped while off screen (#368).
+  'bare-card-skipped-off-screen.json': ['IR157'],
+  'stack-skipped-off-screen.json': ['IR157'],
+  // A badge of one letter needs words that say what it means (#368).
+  'letter-badge-with-no-name.json': ['IR225'],
   // A control a block draws itself takes its tap step from a setting named for it (#163): a size there, or a step not on the
   // scale, is refused like any tap step, and a tag's tap needs the remove button it sizes.
   // The tag takes no tap at all now (#268), so its tap is IR105 beside the navbar's.

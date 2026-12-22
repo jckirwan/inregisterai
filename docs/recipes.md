@@ -30,6 +30,8 @@ A site registers a recipe in one of three ways:
 
 A recipe is the site's once registered. The product does not lock it, so a site may change it, and the check holds it to the same rules as any of its own compositions. A recipe is made only of atoms and behaviours the product ships, so it needs no code.
 
+Some recipes need more than cards. `get` then gives every card the recipe is made with, and the wiring around them: state, calls, words and a page. `paged-list` is one ([guide](paged-lists.md)).
+
 ## Adding or changing one
 
 1. Write the composition card in `recipes/<name>/blocks/<name>.json` and run `bun run format definition` after registering it in the sample.

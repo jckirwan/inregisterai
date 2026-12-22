@@ -1,0 +1,9 @@
+{
+  "story": "An AI tool made brand A's second button dark with light words. A button there names the danger tone, which cannot be read on the new fill.",
+  "brands": {
+    "a": {
+      "--button-secondary-surface": "var(--palette-ink)",
+      "--button-secondary-text": "var(--palette-white)"
+    }
+  }
+}

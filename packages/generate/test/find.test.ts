@@ -46,7 +46,7 @@ describe('the one list of web registrations', () => {
     const calls = [...written.matchAll(/register\(\{ name: '([a-z-]+)'/g)].map(match => match[1]);
     expect(calls).toEqual(coded);
     // The tooltip left the sample's own coded blocks for a composition (#226); close-button and icon-button became recipes over button (#291).
-    expect(coded.length).toBe(74);
+    expect(coded.length).toBe(75);
   });
 
   test('a block from outside the product is written the same way as one inside it', () => {
@@ -108,7 +108,7 @@ describe('asking the list a question', () => {
   test('answers for the other left-out names, by name and by another name', () => {
     const asked: readonly (readonly [string, string, readonly string[]])[] = [
       ['hovercard', 'hover-card', ['popover']],
-      ['carousel', 'auto-playing-carousel', ['list']],
+      ['auto-carousel', 'auto-playing-carousel', ['list']],
     ];
     for (const [word, name, use] of asked) {
       const result = find(LIST, word);

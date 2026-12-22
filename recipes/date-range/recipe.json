@@ -1,0 +1,15 @@
+{
+  "name": "date-range",
+  "matches": [
+    {
+      "library": "mui-x",
+      "component": "DateRangePicker",
+      "importFrom": "@mui/x-date-pickers-pro/DateRangePicker",
+      "parity": null,
+      "reason": "the harness has no page for this component, so there is nothing to measure against"
+    }
+  ],
+  "parity": null,
+  "reason": "the harness has no page for the MUI X date range picker, so there is nothing to measure against",
+  "notes": "Not measured in the parity harness yet. Register the calendar recipe too: the panel holds one. The two fields are the browser's own date controls, so a person types a day, a month and a year in their own parts and a phone shows its own picker."
+}

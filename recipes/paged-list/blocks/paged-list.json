@@ -1,0 +1,426 @@
+{
+  "name": "paged-list",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A long list that its API filters, sorts and pages, as a table with a search field, a page size, sortable headers and page links. It holds no rows of its own choosing: the page gives it the answer of a call and what that call was asked with, and it raises find, sort, pick, past (a page past the end) and retry for the page to carry out as actions. The rows stay while the next page loads, marked busy, and a failure keeps them and offers to try again. Give status as status.<name>, so it is drawn before there is an answer. Use data-grid for rows the page already holds all of.",
+  "aliases": [
+    "server-side-table",
+    "paginated-table",
+    "server-pagination",
+    "search-results-table",
+    "list-page",
+    "paged-table"
+  ],
+  "props": {
+    "status": {
+      "enum": [
+        "pending",
+        "ready",
+        "error"
+      ],
+      "description": "Where the call is: status.<name> of the page's data."
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "description": "The columns, in order, each with the key the API sorts by and the words of its header."
+    },
+    "rows?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "cells": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "cells"
+        ]
+      },
+      "description": "The rows of this page, from the answer."
+    },
+    "total?": {
+      "type": "number",
+      "description": "How many records match, from the answer."
+    },
+    "pages?": {
+      "type": "number",
+      "description": "How many pages they make, from the answer."
+    },
+    "page": {
+      "type": "number",
+      "description": "The page asked for, from state."
+    },
+    "q": {
+      "type": "string",
+      "description": "The words searched for, from state."
+    },
+    "sort": {
+      "type": "string",
+      "description": "The key of the column sorted by, from state."
+    },
+    "direction": {
+      "type": "string",
+      "description": "ascending or descending, from state."
+    },
+    "size": {
+      "type": "string",
+      "description": "How many rows a page holds, from state."
+    },
+    "sizes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The page sizes a person may pick from."
+    },
+    "to": {
+      "type": "string",
+      "format": "path",
+      "description": "Where a page number is put after: address.<name of the page field>, so a page link keeps the search and the order."
+    }
+  },
+  "text": {
+    "caption": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Says what the table shows. Read aloud, not drawn."
+    },
+    "search": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The label of the search field."
+    },
+    "sizelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The label of the page size."
+    },
+    "found": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said before the number of records found, such as \"Books found:\"."
+    },
+    "loading": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said while an answer is on its way."
+    },
+    "failed": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Says the list could not be loaded."
+    },
+    "failedtone": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The tone of the failure in a word, such as \"Error\"."
+    },
+    "again": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The button that asks again."
+    },
+    "pageword": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The word before the page number, such as \"Page\"."
+    },
+    "ofword": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The word between the page and the number of pages, such as \"of\"."
+    },
+    "sortedword": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words before the sorted column, such as \"sorted by\"."
+    },
+    "ascending": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Says the order runs up."
+    },
+    "descending": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Says the order runs down."
+    },
+    "pagesname": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the page links."
+    },
+    "previous": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The link to the page before."
+    },
+    "next": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The link to the page after."
+    },
+    "gap": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What stands where pages are left out."
+    }
+  },
+  "events": {
+    "find": {
+      "q": "string"
+    },
+    "sort": {
+      "column": "string",
+      "direction": "string"
+    },
+    "pick": {
+      "size": "string"
+    },
+    "past": {
+      "page": "integer"
+    },
+    "retry": {}
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 3,
+        "children": [
+          {
+            "text-field": {
+              "name": "q",
+              "kind": "search",
+              "value": "@props.q",
+              "label": "@text.search",
+              "on change": {
+                "raise": {
+                  "find": {
+                    "q": "@event.value"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "field-label": {
+              "for": "size",
+              "text": "@text.sizelabel"
+            }
+          },
+          {
+            "select": {
+              "field": "size",
+              "name": "size",
+              "value": "@props.size",
+              "on change": {
+                "raise": {
+                  "pick": {
+                    "size": "@event.value"
+                  }
+                }
+              },
+              "options": [
+                {
+                  "option": {
+                    "value": "@one",
+                    "label": "@one",
+                    "each": "@props.sizes as one",
+                    "key": "@one"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "busy": {
+              "label": "@text.loading",
+              "when": {
+                "@props.status": "equals",
+                "to": "pending"
+              }
+            }
+          },
+          {
+            "alert": {
+              "tone": "danger",
+              "announce": "polite",
+              "headline": "@text.failed",
+              "toneword": "@text.failedtone",
+              "when": {
+                "@props.status": "equals",
+                "to": "error"
+              }
+            }
+          },
+          {
+            "button": {
+              "label": "@text.again",
+              "when": {
+                "@props.status": "equals",
+                "to": "error"
+              },
+              "on press": {
+                "raise": "retry"
+              }
+            }
+          },
+          {
+            "text": {
+              "text": {
+                "@text.found": "join",
+                "with": "@props.total"
+              },
+              "when": "@props.pages"
+            }
+          },
+          {
+            "table": {
+              "look": "grid",
+              "captionunseen": true,
+              "caption": "@text.caption",
+              "behaviours": [
+                {
+                  "grid-cells": {
+                    "sortcolumn": {
+                      "@props.sort": "place-of",
+                      "in": "@props.columns"
+                    },
+                    "direction": "@props.direction",
+                    "sortable": true
+                  }
+                },
+                {
+                  "mark-busy": {
+                    "busy": {
+                      "@props.status": "equals",
+                      "to": "pending"
+                    }
+                  }
+                }
+              ],
+              "headers": [
+                {
+                  "data-grid-head": {
+                    "label": "@column.label",
+                    "direction": {
+                      "@props.sort": "match",
+                      "to": "@column.key",
+                      "then": "@props.direction",
+                      "else": "none"
+                    },
+                    "each": "@props.columns as column",
+                    "key": "@column.key",
+                    "on sort": {
+                      "raise": {
+                        "sort": {
+                          "column": "@column.key",
+                          "direction": {
+                            "@props.sort": "match",
+                            "to": "@column.key",
+                            "then": {
+                              "@props.direction": "match",
+                              "to": "ascending",
+                              "then": "descending",
+                              "else": "ascending"
+                            },
+                            "else": "ascending"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "cells": [
+                {
+                  "data-grid-row": {
+                    "cells": "@row.cells",
+                    "each": "@props.rows as row",
+                    "key": "@row.key"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "announce": {
+              "text": {
+                "@column.key": "match",
+                "to": "@props.sort",
+                "then": {
+                  "@props.status": "match",
+                  "to": "ready",
+                  "then": {
+                    "@text.pageword": "join",
+                    "with": "@props.page",
+                    "then": {
+                      "@text.ofword": "join",
+                      "with": "@props.pages",
+                      "then": "@text.sortedword"
+                    },
+                    "last": {
+                      "@column.label": "join",
+                      "with": {
+                        "@props.direction": "match",
+                        "to": "ascending",
+                        "then": "@text.ascending",
+                        "else": "@text.descending"
+                      }
+                    }
+                  },
+                  "else": ""
+                },
+                "else": ""
+              },
+              "each": "@props.columns as column",
+              "key": "@column.key"
+            }
+          },
+          {
+            "pagination-pages": {
+              "count": "@props.pages",
+              "current": "@props.page",
+              "to": "@props.to",
+              "settled": {
+                "@props.status": "equals",
+                "to": "ready"
+              },
+              "label": "@text.pagesname",
+              "previous": "@text.previous",
+              "next": "@text.next",
+              "gap": "@text.gap",
+              "on past": {
+                "raise": {
+                  "past": {
+                    "page": "@event.page"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

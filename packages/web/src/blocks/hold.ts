@@ -18,6 +18,8 @@ export interface HoldParts {
   readonly button: HTMLButtonElement | undefined;
   /** What is hidden to the eye while the spinner shows. It stays in the page, so a screen reader still reads it. */
   readonly hide: readonly Element[];
+  /** False for a button whose own state already shows the press, such as a toggle button: it draws no spinner. */
+  readonly spinner?: boolean;
 }
 
 /**
@@ -54,19 +56,20 @@ export class Hold {
 
   /** Draws the working state again. A block calls this after it has redrawn its content. */
   paint(): void {
-    const { button, hide } = this.#parts();
+    const { button, hide, spinner = true } = this.#parts();
     if (button === undefined) return;
     for (const part of hide) part.classList.toggle('ir:opacity-0', this.#showing);
     const ring = button.querySelector('[data-ir-ring]');
     if (!this.#showing) {
       ring?.remove();
       button.removeAttribute('aria-busy');
-      button.removeAttribute('aria-disabled');
+      // A button disabled while the run was under way still says so.
+      if (this.#host.getAttribute('disabled') !== 'true') button.removeAttribute('aria-disabled');
       return;
     }
     button.setAttribute('aria-busy', 'true');
     button.setAttribute('aria-disabled', 'true');
-    if (ring === null) {
+    if (ring === null && spinner) {
       const made = button.ownerDocument.createElement('span');
       made.setAttribute('aria-hidden', 'true');
       made.dataset.irRing = '';

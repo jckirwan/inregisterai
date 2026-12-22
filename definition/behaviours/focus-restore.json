@@ -9,6 +9,10 @@
     "into": {
       "type": "boolean",
       "description": "With true, focus moves into the atom when active turns true, so Tab and Escape start from inside it. Left out, focus stays where it was."
+    },
+    "to": {
+      "type": "handle",
+      "description": "With into, the part inside that takes focus, as @handle.name: the one stop of a grid or a list in it, such as the picked day of a calendar, or the first thing in it to press. Left out, the atom itself or the first thing inside to press."
     }
   },
   "focus": "Into the atom when active turns true and into is set; back to the control that had it before, when active turns false.",

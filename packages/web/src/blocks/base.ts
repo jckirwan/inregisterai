@@ -272,7 +272,8 @@ export abstract class IrBlock extends HTMLElement {
       else control.removeAttribute('aria-describedby');
       control.toggleAttribute('data-ir-disabled', off);
       if (off) control.setAttribute('aria-disabled', 'true');
-      else if (control.hasAttribute('aria-disabled') && !this.hasAttribute('aria-busy')) control.removeAttribute('aria-disabled');
+      // A control held while its action runs (`hold.ts`) marks itself busy, and a redraw leaves what it says alone.
+      else if (control.hasAttribute('aria-disabled') && !control.hasAttribute('aria-busy')) control.removeAttribute('aria-disabled');
       // A text box that cannot be typed in still takes focus and is read out. The browser's `readonly` does that.
       if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement) {
         if (off && !control.readOnly) {
@@ -405,7 +406,8 @@ export abstract class IrBlock extends HTMLElement {
   /** Sets an attribute when there is a value for it, and takes it away when there is not. */
   protected pass(target: Element, name: string, value: string | number | null | undefined): void {
     if (value === null || value === undefined || value === '') target.removeAttribute(name);
-    else target.setAttribute(name, String(value));
+    // Not written again when it is the same: Chromium draws a date field anew when its `min` is set, and loses the parts typed so far.
+    else if (target.getAttribute(name) !== String(value)) target.setAttribute(name, String(value));
   }
 
   /**

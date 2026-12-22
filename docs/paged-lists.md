@@ -1,0 +1,71 @@
+# A list its API searches, sorts and pages
+
+Use this when the API, not the page, does the searching, sorting and paging. For a short list the page already holds, use `where` and `sorted` instead.
+
+## The short way
+
+1. `find` "paged list". `get` `paged-list`. It gives the card, the cards it is made with, and the wiring.
+2. `register` all the cards in `cards`, and the wiring with your own names.
+3. Point the call at your API's path. It must be in `contract/backend.json`.
+
+The check refuses a piece left out and says how to add it.
+
+## What the wiring says
+
+**The question is state, kept in the address.**
+
+```json
+"slices": {
+  "books": {
+    "shape": { "q": "string", "sort": "string", "direction": "string", "page": "integer", "size": "string" },
+    "initial": { "q": "", "sort": "title", "direction": "ascending", "page": 1, "size": "10" },
+    "address": { "q": "q", "sort": "sort", "direction": "order", "page": "page", "size": "size" }
+  }
+}
+```
+
+A value equal to its `initial` is left out of the address.
+
+**Whatever narrows or sorts goes back to page 1.**
+
+```json
+"books.find": { "takes": { "q": "string" }, "sets": { "books.q": "@args.q", "books.page": 1 } }
+```
+
+**The page asks the call with the state.**
+
+```json
+"address": ["books"],
+"data": { "books": { "call": "books.search", "input": { "q": "@state.books.q", "page": "@state.books.page" } } }
+```
+
+The answer holds the rows, the total and the number of pages. It is never copied into state.
+
+**Page links keep the rest of the address.** Give the pagination block `"to": "@address.page"`.
+
+## What the recipe then does
+
+- Rows stay while the next page loads, marked busy.
+- Only the newest question is drawn, whatever order answers arrive in.
+- A page past the end goes to the last one.
+- A failure keeps what was there, says so, and offers to try again.
+- A screen reader hears the sorted column and the page.
+- The page links stay where they are in the window as the rows change height.
+
+## Drawing the first page on a server
+
+```ts
+const asked = pageInputs(definition, page, search); // { books: { call, input } }
+const books = await api(asked.books.call, asked.books.input);
+const html = renderPageToHtml({ definition, page: page.name, address: search, data: { books } });
+```
+
+In the browser, give the same answer to the cache before the page is drawn, so it is not asked again:
+
+```ts
+layer.prime(asked.books.call, asked.books.input, books);
+```
+
+## Coming back from a record
+
+The view is in the address, so reload, a shared link and Back give it again. Your site's link handling must keep the query of `link.href` when it changes the address, then call `layer.addressChanged()`.

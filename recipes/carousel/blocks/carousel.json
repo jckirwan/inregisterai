@@ -1,0 +1,119 @@
+{
+  "name": "carousel",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Slides shown one at a time, with previous and next buttons, a swipe, and a button that starts and pauses a timed move. It is still until a person presses that button. A moving carousel waits while the pointer is over the slides or the previous and next buttons, or focus is in them. A person who asked for less motion gets no timed move, no slide and no button for it. A slide says its title and words, and holds any blocks the page places in panels with that slide's key. It is made of stacks, buttons and the slides behaviour.",
+  "aliases": ["slideshow", "slider-of-slides"],
+  "props": {
+    "slides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "title": { "type": "string" }, "body": { "type": "string" } },
+        "required": ["key", "title"]
+      },
+      "description": "The slides in order, each with a key, its title and, if it has any, its words."
+    }
+  },
+  "local": {
+    "current": { "shape": "string", "start": "", "purpose": "The key of the slide shown. Empty is the first." },
+    "playing": {
+      "shape": "boolean",
+      "start": false,
+      "purpose": "Whether the timed move is on. It starts off, so nothing moves until a person asks (WCAG 2.2.2)."
+    }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the carousel, such as \"Highlights\"." },
+    "previouslabel": { "shape": "plain", "required": true, "purpose": "What the button back a slide says." },
+    "nextlabel": { "shape": "plain", "required": true, "purpose": "What the button on a slide says." },
+    "playlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says while the slides are still, such as \"Play\"."
+    },
+    "pauselabel": { "shape": "plain", "required": true, "purpose": "What it says while they move, such as \"Pause\"." }
+  },
+  "events": { "move": { "key": "string", "index": "number", "reason": "string" } },
+  "slots": ["panels"],
+  "print": "hidden",
+  "composition": [
+    {
+      "region": {
+        "kind": "section",
+        "label": "@text.label",
+        "children": [
+          {
+            "stack": {
+              "gap": 3,
+              "children": [
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "align": "start",
+                    "label": {
+                      "@local.playing": "match",
+                      "to": true,
+                      "then": "@text.pauselabel",
+                      "else": "@text.playlabel"
+                    },
+                    "handle": "play",
+                    "on press": { "set": { "local.playing": { "@local.playing": "not" } } }
+                  }
+                },
+                {
+                  "stack": {
+                    "handle": "stage",
+                    "behaviours": [
+                      {
+                        "slides": {
+                          "current": "@local.current",
+                          "playing": "@local.playing",
+                          "previous": "@handle.previous",
+                          "next": "@handle.next",
+                          "play": "@handle.play",
+                          "controls": "@handle.controls"
+                        }
+                      }
+                    ],
+                    "on move": [
+                      { "set": { "local.current": "@event.key" } },
+                      {
+                        "raise": { "move": { "key": "@event.key", "index": "@event.index", "reason": "@event.reason" } }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "stack": {
+                          "gap": 2,
+                          "each": "@props.slides as slide",
+                          "key": "@slide.key",
+                          "children": [
+                            { "heading": { "rank": 3, "text": "@slide.title" } },
+                            { "text": { "text": "@slide.body", "when": "@slide.body" } },
+                            { "outlet": "panels", "pick": "@slide.key" }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "row": {
+                    "gap": 2,
+                    "narrow": "keep",
+                    "handle": "controls",
+                    "children": [
+                      { "button": { "emphasis": "secondary", "label": "@text.previouslabel", "handle": "previous" } },
+                      { "button": { "emphasis": "secondary", "label": "@text.nextlabel", "handle": "next" } }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

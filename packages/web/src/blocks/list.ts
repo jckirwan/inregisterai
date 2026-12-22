@@ -4,7 +4,7 @@ import { drawIcon } from './icons.ts';
 /** `plain` is the old name for `bullets`. It stays until the check refuses old step names (0024). */
 const KINDS = ['bullets', 'numbered', 'bare', 'inline', 'plain'] as const;
 
-const LOOKS = ['none', 'trail', 'pages'] as const;
+const LOOKS = ['none', 'trail', 'pages', 'steps'] as const;
 
 const EDGES = ['words', 'icon-only', 'icon-only-narrow'] as const;
 
@@ -35,6 +35,14 @@ const TRAIL =
 const PAGES =
   "ir:flex-row ir:flex-wrap ir:items-center ir:gap-(--pages-gap) ir:[&>*]:list-none! ir:[&>:is(ir-text,ir-icon)]:inline-flex ir:[&>:is(ir-text,ir-icon)]:min-h-(--pages-size) ir:[&>:is(ir-text,ir-icon)]:min-w-(--pages-size) ir:[&>:is(ir-text,ir-icon)]:items-center ir:[&>:is(ir-text,ir-icon)]:justify-center ir:[&>ir-text_p]:text-ir-size-small ir:[&_a]:flex ir:[&_a]:min-h-(--pages-size) ir:[&_a]:min-w-(--pages-size) ir:[&_a]:items-center ir:[&_a]:justify-center ir:[&_a]:gap-(--pages-icon-padding) ir:[&_a]:rounded-(--pages-radius) ir:[&_a]:border-(length:--rule-width) ir:[&_a]:border-solid ir:[&_a]:border-transparent ir:[&_a]:px-(--pages-padding-inline) ir:[&_a:has(>[data-ir-chevron=back])]:ps-(--pages-icon-padding) ir:[&_a:has(>[data-ir-chevron=next])]:pe-(--pages-icon-padding) ir:[&_a>[data-ir-chevron]]:size-(--pages-icon-size) ir:[&>ir-icon_[data-ir-icon]]:size-(--pages-icon-size) ir:[&_a]:text-ir-size-small ir:[&_a]:font-(weight:--pages-weight) ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight ir:[&_a[aria-current=page]]:border-(--pages-current-edge) ir:[&_a[aria-current=page]]:bg-(--pages-current-surface) ir:[&_a[aria-current=page]]:font-(weight:--pages-current-weight) ir:[&_a[aria-current=page]]:text-ir-ink";
 
+/**
+ * The `steps` look (0087): the steps of a task as markers, as a stepper draws them. One line that wraps, with a short line in
+ * the brand's line colour between two steps. Each step's button says its number before its words, in a ring the size of a
+ * badge. The ring of the current step is filled. A done step, one whose button shows the `check` symbol, has that symbol in
+ * place of its number. The number and the line are drawn by CSS, so nothing is added for a framework to trip on.
+ */
+const STEPS = 'ir:flex-row ir:flex-wrap ir:items-center ir:gap-ir-2 ir:[&>*]:list-none! ir:ir-steps';
+
 /** A link whose words are a plain number is a page; any other at an end is previous or next. */
 const NUMBER = /^\d+$/;
 
@@ -52,12 +60,14 @@ const SEPARATOR = 'irSeparator';
  * An inline list puts its items in one line and its separator between them, never after the last; the check refuses a
  * separator on a list that is not inline (IR136).
  *
+ * With the `steps` look the items are the steps of a task, and the text slot `done` is said after a done step (0087).
+ *
  * `look` gives a look to what is placed in it, from a closed list (0055). With `trail` the list is a trail of links: in one
  * line, with the brand's `next` symbol after every item but the last. The symbols are the list's own, marked
  * `data-ir-separator` and hidden from a screen reader, and are put right again whenever the page adds, removes or moves an item.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone', 'done'] as const;
 
   declare kind: string;
   declare size: string;
@@ -70,6 +80,7 @@ export class IrList extends IrBlock {
   declare labelledby: string;
   declare leading: string;
   declare markertone: string;
+  declare done: string;
 
   /** The items the page gave, in order: every child but the list's own symbols. */
   #items(): HTMLElement[] {
@@ -161,7 +172,30 @@ export class IrList extends IrBlock {
     }
   }
 
+  /**
+   * With the steps look, the words of `done` after the words of a done step, for a screen reader: its check is only a picture.
+   * A button draws its words again when they change, so this runs again whenever anything inside the list changes.
+   */
+  #sayDone(): void {
+    const words = this.choice('look', LOOKS, 'none') === 'steps' ? (this.getAttribute('done') ?? '') : '';
+    for (const item of this.#items()) {
+      const button = item.querySelector('button');
+      if (button === null) continue;
+      const there = button.querySelector<HTMLElement>(':scope > [data-ir-done]');
+      const wanted = words !== '' && item.getAttribute('icon') === 'check' ? ` ${words}` : '';
+      if (wanted === '') there?.remove();
+      else if (there === null) {
+        const said = document.createElement('span');
+        said.dataset.irDone = '';
+        said.className = 'ir:sr-only';
+        said.textContent = wanted;
+        button.append(said);
+      } else if (there.textContent !== wanted) there.textContent = wanted;
+    }
+  }
+
   #keep(): void {
+    this.#sayDone();
     this.#mirror();
     this.#separate();
     this.#chevrons();
@@ -172,14 +206,15 @@ export class IrList extends IrBlock {
 
   /** A link draws its words again without the list being told, so the pages look watches what is inside its items. */
   #watchInside(): void {
-    const pages = this.choice('look', LOOKS, 'none') === 'pages';
-    if (!pages) {
+    const look = this.choice('look', LOOKS, 'none');
+    if (look !== 'pages' && look !== 'steps') {
       this.#inside?.disconnect();
       this.#inside = undefined;
       return;
     }
     if (this.#inside !== undefined || typeof MutationObserver !== 'function') return;
     this.#inside = new MutationObserver(() => {
+      this.#sayDone();
       this.#chevrons();
       this.#hideWords();
     });
@@ -193,12 +228,12 @@ export class IrList extends IrBlock {
     const kind = this.choice('kind', KINDS, 'bullets');
     const numbered = kind === 'numbered';
     const marker = this.space(['markertone']);
-    const marks = trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replaceAll('text-ir-size-small', 'text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ${marker === '' ? 'ir:marker:text-ir-muted' : `ir:marker:text-[color:var(--ir-marker-tone)] ${marker}`} ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
+    const marks = look === 'steps' ? STEPS : trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replaceAll('text-ir-size-small', 'text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ${marker === '' ? 'ir:marker:text-ir-muted' : `ir:marker:text-[color:var(--ir-marker-tone)] ${marker}`} ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
     const size = this.scaleStep('size', '');
     const room = this.hasAttribute('gap') ? this.looks(['gap']) : 'ir:gap-ir-1';
     const leading = this.space(['leading']);
     const separatorTone = kind === 'inline' && look === 'none' ? this.space(['separatortone']) : '';
-    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail || pages ? '' : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${marks} ${separatorTone} ${this.looks(['tracking'])}`.trim());
+    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail || pages || look === 'steps' ? '' : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${marks} ${separatorTone} ${this.looks(['tracking'])}`.trim());
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
     const separator = kind === 'inline' && look === 'none' ? (this.getAttribute('separator') ?? '') : '';
     if (separator === '') this.style.removeProperty('--ir-separator');

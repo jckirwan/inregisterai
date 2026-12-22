@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 50 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 54 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -13,11 +13,14 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [anchored-note](#anchored-note) | block | A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open. |
 | [atom-example](#atom-example) | block | Shows one atom: its name, what it is for, and a live example of it. |
 | [breadcrumb](#breadcrumb) | block | The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown. |
+| [calendar](#calendar) | block | A month of days with a button either side to change the month, to pick one day or a first and a last. Use it on a page where the days themselves matter, such as a booking with closed days. For one date in a form, use date-field: it is shorter to fill in and a phone shows its own picker. For a start and an end in a form, use date-range, which opens this one. The arrow keys move by a day and a week, Home and End to the ends of the week, Page Up and Page Down by a month, with Shift by a year, and Enter or Space picks. The first day of the week, the month and the days are written as the page's language writes them. It is made of the day-grid, two buttons and a date-time. |
+| [carousel](#carousel) | block | Slides shown one at a time, with previous and next buttons, a swipe, and a button that starts and pauses a timed move. It is still until a person presses that button. A moving carousel waits while the pointer is over the slides or the previous and next buttons, or focus is in them. A person who asked for less motion gets no timed move, no slide and no button for it. A slide says its title and words, and holds any blocks the page places in panels with that slide's key. It is made of stacks, buttons and the slides behaviour. |
 | [combobox](#combobox) | block | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count. |
 | [confirm-overlay](#confirm-overlay) | block | A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it. |
 | [data-grid](#data-grid) | block | Rows of facts a person sorts, picks and pages through, as a data grid. It is the table atom with the grid look and the grid-cells behaviour: the table is one stop for the Tab key and the arrow keys move cell by cell. Each column's header is a data-grid-head: a button that sorts the rows by it, and pressing it again turns the order round. The sorted column's header shows the way it runs with the brand's up or down arrow, hidden from a screen reader, and says it in aria-sort. With selectable each row starts with a box to tick it, and the header with a box that ticks every row on the page, part ticked when only some are. With pagesize it shows that many rows at a time, with the page it is on and buttons for the page before and after. It keeps its own sort, picks and page, and raises sort, select and page so the page can follow them. Use the table atom for facts a person only reads. |
 | [data-grid-head](#data-grid-head) | block | The header of one column of a data grid: a button with the column's words that sorts the rows by it, and, when the rows are sorted by it, the brand's up or down arrow after the words, hidden from a screen reader. The grid says which way the column runs in aria-sort, so the arrow never carries the meaning alone. Pressing the button raises sort; the grid keeps which column and which way. |
 | [data-grid-row](#data-grid-row) | block | The cells of one row of a data grid: a box to tick the row when the grid lets rows be picked, then one cell for each value, in the order of the columns. It is placed in a table's cells, once for each row. Ticking the box raises toggle; the grid keeps which rows are picked. |
+| [date-range](#date-range) | block | A start date and an end date in a form, as one group: two date fields a person can type in, and one button that opens a calendar in a panel to pick both. The form sends each as its date alone, such as 2026-12-07, with no time and no time zone. For one date, use date-field. The end cannot be before the start, and a day that cannot be picked shows why, whether it was typed or picked. Register the calendar recipe with it, since the panel holds one. It is made of a field-group, two date-field blocks, a button, a card and a calendar, with the live-value, disclose, dialog-role, anchor-position, dismiss and focus-restore behaviours. |
 | [demo-shell](#demo-shell) | block | The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones. |
 | [dialog](#dialog) | block | A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }, and read whether it is open as @open.<handle>. It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours. |
 | [drawer](#drawer) | block | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, on the overlay stack the same way: place it with a handle, open it with { "open": "<handle>" } and close it with { "close": "<handle>" }; it has no open setting and no close event (0056). The page behind it cannot be reached, and Escape, its close button, a press outside or pulling it back the way it came in closes it, and focus goes back to where it was. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, the brand's drawer width when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, weight, face, case, letter spacing and tone, with an icon beside it in the same tone, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. A use may say print: show to print what it holds as page content. It may describe itself in words under its title, hold a footer for its actions that stays in view, leave out its close button, and put first focus in its body, in its footer or on itself. It is made of an overlay on a side holding a heading, a close button and the page's blocks, with the dismiss, trap-focus and swipe-dismiss behaviours. |
@@ -51,7 +54,8 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [signup-form](#signup-form) | block | Asks for a name, a company and an email, and starts a sign-up. |
 | [signup-panel](#signup-panel) | block | Invites someone to start a free trial. |
 | [sortable-list](#sortable-list) | block | A list a person can put in order. Give it its entries, each with a key and its words. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way, never the only one. A move button at an end stays in its place but is out of reach, and focus stays on the button used after its item moves. A spoken update says where the item went, such as "Position 2 of 5", from the page's own words. It raises reorder with the item's key, where it came from and went to, counted from 1, and the keys in the new order. A page that gives order owns the order and sets it from reorder; left out, the list keeps its own. Its move buttons are drawn at the compact tap size, or at movetap, a step of the tap scale. A list made of atoms and the reorder behaviour. |
-| [step-list](#step-list) | block | The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour. |
+| [step-list](#step-list) | block | The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour. The steps are only read: use the step-marker recipe when a person presses one. |
+| [step-marker](#step-marker) | block | The steps of a task as markers a person can press: each a number and its words, with a line to the next. A done step shows the brand's check in place of its number, and a screen reader hears the done word after its words. The step a person is at is filled and marked as the current step. Pressing one raises choose; the page sets current. Use step-list when the steps are only read. It is made of buttons in a list with the steps look, and mark-current. |
 | [tab-set](#tab-set) | block | One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. A page that gives selected owns which tab is chosen, and sets it from choose; left out, the set keeps its own choice. A panel says its body words, and holds any blocks the page places in panels with that tab's key. |
 | [tabs](#tabs) | block | A row of tabs that chooses one panel to show out of several. Give it its tabs, each with a key and its words, and place the blocks of each panel in panels with that tab's key. The Left and Right keys move to the next tab and choose it, turning round in a language read right to left, and Home and End go to the first and last. A page that gives selected owns which tab is chosen and sets it from change; left out, the tabs keep their own choice, starting at the first. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. A row with the tabs or pills look, buttons, and the select-one and roving-focus behaviours. Use an accordion when the sections may stay open together. |
 | [team-list](#team-list) | block | Lists the people in a team and lets someone invite another. |
@@ -194,6 +198,103 @@ The way back up from this page to the front of the site: a navigation holding a 
 | `label` | plain | yes | What a screen reader calls the navigation, such as "Breadcrumb". Required, because a page can hold more than one navigation. |
 
 **Slots:** `items`
+
+### calendar
+
+A month of days with a button either side to change the month, to pick one day or a first and a last. Use it on a page where the days themselves matter, such as a booking with closed days. For one date in a form, use date-field: it is shorter to fill in and a phone shows its own picker. For a start and an end in a form, use date-range, which opens this one. The arrow keys move by a day and a week, Home and End to the ends of the week, Page Up and Page Down by a month, with Shift by a year, and Enter or Space picks. The first day of the week, the month and the days are written as the page's language writes them. It is made of the day-grid, two buttons and a date-time.
+
+- **Level:** block
+- **Other names:** `date-calendar`, `booking-calendar`, `inline-calendar`, `range-calendar`, `month-calendar`
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [row](blocks.md#row), [button](blocks.md#button), [date-time](blocks.md#date-time), [day-grid](blocks.md#day-grid)
+- **Defined in:** `recipes/calendar/blocks/calendar.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `pick` | any | `one`, `range` | no | What a person picks: one day, the default, or a first and a last day. |
+| `start` | string |  | no | The day picked, or the first day of a range, such as 2026-12-07. |
+| `end` | string |  | no | The last day of a range, such as 2026-12-14. |
+| `min` | string |  | no | The first day that can be picked. |
+| `max` | string |  | no | The last day that can be picked. |
+| `unavailable` | list of { date: string, to?: string, reason: string } |  | no | Days that cannot be picked, each with why. A range never passes over one. |
+| `tap` | any | `compact`, `roomy` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `end` needs `pick: range`. Only a range has a last day.
+- `pick: range` needs `startprompt`. A person must be told that the first press is one end of the range.
+- `pick: range` needs `endprompt`. A person must be told that the first day was taken and the other is wanted.
+- `min` needs `previousreason`. With a first day, the button for the month before stops there, and a person must be told why.
+- `max` needs `nextreason`. With a last day, the button for the month after stops there, and a person must be told why.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `previouslabel` | plain | yes | What a screen reader says for the button for the month before, such as "Previous month". |
+| `nextlabel` | plain | yes | What a screen reader says for the button for the month after, such as "Next month". |
+| `startprompt` | plain | no | What to do first in a range, such as "Pick the first day". Needed with pick: range. |
+| `endprompt` | plain | no | What to do next in a range, such as "Pick the last day". Needed with pick: range. |
+| `previousreason` | plain | no | Said under the button for the month before while it cannot be pressed. Keep it to a word or two, such as "First month". Needed with min. |
+| `nextreason` | plain | no | Said under the button for the month after while it cannot be pressed. Keep it to a word or two, such as "Last month". Needed with max. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `start`: string, `end`: string |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `month` | string | `""` | The month shown. Empty until the days say which. |
+| `previous` | string | `"unknown"` | The month before, or empty when no day in it can be picked. Unknown until the days say. |
+| `next` | string | `"unknown"` | The month after, or empty when no day in it can be picked. Unknown until the days say. |
+
+### carousel
+
+Slides shown one at a time, with previous and next buttons, a swipe, and a button that starts and pauses a timed move. It is still until a person presses that button. A moving carousel waits while the pointer is over the slides or the previous and next buttons, or focus is in them. A person who asked for less motion gets no timed move, no slide and no button for it. A slide says its title and words, and holds any blocks the page places in panels with that slide's key. It is made of stacks, buttons and the slides behaviour.
+
+- **Level:** block
+- **Other names:** `slideshow`, `slider-of-slides`
+- **Drawn by:** web
+- **Made from:** [region](blocks.md#region), [stack](blocks.md#stack), [button](blocks.md#button), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row)
+- **Parts a use can set:** `play` ([button](blocks.md#button)), `stage` ([stack](blocks.md#stack)), `controls` ([row](blocks.md#row)), `previous` ([button](blocks.md#button)), `next` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `play.submits`
+- **Defined in:** `recipes/carousel/blocks/carousel.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `slides` | list of { key: string, title: string, body?: string } |  | yes | The slides in order, each with a key, its title and, if it has any, its words. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | Names the carousel, such as "Highlights". |
+| `previouslabel` | plain | yes | What the button back a slide says. |
+| `nextlabel` | plain | yes | What the button on a slide says. |
+| `playlabel` | plain | yes | What the button says while the slides are still, such as "Play". |
+| `pauselabel` | plain | yes | What it says while they move, such as "Pause". |
+
+**Slots:** `panels`
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `move` | `key`: string, `index`: number, `reason`: string |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `current` | string | `""` | The key of the slide shown. Empty is the first. |
+| `playing` | boolean | `false` | Whether the timed move is on. It starts off, so nothing moves until a person asks (WCAG 2.2.2). |
 
 ### combobox
 
@@ -383,6 +484,65 @@ The cells of one row of a data grid: a box to tick the row when the grid lets ro
 | Name | Carries |
 |---|---|
 | `toggle` | nothing |
+
+### date-range
+
+A start date and an end date in a form, as one group: two date fields a person can type in, and one button that opens a calendar in a panel to pick both. The form sends each as its date alone, such as 2026-12-07, with no time and no time zone. For one date, use date-field. The end cannot be before the start, and a day that cannot be picked shows why, whether it was typed or picked. Register the calendar recipe with it, since the panel holds one. It is made of a field-group, two date-field blocks, a button, a card and a calendar, with the live-value, disclose, dialog-role, anchor-position, dismiss and focus-restore behaviours.
+
+- **Level:** block
+- **Other names:** `date-range-picker`, `daterange-picker`, `range-picker`, `start-and-end-date`, `check-in-check-out`
+- **Drawn by:** web
+- **Made from:** [field-group](blocks.md#field-group), [stack](blocks.md#stack), [row](blocks.md#row), [field-label](blocks.md#field-label), [date-field](blocks.md#date-field), [button](blocks.md#button), [field-error](blocks.md#field-error), [card](blocks.md#card), [calendar](#calendar)
+- **Parts a use can set:** `start` ([date-field](blocks.md#date-field)), `end` ([date-field](blocks.md#date-field)), `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `days` ([calendar](#calendar)). Write `<handle>.<setting>` on the use, such as `start.name`
+- **Defined in:** `recipes/date-range/blocks/date-range.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `startname` | string |  | yes | The name the start is sent under. |
+| `endname` | string |  | yes | The name the end is sent under. |
+| `start` | string |  | no | The first day, such as 2026-12-07. A person's own is kept until the page gives a new one. |
+| `end` | string |  | no | The last day, such as 2026-12-14. A person's own is kept until the page gives a new one. |
+| `min` | string |  | no | The first day that can be given. |
+| `max` | string |  | no | The last day that can be given. |
+| `unavailable` | list of { date: string, to?: string, reason: string } |  | no | Days that cannot be picked, each with why. The range never passes over one. What a form sends must be checked again by the backend, since a day may be taken while the page is open. |
+| `required` | boolean |  | no | Both dates must be given before the form is sent. |
+| `tap` | any | `compact`, `roomy` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `min` needs `previousreason`. With a first day, the button for the month before stops there, and a person must be told why.
+- `max` needs `nextreason`. With a last day, the button for the month after stops there, and a person must be told why.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | Names the two dates together, such as "Your stay". Read out before each. |
+| `startlabel` | plain | yes | Names the start, such as "Arrive". |
+| `endlabel` | plain | yes | Names the end, such as "Leave". |
+| `open` | plain | yes | What a screen reader says for the button that opens the calendar, such as "Choose dates". It also names the panel. |
+| `previouslabel` | plain | yes | What a screen reader says for the button for the month before, such as "Previous month". |
+| `nextlabel` | plain | yes | What a screen reader says for the button for the month after, such as "Next month". |
+| `startprompt` | plain | yes | What to do first in the calendar, such as "Pick the first day". |
+| `endprompt` | plain | yes | What to do next in the calendar, such as "Pick the last day". |
+| `previousreason` | plain | no | Said under the button for the month before while it cannot be pressed. Keep it to a word or two, such as "First month". Needed with min. |
+| `nextreason` | plain | no | Said under the button for the month after while it cannot be pressed. Keep it to a word or two, such as "Last month". Needed with max. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `start`: string, `end`: string |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `open` | boolean | `false` | Whether the calendar is shown. |
+| `startday` | string | `""` | The start as it stands: the page's, typed or picked. |
+| `endday` | string | `""` | The end as it stands: the page's, typed or picked. |
 
 ### demo-shell
 
@@ -884,6 +1044,7 @@ Page links made from a number of pages and the page being shown, with previous a
 | `current` | number |  | yes | The page being shown, counted from 1. That link is marked as the current page. |
 | `to` | string (path) |  | yes | The path of a page on this site with its number put after it, such as /list?page=. It must start with one /; anything else (a script, another site) is refused by the check and draws no links. |
 | `arrows` | any | `words`, `icon-only`, `icon-only-narrow` | no | What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default. |
+| `settled` | boolean |  | no | False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true. |
 | `keepends` | boolean |  | no | Keep the places of previous and next where they are not there, at the first and the last page, drawn as a dimmed symbol that is not a link. Left out, they are not drawn. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
@@ -897,6 +1058,12 @@ Page links made from a number of pages and the page being shown, with previous a
 | `previous` | plain | yes | What the link to the page before says, such as "Previous". |
 | `next` | plain | yes | What the link to the page after says, such as "Next". |
 | `gap` | plain | yes | What stands where pages are left out, such as an ellipsis. It is words, never a link. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `past` | `page`: integer |
 
 ### person-row
 
@@ -1019,7 +1186,7 @@ A tag a person can take away, such as a filter that is on. It is the tag atom wi
 |---|---|---|---|---|
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `wash` | any | `muted`, `danger`, `clear` | no |  |
+| `wash` | any | `muted`, `danger`, `clear`, `action` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 
@@ -1352,7 +1519,7 @@ A list a person can put in order. Give it its entries, each with a key and its w
 
 ### step-list
 
-The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour.
+The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour. The steps are only read: use the step-marker recipe when a person presses one.
 
 - **Level:** block
 - **Other names:** none
@@ -1366,6 +1533,35 @@ The steps of a task in order, with the one a person is at marked as current for 
 |---|---|---|---|---|
 | `steps` | list of { key: string, label: string } |  | yes | The steps, each with a key and its words. |
 | `current` | string |  | yes | The key of the step a person is at. |
+
+### step-marker
+
+The steps of a task as markers a person can press: each a number and its words, with a line to the next. A done step shows the brand's check in place of its number, and a screen reader hears the done word after its words. The step a person is at is filled and marked as the current step. Pressing one raises choose; the page sets current. Use step-list when the steps are only read. It is made of buttons in a list with the steps look, and mark-current.
+
+- **Level:** block
+- **Other names:** `progress-steps`, `wizard-steps`
+- **Drawn by:** web
+- **Made from:** [list](blocks.md#list), [button](blocks.md#button)
+- **Defined in:** `recipes/step-marker/blocks/step-marker.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `steps` | list of { key: string, label: string, done?: boolean } |  | yes | The steps in order, each with a key, its words and, once it is done, done. |
+| `current` | string |  | yes | The key of the step a person is at. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `done` | plain | yes | What a screen reader says after the words of a done step, such as "Done". |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `choose` | `key`: string |
 
 ### tab-set
 
@@ -1588,7 +1784,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [badge](blocks.md#badge), [data-grid](#data-grid), [button](blocks.md#button), [popover](#popover), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [toggle-button](blocks.md#toggle-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [removable-tag](#removable-tag), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [linked-image](#linked-image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [section-panel](#section-panel), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [badge](blocks.md#badge), [data-grid](#data-grid), [button](blocks.md#button), [popover](#popover), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [toggle-button](blocks.md#toggle-button), [icon](blocks.md#icon), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [day-grid](blocks.md#day-grid), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [removable-tag](#removable-tag), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [linked-image](#linked-image), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [calendar](#calendar), [date-range](#date-range), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [step-marker](#step-marker), [carousel](#carousel), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [section-panel](#section-panel), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`

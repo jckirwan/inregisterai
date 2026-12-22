@@ -2,7 +2,7 @@
   "name": "stack",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Places blocks one under another.",
+  "purpose": "Places blocks one under another. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill.",
   "aliases": ["vstack", "column"],
   "targets": { "web": "../../packages/web/src/blocks/stack.ts" },
   "control": "self",

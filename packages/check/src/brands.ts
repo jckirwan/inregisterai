@@ -5,6 +5,7 @@ import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { rowFloors } from './row-floors.ts';
+import { checkButtonFills } from './button-floors.ts';
 
 /**
  * Brands.
@@ -29,6 +30,7 @@ import { rowFloors } from './row-floors.ts';
  *       under 5mm, or a margin that is not one to four lengths (0032)
  * IR524 a toast time (`--notice-time`) is under 5s, or is not one plain time (#226)
  * IR525 a setting that holds the page (`--menu-hold-page`, `--select-hold-page`) is not hold or free (#280)
+ * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -54,6 +56,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkPaper(id, tokens, definition, out);
     checkTimes(id, tokens, out);
   }
+  out.push(...checkButtonFills(definition));
   return out;
 }
 

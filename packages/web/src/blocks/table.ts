@@ -296,6 +296,26 @@ export class IrTable extends IrBlock {
     else if (box.getAttribute('tabindex') !== '0') box.tabIndex = 0;
   }
 
+  /**
+   * Takes over the table a server drew in this element (issue 184), with its rows, at the first change that would draw one:
+   * a second table would otherwise be made beside it and the server's rows would stay. Until then it is left as it is.
+   */
+  #adopt(): void {
+    const box = this.querySelector<HTMLDivElement>(':scope > div[role="region"]');
+    const table = box?.querySelector<HTMLTableElement>(':scope > table');
+    if (box === null || table === undefined || table === null) return;
+    this.#box = box;
+    this.#table = table;
+    this.#title = table.caption ?? undefined;
+    this.#own = (table.caption?.id ?? '').replace(/-caption$/, '') || nextId('ir-table');
+    this.#header = table.tHead ?? undefined;
+    this.#body = table.tBodies[0];
+    const rows = [...(this.#body?.rows ?? [])];
+    this.#rows = new Map(rows.flatMap(row => (row.firstElementChild?.firstElementChild ? [[row.firstElementChild.firstElementChild, row] as const] : [])));
+    this.#order = rows;
+    if (typeof MutationObserver !== 'undefined') new MutationObserver(() => this.#stop(box, table)).observe(table, { attributes: true, attributeFilter: ['role'] });
+  }
+
   protected override update(): void {
     this.paint('ir:block ir:min-w-0');
     this.#take();
@@ -306,6 +326,7 @@ export class IrTable extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
+    if (this.#box === undefined) this.#adopt();
     if (this.#box === undefined) {
       this.#own = nextId('ir-table');
       const box = document.createElement('div');

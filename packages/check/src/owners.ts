@@ -257,7 +257,7 @@ function checkRuns(definition: Definition, out: Problem[]): void {
 }
 
 /** The names a page shows or runs, at any depth, through the composites it uses. Found by reading what is written, not by drawing. */
-function namesOnPage(definition: Definition, page: PageCard): string[] {
+export function namesOnPage(definition: Definition, page: PageCard): string[] {
   const names = new Set<string>();
   const seen = new Set<string>();
   const read = (card: { readonly composition?: unknown }): void => {
@@ -275,6 +275,8 @@ function namesOnPage(definition: Definition, page: PageCard): string[] {
     }
   };
   visit(page);
+  // What a call is asked with is read by the page too (0088).
+  for (const item of Object.values(page.data ?? {})) for (const match of JSON.stringify(item.input ?? {}).matchAll(/"\$bind":"state\.([^"]+)"/g)) names.add(match[1] ?? '');
   names.delete('');
   return [...names].sort();
 }

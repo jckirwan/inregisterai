@@ -1,0 +1,21 @@
+{
+  "name": "hold-place",
+  "kind": "behaviour",
+  "purpose": "Keeps the atom where it is in the window, once a person has used it, while what is above it changes height, such as page links under a table whose rows change. It lets go when the person scrolls or uses something else.",
+  "aliases": [
+    "scroll-anchor",
+    "stable-pagination",
+    "no-layout-jump"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/hold-place.ts"
+  },
+  "reads": {},
+  "wcag": [
+    {
+      "criterion": "3.2.3",
+      "name": "Consistent Navigation",
+      "how": "The links a person is pressing stay where they were, so the next press lands where the last one did."
+    }
+  ]
+}

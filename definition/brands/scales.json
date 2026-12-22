@@ -794,11 +794,12 @@
       }
     },
     "wash": {
-      "purpose": "A soft fill for a label or a chip, with its own words colour: the brand's muted wash, a wash of the danger colour, or none at all (clear). Unlike a data fill it is a tint, so it is held only to its words, 4.5 against the wash, and not to the page behind it. Each step brings its own text colour.",
+      "purpose": "A fill with its own words colour: the brand's muted wash, a wash of the danger colour, none at all (clear), or a full fill of the action colour (action). Unlike a data fill a wash is held only to its words, 4.5 against it, and not to the page behind it. Each step brings its own text colour. A stack filled with action also points the colours of what is in it at that pair.",
       "steps": [
         "muted",
         "danger",
-        "clear"
+        "clear",
+        "action"
       ],
       "reads": "--wash-{step}",
       "floors": [

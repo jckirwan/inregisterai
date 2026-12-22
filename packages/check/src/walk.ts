@@ -1,5 +1,6 @@
 import { childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate, ownValue } from '@inregister/definition';
 import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } from '@inregister/definition';
+import { addressFields } from '@inregister/definition/address';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
@@ -36,7 +37,7 @@ export interface Visit {
 }
 
 function validStarts(scope: Scope): string[] {
-  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'handle', 'open', 'overlays'] : ['props', 'text', ...(scope.card.local === undefined ? [] : ['local']), ...((scope.card.slots ?? []).length === 0 ? [] : ['slots']), 'handle', 'open', 'overlays'];
+  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'address', 'handle', 'open', 'overlays'] : ['props', 'text', ...(scope.card.local === undefined ? [] : ['local']), ...((scope.card.slots ?? []).length === 0 ? [] : ['slots']), 'handle', 'open', 'overlays'];
   if (scope.event !== undefined) starts.push('event');
   return [...starts, ...Object.keys(scope.loops)];
 }
@@ -101,6 +102,18 @@ function resolveStatus(page: PageCard, rest: readonly string[], path: string): R
     code: 'IR302',
     message: `"${path}" asks where a call is, but "${page.name}" lists no data called "${name ?? ''}"${rest.length > 1 ? ', and a status is one word with nothing inside it' : ''}.`,
     fix: listed.length > 0 ? `Use one of ${quoteList(listed.map(item => `status.${item}`))}. It is "pending", "ready" or "error".` : `Add the call to the page's data first.`,
+  };
+}
+
+/** `address.<name>`: the page's path and query as the view is now, ready for another value of that name (0088). */
+function resolveAddress(scope: Scope, page: PageCard, rest: readonly string[], path: string): Resolved {
+  const listed = (page.address ?? []).flatMap(name => addressFields(scope.definition.contract.state[name]?.address).map(field => field.name));
+  if (rest.length === 1 && listed.includes(rest[0] as string)) return { ok: true, schema: { type: 'string', format: 'path' } };
+  return {
+    ok: false,
+    code: 'IR302',
+    message: `"${path}" asks for a link from the address of "${page.name}", which keeps no "${rest.join('.')}" there.`,
+    fix: listed.length > 0 ? `Use one of ${quoteList(listed.map(name => `address.${name}`))}.` : 'List the slice in the page\'s "address", and give its field a name in the slice\'s "address".',
   };
 }
 
@@ -295,6 +308,7 @@ export function resolveBind(scope: Scope, path: string): Resolved {
     if (head === 'content') return follow(card.content?.shape, rest, path, `the content of "${card.name}"`);
     if (head === 'data') return resolveData(scope, card, rest, path);
     if (head === 'status') return resolveStatus(card, rest, path);
+    if (head === 'address') return resolveAddress(scope, card, rest, path);
   } else {
     if (head === 'props') return follow(card.props, rest, path, `the settings of "${card.name}"`);
     if (head === 'text') return resolveText(card, rest, path);

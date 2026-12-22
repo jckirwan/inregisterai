@@ -38,11 +38,23 @@ export function runGenerate(args: readonly string[]): number {
   const [definitionDir = 'definition', outDir = 'generated'] = args.filter((_, index) => at === -1 || (index !== at && index !== at + 1));
   if (!existsSync(join(definitionDir, 'inregister.json'))) throw new Error(`${definitionDir} is not a definition folder. It has no inregister.json.`);
   const definition = loadDefinition(resolve(definitionDir));
+  if (definition.tooDeep !== undefined) {
+    console.error(`${definition.tooDeep.join(', ')} nests too deep to be read, so nothing was written. The check says what to do (IR182).`);
+    return 1;
+  }
   for (const problem of definition.loadProblems) console.error(`warning: ${problem}`);
   const fontBase = fontBaseFromEnv(process.env);
+  // A site built with the address of its registry follows it live, and draws what the registry holds then (0089).
+  if (definition.manifest.fixedAtBuild && (process.env['INREGISTER_URL'] ?? '').trim() !== '') {
+    console.error(
+      'inregister.json has "fixedAtBuild", but INREGISTER_URL is set, so this site follows a registry live. A change there may use what a fixed build leaves out. Take "fixedAtBuild" out to keep following, or build without INREGISTER_URL. Nothing was written.',
+    );
+    return 1;
+  }
+  const said: string[] = [];
   let written: string[];
   try {
-    written = writeGenerated(definition, resolve(outDir), { fontBase, ...(files === undefined ? {} : { files: resolve(files) }) });
+    written = writeGenerated(definition, resolve(outDir), { fontBase, say: line => said.push(line), ...(files === undefined ? {} : { files: resolve(files) }) });
   } catch (problem) {
     if (!(problem instanceof GenerateRefusal)) throw problem;
     console.error(problem.message);
@@ -52,6 +64,7 @@ export function runGenerate(args: readonly string[]): number {
   console.log(`Wrote ${written.length} files to ${outDir}/`);
   if (files !== undefined) console.log(`Font and picture files are also in ${files}/assets/files/, where the site serves them.`);
   for (const path of written) console.log(`  ${path}`);
+  for (const line of said) console.log(line);
   return 0;
 }
 

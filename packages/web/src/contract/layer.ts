@@ -6,6 +6,7 @@ import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
 import { collectFields } from './fields.ts';
+import { inputOf } from './input.ts';
 import { createCache } from './cache.ts';
 import type { Cache, QueryHandle } from './cache.ts';
 import { createAddressKeeper } from './address-bar.ts';
@@ -143,6 +144,11 @@ export interface ContractLayer {
    * backend said. UI state drives the input and never holds the answer. The first listener starts the fetch.
    */
   query(call: string, input?: unknown): QueryHandle;
+  /**
+   * Puts an answer the server fetched into the cache, so the first drawing in the browser shows what the server drew and the
+   * call is not made twice (0088). It is checked against what the call returns, as any answer is. Answers false when it does not fit.
+   */
+  prime(call: string, input: unknown, answer: unknown): boolean;
   /** Marks the cached answers of these reading calls old, and fetches again those someone is listening to. */
   invalidate(calls: readonly string[]): void;
   /** After the live connection came back: marks the entries of calls the backend can signal as old, since a signal may have been missed. */
@@ -454,7 +460,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         (async (): Promise<unknown> => {
           if (client === undefined || !isCallName(item.call)) throw new Error(`The page "${page.name}" asks for a call the contract does not have: "${item.call}".`);
           // The cache gives up on a call after its `wait`, so no part of a page waits for ever.
-          const answer = await cache.read(item.call, item.input);
+          const asked = inputOf(item.input, state.get());
+          if (asked === undefined) throw new Error(`The page "${page.name}" asks for "${item.call}" with state that is not there.`);
+          const answer = await cache.read(item.call, asked.input);
           return item.map === undefined ? answer : map(item.map, answer);
         })(),
       ]),
@@ -474,6 +482,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     map,
     run: request => run(request),
     query: cache.query,
+    prime: cache.prime,
     invalidate: calls => cache.invalidate(calls),
     catchUp: () => cache.catchUp(),
     ask: name => (signIn.used && name === VISITOR_SLICE ? { status: 'ready', value: stateAt(state.get(), VISITOR_SLICE) } : activation.ask(name)),

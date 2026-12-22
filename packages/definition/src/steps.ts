@@ -36,6 +36,8 @@ const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'value' | '
   at: { how: 'value' },
   compare: { how: 'none' },
   count: { how: 'none' },
+  // One reason out of the days it is handed.
+  'day-refusal': { how: 'all', of: ['in'] },
   dropped: { how: 'value' },
   equals: { how: 'none' },
   'grid-pages': { how: 'none' },

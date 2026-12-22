@@ -17,8 +17,8 @@
     "separatortone?": "scale:tone",
     "tracking?": "scale:tracking",
     "look?": {
-      "enum": ["none", "trail", "pages"],
-      "description": "A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. Every value is a brand setting. The default is none."
+      "enum": ["none", "trail", "pages", "steps"],
+      "description": "A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. With steps it is the steps of a task: one line that wraps with a short line between two steps, each step's button saying its number in a ring before its words, the ring of the current step filled, and the check symbol in place of the number on a button that shows it. Every value is a brand setting. The default is none."
     },
     "edges?": {
       "enum": ["words", "icon-only", "icon-only-narrow"],
@@ -39,8 +39,8 @@
     },
     {
       "if": "markertone",
-      "refuses": { "look": ["trail", "pages"] },
-      "why": "The trail and pages looks draw no bullet or number to colour."
+      "refuses": { "look": ["trail", "pages", "steps"] },
+      "why": "The trail, pages and steps looks draw no list marker to colour."
     },
     {
       "if": { "look": "pages" },
@@ -58,12 +58,27 @@
       "why": "Previous and next are only drawn by the pages look, so there is nothing to hide the words of in any other list."
     },
     {
+      "if": "done",
+      "needs": { "look": "steps" },
+      "why": "Only the steps look draws done steps, so the word for one says nothing in any other list."
+    },
+    {
+      "if": { "look": "steps" },
+      "needs": "done",
+      "why": "A done step's check is only a picture, so the list needs the word a screen reader says for it."
+    },
+    {
       "if": "separatortone",
       "needs": "separator",
       "why": "The separator tone colours the separator between the items, so it does nothing in a list with no separator."
     }
   ],
   "text": {
+    "done": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "With the steps look, which needs it, what a screen reader says after the words of a done step, one whose button shows the check symbol, such as \"Done\"."
+    },
     "separator": {
       "shape": "plain",
       "required": false,

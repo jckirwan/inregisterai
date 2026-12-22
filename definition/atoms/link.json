@@ -25,6 +25,7 @@
       "description": "Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel."
     },
     "tracking?": "scale:tracking",
+    "leading?": "scale:leading per screen",
     "case?": {
       "enum": ["none", "upper", "lower", "title"],
       "description": "How the letters are drawn. The words stay as written for a screen reader."

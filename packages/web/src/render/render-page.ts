@@ -5,7 +5,7 @@ import { defaultDefinition, drawingWith } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage, isRightToLeft } from '../lookup.ts';
 import { initialState } from '../contract/store.ts';
-import { stateForAddress } from '../contract/address-bar.ts';
+import { addressLinks, stateForAddress } from '../contract/address-bar.ts';
 import type { ContractState } from '../contract/store.ts';
 import { handleDepths, isBind } from './resolve.ts';
 import type { Language, Scope } from './resolve.ts';
@@ -212,7 +212,7 @@ export interface DrawnPage {
    * Brings the page up to date with its data and the status of its calls, as each call answers or fails. Only the parts
    * that read a call that changed are drawn again: a busy part ends, and the part that waited fills in or shows its failure.
    */
-  loaded(data: Readonly<Record<string, unknown>>, status: Readonly<Record<string, CallStatus>>): void;
+  loaded(data: Readonly<Record<string, unknown>>, status: Readonly<Record<string, CallStatus>>, state?: ContractState): void;
 }
 
 /** A page the runtime has drawn into an element, and keeps up to date in place. */
@@ -223,6 +223,9 @@ interface Mounted {
   live: Live;
   content: unknown;
   composition: WebPageCard['composition'];
+  /** The page's card, and the query a server drew it for, which its `address.` reads are worked out from. */
+  card: WebPageCard;
+  search?: string | undefined;
 }
 
 const mounted = new WeakMap<HTMLElement, Mounted>();
@@ -232,7 +235,7 @@ function pageScope(held: Mounted): Scope {
   // A page is the top-level composition: the parts it names have the page's name and no place above them (0053).
   const handles = { registry: held.drawing.source.manifest.name, composition: held.page, place: '', depth: handleDepths(held.composition ?? []) };
   const overlays = held.drawing.overlays;
-  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], language: held.drawing.language, ...(overlays === undefined ? {} : { overlays }) };
+  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], language: held.drawing.language, address: addressLinks(held.drawing.source, held.card, held.live.state, held.search ?? (typeof window === 'undefined' ? '' : window.location?.search ?? '')), ...(overlays === undefined ? {} : { overlays }) };
 }
 
 /** Walks the page's tree again. Each piece touches only what is now different. */
@@ -330,6 +333,8 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     held.live = live;
     held.content = content;
     held.composition = page.composition;
+    held.card = page;
+    held.search = options.address;
     refresh(target, held);
   } else {
     // The behaviours of a page drawn here before let go of the page they were on.
@@ -340,7 +345,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
       const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt };
       follow(target, drawing);
-      const fresh: Mounted = { page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition };
+      const fresh: Mounted = { page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
       const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing)) };
       drawing.adoption = undefined;
       return made;
@@ -378,9 +383,9 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
       now.live = { ...now.live, state: next };
       refresh(target, now);
     },
-    loaded(nextData, status) {
-      if (Object.is(now.live.data, nextData) && Object.is(now.live.status, status)) return;
-      now.live = { ...now.live, data: nextData, status };
+    loaded(nextData, status, state = now.live.state) {
+      if (Object.is(now.live.data, nextData) && Object.is(now.live.status, status) && Object.is(now.live.state, state)) return;
+      now.live = { state, data: nextData, status };
       refresh(target, now);
     },
   };

@@ -16,6 +16,9 @@ import { behaviour as holdPage } from './hold-page.ts';
 import { behaviour as hoverTip } from './hover-tip.ts';
 import { behaviour as liveRegion } from './live-region.ts';
 import { behaviour as liveValue } from './live-value.ts';
+import { behaviour as markBusy } from './mark-busy.ts';
+import { behaviour as holdPlace } from './hold-place.ts';
+import { behaviour as withinCount } from './within-count.ts';
 import { behaviour as markCurrent } from './mark-current.ts';
 import { behaviour as menuRole } from './menu-role.ts';
 import { behaviour as menubarRole } from './menubar-role.ts';
@@ -26,12 +29,14 @@ import { behaviour as pressOne } from './press-one.ts';
 import { behaviour as reorder } from './reorder.ts';
 import { behaviour as rovingFocus } from './roving-focus.ts';
 import { behaviour as selectOne } from './select-one.ts';
+import { behaviour as skipOffscreen } from './skip-offscreen.ts';
+import { behaviour as slides } from './slides.ts';
 import { behaviour as swipeDismiss } from './swipe-dismiss.ts';
 import { behaviour as timedDismiss } from './timed-dismiss.ts';
 import { behaviour as trapFocus } from './trap-focus.ts';
 import { behaviour as typeAhead } from './type-ahead.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, dialogRole, disclose, dismiss, filter, focusRestore, foldWhenNarrow, gridCells, holdPage, hoverTip, liveRegion, liveValue, markCurrent, menubarRole, menuRole, openAtLast, pickOne, pickOption, pressOne, reorder, rovingFocus, selectOne, swipeDismiss, timedDismiss, trapFocus, typeAhead];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, dialogRole, disclose, dismiss, filter, focusRestore, foldWhenNarrow, gridCells, holdPage, holdPlace, hoverTip, liveRegion, liveValue, markBusy, markCurrent, menubarRole, menuRole, openAtLast, pickOne, pickOption, pressOne, reorder, rovingFocus, selectOne, skipOffscreen, slides, swipeDismiss, timedDismiss, trapFocus, typeAhead, withinCount];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {

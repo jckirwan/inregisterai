@@ -5,7 +5,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FLIP, MATERIAL, OLD_NAMES } from './names.ts';
+import { FILLED, FLIP, MATERIAL, OLD_NAMES } from './names.ts';
 
 type Node = [string, Record<string, string>];
 const root = join(import.meta.dir, '..', '..');
@@ -26,15 +26,16 @@ const lucide = {
   licence: `ISC (parts MIT, from Feather). Lucide ${version('lucide-static')}, https://lucide.dev`,
   aliases: sorted({ ...OLD_NAMES }),
   flip: [...FLIP],
-  icons: sorted(lucideNodes),
+  icons: sorted({ ...lucideNodes, ...Object.fromEntries(FILLED.map(name => [`${name}-filled`, (lucideNodes[name] as Node[]).map(([tag, attributes]) => [tag, { ...attributes, fill: 'currentColor' }] as Node)])) }),
 };
 
 const materialIcons: Record<string, Node[]> = {};
-for (const own of Object.values(MATERIAL)) {
+const materialNames = [...Object.values(MATERIAL), ...FILLED.map(name => `${MATERIAL[name] as string}-fill`)];
+for (const own of materialNames) {
   const svg = readFileSync(join(modules, '@material-symbols', 'svg-400', 'outlined', `${own}.svg`), 'utf8');
   const paths = [...svg.matchAll(/<path d="([^"]+)"\s*\/>/g)].map(match => ['path', { d: match[1] as string }] as Node);
   if (paths.length === 0) throw new Error(`No path found in the Material Symbol ${own}.`);
-  materialIcons[own] = paths;
+  materialIcons[own.replace(/-fill$/, '_filled')] = paths;
 }
 const material = {
   name: 'material',
@@ -42,7 +43,7 @@ const material = {
   style: 'fill',
   viewBox: '0 -960 960 960',
   licence: `Apache 2.0. Material Symbols (outlined, weight 400) ${version('@material-symbols/svg-400')}, https://fonts.google.com/icons`,
-  aliases: sorted(Object.fromEntries(Object.entries(MATERIAL).filter(([shared, own]) => shared !== own))),
+  aliases: sorted(Object.fromEntries([...Object.entries(MATERIAL).filter(([shared, own]) => shared !== own), ...FILLED.map(name => [`${name}-filled`, `${MATERIAL[name] as string}_filled`] as const)])),
   flip: FLIP.map(shared => MATERIAL[shared] as string),
   icons: sorted(materialIcons),
 };

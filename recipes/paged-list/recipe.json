@@ -1,0 +1,359 @@
+{
+  "name": "paged-list",
+  "matches": [],
+  "parity": null,
+  "reason": "It is a whole list page wired to an API, not one library component: the harness has no page for it.",
+  "notes": "Register paged-list, pagination-pages, data-grid-head and data-grid-row (get gives all four), then the wiring with your own names: an owner whose slice holds the search, sort, direction, page and size and keeps them in the address; one action for each, those that narrow or sort setting the page to 1; a call that takes them and returns rows, total and pages; and a page that binds the call's input to that state and gives paged-list the answer. The call goes to your API's own path, which contract/backend.json describes. The guide is docs/paged-lists.md.",
+  "uses": [
+    "data-grid-head",
+    "data-grid-row",
+    "pagination-pages"
+  ],
+  "wiring": {
+    "owners": {
+      "books": {
+        "purpose": "The list of books: what is asked of it.",
+        "slices": {
+          "books": {
+            "purpose": "What the list is searched, sorted and paged by.",
+            "shape": {
+              "q": "string",
+              "sort": "string",
+              "direction": "string",
+              "page": "integer",
+              "size": "string"
+            },
+            "initial": {
+              "q": "",
+              "sort": "title",
+              "direction": "ascending",
+              "page": 1,
+              "size": "10"
+            },
+            "address": {
+              "q": "q",
+              "sort": "sort",
+              "direction": "order",
+              "page": "page",
+              "size": "size"
+            }
+          }
+        },
+        "actions": {
+          "books.find": {
+            "purpose": "Searches, from the first page.",
+            "takes": {
+              "q": "string"
+            },
+            "sets": {
+              "books.q": "@args.q",
+              "books.page": 1
+            }
+          },
+          "books.sortBy": {
+            "purpose": "Sorts, from the first page.",
+            "takes": {
+              "column": "string",
+              "direction": "string"
+            },
+            "sets": {
+              "books.sort": "@args.column",
+              "books.direction": "@args.direction",
+              "books.page": 1
+            }
+          },
+          "books.resize": {
+            "purpose": "Changes the page size, from the first page.",
+            "takes": {
+              "size": "string"
+            },
+            "sets": {
+              "books.size": "@args.size",
+              "books.page": 1
+            }
+          },
+          "books.toPage": {
+            "purpose": "Goes to a page.",
+            "takes": {
+              "page": "integer"
+            },
+            "sets": {
+              "books.page": "@args.page"
+            }
+          },
+          "books.again": {
+            "purpose": "Asks for the list again.",
+            "invalidates": [
+              "books.search"
+            ]
+          }
+        }
+      }
+    },
+    "calls": {
+      "books.search": {
+        "purpose": "One page of the books that match.",
+        "backend": {
+          "method": "GET",
+          "path": "/v2/books"
+        },
+        "takes": {
+          "q": "string",
+          "sort": "string",
+          "direction": "string",
+          "page": "integer",
+          "size": "string"
+        },
+        "returns": {
+          "rows": [
+            {
+              "key": "string",
+              "cells": [
+                "string"
+              ]
+            }
+          ],
+          "total": "integer",
+          "pages": "integer"
+        }
+      }
+    },
+    "cards": [
+      {
+        "name": "books-page",
+        "level": "page",
+        "kind": "composition",
+        "route": "/books",
+        "purpose": "The books, searched, sorted and paged by the API.",
+        "address": [
+          "books"
+        ],
+        "content": {
+          "key": "books",
+          "shape": {
+            "columns": [
+              {
+                "key": "string",
+                "label": "string"
+              }
+            ],
+            "sizes": [
+              "string"
+            ]
+          }
+        },
+        "data": {
+          "books": {
+            "call": "books.search",
+            "input": {
+              "q": "@state.books.q",
+              "sort": "@state.books.sort",
+              "direction": "@state.books.direction",
+              "page": "@state.books.page",
+              "size": "@state.books.size"
+            }
+          }
+        },
+        "composition": [
+          {
+            "stack": {
+              "gap": 3,
+              "children": [
+                {
+                  "heading": {
+                    "rank": 1,
+                    "text": "#books.title"
+                  }
+                },
+                {
+                  "paged-list": {
+                    "status": "@status.books",
+                    "columns": "@content.columns",
+                    "sizes": "@content.sizes",
+                    "rows": "@data.books.rows",
+                    "total": "@data.books.total",
+                    "pages": "@data.books.pages",
+                    "q": "@state.books.q",
+                    "sort": "@state.books.sort",
+                    "direction": "@state.books.direction",
+                    "page": "@state.books.page",
+                    "size": "@state.books.size",
+                    "to": "@address.page",
+                    "caption": "#books.caption",
+                    "search": "#books.search",
+                    "sizelabel": "#books.sizelabel",
+                    "found": "#books.found",
+                    "loading": "#books.loading",
+                    "failed": "#books.failed",
+                    "failedtone": "#books.failedtone",
+                    "again": "#books.again",
+                    "pageword": "#books.pageword",
+                    "ofword": "#books.ofword",
+                    "sortedword": "#books.sortedword",
+                    "ascending": "#books.ascending",
+                    "descending": "#books.descending",
+                    "pagesname": "#books.pagesname",
+                    "previous": "#books.previous",
+                    "next": "#books.next",
+                    "gap": "#books.gap",
+                    "on find": {
+                      "books.find": {
+                        "q": "@event.q"
+                      }
+                    },
+                    "on sort": {
+                      "books.sortBy": {
+                        "column": "@event.column",
+                        "direction": "@event.direction"
+                      }
+                    },
+                    "on pick": {
+                      "books.resize": {
+                        "size": "@event.size"
+                      }
+                    },
+                    "on past": {
+                      "books.toPage": {
+                        "page": "@event.page"
+                      }
+                    },
+                    "on retry": "books.again"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "content": {
+      "books": {
+        "en": {
+          "columns": [
+            {
+              "key": "title",
+              "label": "Title"
+            },
+            {
+              "key": "author",
+              "label": "Author"
+            },
+            {
+              "key": "year",
+              "label": "Year"
+            }
+          ],
+          "sizes": [
+            "5",
+            "10",
+            "20"
+          ]
+        },
+        "es": {
+          "columns": [
+            {
+              "key": "title",
+              "label": "Título"
+            },
+            {
+              "key": "author",
+              "label": "Autor"
+            },
+            {
+              "key": "year",
+              "label": "Año"
+            }
+          ],
+          "sizes": [
+            "5",
+            "10",
+            "20"
+          ]
+        },
+        "fr": {
+          "columns": [
+            {
+              "key": "title",
+              "label": "Titre"
+            },
+            {
+              "key": "author",
+              "label": "Auteur"
+            },
+            {
+              "key": "year",
+              "label": "Année"
+            }
+          ],
+          "sizes": [
+            "5",
+            "10",
+            "20"
+          ]
+        }
+      }
+    },
+    "words": {
+      "en": {
+        "books.caption": "Books",
+        "books.search": "Search",
+        "books.sizelabel": "Books on a page",
+        "books.found": "Books found:",
+        "books.loading": "Loading books",
+        "books.failed": "The books could not be loaded.",
+        "books.failedtone": "Error",
+        "books.again": "Try again",
+        "books.pageword": "Page",
+        "books.ofword": "of",
+        "books.sortedword": "sorted by",
+        "books.ascending": "ascending",
+        "books.descending": "descending",
+        "books.pagesname": "Pages of books",
+        "books.previous": "Previous",
+        "books.next": "Next",
+        "books.gap": "…",
+        "books.title": "Books"
+      },
+      "es": {
+        "books.caption": "Libros",
+        "books.search": "Buscar",
+        "books.sizelabel": "Libros por página",
+        "books.found": "Libros encontrados:",
+        "books.loading": "Cargando libros",
+        "books.failed": "No se pudieron cargar los libros.",
+        "books.failedtone": "Error",
+        "books.again": "Reintentar",
+        "books.pageword": "Página",
+        "books.ofword": "de",
+        "books.sortedword": "ordenada por",
+        "books.ascending": "ascendente",
+        "books.descending": "descendente",
+        "books.pagesname": "Páginas de libros",
+        "books.previous": "Anterior",
+        "books.next": "Siguiente",
+        "books.gap": "…",
+        "books.title": "Libros"
+      },
+      "fr": {
+        "books.caption": "Livres",
+        "books.search": "Rechercher",
+        "books.sizelabel": "Livres par page",
+        "books.found": "Livres trouvés :",
+        "books.loading": "Chargement des livres",
+        "books.failed": "Impossible de charger les livres.",
+        "books.failedtone": "Erreur",
+        "books.again": "Réessayer",
+        "books.pageword": "Page",
+        "books.ofword": "sur",
+        "books.sortedword": "triée par",
+        "books.ascending": "croissant",
+        "books.descending": "décroissant",
+        "books.pagesname": "Pages de livres",
+        "books.previous": "Précédent",
+        "books.next": "Suivant",
+        "books.gap": "…",
+        "books.title": "Livres"
+      }
+    }
+  }
+}

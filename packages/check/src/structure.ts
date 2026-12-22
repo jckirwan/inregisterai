@@ -1,7 +1,7 @@
-import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate, ownValue } from '@inregister/definition';
+import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
-import { checkCardFormats, checkLiteralFormat } from './formats.ts';
+import { checkCardFormats, checkChanging, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList, warning, IMAGE_LINK_FIX } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
@@ -10,6 +10,11 @@ import { closestNames } from './suggest.ts';
 import { checkTogetherRules, nodeTogetherProblems, togetherProblems } from './together.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
+
+/** What the check and the door both say of a file, or a part of a change, that nests too deep. */
+export function nestsTooDeep(where: string): Problem {
+  return error('IR182', `This nests more than ${MOST_NESTED} deep, counting each list and group inside another, so nothing in it was read.`, where, 'Register the inner parts as blocks of their own and place them by name. A page of ordinary blocks nests about 30 deep.');
+}
 
 /**
  * Shared list and structure.
@@ -40,6 +45,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR136 a use of a block breaks a rule of its card's `together`: a setting without the one it needs, or two that fight, such as
  *       `density` and `tap` (0038). A node's own `otherwise`, `enterOn` and `stagger` are held the same way. The one
  *       mechanism for settings on one use; it lives in together.ts (0039)
+ * IR180 `fixedAtBuild` in inregister.json is not true, false or a list of blocks that exist (0089)
  * IR139 a card takes `opens` (where a link opens, 0048) but is no link: its web code draws no `<a>`, or a composite hands the
  *       setting to nothing; or `opens` is not `here | new`, or the card has no `newwindowlabel` word to say a new window opens
  * IR140 a node's `print` is not show, hide or only, or a card's `print` is not prints or hidden (0032)
@@ -62,7 +68,9 @@ export function checkStructure(definition: Definition): Problem[] {
   const out: Problem[] = definition.loadProblems.map(problem =>
     error('IR100', `The definition could not be read cleanly: ${problem}.`, 'definition', 'Fix this first. Other results may change once it is fixed.'),
   );
+  for (const where of definition.tooDeep ?? []) out.push(nestsTooDeep(where));
   checkManifestKeys(definition, out);
+  checkFixedAtBuild(definition, out);
   checkOldNames(definition, out);
   checkHoldsItself(definition, out);
   for (const card of allCards(definition)) {
@@ -249,6 +257,24 @@ function checkManifestKeys(definition: Definition, out: Problem[]): void {
   unknown('', definition.manifest, MANIFEST_KEYS);
   unknown('state', definition.manifest.state, MANIFEST_STATE_KEYS);
   unknown('smallWords', definition.manifest.smallWords, MANIFEST_SMALL_WORDS_KEYS);
+  unknown('fixedAtBuild', definition.manifest.fixedAtBuild, MANIFEST_FIXED_KEYS);
+}
+
+/** IR180: `fixedAtBuild` is true, false or `{ "keep": [names of blocks] }` (0089), so a name kept is one that exists. */
+function checkFixedAtBuild(definition: Definition, out: Problem[]): void {
+  const chosen: unknown = definition.manifest.fixedAtBuild;
+  if (chosen === undefined || typeof chosen === 'boolean') return;
+  const where = 'inregister.json: fixedAtBuild';
+  const keep = typeof chosen === 'object' && chosen !== null && !Array.isArray(chosen) ? ((chosen as { keep?: unknown }).keep ?? []) : undefined;
+  if (!Array.isArray(keep) || keep.some(name => typeof name !== 'string')) {
+    out.push(error('IR180', '"fixedAtBuild" in inregister.json is not true, false or a list of blocks to keep.', where, 'Write true, or { "keep": ["switch"] } to name blocks your own code places.'));
+    return;
+  }
+  for (const name of keep as string[]) {
+    if (Object.hasOwn(definition.entries, name)) continue;
+    const close = closestNames(name, Object.keys(definition.entries))[0];
+    out.push(error('IR180', `"fixedAtBuild" keeps "${name}", which is not a block here.`, `${where}.keep`, close === undefined ? 'Name a block that exists, or take it out of "keep".' : `Did you mean "${close}"?`));
+  }
 }
 
 function checkAtom(card: Card, out: Problem[]): void {
@@ -333,6 +359,7 @@ function checkNode(visit: Visit, out: Problem[]): void {
   }
   checkLevel(visit, used, out);
   checkProps(visit, used, out);
+  checkChanging(visit, used, out);
   checkSlots(visit, used, out);
   checkEvents(visit, used, out);
   checkEach(visit, out);

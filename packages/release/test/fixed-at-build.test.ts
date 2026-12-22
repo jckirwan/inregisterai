@@ -1,0 +1,190 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { resolveToken, loadDefinition } from '@inregister/definition';
+
+/**
+ * A site that has chosen to be fixed at build time (issue 365, record 0089): `generate` leaves out what its pages do not
+ * reach. Built once from a real release, and measured on a small sample site of about twenty atoms.
+ */
+
+const ROOT = resolve(import.meta.dir, '..', '..', '..');
+const out = mkdtempSync(join(tmpdir(), 'inregister-fixed-'));
+const release = join(out, 'release');
+
+/** What the sample site may weigh, gzipped, once it is fixed at build time. Raise one on purpose, in review. */
+const BUDGET = { definition: 6 * 1024, stylesheet: 18 * 1024 };
+
+const run = (args: readonly string[], env: Record<string, string> = {}) =>
+  Bun.spawnSync(['node', join(release, 'cli.mjs'), ...args], { cwd: out, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, INREGISTER_URL: '', ...env } });
+
+function put(path: string, content: unknown): void {
+  const target = join(out, path);
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, typeof content === 'string' ? content : JSON.stringify(content, null, 2));
+}
+
+const word = (name: string) => ({ $word: name });
+const WORDS = { title: 'Our shop', contact: 'Contact', intro: 'Good things, made slowly.', buy: 'Buy now', new: 'New', local: 'Local', name: 'Your name', send: 'Send', news: 'Send me news', updates: 'Updates', who: 'Sam Lee', one: 'Bread', two: 'Coffee' };
+
+/** Two pages that place twenty atoms between them. */
+const HOME = {
+  name: 'home-page',
+  level: 'page',
+  kind: 'composition',
+  route: '/',
+  purpose: 'The front page.',
+  composition: [
+    { use: 'bar', slots: { body: [{ use: 'link', props: { to: '/contact' }, text: { label: word('contact') } }] } },
+    {
+      use: 'container',
+      slots: {
+        body: [
+          {
+            use: 'stack',
+            props: { gap: 4 },
+            slots: {
+              items: [
+                { use: 'heading', props: { rank: 1 }, text: { text: word('title') } },
+                { use: 'text', text: { text: word('intro') } },
+                { use: 'row', slots: { items: [{ use: 'badge', text: { label: word('new') } }, { use: 'tag', text: { label: word('local') } }, { use: 'avatar', text: { name: word('who') } }, { use: 'icon', props: { name: 'check' } }] } },
+                { use: 'divider' },
+                { use: 'columns', slots: { items: [{ use: 'card', slots: { body: [{ use: 'text', text: { text: word('one') } }] } }, { use: 'card', slots: { body: [{ use: 'text', text: { text: word('two') } }] } }] } },
+                { use: 'list', slots: { items: [{ use: 'text', text: { text: word('one') } }, { use: 'text', text: { text: word('two') } }] } },
+                { use: 'quote', text: { text: word('intro') } },
+                { use: 'button', text: { label: word('buy') } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+};
+const FIELDS = [
+  { use: 'text-field', props: { name: 'name' }, text: { label: word('name') } },
+  { use: 'checkbox', props: { name: 'news' }, text: { label: word('news') } },
+  { use: 'switch', props: { name: 'updates' }, text: { label: word('updates') } },
+  { use: 'button', text: { label: word('send') } },
+];
+const CONTACT = {
+  name: 'contact-page',
+  level: 'page',
+  kind: 'composition',
+  route: '/contact',
+  purpose: 'A form to write to the shop.',
+  composition: [{ use: 'region', props: { kind: 'main' }, slots: { body: [{ use: 'form', slots: { body: FIELDS } }] } }],
+};
+
+const manifest = (more: Record<string, unknown> = {}) => ({ name: 'A shop', brands: ['site'], defaultBrand: 'site', brandNames: { site: 'Site' }, languages: ['en'], defaultLanguage: 'en', rightToLeft: [], targets: ['web'], library: '../release/library', ...more });
+
+function site(name: string, more: Record<string, unknown> = {}): void {
+  const sample = loadDefinition(join(ROOT, 'definition'));
+  const a = sample.brands['a'] ?? {};
+  const required = JSON.parse(readFileSync(join(release, 'library', 'brands', 'required.json'), 'utf8')) as string[];
+  put(`${name}/inregister.json`, manifest(more));
+  put(`${name}/brands/site.css`, `${required.map(setting => `${setting}: ${resolveToken(setting, a, sample.sharedTokens) ?? ''};`).join('\n')}\n`);
+  put(`${name}/words/en.json`, WORDS);
+  put(`${name}/pages/home.json`, HOME);
+  put(`${name}/pages/contact.json`, CONTACT);
+}
+
+const read = (path: string): string => readFileSync(join(out, path), 'utf8');
+const bundle = (path: string) => JSON.parse(read(`${path}/web/definition.json`)) as { fixed?: boolean; entries: Record<string, Record<string, unknown>>; behaviours: Record<string, unknown>; helpers: Record<string, unknown>; formatters: Record<string, unknown> };
+const size = (text: string): number => gzipSync(text, { level: 9 }).length;
+let said = '';
+
+beforeAll(() => {
+  const built = Bun.spawnSync(['bun', 'packages/release/src/cli.ts', release], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
+  if (!built.success) throw new Error(`${built.stdout.toString()}${built.stderr.toString()}`);
+  site('plain');
+  site('lean', { fixedAtBuild: true });
+  site('kept', { fixedAtBuild: { keep: ['slider'] } });
+  for (const name of ['plain', 'lean', 'kept']) {
+    const ran = run(['generate', name, `${name}-out`]);
+    if (ran.exitCode !== 0) throw new Error(`${name}: ${ran.stdout.toString()}${ran.stderr.toString()}`);
+    if (name === 'lean') said = ran.stdout.toString();
+  }
+}, 240_000);
+afterAll(() => rmSync(out, { recursive: true, force: true }));
+
+describe('a site fixed at build time (0089)', () => {
+  test('is off unless asked for: everything is there and no stylesheet is written', () => {
+    expect(bundle('plain-out').fixed).toBeUndefined();
+    expect(Object.keys(bundle('plain-out').entries)).toContain('slider');
+    expect(existsSync(join(out, 'plain-out', 'web', 'ir-atoms.css'))).toBe(false);
+  });
+
+  test('passes the check', () => {
+    const ran = run(['check', 'lean']);
+    expect(ran.stdout.toString()).toContain('0 errors');
+  });
+
+  test('leaves out the cards no page reaches, and the text nobody reads at run time', () => {
+    const lean = bundle('lean-out');
+    expect(lean.fixed).toBe(true);
+    expect(Object.keys(lean.entries)).toContain('text-field');
+    expect(Object.keys(lean.entries)).not.toContain('slider');
+    expect(Object.keys(lean.entries).length).toBeLessThan(30);
+    for (const card of Object.values(lean.entries)) for (const key of ['purpose', 'aliases', 'distinctFrom', 'together']) expect(card[key]).toBeUndefined();
+    expect(Object.keys(lean.helpers)).toEqual([]);
+  });
+
+  test('imports the atoms its pages use, and types only those', () => {
+    expect(read('lean-out/web/blocks.js')).toContain('/text-field');
+    expect(read('lean-out/web/blocks.js')).not.toContain('/slider');
+    expect(read('lean-out/web/jsx.d.ts')).toContain('"ir-text-field"');
+    expect(read('lean-out/web/jsx.d.ts')).not.toContain('"ir-slider"');
+  });
+
+  test('writes a stylesheet with the rules of those atoms, its release mark kept', () => {
+    const full = read('release/web/ir-atoms.css');
+    const lean = read('lean-out/web/ir-atoms.css');
+    expect(lean).toContain('--ir-release');
+    expect(lean.length).toBeLessThan(full.length);
+    // Every class the atoms it loads write, and the release sheet has, is still there.
+    const all = new Set([...full.matchAll(/\.ir\\:(?:\\.|[\w-])+/g)].map(match => match[0]));
+    const gone = [...all].filter(name => !lean.includes(name));
+    const loaded = [...read('lean-out/web/blocks.js').matchAll(/from '([^']+)'|import '([^']+)'/g)].map(match => match[1] ?? match[2] ?? '');
+    const code = [...loaded.map(path => resolve(out, 'lean-out', 'web', path)), join(release, 'web', 'core.js')].map(file => readFileSync(file, 'utf8').replaceAll('\\', '')).join('\n');
+    expect(gone.length).toBeGreaterThan(20);
+    for (const name of gone) expect(code.split(/[\s"'`]+/)).not.toContain(name.slice(1).replaceAll('\\', ''));
+  });
+
+  test('keeps what the site names in "keep", for an atom it places in code of its own', () => {
+    expect(Object.keys(bundle('kept-out').entries)).toContain('slider');
+    expect(read('kept-out/web/blocks.js')).toContain('/slider');
+    expect(read('kept-out/web/ir-atoms.css').length).toBeGreaterThan(read('lean-out/web/ir-atoms.css').length);
+  });
+
+  test('says what it left out and what it kept', () => {
+    expect(said).toContain('Fixed at build time');
+    expect(said).toContain('web/ir-atoms.css');
+    expect(said).toContain('words');
+  });
+
+  test('leaves the shared list whole, so a tool on this site still finds every atom (0002)', () => {
+    expect(read('lean-out/registry/shared-list.json')).toBe(read('plain-out/registry/shared-list.json'));
+    expect(run(['find', 'slider', '--list', 'lean-out/registry/shared-list.json']).stdout.toString()).toContain('slider');
+  });
+
+  test('is refused on a site that follows a registry live, and writes nothing', () => {
+    const ran = run(['generate', 'lean', 'live-out'], { INREGISTER_URL: 'https://registry.example.com' });
+    expect(ran.exitCode).toBe(1);
+    expect(ran.stderr.toString()).toContain('follows a registry live');
+    expect(ran.stderr.toString()).toContain('fixedAtBuild');
+    expect(existsSync(join(out, 'live-out'))).toBe(false);
+  });
+
+  test('is smaller, and stays inside its budget, gzipped', () => {
+    const before = { definition: size(read('plain-out/web/definition.json')), stylesheet: size(read('release/web/ir-atoms.css')) };
+    const after = { definition: size(read('lean-out/web/definition.json')), stylesheet: size(read('lean-out/web/ir-atoms.css')) };
+    console.log(`fixed at build, gzipped bytes: definition.json ${before.definition} -> ${after.definition}, stylesheet ${before.stylesheet} -> ${after.stylesheet}`);
+    expect(after.definition).toBeLessThan(before.definition);
+    expect(after.stylesheet).toBeLessThan(before.stylesheet);
+    expect(after.definition).toBeLessThanOrEqual(BUDGET.definition);
+    expect(after.stylesheet).toBeLessThanOrEqual(BUDGET.stylesheet);
+  });
+});

@@ -1,0 +1,39 @@
+{
+  "name": "within-count",
+  "kind": "behaviour",
+  "purpose": "Raises past with the last page when the page being shown is past it, such as an old link to page 9 of a list that now has 5, so the composition can go to the last one.",
+  "aliases": [
+    "last-page",
+    "clamp-page",
+    "page-past-end"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/within-count.ts"
+  },
+  "reads": {
+    "current": {
+      "type": "number",
+      "description": "The page being shown, from 1."
+    },
+    "count": {
+      "type": "number",
+      "description": "How many pages there are."
+    },
+    "settled": {
+      "type": "boolean",
+      "description": "False while the count may answer an older question, so nothing is raised. Left out, true."
+    }
+  },
+  "raises": {
+    "past": {
+      "page": "integer"
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "3.2.2",
+      "name": "On Input",
+      "how": "It raises only when the page asked for does not exist, and moves no focus."
+    }
+  ]
+}

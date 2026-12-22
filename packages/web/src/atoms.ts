@@ -9,7 +9,7 @@ export const NO_RESET_ATTRIBUTE = 'data-ir-no-reset';
 
 /** The product's own atoms, and the page element. A test holds it to the definition. */
 export const OWN_ELEMENTS: ReadonlySet<string> = new Set(
-  'amount announce audio avatar badge bar brand-section busy button card checkbox code-sample colour-field columns container date-field date-time disclosure divider field-error field-group field-hint field-label figure file-field form heading highlight icon image inline-code key layer link list masonry meter number-field option option-group outside-link overlay page placeholder progress quote radio ratio-box region rich-text row scroll-box select skip-link slider spacer stack status-dot suggestions switch table tag term-list text text-area text-field time-field toggle-button video'.split(' ').map(name => `ir-${name}`),
+  'amount announce audio avatar badge bar brand-section busy button card checkbox code-sample colour-field columns container date-field date-time day-grid disclosure divider field-error field-group field-hint field-label figure file-field form heading highlight icon image inline-code key layer link list masonry meter number-field option option-group outside-link overlay page placeholder progress quote radio ratio-box region rich-text row scroll-box select skip-link slider spacer stack status-dot suggestions switch table tag term-list text text-area text-field time-field toggle-button video'.split(' ').map(name => `ir-${name}`),
 );
 
 /** Marks one of the product's own elements. A company's own block is not marked: the release's stylesheet was never written for it. */

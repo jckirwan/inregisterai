@@ -25,6 +25,7 @@ import { checkUnusedAssets } from './unused-assets.ts';
 
 export type { Problem } from './problem.ts';
 export { AREAS, areaOf } from './problem.ts';
+export { nestsTooDeep } from './structure.ts';
 export { MIN_NODES, NEAR_MATCH } from './duplicates.ts';
 export { MAX_SET_BYTES, SET_NAME } from './assets.ts';
 export { unsafeBrandText } from './brands.ts';

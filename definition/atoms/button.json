@@ -59,7 +59,7 @@
     },
     "disabled?": {
       "type": "boolean",
-      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself."
     },
     "dashed?": {
       "type": "boolean",

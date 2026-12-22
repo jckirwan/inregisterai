@@ -5,6 +5,8 @@
  * piece of state it asked for, at once and again whenever a change to the registry alters it.
  */
 
+import { currentDefinition } from './defaults.ts';
+
 /** One piece of state as the registry sends it. */
 export interface RegistryState {
   readonly key: string;
@@ -18,6 +20,11 @@ export interface FollowOptions {
   readonly keys: readonly string[];
   /** Called with each key's value when it first arrives and every time it changes. */
   readonly onState: (state: RegistryState) => void;
+  /**
+   * `false` hands over every value the registry sends, even one it sent before. For a follower that may fail to take a value
+   * and wants it again, and so keeps what it has seen itself.
+   */
+  readonly remember?: boolean;
   /** Called when the connection opens or is lost, for a site that wants to show it. */
   readonly onConnection?: (connected: boolean) => void;
 }
@@ -43,6 +50,11 @@ export interface Following {
 }
 
 export function followRegistry(url: string, options: FollowOptions): Following {
+  // A site fixed at build time left out what its pages did not reach, so a change from a registry may not draw (0089).
+  if (currentDefinition()?.fixed === true) {
+    console.error('InRegisterAi: this site is fixed at build time ("fixedAtBuild" in inregister.json), so it does not follow a registry live. Take "fixedAtBuild" out and build again to follow one.');
+    return Object.assign(() => undefined, { subscribe: () => undefined, unsubscribe: () => undefined });
+  }
   const address = `${url.replace(/^http/, 'ws').replace(/\/+$/, '')}/live`;
   const seen = new Map<string, string>();
   const wanted = new Set(options.keys);
@@ -69,8 +81,10 @@ export function followRegistry(url: string, options: FollowOptions): Following {
       }
       if (message.v !== PROTOCOL || message.type !== 'state') return;
       if (typeof message.key !== 'string' || typeof message.value !== 'string' || typeof message.version !== 'number') return;
-      if (seen.get(message.key) === message.value) return;
-      seen.set(message.key, message.value);
+      if (options.remember !== false) {
+        if (seen.get(message.key) === message.value) return;
+        seen.set(message.key, message.value);
+      }
       options.onState({ key: message.key, version: message.version, value: message.value });
     });
     opened.addEventListener('close', () => {

@@ -69,7 +69,12 @@ export interface Cache {
   query(call: string, input?: unknown): QueryHandle;
   /** The answer, from the cache when it is new enough, fetched once when it is not. An old one is returned and fetched again in the background. */
   read(call: string, input?: unknown): Promise<unknown>;
-  /** Marks every entry of these calls old, and fetches again those someone is listening to. */
+  /** Keeps an answer that was fetched elsewhere, such as by the server that drew the page. False when it does not fit the call. */
+  prime(call: string, input: unknown, value: unknown): boolean;
+  /**
+   * Marks every entry of these calls old, and fetches again those someone is listening to. This is what a person's action
+   * asks for, so a failed entry is tried again at once and not after its wait.
+   */
   invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>): void;
   /**
    * Forgets every answer of these calls, at once (0060: sign-out). No value is kept, an answer still on its way is thrown
@@ -351,8 +356,22 @@ export function createCache(options: CacheOptions): Cache {
       for (const [, entry] of entries) {
         if (!calls.includes(entry.call)) continue;
         if (where !== undefined && !Object.entries(where).every(([field, wanted]) => ownValue(entry.input as Record<string, unknown> | undefined, field) === wanted)) continue;
+        if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
+        entry.retryTimer = undefined;
+        if (entry.snapshot.retryAt !== undefined) {
+          const { retryAt: _wait, ...rest } = entry.snapshot;
+          entry.snapshot = rest;
+        }
         markOld(entry);
       }
+    },
+    prime(call, input, value) {
+      const known = callOf(call);
+      if (known === undefined || options.mayHold?.(call) === false || validate(value, known.returns, call).length > 0) return false;
+      const entry = entryFor(call, input);
+      entry.snapshot = { status: 'ready', value, at: now(), stale: false, fetching: false };
+      for (const listener of [...entry.listeners]) listener();
+      return true;
     },
     forget(calls) {
       for (const [key, entry] of [...entries]) {

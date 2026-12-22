@@ -651,14 +651,18 @@ function markPrint(drawn: readonly Node[], print: string | undefined): void {
  * Until they have, the node is not drawn, so a part is never drawn half filled, such as a count with no number in it.
  * Its slots and `otherwise` wait with it; a node inside a slot waits only for what it reads itself. A failed call keeps its part empty: the page reads
  * `status.<name>` to draw a message in its place, and a busy part while it waits.
+ *
+ * Two nodes do not wait (0088): one whose data is already there, as while the next page of a list is on its way, and one that
+ * reads `status.<name>` too, because it says itself what it shows while there is no answer.
  */
 function waitsFor(node: CompositionNode, scope: Scope): string[] {
   const status = scope.status;
   if (status === undefined) return [];
   const names = new Set<string>();
-  for (const path of livePaths([node.each, node.when, node.props, node.text, node.reach])) {
+  const paths = livePaths([node.each, node.when, node.props, node.text, node.reach]);
+  for (const path of paths) {
     const [start, name = ''] = path.split('.');
-    if (start === 'data' && Object.hasOwn(status, name) && status[name] !== 'ready') names.add(name);
+    if (start === 'data' && Object.hasOwn(status, name) && status[name] !== 'ready' && !Object.hasOwn(scope.data, name) && !paths.includes(`status.${name}`)) names.add(name);
   }
   return [...names];
 }

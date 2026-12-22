@@ -365,6 +365,8 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--wash-danger-text` | `color-mix(in srgb, var(--color-danger) 70%, var(--color-text))` | The words on the danger wash. At least 4.5 against --wash-danger. | `color-mix(in srgb, #B3261E 70%, #111A33)` | `color-mix(in srgb, #9E0031 70%, #000000)` | `color-mix(in srgb, #F2A08C 70%, #F3EBDD)` |
 | `--wash-clear` | `transparent` | The fill of the clear wash (no fill, for an outlined label). Words on it use --wash-clear-text, at least 4.5 against it. | `transparent` | `transparent` | `transparent` |
 | `--wash-clear-text` | `var(--color-text)` | The words on the clear wash. At least 4.5 against --wash-clear. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--wash-action` | `var(--color-action)` | The fill of the action wash (a section or a label filled with the brand's colour). Words on it use --wash-action-text, at least 4.5 against it. The default is the action colour. | `#2447F9` | `#C00066` | `#C9A45C` |
+| `--wash-action-text` | `var(--color-surface)` | The words on the action wash, and every other colour a stack filled with it draws with. At least 4.5 against --wash-action. The default is the surface colour. | `#FFFFFF` | `#FFE600` | `#10261E` |
 | `--edge-none` | `transparent` | The edge colour for the none step of the edge scale. No edge. | `transparent` | `transparent` | `transparent` |
 | `--edge-faint` | `var(--color-line)` | The edge colour for the faint step of the edge scale. The brand's line colour. | `#C5CEE6` | `#000000` | `#635F3A` |
 | `--edge-strong` | `var(--color-line-strong)` | The edge colour for the strong step of the edge scale. The brand's stronger line colour. | `#111A33` | `#000000` | `#F3EBDD` |
@@ -624,6 +626,8 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--color-action` | `--pick-surface` | 3 | non-text | A ticked checkbox or radio is filled with the action colour and must be visible on its box. | 6.28 | 6.12 | 6.79 |
 | `--pick-line` | `--pick-surface` | 3 | non-text | The outline of a checkbox, radio or switch must be visible against its own box. | 6.28 | 21.00 | 6.79 |
 | `--pick-line` | `--color-surface` | 3 | non-text | The outline of a checkbox, radio or switch must be visible against the page. | 6.28 | 16.57 | 6.79 |
+| `--pick-line` | `--color-raised` | 3 | non-text | The filled symbol of a pressed toggle button with no fill is drawn in this colour, and must be visible on a card and on an overlay. | 6.28 | 16.57 | 6.79 |
+| `--pick-line` | `--color-overlay` | 3 | non-text | The filled symbol of a pressed toggle button with no fill is drawn in this colour, and must be visible on a card and on an overlay. | 6.28 | 16.57 | 6.79 |
 | `--color-text` | `--highlight-surface` | 4.5 | text | Words in a hovered, focused or active row of a menu, list or navigation must be readable on the row's fill. | 15.28 | 21.00 | 10.47 |
 | `--color-text` | `--nav-link-hover-surface` | 4.5 | text | The words of a link in a navigation must be readable on its fill under a pointer. | not measurable | not measurable | not measurable |
 | `--button-border-color` | `--color-surface` | 3 | non-text | A button's edge must be visible on the page, where the edge is what marks the button. | 6.28 | 16.57 | 6.79 |
@@ -708,6 +712,7 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--wash-muted-text` | `--wash-muted` | 4.5 | text | The words on the muted wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-danger-text` | `--wash-danger` | 4.5 | text | The words on the danger wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-clear-text` | `--wash-clear` | 4.5 | text | The words on the clear wash must be readable on it. | not measurable | not measurable | not measurable |
+| `--wash-action-text` | `--wash-action` | 4.5 | text | A section filled with the action colour holds words. | 6.28 | 4.83 | 6.79 |
 | `--edge-strong` | `--color-surface` | 3 | non-text | The strong edge is drawn as a shape (a switch's off track), so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
 | `--tab-selected-text` | `--color-surface` | 4.5 | text | The chosen tab's words must be readable on the page. | 17.22 | 16.57 | 13.46 |
 | `--tab-selected-text` | `--highlight-surface` | 4.5 | text | The chosen tab's words must be readable on the highlight a pill or a track draws. | 15.28 | 21.00 | 10.47 |

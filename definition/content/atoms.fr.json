@@ -122,6 +122,10 @@
       "name": "date-field",
       "what": "Une date. Celle-ci s'arrête au pas de largeur étroit."
     },
+    "day-grid": {
+      "name": "day-grid",
+      "what": "Les jours d'un mois. Les boutons à côté sont des blocs à part ; les recettes calendar et date-range les réunissent."
+    },
     "time-field": {
       "name": "time-field",
       "what": "Une heure."
@@ -292,6 +296,9 @@
     }
   },
   "samples": {
+    "starredBy": "Sam l’a mis en favori",
+    "initial": "S",
+    "star": "Mettre en favori",
     "heading": "Un titre",
     "sentence": "Une courte ligne de texte.",
     "link": "Retour à comment ça marche",
@@ -302,6 +309,25 @@
     "item1": "L'écrire une fois",
     "item2": "Le vérifier",
     "item3": "L'utiliser partout",
+    "dates": {
+      "stay": "Votre séjour",
+      "arrive": "Arrivée",
+      "leave": "Départ",
+      "pickDates": "Choisir les dates",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "firstMonth": "Premier mois",
+      "lastMonth": "Dernier mois",
+      "pickFirst": "Choisissez le premier jour",
+      "pickLast": "Choisissez le dernier jour",
+      "shut": [
+        {
+          "date": "2026-05-21",
+          "to": "2026-05-23",
+          "reason": "Fermé pour les fêtes"
+        }
+      ]
+    },
     "separator": "·",
     "notSent": "Rien n'a encore été envoyé.",
     "term1": "Prix",
@@ -668,6 +694,14 @@
       "message": "Invitez quelqu’un pour commencer à travailler ensemble.",
       "action": "Inviter quelqu’un"
     },
+    "calendar": {
+      "code": "calendar",
+      "body": "Un mois de jours, dont certains fermés, pour en choisir un."
+    },
+    "dateRange": {
+      "code": "date-range",
+      "body": "Un début et une fin dans un formulaire. Saisissez-les ou ouvrez le calendrier."
+    },
     "popover": {
       "code": "popover",
       "body": "Un panneau lié à un bouton. Contrairement à une infobulle, il peut contenir des choses sur lesquelles appuyer, et contrairement à une boîte de dialogue la page derrière reste accessible. Le navigateur le ferme avec Échap ou en cliquant ailleurs, et rend le focus au bouton. Il est fait avec l'atome bouton.",
@@ -751,6 +785,52 @@
         {
           "key": "third",
           "label": "Livrer"
+        }
+      ]
+    },
+    "stepMarker": {
+      "code": "step-marker",
+      "body": "Les étapes d’une tâche sous forme de repères sur lesquels on peut appuyer. Une étape faite montre une coche, et l’étape en cours est pleine et annoncée comme telle.",
+      "done": "Terminé",
+      "entries": [
+        {
+          "key": "plan",
+          "label": "Préparer",
+          "done": true
+        },
+        {
+          "key": "build",
+          "label": "Construire"
+        },
+        {
+          "key": "ship",
+          "label": "Livrer"
+        }
+      ]
+    },
+    "carousel": {
+      "code": "carousel",
+      "body": "Des diapositives vues une à une. Rien ne bouge avant d’appuyer sur lecture, et il attend sous le pointeur et le focus. Un balayage fait la même chose que les boutons.",
+      "label": "À la une",
+      "previous": "Diapositive précédente",
+      "next": "Diapositive suivante",
+      "play": "Lecture",
+      "pause": "Pause",
+      "entries": [
+        {
+          "key": "first",
+          "title": "Préparer",
+          "body": "Organisez la semaine."
+        },
+        {
+          "key": "second",
+          "title": "Construire",
+          "body": "Avancez pas à pas."
+        },
+        {
+          "key": "third",
+          "title": "Livrer",
+          "body": "Envoyez."
         }
       ]
     },

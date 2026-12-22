@@ -156,6 +156,34 @@ export function stateForAddress(
   return next;
 }
 
+/**
+ * For each name in a page's address, the page's path and query as the view is now, ready for another value of that name:
+ * `/books?q=sea&page=` for `page`. So a link to another page of a list keeps what it is narrowed and sorted by (0088). A
+ * page reads it as `address.<name>`. Names no slice owns stay as `search` has them.
+ */
+export function addressLinks(
+  definition: { readonly contract: { readonly state: Readonly<Record<string, StateSlice>> } },
+  page: { readonly route?: string; readonly address?: readonly string[] },
+  state: ContractState,
+  search = '',
+): Readonly<Record<string, string>> {
+  const { route } = page;
+  if (route === undefined) return {};
+  const parts = (page.address ?? []).flatMap(name => (Object.hasOwn(definition.contract.state, name) ? [{ name, slice: definition.contract.state[name] as StateSlice, value: stateAt(state, name) }] : []));
+  const links: Record<string, string> = {};
+  for (const { name, slice } of parts) {
+    for (const field of fieldsOf(slice)) {
+      const initial = isRecord(slice.initial) ? slice.initial[field.field] : undefined;
+      // The field itself is put back to its start, which is never written, and then named last.
+      const without = parts.map(part => (part.name === name && isRecord(part.value) ? { ...part, value: { ...part.value, [field.field]: initial } } : part));
+      const rest = new URLSearchParams(search);
+      const query = writeAddress(without, rest.has(field.name) ? search.replace(/^\?/, '').split('&').filter(segment => !new URLSearchParams(segment).has(field.name)).join('&') : search);
+      links[field.name] = `${route}${query === '' ? '?' : `${query}&`}${encode(field.name)}=`;
+    }
+  }
+  return links;
+}
+
 /** What the layer needs of a browser: where it is, its history, and `popstate`. The window fits this. */
 export interface AddressHost {
   readonly location: { readonly pathname: string; readonly search: string; readonly hash: string };

@@ -84,6 +84,12 @@ export function iconUses(definition: Definition): { readonly card: string; reado
   const found: { card: string; file: string; name: string | undefined; value: unknown }[] = [];
   for (const card of Object.values(definition.entries)) {
     const take = (use: string | undefined, settings: Readonly<Record<string, unknown>> | undefined): void => {
+      // A toggle button marked by its filled symbol draws that symbol too (0083), so every brand's set must have it, and a
+      // release must carry it. A name that cannot be known here has no filled form to look for.
+      if (use === 'toggle-button' && settings?.['mark'] === 'filled' && settings['icon'] !== undefined) {
+        const names = iconNames(card, settings['icon'], definition.helpers);
+        for (const name of names === undefined || names.length === 0 ? [undefined] : names.map(one => `${one}-filled`)) found.push({ card: card.name, file: card.file, name, value: settings['icon'] });
+      }
       const used = use === undefined ? undefined : ownValue(definition.entries, use);
       for (const [prop, schema] of Object.entries(used?.props?.properties ?? {})) {
         const value = ownValue(settings, prop);

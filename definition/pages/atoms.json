@@ -53,6 +53,7 @@
         "radio": { "name": "string", "what": "string" },
         "switch": { "name": "string", "what": "string" },
         "slider": { "name": "string", "what": "string" },
+        "day-grid": { "name": "string", "what": "string" },
         "date-field": { "name": "string", "what": "string" },
         "time-field": { "name": "string", "what": "string" },
         "file-field": { "name": "string", "what": "string" },
@@ -98,6 +99,9 @@
         "option-group": { "name": "string", "what": "string" }
       },
       "samples": {
+        "starredBy": "string",
+        "initial": "string",
+        "star": "string",
         "heading": "string",
         "sentence": "string",
         "link": "string",
@@ -109,6 +113,19 @@
         "item2": "string",
         "item3": "string",
         "separator": "string",
+        "dates": {
+          "stay": "string",
+          "arrive": "string",
+          "leave": "string",
+          "pickDates": "string",
+          "previousMonth": "string",
+          "nextMonth": "string",
+          "firstMonth": "string",
+          "lastMonth": "string",
+          "pickFirst": "string",
+          "pickLast": "string",
+          "shut": [{ "date": "string", "to": "string", "reason": "string" }]
+        },
         "notSent": "string",
         "term1": "string",
         "term2": "string",
@@ -315,6 +332,8 @@
           "message": "string",
           "action": "string"
         },
+        "calendar": { "code": "string", "body": "string" },
+        "dateRange": { "code": "string", "body": "string" },
         "popover": { "code": "string", "body": "string", "open": "string", "note": "string", "action": "string" },
         "menu": {
           "code": "string",
@@ -343,6 +362,22 @@
           "position": "string",
           "of": "string",
           "entries": [{ "key": "string", "label": "string" }]
+        },
+        "stepMarker": {
+          "code": "string",
+          "body": "string",
+          "done": "string",
+          "entries": [{ "key": "string", "label": "string", "done?": "boolean" }]
+        },
+        "carousel": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "previous": "string",
+          "next": "string",
+          "play": "string",
+          "pause": "string",
+          "entries": [{ "key": "string", "title": "string", "body": "string" }]
         },
         "tabs": {
           "code": "string",
@@ -624,6 +659,13 @@
                                           "iconplace": "end",
                                           "case": "upper",
                                           "tracking": "wide",
+                                          "label": "@content.samples.link"
+                                        }
+                                      },
+                                      {
+                                        "link": {
+                                          "to": "/how-it-works",
+                                          "leading": "tight",
                                           "label": "@content.samples.link"
                                         }
                                       }
@@ -1088,6 +1130,13 @@
                                       {
                                         "button": {
                                           "emphasis": "secondary",
+                                          "tone": "danger",
+                                          "label": "@content.samples.button"
+                                        }
+                                      },
+                                      {
+                                        "button": {
+                                          "emphasis": "secondary",
                                           "dashed": true,
                                           "label": "@content.samples.button"
                                         }
@@ -1147,7 +1196,27 @@
                                     "what": "@content.atoms.toggle-button.what",
                                     "children": [
                                       { "toggle-button": { "pressed": true, "label": "@content.samples.toggle" } },
-                                      { "toggle-button": { "density": "compact", "label": "@content.samples.toggle" } }
+                                      { "toggle-button": { "density": "compact", "label": "@content.samples.toggle" } },
+                                      {
+                                        "toggle-button": {
+                                          "iconalone": true,
+                                          "density": "compact",
+                                          "label": "@content.samples.star",
+                                          "children": [{ "icon": { "name": "star" } }]
+                                        }
+                                      },
+                                      {
+                                        "toggle-button": {
+                                          "iconalone": true,
+                                          "density": "compact",
+                                          "wash": "clear",
+                                          "outline": "none",
+                                          "icon": "star",
+                                          "mark": "filled",
+                                          "pressed": true,
+                                          "label": "@content.samples.star"
+                                        }
+                                      }
                                     ]
                                   }
                                 },
@@ -1388,6 +1457,21 @@
                                           "name": "start-date",
                                           "value": "2026-12-07",
                                           "maxwidth": "narrow"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.day-grid.name",
+                                    "what": "@content.atoms.day-grid.what",
+                                    "children": [
+                                      {
+                                        "day-grid": {
+                                          "month": "@state.atoms.month",
+                                          "start": "2026-05-07",
+                                          "on month": { "atoms.showMonth": { "month": "@event.month" } }
                                         }
                                       }
                                     ]
@@ -1718,6 +1802,12 @@
                                             },
                                             { "badge": { "dashed": true, "label": "@content.samples.badge" } }
                                           ]
+                                        }
+                                      },
+                                      {
+                                        "badge": {
+                                          "label": "@content.samples.initial",
+                                          "spokenlabel": "@content.samples.starredBy"
                                         }
                                       }
                                     ]
@@ -2097,6 +2187,18 @@
                                             }
                                           ]
                                         }
+                                      },
+                                      {
+                                        "stack": {
+                                          "wash": "action",
+                                          "padding": 4,
+                                          "gap": 2,
+                                          "children": [
+                                            { "text": { "text": "@content.samples.sentence" } },
+                                            { "text": { "tone": "muted", "text": "@content.samples.sentence" } },
+                                            { "button": { "label": "@content.samples.toggle" } }
+                                          ]
+                                        }
                                       }
                                     ]
                                   }
@@ -2399,6 +2501,12 @@
                                               ]
                                             }
                                           ]
+                                        }
+                                      },
+                                      {
+                                        "card": {
+                                          "behaviours": ["skip-offscreen"],
+                                          "children": [{ "text": { "text": "@content.samples.sentence" } }]
                                         }
                                       }
                                     ]
@@ -2786,6 +2894,51 @@
                                 },
                                 {
                                   "atom-example": {
+                                    "name": "@content.molecules.calendar.code",
+                                    "what": "@content.molecules.calendar.body",
+                                    "children": [
+                                      {
+                                        "calendar": {
+                                          "start": "2026-05-07",
+                                          "min": "2026-04-01",
+                                          "max": "2026-07-31",
+                                          "unavailable": "@content.samples.dates.shut",
+                                          "previousreason": "@content.samples.dates.firstMonth",
+                                          "nextreason": "@content.samples.dates.lastMonth",
+                                          "previouslabel": "@content.samples.dates.previousMonth",
+                                          "nextlabel": "@content.samples.dates.nextMonth"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.dateRange.code",
+                                    "what": "@content.molecules.dateRange.body",
+                                    "children": [
+                                      {
+                                        "date-range": {
+                                          "startname": "arrive",
+                                          "endname": "leave",
+                                          "start": "2026-05-07",
+                                          "end": "2026-05-11",
+                                          "unavailable": "@content.samples.dates.shut",
+                                          "label": "@content.samples.dates.stay",
+                                          "startlabel": "@content.samples.dates.arrive",
+                                          "endlabel": "@content.samples.dates.leave",
+                                          "open": "@content.samples.dates.pickDates",
+                                          "previouslabel": "@content.samples.dates.previousMonth",
+                                          "nextlabel": "@content.samples.dates.nextMonth",
+                                          "startprompt": "@content.samples.dates.pickFirst",
+                                          "endprompt": "@content.samples.dates.pickLast"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
                                     "name": "@content.molecules.menu.code",
                                     "what": "@content.molecules.menu.body",
                                     "children": [
@@ -3055,6 +3208,39 @@
                                           "movedownlabel": "@content.molecules.sortable.down",
                                           "positionlabel": "@content.molecules.sortable.position",
                                           "oflabel": "@content.molecules.sortable.of"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.stepMarker.code",
+                                    "what": "@content.molecules.stepMarker.body",
+                                    "children": [
+                                      {
+                                        "step-marker": {
+                                          "steps": "@content.molecules.stepMarker.entries",
+                                          "current": "build",
+                                          "done": "@content.molecules.stepMarker.done"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.carousel.code",
+                                    "what": "@content.molecules.carousel.body",
+                                    "children": [
+                                      {
+                                        "carousel": {
+                                          "slides": "@content.molecules.carousel.entries",
+                                          "label": "@content.molecules.carousel.label",
+                                          "previouslabel": "@content.molecules.carousel.previous",
+                                          "nextlabel": "@content.molecules.carousel.next",
+                                          "playlabel": "@content.molecules.carousel.play",
+                                          "pauselabel": "@content.molecules.carousel.pause"
                                         }
                                       }
                                     ]

@@ -9,16 +9,57 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Added
 
 - **A helper of your own** ([0084](docs/decisions/0084-a-sites-own-helper-is-steps-not-code.md), #335). A name for steps made of the product's helpers, in `helpers.json` or sent with `register` in `helpers`. No code: the door runs its worked cases, holds it to limits, and a site following live gets it with no redeploy. `find` and `get` now give helpers too, the site's own first. New refusals: IR322 to IR327. **Move a site to this release before its registry takes its first one:** an older release cannot run it, and a page that uses it will not draw. See [a helper of your own](docs/definition-format.md#a-helper-of-your-own).
+- **A step marker** ([0087](docs/decisions/0087-a-step-marker-is-a-list-look-and-slides-move-only-when-asked.md), #341). `list` takes `look: "steps"` and a `done` word. The `step-marker` recipe is pressable numbered steps with lines between them, a check for a done step and `aria-current="step"`.
+- **Carousel motion** (#341). A `slides` behaviour and a `carousel` recipe: previous, next, a swipe, a slide between panels, and a timed move that is off until a person presses play. It waits under the pointer and focus, and nothing moves for a person who asked for less motion. A `playing` that nothing can turn off is refused (IR153).
+- **A site may be fixed at build time** ([0089](docs/decisions/0089-a-site-may-be-fixed-at-build-time.md), #365). With `fixedAtBuild` in `inregister.json`, `generate` writes the cards and stylesheet rules the site's pages reach. It is off unless asked for, and refused on a site that follows a registry live, which stays the normal way.
+- **A section filled with the action colour** ([0090](docs/decisions/0090-a-section-filled-with-the-action-colour.md), #340). `"wash": "action"` on a `stack`, and what is in it takes the colour that reads on the fill. `--wash-action` and `--wash-action-text` set the pair, and the check holds it at 4.5. A badge, a tag and a button take the step too.
+- **A calendar and a range of dates** ([0086](docs/decisions/0086-a-calendar-is-one-coded-grid-and-two-recipes.md), #341). Two recipes, `calendar` and `date-range`, over one new atom, `day-grid`. By keyboard, touch and at 320px, in the page's language, with least and greatest dates and days that cannot be picked, each with a reason. A form sends plain dates. For one date, `date-field` is still the first choice, and `find` says so.
+- **`day-refusal`,** a helper that says why a typed day cannot be picked, from the same list the calendar reads.
+- **The format `changing`,** for a setting a person changes by using the block. Typed in, or bound to something no press can change, it is refused (IR181).
+- `date-time` takes `show: "month"`, the month and its year. `focus-restore` takes `to`, the part that takes focus as a panel opens.
+- **IR528** refuses a button tone that cannot be read on the button's own fill, and a see-through button fill that leaves words unreadable inside an inverse panel or a stack filled with the action colour.
+- **Pages drawn for a site whose server is not JavaScript** ([0085](docs/decisions/0085-a-site-in-any-language-asks-the-one-renderer-beside-it.md), #342). `inregister draw` runs beside the site and answers a page's HTML, with its data in it, to a server in any language. It is `renderPageToHtml`'s own HTML, so the browser adopts it. It follows the registry, so an accepted change is in the next page with no new build. It answers its own machine only, needs a key, and keeps and logs nothing it is given. The [guide](docs/server-rendering.md) has a client in PHP.
+- **A badge named apart from its letters** (#368). `badge` takes a `spokenlabel` word, said by a screen reader in place of the letters. A badge of one letter without it is refused (IR225).
+- **`leading` on `link`** (#368), a step of the leading scale, also per screen, as `text` has it, so a wrapped address stands as tall as the words round it. With no step a link now reads the brand's `--body-leading`, as `text` does.
+- **A card skipped while off screen** ([0083](docs/decisions/0083-marks-in-a-long-list.md), #368). The `skip-offscreen` behaviour, on the cards of a long list, sets `content-visibility: auto` once a card has been drawn and keeps its height, so the page's height does not move. Print draws every card. It is off unless a composition names it, and only a framed card takes it (IR157).
+- **A toggle button waits for its own save** (#368). While the action its `change` runs is under way, it takes no second press, and after the brand's short wait says `aria-busy` and `aria-disabled`, with focus kept and nothing drawn differently. A button already did this, with a spinner. No setting is needed, and `disabled` with a `reason` stays for a control that cannot be used.
+- **A small toggle button with an icon alone** (#368). With `iconalone` at the compact density, or with a `tap` step, it is a square of that height, down to 24px where the brand asks for it.
+- **A pressed state shown by a filled symbol** ([0083](docs/decisions/0083-marks-in-a-long-list.md), #368). `toggle-button` takes `icon`, and `mark: "filled"` draws that symbol's filled form while pressed, such as a filled star. With `wash: "clear"` there is no fill, and the filled symbol takes the brand's `--chosen-line`, or `--pick-line`. Both icon sets gain `star-filled`; a set of your own names a filled form with `-filled` on the end. The check refuses a use where only colour would change: `mark: "none"` with a `wash` (IR136), or a filled symbol drawn the same as the outlined one (IR833). A brand whose set has no filled form is refused (IR803).
+- **A list its API searches, sorts and pages** ([0088](docs/decisions/0088-a-call-may-follow-shared-state.md), #366, [guide](docs/paged-lists.md)). A page's call input may bind shared state (`"page": "@state.books.page"`), and the call is asked again as it changes. The `paged-list` recipe comes with its wiring, and `get` now gives every card a recipe is made with. Behaviours `mark-busy`, `within-count` and `hold-place`; `@address.<name>` for page links; `pageInputs` for a server.
+- IR664 to IR669 refuse a list with a piece left out.
 
 ### Changed
 
 - **The registry refuses a part of a change it does not know** (IR900, #335), inside `edits`, `remove`, `assets` and each asset too. It used to say "accepted", raise the version and write nothing. So is a change that would write nothing, and taking out a name that is not there.
+- `carousel` and `slideshow` are no longer other names of the left-out `auto-playing-carousel`.
+- A button that turns a value over with `not` now counts as a way to set it back to false (IR153).
+- **Buttons are ringed in a dark area** ([0091](docs/decisions/0091-a-dark-area-keeps-what-is-drawn-in-it-readable.md), #350). In an inverse panel, a band or a stack filled with the action colour, every button with a fill or an edge is ringed in the area's words, as thick as `--rule-width`. This is a visible change on existing sites. A block of your own that swaps colours sets `--ir-area-ring` and `--ir-area-words` ([guide](docs/brands.md#a-dark-area)).
+- **A card, or any part of a change, that nests over 100 deep is refused** (IR182, #342), at the door, by the check, `generate` and `format`. One deep enough used to stop the service. A site keeps its last good definition when one like it arrives, or one with a part of the wrong kind.
 
 ### Fixed
 
 - **A name every object has, such as `constructor`, is a name nobody gave** (#335), in the check, the registry and the page. Sixteen helpers threw while a page was drawn when a backend's answer had a field called `toString`; a bind to `props.constructor` passed the check.
 - **A secret field read by name through a helper cannot reach the address** (IR661, #335), such as `{ "@local.form": "at", "key": "token" }`. The check now looks at the field a helper is told to read.
 - **Long lists are quick in `kept`, `dropped`, `added`, `ordered`, `holds-all` and `holds-part`** (#335). Ten thousand items against ten thousand took one to six seconds, and now take a few thousandths.
+- **A button with a tone can be read in an inverse panel and in a band** (#350). A second, quiet or text button keeps its own fill there, so its tone is now the page's, not the dark area's light words.
+- **A button's shape is seen in an inverse panel and in a band** (#350). Every button with a fill or an edge is ringed there in the area's words, as thick as `--rule-width`. This changes how those buttons look in dark areas on existing sites. A block of your own that swaps colours sets `--ir-area-ring` to get the same ([guide](docs/brands.md#a-dark-area)).
+- A `date-field` whose value the page holds as it changes keeps the parts still typed when one part is cleared (#341).
+- **Success and warning words, and the filled part of a meter, a progress bar and a spinner, can be seen in a dark area** (#350).
+- **Text the registry was given can no longer start a new line in its log** (#342).
+- **A page that cannot be sent to the drawing process leaves no timer behind** (#342).
+- **The drawing process stops when its service is ended in the middle of a page** (#342).
+- **A page with a coded atom that asks `CSS.supports` is drawn on a server** (#342). It failed with `CSS is not defined`, so the registry answered 404 for that page at `/pages/<name>`.
+- A button held while its action runs keeps saying `aria-disabled` when it is drawn again in the meantime.
+- A table a server drew is taken over with its rows, so a later change of rows no longer leaves empty ones beside the new.
+- An action that makes a failed call out of date asks it again at once.
+
+### Upgrading from 0.11
+
+- Run `generate` again, and ship the runtime and the stylesheet together.
+- A `toggle-button` with `iconalone` at the compact density, or with a `tap` step, is now square and narrower than before.
+- `--pick-line` is now held to 3 to 1 on `--color-raised` and `--color-overlay` as well. If IR505 names it there, change one of the two colours.
+- A badge of one letter needs a `spokenlabel` (IR225).
+- A `toggle-button` with `mark: "none"` and a `wash` is refused (IR136). Keep the tick, or give it an `icon` and `mark: "filled"`.
 
 ## 0.11.0 - Unreleased
 
