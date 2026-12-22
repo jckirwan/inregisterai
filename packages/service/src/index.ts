@@ -15,3 +15,5 @@ export { PageDrawer } from './drawer.ts';
 export { MemoryAuthStore, MemoryStore, mongoAuthStore, mongoStore, restore } from './store.ts';
 export type { AuthStore, ClientRecord, Kept, LoginBinding, Store, StoredFile, StoreModule, TokenRecord } from './store.ts';
 export { serveDrawing } from './draw-loop.ts';
+export { runDraw, startDrawService } from './draw-service.ts';
+export type { DrawService, DrawServiceOptions } from './draw-service.ts';

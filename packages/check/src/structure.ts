@@ -1,4 +1,4 @@
-import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_FIXED_KEYS, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate } from '@inregister/definition';
+import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MOST_NESTED, MANIFEST_FIXED_KEYS, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkChanging, checkLiteralFormat } from './formats.ts';
@@ -10,6 +10,11 @@ import { closestNames } from './suggest.ts';
 import { checkTogetherRules, nodeTogetherProblems, togetherProblems } from './together.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
+
+/** What the check and the door both say of a file, or a part of a change, that nests too deep. */
+export function nestsTooDeep(where: string): Problem {
+  return error('IR182', `This nests more than ${MOST_NESTED} deep, counting each list and group inside another, so nothing in it was read.`, where, 'Register the inner parts as blocks of their own and place them by name. A page of ordinary blocks nests about 30 deep.');
+}
 
 /**
  * Shared list and structure.
@@ -63,6 +68,7 @@ export function checkStructure(definition: Definition): Problem[] {
   const out: Problem[] = definition.loadProblems.map(problem =>
     error('IR100', `The definition could not be read cleanly: ${problem}.`, 'definition', 'Fix this first. Other results may change once it is fixed.'),
   );
+  for (const where of definition.tooDeep ?? []) out.push(nestsTooDeep(where));
   checkManifestKeys(definition, out);
   checkFixedAtBuild(definition, out);
   checkOldNames(definition, out);

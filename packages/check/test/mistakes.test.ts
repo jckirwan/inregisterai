@@ -65,6 +65,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-to-nowhere.json': ['IR114'],
   // A run of spacers copies an old page's room; the sections look gives it from the brand (#296).
   'spacers-in-a-row.json': ['IR179'],
+  // Read as if it were not there, so no other rule walks it.
+  'nested-too-deep.json': ['IR182'],
   'pagination-to-a-script.json': ['IR137'],
   // One word is a number and one is no step of the column scale, so the one rule names both.
   'table-widths-typed-in.json': ['IR176'],

@@ -43,7 +43,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { ASSET_FILE, assetMime, changedKey, entryHash, MAX_BY_VALUE, planOf } from '@inregister/definition';
+import { ASSET_FILE, assetMime, changedKey, entryHash, MAX_BY_VALUE, MOST_NESTED, nestsPast, planOf } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { brandStylesheet, ownerChunkAddress, ownerCode, webBundle } from '../../generate/src/web.ts';
 import { ownerHeadTags } from '../../web/src/server/owner-links.ts';
@@ -51,6 +51,7 @@ import { fontHeadTags } from '../../web/src/server/font-links.ts';
 import type { WebFonts } from '../../web/src/definition.ts';
 import type { Auth } from './auth.ts';
 import { readLimited } from './body.ts';
+import { plainLog } from './log-line.ts';
 import { createRegistryGateway } from './gateway.ts';
 import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { MAX_ASSET_BYTES } from './registry.ts';
@@ -253,7 +254,7 @@ function liveScript(pageKey: string): string {
 
 /** Starts the live side of a registry. */
 export async function startLive(registry: Registry, options: LiveOptions): Promise<Live> {
-  const log = options.log ?? ((): void => undefined);
+  const log = plainLog(options.log ?? ((): void => undefined));
   const states = new Map<string, StateValue>();
   const subscribers = new Map<string, Set<WebSocket>>();
   /** The `changed:` keys held in `states`. A key is held only while a socket follows it. */
@@ -904,6 +905,8 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
         } catch {
           return answer(response, 400, 'application/json', JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'The body must be JSON, and under 2 MB.' } }));
         }
+        // The door says IR182 of a change that nests too deep. One deeper still is refused before anything here walks it.
+        if (nestsPast(body, MOST_NESTED * 10)) return answer(response, 400, 'application/json', JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32600, message: `The body nests more than ${MOST_NESTED * 10} deep. A card may nest ${MOST_NESTED} deep.` } }));
         // A caller who has not signed in may look. Trying to register is where the sign-in starts.
         if (who.kind === 'anonymous' && canWrite && callsRegister(body)) return challenge(response, false);
       }
@@ -922,6 +925,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
         const text = await readBody(request);
         if (text === 'too-large') return tooLarge(response, request, 'text/plain', 'The content is too large. The most is 2 MB.');
         content = JSON.parse(text);
+        if (nestsPast(content, MOST_NESTED)) return answer(response, 400, 'text/plain', `The content nests more than ${MOST_NESTED} deep.`);
       } catch {
         return answer(response, 400, 'text/plain', 'The content must be JSON, and under 2 MB.');
       }

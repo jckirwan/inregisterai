@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:pat
 import { LEGACY_OWNER, mergeOwners, ownerFromFile, tiersFrom } from './owners.ts';
 import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
+import { MOST_NESTED, nestsPast } from './depth.ts';
 import { ASSET_FILE } from './images.ts';
 import { addedSteps, mergeScales, resolveScales } from './scales.ts';
 import { ATOMS_FOLDER, OLD_ATOMS_FOLDER, OLD_LEVELS, PAGE_FRAMES, PROVIDER_FIELDS } from './types.ts';
@@ -13,8 +14,15 @@ import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCa
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
 
+/** The files of the definition being read that nest too deep. Reading is one step with no wait in it, so one list serves. */
+let tooDeep: string[] = [];
+
+/** A file's JSON. One that nests too deep is noted for the check (IR182) and read as empty, so nothing after this walks it. */
 function readJson<T>(file: string): T {
-  return JSON.parse(readFileSync(file, 'utf8')) as T;
+  const value: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  if (!nestsPast(value, MOST_NESTED)) return value as T;
+  tooDeep.push(file);
+  return (Array.isArray(value) ? [] : {}) as T;
 }
 
 function jsonFiles(dir: string): string[] {
@@ -58,7 +66,9 @@ function appWordsFrom(file: string, loadProblems: string[]): readonly string[] |
  */
 export function loadDefinition(root: string): Definition {
   const loadProblems: string[] = [];
+  tooDeep = [];
   const manifest = readJson<Manifest>(join(root, 'inregister.json'));
+  if (tooDeep.length > 0) throw new Error(`inregister.json nests more than ${MOST_NESTED} deep, so it cannot be read.`);
 
   const readBrand = (file: string): Tokens => {
     if (!existsSync(file)) {
@@ -184,6 +194,7 @@ export function loadDefinition(root: string): Definition {
     for (const file of jsonFiles(folder)) {
       // A card may be written in the shorthand. Its shapes are turned into the long form here, its placed blocks below.
       const written = readJson<WrittenCard>(file);
+      if (tooDeep.includes(file)) continue;
       if (written['kind'] === 'behaviour') {
         readBehaviour(file, false, written);
         continue;
@@ -367,6 +378,7 @@ export function loadDefinition(root: string): Definition {
     images,
     ...(library === undefined ? {} : { library }),
     loadProblems,
+    ...(tooDeep.length === 0 ? {} : { tooDeep: tooDeep.map(file => relative(root, file)) }),
     oldNames: { levels: oldLevels, atomsFolder: oldAtomsFolder },
   };
 }

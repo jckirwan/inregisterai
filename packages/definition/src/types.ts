@@ -1188,6 +1188,8 @@ export interface Definition {
   readonly images: Readonly<Record<string, ImageAsset>>;
   /** Problems found while reading, such as two entries with one name. */
   readonly loadProblems: readonly string[];
+  /** Files, or parts of a change, that nest more than MOST_NESTED deep (IR182). None of what they hold is in this definition. */
+  readonly tooDeep?: readonly string[];
   /**
    * Cards read with a level name from before 0066, and the name they gave, and the definition's own atoms read from the old
    * `blocks/` folder. Each is read as it is today, and the check warns (IR177). Left out where a definition was made by hand.

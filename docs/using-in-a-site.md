@@ -434,7 +434,9 @@ const server = await import('./vendor/inregister/web/server.js');
 const html = server.renderPageToHtml({ definition, page: 'home-page', language: 'en', data: {} });
 ```
 
-It takes the same options as `renderPage`, without `onAction`. The result is the page's own element with everything inside it, plus a small stylesheet for the column layouts that only a browser can measure. Once the runtime is in the browser, draw the page again and swap it in.
+It takes the same options as `renderPage`, without `onAction`. The result is the page's own element with everything inside it, plus a small stylesheet for the column layouts that only a browser can measure. Once the runtime is in the browser, call `drawPage` on that element with the same options: it adopts every atom's own element and draws none of them again. Some atoms, such as links, buttons and text fields, still draw their own inside once more as they wake.
+
+A server in another language, such as PHP or .NET, asks the release's drawing service for the same HTML: see [drawing pages on a server that is not JavaScript](server-rendering.md).
 
 A page with parts (`"part": true`) draws them in the light DOM by default, which works on any host. Pass `partStylesheets: ['/vendor/inregister/web/ir-atoms.css', '/src/inregister/web/brands.css']` and each part is written as declarative shadow DOM instead: a `<template shadowrootmode="open">` with a `<link>` to each sheet inside it, so the browser shares the fetched files. `mountPart` on such a host takes the shadow root over and swaps the links for the shared adopted sheet. Leave it out where the host's stack strips `<template>`. `server.js` also exports `fromContentfulRichText` and `contentProblems`.
 

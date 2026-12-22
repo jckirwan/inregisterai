@@ -11,10 +11,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys } from '@inregister/definition';
+import { LEGACY_OWNER, MOST_NESTED, nestsPast, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
-import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, unsafeBrandText } from '../../check/src/index.ts';
+import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, nestsTooDeep, unsafeBrandText } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
 import { find } from '../../generate/src/find.ts';
 import type { FindResult } from '../../generate/src/find.ts';
@@ -428,6 +428,12 @@ export class Registry {
   register(given: Change, options: { dryRun?: boolean; who?: string; maintainer?: boolean } = {}): Answer {
     this.#catchUp();
     const before = this.#definition;
+    // First of all, before anything walks the change: one that nests too deep would end the service, or hold it for minutes (IR182).
+    const deep = [
+      ...(given.cards ?? []).filter(card => nestsPast(card, MOST_NESTED)).map(card => String(card['name'])),
+      ...Object.entries(given).filter(([part, value]) => part !== 'cards' && nestsPast(value, MOST_NESTED)).map(([part]) => `(the change): ${part}`),
+    ];
+    if (deep.length > 0) return { accepted: false, version: this.#version, problems: deep.map(nestsTooDeep), written: [] };
     const languages = [...before.manifest.languages, ...(given.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
     const refused: Problem[] = [];
     // `remove.words` is the same as a null for the key in every language, so it takes the same road through the check.
@@ -663,6 +669,15 @@ export class Registry {
       const { locks: _locks, ...rest } = candidate;
       candidate = rest;
     }
+
+    // Small edits add up: a card is held to the same depth as it will be written, or it could not be read again.
+    for (const name of cards.keys()) {
+      const written = candidate.entries[name];
+      if (written === undefined) continue;
+      const { file, ...long } = written;
+      if (nestsPast(long, MOST_NESTED) && nestsPast(shortenCard(long as unknown as WrittenCard, candidate.entries), MOST_NESTED)) refused.push(nestsTooDeep(file));
+    }
+    if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
 
     // Every page is checked again, so a lock that would break a use that already sets it is refused (IR308).
     const after = check(candidate);

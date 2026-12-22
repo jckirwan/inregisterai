@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
+import { LEGACY_OWNER, MOST_NESTED, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, nestsPast, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
 import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, VariantCard, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
@@ -177,7 +177,24 @@ function overlayOwners(definition: Definition, overlay: Overlay, file: string): 
 }
 
 /** Returns a new definition with the overlay applied. `file` is shown as the place the overlay's cards came from. */
-export function applyOverlay(definition: Definition, overlay: Overlay, file: string): Definition {
+/** The overlay without what nests too deep, and what that was, so nothing after this walks it (IR182). */
+function withoutDeep(overlay: Overlay, file: string): { overlay: Overlay; tooDeep: string[] } {
+  const tooDeep: string[] = [];
+  const kept = Object.entries(overlay).flatMap(([part, value]): [string, unknown][] => {
+    if (part === 'entries' && Array.isArray(value)) {
+      const [deep, sound] = [true, false].map(wanted => (value as CardInFile[]).filter(card => nestsPast(card, MOST_NESTED) === wanted)) as [CardInFile[], CardInFile[]];
+      tooDeep.push(...deep.map(card => `${file}: ${card.name}`));
+      return [[part, sound]];
+    }
+    if (!nestsPast(value, MOST_NESTED)) return [[part, value]];
+    tooDeep.push(`${file}: ${part}`);
+    return [];
+  });
+  return { overlay: Object.fromEntries(kept) as Overlay, tooDeep };
+}
+
+export function applyOverlay(definition: Definition, given: Overlay, file: string): Definition {
+  const { overlay, tooDeep } = withoutDeep(given, file);
   const { shared, ...brandChanges } = overlay.brands ?? {};
   const contract = overlay.contract ?? {};
   const owners = overlayOwners(definition, overlay, file);
@@ -200,6 +217,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
   return {
     ...definition,
     loadProblems: [...definition.loadProblems, ...shapeProblems, ...scaleProblems],
+    ...(tooDeep.length === 0 ? {} : { tooDeep: [...(definition.tooDeep ?? []), ...tooDeep] }),
     oldNames: { levels: oldLevels, atomsFolder: definition.oldNames?.atomsFolder ?? false },
     manifest: merged(definition.manifest as unknown as Readonly<Record<string, unknown>>, manifestChanges) as unknown as Definition['manifest'],
     entries,

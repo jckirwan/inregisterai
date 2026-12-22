@@ -38,6 +38,10 @@ export function runGenerate(args: readonly string[]): number {
   const [definitionDir = 'definition', outDir = 'generated'] = args.filter((_, index) => at === -1 || (index !== at && index !== at + 1));
   if (!existsSync(join(definitionDir, 'inregister.json'))) throw new Error(`${definitionDir} is not a definition folder. It has no inregister.json.`);
   const definition = loadDefinition(resolve(definitionDir));
+  if (definition.tooDeep !== undefined) {
+    console.error(`${definition.tooDeep.join(', ')} nests too deep to be read, so nothing was written. The check says what to do (IR182).`);
+    return 1;
+  }
   for (const problem of definition.loadProblems) console.error(`warning: ${problem}`);
   const fontBase = fontBaseFromEnv(process.env);
   // A site built with the address of its registry follows it live, and draws what the registry holds then (0089).
