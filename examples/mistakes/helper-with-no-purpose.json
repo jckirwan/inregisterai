@@ -1,0 +1,29 @@
+{
+  "story": "A site's own helper does not say what it is for, so no one looking for it could find it.",
+  "helpers": {
+    "stock.low": {
+      "value": "integer",
+      "takes": {
+        "few": "integer"
+      },
+      "returns": "boolean",
+      "steps": {
+        "low": {
+          "@value": "compare",
+          "is": "below",
+          "than": "@args.few"
+        }
+      },
+      "gives": "@steps.low",
+      "cases": [
+        {
+          "value": 3,
+          "args": {
+            "few": 5
+          },
+          "gives": true
+        }
+      ]
+    }
+  }
+}

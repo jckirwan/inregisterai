@@ -309,7 +309,7 @@ function checkChildren(card: Card, out: Problem[]): void {
 
 function describe(definition: Definition, name: string): string {
   const purpose = ownValue(definition.entries, name)?.purpose;
-  return purpose === undefined ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
+  return typeof purpose !== 'string' ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
 }
 
 function unknownUse(visit: Visit, use: string): Problem {

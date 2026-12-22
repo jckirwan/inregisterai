@@ -46,6 +46,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `helper-grows-too-large.json` | A helper doubles its answer at every step | IR324 |
 | `helper-gives-the-wrong-answer.json` | A worked case says one thing and the steps another | IR325 |
 | `helper-with-no-dot.json` | A site's own helper has a name a later release could take | IR326 |
+| `helper-with-no-purpose.json` | A site's own helper does not say what it is for | IR184 |
 | `helper-copied.json` | One helper under two names | IR327 |
 | `redeclared-helper.json` | A site rewrites the card of a shipped helper, `count`, while the product's code still runs | IR319 |
 | `helper-sets-wrong-shape.json` | `with-field` sets a whole-number field to words | IR311 |

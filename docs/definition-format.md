@@ -565,6 +565,8 @@ A stepper marks a step done when its place is before the current one. The value 
 
 ### A helper of your own
 
+**Move every site that follows this registry to release 0.12.0 first.** An older release has nothing to run a helper of your own with, and a page that uses one does not draw. The registry cannot see which release a site runs. It says this once, when it takes the first one.
+
 When a page needs the same nested helpers in several places, give them one name. A site's own helper is a list of steps, each one of the product's helpers, and never code ([0084](decisions/0084-a-sites-own-helper-is-steps-not-code.md)). It is in `helpers.json`, and a change to it goes through `register` like any other:
 
 ```json
@@ -591,7 +593,10 @@ A page uses it as it uses any other: `{ "@item.left": "stock.tone", "few": 5 }`.
 - The name has a dot in it, such as `stock.tone`. The product's never do.
 - A step passes one value through one helper. It reads `@value`, `@args` and the steps above it, and nothing else (IR322). Hand it anything more as an arg, where the page uses it.
 - The registry runs every case, and refuses a wrong answer (IR325). Cover each kind of answer.
-- It may not reach itself (IR323), and has limits so it cannot slow a page or fill its memory (IR324): 16 steps, 64 with the helpers inside written out, an answer that holds an input at most 16 times, 50 cases and 8,192 characters. A site may have 100.
+- It may not reach itself (IR323), and has limits so it cannot slow a page or fill its memory (IR324): 6 steps, 12 with the helpers inside written out, an answer that holds an input at most 4 times, 12 small cases and 4,096 characters. It may use another of your own, and that one uses only the product's. A site may have 50.
+- It has a `purpose` in words (IR184), and a case may name only a language your definition has (IR313).
+- One draw of a page may do only so much work, counted as it runs. Past that every helper gives nothing, the rest of the page draws, and the console says so once. No ordinary page comes near it: sorting 5,000 names is under a twentieth.
+- A field to read, such as the `key` of `at`, is typed in the step. One made while the page runs is treated as a secret on its way to an address (IR661).
 - It gives a name such as `warning`, never words to show (IR201). For words, pick a shared word by it: `{ "$word": "stock", "select": { "$bind": "item.left", "via": "stock.tone", "args": { "few": 5 } } }`, with `stock.warning` and `stock.success` in every language.
 
 It is for small work on what a page already has. It cannot loop, multiply, or make a new value for each item. A real calculation belongs to a backend: make it a call.

@@ -339,13 +339,13 @@ export class IrPage extends HTMLElement {
     if (value !== undefined) {
       try {
         const turned = item.map === undefined ? value : this.#contract?.map(item.map, value);
-        if (!Object.is(loaded.data[name], turned)) loaded.data = { ...loaded.data, [name]: turned };
+        if (!Object.is(ownValue(loaded.data, name), turned)) loaded.data = { ...loaded.data, [name]: turned };
       } catch (error) {
         failure ??= error instanceof Error ? error.message : String(error);
       }
     }
     const status = failure === undefined ? 'ready' : 'error';
-    if (failure !== undefined && loaded.status[name] !== 'error') console.error(`InRegisterAi: the call "${item.call}" for "${name}" on "${loaded.page}" failed: ${failure}`);
+    if (failure !== undefined && ownValue(loaded.status, name) !== 'error') console.error(`InRegisterAi: the call "${item.call}" for "${name}" on "${loaded.page}" failed: ${failure}`);
     this.#report(loaded, name, status, { name, call: item.call, status, ...(failure === undefined ? {} : { reason: failure }) });
   }
 

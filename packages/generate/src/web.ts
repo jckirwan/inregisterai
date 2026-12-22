@@ -831,7 +831,7 @@ export function sharedList(definition: Definition): SharedList {
     entries: Object.values(definition.entries).map(card => ({
       name: card.name,
       // A name that another block now has, or that a block of the definition claims over a released one, is not offered twice.
-      aliases: (card.aliases ?? []).filter(alias => definition.entries[alias] === undefined && aliasOwner(definition, alias) === card.name),
+      aliases: (Array.isArray(card.aliases) ? card.aliases : []).filter((alias: string) => definition.entries[alias] === undefined && aliasOwner(definition, alias) === card.name),
       level: card.level,
       purpose: card.purpose,
       kind: card.kind,

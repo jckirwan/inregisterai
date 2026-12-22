@@ -30,12 +30,31 @@ afterAll(async () => {
   rmSync(out, { recursive: true, force: true });
 });
 
+test('compositions that each double what they are handed stop where the draw runs out of work, and the page still draws', () => {
+  const draw = (levels: number) => {
+    const ran = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'growth.dom.ts'), String(levels)], { stdout: 'pipe', stderr: 'pipe' });
+    if (ran.exitCode !== 0) throw new Error(ran.stderr.toString());
+    return JSON.parse(ran.stdout.toString().trim().split('\n').at(-1) ?? '{}') as { seen: Record<'join' | 'word', { letters: number; heading: boolean }>; said: string[] };
+  };
+  const few = draw(8);
+  expect(few.said).toEqual([]);
+  expect(few.seen.join.letters).toBeGreaterThan(256 * 8);
+  expect(few.seen.word.letters).toBe(few.seen.join.letters);
+  const many = draw(26);
+  for (const way of ['join', 'word'] as const) {
+    expect(many.seen[way].heading).toBe(true);
+    expect(many.seen[way].letters).toBeLessThan(10_000);
+  }
+  expect(many.said).toHaveLength(1);
+  expect(many.said[0]).not.toContain('private');
+}, 60_000);
+
 test('a server and a browser agree, on plain values, odd ones and a card over the limits', async () => {
   const step = (from: string, via: string, args: Record<string, unknown> = {}) => ({ $bind: from, via, args });
   const cards = {
     'list.top': { purpose: 'The first names in order.', returns: { type: 'array' }, steps: { some: step('value', 'where', { tests: [{ field: 'n', is: 'at-least', to: { $bind: 'args.than' } }] }), order: step('steps.some', 'sorted', { by: 'name', direction: 'ascending' }), top: step('steps.order', 'taken', { count: 3 }), names: step('steps.top', 'values', { field: 'name' }) }, gives: { $bind: 'steps.names' }, cases: [] },
     'word.number': { purpose: 'A typed number, or nothing.', returns: { type: 'number' }, steps: { read: step('value', 'read-number'), safe: step('steps.read', 'or', { else: 0 }) }, gives: { $bind: 'steps.safe' }, cases: [] },
-    'word.double': { purpose: 'Too much.', returns: {}, steps: Object.fromEntries(Array.from({ length: 16 }, (_, at) => [`s${at}`, step(at === 0 ? 'value' : `steps.s${at - 1}`, 'join', { with: { $bind: at === 0 ? 'value' : `steps.s${at - 1}` } })])), gives: { $bind: 'steps.s15' }, cases: [] },
+    'word.double': { purpose: 'Too much.', returns: {}, steps: Object.fromEntries(Array.from({ length: 5 }, (_, at) => [`s${at}`, step(at === 0 ? 'value' : `steps.s${at - 1}`, 'join', { with: { $bind: at === 0 ? 'value' : `steps.s${at - 1}` } })])), gives: { $bind: 'steps.s4' }, cases: [] },
   } as unknown as Record<string, Helper>;
   const rows = ['Zoë', 'ana', 'Émile', 'eva', 'Ångström', 'zed'].map((name, n) => ({ key: `r${n}`, name, n }));
   const runs = ['en', 'fr', 'es', 'sv'].flatMap(language => ['list.top', 'word.number', 'word.double'].flatMap(name => [rows, [...rows, null, { n: '3' }, 7], '1 234,5', '1,234.5', '', null, 0.1, { toString: 1 }, { constructor: { n: 1 } }].map(value => ({ language, name, value }))));

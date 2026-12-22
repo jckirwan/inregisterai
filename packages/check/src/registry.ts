@@ -379,7 +379,7 @@ function coveredBy(definition: Definition, tag: string): string[] {
 
 function describe(definition: Definition, name: string): string {
   const purpose = ownValue(definition.entries, name)?.purpose;
-  return purpose === undefined ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
+  return typeof purpose !== 'string' ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
 }
 
 /** Files in the code's own folder that share its name without the extension, such as the card `tooltip.json` beside `tooltip.ts`. */

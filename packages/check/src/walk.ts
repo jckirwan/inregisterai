@@ -1,4 +1,4 @@
-import { childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate, ownValue } from '@inregister/definition';
+import { bindProblem, childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate, ownValue } from '@inregister/definition';
 import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } from '@inregister/definition';
 import { addressFields } from '@inregister/definition/address';
 import { error, plainIssues, quoteList } from './problem.ts';
@@ -107,7 +107,7 @@ function resolveStatus(page: PageCard, rest: readonly string[], path: string): R
 
 /** `address.<name>`: the page's path and query as the view is now, ready for another value of that name (0088). */
 function resolveAddress(scope: Scope, page: PageCard, rest: readonly string[], path: string): Resolved {
-  const listed = (page.address ?? []).flatMap(name => addressFields(scope.definition.contract.state[name]?.address).map(field => field.name));
+  const listed = (page.address ?? []).flatMap(name => addressFields(ownValue(scope.definition.contract.state, name)?.address).map(field => field.name));
   if (rest.length === 1 && listed.includes(rest[0] as string)) return { ok: true, schema: { type: 'string', format: 'path' } };
   return {
     ok: false,
@@ -355,6 +355,11 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
         ? `Use a helper that exists. The closest ${close.length === 1 ? 'is' : 'are'} ${quoteList(close)}. If none fits, register one of your own first, as steps made of the product's helpers.`
         : 'Use find to look for a helper. If none fits, register one of your own first, as steps made of the product\'s helpers, with its shapes and worked cases.';
     out.push(error('IR310', `"${bind.$bind}" is passed through a helper called "${String(bind.via)}", which does not exist.`, where, fix));
+    return undefined;
+  }
+  const much = bindProblem(bind, helpers);
+  if (much !== undefined && much.kind !== 'circle') {
+    out.push(error('IR324', `"${bind.$bind}" goes through helpers of your own inside each other, and ${much.kind === 'holds' ? `the answer could hold "${much.what ?? ''}" ${much.is} times over` : `comes to ${much.is} operations or more`}. The most is ${much.most}.`, where, 'Hand each helper plain values, and not what another one gave. Ask a backend, with a call, for anything larger.'));
     return undefined;
   }
   const value = resolved.ok && !isOpen(resolved.schema) ? resolved.schema : undefined;

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { HELPER_LIMITS, SHIPPED_HELPERS, stepsProblem } from '@inregister/definition';
 import type { Bind, Helper } from '@inregister/definition';
 import { runHelper } from '../src/helpers.ts';
+import { DRAW_WORK, inOneDraw, spend, TooMuchWork, withWork } from '../src/work.ts';
 import { resolveValue } from '../src/render/resolve.ts';
 import { SAMPLE_HELPERS } from './sample-helpers.ts';
 
@@ -62,15 +63,15 @@ describe('what the runner refuses by itself', () => {
   });
 
   test('one that doubles what it holds: by steps, by lists, by groups, by what it gives, and through others', () => {
-    const doubling = (via: string, args: (last: Bind) => Record<string, unknown>): Record<string, Bind> => Object.fromEntries(Array.from({ length: 16 }, (_, at) => {
+    const doubling = (via: string, args: (last: Bind) => Record<string, unknown>): Record<string, Bind> => Object.fromEntries(Array.from({ length: HELPER_LIMITS.steps }, (_, at) => {
       const last = bind(at === 0 ? 'value' : `steps.s${at - 1}`);
       return [`s${at}`, bind(last.$bind, via, args(last))];
     }));
-    nothing({ 'a.a': card(doubling('join', last => ({ with: last })), bind('steps.s15')) });
-    nothing({ 'a.a': card(doubling('added', last => ({ with: last })), bind('steps.s15')) }, 'a.a', [1]);
-    nothing({ 'a.a': card(doubling('or', last => ({ else: [last, last] })), bind('steps.s15')) }, 'a.a', null);
-    nothing({ 'a.a': card(doubling('with-field', last => ({ key: 'k', to: { a: last, b: last } })), bind('steps.s15')) }, 'a.a', {});
-    nothing({ 'a.a': card({ one: bind('value', 'or', { else: 0 }) }, Array.from({ length: 17 }, () => bind('steps.one'))) });
+    nothing({ 'a.a': card(doubling('join', last => ({ with: last })), bind(`steps.s${HELPER_LIMITS.steps - 1}`)) });
+    nothing({ 'a.a': card(doubling('added', last => ({ with: last })), bind(`steps.s${HELPER_LIMITS.steps - 1}`)) }, 'a.a', [1]);
+    nothing({ 'a.a': card(doubling('or', last => ({ else: [last, last] })), bind(`steps.s${HELPER_LIMITS.steps - 1}`)) }, 'a.a', null);
+    nothing({ 'a.a': card(doubling('with-field', last => ({ key: 'k', to: { a: last, b: last } })), bind(`steps.s${HELPER_LIMITS.steps - 1}`)) }, 'a.a', {});
+    nothing({ 'a.a': card({ one: bind('value', 'or', { else: 0 }) }, Array.from({ length: HELPER_LIMITS.holds + 1 }, () => bind('steps.one'))) });
     const chain: Record<string, Helper> = { 'a.z': card({ one: bind('value', 'join', { with: bind('value') }) }, bind('steps.one')) };
     let last = 'a.z';
     for (let at = 0; at < 30; at += 1) chain[(last = `a.${String.fromCharCode(97 + (at % 25))}${at}`)] = card({ one: bind('value', Object.keys(chain).at(-1) as string), two: bind('steps.one', Object.keys(chain).at(-1) as string) }, bind('steps.two'));
@@ -80,7 +81,7 @@ describe('what the runner refuses by itself', () => {
   test('too many steps, and too many once the helpers inside are written out', () => {
     const many = (count: number, via = 'not'): Record<string, Bind> => Object.fromEntries(Array.from({ length: count }, (_, at) => [`s${at}`, bind('value', via)]));
     nothing({ 'a.a': card(many(HELPER_LIMITS.steps + 1), 1) });
-    const cards = { 'a.a': card(many(5, 'a.b'), 1), 'a.b': card(many(16), 1) };
+    const cards = { 'a.a': card(many(5, 'a.b'), 1), 'a.b': card(many(HELPER_LIMITS.steps), 1) };
     expect(stepsProblem('a.a', cards)).toMatchObject({ kind: 'written' });
     nothing(cards);
   });
@@ -90,6 +91,65 @@ describe('what the runner refuses by itself', () => {
     for (let times = 0; times < 3; times += 1) runHelper('loud.one', 'a private word', {}, 'en', cards);
     expect(said.mock.calls.map(String)).toEqual(['InRegisterAi: the helper "loud.one" could not run, so it gives nothing: it reaches itself.']);
   });
+});
+
+describe('one draw may do only so much work', () => {
+  const rows = (count: number): unknown[] => Array.from({ length: count }, (_, at) => ({ f: { at } }));
+  const tests = Array.from({ length: HELPER_LIMITS.holds }, () => ({ field: 'f', is: 'not-one-of', to: bind('value') }));
+  const slow = { 'x.slow': card({ one: bind('value', 'where', { tests }) }, bind('steps.one'), { type: 'array' }) };
+
+  test('rows by tests by the length of a list: a long one is stopped, and gives nothing', () => {
+    expect(runHelper('x.slow', rows(20), {}, 'en', slow)).toHaveLength(20);
+    const started = performance.now();
+    expect(runHelper('x.slow', rows(20_000), {}, 'en', slow)).toBeNull();
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
+
+  test('the whole page shares it, and the next draw starts again', () => {
+    const draw = (): unknown[] =>
+      inOneDraw(() => {
+        const first = runHelper('count', rows(3), {});
+        expect(() => { for (;;) spend(DRAW_WORK / 4); }).toThrow(TooMuchWork);
+        return [first, runHelper('count', rows(3), {}), runHelper('stock.tone', 1, { few: 5 }, 'en', { 'stock.tone': tone })];
+      });
+    expect(draw()).toEqual([3, null, null]);
+    expect(draw()).toEqual([3, null, null]);
+    expect(runHelper('count', rows(3), {})).toBe(3);
+  });
+
+  test('nothing given for want of work is not kept as the answer', () => {
+    const list = rows(30);
+    const read = (): unknown => resolveValue(bind('item.list', 'count'), { vars: { item: { list } }, language: { id: 'en', words: {}, helpers: {} } } as never);
+    expect(withWork(0, read)).toBeNull();
+    expect(read()).toBe(30);
+  });
+
+  test('a helper nested in itself on a page cannot grow without end', () => {
+    const big = { 'x.big': card({ one: bind('args.a', 'join', { with: bind('args.a') }), two: bind('steps.one', 'join', { with: bind('steps.one') }) }, bind('steps.two')) };
+    let nested = bind('item.w');
+    for (let depth = 0; depth < 14; depth += 1) nested = bind('item.w', 'x.big', { a: nested });
+    const gave = inOneDraw(() => resolveValue(nested, { vars: { item: { w: 'x' } }, language: { id: 'en', words: {}, helpers: big } } as never));
+    expect(letters(gave)).toBeLessThan(DRAW_WORK / 8);
+  });
+
+  test('large lists a real page has are nowhere near it', () => {
+    const many = Array.from({ length: 5000 }, (_, at) => ({ key: `k${at}`, name: `Name ${(at * 7919) % 5000}`, n: at }));
+    withWork(DRAW_WORK / 10, () => {
+      expect(runHelper('sorted', many, { by: 'name', direction: 'ascending' })).toHaveLength(5000);
+      expect(runHelper('where', many, { tests: [{ field: 'n', is: 'at-least', to: 2500 }, { field: 'name', is: 'contains', to: 'name' }] })).toHaveLength(2500);
+    });
+  });
+});
+
+test('no helper prints what it was handed', () => {
+  const warned = spyOn(console, 'warn').mockImplementation(() => undefined);
+  runHelper('page-window', 1, { count: 9, part: 'middle', to: '//ann@private.example/?page=' });
+  runHelper('a.a', 'ann@private.example', {}, 'ann@private.example', { 'a.a': card({ one: bind('value', 'sorted', { by: 'x', direction: 'ascending' }) }, bind('steps.one')) });
+  runHelper('a.b', [{ x: 'b' }, { x: 'a' }], {}, 'ann@private.example', { 'a.b': card({ one: bind('value', 'sorted', { by: 'x', direction: 'ascending' }) }, bind('steps.one')) });
+  const printed = [...warned.mock.calls, ...said.mock.calls].flat().map(String).join('\n');
+  warned.mockRestore();
+  expect(printed).toContain('"a.b" could not run');
+  expect(printed).not.toContain('private');
 });
 
 describe('an answer nobody checked', () => {

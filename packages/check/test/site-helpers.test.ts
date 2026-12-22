@@ -5,7 +5,9 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { HELPER_LIMITS } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
+import { check } from '../src/index.ts';
 import { checkHelpers } from '../src/helpers.ts';
+import { HELPERS } from '../../web/src/helpers.ts';
 import { checkWith, codes, SAMPLE, WHOLE_CHECK_LIMIT } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
@@ -62,6 +64,117 @@ describe('a card of steps', () => {
   });
 });
 
+describe('the bound: a helper is for a tone, a label or a count', () => {
+  const EMPTY = { type: 'array', items: {} };
+  const over = (helpers: Record<string, Card>): { took: number; codes: string[] } => {
+    const definition = { ...SAMPLE, helpers: { ...SAMPLE.helpers, ...helpers } } as unknown as Definition;
+    const started = performance.now();
+    const problems = checkHelpers(definition);
+    return { took: performance.now() - started, codes: [...new Set(problems.map(problem => problem.code))] };
+  };
+
+  test('eight helpers deep, eight steps wide, in an action that sets the address: refused, and at once', () => {
+    const helpers: Record<string, Card> = {};
+    let below = 'plus';
+    for (let depth = 0; depth < 8; depth += 1) {
+      helpers[`x.h${depth}`] = { ...TWICE, purpose: `p${depth}`, steps: Object.fromEntries(Array.from({ length: 8 }, (_, at) => [`s${at}`, bind('value', below, below === 'plus' ? { by: at + 1 } : {})])), gives: bind('steps.s0') };
+      below = `x.h${depth}`;
+    }
+    toTheAddress(bind('local.held.name'), {});
+    const plain = performance.now();
+    toTheAddress(bind('local.held.name'), {});
+    const usual = performance.now() - plain;
+    const started = performance.now();
+    expect(toTheAddress(bind('local.held.name', 'match', { to: '', then: '', else: bind('local.held.name', below) }), helpers)).toContain('IR324');
+    expect(performance.now() - started - usual).toBeLessThan(1000);
+  });
+
+  test('cases that ask for a great deal of work are stopped', () => {
+    const tests = Array.from({ length: 8 }, () => ({ field: 'f', is: 'not-one-of', to: bind('value') }));
+    const steps = Object.fromEntries(['a', 'b', 'c', 'd'].map(step => [step, bind('value', 'where', { tests })]));
+    const rows = Array.from({ length: 500 }, () => ({}));
+    const found = over({ 'x.slow': { purpose: 'p', value: EMPTY, returns: EMPTY, steps, gives: bind('steps.d'), cases: [{ value: rows, gives: rows }] } });
+    expect(found.codes).toEqual(['IR324']);
+    expect(found.took).toBeLessThan(500);
+  });
+
+  test('the most a registration may hold adds about a tenth of a second at most: every helper, each at the end of its work', () => {
+    const rows = Array.from({ length: 150 }, (_, at) => ({ f: `w${(at * 77) % 150}` }));
+    const dear: Record<string, (seed: number) => Card> = {
+      sorted: () => bind('value', 'sorted', { by: 'f', direction: 'ascending' }),
+      kept: () => bind('value', 'kept', { keys: bind('value') }),
+      values: () => bind('value', 'values', { field: 'f' }),
+      contains: () => bind('value', 'where', { tests: [1, 2, 3].map(() => ({ field: 'f', is: 'contains', to: 'w' })) }),
+    };
+    for (const [, step] of Object.entries(dear)) {
+      const helpers = Object.fromEntries(
+        Array.from({ length: HELPER_LIMITS.helpers }, (_, seed) => [`x.h${seed}`, { purpose: 'p', value: EMPTY, returns: EMPTY, steps: { a: bind('value', 'taken', { count: seed + 1 }), b: step(seed), c: step(seed), d: step(seed), e: step(seed), f: step(seed) }, gives: bind('steps.a'), cases: [{ value: rows, gives: rows.slice(0, seed + 1) }] }]),
+      );
+      over({});
+      // Measured at about 25 ms on a laptop at rest; the room is for a machine that runs other tests beside this one.
+      expect(over(helpers).took).toBeLessThan(400);
+    }
+  });
+
+  test('IR324 more helpers than a definition may have, and none of them is worked out', () => {
+    expect(over(Object.fromEntries(Array.from({ length: 5000 }, (_, at) => [`many.a${at}`, TWICE]))).codes).toEqual(['IR324']);
+  });
+
+  test('IR324 one bind on a page that nests a helper in itself, on its own or inside the product\'s', () => {
+    const big = { purpose: 'p', value: { type: 'string' }, takes: { type: 'object', properties: { a: { type: 'string' } } }, returns: { type: 'string' }, steps: { one: bind('args.a', 'join', { with: bind('args.a') }), two: bind('steps.one', 'join', { with: bind('steps.one') }) }, gives: bind('steps.two'), cases: [{ value: '', args: { a: 'x' }, gives: 'x x x x' }] };
+    let nested: Card = bind('props.w');
+    for (let depth = 0; depth < 3; depth += 1) nested = bind('props.w', 'x.big', { a: nested });
+    const found = (value: Card): string[] => codes(checkWith(definition => {
+      definition.helpers['x.big'] = big as never;
+      definition.entries['try-block'] = { name: 'try-block', level: 'block', kind: 'composition', file: 'x', purpose: 'A try.', props: { type: 'object', properties: { w: { type: 'string' } }, required: ['w'] }, composition: [{ use: 'text', text: { text: value } }] } as never;
+    }));
+    expect(found(nested)).toEqual(['IR324']);
+    expect(found(bind('props.w', 'or', { else: nested }))).toContain('IR324');
+    expect(found(bind('props.w', 'x.big', { a: bind('props.w') }))).toEqual([]);
+  });
+
+  test('IR324 a bare @args holds every arg', () => {
+    const steps = { one: bind('args', 'or', { else: '' }), two: bind('steps.one', 'or', { else: '' }) };
+    expect(only({ value: { type: 'string' }, takes: { type: 'object', properties: { a: { type: 'string' } } }, returns: { type: 'array' }, steps, gives: Array.from({ length: 5 }, () => bind('steps.two')), cases: [{ value: '', args: { a: 'x' }, gives: Array.from({ length: 5 }, () => ({ a: 'x' })) }] })).toEqual(['IR324']);
+  });
+
+  test('a list looked through with four tests is no growth, though their names and words are typed', () => {
+    const tests = ['a', 'b', 'c', 'd'].map(field => ({ field, is: 'equals', to: 'yes' }));
+    expect(only({ value: EMPTY, returns: EMPTY, steps: { one: bind('value', 'where', { tests }) }, gives: bind('steps.one'), cases: [{ value: [], gives: [] }] })).toEqual([]);
+  });
+
+  test('IR313 a case in a language the definition does not have', () => {
+    expect(only({ cases: [{ value: 2, gives: 4, language: 'en-x-a1' }] })).toEqual(['IR313']);
+    expect(only({ cases: [{ value: 2, gives: 4, language: 'fr' }] })).toEqual([]);
+  });
+});
+
+describe('IR184 the parts of a card everything reads', () => {
+  const broken = (change: (definition: Record<string, Card>, whole: Definition) => void): string[] => {
+    const copy = structuredClone(SAMPLE) as Definition;
+    change(copy.entries as unknown as Record<string, Card>, copy);
+    return codes(check(copy));
+  };
+  for (const value of [undefined, 5, null, [], {}, '', '  ']) {
+    test(`a purpose that is ${JSON.stringify(value)}, on a page, a block, a variant set or a helper (a behaviour has IR150)`, () => {
+      const helpers = { ...SAMPLE.helpers, 'sum.twice': { ...TWICE, purpose: value } } as never;
+      expect(codes(check({ ...SAMPLE, helpers }))).toEqual(['IR184']);
+      expect(broken(entries => void ((entries['team-page'] as Card)['purpose'] = value))).toEqual(['IR184']);
+      expect(broken(entries => void ((entries['tabs'] as Card)['purpose'] = value))).toEqual(['IR184']);
+      expect(broken((_, whole) => void ((whole.behaviours?.['dismiss'] as unknown as Card)['purpose'] = value))).toEqual(['IR150']);
+      expect(broken((_, whole) => void ((Object.values(whole.variants ?? {})[0] as unknown as Card)['purpose'] = value))).toEqual(['IR184']);
+    });
+  }
+
+  test('one nothing could read is said, and the check goes on', () => {
+    expect(broken(entries => void ((entries['tabs'] as Card)['composition'] = 5))).toContain('IR184');
+    expect(broken(entries => void ((entries['tabs'] as Card)['aliases'] = [5]))).toContain('IR184');
+    expect(broken((_, whole) => void ((whole.contract.calls['plans.list'] as unknown as Card)['backend'] = null))).toContain('IR184');
+    expect(codes(check({ ...SAMPLE, helpers: { ...SAMPLE.helpers, 'sum.twice': { ...TWICE, cases: [null] } } } as never))).toEqual(['IR184']);
+    expect(codes(check({ ...SAMPLE, helpers: { ...SAMPLE.helpers, 'sum.twice': { ...TWICE, returns: undefined } } } as never))).toEqual(['IR184']);
+  });
+});
+
 /** The sample with a slice kept in the page's address, set from what `read` gives, and the helpers it goes through. */
 function toTheAddress(read: Card, helpers: Record<string, Card>): string[] {
   return codes(checkWith(definition => {
@@ -94,6 +207,57 @@ describe('IR661 a private value cannot reach the address by way of a helper', ()
   test('a field an operation is told to read, in a step or on the page', () => {
     expect(toTheAddress(bind('local.held', 'pick.one'), { 'pick.one': picks('value', 'at', { key: 'token' }) })).toEqual(['IR661']);
     expect(toTheAddress(bind('local.held', 'at', { key: 'token' }), {})).toEqual(['IR661']);
+  });
+
+  const at = (key: unknown): Card => bind('value', 'at', { key });
+  const card = (steps: Card, gives: unknown = bind('steps.one'), takes?: Card): Card => ({ ...picks('value.name'), steps, gives, ...(takes === undefined ? {} : { takes }), cases: [{ value: { token: 'a', name: 'a' }, ...(takes === undefined ? {} : { args: { f: 'name' } }), gives: 'a' }] });
+  const F = { type: 'object', properties: { f: { type: 'string' } }, required: ['f'] };
+  const tests = (field: unknown): Card => ({ all: bind('value', 'or', { else: [] }), some: bind('steps.all', 'where', { tests: field }), one: bind('steps.some', 'match', { to: [], then: 'a', else: 'b' }) });
+
+  // Every way a field's name can be made: none of them is read here, so each is taken to be a secret.
+  const made: [string, Card, Card?][] = [
+    ['handed over as an arg', card({ one: at(bind('args.f')) }, undefined, F), { f: 'token' }],
+    ['picked by a match step', card({ k: bind('value.name', 'match', { to: 'zz', then: 'name', else: 'token' }), one: at(bind('steps.k')) })],
+    ['the else of an or', card({ one: at(bind('value.none', 'or', { else: 'token' })) })],
+    ['put together by a join', card({ k: bind('value.name', 'join', { with: 'x' }), one: at(bind('steps.k')) })],
+    ['taken from a list by its place', card({ k: bind('value', 'or', { else: '' }), one: at(bind('steps.k.0')) })],
+    ['the field to sort by', card({ s: bind('value', 'sorted', { by: bind('args.f'), direction: 'ascending' }), one: bind('value.name', 'or', { else: bind('steps.s.0') }) }, undefined, F), { f: 'token' }],
+    ['the field whose values are asked for', card({ s: bind('value', 'values', { field: bind('args.f') }), one: bind('value.name', 'or', { else: bind('steps.s.0') }) }, undefined, F), { f: 'token' }],
+  ];
+  for (const [how, helper, args] of made) {
+    test(`a name ${how}`, () => expect(toTheAddress(bind('local.held', 'pick.one', args), { 'pick.one': helper })).toContain('IR661'));
+  }
+
+  test('a name in the tests of a list, typed, made, or with the whole list of tests handed over', () => {
+    for (const field of [[{ field: 'token', is: 'filled', to: true }], [{ field: bind('args.f'), is: 'filled', to: true }], [bind('args.f')], bind('args.f')]) {
+      expect(toTheAddress(bind('local.held', 'pick.one', { f: 'token' }), { 'pick.one': card(tests(field), undefined, F) })).toContain('IR661');
+    }
+  });
+
+  test('a field read from what an earlier step gave, or from a whole list', () => {
+    expect(toTheAddress(bind('local.held', 'pick.one'), { 'pick.one': card({ all: bind('value', 'or', { else: '' }), one: bind('steps.all.token', 'or', { else: '' }) }) })).toContain('IR661');
+    // A step may be called what it likes: only what is read from it counts.
+    expect(toTheAddress(bind('local.held', 'pick.one'), { 'pick.one': card({ token: bind('value.name', 'or', { else: '' }) }, bind('steps.token')) })).toEqual([]);
+  });
+
+  test('a group to compare with, its field put in by with-field', () => {
+    for (const key of ['token', bind('value.name')]) {
+      expect(toTheAddress(bind('local.held', 'pick.one'), { 'pick.one': card({ made: bind('value', 'with-field', { key, to: 'a' }), is: bind('value', 'equals', { to: bind('steps.made') }), one: bind('steps.is', 'match', { to: true, then: 'a', else: 'b' }) }) })).toContain('IR661');
+    }
+  });
+
+  test('a yes or no about a whole group, told by a group typed in', () => {
+    expect(toTheAddress(bind('local.held', 'match', { to: { token: 'a', name: 'b' }, then: 'yes', else: 'no' }), {})).toEqual(['IR661']);
+  });
+
+  test('a name made on the page, with no helper of the site\'s own', () => {
+    expect(toTheAddress(bind('local.held', 'at', { key: bind('local.held.name', 'or', { else: 'token' }) }), {})).toEqual(['IR661']);
+  });
+
+  test('every operation that takes the name of a field is known to the rule', () => {
+    const naming = Object.entries(SAMPLE.helpers).filter(([, helper]) => /name of the field|"format":"field-of-value"/.test(JSON.stringify(helper.takes ?? {}))).map(([name]) => name);
+    expect(naming.sort()).toEqual(['at', 'sorted', 'values', 'where', 'with-field']);
+    expect(Object.keys(HELPERS)).toEqual(expect.arrayContaining(naming));
   });
 
   test('a field that is no secret may go', () => {

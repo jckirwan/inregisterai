@@ -1,3 +1,4 @@
+import { inOneDraw } from './work.ts';
 import type { WebDefinition } from './definition.ts';
 
 /**
@@ -35,7 +36,7 @@ export function drawingWith<T>(definition: WebDefinition, draw: () => T): T {
   // definition its page was handed, not an older one set with useDefinition.
   latest = definition;
   try {
-    return draw();
+    return inOneDraw(draw);
   } finally {
     drawing = before;
   }

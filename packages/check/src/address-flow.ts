@@ -1,4 +1,4 @@
-import { addressFields, isActionRef, isBind, isPage, stepsOf, ownValue } from '@inregister/definition';
+import { SHIPPED_HELPERS, stepsProblem, addressFields, isActionRef, isBind, isPage, stepsOf, ownValue } from '@inregister/definition';
 import type { Bind, BlockCard, CompositionNode, Definition, PageCard } from '@inregister/definition';
 
 /**
@@ -105,6 +105,29 @@ interface Env {
   readonly event?: (path: string) => Marks;
 }
 
+/** The arg of each operation that names a field to read (0074), or to put in, which a compare then reads. `where` names one in each of its tests. */
+const NAMES_A_FIELD: Readonly<Record<string, string>> = { at: 'key', sorted: 'by', values: 'field', 'with-field': 'key' };
+
+/** The fields an operation is told to read, or `undefined` when one is not typed in, so nothing here can say which. */
+function fieldsRead(via: string, args: Bind['args']): readonly string[] | undefined {
+  const typed = (values: readonly unknown[]): readonly string[] | undefined => (values.some(value => isObject(value) || Array.isArray(value)) ? undefined : values.map(String));
+  if (via === 'where') {
+    const tests = args?.['tests'];
+    if (tests === undefined) return [];
+    if (!Array.isArray(tests) || !tests.every(test => isObject(test) && !isBind(test))) return undefined;
+    return typed(tests.map(test => (test as Readonly<Record<string, unknown>>)['field']));
+  }
+  const arg = ownValue(NAMES_A_FIELD, via);
+  return arg === undefined ? [] : typed([args?.[arg]]);
+}
+
+/** Every field name typed in what a helper is handed, outside the binds in it. */
+function namesTyped(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(namesTyped);
+  if (!isObject(value) || isBind(value)) return [];
+  return Object.entries(value).flatMap(([name, one]) => [name, ...namesTyped(one)]);
+}
+
 /** Follows every route a value can take. Gives the marks that reach a state path. */
 export function traceValues(definition: Definition): (path: string) => Marks {
   const slices = definition.contract.state;
@@ -131,22 +154,34 @@ export function traceValues(definition: Definition): (path: string) => Marks {
    * The secrets a helper takes out of what it is handed: a field an operation is told to read, and in a site's own helper
    * (0084) every name its steps read. A page can hand over a whole group, so what goes in does not say what comes out.
    */
-  const insideHelper = (bind: Bind, seen: readonly string[] = []): Marks => {
+  const insideHelper = (bind: Bind): Marks => {
     if (bind.via === undefined) return NONE;
-    const names = ['key', 'field', 'by'].flatMap(arg => (typeof bind.args?.[arg] === 'string' ? [bind.args[arg] as string] : []));
-    const own = names.some(readsAsSecret) ? marked('secret', `a field of "@${bind.$bind}" which reads as a secret`) : NONE;
-    const card = seen.includes(bind.via) ? undefined : ownValue(definition.helpers, bind.via);
-    if (card?.steps === undefined) return own;
-    const via = bind.via;
+    const names = fieldsRead(bind.via, bind.args);
+    const field = names === undefined ? marked('secret', `a field of "@${bind.$bind}" whose name is not known until the page runs, so it may be a secret`) : names.some(readsAsSecret) ? marked('secret', `a field of "@${bind.$bind}" which reads as a secret`) : NONE;
+    // A group typed in to compare with names its fields too, and a yes or no about one tells something of it.
+    const typed = namesTyped(bind.args).find(readsAsSecret);
+    return union(field, typed === undefined ? NONE : marked('secret', `"${typed}", which reads as a secret, compared in "${bind.via}"`), insideCard(bind.via));
+  };
+
+  /** The same for the card of a site's own helper: each worked out once, however many use it. One that is refused is not read. */
+  const cardsRead = new Map<string, Marks>();
+  const insideCard = (via: string): Marks => {
+    const known = cardsRead.get(via);
+    if (known !== undefined) return known;
+    const card = SHIPPED_HELPERS.includes(via) ? undefined : ownValue(definition.helpers, via);
+    if (card?.steps === undefined || stepsProblem(via, definition.helpers) !== undefined) return NONE;
     const look = (value: unknown): Marks => {
       if (Array.isArray(value)) return union(...value.map(look));
       if (!isObject(value)) return NONE;
       if (!isBind(value)) return union(...Object.values(value).map(look));
       const [head = '', ...rest] = value.$bind.split('.');
-      const read = head !== 'steps' && readsAsSecret(rest.join('.')) ? marked('secret', `"@${value.$bind}" in the helper "${via}", which reads as a secret`) : NONE;
-      return union(read, look(value.args), insideHelper(value, [...seen, via]));
+      // After `steps` comes the step's own name, which reads nothing.
+      const read = readsAsSecret((head === 'steps' ? rest.slice(1) : rest).join('.')) ? marked('secret', `"@${value.$bind}" in the helper "${via}", which reads as a secret`) : NONE;
+      return union(read, look(value.args), insideHelper(value));
     };
-    return union(own, look(card.steps), look(card.gives));
+    const found = union(look(card.steps), look(card.gives));
+    cardsRead.set(via, found);
+    return found;
   };
 
   const bound = (path: string, env: Env): Marks => {

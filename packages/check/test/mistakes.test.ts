@@ -63,6 +63,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'helper-grows-too-large.json': ['IR324'],
   'helper-gives-the-wrong-answer.json': ['IR325'],
   'helper-with-no-dot.json': ['IR326'],
+  'helper-with-no-purpose.json': ['IR184'],
   'helper-copied.json': ['IR327'],
   'redeclared-helper.json': ['IR319'],
   'helper-sets-wrong-shape.json': ['IR311'],

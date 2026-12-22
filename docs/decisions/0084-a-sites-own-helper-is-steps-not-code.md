@@ -138,27 +138,38 @@ A page uses it like any other: `{ "@item.left": "stock.tone", "few": 5 }`.
 
 | Limit | Set to |
 |---|---|
-| Steps in one helper | 16 |
-| Operations once every helper inside is written out | 64 |
-| Times an answer may hold the value, one arg, or what the card types | 16 |
-| Cases in one helper | 1 to 50 |
-| One card, with its cases | 8,192 characters |
-| Site helpers in one definition | 100 |
+| Steps in one helper | 6 |
+| Operations once every helper inside is written out | 12 |
+| Site helpers inside each other | 1: a helper may use another, which uses only the product's |
+| Times an answer may hold the value, one arg, or one thing the card types | 4 |
+| Cases in one helper | 1 to 12 |
+| One card, with its cases | 4,096 characters |
+| Site helpers in one definition | 50 |
+| Work the cases of one helper may do | 20,000 |
+| One bind on a page, with every helper inside it written out | 24 operations, holding an input 16 times |
+| Work in one draw of a page | 20 million |
 
-The third stops the doubling above. Each operation has a line saying what its answer can hold of what it is handed, and a test holds the lines to real answers. The sum is worked out from the card alone, so it is the same everywhere. **The page works it out too, once for each definition, and gives nothing for a card over a limit**, so a card that did not come through the door is held as well.
+**A helper is for a tone, a label or a count**, so these are small. Of the 72 binds through a helper in this repository's definition and recipes, 60 are one operation, 11 are two, and the largest is four, three deep. The first limits were 16 steps, 64 operations, 50 cases, 8,192 characters and 100 helpers. A security review held the door for 45 seconds inside them, so they were cut.
 
-What they cost, in one run each on one laptop:
+The fourth limit stops the doubling above. Each operation has a line saying what its answer can hold of what it is handed, and a test holds the lines to real answers. The sum is worked out from the card alone, so it is the same everywhere. **The page works it out too, once for each definition, and gives nothing for a card over a limit**, so a card that did not come through the door is held as well. Each helper is worked out once, however many use it, and a card that is refused is not read further.
+
+**Work is counted, not timed.** A card within its limits can still meet a long list, and a page can put a helper inside itself. So the operations count what they do: an item looked at, two things compared, a letter put together. A clock would make the answer depend on the machine, and a rule for each shape would miss one.
+
+- **At the door**, the cases of each helper share 20,000. Past that they are stopped and the helper is refused (IR324). With 50 helpers, a whole registration can ask for 1 million at most.
+- **On a page**, one draw shares 20 million, with the words it fills in counted too. Past that every helper and filled word gives nothing, the rest of the page draws, and the console says so once. The next draw starts again.
+
+What they cost, on one laptop:
 
 | Tried | Took |
 |---|---|
-| A two-step helper on 10,000 rows | 30 ms |
-| 64 of the dearest operations over 100, 1,000 and 10,000 rows | 6 ms, 103 ms, 1.5 s |
-| An answer that holds the value 16 times, from 1,000 letters | 16,015 letters |
-| 100 helpers, each near the card's limit, 20 of them at 16 operations, first proved at the door | 188 ms, then 22 ms when nothing in them changed |
+| 50 helpers at the edge of the limits, tried six ways: sorting, comparing groups, looking for words, money signs | Up to 29 ms on top of the check |
+| One unit of the dearest operation found (`added`) | 71 billionths of a second, so 1 million is about 71 ms |
+| A draw that spends all 20 million | 0.03 to 0.55 s |
+| Sorting 5,000 names, then filtering them by two tests | Under 2 million |
 
-The card was to be 16 KB and the helpers 200. Both were halved: the door proves cases on a machine that projects share, and nothing tried here came near either.
+So helpers add under 100 ms to a registration. **The registration itself takes longer than that:** the check of this repository's definition is about 0.4 to 1 second, with or without a helper, and it holds the process while it runs. That was so before this record.
 
-**There is no limit by clock.** A page cannot stop its own thread, and a clock would make the answer depend on the machine. The steps are bounded, and every operation ends. That bounds the number of steps, not the time: a long list still costs what the operation costs. Six list operations grew with the square of the list: `added` with 10,000 items on 10,000 took 5.6 seconds. They now look words and numbers up at once, and take a few thousandths. Items that are groups with no `key` are still compared one by one.
+The page's limit is not only for a site's own helpers. On `main`, 24 compositions that each hand on their setting joined to itself, or a word with a blank in it twice, drew 268 million letters from seven. The door accepts such cards, and now the draw stops.
 
 ### Who may register one
 
@@ -169,14 +180,16 @@ The card was to be 16 KB and the helpers 200. Both were halved: the door proves 
 1. The shapes: each step is held to the rules a bind is held to today (IR310, IR311, IR317, IR320), from `value` and `takes` to `returns`.
 2. The limits, and that nothing reaches itself.
 3. **Every case is run**, by the same runner a page uses, with the product's operations. A wrong answer refuses the whole change, naming the case, what it gave and what the card says. A helper is run again when it, or one it uses, changes.
-4. The uses. The rules that follow a value look inside the steps, at the place of use: words typed in a card do not reach a text slot (IR201), an icon's name comes from the list in `returns`, and a private value or a secret on its way to an address (IR661). Following only what goes in is not enough, because a step may read `@value.token`, or tell `at` to read the field `token`.
+4. The uses. The rules that follow a value look inside the steps, at the place of use: words typed in a card do not reach a text slot (IR201), an icon's name comes from the list in `returns`, and a private value or a secret on its way to an address (IR661). Following only what goes in is not enough, because a step may read `@value.token`, or tell `at` to read the field `token`. The name of a field may also be made while the page runs, from an arg or a `match`. The check cannot say which field that is, so it counts as a secret.
 
 | Code | Refuses |
 |---|---|
+| IR184 | No `purpose`, or a part of a card of any kind that nothing could read |
+| IR313 | A case in a language the definition does not have |
 | IR318 | No steps, or a field for code |
 | IR322 | A step that is not one, reads what it is not handed, or gives another shape |
 | IR323 | A helper that reaches itself |
-| IR324 | Over a limit |
+| IR324 | Over a limit: a card, its cases, or one bind on a page |
 | IR325 | A case with the wrong answer |
 | IR326 | A name with no dot |
 | IR327 | The same steps under a second name |
@@ -193,11 +206,11 @@ A case is proved once for the web at the door. Another platform proves its opera
 
 - **A release** ships the runner and the operations, never a site's helper. The site's cards are in its own `helpers.json`, and `generate` writes them into `web/definition.json` with the rest.
 - **A site following live** gets them in the `definition` key it already follows. The helper and the page that uses it arrive in one value, so neither is ahead. There is no new address, no script and no policy change.
-- **A site on a release older than the runner** cannot run one. A site moves to that release before its registry takes its first helper, and the changelog says so. A page there that uses one does not draw.
+- **A site on a release older than the runner** cannot run one. A site moves to that release before its registry takes its first helper, and the guide and the changelog say so. A page there that uses one does not draw. The door cannot see which release a site runs, so its answer to the first helper says it too.
 
 ### When something goes wrong
 
-- **It throws, or gives another kind of value than `returns` says.** The page gives nothing (`null`, as for a value left out). For a throw it says the helper's name once on the console, never the value. The rest of the page draws.
+- **It throws, or gives another kind of value than `returns` says.** The page gives nothing (`null`, as for a value left out). For a throw it says the helper's name once on the console, never the value, nor what the engine said of it. The rest of the page draws.
 - **It loops.** It cannot be written.
 - **A platform has no version.** No helper has versions. A platform may lack an operation, and then it cannot claim that release: the test that holds the code to `SHIPPED_HELPERS` fails. A site on an older release that meets an operation it does not know is treated as a throw.
 

@@ -438,7 +438,7 @@ export class Registry {
     const wanted = split(words).filter(word => word.length > 2);
     return Object.entries(this.#definition.helpers)
       .map(([name, card]) => {
-        const purpose = card.purpose.split(/(?<=\.)\s/)[0] ?? '';
+        const purpose = (typeof card.purpose === 'string' ? card.purpose : '').split(/(?<=\.)\s/)[0] ?? '';
         const about = new Set(split(purpose));
         const named = wanted.filter(word => split(name).some(part => part.startsWith(word))).length;
         const told = wanted.filter(word => about.has(word) || about.has(`${word}s`)).length;
@@ -780,7 +780,7 @@ export class Registry {
 
     // Small edits add up: a card is held to the same depth as it will be written, or it could not be read again.
     for (const name of cards.keys()) {
-      const written = candidate.entries[name];
+      const written = Object.hasOwn(candidate.entries, name) ? candidate.entries[name] : undefined;
       if (written === undefined) continue;
       const { file, ...long } = written;
       if (nestsPast(long, MOST_NESTED) && nestsPast(shortenCard(long as unknown as WrittenCard, candidate.entries), MOST_NESTED)) refused.push(nestsTooDeep(file));
@@ -798,6 +798,9 @@ export class Registry {
     ];
     if (added.length > 0) return { accepted: false, version: this.#version, problems: added, written: [] };
     const warnings = after.filter(problem => problem.severity === 'warning' && !this.#checked().some(old => sameProblem(old, problem)));
+    // The door cannot see which release a site runs, so it says it once, with the first helper.
+    const hasOwn = (definition: Definition): boolean => Object.keys(definition.helpers).some(name => !SHIPPED_HELPERS.includes(name));
+    if (hasOwn(candidate) && !hasOwn(before)) warnings.push({ ...refusal('This is the first helper of your own here. A site that follows this registry must run release 0.12.0 or later, or a page that uses one will not draw.', 'helpers.json', 'Move each site to 0.12.0 before a page uses it.'), severity: 'warning' });
 
     // Accepted: work out every write and removal first, then put them all in place or none of them. A dry run stops before that.
     const writes = new Map<string, string>();

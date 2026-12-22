@@ -2,7 +2,7 @@
  * A page's call that follows shared state (record 0088): a list its API searches, sorts and pages. Each rule refuses a
  * definition that leaves a piece of it out, and says which.
  */
-import { isBind, isPage, provides, schemaAt, sliceOfPath } from '@inregister/definition';
+import { isBind, isPage, ownValue, provides, schemaAt, sliceOfPath } from '@inregister/definition';
 import type { Definition, PageCard } from '@inregister/definition';
 import { addressFields } from '@inregister/definition/address';
 import { namesOnPage } from './owners.ts';
@@ -36,7 +36,7 @@ function boundInputs(definition: Definition, page: PageCard, out: Problem[]): Bo
   const slices = definition.contract.state;
   const bound: Bound[] = [];
   for (const [data, item] of Object.entries(page.data ?? {})) {
-    const call = definition.contract.calls[item.call];
+    const call = ownValue(definition.contract.calls, item.call);
     const input = item.input ?? {};
     if (call === undefined || !Object.values(input).some(value => isBind(value))) continue;
     for (const [field, value] of Object.entries(input)) {
@@ -70,7 +70,7 @@ export function checkPaged(definition: Definition, out: Problem[]): void {
     if (bound.length === 0) continue;
     const written = JSON.stringify(page.composition ?? []);
     const inAddress = (one: Bound): string | undefined =>
-      (page.address ?? []).includes(one.slice) ? addressFields(definition.contract.state[one.slice]?.address).find(field => field.field === one.key)?.name : undefined;
+      (page.address ?? []).includes(one.slice) ? addressFields(ownValue(definition.contract.state, one.slice)?.address).find(field => field.field === one.key)?.name : undefined;
 
     for (const data of new Set(bound.map(one => one.data))) {
       const mine = bound.filter(one => one.data === data);
@@ -95,7 +95,7 @@ export function checkPaged(definition: Definition, out: Problem[]): void {
       }
 
       const run = new Set(namesOnPage(definition, page).filter(name => Object.hasOwn(definition.contract.actions, name)));
-      const changed = new Set([...run].flatMap(name => Object.keys(definition.contract.actions[name]?.sets ?? {})));
+      const changed = new Set([...run].flatMap(name => Object.keys(ownValue(definition.contract.actions, name)?.sets ?? {})));
       for (const one of mine) {
         const name = inAddress(one);
         if (changed.has(one.path) || (name !== undefined && written.includes(`"$bind":"address.${name}"`))) continue;
@@ -104,7 +104,7 @@ export function checkPaged(definition: Definition, out: Problem[]): void {
     }
 
     // A page link typed as a path drops everything else the view is narrowed by.
-    const names = (page.address ?? []).flatMap(slice => addressFields(definition.contract.state[slice]?.address).map(field => field.name));
+    const names = (page.address ?? []).flatMap(slice => addressFields(ownValue(definition.contract.state, slice)?.address).map(field => field.name));
     if (names.length < 2 || page.route === undefined) continue;
     for (const to of linkTargets(page.composition)) {
       const name = names.find(one => to.startsWith(`${page.route}?`) && to.endsWith(`${one}=`));

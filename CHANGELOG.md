@@ -6,9 +6,14 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## 0.12.0 - Unreleased
 
+**Move a site to 0.12.0 before its registry takes its first helper of its own** ([0084](docs/decisions/0084-a-sites-own-helper-is-steps-not-code.md)). An older release cannot draw a page that uses one. The registry says so when it takes the first.
+
 ### Added
 
 - **A helper of your own** ([0084](docs/decisions/0084-a-sites-own-helper-is-steps-not-code.md), #335). A name for steps made of the product's helpers, in `helpers.json` or sent with `register` in `helpers`. No code: the door runs its worked cases, holds it to limits, and a site following live gets it with no redeploy. `find` and `get` now give helpers too, the site's own first. New refusals: IR322 to IR327. **Move a site to this release before its registry takes its first one:** an older release cannot run it, and a page that uses it will not draw. See [a helper of your own](docs/definition-format.md#a-helper-of-your-own).
+- **One draw of a page may do only so much work** ([0084](docs/decisions/0084-a-sites-own-helper-is-steps-not-code.md), #335). Helpers and the words a page fills in count what they do. Past 20 million, each gives nothing, the rest of the page draws, and the console says so once. Before, compositions that each doubled a setting could fill a browser's memory.
+- **IR184** refuses a card with no purpose in words, or a part nothing could read. One such card made `find` fail for everyone, and it now gets past a bad card already on disk.
+- **IR661 reads the name of a field too.** A helper told to read a field whose name is made while the page runs counts as a secret on its way to an address. Type the name in.
 - **A step marker** ([0087](docs/decisions/0087-a-step-marker-is-a-list-look-and-slides-move-only-when-asked.md), #341). `list` takes `look: "steps"` and a `done` word. The `step-marker` recipe is pressable numbered steps with lines between them, a check for a done step and `aria-current="step"`.
 - **Carousel motion** (#341). A `slides` behaviour and a `carousel` recipe: previous, next, a swipe, a slide between panels, and a timed move that is off until a person presses play. It waits under the pointer and focus, and nothing moves for a person who asked for less motion. A `playing` that nothing can turn off is refused (IR153).
 - **A site may be fixed at build time** ([0089](docs/decisions/0089-a-site-may-be-fixed-at-build-time.md), #365). With `fixedAtBuild` in `inregister.json`, `generate` writes the cards and stylesheet rules the site's pages reach. It is off unless asked for, and refused on a site that follows a registry live, which stays the normal way.
