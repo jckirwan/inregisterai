@@ -220,3 +220,18 @@ describe('someone may have just signed in, and the ask gets no answer', () => {
     two.visitor.close();
   });
 });
+
+test('an answer to an ask made before the sign-in step does not clear the suspicion', async () => {
+  const waiting: Array<{ resolve: (answer: Answer) => void; reject: (error: Error) => void }> = [];
+  let first = true;
+  const { visitor } = visitorAsking([() => (first ? ((first = false), Promise.resolve(ANA)) : new Promise<Answer>((resolve, reject) => waiting.push({ resolve, reject })))]);
+  await visitor.check();
+  const older = visitor.check({ routine: true });
+  const site = visitor.check();
+  waiting[0]?.resolve(ANA);
+  await older;
+  waiting[1]?.reject(new Error('offline'));
+  await site;
+  expect(visitor.status()).toBe('unknown');
+  visitor.close();
+});

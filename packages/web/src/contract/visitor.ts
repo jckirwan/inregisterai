@@ -176,24 +176,29 @@ export function createVisitor(options: VisitorOptions): Visitor {
     if (tell) channel?.postMessage({ kind: next });
   };
 
+  /** A sign-in another tab says it has: whose, and whether this tab may pass on a different answer, once. */
+  interface Told {
+    readonly who: string | undefined;
+    readonly relayed: boolean;
+  }
   if (typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel(`${keepAs}:visitor`);
     channel.onmessage = (event: MessageEvent<unknown>) => {
-      const kind = typeof event.data === 'object' && event.data !== null ? (event.data as { kind?: unknown }).kind : undefined;
-      // Another tab signed out: this tab forgets too. Another tab signed in: this tab asks the gateway, and believes only it.
-      if (kind === 'signed-out' || kind === 'expired') {
+      const data = typeof event.data === 'object' && event.data !== null ? (event.data as { kind?: unknown; subject?: unknown; relayed?: unknown }) : {};
+      // Another tab signed out, or found no one signed in: this tab forgets too.
+      if (data.kind === 'signed-out' || (data.kind === 'expired' && status() === 'signed-in')) {
         end();
-        forget(kind, false);
-      }
-      else if (kind === 'signed-in') {
-        const who = (event.data as { subject?: unknown }).subject;
-        const same = typeof who === 'string' && who === subject;
+        forget(data.kind, false);
+      } else if (data.kind === 'signed-in') {
+        // Another tab signed in: this tab asks the gateway, and believes only it. The same visitor changes nothing.
+        const who = typeof data.subject === 'string' ? data.subject : undefined;
+        const same = who !== undefined && who === subject;
         if (status() === 'signed-in') {
           if (same) return;
           hold();
         } else if (!same) ended += 1;
-        // What is learned from another tab is not told back, so tabs never keep telling each other.
-        void check(false, false);
+        suspect();
+        void check({ who, relayed: data.relayed === true });
       }
     };
   }
@@ -218,8 +223,14 @@ export function createVisitor(options: VisitorOptions): Visitor {
   const end = (): void => {
     ended += 1;
     unconfirmed = false;
+    suspected = undefined;
     stopAsking();
     stopWaiting();
+  };
+  /** The ask from which someone else may have signed in. Kept beside the asks, so no later one can lose it. */
+  let suspected: number | undefined;
+  const suspect = (): void => {
+    suspected ??= asked + 1;
   };
   const stopAsking = (): void => {
     if (again !== undefined) clearTimeout(again);
@@ -245,8 +256,56 @@ export function createVisitor(options: VisitorOptions): Visitor {
     startWaiting(options.wait ?? SESSION_WAIT);
   };
 
-  const check = async (routine: boolean, announce: boolean): Promise<VisitorStatus> => {
+  /** No answer: the visitor shown stays, unless someone else may have signed in. Either way it is asked again. */
+  const unanswered = (told: Told | undefined): void => {
+    if (suspected !== undefined && status() === 'signed-in') hold();
+    again = setTimeout(() => void check(told), pause);
+    pause = Math.min(pause * 2, SESSION_RETRY_MOST);
+  };
+
+  /** The gateway names a visitor. */
+  const someone = (who: string | undefined, told: Told | undefined): void => {
+    const before = status();
+    // No subject is never the same visitor, even on a page already signed in: a second sign-in cannot be told apart.
+    const changed = who === undefined || who !== subject;
+    // The one shown goes first, from memory and the cache. Storage is left: it may already be this visitor's.
+    if (before === 'signed-in' && changed) forget('unknown', false);
+    // Each area's slices stay only when its own marker names this visitor. Otherwise they go before anything reads them.
+    for (const area of AREAS) {
+      if (who === undefined || ownerOf(area) !== who) forgetKept(visitorSlices, keepAs, [area]);
+    }
+    subject = who;
+    writeOwner(who);
+    const arrived = status() !== 'signed-in';
+    if (arrived) {
+      // Kept slices already in the store were held at their starting values: they are read back now, in the same write as
+      // the status. A slice that joins later reads its own.
+      const next = withStateAt(store.get(), VISITOR_SLICE, { status: 'signed-in' });
+      const here = Object.fromEntries(visitorSlices.filter(name => stateAt(next, name) !== undefined).map(name => [name, slices[name] as StateSlice]));
+      store.set(readKept(here, next, keepAs));
+    }
+    // Other tabs are told of a new visitor. What one of them said is passed on only when the answer differs, and once.
+    if (told === undefined) {
+      if (arrived) channel?.postMessage({ kind: 'signed-in', subject });
+    } else if (!told.relayed && told.who !== who) channel?.postMessage({ kind: 'signed-in', subject, relayed: true });
+    // What waited for a visitor, or was the last one's, is fetched now.
+    if (arrived) options.cache().invalidate(visitorCalls);
+  };
+
+  /** The gateway says no one is signed in. */
+  const noOne = (): void => {
+    const before = status();
+    // The session ended somewhere else. What was the visitor's goes, as at any sign-out.
+    if (before === 'signed-in') return forget('expired', true);
+    // Anything of a visitor's left in storage from before is old, and goes.
+    if (before === 'unknown' || unconfirmed) forget('signed-out', false);
+    // A tab still showing a visitor is told. One that is not takes no notice.
+    channel?.postMessage({ kind: 'expired' });
+  };
+
+  const check = async (told: Told | undefined, routine = false): Promise<VisitorStatus> => {
     stopAsking();
+    if (!routine && told === undefined) suspect();
     const ask = options.client?.session;
     const turn = ++asked;
     const began = ended;
@@ -266,11 +325,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       } catch (error) {
         if (!isSignedOut(error)) {
           // Only the newest ask is made again, and only if nothing ended meanwhile.
-          if (!closed && turn === asked && began === ended) {
-            if (!routine && status() === 'signed-in') hold();
-            again = setTimeout(() => void check(routine, announce), pause);
-            pause = Math.min(pause * 2, SESSION_RETRY_MOST);
-          }
+          if (!closed && turn === asked && began === ended) unanswered(told);
           return status();
         }
       } finally {
@@ -279,40 +334,13 @@ export function createVisitor(options: VisitorOptions): Visitor {
     }
     if (closed || turn < answered || began !== ended) return status();
     answered = turn;
+    // An ask begun before the suspicion says nothing about who may have signed in since.
+    if (suspected !== undefined && turn >= suspected) suspected = undefined;
     stopAsking();
     stopWaiting();
     pause = options.retry ?? SESSION_RETRY;
-    const before = status();
-    if (signedIn) {
-      // Nothing of anyone else may stay, even what a page kept to give back. No subject is never the same visitor, even on
-      // a page already signed in: a second sign-in cannot be told apart.
-      if (who === undefined || (subject !== undefined && subject !== who) || (before === 'signed-in' && subject !== who)) forget('signed-out', false);
-      // Each area's slices stay only when its own marker names this visitor. Otherwise they go before anything reads them.
-      for (const area of AREAS) {
-        if (who === undefined || ownerOf(area) !== who) forgetKept(visitorSlices, keepAs, [area]);
-      }
-      subject = who;
-      writeOwner(who);
-      // Kept slices already in the store were held at their starting values: they are read back now, in the same write as
-      // the status. Anyone else's were forgotten above. A slice that joins later reads its own.
-      let next = withStateAt(store.get(), VISITOR_SLICE, { status: 'signed-in' });
-      if (before !== 'signed-in') {
-        const here = Object.fromEntries(visitorSlices.filter(name => stateAt(next, name) !== undefined).map(name => [name, slices[name] as StateSlice]));
-        next = readKept(here, next, keepAs);
-      }
-      store.set(next);
-      if (before !== 'signed-in') {
-        if (announce) channel?.postMessage({ kind: 'signed-in', subject });
-        // What waited for a visitor is fetched now.
-        options.cache().invalidate(visitorCalls);
-      }
-    } else if (before === 'signed-in') {
-      // The session ended somewhere else. What was the visitor's goes, as at any sign-out.
-      forget('expired', true);
-    } else if (before === 'unknown' || unconfirmed) {
-      // No one is signed in: anything of a visitor's left in storage from before is old, and goes.
-      forget('signed-out', false);
-    }
+    if (signedIn) someone(who, told);
+    else noOne();
     unconfirmed = false;
     return status();
   };
@@ -320,7 +348,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
   return {
     used,
     status,
-    check: given => check(given?.routine === true, true),
+    check: given => check(undefined, given?.routine === true),
     async signOut() {
       end();
       try {
