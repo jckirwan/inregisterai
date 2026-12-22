@@ -32,7 +32,7 @@ describe('a gateway that cannot tell is asked again, and is not "signed out"', (
       const { visitor, forgotten } = visitorWith([true, status, true]);
       await visitor.check();
       const before = forgotten.length;
-      expect(await visitor.check()).toBe('signed-in');
+      expect(await visitor.check({ routine: true })).toBe('signed-in');
       expect(forgotten).toHaveLength(before);
       visitor.close();
     });
@@ -83,7 +83,7 @@ describe('no answer is not an answer', () => {
       const { visitor, forgotten } = visitorAsking([says(ANA), step, says(ANA)]);
       await visitor.check();
       const before = forgotten.length;
-      expect(await visitor.check()).toBe('signed-in');
+      expect(await visitor.check({ routine: true })).toBe('signed-in');
       expect(forgotten).toHaveLength(before);
       visitor.close();
     });
@@ -136,5 +136,87 @@ describe('no answer is not an answer', () => {
     await old;
     expect(visitor.status()).toBe('signed-out');
     visitor.close();
+  });
+});
+
+describe('someone may have just signed in, and the ask gets no answer', () => {
+  /** A tab on its own channel. `next` is what its asks get now. */
+  function tab(keepAs: string) {
+    const state = { next: says(ANA), asks: 0 };
+    const store = createStore<ContractState>({} as ContractState);
+    const visitor = createVisitor({
+      apis: { account: { purpose: 'The account service.', base: { $setting: 'account.url' }, session: { source: 'visitor-session' } } },
+      calls: { 'account.me': { purpose: 'Who I am.', backend: { method: 'GET', path: '/me', api: 'account' } } as never },
+      slices: {},
+      store,
+      cache: () => ({ forget: () => undefined, invalidate: () => undefined }) as never,
+      keepAs,
+      wait: 1000,
+      retry: 5,
+      client: { session: () => ((state.asks += 1), state.next()) },
+    });
+    return { visitor, state };
+  }
+  const heard = (): Promise<void> => Bun.sleep(30);
+  const BEN: Answer = { signedIn: true, subject: 'ben' };
+
+  test('after the site’s own sign-in step, the visitor shown before is forgotten and it keeps asking', async () => {
+    const { visitor, state } = tab('switch-site');
+    await visitor.check();
+    const turn = visitor.turn();
+    state.next = fails();
+    expect(await visitor.check()).toBe('unknown');
+    expect(visitor.turn()).toBeGreaterThan(turn);
+    state.next = says(BEN);
+    await until(() => visitor.status() === 'signed-in');
+    expect(visitor.subject()).toBe('ben');
+    visitor.close();
+  });
+
+  test('another tab signing in as someone else forgets the first visitor at once', async () => {
+    const one = tab('switch-tabs');
+    await one.visitor.check();
+    one.state.next = fails();
+    const two = tab('switch-tabs');
+    two.state.next = says(BEN);
+    const turn = one.visitor.turn();
+    await two.visitor.check();
+    await heard();
+    expect(one.visitor.status()).toBe('unknown');
+    expect(one.visitor.turn()).toBeGreaterThan(turn);
+    one.state.next = says(BEN);
+    await until(() => one.visitor.status() === 'signed-in');
+    expect(one.visitor.subject()).toBe('ben');
+    one.visitor.close();
+    two.visitor.close();
+  });
+
+  test('another tab signing in as the same visitor changes nothing', async () => {
+    const one = tab('same-tabs');
+    await one.visitor.check();
+    const turn = one.visitor.turn();
+    one.state.next = fails();
+    const two = tab('same-tabs');
+    await two.visitor.check();
+    await heard();
+    expect(one.visitor.status()).toBe('signed-in');
+    expect(one.visitor.turn()).toBe(turn);
+    expect(one.state.asks).toBe(1);
+    one.visitor.close();
+    two.visitor.close();
+  });
+
+  test('tabs whose ids for one visitor differ do not keep telling each other', async () => {
+    const one = tab('loop-tabs');
+    await one.visitor.check();
+    one.state.next = says({ signedIn: true, subject: 'one' });
+    const two = tab('loop-tabs');
+    two.state.next = says({ signedIn: true, subject: 'two' });
+    await two.visitor.check();
+    await Bun.sleep(100);
+    expect(one.state.asks).toBeLessThanOrEqual(2);
+    expect(two.state.asks).toBeLessThanOrEqual(2);
+    one.visitor.close();
+    two.visitor.close();
   });
 });

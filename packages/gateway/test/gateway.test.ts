@@ -907,3 +907,30 @@ describe('the renewed cookie is never lost', () => {
     expect(response.headers.get('set-cookie')).toContain('session-new');
   });
 });
+
+describe('showings that arrive together are all counted', () => {
+  test('three at once are theft, and the adapter is asked about the session once', async () => {
+    let asks = 0;
+    let release: () => void = () => undefined;
+    const released = new Promise<void>(done => (release = done));
+    const ended: string[] = [];
+    const adapter: SessionAdapter = {
+      token: async () => undefined,
+      refresh: async () => undefined,
+      signOut: async session => void ended.push(session),
+      justRenewed: async () => {
+        asks += 1;
+        await released;
+        return true;
+      },
+    };
+    const { gateway: made } = gateway({ adapters: { 'stand-in-id': adapter } });
+    const showings = [1, 2, 3].map(() => made.handle(callRequest('account.me', {}, cookieFor('session-old'))));
+    await Bun.sleep(20);
+    release();
+    const statuses = (await Promise.all(showings)).map(response => response.status).sort();
+    expect(statuses).toEqual([401, RETRY_STATUS, RETRY_STATUS]);
+    expect(ended).toEqual(['session-old']);
+    expect(asks).toBe(1);
+  });
+});
