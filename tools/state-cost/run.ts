@@ -237,6 +237,12 @@ try {
     listLines.push(...list.lines);
   }
 
+  if (!wide && (only === undefined || only.startsWith('table'))) {
+    const table = await tableCost(browser, budgets.table, only);
+    failures.push(...table.failures);
+    listLines.push(...table.lines);
+  }
+
   // The gate must see a wide update: a page that redraws itself from the top when state changes is caught, or it is blind.
   if (!wide && only === undefined) {
     const caught = await runStep(page, STEPS[0] as Step, true);
