@@ -196,12 +196,16 @@ function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string
       const set = ownValue(definition.iconSets, setName);
       if (set === undefined || findIcon(definition, setName, use.name) !== undefined) continue;
       const near = closestNames(use.name, [...Object.keys(set.icons), ...Object.keys(set.aliases ?? {})]);
+      // A filled form is asked for by `mark: filled` (0083): the same symbol filled, so another symbol is no answer.
+      const plain = use.name.endsWith('-filled') ? use.name.slice(0, -'-filled'.length) : undefined;
       out.push(
         error(
           'IR803',
           `"${use.card}" asks for the icon "${use.name}", but brand "${brand}" uses the set "${setName}", which does not have it.`,
           use.file,
-          near.length > 0 ? `Use an icon every brand's set has. The closest in "${setName}" ${near.length === 1 ? 'is' : 'are'} ${quoteList(near)}. Or pin the icon to a set that has it, written "set:name".` : `Use an icon every brand's set has, or add "${use.name}" to "${setName}".`,
+          plain !== undefined && findIcon(definition, setName, plain) !== undefined
+            ? `Add "${use.name}" to "${setName}", the filled form of "${plain}", or take "mark" off and keep the tick.`
+            : near.length > 0 ? `Use an icon every brand's set has. The closest in "${setName}" ${near.length === 1 ? 'is' : 'are'} ${quoteList(near)}. Or pin the icon to a set that has it, written "set:name".` : `Use an icon every brand's set has, or add "${use.name}" to "${setName}".`,
         ),
       );
     }

@@ -15,7 +15,7 @@
   "items": true,
   "reads": {
     "by": {
-      "type": "handle",
+      "type": "handle", "press": true,
       "description": "The part that names the menu, as @handle.name: the button that opens it."
     }
   },

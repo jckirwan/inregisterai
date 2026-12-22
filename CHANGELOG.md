@@ -8,8 +8,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
-- **A step marker** ([0087](docs/decisions/0087-a-step-marker-is-a-list-look-and-slides-move-only-when-asked.md), #341). `list` takes `look: "steps"` and a `done` word. The `step-marker` recipe is pressable numbered steps with lines between them, a check for a done step and `aria-current="step"`.
-- **Carousel motion** (#341). A `slides` behaviour and a `carousel` recipe: previous, next, a swipe, a slide between panels, and a timed move that is off until a person presses play. It waits under the pointer and focus, and nothing moves for a person who asked for less motion. A `playing` that nothing can turn off is refused (IR153).
+- **A step marker** ([0087](docs/decisions/0087-a-step-marker-is-a-list-look-and-slides-move-only-when-asked.md), #341). `list` takes `look: "steps"`, holding buttons only (IR183), and `button` takes `done` and `donelabel`. The `step-marker` recipe is pressable numbered steps with lines between them, a check for a done step and `aria-current="step"`.
+- **Carousel motion** (#341). A `slides` behaviour and a `carousel` recipe: previous, next, a swipe, a slide between panels, and a timed move that is off until a person presses play. It waits under the pointer and focus, and nothing moves for a person who asked for less motion. A `playing` that nothing can turn off is refused (IR153), and so is a previous, next or play part that is not a button (IR151). The same holds for the parts `fold-when-narrow`, `pick-option`, `menu-role` and `dialog-role` wait to be pressed.
 - **Experimental: a site may be fixed at build time** ([0089](docs/decisions/0089-a-site-may-be-fixed-at-build-time.md), #365). With `fixedAtBuild` in `inregister.json`, `generate` writes the cards and stylesheet rules the site's pages reach. It is off unless asked for, and refused on a site that follows a registry live, which stays the normal way, by `generate` and by `inregister draw --follow`. It stops brand and word changes too, though it trims neither. It may change or go.
 - **A section filled with the action colour** ([0090](docs/decisions/0090-a-section-filled-with-the-action-colour.md), #340). `"wash": "action"` on a `stack`, and what is in it takes the colour that reads on the fill. `--wash-action` and `--wash-action-text` set the pair, and the check holds it at 4.5. A badge, a tag and a button take the step too.
 - **A calendar and a range of dates** ([0086](docs/decisions/0086-a-calendar-is-one-coded-grid-and-two-recipes.md), #341). Two recipes, `calendar` and `date-range`, over one new atom, `day-grid`. By keyboard, touch and at 320px, in the page's language, with least and greatest dates and days that cannot be picked, each with a reason. A form sends plain dates. For one date, `date-field` is still the first choice, and `find` says so.
@@ -31,6 +31,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Changed
 
 - `carousel` and `slideshow` are no longer other names of the left-out `auto-playing-carousel`.
+- `find` answers more of a person's words first: a call to action or filled section is `stack`, a star, favourite or bookmark is `toggle-button`, and a stepper is the `step-marker` recipe or `list`. `stepper` is no longer another name of `number-field`.
+- IR803 for a filled form a set lacks asks for that symbol filled, not another symbol.
 - A button that turns a value over with `not` now counts as a way to set it back to false (IR153).
 - **Buttons are ringed in a dark area** ([0091](docs/decisions/0091-a-dark-area-keeps-what-is-drawn-in-it-readable.md), #350). In an inverse panel, a band or a stack filled with the action colour, every button with a fill or an edge is ringed in the area's words, as thick as `--rule-width`. This is a visible change on existing sites. A block of your own that swaps colours sets `--ir-area-ring` and `--ir-area-words` ([guide](docs/brands.md#a-dark-area)).
 - **A card, or any part of a change, that nests over 100 deep is refused** (IR182, #342), at the door, by the check, `generate` and `format`. One deep enough used to stop the service. A site keeps its last good definition when one like it arrives, or one with a part of the wrong kind.
@@ -57,6 +59,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `--pick-line` is now held to 3 to 1 on `--color-raised` and `--color-overlay` as well. If IR505 names it there, change one of the two colours.
 - A badge of one letter needs a `spokenlabel` (IR225).
 - A `toggle-button` with `mark: "none"` and a `wash` is refused (IR136). Keep the tick, or give it an `icon` and `mark: "filled"`.
+- A part that `fold-when-narrow`, `pick-option`, `menu-role` or `dialog-role` waits to be pressed must be a button (IR151). Put the handle on a `button`.
 
 ## 0.11.0 - Unreleased
 

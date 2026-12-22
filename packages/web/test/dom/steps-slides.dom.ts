@@ -58,9 +58,14 @@ const marker = {
   items: [...list.children].map(item => item.getAttribute('role')),
   current: buttons.map(button => button.getAttribute('aria-current')),
   words: buttons.map(button => button.textContent?.trim()),
-  checks: [...list.children].map(item => item.getAttribute('icon')),
+  marked: buttons.map(button => button.hasAttribute('data-ir-done')),
+  checks: buttons.map(button => button.querySelector('[data-ir-icon]')?.getAttribute('data-ir-icon') ?? null),
   steps: list.className.includes('ir:ir-steps'),
 };
+
+// A button that merely shows the check is not a done step.
+const plainHost = await draw([{ use: 'list', props: { kind: 'bare', look: 'steps' }, slots: { items: [{ use: 'button', props: { emphasis: 'text', icon: 'check' }, text: { label: 'Confirm' } }] } }]);
+const guessed = { marked: plainHost.querySelector('button')?.hasAttribute('data-ir-done'), words: plainHost.querySelector('button')?.textContent?.trim() };
 
 // The carousel.
 const carouselText = { label: 'Highlights', previouslabel: 'Previous', nextlabel: 'Next', playlabel: 'Play', pauselabel: 'Pause' };
@@ -128,5 +133,5 @@ const calmStayed = calm.shown();
 await calm.press('Next');
 const reduced = { playHidden, stayed: calmStayed, next: calm.shown(), slid: slid.length };
 
-console.log(JSON.stringify({ marker, still, stayed, next, round, animations, swiped, playing, hover, focus, paused, reduced, errors }));
+console.log(JSON.stringify({ guessed, marker, still, stayed, next, round, animations, swiped, playing, hover, focus, paused, reduced, errors }));
 process.exit(0);

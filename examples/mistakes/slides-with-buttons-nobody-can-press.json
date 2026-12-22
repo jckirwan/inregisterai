@@ -1,0 +1,85 @@
+{
+  "story": "An AI tool named words and a link as the buttons of its carousel. Neither can be pressed for it, so a swipe would be the only way.",
+  "entries": [
+    {
+      "name": "tasks-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/tasks",
+      "purpose": "Shows a task.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "title": "string",
+          "intro": "string"
+        }
+      },
+      "composition": [
+        {
+          "page-shell": {
+            "main": [
+              {
+                "heading": {
+                  "rank": 1,
+                  "text": "@content.title"
+                }
+              },
+              {
+                "stack": {
+                  "gap": 2,
+                  "children": [
+                    {
+                      "text": {
+                        "text": "@content.title",
+                        "handle": "previous"
+                      }
+                    },
+                    {
+                      "link": {
+                        "to": "/",
+                        "label": "@content.intro",
+                        "handle": "next"
+                      }
+                    },
+                    {
+                      "button": {
+                        "label": "@content.title",
+                        "handle": "play"
+                      }
+                    },
+                    {
+                      "stack": {
+                        "behaviours": [
+                          {
+                            "slides": {
+                              "playing": false,
+                              "previous": "@handle.previous",
+                              "next": "@handle.next",
+                              "play": "@handle.play"
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "text": {
+                              "text": "@content.title"
+                            }
+                          },
+                          {
+                            "text": {
+                              "text": "@content.intro"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
