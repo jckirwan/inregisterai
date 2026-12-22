@@ -4,6 +4,18 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.12.0 - Unreleased
+
+### Added
+
+- **A list its API searches, sorts and pages** ([0088](docs/decisions/0088-a-call-may-follow-shared-state.md), #366, [guide](docs/paged-lists.md)). A page's call input may bind shared state (`"page": "@state.books.page"`), and the call is asked again as it changes. The `paged-list` recipe comes with its wiring, and `get` now gives every card a recipe is made with. Behaviours `mark-busy`, `within-count` and `hold-place`; `@address.<name>` for page links; `pageInputs` for a server.
+- IR664 to IR669 refuse a list with a piece left out.
+
+### Fixed
+
+- A table a server drew is taken over with its rows, so a later change of rows no longer leaves empty ones beside the new.
+- An action that makes a failed call out of date asks it again at once.
+
 ## 0.11.0 - Unreleased
 
 ### Added

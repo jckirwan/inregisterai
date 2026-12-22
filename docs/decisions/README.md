@@ -84,6 +84,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0079](0079-the-looks-of-a-dense-screen.md) | Proposed: looks for a dense screen, all opt-in: space steps `2-5`, `3-5`, `4-5`, widths `tiny` and `short`, `gapinline` and `gapblock` on row and columns, a row placeholder, a face on typed fields, struck words with what a screen reader hears, a dashed badge, a money sign in `read-number`. No size under small: 0030 keeps 12px | UI config and brand; Components: atoms; State: derivations |
 | [0081](0081-the-page-may-scroll-for-a-wide-table-from-48rem.md) | Proposed: opt-in `pagescroll` lets the page scroll both ways for a table wider than its room, from 48rem up, and keeps the box under that so the page reflows. `sortcolumn` and `direction` say `aria-sort` on a plain table | Components: atoms |
 | [0082](0082-a-site-may-choose-words-under-12px.md) | Proposed: a site may choose words under 12px in `inregister.json`, with a reason, and gets a warning (IR526). With nothing said it is refused as before. A site may add steps under `small` with `before`. Replaces one part of 0030 | UI config and brand: base UI config |
+| [0088](0088-a-call-may-follow-shared-state.md) | Proposed, #366: a page's call input may bind shared state, so a list its API searches, sorts and pages is written in the definition. A `paged-list` recipe with its wiring, three behaviours, `@address.<name>` for page links, and IR664 to IR669 for a piece left out | State: API, UI only, the state registry; Components: behaviours |
 
 ## Adding one
 
