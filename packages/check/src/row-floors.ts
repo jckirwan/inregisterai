@@ -1,4 +1,4 @@
-import { childLists } from '@inregister/definition';
+import { childLists, resolveToken } from '@inregister/definition';
 import type { CompositionNode, Definition, Floor, Tokens } from '@inregister/definition';
 import { allCards } from './walk.ts';
 
@@ -25,6 +25,31 @@ function asked(definition: Definition): { readonly tones: boolean; readonly hove
   };
   for (const card of allCards(definition)) visit(card.composition ?? []);
   return { tones, hover };
+}
+
+/**
+ * The floors a toggle button under a pointer is held to (0083): the brand's share of its words colour over each surface, and
+ * over the chosen fill. None for a brand that draws no such fill, so what is already held is not said twice.
+ */
+export function toggleHoverFloors(definition: Definition, brand: Tokens): { readonly tints: Tokens; readonly floors: readonly Floor[] } {
+  const share = resolveToken('--toggle-hover-tint', brand, definition.sharedTokens);
+  if (share === undefined || /^\s*0(\.0+)?%?\s*$/.test(share)) return { tints: {}, floors: [] };
+  const tints: Record<string, string> = {};
+  const floors: Floor[] = [];
+  const why = 'Words and symbols on a toggle button under a pointer must be readable. A smaller "--toggle-hover-tint" makes the fill lighter.';
+  const hovered = (surface: string): string => {
+    const on = `a toggle button under a pointer on ${surface}`;
+    tints[on] = `color-mix(in srgb, var(--color-text) var(--toggle-hover-tint), var(${surface}))`;
+    return on;
+  };
+  // Surfaces of one colour are measured once, so a brand is told once.
+  const colour = (surface: string): string => resolveToken(surface, brand, definition.sharedTokens) ?? surface;
+  for (const surface of SURFACES.filter((one, index) => SURFACES.findIndex(other => colour(other) === colour(one)) === index)) {
+    const on = hovered(surface);
+    for (const text of ['--color-text', '--color-muted']) floors.push({ text, on, min: 4.5, kind: 'text', why });
+    floors.push({ text: '--chosen-line', on, min: 3, kind: 'non-text', why, unset: { '--chosen-line': '--pick-line' } });
+  }
+  return { tints, floors };
 }
 
 /**

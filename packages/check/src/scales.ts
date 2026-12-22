@@ -553,7 +553,7 @@ const TEXT_SURFACES = ['--color-surface', '--field-surface', '--color-raised', '
 const isData = (step: string): boolean => /^data-\d+$/.test(step);
 
 /**
- * IR513: a data colour used as words, where it is not readable. A data colour is always allowed as a fill with its own text colour.
+ * IR513: a data colour used as words, or as a toggle button's symbol, where it is not readable. A data colour is always allowed as a fill with its own text colour.
  * As the colour of words it must reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand. A tone bound to data through `tone-for`
  * can be any data step, so all of them must pass.
  */
@@ -562,7 +562,7 @@ export function checkDataText(definition: Definition): Problem[] {
   const tone = definition.scales['tone'];
   if (tone === undefined) return out;
   const dataSteps = tone.steps.map(String).filter(isData);
-  const fails = (step: string): string[] => {
+  const fails = (step: string, least: number): string[] => {
     const setting = stepSetting(tone, step);
     const failing: string[] = [];
     for (const [id, tokens] of Object.entries(definition.brands)) {
@@ -572,7 +572,7 @@ export function checkDataText(definition: Definition): Problem[] {
         if (text === undefined || under === undefined) continue;
         const page = surface === '--color-surface' ? undefined : resolveToken('--color-surface', tokens, definition.sharedTokens);
         const measured = measureContrast(text, under, page);
-        if (measured.kind === 'ratio' && measured.ratio < 4.5 && !failing.includes(id)) failing.push(id);
+        if (measured.kind === 'ratio' && measured.ratio < least && !failing.includes(id)) failing.push(id);
       }
     }
     return failing;
@@ -595,16 +595,18 @@ export function checkDataText(definition: Definition): Problem[] {
         const value = props[name];
         if (wanted.scale !== 'tone' || value === undefined) continue;
         const at = `${base}.${name}`;
+        // A toggle button's own tones colour its symbol, which is a shape: 3 to 1, not the 4.5 of words (0083).
+        const least = block?.name === 'toggle-button' && (name === 'icontone' || name === 'pressedtone') ? 3 : 4.5;
         if (isBind(value)) {
           if (value.via !== 'tone-for') continue;
-          const bad = dataSteps.filter(step => fails(step).length > 0);
+          const bad = dataSteps.filter(step => fails(step, least).length > 0);
           if (bad.length > 0) {
             out.push(error('IR513', `"${card.name}" colours words with a tone chosen by "tone-for", which can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not readable as words in every brand.`, at, 'Use tone-for on a fill (a badge, an avatar, a dot) where every data colour is allowed, or make each data colour reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand.'));
           }
           continue;
         }
         if (typeof value !== 'string' || !isData(value)) continue;
-        const failing = fails(value);
+        const failing = fails(value, least);
         if (failing.length > 0) {
           out.push(error('IR513', `"${card.name}" colours words with the data colour "${value}" in "${name}", which is not readable as words (4.5) in ${failing.length === 1 ? 'brand' : 'brands'} ${quoteList(failing)}.`, at, `Use the data colour as a fill with "fill: ${value}" (it brings its own text colour), or use a tone such as "text", "muted" or "action" for words.`));
         }

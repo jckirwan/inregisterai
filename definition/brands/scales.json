@@ -445,6 +445,7 @@
     "icon": {
       "purpose": "How big a symbol or a busy ring is, from the size that sits in a line of words to the size that fills an empty place. Each step reads its own brand setting. The steps must not shrink as they go up.",
       "steps": [
+        "tiny",
         "small",
         "regular",
         "large",

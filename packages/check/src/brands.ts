@@ -4,7 +4,7 @@ import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { rowFloors } from './row-floors.ts';
+import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
 
 /**
@@ -51,6 +51,8 @@ export function checkBrands(definition: Definition): Problem[] {
     // measured has been said once, not once more for every tint.
     const tinted: Problem[] = [];
     for (const floor of rows.floors) checkFloor(id, { ...tokens, ...rows.tints }, definition.sharedTokens, floor, tinted);
+    const hover = toggleHoverFloors(definition, tokens);
+    for (const floor of hover.floors) checkFloor(id, { ...tokens, ...hover.tints }, definition.sharedTokens, floor, tinted);
     out.push(...tinted.filter(problem => problem.code === 'IR505'));
     checkBackdrop(id, tokens, definition, out);
     checkPaper(id, tokens, definition, out);

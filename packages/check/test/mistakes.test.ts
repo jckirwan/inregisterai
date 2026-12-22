@@ -186,6 +186,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'look-setting-with-margin.json': ['IR126', 'IR127'],
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],
+  'pressed-tone-over-a-fill.json': ['IR136'],
+  'toggle-hover-unreadable.json': ['IR505'],
   // The dark fill is under the toned button on the atoms page, and the recipe whose button takes a tone from a value (#350).
   'toned-button-on-a-dark-fill.json': ['IR528', 'IR528'],
   'link-without-underline.json': ['IR132'],

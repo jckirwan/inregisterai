@@ -235,6 +235,34 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 
 Disable a button, with its reason, when a person can do something to make it work, such as "Pick a row first".
 
+## A small mark that stays pressed
+
+`toggle-button` draws a star, a thumbs-down and the like. `mark: "filled"` draws the symbol's filled form while pressed, so pressed is never told by colour alone. The check refuses a use where only colour would change. Every value below is a step or a brand setting.
+
+A star: a muted outline, filled amber when pressed, nothing behind it.
+
+```json
+{ "toggle-button": { "label": "#star", "icon": "star", "mark": "filled", "wash": "clear", "outline": "none", "icontone": "muted", "pressedtone": "data-3", "iconsize": "small", "tap": "compact", "iconalone": true } }
+```
+
+A thumbs-down: a muted outline, filled in the text colour on a soft square when pressed.
+
+```json
+{ "toggle-button": { "label": "#notUseful", "icon": "thumbs-down", "mark": "filled", "wash": "clear", "outline": "none", "icontone": "muted", "pressedwash": "muted", "iconsize": "tiny", "tap": "compact", "iconalone": true } }
+```
+
+| Setting | What it says |
+|---|---|
+| `icontone` | The symbol's tone while not pressed |
+| `pressedtone` | The symbol's tone while pressed. Needs `mark: "filled"` and `wash: "clear"` |
+| `pressedwash` | The fill while pressed, in place of the chosen fill. Not with `pressedtone` |
+| `iconsize` | The symbol's size: `tiny` is 14px, `small` 16px, unless the brand says otherwise |
+| `wash`, `outline: "none"` | With `mark: "filled"` they hold pressed or not. With a tick, `wash` is the fill at rest and the chosen fill stays |
+
+The brand sets the looks: `--color-muted` (the grey symbol), `--data-3` (the amber, 3 to 1 on the page), `--wash-muted` (the soft square) and `--wash-muted-text` (the symbol on it), `--tap-compact: 24px` (the square; 24px is the least allowed), and `--toggle-hover-tint: 8%` for the light fill under a pointer.
+
+Two buttons that share one save, such as a star and a pass on one row, cannot both be held yet. What is missing is a step that runs when a raised or called action ends, whether it worked or failed.
+
 ## A date, a range of dates, or a calendar
 
 | Need | Use |

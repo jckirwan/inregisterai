@@ -60,7 +60,7 @@ export interface Scope {
 export interface LocalFrame {
   readonly values: Readonly<Record<string, unknown>>;
   set(name: string, value: unknown): void;
-  raise(event: string, detail: Readonly<Record<string, unknown>>): void;
+  raise(event: string, detail: Readonly<Record<string, unknown>>): Promise<void> | undefined;
 }
 
 /** The id an overlay with this handle is on the stack by, from where the handle is written. */
