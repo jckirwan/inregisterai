@@ -316,7 +316,7 @@ export function resolveBind(scope: Scope, path: string): Resolved {
  * IR310 `via` names a helper that does not exist
  * IR311 what the helper is handed does not fit what it takes
  * IR317 the value itself does not fit what the helper takes as its value (0069)
- * IR319 the helper is asked for a field the items of the value do not have (0074)
+ * IR320 the helper is asked for a field the items of the value do not have (0074)
  */
 export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[]): Schema | undefined {
   const resolved = resolveBind(scope, bind.$bind);
@@ -423,14 +423,14 @@ function writtenIssues(scope: Scope, value: unknown, wanted: Schema, path: strin
   return validate(value, wanted, path);
 }
 
-/** IR319: each typed field name (the format `field-of-value`) is one the items of the helper's value have (0074). */
+/** IR320: each typed field name (the format `field-of-value`) is one the items of the helper's value have (0074). */
 function checkFields(written: unknown, wanted: Schema, item: Schema, name: string, path: string, at: string, out: Problem[]): void {
   if (wanted.format === 'field-of-value') {
     const fields = Object.keys(item.properties ?? {});
     if (typeof written !== 'string' || written === '' || fields.includes(written)) return;
     const known = fields.map(field => `"${field}"`);
     const listed = known.length > 1 ? `${known.slice(0, -1).join(', ')} and ${known[known.length - 1]}` : known.join('');
-    out.push(error('IR319', `The helper "${name}" is asked for the field "${written}", which the items of "${path}" do not have.`, at, `Use one of ${listed}.`));
+    out.push(error('IR320', `The helper "${name}" is asked for the field "${written}", which the items of "${path}" do not have.`, at, `Use one of ${listed}.`));
     return;
   }
   if (Array.isArray(written)) written.forEach((one, index) => checkFields(one, wanted.items ?? {}, item, name, path, `${at}[${index}]`, out));

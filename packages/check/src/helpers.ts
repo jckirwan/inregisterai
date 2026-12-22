@@ -13,7 +13,7 @@ import type { Problem } from './problem.ts';
  *       helper must take, so it is not held to `value` (0069)
  * IR317 a bind passes a helper a value that does not fit the helper's `value` (raised in walk.ts)
  * IR318 a helper the product does not ship, so no platform has code to run it (0069)
- * IR319 a helper is asked for a field the items of its list do not have (0074, raised in walk.ts)
+ * IR320 a helper is asked for a field the items of its list do not have (0074, raised in walk.ts)
  */
 /** A group handed to a helper whose value is a list and that takes a group as well (0074). */
 const isGroupFor = (helper: Helper, value: unknown): boolean => helper.orGroup === true && typeof value === 'object' && !Array.isArray(value);

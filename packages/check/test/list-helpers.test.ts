@@ -48,13 +48,13 @@ describe('where, sorted and values at the door (0074)', () => {
     expect(codes(problems(where([{ field: 'price', is: 'equals', than: 1 }])))).toEqual(['IR311']);
   });
 
-  test('IR319 a field the items do not have, in a test, in a sort and in values', () => {
+  test('IR320 a field the items do not have, in a test, in a sort and in values', () => {
     const found = problems(where([{ field: 'prise', is: 'at-least', to: 1 }]));
-    expect(codes(found)).toEqual(['IR319']);
+    expect(codes(found)).toEqual(['IR320']);
     expect(found[0]?.message).toBe('The helper "where" is asked for the field "prise", which the items of "local.records" do not have.');
     expect(found[0]?.fix).toBe('Use one of "key", "price" and "area".');
-    expect(codes(problems({ '@local.records': 'sorted', by: 'size', direction: 'ascending' }))).toEqual(['IR319']);
-    expect(codes(problems({ '@local.records': 'values', field: 'size' }))).toEqual(['IR319']);
+    expect(codes(problems({ '@local.records': 'sorted', by: 'size', direction: 'ascending' }))).toEqual(['IR320']);
+    expect(codes(problems({ '@local.records': 'values', field: 'size' }))).toEqual(['IR320']);
     // Empty words sort by nothing, so they name no field.
     expect(codes(problems({ '@local.records': 'sorted', by: '', direction: 'ascending' }))).toEqual([]);
   });
