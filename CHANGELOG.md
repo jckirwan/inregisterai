@@ -17,17 +17,20 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **`day-refusal`,** a helper that says why a typed day cannot be picked, from the same list the calendar reads.
 - **The format `changing`,** for a setting a person changes by using the block. Typed in, or bound to something no press can change, it is refused (IR181).
 - `date-time` takes `show: "month"`, the month and its year. `focus-restore` takes `to`, the part that takes focus as a panel opens.
+- **IR528** refuses a button tone that cannot be read on the button's own fill, and a see-through button fill that leaves words unreadable inside an inverse panel or a stack filled with the action colour.
 
 ### Changed
 
 - `carousel` and `slideshow` are no longer other names of the left-out `auto-playing-carousel`.
 - A button that turns a value over with `not` now counts as a way to set it back to false (IR153).
+- **Buttons are ringed in a dark area** ([0091](docs/decisions/0091-a-dark-area-keeps-what-is-drawn-in-it-readable.md), #350). In an inverse panel, a band or a stack filled with the action colour, every button with a fill or an edge is ringed in the area's words, as thick as `--rule-width`. This is a visible change on existing sites. A block of your own that swaps colours sets `--ir-area-ring` and `--ir-area-words` ([guide](docs/brands.md#a-dark-area)).
 
 ### Fixed
 
 - **A button with a tone can be read in an inverse panel and in a band** (#350). A second, quiet or text button keeps its own fill there, so its tone is now the page's, not the dark area's light words.
 - **A button's shape is seen in an inverse panel and in a band** (#350). Every button with a fill or an edge is ringed there in the area's words, as thick as `--rule-width`. This changes how those buttons look in dark areas on existing sites. A block of your own that swaps colours sets `--ir-area-ring` to get the same ([guide](docs/brands.md#a-dark-area)).
 - A `date-field` whose value the page holds as it changes keeps the parts still typed when one part is cleared (#341).
+- **Success and warning words, and the filled part of a meter, a progress bar and a spinner, can be seen in a dark area** (#350).
 
 ## 0.11.0 - Unreleased
 

@@ -970,7 +970,9 @@
   block-size: var(--meter-height);
   border: 0;
   border-radius: calc(var(--radius-control) * 99);
-  background-color: var(--color-line);
+  /* The track of a bar in a dark area, as the spinner's (issue 350). */
+  --ir-area-track: color-mix(in srgb, var(--ir-area-words) 20%, transparent);
+  background-color: var(--ir-area-track, var(--color-line));
   color: var(--ir-bar, var(--color-action));
   &::-webkit-progress-bar {
     background: transparent;
@@ -1193,7 +1195,12 @@
 
 /* A ring that turns while something loads. It stands still for people who ask for less motion. */
 @utility ir-ring {
-  border: var(--tier-border-width) solid var(--color-line);
+  /*
+   * A dark area names its words (`--ir-area-words`), and the track is then a faint share of them, or the moving part would be
+   * the ring's own colour there (issue 350). On the page nothing names them, so the share is nothing and the line colour stands.
+   */
+  --ir-area-track: color-mix(in srgb, var(--ir-area-words) 20%, transparent);
+  border: var(--tier-border-width) solid var(--ir-area-track, var(--color-line));
   border-block-start-color: var(--color-text);
   border-radius: 50%;
 }

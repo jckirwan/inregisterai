@@ -474,14 +474,16 @@ The page binds the image block's `picture` to content, never types it in: `{ "us
 
 ## A dark area
 
-An inverse panel and a band point the brand's colours at a pair of their own, so words on the dark fill stay readable. Buttons need two things more (#350):
+An inverse panel, a band and a stack filled with the action wash point the brand's colours at a pair of their own, so words on the dark fill stay readable. Success, warning and error words take the area's words colour. The track of a meter, a progress bar and a spinner is a faint share of it. Buttons need two things more (#350, [0091](decisions/0091-a-dark-area-keeps-what-is-drawn-in-it-readable.md)):
 
 - **A second, quiet or text button keeps its own fill**, so a `tone` on it stays the page's tone there too.
 - **Every button with a fill or an edge is ringed in the area's words**, as thick as `--rule-width`. A brand holds a button's edge against the page, not against a dark fill, so the ring is what keeps its shape seen. A quiet or text button has no edge and no ring. A focused button keeps its focus ring.
 
-A block of your own that swaps colours this way also sets `--ir-area-ring` on the same element, such as `var(--rule-width) solid var(--ir-my-words)`.
+The ring is a visible change on a site built before it. Its thickness is `--rule-width`; at `0px` there is no ring, and a button's edge is then not held on the dark fill.
 
-The check refuses (IR528) a tone that cannot be read on the fill of the button that names it, and a see-through button fill whose words cannot be read on the inverse panel.
+A block of your own that swaps colours this way also sets two things on the same element: `--ir-area-words`, its words colour, and `--ir-area-ring`, such as `var(--rule-width) solid var(--ir-my-words)`.
+
+The check refuses (IR528) a tone that cannot be read on the fill of the button that names it, and a see-through button fill whose words cannot be read on the inverse panel or on the action wash.
 
 ## The readability floors
 
