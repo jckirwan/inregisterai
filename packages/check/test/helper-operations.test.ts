@@ -131,6 +131,15 @@ describe('a site combines the product\'s helpers and cannot add its own (0069)',
     expect(found[0]?.where).toBe('helpers.json: double');
   });
 
+  test('IR318 holds for a helper that brings code or steps of its own (0084 is not built)', () => {
+    for (const own of [{ targets: { web: 'double.ts' } }, { code: 'value => value * 2' }, { steps: { twice: { $bind: 'value', via: 'plus', args: { by: { $bind: 'value' } } } }, gives: '@steps.twice' }]) {
+      const found = checkWith(d => {
+        d.helpers['double'] = { purpose: 'Twice a number.', value: { type: 'number' }, returns: { type: 'number' }, cases: [{ value: 2, gives: 4 }], ...own };
+      });
+      expect(codes(found)).toEqual(['IR318']);
+    }
+  });
+
   test('every helper the sample declares is one the product ships', () => {
     expect(codes(checkWith(() => undefined))).toEqual([]);
   });
