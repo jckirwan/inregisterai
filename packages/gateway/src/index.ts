@@ -140,8 +140,6 @@ export const ROTATED_KEEP = 10_000;
 export const RETRY_STATUS = 409;
 /** A session rotated a moment ago and shown this many times since is taken as stolen, and ended. */
 export const THEFT_SHOWINGS = 3;
-/** How long an ended session is remembered, so an answer still on its way sets no cookie for it. */
-const ENDED_KEEP = 60_000;
 /** The longest a sign-out's answer waits for a refresh still on its way. What it makes is ended whenever it lands. */
 const END_WAIT = 1000;
 /** The most sessions whose check is kept at once. */
@@ -489,8 +487,12 @@ export function createGateway(options: GatewayOptions): Gateway {
    * pick up the new one. Cleared when the session is ended or forgotten.
    */
   const rotated = new Map<string, { until: number; shown: number; next?: string }>();
-  /** Sessions ended here a moment ago: an answer still on its way for one sets no cookie. */
+  /**
+   * Sessions ended here, each with the count it was ended at, so a request already on its way when that happened gives
+   * nothing and sets no cookie. A request made after is the adapter's to judge: it may be a new sign-in.
+   */
   const endedSessions = new Map<string, number>();
+  let ends = 0;
   /** How many times a session rotated a moment ago has now been shown, or 0 when it is not marked. */
   const shownRotated = (adapter: SessionAdapter, session: string): number => {
     const key = keyOf(adapter, session);
@@ -527,7 +529,7 @@ export function createGateway(options: GatewayOptions): Gateway {
     const key = keyOf(adapter, session);
     forgetChecks(adapter, session);
     endedSessions.delete(key);
-    endedSessions.set(key, Date.now() + ENDED_KEEP);
+    endedSessions.set(key, (ends += 1));
     if (endedSessions.size > MOST_KEPT) endedSessions.delete(endedSessions.keys().next().value as string);
     const replaced = rotated.get(key)?.next;
     rotated.delete(key);
@@ -580,7 +582,8 @@ export function createGateway(options: GatewayOptions): Gateway {
     return true;
   };
 
-  const ended = (adapter: SessionAdapter, session: string): boolean => (endedSessions.get(keyOf(adapter, session)) ?? 0) > Date.now();
+  /** Was this session ended after `since`, a value of `ends`, or is it being ended now? */
+  const ended = (adapter: SessionAdapter, session: string, since: number): boolean => (endedSessions.get(keyOf(adapter, session)) ?? 0) > since || endings.has(keyOf(adapter, session));
 
   /** The adapter that knows this session, if it can check it. Keeps no token. */
   const whoKnows = async (held: Held | undefined): Promise<SessionAdapter | undefined> => {
@@ -733,6 +736,7 @@ export function createGateway(options: GatewayOptions): Gateway {
 
   const call = async (request: Request, name: string): Promise<Response> => {
     const json = replyTo(request);
+    const since = ends;
     if (request.method !== 'POST') return json(405, { error: 'Calls are made with POST.' }, { allow: 'POST' });
     if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) return json(415, { error: 'Send the input as JSON.' });
     const known = Object.hasOwn(contract.calls, name) ? contract.calls[name] : undefined;
@@ -776,7 +780,7 @@ export function createGateway(options: GatewayOptions): Gateway {
     /** The adapter this call's session goes to, once that is known. */
     let goesTo: SessionAdapter | undefined;
     /** Signed out, here, while the call was on its way: the session it came with, or the one made from it. */
-    const gone = (): boolean => goesTo !== undefined && held !== undefined && (ended(goesTo, held.text) || (madeAnew !== undefined && ended(goesTo, madeAnew.to)));
+    const gone = (): boolean => goesTo !== undefined && held !== undefined && (ended(goesTo, held.text, since) || (madeAnew !== undefined && ended(goesTo, madeAnew.to, since)));
     const goneReply = (): Response => refused(json, name, 'signed out while the call was on its way');
     /**
      * Every answer made from what the API or an adapter said goes out here. It is checked and written in one step, with
@@ -921,6 +925,7 @@ export function createGateway(options: GatewayOptions): Gateway {
       if (rest === '/session') {
         if (request.method !== 'GET') return json(405, { error: 'Ask with GET.' }, { allow: 'GET' });
         const held = sessionOf(request);
+        const since = ends;
         try {
           const adapter = await whoKnows(held);
           if (adapter === undefined || held === undefined) {
@@ -931,7 +936,7 @@ export function createGateway(options: GatewayOptions): Gateway {
           }
           const subject = await subjectOf(adapter, held.text);
           // Signed out while it was asked.
-          if (ended(adapter, held.text)) return json(200, { signedIn: false });
+          if (ended(adapter, held.text, since)) return json(200, { signedIn: false });
           return json(200, { signedIn: true, ...(subject === undefined ? {} : { subject }) });
         } catch (problem) {
           if (problem instanceof GatewayProblem) return json(problem.status, { error: problem.message });
