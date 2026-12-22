@@ -184,6 +184,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(visitor === undefined ? next : visitor.screen(next)) };
   let plan = options.plan ?? fallbackPlan(options);
   const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }) });
+  // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
+  // store, nor written over in storage, before the gateway says who is signed in.
+  visitor = createVisitor({ apis: options.apis, calls, slices: options.state, store: state, cache: () => cache, client, keepAs });
   const activation = createActivation({
     plan,
     slices: options.state,
@@ -199,7 +202,6 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     ...(options.debug === undefined ? {} : { debug: options.debug }),
     runAction: (action, args) => run({ action, args }),
   });
-  visitor = createVisitor({ apis: options.apis, calls, slices: options.state, store: state, cache: () => cache, client, keepAs });
   const signIn = visitor;
   // Who is signed in is asked once, as the layer starts: an effect, never while drawing. A public site asks nothing.
   if (signIn.used) queueMicrotask(() => void signIn.check());

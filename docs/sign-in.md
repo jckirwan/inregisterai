@@ -103,6 +103,8 @@ No answer is not an answer. A timeout, a network error, or any error from `/sess
 
 If your adapter throws, this browser is still signed out, but the session may still be live. `signOut()` rejects and the gateway logs it. Revoke the session where it was made.
 
+A kept slice marked `"visitor": true` is shown after a reload only once the gateway confirms the same visitor. Until then it holds its starting value, and a write to it is refused, so the kept value wins.
+
 Slices marked `"visitor": true` and kept in storage carry the subject of the visitor who kept them. When someone else signs in on the same browser, or the gateway gives no subject, they are forgotten before any page reads them.
 
 ## An adapter
