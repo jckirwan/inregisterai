@@ -10,6 +10,7 @@
  *   whether it is open; the overlay asks the stack to close itself when the browser closes it or a person dismisses it.
  */
 import type { ActionRef, BlockCard, CompositionNode, OnRef } from '@inregister/definition';
+import { openRuns, whenSettled } from '../blocks/runs.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import type { WebDefinition } from '../definition.ts';
 import { overlayKeyIn, resolveValue } from './resolve.ts';
@@ -58,7 +59,10 @@ export function localFrame(card: () => Card, changed: () => void, raiseOn: () =>
       }
       const raised = new CustomEvent(event, { detail, bubbles: false });
       raisedBy.set(raised, frame);
+      // What the page starts for this event is handed back, so the block that was pressed can wait for it (issue 368).
+      openRuns(raised);
       first.dispatchEvent(raised);
+      return whenSettled(raised);
     },
   };
   return frame;
@@ -66,9 +70,9 @@ export function localFrame(card: () => Card, changed: () => void, raiseOn: () =>
 
 /**
  * Answers an `on` entry that is not an action: sets local values, raises the composition's event, or asks the overlay stack.
- * `scope` is where the node is written, with what the event carried.
+ * `scope` is where the node is written, with what the event carried. A raise hands back the run of what the page started for it.
  */
-export function answerOwn(ref: Exclude<OnRef, ActionRef>, scope: Scope, stack: OverlayStack | undefined): void {
+export function answerOwn(ref: Exclude<OnRef, ActionRef>, scope: Scope, stack: OverlayStack | undefined): Promise<void> | undefined {
   if ('set' in ref) {
     for (const [path, value] of Object.entries(ref.set)) if (path.startsWith('local.')) scope.local?.set(path.slice('local.'.length), resolveValue(value, scope));
     return;
@@ -76,8 +80,7 @@ export function answerOwn(ref: Exclude<OnRef, ActionRef>, scope: Scope, stack: O
   if ('raise' in ref) {
     const detail: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(ref.args ?? {})) detail[name] = resolveValue(value, scope);
-    scope.local?.raise(ref.raise, detail);
-    return;
+    return scope.local?.raise(ref.raise, detail);
   }
   const handle = 'open' in ref ? ref.open : ref.close;
   const key = overlayKeyIn(scope, handle);
