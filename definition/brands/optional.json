@@ -1119,6 +1119,22 @@
     "purpose": "The colour of the line under a link in a navigation (a nav region): currentColor, the default, draws it in the colour of the words, and transparent draws no line. It never reaches a link in running text, and a navigation look that draws no line already keeps none (0065, which amends 0024).",
     "default": "currentColor"
   },
+  "--row-tint": {
+    "purpose": "How much of its colour a tinted row of a table takes, over the surface behind it: a share from 0% to 100%. The words on it must stay readable, which the check holds where rows are tinted. The default is 6%.",
+    "default": "6%"
+  },
+  "--row-hover-tint": {
+    "purpose": "How much of the text colour a row of a table takes under a pointer, where the table asks for it. A share from 0% to 100%. The default is 4%.",
+    "default": "4%"
+  },
+  "--table-fine-padding-inline": {
+    "purpose": "The room at each side of a cell of a table that asks for the fine cell room. The default is the first space step.",
+    "default": "var(--space-1)"
+  },
+  "--table-fine-padding-block": {
+    "purpose": "The room above and below the words in a cell of a table that asks for the fine cell room. The default is half way between the first and second space steps.",
+    "default": "calc((var(--space-1) + var(--space-2)) / 2)"
+  },
   "--list-item-gap": {
     "purpose": "The room between the items of a list that asks for the fine item gap. A length such as 6px. The default is half way between the first and second space steps.",
     "default": "calc((var(--space-1) + var(--space-2)) / 2)"

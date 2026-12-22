@@ -28,6 +28,32 @@ const NUMBER = 'ir:text-end ir:[font-variant-numeric:var(--table-numbers)]';
 const ROOM = 'ir:px-ir-3 ir:py-ir-2';
 
 /**
+ * The tones a row may take (issue 354). Each is a share (`--row-tint`) of one of the brand's own colours, see-through, so it lies
+ * on whatever surface the table is on: the page, a card or an inverse panel. The check holds the words on each (`rowFloors`).
+ * In a strong band, whose words have only the room its own pair holds, no row is tinted.
+ */
+const ROW_TINTS: Readonly<Record<string, string>> = {
+  muted: 'ir:bg-[color-mix(in_srgb,var(--color-text)_var(--row-tint),transparent)] ir:[:where(ir-band[tone=strong])_&]:bg-transparent',
+  warning: 'ir:bg-[color-mix(in_srgb,var(--color-warning)_var(--row-tint),transparent)] ir:[:where(ir-band[tone=strong])_&]:bg-transparent',
+  danger: 'ir:bg-[color-mix(in_srgb,var(--color-danger)_var(--row-tint),transparent)] ir:[:where(ir-band[tone=strong])_&]:bg-transparent',
+  chosen: 'ir:bg-[color-mix(in_srgb,var(--color-action)_var(--row-tint),transparent)] ir:[:where(ir-band[tone=strong])_&]:bg-transparent',
+};
+/** The look of an untinted row under a pointer. A tinted row keeps its tint, which says something. */
+const ROW_HOVER = 'ir:hover:bg-[color-mix(in_srgb,var(--color-text)_var(--row-hover-tint),transparent)] ir:[:where(ir-band[tone=strong])_&]:hover:bg-transparent';
+
+/**
+ * A head that stays in view (issue 354): on the brand's surface, so rows pass under it, and in the bar's layer, inside the
+ * table's own stacking context, so a bar at the top of the page is still over it. `--ir-table-top` is where it stops.
+ */
+const STUCK_HEAD = 'ir:sticky ir:top-(--ir-table-top) ir:ir-layer-sticky ir:bg-ir-surface';
+/** While the table fits, the page scrolls it: the box clips nothing, so the heads stop under the page's bar. */
+const PAGE_BOX = 'ir:overflow-visible ir:w-full ir:[contain:inline-size]';
+/** While it is wider than its room, the box scrolls both ways and is no taller than the screen between the bars. */
+const SCROLL_BOX = 'ir:overflow-auto ir:max-h-[calc(100dvh-var(--ir-bar-top,0px)-var(--ir-bar-bottom,0px))] ir:[scroll-padding-block-start:var(--ir-table-head,0px)]';
+/** A control under the heads is scrolled clear of them when it takes focus, as of the page's bar (WCAG 2.4.11). */
+const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block-start:var(--ir-table-head,0px)]';
+
+/**
  * `ir-table`: facts in rows and columns. Props: `numeric`, `rowheader`, `captionunseen`, `captionplace`, `padding`, `look`, `headlook`, `widths`, `minheight`, `firstweight`, `nowrap`, `minwidth`. Text slot: `caption` (required).
  * Slots: `headers` (one block for each column) and `cells` (one block for each cell, row by row).
  *
@@ -37,6 +63,13 @@ const ROOM = 'ir:px-ir-3 ir:py-ir-2';
  * `headlook: muted` draws the column heads small, muted and in the regular weight, and the text and rich text in them take
  * that look, with their bold words and links.
  * `look: grid` draws it as a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, and a thin mark at the end of each header cell. With `widths` it is drawn in fixed columns and the rest of the width is left empty, the rules still running across it. `widths` lists a step of the column scale for each column from the first, such as `narrow wide wide regular`, so a plain table can fix its first column alone. `minheight` is a step of the media height scale, the least height of the box, so a grid holds its place while it has few rows. `firstweight` is a step of the weight scale for the words of the first column, so a row's name stands out without being a header. The room in a header, the height of its row, where the words sit across the height of a header and of a cell (`--table-head-align`, `--table-body-align`), the line height of the words and the last rule are brand settings.
+ * `paddinginline` and `paddingblock` are steps of the space scale for the sides and for the top and bottom of each cell, over
+ * `padding`. `cellroom: fine` is the brand's `--table-fine-padding-inline` and `--table-fine-padding-block`.
+ * `rowtones` has one item for each row, in order: a tone (`muted`, `warning`, `danger`, `chosen`, or nothing), or the row's own
+ * record, whose `tone` is read. Colour is never the only cue (WCAG 1.4.1): a cell must say what the tint means. `rowhover`
+ * tints an untinted row under a pointer.
+ * `stickyheads` keeps the column heads in view. While the table fits its room they stop at the top of the page, below a sticky
+ * bar. While it is wider, the box scrolls both ways, no taller than the screen, and the heads stop at the top of the box.
  * `minwidth` is a step of the frame scale, the least width of the rows: under it the table scrolls sideways and its columns do not get narrower.
  * With `nowrap` the words in a cell stay on one line and the table scrolls sideways instead.
  * `numeric` lists the columns (counted from 1, such as `2 3`) whose numbers sit at the end of the cell. Their digits are drawn as the brand's `--table-numbers` says: all one width, so they line up, unless it sets another.
@@ -48,7 +81,7 @@ const ROOM = 'ir:px-ir-3 ir:py-ir-2';
  * With no caption, or no headers, nothing is drawn, so a table is never unnamed or without column names.
  */
 export class IrTable extends IrBlock {
-  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook'] as const;
+  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'cellroom', 'rowtones', 'rowhover', 'stickyheads'] as const;
 
   declare caption: string;
   declare numeric: string;
@@ -63,6 +96,126 @@ export class IrTable extends IrBlock {
   declare nowrap: string;
   declare minwidth: string;
   declare headlook: string;
+  declare paddinginline: string;
+  declare paddingblock: string;
+  declare cellroom: string;
+  declare rowhover: string;
+  declare stickyheads: string;
+
+  #tones: unknown;
+  /** The tones already said to be unknown, so each is said once. */
+  #said = new Set<string>();
+  #watch: ResizeObserver | undefined;
+  /** Whether the table was last seen wider than its box. */
+  #wide = false;
+
+  get rowtones(): unknown {
+    if (this.#tones !== undefined) return this.#tones;
+    const raw = this.getAttribute('rowtones');
+    if (raw === null || raw.trim() === '') return undefined;
+    try {
+      return JSON.parse(raw) as unknown;
+    } catch {
+      console.warn('InRegisterAi: the rowtones attribute of table is not JSON. No row is tinted.');
+      return undefined;
+    }
+  }
+
+  set rowtones(next: unknown) {
+    this.#tones = next;
+    if (this.isConnected) this.#tintSoon();
+  }
+
+  /** The rows as they are drawn now, in order. */
+  #order: readonly HTMLTableRowElement[] = [];
+  #tinting = false;
+
+  /**
+   * Tints the rows once the page has finished changing them. The tones and the rows arrive one after the other when a list is
+   * sorted or filtered, so tinting at once would write a row twice; a row that moved already carries its own tint.
+   */
+  #tintSoon(): void {
+    if (this.#tinting) return;
+    this.#tinting = true;
+    queueMicrotask(() => {
+      this.#tinting = false;
+      this.#tint();
+    });
+  }
+
+  #tint(): void {
+    const grid = this.choice('look', ['plain', 'grid'] as const, 'plain') === 'grid';
+    const tints = this.#tints();
+    const hover = this.flag('rowhover') ? ROW_HOVER : '';
+    this.#order.forEach((row, index) => write(row, 'class', `${grid ? GRID_RULE : ''} ${tints[index] || hover}`.trim()));
+  }
+
+  /** The tint of each row, by its place. */
+  #tints(): readonly string[] {
+    const given = this.rowtones;
+    if (!Array.isArray(given)) return [];
+    return (given as readonly unknown[]).map(item => {
+      const tone = typeof item === 'object' && item !== null ? (item as { tone?: unknown }).tone : item;
+      if (typeof tone !== 'string' || tone === '' || tone === 'none') return '';
+      if (Object.hasOwn(ROW_TINTS, tone)) return ROW_TINTS[tone] as string;
+      if (!this.#said.has(tone)) console.warn(`InRegisterAi: table was given the row tone ${JSON.stringify(tone)}. The tones are ${Object.keys(ROW_TINTS).join(', ')} and none. The row is not tinted.`);
+      this.#said.add(tone);
+      return '';
+    });
+  }
+
+  /** The room in a head or a cell: a side or a top and bottom step over `padding`, or the brand's fine room, or the usual. */
+  #room(): string {
+    const fine = this.choice('cellroom', ['fine', ''] as const, '') === 'fine';
+    const all = this.scaleStep('padding', '');
+    const sides = this.scaleStep('paddinginline', '');
+    const ends = this.scaleStep('paddingblock', '');
+    if (sides === '' && ends === '' && !fine) return all === '' ? ROOM : this.space(['padding']);
+    const inline = sides !== '' ? `ir-paddinginline-${sides}` : all !== '' ? `ir-paddinginline-${all}` : fine ? 'ir:px-(--table-fine-padding-inline)' : 'ir:px-ir-3';
+    const block = ends !== '' ? `ir-paddingblock-${ends}` : all !== '' ? `ir-paddingblock-${all}` : fine ? 'ir:py-(--table-fine-padding-block)' : 'ir:py-ir-2';
+    return `${inline} ${block}`;
+  }
+
+  /** The box's classes: how it scrolls, which depends on whether the table fits while the heads stay in view. */
+  #dress(box: HTMLElement, grid: boolean, stuck: boolean): void {
+    const scroll = !stuck ? 'ir:overflow-x-auto' : this.#wide ? `ir:isolate ${SCROLL_BOX}` : `ir:isolate ${PAGE_BOX}`;
+    write(box, 'class', `ir:ir-focus ir:block ir:max-w-full ir:min-w-0 ${scroll} ${grid ? GRID_BOX : ''} ${this.looks(['minheight'])}`.replace(/\s+/g, ' ').trim());
+    if (stuck) box.style.setProperty('--ir-table-top', this.#wide ? '0px' : 'var(--ir-bar-top, 0px)');
+    else box.style.removeProperty('--ir-table-top');
+  }
+
+  /**
+   * Watches the room and the table while the heads stay in view: whether it fits, and how tall the heads are, which is how far
+   * a focused control is kept from the top. A browser that cannot watch gets the box that scrolls, so nothing is ever cut off.
+   */
+  #stick(box: HTMLElement, table: HTMLTableElement, stuck: boolean): void {
+    if (!stuck) {
+      this.#watch?.disconnect();
+      this.#watch = undefined;
+      box.style.removeProperty('--ir-table-head');
+      return;
+    }
+    if (typeof ResizeObserver !== 'function') {
+      this.#wide = true;
+      return;
+    }
+    if (this.#watch !== undefined) return;
+    // On the next frame, since changing the box inside the watch would change what is being watched.
+    this.#watch = new ResizeObserver(() => requestAnimationFrame(() => this.#fit(box, table)));
+    this.#watch.observe(box);
+    this.#watch.observe(table);
+  }
+
+  #fit(box: HTMLElement, table: HTMLTableElement): void {
+    if (!this.flag('stickyheads') || box.clientWidth === 0) return;
+    const head = `${this.#header?.offsetHeight ?? 0}px`;
+    if (box.style.getPropertyValue('--ir-table-head') !== head) box.style.setProperty('--ir-table-head', head);
+    const wide = table.offsetWidth > box.clientWidth + 1;
+    if (wide === this.#wide) return;
+    this.#wide = wide;
+    this.#dress(box, this.choice('look', ['plain', 'grid'] as const, 'plain') === 'grid', true);
+    table.classList.toggle(CLEAR, !wide);
+  }
 
   #box: HTMLElement | undefined;
   /** The table, made once and kept (0053). A redraw changes its caption and rows, never the table. */
@@ -129,7 +282,8 @@ export class IrTable extends IrBlock {
     }
     const box = this.#box;
     const grid = this.choice('look', ['plain', 'grid'] as const, 'plain') === 'grid';
-    box.className = `ir:ir-focus ir:block ir:max-w-full ir:min-w-0 ir:overflow-x-auto ${grid ? GRID_BOX : ''} ${this.looks(['minheight'])}`.replace(/\s+/g, ' ').trim();
+    const stuck = this.flag('stickyheads') && !grid;
+    this.#dress(box, grid, stuck);
     if (box.parentElement !== this) this.append(box);
 
     let table = this.#table;
@@ -142,15 +296,18 @@ export class IrTable extends IrBlock {
       if (typeof MutationObserver !== 'undefined') new MutationObserver(() => this.#stop(box, made)).observe(table, { attributes: true, attributeFilter: ['role'] });
     }
     this.#stop(box, table);
-    table.className = `ir:w-full ir:border-collapse ${this.looks(['minwidth'])} ${grid ? `ir:table-fixed ${GRID_HEAD_RULE}` : ''}`.trim();
+    // Heads that stay take their own rules with them only when the cells' edges are apart.
+    const edges = !stuck ? 'ir:border-collapse' : this.#wide ? 'ir:border-separate ir:border-spacing-0' : `ir:border-separate ir:border-spacing-0 ${CLEAR}`;
+    table.className = `ir:w-full ${edges} ${this.looks(['minwidth'])} ${grid ? `ir:table-fixed ${GRID_HEAD_RULE}` : ''}`.trim();
+    this.#stick(box, table, stuck);
     const title = (this.#title ??= document.createElement('caption'));
     write(title, 'id', `${this.#own}-caption`);
     const below = this.choice('captionplace', ['above', 'below'] as const, 'above') === 'below';
     write(title, 'class', this.flag('captionunseen') ? 'ir:sr-only' : below ? 'ir:caption-bottom ir:pt-ir-4 ir:text-center ir:font-ir-body ir:text-ir-size-body ir:text-ir-muted' : 'ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted');
     if (title.textContent !== caption) title.textContent = caption;
 
-    // The room in each cell is the brand's third and second spaces, or one step of the space scale.
-    const room = grid ? '' : this.scaleStep('padding', '') === '' ? ROOM : this.space(['padding']);
+    // The room in each cell is the brand's third and second spaces, unless the use gives its own.
+    const room = grid ? '' : this.#room();
     // One column of the colgroup for each step listed. A grid in fixed columns has one more with no width, which takes what is left.
     const widths = (this.getAttribute('widths') ?? '').split(/\s+/).filter(step => /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(step));
     const fixed = `${grid} ${widths.join(' ')}`;
@@ -177,7 +334,7 @@ export class IrTable extends IrBlock {
       let cell = top.children[index];
       if (cell === undefined) cell = top.appendChild(document.createElement('th'));
       write(cell, 'scope', 'col');
-      write(cell, 'class', `${headLook} ${keep} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${room}`} ${numbers.has(index + 1) ? NUMBER : START}`);
+      write(cell, 'class', `${headLook}${stuck ? ` ${STUCK_HEAD}` : ''} ${keep} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${room}`} ${numbers.has(index + 1) ? NUMBER : START}`);
       hold(cell, head);
     });
     while (top.children.length > columns) top.lastElementChild?.remove();
@@ -191,7 +348,8 @@ export class IrTable extends IrBlock {
       const row = this.#rows.get(first) ?? document.createElement('tr');
       rows.set(first, row);
       order.push(row);
-      write(row, 'class', grid ? GRID_RULE : '');
+      // A new row is drawn plain, and tinted with the rest.
+      if (!row.hasAttribute('class')) row.setAttribute('class', grid ? GRID_RULE : '');
       const ends = !grid && start + columns >= this.#cells.length;
       for (let column = 0; column < columns; column += 1) {
         const header = column === 0 && this.flag('rowheader');
@@ -210,6 +368,9 @@ export class IrTable extends IrBlock {
       while (row.children.length > columns) row.lastElementChild?.remove();
     }
     this.#rows = rows;
+    this.#order = order;
+    const tinted = this.rowtones !== undefined || this.flag('rowhover');
+    if (tinted || order.some(row => row.className !== (grid ? GRID_RULE : ''))) this.#tintSoon();
     // Rows that went are taken out first, so the rows that stay are already in order and are not moved.
     const wanted = new Set<Node>(order);
     for (const row of [...body.children]) if (!wanted.has(row)) row.remove();

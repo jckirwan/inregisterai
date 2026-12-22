@@ -29,4 +29,12 @@ function atomList(): string {
   return `${out}</ul></ir-list></ir-stack></div>`;
 }
 
-export const PAGES: Readonly<Record<'host' | 'list', string>> = { host: `${hostElements()}${DRAWN_PART}`, list: atomList() };
+/** A table of 350 rows by 20 columns as the table atom draws one with heads that stay and tinted rows (issue 354). */
+function longTable(): string {
+  const columns = Array.from({ length: 20 }, (_, column) => column);
+  const head = columns.map(column => `<th scope="col" class="ir:font-ir-body ir:text-ir-ink ir:sticky ir:top-(--ir-table-top) ir:ir-layer-sticky ir:bg-ir-surface ir:px-ir-3 ir:py-ir-2 ir:text-start"><ir-text><p class="ir:text-ir-ink">column ${column}</p></ir-text></th>`).join('');
+  const row = (index: number): string => `<tr class="${index % 2 === 0 ? 'ir:bg-[color-mix(in_srgb,var(--color-warning)_var(--row-tint),transparent)]' : 'ir:hover:bg-[color-mix(in_srgb,var(--color-text)_var(--row-hover-tint),transparent)]'}">${columns.map(() => '<td class="ir:border-ir-line ir:font-ir-body ir:text-ir-ink ir:px-ir-3 ir:py-ir-2 ir:text-start"><ir-text><p class="ir:text-ir-ink">words</p></ir-text></td>').join('')}</tr>`;
+  return `<div data-ir-page="table"><ir-table class="ir:block ir:min-w-0"><div class="ir:ir-focus ir:block ir:isolate ir:overflow-visible ir:w-full" style="--ir-table-top:0px;--ir-table-head:40px"><table class="ir:w-full ir:border-separate ir:border-spacing-0 ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block-start:var(--ir-table-head,0px)]"><thead><tr>${head}</tr></thead><tbody>${Array.from({ length: 350 }, (_, index) => row(index)).join('')}</tbody></table></div></ir-table></div>`;
+}
+
+export const PAGES: Readonly<Record<'host' | 'list' | 'table', string>> = { host: `${hostElements()}${DRAWN_PART}`, list: atomList(), table: longTable() };

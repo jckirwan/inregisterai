@@ -2093,6 +2093,12 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `captionunseen` | boolean |  | no | The caption is read aloud and not drawn, for a table whose place already says what it shows. It still names the scrolling box for a screen reader. |
 | `captionplace` | any | `above`, `below` | no | Where a drawn caption sits. Above is the default. Below puts it under the rows, in the middle, in the muted colour, as a note about the whole table. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `cellroom` | any | `fine` | no | A finer room in each cell than the space steps give: the brand's table fine padding, the first space step at the sides and half way between the first two above and below, unless the brand sets them. A side step, or a top and bottom step, takes its place on that side. |
+| `rowtones` | list of any |  | no | One item for each row, in the order the rows are drawn: muted, warning, danger, chosen or none, or the row's own record, whose tone is read, so the list the cells are made from can be given here too. Colour is never the only cue: words or a mark in a cell must say what the tint means (WCAG 1.4.1). Inside a strong band no row is tinted. |
+| `rowhover` | boolean |  | no | Tints the row under a pointer, to follow it across a wide table. A tinted row keeps its own tint. |
+| `stickyheads` | boolean |  | no | Keeps the column heads in view while the rows scroll. While the table fits its room they stop at the top of the page, below a sticky bar. While it is wider than its room, the table scrolls both ways in its own box, no taller than the screen, and the heads stop at the top of that box. |
 | `headlook` | any | `plain`, `muted` | no | How the column heads are drawn. Plain, the default, is the head weight in the text colour. Muted draws them small, muted and in the regular weight, and text or rich text in a head takes that look, so bold words and links still show. |
 | `rowheader` | boolean |  | no | Makes the first cell of every row its header, so a screen reader names the row. |
 | `look` | any | `plain`, `grid` | no | How the table is drawn. Plain is the default. Grid draws a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, a thin mark at the end of each header cell, and a rule under every row. |
@@ -2101,6 +2107,14 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `widths` | string (column-steps) |  | no | The width of each column from the first, written with spaces as steps of the column scale, such as "narrow wide wide regular". A grid with columns is drawn in fixed columns, and the rest of the width is left empty. |
 | `nowrap` | boolean |  | no | Keeps the words of every cell on one line. The table then scrolls sideways inside its box on a narrow screen, as it does when it is wider than its room. |
 | `minwidth` | any | `narrow`, `regular`, `wide`, `wider` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `stickyheads` cannot go with `look: grid`. The grid look draws its rules on the rows and under the whole header, which do not travel with a head that stays.
+- `paddinginline` cannot go with `look: grid`. The grid look takes its room from the brand's grid settings.
+- `paddingblock` cannot go with `look: grid`. The grid look takes its row height from the brand's grid settings.
+- `cellroom` cannot go with `look: grid`. The grid look takes its room from the brand's grid settings.
+- `cellroom` cannot go with `padding`. Both set the room on every side of a cell, so give one.
 
 **Words**
 

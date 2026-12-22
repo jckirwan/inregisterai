@@ -13,7 +13,7 @@ const AWARDS = ['Shortlist', 'Medal', 'Prize', 'Honour'];
 /** The thirty fields of a book: those the filters read, and the rest of the twenty columns and more. */
 const WORDS = ['key', 'title', 'author', 'genre', 'format', 'publisher', 'language', 'series', 'shelf', 'condition', 'binding', 'translator', 'added', 'subject', 'isbn'] as const;
 const NUMBERS = ['pages', 'published', 'cost', 'score', 'copies', 'loans', 'weight', 'reviews', 'height', 'volume', 'holds', 'reprints'] as const;
-const EXTRAS = { signed: 'boolean', awards: ['string'], samples: ['string'] } as const;
+const EXTRAS = { tone: 'string', signed: 'boolean', awards: ['string'], samples: ['string'] } as const;
 
 export const COLUMNS = ['title', 'author', 'genre', 'pages', 'published', 'format', 'publisher', 'language', 'cost', 'score', 'copies', 'loans', 'series', 'shelf', 'condition', 'binding', 'weight', 'reviews', 'translator', 'added'] as const;
 
@@ -34,6 +34,7 @@ export function records(count = 350): Record<string, unknown>[] {
       genre: at(GENRES, 1),
       format: at(FORMATS, 3),
       signed: index % 3 === 0,
+      tone: ['warning', '', 'chosen', ''][index % 4],
       awards: AWARDS.filter((_, bit) => ((index >> bit) & 1) === 1),
       samples: index % 9 === 0 ? [] : ['first'],
     };
@@ -107,6 +108,26 @@ const CARDS: readonly Written[] = [
     composition: COLUMNS.map(name => ({ text: { size: 'small', text: (NUMBERS as readonly string[]).includes(name) ? `@props.record.${name} as number` : `@props.record.${name}` } })),
   },
   {
+    name: 'record-grid',
+    level: 'block',
+    purpose: 'The records as they are given, in a table whose heads stay and whose rows take each record\'s tone (issue 354).',
+    props: { rows: [record] },
+    composition: [
+      {
+        table: {
+          captionunseen: true,
+          caption: '#list.caption',
+          // Heads that stay and tinted rows, held to the same limits. The tones are the list the cells are made from.
+          stickyheads: true,
+          rowhover: true,
+          rowtones: '@props.rows',
+          headers: COLUMNS.map(name => ({ text: { text: `#list.column.${name}` } })),
+          cells: [{ 'record-row': { each: '@props.rows', as: 'record', key: '@record.key', record: '@record' } }],
+        },
+      },
+    ],
+  },
+  {
     name: 'record-table',
     level: 'block',
     purpose: 'How many records show out of how many, and the records in the order chosen.',
@@ -118,14 +139,7 @@ const CARDS: readonly Written[] = [
           children: [
             { text: { text: { '@props.rows': 'count' } } },
             { text: { text: '@props.total as number' } },
-            {
-              table: {
-                captionunseen: true,
-                caption: '#list.caption',
-                headers: COLUMNS.map(name => ({ text: { text: `#list.column.${name}` } })),
-                cells: [{ 'record-row': { each: { '@props.rows': 'sorted', by: '@props.by', direction: '@props.direction' }, as: 'record', key: '@record.key', record: '@record' } }],
-              },
-            },
+            { 'record-grid': { rows: { '@props.rows': 'sorted', by: '@props.by', direction: '@props.direction' } } },
           ],
         },
       },

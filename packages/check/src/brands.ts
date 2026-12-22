@@ -4,6 +4,7 @@ import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { rowFloors } from './row-floors.ts';
 
 /**
  * Brands.
@@ -36,6 +37,7 @@ export function checkBrands(definition: Definition): Problem[] {
   checkText('shared', definition.sharedTokens, out);
   checkSynthesis('shared', definition.sharedTokens, out);
   checkHolds('shared', definition.sharedTokens, out);
+  const rows = rowFloors(definition);
   for (const [id, tokens] of Object.entries(definition.brands)) {
     checkText(id, tokens, out);
     checkSynthesis(id, tokens, out);
@@ -43,6 +45,11 @@ export function checkBrands(definition: Definition): Problem[] {
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out);
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
+    // A tint is made of colours the floors above already read, so only a failed floor is news here: a colour that cannot be
+    // measured has been said once, not once more for every tint.
+    const tinted: Problem[] = [];
+    for (const floor of rows.floors) checkFloor(id, { ...tokens, ...rows.tints }, definition.sharedTokens, floor, tinted);
+    out.push(...tinted.filter(problem => problem.code === 'IR505'));
     checkBackdrop(id, tokens, definition, out);
     checkPaper(id, tokens, definition, out);
     checkTimes(id, tokens, out);
