@@ -20,7 +20,8 @@ function itemsIn(panel: HTMLElement): HTMLElement[] {
  *
  * In a list of choices that has a chosen one (an option marked `aria-selected`), opening goes to the chosen one, as a select does
  * (#227). With `side` at `end`, the button opens a menu beside it, as a submenu's does: the arrow toward the end (Right, or Left in
- * a language read right to left) opens it at its first item, and Down and Up are left to the list the button sits in.
+ * a language read right to left) opens it at its first item, and Down and Up are left to the list the button sits in. On a disabled
+ * button the arrows open nothing.
  */
 export const behaviour: Behaviour = {
   name: 'open-at-last',
@@ -31,7 +32,8 @@ export const behaviour: Behaviour = {
     let panelId: unknown;
     let beside = false;
     const onKey = (event: KeyboardEvent): void => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // A disabled button opens nothing, so its arrows are left to the list it sits in.
+      if (event.altKey || event.ctrlKey || event.metaKey || context.control().hasAttribute('data-ir-disabled')) return;
       const toEnd = context.rightToLeft() ? 'ArrowLeft' : 'ArrowRight';
       if (beside ? event.key !== toEnd : event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();

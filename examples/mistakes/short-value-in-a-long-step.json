@@ -1,0 +1,36 @@
+{
+  "story": "An AI tool wrote a press step long, with the plan's value written short inside it. The action would be handed the letters \"@state.session.chosenPlan\".",
+  "entries": [
+    {
+      "name": "keep-plan",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A button that sends the chosen plan again.",
+      "text": {
+        "label": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "What the button says."
+        }
+      },
+      "composition": [
+        {
+          "use": "button",
+          "text": {
+            "label": {
+              "$bind": "text.label"
+            }
+          },
+          "on": {
+            "press": {
+              "action": "session.choosePlan",
+              "args": {
+                "plan": "@state.session.chosenPlan"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

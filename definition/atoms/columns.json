@@ -30,6 +30,8 @@
       "description": "With proportions, the column that stays in view while the other scrolls past it, below any sticky bar at the top. Only while the columns sit side by side. The default is none."
     },
     "gap?": "scale:space per screen",
+    "gapinline?": "scale:space per screen",
+    "gapblock?": "scale:space per screen",
     "padding?": "scale:space per screen",
     "paddinginline?": "scale:space per screen",
     "paddingblock?": "scale:space per screen"

@@ -1492,12 +1492,29 @@ if (runs('redraw')) {
 // another screen size) is counted, and written to live-<brand>.json, not failed. The list comes from `live.json`, by run.ts.
 if (runs('live')) {
   const lists = JSON.parse(fs.readFileSync(`${IN}/live.json`, 'utf8'));
+  // The settings are shared between this many pages, each in a context of its own and so its own process. CI asks for more
+  // than one, since its machine runs nothing else. Every setting is tried on one page, on screen and then on paper.
+  const PAGES = Math.max(1, Number(process.env.A11Y_LIVE_PAGES ?? 1) || 1);
   for (const brand of BRANDS) {
-    const { ctx, page } = await open('/atoms', 1440, brand);
-    await settle(page);
-    // Transitions end at once and animations hold still, so a change is read at its end and nothing moves on its own.
-    await page.addStyleTag({ content: '*,*::before,*::after{transition-delay:-10000s!important;animation-play-state:paused!important}' });
-    const sweep = (list) => page.evaluate(([brand, list]) => {
+    const opened = [];
+    for (let i = 0; i < PAGES; i += 1) {
+      const one = await open('/atoms', 1440, brand);
+      await settle(one.page);
+      // Transitions end at once and animations hold still, so a change is read at its end and nothing moves on its own.
+      await one.page.addStyleTag({ content: '*,*::before,*::after{transition-delay:-10000s!important;animation-play-state:paused!important}' });
+      opened.push(one);
+    }
+    const shut = () => Promise.all(opened.map(({ ctx }) => ctx.close()));
+    const media = (name) => Promise.all(opened.map(({ page }) => page.emulateMedia({ media: name })));
+    // Dealt out in turn, so the slow ones, which stand together in the list, are shared. Put back in the list's order after.
+    const sweep = async (list) => {
+      const parts = await Promise.all(opened.map(({ page }, at) => sweepOn(page, list.filter((_, i) => i % PAGES === at))));
+      if (parts.some((part) => !part.still)) return { still: false };
+      const found = new Map(parts.flatMap((part) => part.out).map((r) => [r.name, r]));
+      if (found.size !== list.length) throw new Error(`live: ${found.size} of ${list.length} settings were tried`);
+      return { still: true, out: list.map((s) => found.get(s.name)), count: parts[0].count };
+    };
+    const sweepOn = (page, list) => page.evaluate(([brand, list]) => {
       const PROPS = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-left-radius', 'border-bottom-right-radius', 'box-shadow', 'outline-color', 'outline-width', 'outline-offset', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'letter-spacing', 'line-height', 'text-transform', 'text-decoration-color', 'text-decoration-thickness', 'text-underline-offset', 'padding-top', 'padding-left', 'row-gap', 'column-gap', 'width', 'height', 'min-height', 'max-width', 'max-height', 'inset-block-start', 'transition-duration', 'transition-timing-function', 'animation-duration', 'animation-timing-function', 'color-scheme', 'accent-color', 'opacity', 'fill', 'stroke', 'backdrop-filter', 'filter', 'translate', 'scale', 'aspect-ratio', 'display', 'caret-color', 'scrollbar-color', 'mask-image', 'grid-template-columns', 'flex-basis', 'min-width', 'stroke-width', 'mask-size', '-webkit-mask-size', 'mask-position', 'border-image-source', 'background-size', 'background-position', '-webkit-text-fill-color', 'font-variant-numeric', 'vertical-align'];
       const host = document.querySelector(`[data-brand="${brand}"]`);
       const all = [host, ...host.querySelectorAll('*')];
@@ -1581,11 +1598,11 @@ if (runs('live')) {
       return { still: true, out, count: all.length };
     }, [brand, list]);
     const screen = await sweep(lists[brand]);
-    if (!screen.still) { fail('live', `brand ${brand}: /atoms does not hold still, so a change cannot be told apart`); await ctx.close(); continue; }
+    if (!screen.still) { fail('live', `brand ${brand}: /atoms does not hold still, so a change cannot be told apart`); await shut(); continue; }
     const unchanged = screen.out.filter((r) => !r.changed);
-    await page.emulateMedia({ media: 'print' });
+    await media('print');
     const paper = await sweep(lists[brand].filter((s) => unchanged.some((r) => r.name === s.name)));
-    await page.emulateMedia({ media: 'screen' });
+    await media('screen');
     if (!paper.still) fail('live', `brand ${brand}: /atoms on paper does not hold still`);
     const onPaper = new Map((paper.out ?? []).map((r) => [r.name, r]));
     // A setting the page reads now, on screen or on paper, must change what it draws. One it does not read now is counted, not failed.
@@ -1596,7 +1613,7 @@ if (runs('live')) {
     if (seen < lists[brand].length / 2) fail('live', `brand ${brand}: only ${seen} of ${lists[brand].length} settings were seen to change the page`);
     for (const r of dead) fail('live', `brand ${brand}: the page reads ${r.live}${r.live === r.name ? '' : ` (the brand file's ${r.name})`}, but setting it on the element that carries the brand changes nothing drawn on /atoms, whatever it is set to`);
     fs.writeFileSync(`${OUT}/live-${brand}.json`, JSON.stringify({ dead: dead.map((r) => r.live), unread: unread.map((r) => r.live) }, null, 1));
-    await ctx.close();
+    await shut();
   }
   console.log('live done');
 }

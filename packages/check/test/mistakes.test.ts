@@ -13,6 +13,7 @@ const CLI = join(ROOT, 'packages', 'check', 'src', 'cli.ts');
 const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'hand-rolled-button.json': ['IR101'],
   'filter-on-a-field-that-is-not-there.json': ['IR320'],
+  'short-value-in-a-long-step.json': ['IR321'],
   'recomposed-pricing.json': ['IR402'],
   'typed-in-words.json': ['IR201'],
   // The new word is also not used by any page yet, so IR214 warns beside the two errors.
@@ -23,6 +24,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Layout carried in the words: a word of one non-breaking space, in each language (#294).
   'word-only-spaces.json': ['IR218', 'IR218', 'IR218'],
   'unreadable-brand.json': ['IR505'],
+  // An allowance with no reason allows nothing (0082).
+  'small-words-with-no-reason.json': ['IR512', 'IR527'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
   'brand-value-with-css.json': [...Array(57).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
@@ -172,6 +175,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A tag with no edge and no fill, and an icon tone on a filled button (0048).
   'tag-with-no-edge-or-fill.json': ['IR136', 'IR136'],
   'picture-from-data-no-hosts.json': ['IR832'],
+  // A rich text link opens a new window and no words say so (#352).
+  'new-window-link-in-rich-text.json': ['IR224'],
   'disabled-without-reason.json': ['IR215'],
   // A plain tag raises no remove: the removable-tag recipe does (#268).
   'plain-tag-told-to-remove.json': ['IR109'],
@@ -184,6 +189,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tap-step-too-small.json': ['IR512'],
   // A brand made for one part: a near copy of brand a, put round a badge with brand-section (0059).
   'brand-per-part.json': ['IR240'],
+  'brand-per-part-by-value.json': ['IR241'],
   'tap-step-not-set.json': ['IR501', 'IR501'],
   'tap-step-not-on-scale.json': ['IR105'],
   // One use sets both density and tap, which both set the least height of the control (0038).

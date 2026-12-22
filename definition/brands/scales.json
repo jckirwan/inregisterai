@@ -1,13 +1,17 @@
 {
   "scales": {
     "space": {
-      "purpose": "Room between and inside blocks. Step 0 is none. Each step reads the brand setting --space-N, so a brand may give every step its own size. The steps must not shrink as they go up.",
+      "purpose": "Room between and inside blocks. Step 0 is none. Each step reads the brand setting --space-N, so a brand may give every step its own size. The steps must not shrink as they go up. 1-5, 2-5, 3-5 and 4-5 are the steps between, for a close layout: each is half way between its neighbours unless the brand sets it.",
       "steps": [
         0,
         1,
+        "1-5",
         2,
+        "2-5",
         3,
+        "3-5",
         4,
+        "4-5",
         5,
         6,
         7,
@@ -18,6 +22,8 @@
       "css": {
         "gap": "gap",
         "gap-x": "column-gap",
+        "gapinline": "column-gap",
+        "gapblock": "row-gap",
         "padding": "padding",
         "paddinginline": "padding-inline",
         "paddingblock": "padding-block",
@@ -40,6 +46,8 @@
       },
       "owns": [
         "gap",
+        "gapinline",
+        "gapblock",
         "padding",
         "paddinginline",
         "paddingblock",
@@ -386,6 +394,8 @@
     "maxwidth": {
       "purpose": "How wide a field, a button or a card may grow at its widest, so one placed alone need not stretch across its row: a short field, a 384px input, a button its own width. Each step reads its own brand setting. A block is never wider than the room it is given, and with no step it takes the whole width. The steps must not shrink as they go up.",
       "steps": [
+        "tiny",
+        "short",
         "narrow",
         "regular",
         "wide",
@@ -618,6 +628,9 @@
         },
         "separatortone": {
           "--ir-separator-tone": "{setting}"
+        },
+        "markertone": {
+          "--ir-marker-tone": "{setting}"
         }
       },
       "settings": {

@@ -63,6 +63,45 @@ const TRANSFER_SIDE = {
   ],
 };
 
+/**
+ * Presses the control named `name` from script, and says where focus is in the very next task. A key a person presses
+ * can be no sooner than that, so focus that is inside by then cannot lose one (issue 361).
+ */
+const focusNextTask = (page: Page, name: string, inside: string): Promise<boolean> =>
+  page.evaluate(
+    async ([wanted, selector]) => {
+      const button = [...document.querySelectorAll('button')].find(one => one.textContent?.trim() === wanted);
+      button?.focus();
+      button?.click();
+      await new Promise<void>(done => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => done();
+        channel.port2.postMessage(null);
+      });
+      return document.activeElement?.closest(selector as string) !== null && document.activeElement !== button;
+    },
+    [name, inside] as const,
+  );
+
+const fillerLines = (count: number): Record<string, unknown>[] => Array.from({ length: count }, (_, at) => ({ use: 'text', text: { text: `Line ${at + 1} of a page that scrolls` } }));
+
+/** Scrolls so that the button is cut in half by the top or the foot of the window, presses the half that shows, and says where it ends up. */
+const pressHalfSeen = async (page: Page, name: string, edge: 'top' | 'foot'): Promise<{ opened: boolean; whole: boolean }> => {
+  const button = page.getByRole('button', { name, exact: true }).or(page.getByRole('combobox', { name, exact: true }));
+  await button.evaluate((one, side) => {
+    const box = one.getBoundingClientRect();
+    window.scrollBy({ top: side === 'foot' ? box.top + box.height / 2 - window.innerHeight : box.top + box.height / 2, behavior: 'instant' });
+  }, edge);
+  const box = await button.boundingBox();
+  if (box === null) return { opened: false, whole: false };
+  await page.mouse.click(box.x + 8, edge === 'foot' ? box.y + 4 : box.y + box.height - 4);
+  // Read at once: nothing may slide into place for a person who asked for less motion.
+  return button.evaluate(one => {
+    const at = one.getBoundingClientRect();
+    return { opened: one.getAttribute('aria-expanded') === 'true', whole: at.top >= -0.5 && at.bottom <= window.innerHeight + 0.5 };
+  });
+};
+
 export const CASES: readonly Case[] = [
   {
     name: 'switch toggles on Space and Enter',
@@ -118,6 +157,263 @@ export const CASES: readonly Case[] = [
       await expectFocus(page, 'Escape with focus nowhere', /Open popover/, said);
       const open = await page.evaluate(() => document.querySelector('ir-button button[aria-expanded="true"]') !== null);
       if (open) said.push('the panel is still open');
+      return said;
+    },
+  },
+  {
+    name: 'disabled items: a menu that starts with one is crossed by every key, and the item says why',
+    page: {
+      ...base,
+      name: 'k-menu-off',
+      route: '/k-menu-off',
+      composition: [
+        {
+          use: 'menu',
+          text: { label: 'Actions' },
+          slots: {
+            items: [
+              { use: 'button', props: { disabled: true }, text: { label: 'Archive', reason: 'Nothing to archive' } },
+              { use: 'button', text: { label: 'Copy' } },
+              { use: 'checkbox', props: { disabled: true }, text: { label: 'Pinned', reason: 'Only an owner can pin' } },
+              { use: 'button', text: { label: 'Edit' } },
+            ],
+          },
+        },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await expectFocus(page, 'Enter', /Archive/, said);
+      for (const [key, want] of [['ArrowDown', /Copy/], ['ArrowDown', /menuitemcheckbox/], ['ArrowDown', /Edit/], ['ArrowUp', /menuitemcheckbox/], ['Home', /Archive/], ['End', /Edit/], ['ArrowDown', /Archive/], ['c', /Copy/]] as const) {
+        await page.keyboard.press(key);
+        await expectFocus(page, key, want, said);
+      }
+      await page.keyboard.press('Home');
+      // Heard as unusable, with its reason, and neither Enter nor Space does anything: the menu stays open.
+      const heardAs = await page.evaluate(() => {
+        const at = document.activeElement as HTMLElement;
+        return `${at.getAttribute('aria-disabled')}|${document.getElementById(at.getAttribute('aria-describedby') ?? '')?.textContent}`;
+      });
+      if (heardAs !== 'true|Nothing to archive') said.push(`the disabled item is heard as ${heardAs}`);
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Space');
+      await settle(page);
+      await expectFocus(page, 'Enter and Space on a disabled item', /Archive/, said);
+      return said;
+    },
+  },
+  {
+    name: 'disabled items: a list across and a list down are crossed through one',
+    cards: [
+      {
+        name: 'k-lists',
+        level: 'block',
+        kind: 'composition',
+        purpose: 'A list across and a list down, each with a disabled item first.',
+        composition: ['horizontal', 'vertical'].map(orientation => ({
+          use: 'stack',
+          behaviours: [{ use: 'roving-focus', with: { orientation } }],
+          slots: { items: [{ use: 'button', props: { disabled: true }, text: { label: `Off ${orientation}`, reason: 'Not now' } }, { use: 'button', text: { label: `Middle ${orientation}` } }, { use: 'button', text: { label: `Last ${orientation}` } }] },
+        })),
+      },
+    ],
+    page: { ...base, name: 'k-lists-page', route: '/k-lists-page', composition: [{ use: 'k-lists' }] },
+    async run(page) {
+      const said: string[] = [];
+      for (const [orientation, on, back] of [['horizontal', 'ArrowRight', 'ArrowLeft'], ['vertical', 'ArrowDown', 'ArrowUp']] as const) {
+        await page.keyboard.press('Tab');
+        await expectFocus(page, 'Tab', new RegExp(`Off ${orientation}`), said);
+        for (const [key, want] of [[on, 'Middle'], ['End', 'Last'], [back, 'Middle'], [back, 'Off'], ['End', 'Last'], ['Home', 'Off']] as const) {
+          await page.keyboard.press(key);
+          await expectFocus(page, `${orientation} ${key}`, new RegExp(`${want} ${orientation}`), said);
+        }
+      }
+      return said;
+    },
+  },
+  {
+    name: 'disabled items: a submenu closes from one, and a disabled menu button does not open',
+    page: {
+      ...base,
+      name: 'k-menu-off-sub',
+      route: '/k-menu-off-sub',
+      composition: [
+        {
+          use: 'menu',
+          text: { label: 'Actions' },
+          slots: {
+            items: [
+              { use: 'radio', props: { disabled: true, name: 'size', value: 's' }, text: { label: 'Small', reason: 'Too small' } },
+              { use: 'radio', props: { name: 'size', value: 'l' }, text: { label: 'Large' } },
+              { use: 'menu', props: { side: 'end' }, text: { label: 'More' }, slots: { items: [{ use: 'button', props: { disabled: true }, text: { label: 'Move', reason: 'Nowhere to go' } }, { use: 'button', text: { label: 'Share' } }] } },
+              { use: 'button', props: { disabled: true, expands: true }, text: { label: 'Export', reason: 'Nothing to export' }, behaviours: [{ use: 'open-at-last', with: { open: false, panel: 'none' } }] },
+            ],
+          },
+        },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      // An arrow on a disabled radio moves focus and picks nothing.
+      await page.keyboard.press('ArrowDown');
+      await settle(page);
+      if ((await page.getByRole('menuitemradio', { name: 'Large' }).isChecked()) !== false) said.push('ArrowDown from a disabled radio picked the next one');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowRight');
+      await settle(page);
+      await expectFocus(page, 'Right on More', /Move/, said);
+      await page.keyboard.press('ArrowLeft');
+      await settle(page);
+      await expectFocus(page, 'Left on a disabled item of the submenu', /More/, said);
+      await page.evaluate(() => {
+        const heard: string[] = [];
+        Reflect.set(window, 'heard', heard);
+        document.addEventListener('expand', () => heard.push('expand'));
+      });
+      await page.keyboard.press('End');
+      await expectFocus(page, 'End', /Export/, said);
+      await page.keyboard.press('ArrowUp');
+      await expectFocus(page, 'Up from the disabled menu button', /More/, said);
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      const on = await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.value);
+      if (on !== 's') said.push(`Down from the disabled menu button: focus is on ${on}, wanted the Small radio`);
+      const asked = await page.evaluate(() => (Reflect.get(window, 'heard') as string[]).length);
+      if (asked !== 0) said.push(`a disabled menu button asked to open ${asked} times`);
+      return said;
+    },
+  },
+  {
+    name: 'menu: End straight after opening reaches the last tick box',
+    page: {
+      ...base,
+      name: 'k-menu-ticks',
+      route: '/k-menu-ticks',
+      composition: [{ use: 'menu', text: { label: 'Actions' }, slots: { items: ['One', 'Two', 'Three', 'Four', 'Five'].map(label => ({ use: 'checkbox', text: { label } })) } }],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.keyboard.press('Tab');
+      for (let round = 1; round <= 5; round += 1) {
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('End');
+        await settle(page);
+        const last = await page.evaluate(() => document.activeElement?.closest('ir-checkbox')?.textContent?.trim() ?? '(no box)');
+        if (last !== 'Five') said.push(`round ${round}: End left focus on ${last}`);
+        await page.keyboard.press('Escape');
+        await settle(page);
+      }
+      return said;
+    },
+  },
+  {
+    name: 'opening: focus is inside a menu, a list, a popover and a window by the next task',
+    page: {
+      ...base,
+      name: 'k-next-task',
+      route: '/k-next-task',
+      composition: [
+        { use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }, { use: 'button', text: { label: 'Copy' } }] } },
+        { use: 'listbox-select', text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } },
+        { use: 'popover', text: { label: 'Details' }, slots: { body: [{ use: 'button', text: { label: 'Inside' } }] } },
+        { use: 'confirm-overlay', handle: 'confirm', text: { title: 'Sure?', message: 'Once.', done: 'Done' } },
+        { use: 'button', text: { label: 'Ask' }, on: { press: { open: 'confirm' } } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      // A slow machine: the promise is about the order of things, not their speed.
+      await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 6 });
+      for (const [name, inside] of [['Actions', '[role=menu]'], ['Pick a fruit', '[role=listbox]'], ['Details', '[role=dialog]'], ['Ask', 'dialog']] as const) {
+        if (!(await focusNextTask(page, name, inside))) said.push(`${name}: focus was not inside by the next task, it is ${await focus(page)}`);
+        await page.keyboard.press('Escape');
+        await settle(page);
+      }
+      // Enter and End with nothing between them.
+      await page.getByRole('button', { name: 'Actions' }).focus();
+      await Promise.all([page.keyboard.press('Enter'), page.keyboard.press('End')]);
+      await settle(page);
+      await expectFocus(page, 'Enter and End together', /menuitem.*Copy/, said);
+      return said;
+    },
+  },
+  ...([['menu', 'Actions', { use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }, { use: 'button', text: { label: 'Copy' } }] } }], ['popover', 'Details', { use: 'popover', text: { label: 'Details' }, slots: { body: [{ use: 'button', text: { label: 'Inside' } }] } }], ['select list', 'Fruit', { use: 'listbox-select', text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } }]] as const).map(([what, name, block]): Case => ({
+    name: `opening: a ${what} button half out of the window is brought into view, and one in view stays put`,
+    page: { ...base, name: `k-view-${what.replace(/ /g, '-')}`, route: `/k-view-${what.replace(/ /g, '-')}`, composition: [...fillerLines(20), block, ...fillerLines(20)] },
+    async run(page) {
+      const said: string[] = [];
+      await page.setViewportSize({ width: 390, height: 500 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      // A site that scrolls smoothly must not make this scroll slide.
+      await page.addStyleTag({ content: 'html { scroll-behavior: smooth }' });
+      for (const edge of ['foot', 'top'] as const) {
+        const got = await pressHalfSeen(page, name, edge);
+        if (!got.opened) said.push(`${edge}: it did not open`);
+        if (!got.whole) said.push(`${edge}: its button is still cut off`);
+        await page.keyboard.press('Escape');
+        await settle(page);
+      }
+      const button = page.getByRole('button', { name, exact: true }).or(page.getByRole('combobox', { name, exact: true }));
+      await button.evaluate(one => window.scrollBy({ top: one.getBoundingClientRect().top - 100, behavior: 'instant' }));
+      const before = await page.evaluate(() => window.scrollY);
+      await button.click();
+      await settle(page);
+      const after = await page.evaluate(() => window.scrollY);
+      if (after !== before) said.push(`with its button in view the page moved from ${before} to ${after}`);
+      // And the panel is under its button, held to the window, however far the page has scrolled.
+      const placed = await button.evaluate(one => {
+        const card = document.querySelector('ir-card') as HTMLElement;
+        return { position: getComputedStyle(card).position, gap: Math.round(card.getBoundingClientRect().top - one.getBoundingClientRect().bottom) };
+      });
+      if (placed.position !== 'fixed' || placed.gap < 0 || placed.gap > 24) said.push(`the panel is ${placed.position}, ${placed.gap}px below its button`);
+      return said;
+    },
+  })),
+  {
+    name: 'opening: a tooltip on a button half out of the window leaves the page where it is',
+    page: { ...base, name: 'k-view-tip', route: '/k-view-tip', composition: [...fillerLines(20), { use: 'tooltip', text: { tip: 'A short note' }, slots: { trigger: [{ use: 'button', text: { label: 'Help' } }] } }, ...fillerLines(20)] },
+    async run(page) {
+      const said: string[] = [];
+      await page.setViewportSize({ width: 390, height: 500 });
+      const button = page.getByRole('button', { name: 'Help' });
+      await button.evaluate(one => window.scrollBy({ top: one.getBoundingClientRect().top + one.getBoundingClientRect().height / 2 - window.innerHeight, behavior: 'instant' }));
+      const before = await page.evaluate(() => window.scrollY);
+      const box = await button.boundingBox();
+      await page.mouse.move((box?.x ?? 0) + 8, (box?.y ?? 0) + 4);
+      await page.waitForTimeout(1200);
+      if ((await page.getByRole('tooltip').count()) === 0) said.push('the tooltip did not show');
+      const after = await page.evaluate(() => window.scrollY);
+      if (after !== before) said.push(`the page moved from ${before} to ${after}`);
+      return said;
+    },
+  },
+  {
+    name: 'a button opens and closes a named section, and says so',
+    page: { ...base, name: 'k-section', route: '/k-section', composition: [{ use: 'section-panel', text: { label: 'Filters', name: 'Filters for the list', body: 'By price.' } }] },
+    async run(page) {
+      const said: string[] = [];
+      const button = page.getByRole('button', { name: 'Filters' });
+      const panel = page.getByRole('region', { name: 'Filters for the list' });
+      const tied = (): Promise<string> =>
+        button.evaluate(one => {
+          const part = document.getElementById(one.getAttribute('aria-controls') ?? '');
+          return `${one.getAttribute('aria-expanded')}|${part?.querySelector('section')?.getAttribute('aria-label')}`;
+        });
+      await page.keyboard.press('Tab');
+      if ((await tied()) !== 'false|Filters for the list') said.push(`closed, the button says ${await tied()}`);
+      if (await panel.isVisible()) said.push('closed, the section shows');
+      await page.keyboard.press('Enter');
+      await settle(page);
+      if ((await tied()) !== 'true|Filters for the list') said.push(`open, the button says ${await tied()}`);
+      if (!(await panel.isVisible())) said.push('open, there is no region by its name');
+      await page.keyboard.press('Enter');
+      await settle(page);
+      if (await panel.isVisible()) said.push('the section did not close');
       return said;
     },
   },
@@ -471,6 +767,77 @@ export const CASES: readonly Case[] = [
     },
   })),
   {
+    name: 'table with heads that stay: under the bar, never over a focused control, and sideways on a phone (#354)',
+    page: {
+      ...base,
+      name: 'k-long-table',
+      route: '/k-long-table',
+      composition: [
+        { use: 'bar', slots: { body: [{ use: 'text', text: { text: 'Bar' } }] } },
+        {
+          use: 'table',
+          props: { stickyheads: true, rowhover: true, rowtones: ['warning'] },
+          text: { caption: 'Records' },
+          slots: {
+            headers: Array.from({ length: 6 }, (_, column) => ({ use: 'text', props: {}, text: { text: `Column number ${column}` } })),
+            cells: Array.from({ length: 40 * 6 }, (_, at) => (at % 6 === 0 ? { use: 'button', text: { label: `Open ${at / 6}` } } : { use: 'text', text: { text: `Value ${at}` } })),
+          },
+        },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      /** Where the first head is, and whether the focused control is clear of the heads and the bar. */
+      const see = (): Promise<{ head: number; bar: number; control: number; headEnd: number; mode: string; wide: boolean }> =>
+        page.evaluate(() => {
+          const box = document.querySelector<HTMLElement>('ir-table [role=region]') as HTMLElement;
+          const head = (box.querySelector('th') as HTMLElement).getBoundingClientRect();
+          const bar = (document.querySelector('ir-bar') as HTMLElement).getBoundingClientRect();
+          const at = document.activeElement as HTMLElement;
+          return { head: Math.round(head.top), headEnd: Math.round(head.bottom), bar: Math.round(bar.bottom), control: Math.round(at.getBoundingClientRect().top), mode: getComputedStyle(box).overflowX, wide: box.scrollWidth > box.clientWidth };
+        });
+      const walk = async (where: string): Promise<void> => {
+        await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('ir-table tbody button')].at(-1)?.focus());
+        await settle(page);
+        for (let step = 0; step < 30; step += 1) {
+          await page.keyboard.press('Shift+Tab');
+          const now = await see();
+          if (now.control < now.headEnd - 1) {
+            said.push(`${where}: step ${step}, the focused control starts at ${now.control}, under the heads, which end at ${now.headEnd}`);
+            return;
+          }
+        }
+      };
+      await page.setViewportSize({ width: 1200, height: 500 });
+      await page.evaluate(() => window.scrollTo(0, 600));
+      await settle(page);
+      const desk = await see();
+      if (desk.mode !== 'visible') said.push(`a table that fits clips: overflow-x is ${desk.mode}`);
+      if (Math.abs(desk.head - desk.bar) > 1) said.push(`the heads are at ${desk.head}, not under the bar at ${desk.bar}`);
+      await walk('wide screen');
+      await page.setViewportSize({ width: 320, height: 500 });
+      await settle(page);
+      await settle(page);
+      const phone = await see();
+      if (phone.mode !== 'auto' || !phone.wide) said.push(`on a phone the box does not scroll sideways: overflow-x ${phone.mode}, wider ${phone.wide}`);
+      if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) said.push('on a phone the page itself scrolls sideways');
+      await page.evaluate(() => {
+        const box = document.querySelector<HTMLElement>('ir-table [role=region]') as HTMLElement;
+        box.scrollIntoView();
+        box.scrollTop = 400;
+        box.scrollLeft = 100;
+      });
+      await settle(page);
+      const rolled = await page.evaluate(() => {
+        const box = document.querySelector<HTMLElement>('ir-table [role=region]') as HTMLElement;
+        return { head: Math.round((box.querySelector('th') as HTMLElement).getBoundingClientRect().top - box.getBoundingClientRect().top), left: box.scrollLeft };
+      });
+      if (rolled.head !== 0 || rolled.left === 0) said.push(`in the box the heads are ${rolled.head}px from its top, scrolled sideways ${rolled.left}px`);
+      await walk('phone');
+      return said;
+    },
+  },
+  {
     name: 'data grid: one stop for Tab, arrows move cell by cell, a sort keeps focus on its header (#229)',
     page: {
       ...base,
@@ -610,6 +977,188 @@ export const CASES: readonly Case[] = [
       await page.getByRole('checkbox', { name: 'Apples' }).focus();
       await page.keyboard.press('Space');
       if (!(await page.getByRole('checkbox', { name: 'Apples' }).isChecked())) said.push('Space did not tick the moved item');
+      return said;
+    },
+  },
+  {
+    name: 'a dense filter panel: two 96px boxes, a bare group and a button with a set width (#357)',
+    page: {
+      ...base,
+      name: 'k-filters',
+      route: '/k-filters',
+      composition: [
+        {
+          use: 'field-group',
+          props: { look: 'bare' },
+          text: { legend: 'Price' },
+          slots: {
+            body: [
+              {
+                use: 'row',
+                props: { gap: '2' },
+                slots: {
+                  items: ['min', 'max'].flatMap(end => [
+                    { use: 'field-label', props: { for: `price-${end}`, unseen: true }, text: { text: `Price ${end}` } },
+                    { use: 'number-field', props: { field: `price-${end}`, name: end, maxwidth: 'tiny', paddingblock: '1' }, text: { placeholder: end === 'min' ? 'Min' : 'Max' } },
+                  ]),
+                },
+              },
+              { use: 'text-field', props: { name: 'word', labelunseen: true, maxwidth: 'tiny', paddingblock: '1' }, text: { label: 'Word', placeholder: 'Word' } },
+            ],
+          },
+        },
+        { use: 'popover', reach: { trigger: { maxwidth: 'short' } }, text: { label: 'Any' }, slots: { body: [{ use: 'text', text: { text: 'Choices' } }] } },
+        { use: 'popover', reach: { trigger: { maxwidth: 'narrow' } }, text: { label: 'Any owner' }, slots: { body: [{ use: 'text', text: { text: 'Choices' } }] } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      // What a brand sets for this panel: 32px fields, 14px words, 12px small words and a narrow step of 13rem (208px).
+      await page.evaluate(() => {
+        const brand = document.querySelector('[data-brand]') as HTMLElement;
+        for (const [name, value] of Object.entries({ '--field-height': '32px', '--field-border-width': '1px', '--text-body': '14px', '--text-small': '12px', '--max-width-narrow': '13rem', '--max-width-short': '11rem', '--max-width-tiny': '6rem' })) brand.style.setProperty(name, value);
+      });
+      await settle(page);
+      const seen = await page.evaluate(() => {
+        const box = (element: Element) => element.getBoundingClientRect();
+        const set = document.querySelector('fieldset') as HTMLFieldSetElement;
+        const legend = set.querySelector('legend') as HTMLElement;
+        const inputs = [...set.querySelectorAll('input')];
+        const triggers = [...document.querySelectorAll('button')];
+        return {
+          frame: getComputedStyle(set).borderTopWidth,
+          padding: getComputedStyle(set).paddingLeft,
+          title: getComputedStyle(legend).fontSize,
+          over: Math.round(box(document.querySelector('ir-row') as Element).top - box(legend).bottom + parseFloat(getComputedStyle(legend).paddingBottom)),
+          fields: inputs.map(input => `${Math.round(box(input).width)}x${Math.round(box(input).height)} ${getComputedStyle(input).fontSize}`),
+          level: Math.round(box(inputs[1] as Element).top - box(inputs[0] as Element).top),
+          // A label that is not drawn sits in a box of one pixel, its own or the block's round it.
+          drawn: [...set.querySelectorAll('label')].filter(label => box(label.closest('[class~="ir:sr-only"]') ?? label).width > 1).length,
+          triggers: triggers.map(button => Math.round(box(button).width)),
+        };
+      });
+      const want = { frame: '0px', padding: '0px', title: '12px', over: 4, fields: ['96x32 14px', '96x32 14px', '96x32 14px'], level: 0, drawn: 0, triggers: [176, 208] };
+      for (const [name, value] of Object.entries(want)) {
+        const got = seen[name as keyof typeof seen];
+        if (JSON.stringify(got) !== JSON.stringify(value)) said.push(`${name} is ${JSON.stringify(got)}, not ${JSON.stringify(value)}`);
+      }
+      for (const name of ['Price min', 'Price max']) if ((await page.getByRole('spinbutton', { name, exact: true }).count()) !== 1) said.push(`no box is named "${name}"`);
+      if ((await page.getByRole('textbox', { name: 'Word', exact: true }).count()) !== 1) said.push('the text field lost its name');
+      if ((await page.getByRole('group', { name: 'Price' }).count()) !== 1) said.push('the group lost its title');
+      return said;
+    },
+  },
+  {
+    name: 'table the page scrolls: heads at the top of the window, sideways with their columns, sorted and explained (#357)',
+    page: {
+      ...base,
+      name: 'k-page-table',
+      route: '/k-page-table',
+      composition: [
+        { use: 'bar', slots: { body: [{ use: 'text', text: { text: 'Bar' } }] } },
+        {
+          use: 'table',
+          props: { stickyheads: true, pagescroll: true, nowrap: true, rowheadercolumn: 3, sortcolumn: 2, direction: 'ascending' },
+          text: { caption: 'Records' },
+          slots: {
+            headers: [
+              { use: 'text', text: { text: 'Ref' } },
+              { use: 'button', props: { emphasis: 'text' }, text: { label: 'Cost' } },
+              { use: 'text', text: { text: 'Name' } },
+              {
+                use: 'row',
+                props: { fit: true, gap: '1', align: 'center' },
+                slots: {
+                  items: [
+                    { use: 'text', text: { text: 'Work' } },
+                    { use: 'popover', reach: { trigger: { iconframe: 'square', icon: 'info', emphasis: 'text' } }, text: { label: 'About Work' }, slots: { body: [{ use: 'text', text: { text: 'The job asked for' } }] } },
+                  ],
+                },
+              },
+              ...Array.from({ length: 6 }, (_, at) => ({ use: 'text', text: { text: `Column ${at + 5} with a long name of its own` } })),
+              { use: 'text', text: { text: 'Do' } },
+            ],
+            cells: Array.from({ length: 40 }, (_, row) => [
+              ...Array.from({ length: 10 }, (_, column) => ({ use: 'text', text: { text: `Cell ${row + 1}.${column + 1}` } })),
+              { use: 'button', text: { label: `Open ${row + 1}` } },
+            ]).flat(),
+          },
+        },
+        ...Array.from({ length: 20 }, (_, at) => ({ use: 'text', text: { text: `Line ${at + 1} after` } })),
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.setViewportSize({ width: 1440, height: 600 });
+      await settle(page);
+      const see = (): Promise<{ page: number; box: string; head: number; headEnd: number; bar: number; drift: number; control: number; clear: boolean; table: number }> =>
+        page.evaluate(() => {
+          const table = document.querySelector('table') as HTMLTableElement;
+          const box = table.parentElement as HTMLElement;
+          const head = table.querySelectorAll('thead th')[3] as HTMLElement;
+          const cell = table.querySelectorAll('tbody tr:first-child > *')[3] as HTMLElement;
+          const at = document.activeElement as HTMLElement;
+          const top = at.getBoundingClientRect();
+          return {
+            page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            box: getComputedStyle(box).overflowX,
+            table: Math.round(table.getBoundingClientRect().width),
+            head: Math.round(head.getBoundingClientRect().top),
+            headEnd: Math.round(head.getBoundingClientRect().bottom),
+            bar: Math.round((document.querySelector('ir-bar') as HTMLElement).getBoundingClientRect().bottom),
+            drift: Math.round(head.getBoundingClientRect().left - cell.getBoundingClientRect().left),
+            control: Math.round(top.top),
+            // What is drawn at the middle of the focused control's top edge is the control itself, not a head or the bar.
+            clear: at === document.body || at.contains(document.elementFromPoint(top.left + top.width / 2, top.top + 2)),
+          };
+        });
+      const wide = await see();
+      if (wide.table < 1600) said.push(`the table is only ${wide.table}px wide`);
+      if (wide.box !== 'visible') said.push(`the box scrolls on a wide screen: ${wide.box}`);
+      if (wide.page <= 0) said.push('the page does not scroll sideways');
+      await page.evaluate(() => window.scrollTo(150, 500));
+      await settle(page);
+      const moved = await see();
+      if (Math.abs(moved.head - moved.bar) > 1) said.push(`the heads are at ${moved.head}, not under the bar at ${moved.bar}`);
+      if (Math.abs(moved.drift) > 1) said.push(`a head is ${moved.drift}px off its column after scrolling sideways`);
+      // Every control, going down and then back up, is clear of the heads and the bar (WCAG 2.4.11).
+      await page.getByRole('button', { name: 'Open 1', exact: true }).focus();
+      for (let step = 0; step < 24; step += 1) {
+        await page.keyboard.press('Tab');
+        const now = await see();
+        if (!now.clear || now.control < now.headEnd - 1) said.push(`Tab ${step + 1}: the control at ${now.control} is under the heads, which end at ${now.headEnd}`);
+      }
+      for (let step = 0; step < 20; step += 1) {
+        await page.keyboard.press('Shift+Tab');
+        const now = await see();
+        if (!now.clear || now.control < now.headEnd - 1) said.push(`Shift+Tab ${step + 1}: the control at ${now.control} is under the heads, which end at ${now.headEnd}`);
+      }
+      // The table is still a table: the head says how it is sorted, the third cell of a row heads it, and Tab goes on in order.
+      if ((await page.getByRole('grid').count()) !== 0) said.push('the table became a grid');
+      if ((await page.getByRole('columnheader', { name: 'Cost' }).getAttribute('aria-sort')) !== 'ascending') said.push('the sorted head does not say ascending');
+      if ((await page.getByRole('rowheader', { name: 'Cell 1.3' }).count()) !== 1) said.push('the third cell does not head its row');
+      // The explanation in a head is reached with the keys and pressed like any button, and by touch.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.getByRole('button', { name: 'Cost' }).focus();
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'Tab from the sort button', /About Work/, said);
+      await page.keyboard.press('Enter');
+      await settle(page);
+      if (!(await page.getByText('The job asked for').isVisible())) said.push('Enter did not show the explanation');
+      await page.keyboard.press('Escape');
+      await settle(page);
+      await page.getByRole('button', { name: 'About Work' }).click();
+      await settle(page);
+      if (!(await page.getByText('The job asked for').isVisible())) said.push('a press did not show the explanation');
+      await page.keyboard.press('Escape');
+      // At 320px, as at 400% zoom, the page does not scroll sideways: the box does.
+      await page.setViewportSize({ width: 320, height: 500 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await settle(page);
+      await page.waitForTimeout(100);
+      const phone = await see();
+      if (phone.page > 0) said.push(`the page scrolls ${phone.page}px sideways at 320px`);
+      if (phone.box !== 'auto') said.push(`the box does not scroll at 320px: ${phone.box}`);
       return said;
     },
   },

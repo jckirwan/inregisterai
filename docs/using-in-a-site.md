@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.10.0 to dist/release/ with 68 atoms.
+Wrote InRegisterAi 0.11.0 to dist/release/ with 68 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -168,7 +168,7 @@ A site may use no CSS framework, Tailwind 3, Tailwind 4 with its own theme, or a
 What it does:
 
 - **It sits in its own cascade layer, `inregister`.** So does the part of the brand stylesheet that a block's element carries (the scale step classes, such as `ir-gap-4`, and the icon set and picture classes).
-- **It touches only the blocks.** Every rule sits inside one rule for the blocks' own elements (`ir-button`, `ir-card` and the rest) and the element a page is drawn into (`[data-ir-page]`), and matches only those and what is inside them. Its rules never reach a site's element: a site's `<div class="flex hidden">` is left exactly as the site's own CSS draws it.
+- **It touches only the blocks.** Every rule matches only the atoms' own elements, which mark themselves with `data-ir-atom` when they go on the page, the element a page is drawn into (`[data-ir-page]`), and what is inside those. Its rules never reach a site's element: a site's `<div class="flex hidden">` is left exactly as the site's own CSS draws it.
 - **A site's own tools find no class name of the blocks.** Every utility a block writes has `ir:` in front (`ir:flex`, `ir:md:grid-cols-2`), and every other class a block carries starts with `ir-` (`ir-gap-4`). A site whose Tailwind reads the blocks' files, because its content globs cover `web/blocks.js` or the release's `web/blocks/*.js`, finds no name it knows, so it makes no rule of its own for a block. Without this a site's `.grid-cols-1`, in no layer, beat the blocks' `md:` columns and stacked them at every width ([0045](decisions/0045-block-utilities-carry-the-ir-prefix.md)).
 - **It brings its own reset.** Tailwind's reset is built in and kept to the blocks, so a block does not lean on a site's reset, and does not care whether there is one. The reset's settings for a whole page (the font, the line height) go on the outermost block, not on the site's `html`.
 - **A site's reset or utilities cannot undo it.** A site's styles are mostly in no layer, and a style in no layer beats every layered one. So the blocks' declarations are `!important`, which in a layer beats any style in no layer. Custom properties are never important, and neither are the few properties a block's code or animation sets on an element (listed in `packages/generate/src/layer.ts`), which no common reset touches.
@@ -180,7 +180,24 @@ Load `ir-atoms.css`, then the brand stylesheet `generate` wrote. Both write into
 
 `bun run frameworks` proves this in Chromium, on every pull request. It draws the same two pages on four host pages: no CSS at all, a real Tailwind 3 build with its reset on, a real Tailwind 4 build with a theme of its own (other spacing, fonts, colours and breakpoints), and modern-normalize. Both Tailwind hosts read the blocks' bundled code the way a site's content globs do, and have breakpoints of their own. Every host page also has its own elements: one with `class="flex hidden"` and one with each class name `ir-atoms.css` has. The blocks' every computed property is the same on all four hosts, every class a block puts on an element starts with `ir:` or `ir-`, every heading with `size: display` draws at the brand's display size, and the host's elements are the same with and without `ir-atoms.css`. With the scope taken off, the host's elements change, so the check can see a clash. `bun test` also has a stock Tailwind 3 and a stock Tailwind 4 read the blocks' code and `ir-atoms.css`, and holds that neither makes a rule for any class name the blocks use (`packages/release/test/host-utilities.test.ts`).
 
-A site's own coded blocks are not on the release's list of elements. Their classes come from the site's own build with the preset, below.
+### What it costs a large page
+
+The rules are written so a browser passes over them on a site's own elements ([0076](decisions/0076-the-stylesheet-asks-for-one-mark-above-an-element.md)). `bun run sheet-cost` times a full style recalculation in Chromium of a page of about 19,000 elements, with the stylesheet and without, and fails when the ratio passes its limit.
+
+### Content another company's script draws
+
+The reset reaches everything inside an atom and inside a drawn page, so it also reaches what another company's script draws there, such as a sign-in button. A site's own atom keeps it off by putting `data-ir-no-reset` on the element it gives to the script:
+
+```ts
+const holder = document.createElement('div');
+holder.setAttribute('data-ir-no-reset', '');
+this.replaceChildren(holder);
+otherCompany.renderButton(holder);
+```
+
+Nothing inside that element gets the reset, so its own styles apply as they would on a bare page. The element itself is still the atom's. Put no atom inside it, since an atom there loses the reset too. Text settings such as the font and the colour are still inherited from above; set them on the element if the script reads them. This works with the release's `ir-atoms.css` and the registry's stylesheet.
+
+A site's own coded blocks do not mark themselves, so the release's stylesheet reaches one only where it sits inside an atom or a drawn page. Their classes come from the site's own build with the preset, below.
 
 Inside this repository the demos call `defineBlocks()` from `@inregister/web` instead, which defines everything `generate` registered.
 
@@ -245,7 +262,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.10.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.11.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.

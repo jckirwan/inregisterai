@@ -38,7 +38,7 @@ The author never writes `[data-brand="a"]`. `generate` wraps each brand in the r
 
 The first brand is not special except for `defaultBrand`, which a page with no `data-brand` gets.
 
-**A brand is never per part.** A brand is a whole look that a site or a customer chooses. It is not a way to restyle one part of a page: never make a brand for a chip, a pill, the tabs or a dialog, and never wrap a part in `brand-section` to give it another look. A look for one use is a step on the block's own settings ([0024](decisions/0024-per-use-looks-are-named-steps.md)), and a look no step gives is a gap to record. `brand-section` is for showing or switching a whole brand. The check warns (IR240) when it names a brand that differs from another in fewer than one in ten of its settings ([0059](decisions/0059-a-brand-is-a-whole-look-never-one-per-part.md)).
+**A brand is never per part.** A brand is a whole look that a site or a customer chooses. It is not a way to restyle one part of a page: never make a brand for a chip, a pill, the tabs or a dialog, and never wrap a part in `brand-section` to give it another look. A look for one use is a step on the block's own settings ([0024](decisions/0024-per-use-looks-are-named-steps.md)), and a look no step gives is a gap to record. `brand-section` is for showing or switching a whole brand. The check warns (IR240) when it names a brand that differs from another in fewer than one in ten of its settings, and (IR241) when four or more brands are near copies of one with no colour, typeface, icon set or picture of their own ([0059](decisions/0059-a-brand-is-a-whole-look-never-one-per-part.md)).
 
 ## Change a brand
 
@@ -83,6 +83,8 @@ document.querySelector('[data-brand]').style.setProperty('--color-action', '#c21
 | IR515 | A step of a scale has a name that is not lowercase letters, digits and hyphens |
 | IR517 | `--font-synthesis` is not `auto`, `none`, or a list of `weight`, `style`, `small-caps` and `position` |
 | IR518 | A page backdrop glow that is not one colour the check can read, or whose place or size the frame cannot draw. See [Page backdrop](#page-backdrop) |
+| IR526 | Warning. Words are under 12px, which the site allows with `smallWords`. See [words under 12px](#words-under-12px) |
+| IR527 | `smallWords` in `inregister.json` has no reason, or no size under 12px, so it allows nothing |
 | IR530 | Warning. A step a site added in its own `brands/scales.json` that no page, composition or block uses, so changing its setting changes nothing. The product's own steps are never warned about |
 
 ## The settings, by purpose
@@ -99,13 +101,15 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Cards | `--card-border-width`, `--card-top-width`, `--card-top-color`, `--card-shadow` | The edge, a coloured band along a card's top, and its shadow |
 | Buttons | `--button-surface`, `--button-text`, `--button-border-width`, `--button-border-color`, `--button-shadow`, `--button-case`, `--button-tracking`, `--button-weight`, `--button-size` | A button's fill, label, edge and type |
 | Fields and ticks | `--field-surface`, `--field-line`, `--field-border-width`, `--pick-surface`, `--pick-line`, `--tier-border-width`, `--rule-width` | Text fields, the box of a checkbox, radio or switch, the edge round a plain card or group of fields and a spinner's ring, and ruled lines |
+| Chosen controls | `--chosen-surface`, `--chosen-text`, `--chosen-line` | A pressed toggle button, the chosen segment of a row and a picked card. Optional. Unset, they take the tick box's surface and edge and keep the words' colours. See [Chosen controls](#chosen-controls) |
 | Badges, marks, avatars, quotes | `--badge-*`, `--mark-surface`, `--mark-text`, `--avatar-surface`, `--avatar-text`, `--quote-style` | Small labels, highlighted words, initials and quoted words (`normal` or `italic`) |
 | Overlays | `--dialog-backdrop`, `--dialog-backdrop-cover`, `--tip-surface`, `--tip-text`, `--overlay-shadow`, `--highlight-surface` | What dims the page behind a dialog and how much, a tooltip, the shadow under a floating panel, and the fill behind a hovered or active row |
 | Motion | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | See below |
 | Optional | `--card-border-image`, `--title-fill`, `--title-fill-ink`, `--display-size`, `--heading-stretch`, `--text-lede`, `--text-title`, `--text-figure`, `--weight-regular`, `--weight-medium`, `--weight-semibold`, `--weight-bold`, `--weight-heavy`, `--font-display`, `--ratio-cap` | See below |
-| Space | `--space-1` to `--space-8` | The steps of the space scale. Optional, with defaults. See [Scales](#scales) |
+| Space | `--space-1` to `--space-8`, and `--space-1-5`, `--space-2-5`, `--space-3-5`, `--space-4-5` | The steps of the space scale. Optional, with defaults; each in-between step is half way between its neighbours. See [Scales](#scales) |
+| Placeholder | `--placeholder-height` | How tall a placeholder with `shape: row` is. The default is the row height |
 | Tap size and type sizes | `--tap-min`, `--tap-compact`, `--tap-roomy`, `--text-small`, `--text-body` | The least size of anything pressed, the two steps of the tap scale for one use that needs another size, and the small and body steps of the size scale. Optional, with defaults (44px, 32px, 56px, 13px, 15px), and held by floors. See below |
-| Row, tab, symbol and tooltip sizes | `--row-height`, `--tab-height`, `--tab-weight`, `--tab-weight-selected`, `--tab-selected-text`, `--icon-size`, `--tip-size`, `--tip-radius`, `--tip-padding-inline`, `--tip-padding-block` | The least height of a row of links or choices (a menu item, a nav link, a crumb, a page number) and of a tab, the weight of a tab's words and of the chosen tab's and the colour of its words (held readable by a floor), the size of a symbol when its use names no step of the icon scale, and a tooltip's words, corners and the room round them. Optional: a brand may set its own. The defaults are 2.25rem, the row height, 500, 600, 20px, the body size, the control radius, space step 2 and space step 1. A row and a tab may not be under 24px, nor a tooltip's words under 12px (IR512). One use names another size or colour of a symbol with `iconsize` and `icontone` on the icon, and a button's words take a `weight` and a `tone` step |
+| Row, tab, symbol and tooltip sizes | `--row-height`, `--tab-height`, `--tab-weight`, `--tab-weight-selected`, `--tab-selected-text`, `--icon-size`, `--tip-size`, `--tip-radius`, `--tip-padding-inline`, `--tip-padding-block` | The least height of a row of links or choices (a menu item, a nav link, a crumb, a page number) and of a tab, the weight of a tab's words and of the chosen tab's and the colour of its words (held readable by a floor), the size of a symbol when its use names no step of the icon scale, and a tooltip's words, corners and the room round them. Optional: a brand may set its own. The defaults are 2.25rem, the row height, 500, 600, 20px, the body size, the control radius, space step 2 and space step 1. A row and a tab may not be under 24px, nor a tooltip's words under 12px (IR512, unless the site allows [small words](#words-under-12px)). One use names another size or colour of a symbol with `iconsize` and `icontone` on the icon, and a button's words take a `weight` and a `tone` step |
 | Shared | `--space-0`, `--font-code`, `--icon-line`, `--avatar-size`, `--dot-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
 | Shared control sizes | `--group-label-height`, `--badge-height`, `--tag-height`, `--text-badge`, `--badge-icon-size`, `--meter-height` | A sidebar group label, a badge, a tag (its own height, so a 20px count and a 32px chip can sit in one brand), its words and its icon, and a progress bar or meter. The same in every brand. They live in `brands/shared.css` |
 | Button and field sizes | `--button-height`, `--button-padding-block`, `--button-padding-inline`, `--button-padding-inline-compact`, `--field-height` | How tall a button is and the room round its words, and how tall a field is, each apart from the tap size, so a brand can draw 32px buttons beside 56px fields (#228). Optional: the heights default to the tap size, and the padding to space steps 2, 4 and 3. The heights may not be under 24px (IR512). A use given a `tap` step takes that step's size, for a button or a field as for anything pressed |
@@ -142,7 +146,37 @@ The brand's `--tap-min` is the common case. When one use of a pressed block need
 - **How it is drawn.** The step is a class on the block, `.ir-tap-roomy{--tap-min:var(--tap-roomy)}`, so everything the block draws that reads `--tap-min` takes the step. `density` still sets how tall a control is drawn; `tap` sets the least size of the target.
 - **Not both on one use.** `density` and `tap` both set a least height on the same control, so with both the order of the CSS would decide which one shows. Each card that takes both has a `together` rule saying they fight, so the check refuses a use that sets both (IR136): pick one.
 
-Every type step is a brand setting ([0030](decisions/0030-brands-set-their-own-type-sizes.md)). The floors: body text is at least 14px and small text at least 12px (IR512), the steps never shrink as they go up, so no step is under small (IR510), and every text colour is readable at 4.5 to 1 at every size (IR505), with no lower bar for large text. Write a floored size in px or rem, or as `clamp()` whose first value is one, so the check can read it.
+Every type step is a brand setting ([0030](decisions/0030-brands-set-their-own-type-sizes.md)). The floors: body text is at least 14px and small text at least 12px (IR512, and see [words under 12px](#words-under-12px)), the steps never shrink as they go up, so no step is under small (IR510), and every text colour is readable at 4.5 to 1 at every size (IR505), with no lower bar for large text. Write a floored size in px or rem, or as `clamp()` whose first value is one, so the check can read it.
+
+### Words under 12px
+
+Words under 12px are refused (IR512), so a typing slip fails. A site that wants a few smaller words says so in its own `inregister.json`, with a reason ([0082](decisions/0082-a-site-may-choose-words-under-12px.md)):
+
+```json
+"smallWords": { "least": "10px", "reason": "Second lines on a dense screen." }
+```
+
+The check then warns (IR526) once for each brand and setting under 12px, and refuses nothing for it. Under `least` is still an error. Body text (14px), target sizes and contrast do not move.
+
+Small words are hard to read for many people. Keep them for second lines and labels, never for words a person must read to finish a task. Check the page zoomed to 200% and with wider text spacing.
+
+To have 10px, 11px and 12px words together, keep `small` at 12px and add steps under it. In the site's `brands/scales.json`:
+
+```json
+{ "scales": { "size": { "steps": ["micro", "mini"], "before": { "micro": "small", "mini": "small" } } } }
+```
+
+In every brand file:
+
+```css
+--text-micro: 10px;
+--text-mini: 11px;
+--text-small: 12px;
+```
+
+A `text` or a `badge` then takes `size: micro`. A table cell holds its own blocks, so give the `text` in the cell the size. A badge, a tag or a tooltip's words are also brand settings of their own (`--text-badge`, `--text-tag`, `--tip-size`), for every use at once.
+
+`register` does not write `inregister.json`, so the allowance is made in the files and not through the door.
 
 ### Scales
 
@@ -150,7 +184,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 
 | Scale | Steps | Each step reads | Used by |
 |---|---|---|---|
-| `space` | `0` to `8` | `--space-0` to `--space-8` | `gap`, `padding`, `paddinginline` and `paddingblock` (also `paddingend` and `paddingstart`, the room below and above the part of a disclosure that opens, and the `gap` of a list and of a button's icon and words) (a setting is one word on a card, as `captionslabel` is) on stack, row, columns, masonry, container, card, region, brand-section and field-group, and the `size` of a spacer (a step, or `fill`) |
+| `space` | `0` to `8`, with `1-5`, `2-5`, `3-5` and `4-5` between | `--space-0` to `--space-8`, `--space-1-5`, `--space-2-5`, `--space-3-5`, `--space-4-5` | `gapinline` and `gapblock` on row and columns, the room across and the room down, each beating `gap`. `gap`, `padding`, `paddinginline` and `paddingblock` (also `paddingend` and `paddingstart`, the room below and above the part of a disclosure that opens, and the `gap` of a list and of a button's icon and words) (a setting is one word on a card, as `captionslabel` is) on stack, row, columns, masonry, container, card, region, brand-section and field-group, and the `size` of a spacer (a step, or `fill`) |
 
 | `size` | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | `--text-small`, `--text-body`, `--text-lede`, `--text-title`, `--heading-size`, `--display-size`, `--text-figure` | `size` on text, rich-text, list, heading, amount, date-time, quote, button, link and field-label. `figure` is for large numbers such as scores |
 | `weight` | `regular`, `medium`, `semibold`, `bold`, `heavy` | `--weight-regular`, `--weight-medium`, `--weight-semibold`, `--weight-bold`, `--weight-heavy` | `weight` on the same blocks. A brand's font must have a face at each weight it sets |
@@ -165,7 +199,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 | `radius` | `none`, `control`, `card`, `round` | `--radius-none` (0), `--radius-control`, `--radius-card`, `--radius-avatar` | `round` on image, avatar, video and ratio-box. It is called `round` because `radius` is not a setting a person says |
 | `media` | `icon`, `avatar`, `thumb`, `card`, `full` | `--icon-size`, `--avatar-size`, `--media-thumb`, `--media-card`, `--media-full` (100%) | `width` on image and avatar. It is called `width` because `size` already means the size of words |
 | `frame` | `narrow`, `regular`, `wide`, `wider` | `--frame-narrow` to `--frame-wider`, shared defaults in `shared.css` (40rem, 64rem, 80rem, 96rem) | `frame` on container and columns: the widest it grows, so a page column can be the width a design measures. A brand may set its own. The steps must not shrink as they go up (IR510) |
-| `maxwidth` | `narrow`, `regular`, `wide`, `full` | `--max-width-narrow` to `--max-width-full`, optional defaults (12rem, 20rem, 24rem, 100%) | `maxwidth` on text-field, select, number-field, date-field, time-field, file-field, text-area, slider, button and card: the widest it grows, so a field or a button placed alone need not stretch across its row (#228). Left out it takes the whole width, as it always has. The steps must not shrink as they go up (IR510) |
+| `maxwidth` | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | `--max-width-tiny` to `--max-width-full`, optional defaults (6rem and 11rem, or the narrow step where that is smaller, then 12rem, 20rem, 24rem, 100%) | `maxwidth` on text-field, select, number-field, date-field, time-field, file-field, text-area, slider, button and card: the widest it grows, so a field or a button placed alone need not stretch across its row (#228). Left out it takes the whole width, as it always has. The steps must not shrink as they go up (IR510) |
 | `measure` | `narrow`, `regular`, `wide`, `none` | `--measure-narrow` to `--measure-none`, shared defaults (45ch, 70ch, 90ch, none) | `measure` on text: how long a line runs before it wraps. Left out it is `regular`, the 70 characters text always had |
 | `column` | `narrow`, `regular`, `wide` | `--column-narrow` to `--column-wide`, shared defaults in `shared.css` (6rem, 9rem, 14rem) | `widths` on table: a list of steps, one for each column from the first, the width that column is drawn at. The steps must not shrink as they go up (IR510) |
 | `stagger` | `short`, `regular`, `long` | `--stagger-short` to `--stagger-long`, shared defaults (40ms, 80ms, 140ms) | `stagger` on a node with `each` and `enter`: how long each item waits after the one before it to arrive. It is motion, so it stops for a person who asked for less |
@@ -174,7 +208,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. Type takes one too: `"size": "small lg:body"` and `"leading": "normal lg:snug"` on text and headings. Each class reads the step's one brand setting, so a step's floor holds at every screen size. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
 - **Brands choose values.** `--space-1` to `--space-8` are optional settings with defaults, so a brand may set its own. The steps must not shrink as they go up (IR510). `--space-0` is always none.
-- **A customer may add a step.** A site adds a step in its own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class. A step goes at the end of its scale unless the site places it with `after` (below), so on a scale whose steps must grow it must be at least as large as the step before it (IR510). `migrate capture` adds steps this way for every value a site uses that no step holds ([migrating](migrating.md#start-from-the-rendered-site)). A step a site adds that no page, composition or block then uses is a warning (IR530): a person who changes its setting would see nothing happen. Use it, or take it out of `brands/scales.json` and every brand. A step counts as used when a block is given it (in a step per screen too), when a block's code names its class, or when a brand setting reads its setting.
+- **A customer may add a step.** A site adds a step in its own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class. A step goes at the end of its scale unless the site places it with `after` or `before` (below), so on a scale whose steps must grow it must be at least as large as the step before it (IR510). `migrate capture` adds steps this way for every value a site uses that no step holds ([migrating](migrating.md#start-from-the-rendered-site)). A step a site adds that no page, composition or block then uses is a warning (IR530): a person who changes its setting would see nothing happen. Use it, or take it out of `brands/scales.json` and every brand. A step counts as used when a block is given it (in a step per screen too), when a block's code names its class, or when a brand setting reads its setting.
   - **In the middle of a scale.** A step goes on the end unless the site says where. A value measured between two steps, such as a 17px font between body (15px) and lede, is placed with `after`, naming the step it comes straight after:
 
     ```json
@@ -182,7 +216,7 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
     ```
 
     The scale is then `small`, `body`, `body-plus`, `lede` and the rest, and every brand sets `--text-body-plus`. A scale that must grow still grows: the check holds the new step to the step before it and the step after it, in every brand (IR510), so 14px or 40px is refused there. Name the step after the one it follows, such as `body-plus` or, for space, `4-half`, so the name says where it sits. Two steps placed after the same step keep the order they are written in, and a step may be placed after one the site added. A product step keeps its place: `after` may only place the site's own steps, and only after a step the scale has. Anything else is said when the definition is read (IR100), and the step goes on the end.
-  - **What the order check reads.** A step in px or rem, or a `calc()` that multiplies one by a number (`--text-lede` is `calc(var(--text-body) * 1.35)` by default), is put in order. A step it cannot read, such as a `clamp()`, is skipped, and the next step is held to the last one it could read.
+  - **What the order check reads.** A step in px or rem, a `calc()` that multiplies one by a number (`--text-lede` is `calc(var(--text-body) * 1.35)` by default), one half way between two (`--space-2-5` is, by default), or the `min()` or `max()` of these, is put in order. A step it cannot read, such as a `clamp()`, is skipped, and the next step is held to the last one it could read.
 - **Old names.** The old lists (`gap: small | regular | large`) are steps now. `bun run format definition` rewrites them. They warn for one release (IR131), then the check refuses them.
 - **The data palette.** `data-1` to `data-8` are eight colours for charts, labels and per-user colour. As a fill (`fill: data-3`) each is always allowed, and its text colour (`--data-3-text`) must reach 4.5 on it, while the fill itself must reach 3.0 on the page. As words (`tone: data-3`) a data colour is allowed only where it reaches 4.5 on the page, on a field, on a raised surface and on an overlay in every brand (IR513). The sample brands keep two mid-tone data colours that are fill-only on purpose. `success` and `warning` reach 4.5 and `disabled` reaches 3.0, on the page, on a field, on a raised surface and on an overlay.
 - **A colour per person.** The helper `tone-for` turns a stable id (a person, a team) into a data step: `{ "@person.id": "tone-for" }` bound to `fill`. The same id gets the same step in every brand and on every platform. Bound to `tone` as words, all eight data colours must read as words (IR513). A plain bound string is not a step and is refused.
@@ -215,6 +249,28 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | see below | Motion |
 
 The three sample brands each set their own motion values. The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
+
+### Chosen controls
+
+`--pick-surface` and `--pick-line` are the box of a tick: its fill and its outline. A chosen control takes them too, until a brand gives it colours of its own.
+
+| Setting | What it colours | Unset |
+|---|---|---|
+| `--chosen-surface` | The fill of a pressed toggle button, the chosen segment of a row (`look: "segments"`, radios or toggle buttons) and a picked card | `--pick-surface` |
+| `--chosen-text` | The words and icons on them, and a focus ring drawn inside a chosen segment | The colours they have |
+| `--chosen-line` | Their edge | `--pick-line` |
+
+A near-black chosen button with near-white words and no visible edge:
+
+```css
+--chosen-surface: #101418;
+--chosen-text: #f7f7f5;
+--chosen-line: #101418;
+```
+
+The words must reach 4.5 on the fill, and an edge of your own 3 on the page. A toggle button and a segment have no other look under a pointer or while pressed, so there is nothing else to colour.
+
+With `--chosen-text` set, a picked card draws what it holds as an [inverse panel](#the-settings-by-purpose) does: every word and line in that colour, and every box in the chosen fill. A button keeps its brand's fill and words, and a tick box keeps its own. A tab and the current link of a navigation are not drawn on this fill and do not change. Inside an inverse panel or a band, and on paper, a chosen control takes the colours of the place it is in.
 
 ## Page backdrop
 

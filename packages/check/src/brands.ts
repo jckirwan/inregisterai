@@ -4,6 +4,7 @@ import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { rowFloors } from './row-floors.ts';
 
 /**
  * Brands.
@@ -36,6 +37,7 @@ export function checkBrands(definition: Definition): Problem[] {
   checkText('shared', definition.sharedTokens, out);
   checkSynthesis('shared', definition.sharedTokens, out);
   checkHolds('shared', definition.sharedTokens, out);
+  const rows = rowFloors(definition);
   for (const [id, tokens] of Object.entries(definition.brands)) {
     checkText(id, tokens, out);
     checkSynthesis(id, tokens, out);
@@ -43,6 +45,11 @@ export function checkBrands(definition: Definition): Problem[] {
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out);
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
+    // A tint is made of colours the floors above already read, so only a failed floor is news here: a colour that cannot be
+    // measured has been said once, not once more for every tint.
+    const tinted: Problem[] = [];
+    for (const floor of rows.floors) checkFloor(id, { ...tokens, ...rows.tints }, definition.sharedTokens, floor, tinted);
+    out.push(...tinted.filter(problem => problem.code === 'IR505'));
     checkBackdrop(id, tokens, definition, out);
     checkPaper(id, tokens, definition, out);
     checkTimes(id, tokens, out);
@@ -293,7 +300,17 @@ function checkPointers(id: string, tokens: Tokens, shared: Tokens, out: Problem[
   }
 }
 
-function checkFloor(id: string, tokens: Tokens, shared: Tokens, floor: Floor, out: Problem[]): void {
+/** The floor as this brand draws it: a setting left unset gives way to the one it follows, or the floor does not apply. */
+function drawnFloor(floor: Floor, tokens: Tokens, shared: Tokens): Floor | undefined {
+  const name = (setting: string): string | undefined => (resolveToken(setting, tokens, shared) === 'initial' ? floor.unset?.[setting] : setting);
+  const text = name(floor.text);
+  const on = name(floor.on);
+  return text === undefined || on === undefined ? undefined : { ...floor, text, on };
+}
+
+function checkFloor(id: string, tokens: Tokens, shared: Tokens, asked: Floor, out: Problem[]): void {
+  const floor = drawnFloor(asked, tokens, shared);
+  if (floor === undefined) return;
   const where = `brands/${id}.css: ${floor.text} on ${floor.on}`;
   const text = resolveToken(floor.text, tokens, shared);
   const surface = resolveToken(floor.on, tokens, shared);
@@ -371,7 +388,9 @@ function checkPaper(id: string, tokens: Tokens, definition: Definition, out: Pro
   const paper = printTokens(definition, tokens);
   // One print ink lands on many floors, so the failures are told once for each pair of colours and least contrast.
   const failed = new Map<string, { text: string; surface: string; ratio: number; min: number; floors: Floor[]; printed: boolean }>();
-  for (const floor of definition.floors) {
+  for (const asked of definition.floors) {
+    const floor = drawnFloor(asked, paper, shared);
+    if (floor === undefined) continue;
     const textValue = resolveToken(floor.text, paper, shared);
     const surfaceValue = resolveToken(floor.on, paper, shared);
     if (textValue === undefined || surfaceValue === undefined) continue;

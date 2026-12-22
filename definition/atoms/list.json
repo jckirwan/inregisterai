@@ -12,6 +12,8 @@
       "description": "How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets."
     },
     "size?": "scale:size",
+    "leading?": "scale:leading per screen",
+    "markertone?": "scale:tone",
     "separatortone?": "scale:tone",
     "tracking?": "scale:tracking",
     "look?": {
@@ -30,6 +32,16 @@
     "gap?": "scale:space"
   },
   "together": [
+    {
+      "if": "markertone",
+      "refuses": { "kind": ["bare", "inline"] },
+      "why": "A bare or inline list draws no bullet or number to colour."
+    },
+    {
+      "if": "markertone",
+      "refuses": { "look": ["trail", "pages"] },
+      "why": "The trail and pages looks draw no bullet or number to colour."
+    },
     {
       "if": { "look": "pages" },
       "refuses": "separator",

@@ -36,7 +36,7 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
   });
 
   test('the floors are the product\'s, held in the check', () => {
-    expect(Object.fromEntries(Object.entries(LEAST_SETTINGS).map(([name, least]) => [name, least.pixels]))).toEqual({ '--tap-min': 24, '--text-body': 14, '--text-small': 12, '--button-height': 24, '--field-height': 24, '--tip-size': 12, '--row-height': 24, '--tab-height': 24, '--pages-size': 24, '--bar-item-height': 24, '--disclosure-summary-height': 24, '--text-tag': 12, '--button-size-compact': 12 });
+    expect(Object.fromEntries(Object.entries(LEAST_SETTINGS).map(([name, least]) => [name, least.pixels]))).toEqual({ '--tap-min': 24, '--text-body': 14, '--text-small': 12, '--button-height': 24, '--field-height': 24, '--tip-size': 12, '--row-height': 24, '--tab-height': 24, '--pages-size': 24, '--bar-item-height': 24, '--disclosure-summary-height': 24, '--text-tag': 12, '--button-size-compact': 12, '--text-badge': 12, '--button-size': 12, '--menu-row-size': 12, '--disclosure-size': 12 });
   });
 
   test('a brand may make its buttons 32px tall and its fields 56px, apart from the tap size (#228)', () => {

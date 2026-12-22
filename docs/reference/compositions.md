@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 49 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 50 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -42,6 +42,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [reorder-list](#reorder-list) | block | A list a person can put in another order, made of atoms and the reorder behaviour. Alt with an arrow key moves the item with focus, and a drag moves one with the pointer. The page owns the order. |
 | [sample-note](#sample-note) | block | Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones. |
 | [saved-toast](#saved-toast) | block | A button that saves, and a toast that says it is saved, with an action to take it back. The toast goes by itself after the brand's time, waits while pointed at or focused, and its close button puts it away at once. Made of a button and the toast, holding whether the toast shows as a value of its own. |
+| [section-panel](#section-panel) | block | A button that opens and closes a named part of the page, such as a panel of filters. The part is a region of kind section, so a screen reader lists it by its name, and the button says whether it is open and which part it opens. It is made of a button and a region, with the disclose behaviour. |
 | [segmented](#segmented) | block | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them. |
 | [select-field](#select-field) | block | A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in. |
 | [show-more](#show-more) | block | A button that shows and hides a few more words beside it, made of atoms and the disclose behaviour. The page owns whether they are shown. |
@@ -421,7 +422,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `titlecase` | any | `none`, `upper`, `lower`, `title` | no | How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader. |
 | `titletracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `titletone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `edge` | any | `card`, `line`, `strong`, `none` | no | The edge round the dialog. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card. |
 | `scrolling` | any | `dialog`, `body` | no | What scrolls when the dialog holds more than fits. With dialog the whole dialog scrolls, and the title and the footer stick to its top and bottom. With body only the body scrolls: the title, what is in the head, and the footer stay where they are, and the body is a region a person can reach and scroll with the keyboard. The default is dialog. |
@@ -477,7 +478,7 @@ A panel that slides in from one edge of the screen and must be dealt with before
 | `titletracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `titletone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `titleicon` | string (icon) |  | no |  |
-| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `footerbar` | boolean |  | no | With true the footer is a bar of its own: the brand's --footer-surface under a thin line, with the room all round it. Without it the footer has the surface of the window. |
 | `closetap` | any | `compact`, `roomy` | no |  |
@@ -602,7 +603,7 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 | `backing` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
-| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 
@@ -669,10 +670,10 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the button are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
-| `value` | string |  | no | The value of the option chosen to start with. After a person picks, their choice is kept. |
+| `value` | string |  | no | The value of the option chosen. A person's pick is kept until the page gives a new value. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
-| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
+| `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `arrowicon` | string (icon) |  | no | The icon drawn as the arrow on the button, by name from the brand's icon set, in place of the brand's down symbol. |
 
 **Words**
@@ -695,7 +696,6 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 | Name | Type | Starts at | What it is for |
 |---|---|---|---|
 | `open` | boolean | `false` | Whether the list is shown. |
-| `picked` | string | `""` | The value a person picked, once they have. |
 | `words` | string | `""` | The words of the chosen option, shown on the button. |
 
 ### menu
@@ -716,12 +716,19 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 | `tap` | any | `compact`, `roomy` | no |  |
 | `align` | any | `start`, `center`, `end` | no | Where the list lines up along its button: with its start, its middle or its end. The default is start. |
 | `side` | any | `below`, `end` | no | Where the list opens. Below, under its button, as a menu does. End, beside its button, as a submenu placed among another menu's items does: the arrow toward the end opens it and the arrow toward the start puts it away. The default is below. |
+| `badgecount` | number |  | no | A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `badgecount` needs `badgelabel`. A number alone does not say what it counts.
+- `badgelabel` needs `badgecount`. The words are heard after a count, so there must be one.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the button that opens the menu says, such as "Actions". Required, because the button must have a name. |
+| `badgelabel` | plain | no | What a screen reader hears after the count, such as 'hidden'. |
 
 **Slots:** `items`
 
@@ -745,7 +752,7 @@ A bar of menus side by side, as an editor's File, Edit and View. Give it menu bl
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `look` | any | `plain`, `bar` | no | How the bar is drawn. Plain is a row of menus. Bar holds them in one edge, as an editor's menu bar does. The default is plain. |
 
 **Words**
@@ -948,12 +955,19 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 | `buttontap` | any | `compact`, `roomy` | no |  |
 | `align` | any | `start`, `center`, `end` | no | Where the panel lines up along its button: with its start, its middle or its end. The default is start. |
 | `arrow` | any | `show`, `none` | no | Whether the button draws the small arrow after its words. Show is the default. |
+| `badgecount` | number |  | no | A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `badgecount` needs `badgelabel`. A number alone does not say what it counts.
+- `badgelabel` needs `badgecount`. The words are heard after a count, so there must be one.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the button says. It also names the panel to a screen reader. Required, because the button must have a name. |
+| `badgelabel` | plain | no | What a screen reader hears after the count, such as 'hidden'. |
 
 **Slots:** `body`
 
@@ -1078,6 +1092,31 @@ A button that saves, and a toast that says it is saved, with an action to take i
 | Name | Type | Starts at | What it is for |
 |---|---|---|---|
 | `shown` | boolean | `false` | Whether the toast shows. |
+
+### section-panel
+
+A button that opens and closes a named part of the page, such as a panel of filters. The part is a region of kind section, so a screen reader lists it by its name, and the button says whether it is open and which part it opens. It is made of a button and a region, with the disclose behaviour.
+
+- **Level:** block
+- **Other names:** none
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [region](blocks.md#region), [text](blocks.md#text)
+- **Parts a use can set:** `part` ([region](blocks.md#region)). Write `<handle>.<setting>` on the use, such as `part.kind`
+- **Defined in:** `definition/compositions/section-panel.json`
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | The words on the button. |
+| `name` | plain | yes | Names the part it opens. |
+| `body` | plain | yes | The words in the part. |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `open` | boolean | `false` | Whether the part is shown. |
 
 ### segmented
 
@@ -1388,16 +1427,16 @@ A row of tabs that chooses one panel to show out of several. Give it its tabs, e
 | `look` | any | `underline`, `pill`, `track` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. Track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline. |
 | `labels` | any | `plain`, `numbered` | no | With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. The default is plain. |
 | `numbertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `numbergap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `numbergap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the tabs are drawn. Without it the tabs take the brand's button case. The words stay as written for a screen reader. |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `tabpadding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `tabpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `overflow` | any | `wrap`, `scroll` | no | What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap. |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `panelgap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `panelgap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -1549,7 +1588,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [data-grid](#data-grid), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [button](blocks.md#button), [toggle-button](blocks.md#toggle-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [removable-tag](#removable-tag), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [linked-image](#linked-image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [popover](#popover), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [badge](blocks.md#badge), [data-grid](#data-grid), [button](blocks.md#button), [popover](#popover), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [toggle-button](blocks.md#toggle-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [removable-tag](#removable-tag), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [linked-image](#linked-image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [section-panel](#section-panel), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`

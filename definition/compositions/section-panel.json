@@ -1,0 +1,37 @@
+{
+  "name": "section-panel",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A button that opens and closes a named part of the page, such as a panel of filters. The part is a region of kind section, so a screen reader lists it by its name, and the button says whether it is open and which part it opens. It is made of a button and a region, with the disclose behaviour.",
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "The words on the button." },
+    "name": { "shape": "plain", "required": true, "purpose": "Names the part it opens." },
+    "body": { "shape": "plain", "required": true, "purpose": "The words in the part." }
+  },
+  "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether the part is shown." } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "button": {
+              "emphasis": "secondary",
+              "label": "@text.label",
+              "behaviours": [{ "disclose": { "open": "@local.open", "panel": "@handle.part" } }],
+              "on expand": { "set": { "local.open": "@event.open" } }
+            }
+          },
+          {
+            "region": {
+              "kind": "section",
+              "label": "@text.name",
+              "handle": "part",
+              "children": [{ "text": { "text": "@text.body" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

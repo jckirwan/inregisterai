@@ -20,9 +20,43 @@
       "description": "Where a drawn caption sits. Above is the default. Below puts it under the rows, in the middle, in the muted colour, as a note about the whole table."
     },
     "padding?": "scale:space",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space",
+    "rowtones?": {
+      "type": "array",
+      "description": "One item for each row, in the order the rows are drawn: muted, warning, danger, chosen or none, or the row's own record, whose tone is read, so the list the cells are made from can be given here too. Colour is never the only cue: words or a mark in a cell must say what the tint means (WCAG 1.4.1). Inside a strong band no row is tinted."
+    },
+    "rowheadercolumn?": {
+      "type": "number",
+      "description": "The column, counted from 1, whose cell is each row's header, so a screen reader names the row by it. It is rowheader for a column other than the first: with rowheader for the first column, this for any other. Give one of the two; the check refuses both."
+    },
+    "sortcolumn?": {
+      "type": "number",
+      "description": "The column, counted from 1, that the rows are sorted by. Its head says which way, in aria-sort, and the table stays a table with the usual Tab order. Put a button in the head to sort by; the page sorts the rows. 0 is none. In a table with the grid-cells behaviour, give the behaviour its sortcolumn instead."
+    },
+    "direction?": {
+      "enum": ["ascending", "descending", "none"],
+      "description": "Which way the sorted column runs. None, and left out, say nothing."
+    },
+    "pagescroll?": {
+      "type": "boolean",
+      "description": "With stickyheads, the page scrolls both ways for a table wider than its room, and the heads stop at the top of the window, below a sticky bar, moving sideways with their columns. For a page that is mainly its table. Under 48rem of width the table scrolls in its own box instead, so the page still reflows (WCAG 1.4.10). Nothing round the table may clip or scroll, such as a box with its own overflow."
+    },
+    "rowhover?": {
+      "type": "boolean",
+      "description": "Tints the row under a pointer, to follow it across a wide table. A tinted row keeps its own tint."
+    },
+    "stickyheads?": {
+      "type": "boolean",
+      "description": "Keeps the column heads in view while the rows scroll. While the table fits its room they stop at the top of the page, below a sticky bar. While it is wider than its room, the table scrolls both ways in its own box, no taller than the screen, and the heads stop at the top of that box."
+    },
+    "headlook?": {
+      "enum": ["plain", "muted"],
+      "description": "How the column heads are drawn. Plain, the default, is the head weight in the text colour. Muted draws them small, muted and in the regular weight, and text or rich text in a head takes that look, so bold words and links still show."
+    },
     "rowheader?": {
       "type": "boolean",
-      "description": "Makes the first cell of every row its header, so a screen reader names the row."
+      "description": "Makes the first cell of every row its header, so a screen reader names the row. For a column other than the first, give rowheadercolumn, the column's number, in its place; the check refuses both."
     },
     "look?": {
       "enum": ["plain", "grid"],
@@ -41,6 +75,30 @@
     },
     "minwidth?": "scale:frame"
   },
+  "together": [
+    {
+      "if": "pagescroll",
+      "needs": "stickyheads",
+      "why": "It says where the heads that stay stop, so the heads must stay."
+    },
+    { "if": "direction", "needs": "sortcolumn", "why": "A direction is a column's, so say which column." },
+    { "if": "rowheadercolumn", "refuses": "rowheader", "why": "Both say which column heads each row, so give one." },
+    {
+      "if": "stickyheads",
+      "refuses": { "look": "grid" },
+      "why": "The grid look draws its rules on the rows and under the whole header, which do not travel with a head that stays."
+    },
+    {
+      "if": "paddinginline",
+      "refuses": { "look": "grid" },
+      "why": "The grid look takes its room from the brand's grid settings."
+    },
+    {
+      "if": "paddingblock",
+      "refuses": { "look": "grid" },
+      "why": "The grid look takes its row height from the brand's grid settings."
+    }
+  ],
   "text": {
     "caption": {
       "shape": "plain",

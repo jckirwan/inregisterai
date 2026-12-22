@@ -56,7 +56,7 @@ interface Origin {
 }
 
 /** A loop variable's origin, or undefined when its list comes from somewhere a picture may not. */
-type ContentPath = Origin | undefined;
+export type ContentPath = Origin | undefined;
 
 const SOURCES: readonly string[] = ['content', 'data', 'props'];
 
@@ -69,7 +69,7 @@ interface Use {
 }
 
 /** Works out where a bound path comes from, and where in content it points, following loop variables back to their lists. */
-function contentPath(path: string, loops: Readonly<Record<string, ContentPath>>): { readonly head: string; readonly path: readonly string[] | undefined } {
+export function contentPath(path: string, loops: Readonly<Record<string, ContentPath>>): { readonly head: string; readonly path: readonly string[] | undefined } {
   const [head = '', ...rest] = path.split('.');
   if (head in loops) {
     const base = loops[head];
@@ -99,7 +99,7 @@ function imageUses(card: Card): Use[] {
 }
 
 /** Every value at a path, going into each item of a list at `[]`. */
-function valuesAt(value: unknown, path: readonly string[]): { readonly value: unknown; readonly at: string }[] {
+export function valuesAt(value: unknown, path: readonly string[]): { readonly value: unknown; readonly at: string }[] {
   let found: { value: unknown; at: string }[] = [{ value, at: '' }];
   for (const step of path) {
     found = found.flatMap(({ value: here, at }) => {

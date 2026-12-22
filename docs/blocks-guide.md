@@ -229,6 +229,21 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 10. **Two settings that fight are said on the card.** When one setting undoes another, or does nothing without it, write a rule in the card's `together`, with a `why`, so the check refuses the use (IR136) instead of the block quietly picking one. It is the only place such a rule goes. The block still draws something sensible if both arrive at run time.
 11. **A setting name is not one the element already has.** A setting is also a property of the element, so `blur`, `focus`, `click`, `remove` or `hidden` would hide what the browser gives every element. Name it for what it does, such as `backdropblur`.
 
+## A button with nothing to do
+
+"Clear filters" has nothing to clear until a filter is set. Leave it enabled. A press with nothing set changes nothing, the count of results beside it already says so, and the button stays where it is, with focus on it after a press. A disabled button needs a `reason` (IR215), and words such as "No filters are set" only say what the empty fields already show. A button that comes and goes with `when` moves what is beside it, and focus is lost when the button pressed is taken away.
+
+Disable a button, with its reason, when a person can do something to make it work, such as "Pick a row first".
+
+## A dense filter panel and a wide table
+
+- A group with a small title and no frame: `field-group` with `look: bare`. The title is the brand's small text size, so a brand with 12px small text draws it at 12px.
+- Two short boxes side by side with only their example words: a `row` of `number-field`s with `maxwidth: tiny` (6rem) and a `placeholder`, each named by a `field-label` with `unseen`. A `text-field` takes `labelunseen`. For 32px boxes the brand sets `--field-height: 32px`; give `paddingblock: 1`, and with 14px words a `--field-border-width` of 1px.
+- A button for a chosen value of a set width: a button that opens a box, given `maxwidth`, is that wide. `short` is 11rem (176px); a brand that sets `--max-width-narrow: 13rem` has 208px as `narrow`. On a `popover`, set it as `trigger.maxwidth`.
+- A sorted plain table: `sortcolumn` and `direction` say `aria-sort` on that head. `rowheader` makes the first column head each row; `rowheadercolumn` names another column.
+- A head that explains itself: a `row` holding the head's words and a `popover` with `trigger.iconframe`, `trigger.icon` and `trigger.emphasis: text`. It opens on a press, so keys and touch reach it. A `title` attribute does not, and a `tooltip` needs a pointer or keyboard focus.
+- A table the page scrolls: `stickyheads` with `pagescroll`. From 48rem of width up, the page scrolls both ways and the heads stop under a sticky `bar`. The bar stays at the top but moves sideways with the page. Under 48rem the table scrolls in its own box, so the page reflows (WCAG 1.4.10). Nothing round the table may clip or scroll.
+
 ## Test a block
 
 1. `bun run format definition` to keep the files in the shorthand.

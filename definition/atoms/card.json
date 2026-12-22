@@ -8,8 +8,8 @@
   "control": "self",
   "props": {
     "emphasis?": {
-      "enum": ["normal", "picked", "plain", "dashed", "overlay", "menu", "tip"],
-      "description": "How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as the brand's --popover-width and no wider than its --overlay-width-max, for a panel that opens over the page. Menu is the same edge and surface for a menu's list: as wide as its longest row, never under the brand's --menu-width-min. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. The default is normal."
+      "enum": ["normal", "picked", "plain", "dashed", "overlay", "menu", "tip", "bare"],
+      "description": "How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as the brand's --popover-width and no wider than its --overlay-width-max, for a panel that opens over the page. Menu is the same edge and surface for a menu's list: as wide as its longest row, never under the brand's --menu-width-min. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. Bare has no frame, surface or room of its own, for a card that only names what it holds, such as rows that are loading. The default is normal."
     },
     "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." },
     "react?": {
@@ -24,6 +24,10 @@
       "type": "string",
       "description": "A part inside the card that names it, as @handle.name, such as its headline. The card is then a named group, which a screen reader finds as one thing."
     },
+    "kind?": {
+      "enum": ["article", "status"],
+      "description": "What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as \"Loading books\"; it needs a name. Left out, a named card is a group."
+    },
     "gap?": "scale:space",
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
@@ -32,6 +36,11 @@
     "shadow?": "scale:shadow"
   },
   "together": [
+    {
+      "if": { "kind": "status" },
+      "needs": ["label", "labelledby"],
+      "why": "A status with no name does not say what it is about."
+    },
     {
       "if": { "tone": ["info", "success", "warning", "danger"] },
       "refuses": "emphasis",

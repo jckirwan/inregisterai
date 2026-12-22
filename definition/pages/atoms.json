@@ -151,11 +151,17 @@
         "city2": "string",
         "city3": "string",
         "badge": "string",
+        "noLonger": "string",
+        "wasPrice": "string",
         "tag": "string",
         "removeTag": "string",
         "progress": "string",
         "working": "string",
         "storage": "string",
+        "columns": "string",
+        "hidden": "string",
+        "record": "string",
+        "loadingRecords": "string",
         "loading": "string",
         "online": "string",
         "away": "string",
@@ -190,6 +196,22 @@
         "newWindow": "string",
         "tableCaption": "string",
         "tableHeads": ["string"],
+        "toneCaption": "string",
+        "toneHeadName": "string",
+        "toneHeadState": "string",
+        "toneOld": "string",
+        "toneArchived": "string",
+        "toneBudget": "string",
+        "toneDue": "string",
+        "toneVisit": "string",
+        "toneLate": "string",
+        "tonePlan": "string",
+        "toneChosen": "string",
+        "richRunning": "rich-text",
+        "headPlan": "rich-text",
+        "headPrice": "rich-text",
+        "mutedCells": ["string"],
+        "mutedCaption": "string",
         "tableCells": ["string"],
         "gridCaption": "string",
         "gridColumns": [{ "key": "string", "label": "string" }],
@@ -209,7 +231,25 @@
         "overlayOpen": "string",
         "overlayLabel": "string",
         "overlayBody": "string",
-        "overlayDone": "string"
+        "overlayDone": "string",
+        "priceTitle": "string",
+        "priceMin": "string",
+        "priceMax": "string",
+        "min": "string",
+        "max": "string",
+        "wordLabel": "string",
+        "wordHint": "string",
+        "sortedCaption": "string",
+        "headRef": "string",
+        "headCost": "string",
+        "headName": "string",
+        "headWork": "string",
+        "aboutWork": "string",
+        "workMeans": "string",
+        "rowName1": "string",
+        "rowName2": "string",
+        "rowWork1": "string",
+        "rowWork2": "string"
       },
       "lines": ["string"],
       "molecules": {
@@ -400,6 +440,7 @@
           "done": "string"
         },
         "more": { "name": "string", "what": "string", "label": "string", "more": "string" },
+        "section": { "name": "string", "what": "string", "label": "string", "region": "string", "body": "string" },
         "note": { "name": "string", "what": "string", "label": "string", "note": "string" },
         "steps": {
           "name": "string",
@@ -559,6 +600,13 @@
                                           "tracking": "wide",
                                           "text": "@content.samples.sentence"
                                         }
+                                      },
+                                      {
+                                        "text": {
+                                          "struck": true,
+                                          "text": "@content.samples.wasPrice",
+                                          "strucklabel": "@content.samples.noLonger"
+                                        }
                                       }
                                     ]
                                   }
@@ -586,7 +634,18 @@
                                   "atom-example": {
                                     "name": "@content.atoms.rich-text.name",
                                     "what": "@content.atoms.rich-text.what",
-                                    "children": [{ "rich-text": { "value": "@content.samples.richText" } }]
+                                    "children": [
+                                      { "rich-text": { "value": "@content.samples.richText" } },
+                                      {
+                                        "rich-text": {
+                                          "leading": "loose",
+                                          "value": "@content.samples.richRunning",
+                                          "iconsize": "small",
+                                          "icontone": "muted",
+                                          "newwindowlabel": "@content.samples.newWindow"
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 {
@@ -667,6 +726,17 @@
                                     "children": [
                                       {
                                         "list": {
+                                          "leading": "loose",
+                                          "gap": "1-5",
+                                          "markertone": "action",
+                                          "children": [
+                                            { "text": { "text": "@content.samples.item1" } },
+                                            { "text": { "text": "@content.samples.item2" } }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "list": {
                                           "kind": "numbered",
                                           "children": [
                                             { "text": { "text": "@content.samples.item1" } },
@@ -709,6 +779,19 @@
                                             { "date-time": { "value": "2026-12-07" } }
                                           ]
                                         }
+                                      },
+                                      {
+                                        "term-list": {
+                                          "nameplace": "above",
+                                          "names": [
+                                            { "text": { "text": "@content.samples.term1" } },
+                                            { "text": { "text": "@content.samples.term2" } }
+                                          ],
+                                          "values": [
+                                            { "amount": { "value": 12.5, "kind": "money", "currency": "EUR" } },
+                                            { "date-time": { "value": "2026-12-07" } }
+                                          ]
+                                        }
                                       }
                                     ]
                                   }
@@ -718,6 +801,52 @@
                                     "name": "@content.atoms.table.name",
                                     "what": "@content.atoms.table.what",
                                     "children": [
+                                      {
+                                        "table": {
+                                          "stickyheads": true,
+                                          "rowhover": true,
+                                          "rowtones": ["muted", "warning", "danger", "chosen", "none"],
+                                          "paddinginline": 1,
+                                          "paddingblock": "1-5",
+                                          "rowheader": true,
+                                          "caption": "@content.samples.toneCaption",
+                                          "headers": [
+                                            { "text": { "text": "@content.samples.toneHeadName" } },
+                                            { "text": { "text": "@content.samples.toneHeadState" } }
+                                          ],
+                                          "cells": [
+                                            { "text": { "text": "@content.samples.toneOld" } },
+                                            { "text": { "text": "@content.samples.toneArchived" } },
+                                            { "text": { "text": "@content.samples.toneBudget" } },
+                                            { "text": { "text": "@content.samples.toneDue" } },
+                                            { "text": { "text": "@content.samples.toneVisit" } },
+                                            { "badge": { "label": "@content.samples.toneLate" } },
+                                            { "link": { "to": "/how-it-works", "label": "@content.samples.tonePlan" } },
+                                            { "text": { "text": "@content.samples.toneChosen" } },
+                                            { "text": { "text": "@content.samples.toneOld" } },
+                                            { "text": { "text": "@content.samples.toneArchived" } }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "table": {
+                                          "headlook": "muted",
+                                          "caption": "@content.samples.mutedCaption",
+                                          "headers": [
+                                            { "rich-text": { "value": "@content.samples.headPlan" } },
+                                            { "rich-text": { "value": "@content.samples.headPrice" } }
+                                          ],
+                                          "cells": [
+                                            {
+                                              "text": {
+                                                "text": "@cell",
+                                                "each": "@content.samples.mutedCells as cell",
+                                                "key": "@cell"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      },
                                       {
                                         "table": {
                                           "widths": "narrow",
@@ -758,6 +887,58 @@
                                           "pagesword": "@content.samples.gridOf",
                                           "previousreason": "@content.samples.gridFirst",
                                           "nextreason": "@content.samples.gridLast"
+                                        }
+                                      },
+                                      {
+                                        "table": {
+                                          "stickyheads": true,
+                                          "pagescroll": true,
+                                          "sortcolumn": 2,
+                                          "direction": "descending",
+                                          "rowheadercolumn": 3,
+                                          "numeric": "1 2",
+                                          "caption": "@content.samples.sortedCaption",
+                                          "headers": [
+                                            { "text": { "text": "@content.samples.headRef" } },
+                                            {
+                                              "button": {
+                                                "emphasis": "text",
+                                                "icon": "down",
+                                                "iconplace": "end",
+                                                "label": "@content.samples.headCost"
+                                              }
+                                            },
+                                            { "text": { "text": "@content.samples.headName" } },
+                                            {
+                                              "row": {
+                                                "fit": true,
+                                                "gap": 1,
+                                                "align": "center",
+                                                "children": [
+                                                  { "text": { "text": "@content.samples.headWork" } },
+                                                  {
+                                                    "popover": {
+                                                      "label": "@content.samples.aboutWork",
+                                                      "trigger.iconframe": "square",
+                                                      "trigger.icon": "info",
+                                                      "trigger.emphasis": "text",
+                                                      "children": [{ "text": { "text": "@content.samples.workMeans" } }]
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          ],
+                                          "cells": [
+                                            { "amount": { "value": 2, "kind": "number" } },
+                                            { "amount": { "value": 940, "kind": "money", "currency": "EUR" } },
+                                            { "text": { "text": "@content.samples.rowName1" } },
+                                            { "text": { "text": "@content.samples.rowWork1" } },
+                                            { "amount": { "value": 1, "kind": "number" } },
+                                            { "amount": { "value": 480, "kind": "money", "currency": "EUR" } },
+                                            { "text": { "text": "@content.samples.rowName2" } },
+                                            { "text": { "text": "@content.samples.rowWork2" } }
+                                          ]
                                         }
                                       }
                                     ]
@@ -894,6 +1075,14 @@
                                           "label": "@content.samples.button"
                                         }
                                       },
+                                      {
+                                        "button": {
+                                          "emphasis": "secondary",
+                                          "badgecount": 2,
+                                          "badgelabel": "@content.samples.hidden",
+                                          "label": "@content.samples.columns"
+                                        }
+                                      },
                                       { "button": { "emphasis": "success", "label": "@content.samples.button" } },
                                       { "button": { "emphasis": "warning", "label": "@content.samples.button" } },
                                       {
@@ -957,7 +1146,8 @@
                                     "name": "@content.atoms.toggle-button.name",
                                     "what": "@content.atoms.toggle-button.what",
                                     "children": [
-                                      { "toggle-button": { "pressed": true, "label": "@content.samples.toggle" } }
+                                      { "toggle-button": { "pressed": true, "label": "@content.samples.toggle" } },
+                                      { "toggle-button": { "density": "compact", "label": "@content.samples.toggle" } }
                                     ]
                                   }
                                 },
@@ -1010,6 +1200,7 @@
                                       {
                                         "text-field": {
                                           "name": "sample-name",
+                                          "face": "code",
                                           "maxwidth": "wide",
                                           "label": "@content.samples.name",
                                           "placeholder": "@content.samples.namePlaceholder"
@@ -1030,7 +1221,9 @@
                                           "name": "quantity",
                                           "value": 2,
                                           "min": 0,
-                                          "max": 10
+                                          "max": 10,
+                                          "face": "code",
+                                          "maxwidth": "tiny"
                                         }
                                       }
                                     ]
@@ -1246,6 +1439,7 @@
                                       { "field-label": { "for": "@handle.labelled", "text": "@content.samples.size" } },
                                       {
                                         "select": {
+                                          "maxwidth": "short",
                                           "field": "@handle.labelled",
                                           "name": "labelled-size",
                                           "placeholder": "@content.samples.sizePlaceholder",
@@ -1311,6 +1505,62 @@
                                               }
                                             },
                                             { "checkbox": { "name": "by-phone", "label": "@content.samples.byPhone" } }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "field-group": {
+                                          "look": "bare",
+                                          "legend": "@content.samples.priceTitle",
+                                          "children": [
+                                            {
+                                              "row": {
+                                                "gap": 2,
+                                                "children": [
+                                                  {
+                                                    "field-label": {
+                                                      "for": "atoms-price-min",
+                                                      "unseen": true,
+                                                      "text": "@content.samples.priceMin"
+                                                    }
+                                                  },
+                                                  {
+                                                    "number-field": {
+                                                      "field": "atoms-price-min",
+                                                      "name": "price-min",
+                                                      "maxwidth": "tiny",
+                                                      "paddingblock": 1,
+                                                      "placeholder": "@content.samples.min"
+                                                    }
+                                                  },
+                                                  {
+                                                    "field-label": {
+                                                      "for": "atoms-price-max",
+                                                      "unseen": true,
+                                                      "text": "@content.samples.priceMax"
+                                                    }
+                                                  },
+                                                  {
+                                                    "number-field": {
+                                                      "field": "atoms-price-max",
+                                                      "name": "price-max",
+                                                      "maxwidth": "tiny",
+                                                      "paddingblock": 1,
+                                                      "placeholder": "@content.samples.max"
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "text-field": {
+                                                "name": "word",
+                                                "labelunseen": true,
+                                                "maxwidth": "short",
+                                                "label": "@content.samples.wordLabel",
+                                                "placeholder": "@content.samples.wordHint"
+                                              }
+                                            }
                                           ]
                                         }
                                       }
@@ -1465,7 +1715,8 @@
                                                 "paddingblock": 2,
                                                 "label": "@content.samples.badge"
                                               }
-                                            }
+                                            },
+                                            { "badge": { "dashed": true, "label": "@content.samples.badge" } }
                                           ]
                                         }
                                       }
@@ -1569,7 +1820,8 @@
                                     "children": [
                                       { "placeholder": { "shape": "circle" } },
                                       { "placeholder": { "shape": "line" } },
-                                      { "placeholder": { "shape": "block" } }
+                                      { "placeholder": { "shape": "block" } },
+                                      { "placeholder": { "shape": "row" } }
                                     ]
                                   }
                                 },
@@ -1942,6 +2194,28 @@
                                       },
                                       {
                                         "row": {
+                                          "look": "segments",
+                                          "children": [
+                                            {
+                                              "radio": {
+                                                "name": "chosen-segment",
+                                                "value": "1",
+                                                "checked": true,
+                                                "label": "@content.samples.one"
+                                              }
+                                            },
+                                            {
+                                              "radio": {
+                                                "name": "chosen-segment",
+                                                "value": "2",
+                                                "label": "@content.samples.two"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "row": {
                                           "spread": "center",
                                           "align": "baseline",
                                           "children": [
@@ -1961,6 +2235,8 @@
                                       {
                                         "columns": {
                                           "columns": "3",
+                                          "gapinline": "3-5",
+                                          "gapblock": 2,
                                           "children": [
                                             { "badge": { "label": "@content.samples.one" } },
                                             { "badge": { "label": "@content.samples.two" } },
@@ -1973,6 +2249,8 @@
                                           "proportions": "1:2",
                                           "split": "lg",
                                           "gap": "2 lg:4",
+                                          "gapinline": "4-5",
+                                          "gapblock": "2-5",
                                           "children": [
                                             { "badge": { "label": "@content.samples.one" } },
                                             { "badge": { "label": "@content.samples.two" } }
@@ -2050,7 +2328,34 @@
                                     "name": "@content.atoms.card.name",
                                     "what": "@content.atoms.card.what",
                                     "children": [
+                                      {
+                                        "card": {
+                                          "kind": "article",
+                                          "label": "@content.samples.record",
+                                          "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                        }
+                                      },
+                                      {
+                                        "card": {
+                                          "kind": "status",
+                                          "emphasis": "bare",
+                                          "label": "@content.samples.loadingRecords",
+                                          "children": [{ "placeholder": { "shape": "row" } }]
+                                        }
+                                      },
                                       { "card": [{ "text": { "text": "@content.samples.sentence" } }] },
+                                      {
+                                        "card": {
+                                          "picked": true,
+                                          "children": [
+                                            { "text": { "text": "@content.samples.sentence" } },
+                                            { "text": { "tone": "muted", "text": "@content.samples.sentence" } },
+                                            {
+                                              "button": { "emphasis": "secondary", "label": "@content.samples.toggle" }
+                                            }
+                                          ]
+                                        }
+                                      },
                                       {
                                         "card": {
                                           "shadow": "low",
@@ -2923,6 +3228,21 @@
                                           "label": "@content.behaviours.more.label",
                                           "more": "@content.behaviours.more.more",
                                           "on expand": { "atoms.showMore": { "open": "@event.open" } }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.behaviours.section.name",
+                                    "what": "@content.behaviours.section.what",
+                                    "children": [
+                                      {
+                                        "section-panel": {
+                                          "label": "@content.behaviours.section.label",
+                                          "name": "@content.behaviours.section.region",
+                                          "body": "@content.behaviours.section.body"
                                         }
                                       }
                                     ]

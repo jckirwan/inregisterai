@@ -119,7 +119,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
 
 /**
  * `ir-row`: places blocks side by side when its own box is wide enough, and stacks them when it is not.
- * Props: `spread`, `align`, `grow`, `narrow`, `gap`, `fit`, `look`, `padding`, `paddinginline`, `paddingblock`, `tap`, `density`, `overflow`, `numbers`, `tabpadding`, `numbergap`, `numbertone`. Slot: `items` (its children).
+ * Props: `spread`, `align`, `grow`, `narrow`, `gap`, `gapinline`, `gapblock`, `fit`, `look`, `padding`, `paddinginline`, `paddingblock`, `tap`, `density`, `overflow`, `numbers`, `tabpadding`, `numbergap`, `numbertone`. Slot: `items` (its children).
  *
  * `spread` says where the items sit along the row and how the room left over is shared (start, center, end, apart, around,
  * evenly). `align` says how they line up across it; left out, it follows `grow`. `spread` and a growing item fight, because
@@ -135,7 +135,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'narrow', 'gap', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
+  static readonly observedAttributes = ['spread', 'align', 'grow', 'narrow', 'gap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
 
   declare spread: string;
   declare align: string;
@@ -182,6 +182,8 @@ export class IrRow extends IrBlock {
     // Items that grow (a field and its button) stack on a narrow row. Independent items, such as links or small buttons, share lines.
     const narrow = this.choice('narrow', NARROWS, grow === 'first' ? 'stack' : 'wrap');
     const gap = this.space(['gap']);
+    // One direction apart from the other (issue 355). It beats `gap` and the row's own room.
+    const each = this.space(['gapinline', 'gapblock']);
     const growing = GROW_CLASSES[grow];
     const look = this.choice('look', LOOKS, 'none');
     if (look === 'segments') {
@@ -192,14 +194,14 @@ export class IrRow extends IrBlock {
       // Numbered tabs show 01, 02, 03 before their words, drawn by the stylesheet, so the row holds no words of its own.
       const numbered = this.flag('numbers');
       this.paint(
-        `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look]} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${gap === '' ? 'ir:gap-ir-1' : gap} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`,
+        `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look]} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${gap === '' ? 'ir:gap-ir-1' : gap} ${each} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`,
       );
       return;
     }
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.
     const box = this.flag('fit') ? 'ir:flex-none ir:w-fit ir:max-w-full' : 'ir:@container ir:w-full ir:max-w-full';
     this.paint(
-      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]}`,
+      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]} ${each}`,
     );
   }
 }

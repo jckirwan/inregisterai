@@ -6,6 +6,12 @@
   "aliases": ["description-list", "definition-list"],
   "targets": { "web": "../../packages/web/src/blocks/term-list.ts" },
   "control": "self",
+  "props": {
+    "nameplace?": {
+      "enum": ["beside", "above"],
+      "description": "Where each name sits. Beside is the default: a column of names on a wide block, and the value under its name on a narrow one. Above puts each name over its value at every width, as for a card on a narrow screen. It is still a list of names and values to a screen reader."
+    }
+  },
   "slots": ["names", "values"],
   "children": "free"
 }

@@ -52,7 +52,7 @@
     "default": "var(--button-border-width)"
   },
   "--text-small": {
-    "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030), and it may not be larger than body text.",
+    "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030) unless the site allows small words (0082). It may not be larger than body text.",
     "default": "13px"
   },
   "--text-body": {
@@ -111,17 +111,33 @@
     "purpose": "Space step 1 of the space scale: the room a block puts between or inside things when a page names step 1. Steps must not shrink as they go up.",
     "default": "4px"
   },
+  "--space-1-5": {
+    "purpose": "Space step 1-5 of the space scale, between steps 1 and 2, for a close layout. A length such as 6px. The default is half way between them.",
+    "default": "calc((var(--space-1) + var(--space-2)) / 2)"
+  },
   "--space-2": {
     "purpose": "Space step 2 of the space scale: the room a block puts between or inside things when a page names step 2. Steps must not shrink as they go up.",
     "default": "8px"
+  },
+  "--space-2-5": {
+    "purpose": "Space step 2-5 of the space scale, between steps 2 and 3, for a close layout. A length such as 12px. The default is half way between them.",
+    "default": "calc((var(--space-2) + var(--space-3)) / 2)"
   },
   "--space-3": {
     "purpose": "Space step 3 of the space scale: the room a block puts between or inside things when a page names step 3. Steps must not shrink as they go up.",
     "default": "14px"
   },
+  "--space-3-5": {
+    "purpose": "Space step 3-5 of the space scale, between steps 3 and 4, for a close layout. A length such as 16px. The default is half way between them.",
+    "default": "calc((var(--space-3) + var(--space-4)) / 2)"
+  },
   "--space-4": {
     "purpose": "Space step 4 of the space scale: the room a block puts between or inside things when a page names step 4. Steps must not shrink as they go up.",
     "default": "20px"
+  },
+  "--space-4-5": {
+    "purpose": "Space step 4-5 of the space scale, between steps 4 and 5, for a close layout. A length such as 24px. The default is half way between them.",
+    "default": "calc((var(--space-4) + var(--space-5)) / 2)"
   },
   "--space-5": {
     "purpose": "Space step 5 of the space scale: the room a block puts between or inside things when a page names step 5. Steps must not shrink as they go up.",
@@ -219,12 +235,20 @@
     "purpose": "How wide and tall the box of a checkbox or a radio is. The row it sits in keeps the tap height, so the target stays as large. The default is 20px.",
     "default": "20px"
   },
+  "--toggle-padding-inline-compact": {
+    "purpose": "The room to each side of a toggle button's words at the compact density step, such as 11px. The default is space step 4, its room at any density.",
+    "default": "var(--space-4)"
+  },
+  "--toggle-padding-block-compact": {
+    "purpose": "The room above and below a toggle button's words at the compact density step. With 0px it is the compact control height. The default is space step 2.",
+    "default": "var(--space-2)"
+  },
   "--switch-width": {
     "purpose": "How wide a switch's track is. The knob travels the width less the height.",
     "default": "2.75rem"
   },
   "--switch-height": {
-    "purpose": "How tall a switch's track is. The row it sits in keeps the tap height, so the target stays as large.",
+    "purpose": "How tall a switch's track is. Its box is never under 24px tall, so a shorter track still meets WCAG 2.5.8.",
     "default": "1.5rem"
   },
   "--switch-thumb": {
@@ -258,6 +282,14 @@
   "--slider-thumb": {
     "purpose": "How big a slider's thumb is. The slider keeps the tap height, so the target stays as large.",
     "default": "1.25rem"
+  },
+  "--max-width-tiny": {
+    "purpose": "The most a field or a button given the tiny step of the maxwidth scale may be wide, such as a box for a short number. It follows the narrow step when that is smaller.",
+    "default": "min(6rem, var(--max-width-narrow))"
+  },
+  "--max-width-short": {
+    "purpose": "The most a field, a select or a button given the short step of the maxwidth scale may be wide, such as a short list of choices. It follows the narrow step when that is smaller.",
+    "default": "min(11rem, var(--max-width-narrow))"
   },
   "--max-width-narrow": {
     "purpose": "The most a field, a button or a card given the narrow step of the maxwidth scale may be wide, such as a short field on its own. It may not be wider than the regular step.",
@@ -422,6 +454,18 @@
   "--font-synthesis": {
     "purpose": "Whether the browser may draw a bold or an italic the font does not have, as a CSS font-synthesis value: none, or any of weight, style, small-caps and position. auto, the default, writes nothing, so the site's own choice stands.",
     "default": "auto"
+  },
+  "--chosen-surface": {
+    "purpose": "The fill behind a chosen control: a pressed toggle button, the chosen segment of a row, and a picked card. Left unset, they take --pick-surface, the fill of a tick box. Set it to give the chosen control a fill of its own, such as a near-black one, and leave the tick boxes as they are.",
+    "default": "initial"
+  },
+  "--chosen-text": {
+    "purpose": "The colour of the words and icons on a chosen control: a pressed toggle button, the chosen segment of a row, and a picked card. Left unset, they keep the colours they have. Set, every word in them takes this colour, and a picked card draws what it holds as an inverse panel does. It must reach 4.5 on the chosen fill.",
+    "default": "initial"
+  },
+  "--chosen-line": {
+    "purpose": "The colour of the edge of a chosen control: a pressed toggle button, the chosen segment of a row, and a picked card. Left unset, it takes --pick-line, the outline of a tick box. Set it to draw the edge in the colour of the chosen fill. It must be seen on the page (3).",
+    "default": "initial"
   },
   "--term-width": {
     "purpose": "How wide the names column of a list of terms is on a wide container, such as 12rem. The definitions take the rest.",
@@ -832,7 +876,7 @@
     "default": "var(--highlight-surface)"
   },
   "--tip-size": {
-    "purpose": "The size of the words in a tooltip's note. It may not be under 12px (record 0030). The default is the body size.",
+    "purpose": "The size of the words in a tooltip's note. It may not be under 12px (record 0030) unless the site allows small words (0082). The default is the body size.",
     "default": "var(--text-body)"
   },
   "--overlay-border-width": {
@@ -1044,11 +1088,11 @@
     "default": "var(--rule-width)"
   },
   "--text-tag": {
-    "purpose": "The size of the words of a tag (a chip, a skill label). The default is the size of a badge's words. It may not be under 12px (record 0030).",
+    "purpose": "The size of the words of a tag (a chip, a skill label). The default is the size of a badge's words. It may not be under 12px (record 0030) unless the site allows small words (0082).",
     "default": "var(--text-badge)"
   },
   "--button-size-compact": {
-    "purpose": "The size of the words of a button at the compact density. The default is the button's own word size. It may not be under 12px (record 0030).",
+    "purpose": "The size of the words of a button at the compact density. The default is the button's own word size. It may not be under 12px (record 0030) unless the site allows small words (0082).",
     "default": "var(--button-size)"
   },
   "--button-quiet-padding-inline": {
@@ -1118,6 +1162,18 @@
   "--nav-link-line-colour": {
     "purpose": "The colour of the line under a link in a navigation (a nav region): currentColor, the default, draws it in the colour of the words, and transparent draws no line. It never reaches a link in running text, and a navigation look that draws no line already keeps none (0065, which amends 0024).",
     "default": "currentColor"
+  },
+  "--row-tint": {
+    "purpose": "How much of its colour a tinted row of a table takes, over the surface behind it: a share from 0% to 100%. The words on it must stay readable, which the check holds where rows are tinted. The default is 6%.",
+    "default": "6%"
+  },
+  "--row-hover-tint": {
+    "purpose": "How much of the text colour a row of a table takes under a pointer, where the table asks for it. A share from 0% to 100%. The default is 4%.",
+    "default": "4%"
+  },
+  "--placeholder-height": {
+    "purpose": "How tall a placeholder of the row shape is, so a page does not move when its rows arrive. A length such as 36px. The default is the row height.",
+    "default": "var(--row-height)"
   },
   "--link-underline-offset": {
     "purpose": "How far below its words the line under a link is drawn. A length such as 2px, or auto to leave it to the typeface. The default is the first space step.",

@@ -23,6 +23,25 @@ describe('the web bundle and its icons', () => {
     expect(icons.sets['lucide']?.icons['rocket']).toBeUndefined();
   });
 
+  test('an icon named on a part, or picked from a fixed list, is in the set', () => {
+    const chooser = {
+      name: 'k-chooser',
+      level: 'block',
+      kind: 'composition',
+      purpose: 'Draws an icon picked from a fixed list, or a default.',
+      file: 'compositions/k-chooser.json',
+      props: { type: 'object', properties: { kind: { type: 'string', enum: ['rocket', 'anchor'] }, other: { type: 'string', format: 'icon' } } },
+      composition: [
+        { use: 'icon', props: { name: { $bind: 'props.kind' } } },
+        { use: 'icon', props: { name: { $bind: 'props.other', via: 'or', args: { else: 'bell' } } } },
+        { use: 'icon', props: { name: { $bind: 'props.kind', via: 'match', args: { to: 'rocket', then: 'flag', else: 'gift' } } } },
+      ],
+    };
+    const page = { name: 'k-page', level: 'page', kind: 'composition', file: 'pages/k-page.json', composition: [{ use: 'menu', reach: { trigger: { icon: 'columns-3' } } }] };
+    const used = iconsUsed({ ...SAMPLE, entries: { ...SAMPLE.entries, 'k-chooser': chooser, 'k-page': page } } as unknown as Definition);
+    for (const name of ['columns-3', 'rocket', 'anchor', 'bell', 'flag', 'gift']) expect(used).toContain(name);
+  });
+
   test('the bundle carries the base set aliases, so an old name such as close is found as x', () => {
     expect(icons.aliases['close']).toBe('x');
     expect(icons.aliases['add']).toBe('plus');

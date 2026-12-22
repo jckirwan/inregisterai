@@ -4,7 +4,52 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## 0.10.0 - Unreleased
+## 0.11.0 - Unreleased
+
+### Added
+
+- **Wide tables of records** ([0078](docs/decisions/0078-a-long-table-keeps-its-heads-tints-rows-and-gives-cells-room-by-side.md), [0081](docs/decisions/0081-the-page-may-scroll-for-a-wide-table-from-48rem.md), #354, #357). Column heads that stay in view (`stickyheads`), in the table's own box or, with `pagescroll`, as the page scrolls. Tinted rows (`rowtones`), a hover look (`rowhover`), and cell room by side (`paddinginline`, `paddingblock`). A plain table can say its sort (`sortcolumn`, `direction`) and name a column other than the first to head each row (`rowheadercolumn`; `rowheader` stays for the first).
+- **Dense screens** ([0079](docs/decisions/0079-the-looks-of-a-dense-screen.md), #355). Space steps `1-5`, `2-5`, `3-5` and `4-5`, control widths `tiny` and `short`, a gap for each direction (`gapinline`, `gapblock`), a `row` placeholder with `--placeholder-height`, `face` on fields, struck words with a label for a screen reader, and a dashed badge. `read-number` reads a money sign with `currency`.
+- **Compact controls** (#356). A count on a button, menu or popover (`badgecount`, `badgelabel`). Settings for a compact toggle button, still easy to press. A card may be an `article` or a named `status`, and `emphasis: "bare"` takes its frame off.
+- **Field groups with no frame (`look: "bare"`), unseen text field labels,** and a placeholder and room for number fields (#357).
+- **Words under 12px, by choice** ([0082](docs/decisions/0082-a-site-may-choose-words-under-12px.md), #358). A site names its least size and a reason with `smallWords` in `inregister.json`, and each use is an accessibility warning (IR526). Without it, IR512 is still an error. A scale's own steps may be placed with `before`.
+- **Colours of a chosen control** (#360). `--chosen-surface`, `--chosen-text` and `--chosen-line` colour a pressed toggle button, the chosen segment of a row and a picked card. Unset, each draws as before.
+- **`term-list` can put each name above its value** (`nameplace: "above"`, #360).
+- **A named section of a page** (`region` with `kind: "section"`, #361), such as a panel of filters a button opens with `disclose`. It needs a `label` (IR136), since a section with no name is no landmark.
+- **Near copies of one brand are said from the list of brands** (IR241, a warning, #360): four or more with no colour, typeface, icon set or picture of their own.
+- **Rich text and lists follow running text** ([0077](docs/decisions/0077-rich-text-lists-and-table-heads-match-running-text.md), #352). Both take `leading`. Rich text links can open a new window, and say so (IR224), and its icons take a size and tone. Lists gain `markertone`, and tables `headlook: "muted"`.
+
+### Changed
+
+- **Every switch keeps a box at least 24px tall** (WCAG 2.5.8, #356). A brand with a shorter switch is drawn differently without setting anything.
+- **The atoms' stylesheet no longer slows a large page** ([0076](docs/decisions/0076-the-stylesheet-asks-for-one-mark-above-an-element.md), #351). On a page of 19,000 elements, restyling went from 1,325 ms to 24 ms. `data-ir-no-reset` keeps the reset off another company's content, and a site's own atom no longer loads every atom.
+- **`--text-badge`, `--button-size`, `--menu-row-size` and `--disclosure-size` are held to 12px too** (IR512, #358). A small one used to pass when the setting beside it was larger. A `--heading-size` under 17.2px is a warning, since a rank 4 heading then falls under 12px.
+- **A short value inside a step written long is refused** (IR321, #356). It used to be kept as those letters.
+
+### Fixed
+
+- **An open menu, popover or list stays by its button on a scrolled page** (#361). On a card, the atoms' stylesheet beat the panel's placement, so it was drawn the scrolled distance away, and focus moving into it could jump the page to the top.
+- **A button half out of sight is scrolled into view as its menu, popover or list opens** (#361), without animation. A button in view does not move the page.
+- **An icon named on a part of a composition is in the generated set,** such as `"trigger.icon"`, and so is each choice of a setting with a fixed list that ends up as an icon (#361). Where a name cannot be known, IR806 says so.
+- **A disabled item no longer stops the arrow keys, Home or End** in a menu or another list (#359).
+- `listbox-select` follows a new value from the page, such as a choice changed by the address (#356).
+- A new-window link in rich text no longer changes the height of its line, and bold words use `--weight-bold` (#352).
+- **Sorting a long table spends less time on styles** ([0076](docs/decisions/0076-the-stylesheet-asks-for-one-mark-above-an-element.md), #364). On 300 rows and 20 columns the style work went from 192 to 138 ms, against 1,564 in 0.10.0. The stylesheet reaches what it reached before. It is 42 KB larger, about 1 KB once compressed.
+- **A long table filters and sorts faster** (#362). Rows that go are taken away whole, and each block does less as it is made. On 300 rows and 20 columns, a filter to 60 rows and one typed letter take about a fifth less time.
+
+### Upgrading from 0.10
+
+- Run `generate` again, and ship the runtime and the stylesheet together.
+- A Jest test with atoms of your own imports from `@inregister/release/core`.
+- If IR505 names `--color-text` on `--pick-surface`, words on a pressed toggle or a picked card cannot be read there. Change one of the two, or set `--chosen-surface` and `--chosen-text`.
+- If IR512 now names a badge, button, menu row or disclosure size, make it 12px or more, or allow small words.
+- If you added your own space or width steps named `1-5`, `2-5`, `3-5`, `4-5`, `tiny` or `short`, rename them.
+- If you registered `listbox-select`, register it again. The old copy keeps a choice that was picked over a new value from the page.
+- In a step written long, `{ "action": ..., "args": ... }`, write `{ "$bind": "event.value" }` and not `"@event.value"` (IR321).
+- A `--heading-size` under 17.2px is now a warning. A build that allows no warnings needs it at 17.2px or more.
+- A size the check cannot read on `--text-badge`, `--button-size`, `--menu-row-size` or `--disclosure-size` is now refused. Write it as a length such as 13px.
+
+## 0.10.0 - 2026-12-22
 
 ### Added
 

@@ -24,6 +24,7 @@ import postcss from 'postcss';
 import tailwind3 from 'tailwindcss-3';
 import type { Browser } from 'playwright';
 import { loadDefinition } from '../../packages/definition/src/index.ts';
+import { OWN_ELEMENTS } from '../../packages/web/src/atoms.ts';
 import { blockElementNames, blocksStylesheet } from '../../packages/release/src/css.ts';
 
 const root = resolve(import.meta.dir, '..', '..');
@@ -175,6 +176,41 @@ function differences(a: Record<string, string>, b: Record<string, string>, ignor
 }
 
 /** Runs the check in the browser it is given. Returns the failures, and prints what it measured. */
+/**
+ * A site's atom keeps the reset off what another company's script draws by marking an element `data-ir-no-reset` (record 0076).
+ * What is inside it looks as it does with no stylesheet of ours, on a bare page and on one that styles that content itself; the
+ * same content beside it, inside the atom, is reset. The page's own styles matter: undoing the reset with an important
+ * `revert-layer` looks right on a bare page and takes the page's styles away too (issue 364).
+ */
+async function checkNoReset(browser: Browser, blocks: string): Promise<string[]> {
+  const drawn = '<button type="button">Sign in</button><h2>Title</h2><ul><li>One</li></ul><a href="#">Link</a><p hidden>Gone</p>';
+  const look = async (css: string): Promise<{ inside: string[]; beside: string[] }> => {
+    const page = await browser.newPage();
+    try {
+      await page.setContent(`<!doctype html><style>${css}</style><div data-ir-atom><div data-ir-no-reset>${drawn}</div><div id="beside">${drawn}</div></div>`);
+      return await page.evaluate(() => {
+        const read = (selector: string): string[] =>
+          [...document.querySelectorAll(`${selector} *`)].map(element => {
+            const style = getComputedStyle(element);
+            return ['display', 'margin-top', 'padding-left', 'border-top-width', 'font-size', 'background-color', 'list-style-type', 'text-decoration-line'].map(name => `${element.localName} ${name}: ${style.getPropertyValue(name)}`).join('; ');
+          });
+        return { inside: read('[data-ir-no-reset]'), beside: read('#beside') };
+      });
+    } finally {
+      await page.close();
+    }
+  };
+  const failures: string[] = [];
+  const own = 'button { padding: 7px; border: 3px solid; background: pink } h2 { font-size: 33px; margin: 9px } a { text-decoration: overline } ul { list-style: square } [hidden] { display: inline }';
+  for (const [page, host] of [['a bare page', ''], ['a page with its own styles', own]] as const) {
+    const without = await look(host);
+    const styled = await look(`${host}\n${blocks}`);
+    failures.push(...without.inside.flatMap((one, index) => (one === styled.inside[index] ? [] : [`no-reset: on ${page}, inside [data-ir-no-reset] the stylesheet changed: ${styled.inside[index]} (without it: ${one})`])));
+    if (without.beside.join() === styled.beside.join()) failures.push(`no-reset: on ${page} the control did not change, so the check cannot see the reset`);
+  }
+  return failures;
+}
+
 export async function checkStylesheet(browser: Browser, script: string): Promise<string[]> {
   const definition = loadDefinition(join(root, 'definition'));
   // As the registry serves it: the product's blocks and the sample company's own (`registerFrom`), so a block of the company's
@@ -191,11 +227,8 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
   };
   // The host's own elements: a box and a button with each class name the atoms' stylesheet has.
   const hostMarkup = ours.map(name => `<div class="${name.replaceAll('"', '&quot;')}"><span>Host</span><button class="${name.replaceAll('"', '&quot;')}">Host</button></div>`).join('\n');
-  // The scope is the first rule in the layer (see `scopedToBlocks`), and the same selector opens every scoped block after it.
-  // The sheet ships minified, so the scope is found by its place, not by its line, and every copy of it is taken off.
-  const scope = /@layer inregister\s*\{\s*(:where\(ir-[^)]*\))\s*\{/.exec(blocks)?.[1];
-  const unscoped = scope === undefined ? blocks : blocks.replaceAll(new RegExp(`${scope.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s*\\{)`, 'g'), ':where(html)$1');
-
+  // The rules for the atoms' classes sit inside one rule for the scopes (see `scopedToBlocks`): every copy of it is taken off.
+  const unscoped = blocks.replaceAll(/:where\(\[data-ir-page\][^()]*\)(\s*\{)/g, ':where(html)$1');
   const failures: string[] = [];
   if (unscoped === blocks) failures.push('could not find the scope rule of the atoms stylesheet');
   if (!/@layer inregister\s*\{/.test(blocks)) failures.push('the atoms stylesheet is not in the inregister layer');
@@ -214,6 +247,9 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
       for (const selector of selectors) out.push(await page.evaluate(MEASURE, selector));
       display = await page.evaluate(DISPLAY_SIZES);
       foreign = await page.evaluate(FOREIGN_CLASSES);
+      // An atom that did not mark itself would be unstyled on every host alike, which the comparison cannot see (record 0076).
+      const unmarked = await page.evaluate(names => [...new Set([...document.querySelectorAll('*')].filter(element => names.includes(element.localName) && !element.hasAttribute('data-ir-atom')).map(element => element.localName))], [...OWN_ELEMENTS]);
+      if (unmarked.length > 0) failures.push(`atoms on the page with no data-ir-atom mark: ${unmarked.join(' ')}`);
       return out;
     } finally {
       await page.close();
@@ -245,6 +281,9 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
   const controlChanged = differences(hostAlone, hostWithUnscoped);
   if (controlChanged.length === 0) failures.push('with the scope taken off, the host should change, and it did not: the check cannot see a clash');
   lines.push(`control: ${controlChanged.length} host changes with the scope taken off`);
+  const reset = await checkNoReset(browser, blocks);
+  failures.push(...reset);
+  lines.push(`no-reset: what another script draws inside [data-ir-no-reset] looks as it does without the stylesheet, on a bare page and a styled one, ${reset.length} differences`);
   console.log(`Stylesheet on four hosts, ${ours.length} class names:\n  ${lines.join('\n  ')}`);
   return failures;
 }

@@ -77,7 +77,8 @@ try {
     document.body.append(page);
     await settle();
     await settle();
-    report[name] = { requests: [...requests], html: page.outerHTML };
+    // Each atom marks itself for the stylesheet (record 0076, after the pin). Without the marks, the HTML is the pinned one.
+    report[name] = { requests: [...requests], html: page.outerHTML.replaceAll(' data-ir-atom=""', '') };
     page.remove();
   }
   report['state'] = Object.keys(layer.state.get()).sort();

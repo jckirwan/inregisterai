@@ -118,6 +118,8 @@ jobs:
       # prints a line for every page it starts, so the log shows where it stopped (#316).
       - name: Run this group of the gate
         timeout-minutes: 14
+        env:
+          A11Y_LIVE_PAGES: 3 # The live sections try every setting; three pages at once keep them well under the limit
         run: bun run a11y --group ${{ matrix.group }}
 
       - name: Keep this group's output and reports
@@ -176,6 +178,9 @@ jobs:
 
       - name: What a state change costs the page, in a real browser (only the parts that read a key change, within budget)
         run: bun run state-cost
+
+      - name: What the atoms' stylesheet costs a large page, as a ratio against the page without it
+        run: bun run sheet-cost
 
   # The site following a registry over /live, in a real browser (tools/live-site/run.ts). Every other job builds the site
   # without INREGISTER_URL, so none of them would see a page go blank when a value from /live is drawn wrongly.

@@ -2,14 +2,15 @@ import { drawIcon } from './icons.ts';
 
 /**
  * Where a link opens (0048): `here`, the default, or `new`, a new window or tab. One setting, `opens`, on every block that
- * draws a link (`link`, `outside-link`, and `image` with `fullsize`), with the same words, `newwindowlabel`.
+ * draws a link (`link`, `outside-link`), with the same words, `newwindowlabel`. The links of `rich-text` take it one by
+ * one, as `opens` on the part that is the link (issue 352).
  *
  * With `new` and its words, the link gets `target="_blank"` and `rel="noopener noreferrer"`, so the new page cannot reach
  * back into this one, and the words follow the link's name for a screen reader (WCAG 3.2.5, technique G201). With no
  * words it opens here: nobody is moved to a new window without being told. The check refuses that use (IR136).
  */
-export function opensNew(block: Element): boolean {
-  return block.getAttribute('opens') === 'new' && (block.getAttribute('newwindowlabel') ?? '').trim() !== '';
+export function opensNew(block: Element, opens: unknown = block.getAttribute('opens')): boolean {
+  return opens === 'new' && (block.getAttribute('newwindowlabel') ?? '').trim() !== '';
 }
 
 /** Sets or takes away `target` and `rel` on the link. */

@@ -1,0 +1,13 @@
+{
+  "story": "Small words were allowed with no reason, so nothing is allowed and the slip is still refused.",
+  "manifest": {
+    "smallWords": {
+      "least": "10px"
+    }
+  },
+  "brands": {
+    "c": {
+      "--text-small": "11px"
+    }
+  }
+}

@@ -16,6 +16,7 @@ export function stepSetting(scale: Scale, step: string | number): string {
  * Puts a customer's own scale file over the base one. A scale in both gets the customer's extra steps. A step goes on the
  * end, unless the customer's `after` places it straight after a step the scale already has, so a measured value between
  * two steps (a 17px font between body and lede) can be a step of its own while the scale still grows (IR510 holds it).
+ * `before` places a step straight before a step, which is how a scale gets a step under its first (record 0082).
  * A placement the scale cannot follow is said in `problems`, and the step goes on the end.
  */
 export function mergeScales(base: ScaleFile, own: ScaleFile, problems: string[] = []): ScaleFile {
@@ -30,26 +31,34 @@ export function mergeScales(base: ScaleFile, own: ScaleFile, problems: string[] 
     const steps = [...earlier.steps];
     const added = (mine.steps ?? []).filter(step => !earlier.steps.some(have => same(have, step)));
     const after = mine.after ?? {};
-    for (const [step, anchor] of Object.entries(after)) {
-      if (earlier.steps.some(have => same(have, step))) {
-        problems.push(`brands/scales.json: the scale "${name}" places "${step}" after "${String(anchor)}", but "${step}" is a step the product already has, and a product step keeps its place`);
-      } else if (!added.some(have => same(have, step))) {
-        problems.push(`brands/scales.json: the scale "${name}" places "${step}" after "${String(anchor)}", but "${step}" is not in its "steps"`);
+    const before = mine.before ?? {};
+    for (const [word, places] of [['after', after], ['before', before]] as const) {
+      for (const [step, anchor] of Object.entries(places)) {
+        if (earlier.steps.some(have => same(have, step))) {
+          problems.push(`brands/scales.json: the scale "${name}" places "${step}" ${word} "${String(anchor)}", but "${step}" is a step the product already has, and a product step keeps its place`);
+        } else if (!added.some(have => same(have, step))) {
+          problems.push(`brands/scales.json: the scale "${name}" places "${step}" ${word} "${String(anchor)}", but "${step}" is not in its "steps"`);
+        }
       }
     }
     for (const step of added) {
-      const anchor = Object.hasOwn(after, String(step)) ? after[String(step)] : undefined;
+      const isBefore = Object.hasOwn(before, String(step));
+      if (isBefore && Object.hasOwn(after, String(step))) problems.push(`brands/scales.json: the scale "${name}" places "${String(step)}" both before and after a step, so "before" is used`);
+      const word = isBefore ? 'before' : 'after';
+      const places = isBefore ? before : after;
+      const anchor = Object.hasOwn(places, String(step)) ? places[String(step)] : undefined;
       const at = anchor === undefined ? -1 : steps.findIndex(have => same(have, anchor));
       if (anchor !== undefined && at === -1) {
-        problems.push(`brands/scales.json: the scale "${name}" places "${String(step)}" after "${String(anchor)}", which is not a step of the scale written before it, so it is put on the end`);
+        problems.push(`brands/scales.json: the scale "${name}" places "${String(step)}" ${word} "${String(anchor)}", which is not a step of the scale written before it, so it is put on the end`);
       }
       if (at === -1) {
         steps.push(step);
         continue;
       }
-      // Straight after the anchor, and after any added step already placed there, so added steps keep the order they are written in.
-      let place = at + 1;
-      while (place < steps.length && added.some(have => same(have, steps[place]))) place += 1;
+      // Straight before the anchor, which is after any step already placed there, so added steps keep the order they are written in.
+      // Straight after it, the same: after any added step already placed after it, and before one placed before the next step.
+      let place = isBefore ? at : at + 1;
+      while (!isBefore && place < steps.length && !Object.hasOwn(before, String(steps[place])) && added.some(have => same(have, steps[place]))) place += 1;
       steps.splice(place, 0, step);
     }
     scales[name] = { ...earlier, steps };

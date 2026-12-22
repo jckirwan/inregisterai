@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { loadDefinition, resolveToken } from '@inregister/definition';
 import { check } from '../../check/src/index.ts';
-import { libraryBlocksFile, usedBlocks, webRegistrations } from '../../generate/src/web.ts';
+import { runCheck } from '../../check/src/run.ts';
+import { libraryBlocksFile, scaleRules, usedBlocks, webRegistrations } from '../../generate/src/web.ts';
 import { compile } from '@tailwindcss/node';
 import postcss from 'postcss';
 import { assertParses, blocksStylesheet, scopedToBlocks, splitPseudoElement, tailwindPreset, withoutLayers } from '../src/css.ts';
@@ -100,6 +101,27 @@ describe('a release library', () => {
     expect(problems.filter(problem => problem.code !== 'IR816')).toEqual([]);
   });
 
+  test('a site built on it may choose words under 12px: warnings, check ends well, and the stylesheet gets its steps (0082)', () => {
+    put('small/inregister.json', { ...(siteManifest() as object), smallWords: { least: '10px', reason: 'Second lines on a dense screen.' } });
+    put('small/words/en.json', { 'press.note': 'Note' });
+    put('small/brands/scales.json', { scales: { size: { purpose: '', reads: '', steps: ['micro', 'mini'], before: { micro: 'small', mini: 'small' } } } });
+    put('small/brands/site.css', `${brandFile()}\n--text-micro: 10px;\n--text-mini: 11px;\n--text-small: 12px;`);
+    put('small/pages/press.json', { ...PAGE, composition: [...PAGE.composition, { use: 'badge', props: { size: 'micro' }, text: { label: { $word: 'press.note' } } }, { use: 'text', props: { size: 'mini' }, text: { text: { $word: 'press.note' } } }] });
+    const definition = loadDefinition(join(dir, 'small'));
+    expect(definition.loadProblems).toEqual([]);
+    const problems = check(definition);
+    expect(problems.filter(problem => problem.severity === 'error')).toEqual([]);
+    expect(problems.filter(problem => problem.code === 'IR526').map(problem => problem.where)).toEqual(['brands/site.css: --text-micro', 'brands/site.css: --text-mini']);
+    const log = console.log;
+    console.log = () => {};
+    try {
+      expect(runCheck([join(dir, 'small')])).toBe(0);
+    } finally {
+      console.log = log;
+    }
+    expect(scaleRules(definition)).toContain('.ir-size-micro{font-size:var(--text-micro)}');
+  });
+
   test('IR319 a site built on it may repeat a shipped helper card unchanged, and may not change it', () => {
     put('site/brands/site.css', brandFile());
     const shipped = JSON.parse(readFileSync(join(dir, 'library', 'helpers.json'), 'utf8')) as Record<string, Record<string, unknown>>;
@@ -184,18 +206,16 @@ describe('the release stylesheet', () => {
     const layer = outside[0] as postcss.AtRule;
     // Inside it: the release mark on the scope (0051), the first layer (what was important already), the rule for a page with
     // a sticky bar, and the scope.
-    expect((layer.nodes ?? []).map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type === 'rule' ? node.selector : node.type))).toEqual([
-      ':where(ir-button, ir-page, [data-ir-page])',
-      '@layer first',
-      'html:has(ir-bar)',
-      ':where(ir-button, ir-page, [data-ir-page])',
-    ]);
+    const names = (layer.nodes ?? []).map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type === 'rule' ? node.selector : node.type));
+    expect(names.slice(0, 2)).toEqual([':where([data-ir-atom]), :where([data-ir-page])', '@layer first']);
+    expect(names).toContain('html:has(ir-bar)');
+    expect(names).toContain(':where([data-ir-page])');
     expect((layer.nodes?.[0] as postcss.Rule).toString()).toMatch(new RegExp(`--ir-release:\\s*"${RELEASE_VERSION.replaceAll('.', '\\.')}"`));
     expect(css).not.toContain('--tw-');
     expect(css).not.toMatch(/@keyframes (spin|pulse)\b/);
     // The reset is built in, and kept to the blocks: no bare element selector is left.
-    expect(css).toMatch(/&:is\(button\),\s*& :is\(button\)/);
-    expect(css).toContain('&:not(:where(ir-button, ir-page, [data-ir-page]) *)');
+    expect(css).toContain(':where([data-ir-atom]) button:not(:where([data-ir-no-reset] *))');
+    expect(css).toContain(':where([data-ir-atom]):not(:where([data-ir-atom], [data-ir-page]) *)');
   });
 
   test('scoping keeps each rule to the blocks, makes it important, and keeps pseudo-elements outside :is()', () => {
@@ -206,21 +226,30 @@ describe('the release stylesheet', () => {
     expect(() => assertParses(css)).not.toThrow();
     const flat = css.replace(/\s+/g, ' ');
     expect(flat).toContain('@layer inregister {');
-    expect(flat).toContain(':where(ir-card, [data-ir-page]) {');
-    // Custom properties are never important.
-    expect(flat).toContain('& { --spacing: .25rem; }');
-    expect(flat).toContain('&, & *, &:before, & *:before { --ir-tw-shadow: 0 0 #0000; }');
-    // The reset's page rule goes on the outermost block only; its element rules only inside the blocks.
-    expect(flat).toContain('&:not(:where(ir-card, [data-ir-page]) *) { line-height: 1.5 !important; }');
-    expect(flat).toContain('&:is(button), & :is(button) { background: transparent !important; }');
-    expect(flat).toContain('&:is(.flex), & :is(.flex) { display: flex !important; }');
-    expect(flat).toContain('&:is(.a *)::marker, & :is(.a *)::marker {');
-    expect(flat).toContain('&:is(.\\32 xl\\:b):after, & :is(.\\32 xl\\:b):after {');
-    expect(flat).toContain('@media (hover: hover) { &:is(.c:hover), & :is(.c:hover) { color: red !important; } }');
+    const scopes = ['[data-ir-atom]', '[data-ir-page]'];
+    const off = ':not(:where([data-ir-no-reset] *))';
+    const inside = ':not(:where([data-ir-atom] *))';
+    const inAScope = ':where([data-ir-atom],[data-ir-atom] *,&,& *)';
+    for (const scope of scopes) {
+      // Custom properties are never important.
+      expect(flat).toContain(`:where(${scope})`);
+      expect(flat).toContain(`:where(${scope})${inside}${off}:before`);
+      // The reset's page rule goes on the outermost block only; its element rules only inside the blocks.
+      expect(flat).toContain(`:where(${scope}):not(:where([data-ir-atom], [data-ir-page]) *)`);
+      expect(flat).toContain(`button:where(${scope})${inside}${off}`);
+      expect(flat).toContain(`:where(${scope}) button${scope === '[data-ir-atom]' ? '' : inside}${off}`);
+    }
+    expect(flat).toContain('{ --spacing: .25rem; }');
+    expect(flat).toContain('{ --ir-tw-shadow: 0 0 #0000; }');
+    expect(flat).toContain('{ background: transparent !important; }');
+    expect(flat).toContain(`.flex${inAScope} { display: flex !important; }`);
+    expect(flat).toContain(`.a *${inAScope}::marker {`);
+    expect(flat).toContain(`.\\32 xl\\:b${inAScope}:after {`);
+    expect(flat).toContain(`@media (hover: hover) { .c:hover${inAScope} { color: red !important; }`);
     // A move is left as it is, and transform is set to none, important.
     expect(flat).toContain('rotate: 180deg; transform: none !important;');
     // What was important already goes in the first layer, so it still wins.
-    expect(flat).toMatch(/@layer first \{ :where\(ir-card, \[data-ir-page\]\) \{\s*&:is\(\[hidden\]\), & :is\(\[hidden\]\) \{ display: none !important; \}/);
+    expect(flat).toMatch(/@layer first \{ \[hidden\]:where\(\[data-ir-atom\]\)[^{]*\{ display: none !important; \}/);
     expect(flat).toContain('--animate-spin: ir-tw-spin 1s');
     expect(flat).toContain('@keyframes ir-tw-spin');
     expect(flat).toContain('html:has(ir-bar) { scroll-padding-block-start: var(--ir-bar-top, 0px); }');
@@ -238,6 +267,9 @@ describe('the release stylesheet', () => {
     const webSource = join(import.meta.dir, '..', '..', 'web', 'src');
     const preset = tailwindPreset(webSource);
     expect(preset).not.toContain('generated/');
+    // A site has no `ir:` before its utilities, so one utility made from another must not ask for it (#360).
+    expect(preset).toContain('@apply');
+    expect(preset).not.toMatch(/@apply[^;]*\bir:/);
     const compiler = await compile(`@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/utilities.css" layer(utilities);\n${preset}`, { base: webSource, onDependency: () => undefined });
     const css = compiler.build(['gap-ir-4', 'bg-ir-surface', 'rounded-ir-card']);
     expect(css).toContain('var(--space-4)');

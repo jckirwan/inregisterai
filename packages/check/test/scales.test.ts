@@ -16,13 +16,13 @@ function reshapeGap(d: Mutable<Definition>, shape: Mutable<Schema>): void {
 const stackWith = (gap: unknown): CompositionNode => ({ use: 'stack', props: { gap }, slots: { items: [{ use: 'divider' }] } }) as CompositionNode;
 
 describe('scales', () => {
-  test('the sample has a space scale of nine steps that every brand sets', () => {
-    expect(SAMPLE.scales['space']?.steps).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  test('the sample has a space scale of nine numbered steps and three between that every brand sets', () => {
+    expect(SAMPLE.scales['space']?.steps).toEqual([0, 1, '1-5', 2, '2-5', 3, '3-5', 4, '4-5', 5, 6, 7, 8]);
     for (const id of Object.keys(SAMPLE.brands)) for (let step = 0; step <= 8; step += 1) expect(SAMPLE.brands[id]?.[`--space-${step}`] ?? SAMPLE.sharedTokens[`--space-${step}`]).toBeDefined();
   });
 
   test('a card that names scale:space gets its steps as a list', () => {
-    expect(SAMPLE.entries['stack']?.props?.properties?.['gap']).toEqual({ scale: 'space', enum: [0, 1, 2, 3, 4, 5, 6, 7, 8] });
+    expect(SAMPLE.entries['stack']?.props?.properties?.['gap']).toEqual({ scale: 'space', enum: [0, 1, '1-5', 2, '2-5', 3, '3-5', 4, '4-5', 5, 6, 7, 8] });
   });
 
   test('a step is accepted', () => {
@@ -33,7 +33,7 @@ describe('scales', () => {
     for (const value of ['20px', '1.5rem', '50%', '#fff', 'var(--space-2)', 'calc(1px + 2px)']) {
       const problems = checkPage([stackWith(value)]);
       expect(codes(problems)).toEqual(['IR125']);
-      expect(problems[0]?.fix).toContain('0, 1, 2, 3, 4, 5, 6, 7, 8');
+      expect(problems[0]?.fix).toContain('0, 1, 1-5, 2, 2-5, 3, 3-5, 4, 4-5, 5, 6, 7, 8');
     }
   });
 
@@ -162,6 +162,22 @@ describe('scales', () => {
       const problems = check(withStep({ a: '99px', b: '99px', c: '99px' }, { 'body-plus': 'bodyy' }));
       expect(codes(problems)).toEqual(['IR100', 'IR530']);
       expect(problems[0]?.message).toContain('"bodyy", which is not a step of the scale');
+    });
+  });
+
+  describe('a step the product works out is put in order by its size (#356)', () => {
+    const between = (value: string): Definition =>
+      applyOverlay(SAMPLE, { scales: { space: { purpose: '', reads: '', steps: ['2-plus'], after: { '2-plus': 2 } } }, brands: { a: { '--space-2-plus': value }, b: { '--space-2-plus': value }, c: { '--space-2-plus': value } } }, 'test.json');
+
+    test('IR510: a step placed before a half way step may not be larger than it', () => {
+      // Between 8px and 14px, so 2-5 is 11px unless a brand sets it: 13px before it shrinks the scale.
+      const problems = check(between('13px'));
+      expect(codes(problems).filter(code => code === 'IR510')).toEqual(['IR510', 'IR510', 'IR510']);
+      expect(problems.find(p => p.code === 'IR510')?.message).toContain('step 2-5 of the scale "space"');
+    });
+
+    test('one that fits under it passes', () => {
+      expect(codes(check(between('10px'))).filter(code => code === 'IR510')).toEqual([]);
     });
   });
 

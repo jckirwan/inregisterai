@@ -16,6 +16,8 @@ import type { Card } from './walk.ts';
  * IR512 a step is under the least size the scale allows (a compact control under 24px), or a brand sets the tap size or a
  *       floored type size under the product's least (LEAST_SETTINGS: 24px tap size, 14px body, 12px small), or in a way the check cannot read
  * IR510 a ramp scale's steps are out of order in a brand
+ * IR526 (warning) words under 12px, which the site allows with `smallWords` in inregister.json (0082)
+ * IR527 `smallWords` in inregister.json is written so it allows nothing: no reason, or no size under 12px
  * IR516 a step is not written in the unit its scale asks for (a line height in pixels, a letter spacing not in em)
  * IR128 two sticky bars on the same edge of one page
  * IR130 a block whose code drags, with no non-drag way to do the same declared on its card
@@ -166,8 +168,10 @@ function checkPasses(card: Card, out: Problem[]): void {
 /** Every brand sets what every step reads, and a ramp does not shrink. */
 function checkSteps(definition: Definition, out: Problem[]): void {
   checkStepNames(definition, out);
+  const allowed = smallWordsLeast(definition, out);
   for (const [id, tokens] of Object.entries(definition.brands)) {
-    checkLeastSettings(id, tokens, definition, out);
+    checkLeastSettings(id, tokens, definition, allowed, out);
+    checkWords(id, tokens, definition, allowed, out);
     for (const [name, scale] of Object.entries(definition.scales)) {
       const file = `brands/${id}.css`;
       const missing = scale.steps.flatMap(step => (scale.suffixes ?? ['']).map(suffix => stepSetting(scale, step) + suffix)).filter(setting => resolveToken(setting, tokens, definition.sharedTokens) === undefined);
@@ -217,6 +221,103 @@ function pixels(value: string): number | undefined {
   return match[2] === 'rem' || match[2] === 'em' ? size * 16 : size;
 }
 
+/** The least size of words, in px (0030). Only `smallWords` in a site's inregister.json goes under it (0082). */
+export const LEAST_WORDS = 12;
+
+/**
+ * The least share of the heading size a heading is drawn at: rank 4, in the web's heading block. So a heading size under
+ * 12px divided by this draws words under 12px.
+ */
+const LEAST_RANK_SHARE = 0.7;
+
+const SMALL_WORDS_ADVICE = 'Keep it for second lines and labels, never for words a person must read to finish a task, and check that the page still works zoomed to 200% and with wider text spacing.';
+
+/** The size `smallWords` allows words down to, in px, or undefined when there is none or it is not written so it can be used (IR527). */
+function smallWordsLeast(definition: Definition, out: Problem[]): number | undefined {
+  const said: unknown = definition.manifest.smallWords;
+  if (said === undefined) return undefined;
+  const { least, reason } = (typeof said === 'object' && said !== null ? said : {}) as { least?: unknown; reason?: unknown };
+  const size = typeof least === 'string' && /^\s*\d*\.?\d+(px|rem)\s*$/.test(least) ? pixels(least) : undefined;
+  if (size !== undefined && size > 0 && size < LEAST_WORDS && typeof reason === 'string' && reason.trim() !== '') return size;
+  out.push(error('IR527', `"smallWords" in inregister.json needs "least", a size under ${LEAST_WORDS}px in px or rem, and "reason", words that say why. As written it allows nothing.`, 'inregister.json: smallWords', 'Write it as { "least": "10px", "reason": "why these words are small" }, or take "smallWords" out.'));
+  return undefined;
+}
+
+/**
+ * Whether a setting of words only follows another floored setting, so its size is refused there and is not said twice: one
+ * slip, one error, at the setting that was written.
+ */
+function saidAtSource(setting: string, tokens: Readonly<Record<string, string>>, definition: Definition): boolean {
+  if ((LEAST_SETTINGS[setting]?.pixels ?? 0) !== LEAST_WORDS) return false;
+  const written = tokens[setting] ?? definition.sharedTokens[setting];
+  const source = /^var\(\s*(--[\w-]+)\s*\)$/.exec(written?.trim() ?? '')?.[1];
+  if (source === undefined) return false;
+  return (LEAST_SETTINGS[source]?.pixels ?? 0) >= LEAST_WORDS && (LEAST_SETTINGS[source]?.pixels ?? 0) <= 14;
+}
+
+/**
+ * The words the floors above do not reach: the steps of the size scale, and the lowest rank of a heading. A step placed
+ * before small is held to 12px here (IR512), as the order of the steps no longer holds it (IR510). With `smallWords`, each
+ * setting that sizes words under 12px is warned about once in each brand (IR526).
+ */
+function checkWords(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, allowed: number | undefined, out: Problem[]): void {
+  const scale = definition.scales['size'];
+  const steps = scale?.steps ?? [];
+  const small = steps.indexOf('small');
+  const under = new Set(scale === undefined ? [] : steps.slice(0, Math.max(small, 0)).map(step => stepSetting(scale, step)));
+  const floored = Object.entries(LEAST_SETTINGS).filter(([, least]) => least.pixels === LEAST_WORDS).map(([setting]) => setting);
+  const settings = new Set([...(scale === undefined ? [] : steps.map(step => stepSetting(scale, step))), ...floored]);
+  for (const setting of settings) {
+    const value = resolveToken(setting, tokens, definition.sharedTokens);
+    if (value === undefined) continue;
+    const size = leastPixels(value) ?? rampPixels(value);
+    const at = `brands/${id}.css: ${setting}`;
+    if (setting === '--heading-size' && size !== undefined && size >= LEAST_WORDS) checkRank(id, value, size, at, out);
+    const held = floored.includes(setting);
+    if (under.has(setting) && !held) {
+      const least = allowed ?? LEAST_WORDS;
+      if (leastPixels(value) === undefined) {
+        out.push(error('IR512', `In brand "${id}", ${setting} (${value}) cannot be read as a size, so the check cannot prove it is at least ${least}px, the smallest any text may be (record 0030).`, at, `Write ${setting} in px or rem, or as clamp() whose first value is in px or rem, at least ${least}px.`));
+        continue;
+      }
+      if ((size as number) < least) {
+        out.push(tooSmall(id, setting, value, least, allowed, at));
+        continue;
+      }
+    }
+    // Under what the site allows, a floored setting is already an error above.
+    if (allowed === undefined || size === undefined || size >= LEAST_WORDS || (held && size < allowed)) continue;
+    const shown = value.trim() === `${size}px` ? value.trim() : `${value.trim()} (${size}px)`;
+    out.push(
+      warning(
+        'IR526',
+        `In brand "${id}", ${setting} is ${shown}, under ${LEAST_WORDS}px. "smallWords" in inregister.json allows it, but words this small are hard to read for many people.`,
+        at,
+        SMALL_WORDS_ADVICE,
+      ),
+    );
+  }
+}
+
+/**
+ * IR526: a heading of rank 4 is drawn at a share of the heading size, which may come to under 12px. A warning and never an
+ * error: a brand with small headings may never use that rank, and one that passed before is not refused now.
+ */
+function checkRank(id: string, value: string, size: number, at: string, out: Problem[]): void {
+  const drawn = Math.round(size * LEAST_RANK_SHARE * 100) / 100;
+  if (drawn >= LEAST_WORDS) return;
+  const needed = Math.ceil((LEAST_WORDS / LEAST_RANK_SHARE) * 10) / 10;
+  const said = `In brand "${id}", --heading-size (${value}) draws a heading of rank 4 at ${drawn}px, under ${LEAST_WORDS}px, which is hard to read for many people.`;
+  out.push(warning('IR526', said, at, `Make --heading-size at least ${needed}px, or use no heading of rank 4 in this brand.`));
+}
+
+/** IR512 for words under 12px, or under the size `smallWords` allows. */
+function tooSmall(id: string, setting: string, value: string, least: number, allowed: number | undefined, at: string): Problem {
+  const why = allowed === undefined ? 'the smallest any text may be (record 0030)' : 'the smallest size "smallWords" in inregister.json allows';
+  const fix = allowed === undefined ? `Make ${setting} at least ${least}px.` : `Make ${setting} at least ${least}px, or lower "least" in "smallWords" if the smaller size is meant.`;
+  return error('IR512', `In brand "${id}", ${setting} (${value}) is under ${least}px, ${why}.`, at, fix);
+}
+
 /**
  * The least size the product allows for a few brand settings, in every brand (IR512). These are product floors, kept in the
  * check and not in the definition, so no definition can lower them. A brand may set any value at or above each one.
@@ -232,6 +333,11 @@ export const LEAST_SETTINGS: Readonly<Record<string, { readonly pixels: number; 
   '--disclosure-summary-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--text-tag': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--button-size-compact': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  // Each of these is followed by, or follows, another setting unless a brand sets it, so each is held on its own.
+  '--text-badge': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  '--button-size': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  '--menu-row-size': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  '--disclosure-size': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--tab-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--bar-item-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--pages-size': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
@@ -272,12 +378,17 @@ function splitArgs(inside: string): string[] {
 }
 
 /** IR512: a brand setting under the least size the product allows, or written so the check cannot prove it is not. */
-function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): void {
-  for (const [setting, least] of Object.entries(LEAST_SETTINGS)) {
+function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, allowed: number | undefined, out: Problem[]): void {
+  for (const [setting, floor] of Object.entries(LEAST_SETTINGS)) {
+    // Words are the one floor a site may lower, on purpose (0082).
+    const lowered = floor.pixels === LEAST_WORDS && allowed !== undefined;
+    const least = lowered ? { pixels: allowed, why: 'the smallest size "smallWords" in inregister.json allows' } : floor;
     const value = resolveToken(setting, tokens, definition.sharedTokens);
     if (value === undefined) continue;
-    const size = leastPixels(value);
+    // A size of words may be written as one that multiplies another, as a step is.
+    const size = leastPixels(value) ?? (floor.pixels === LEAST_WORDS && setting !== '--text-small' ? rampPixels(value) : undefined);
     const at = `brands/${id}.css: ${setting}`;
+    if (size !== undefined && size < least.pixels && saidAtSource(setting, tokens, definition)) continue;
     if (size === undefined) {
       out.push(error('IR512', `In brand "${id}", ${setting} (${value}) cannot be read as a size, so the check cannot prove it is at least ${least.pixels}px, ${least.why}.`, at, `Write ${setting} in px or rem, or as clamp() whose first value is in px or rem, at least ${least.pixels}px.`));
     } else if (size < least.pixels) {
@@ -306,12 +417,27 @@ function checkLeast(id: string, name: string, scale: Scale, least: number, token
 }
 
 /**
- * The size of a step for putting steps in order: a length, or a `calc()` that multiplies one length by a number, as a brand
- * writes a step that follows another (`calc(15px * 1.35)` once its `var()` is followed). Undefined for anything else.
+ * The size of a step for putting steps in order: a length, a `calc()` that multiplies one length by a number, as a brand
+ * writes a step that follows another (`calc(15px * 1.35)` once its `var()` is followed), half way between two of these
+ * (`calc((8px + 14px) / 2)`, the default of an in-between space step), or the `min()` or `max()` of them (the default of
+ * a short width). Undefined for anything else.
  */
 export function rampPixels(value: string): number | undefined {
   const plain = pixels(value);
   if (plain !== undefined) return plain;
+  const call = /^(min|max)\((.*)\)$/i.exec(value.trim());
+  if (call !== null) {
+    const sizes = splitArgs(call[2] ?? '').map(rampPixels);
+    if (sizes.some(size => size === undefined)) return undefined;
+    return (call[1]?.toLowerCase() === 'min' ? Math.min : Math.max)(...(sizes as number[]));
+  }
+  const middle = /^calc\(\s*\((.*)\)\s*\/\s*2\s*\)$/i.exec(value.trim());
+  if (middle !== null) {
+    const [low, high, more] = (middle[1] ?? '').split(/\s\+\s/);
+    const [one, other] = [low, high].map(part => (part === undefined ? undefined : rampPixels(part)));
+    // Neighbours in the wrong order are the mistake, and are reported themselves, so what is half way between them is not.
+    return more !== undefined || one === undefined || other === undefined || one > other ? undefined : (one + other) / 2;
+  }
   const product = /^calc\(\s*([^()*\s]+)\s*\*\s*([^()*\s]+)\s*\)$/i.exec(value.trim());
   if (product === null) return undefined;
   const [left, right] = [product[1] ?? '', product[2] ?? ''];

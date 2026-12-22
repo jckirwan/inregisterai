@@ -1,4 +1,4 @@
-import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate } from '@inregister/definition';
+import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
@@ -248,6 +248,7 @@ function checkManifestKeys(definition: Definition, out: Problem[]): void {
   };
   unknown('', definition.manifest, MANIFEST_KEYS);
   unknown('state', definition.manifest.state, MANIFEST_STATE_KEYS);
+  unknown('smallWords', definition.manifest.smallWords, MANIFEST_SMALL_WORDS_KEYS);
 }
 
 function checkAtom(card: Card, out: Problem[]): void {
@@ -661,6 +662,7 @@ function checkEvents(visit: Visit, used: Card, out: Problem[]): void {
 /** One step of an event: an action, or a step a composition answers itself (0053). */
 function checkStep(visit: Visit, ref: OnRef, carries: Schema | undefined, at: string, out: Problem[]): void {
   const { definition, card } = visit;
+  checkShortValues(visit, ref, at, out);
   // Setting a local value, raising the composition's own event and asking the overlay stack are not actions (0053).
   if (!isActionRef(ref)) {
     checkOwnRef({ ...visit.scope, ...(carries === undefined ? {} : { event: carries }) }, ref, at, out);
@@ -674,6 +676,29 @@ function checkStep(visit: Visit, ref: OnRef, carries: Schema | undefined, at: st
     return;
   }
   checkArgs({ ...visit.scope, ...(carries === undefined ? {} : { event: carries }) }, ref, action.takes, at, out);
+}
+
+/** Where the short form of a bind starts, apart from the names a node's lists give their items. */
+const BIND_ROOTS = ['event', 'state', 'local', 'props', 'text', 'content', 'data'];
+
+/**
+ * IR321: inside a step written long, `{ "action": ..., "args": ... }`, values are read long, so `"@event.value"` there would be
+ * handed over as those letters.
+ */
+function checkShortValues(visit: Visit, ref: OnRef, at: string, out: Problem[]): void {
+  const roots = new Set([...BIND_ROOTS, ...Object.keys(visit.scope.loops)]);
+  const look = (value: unknown, where: string): void => {
+    if (typeof value === 'string') {
+      const path = /^@([A-Za-z][\w-]*)\.[\w.-]+(?: as [\w-]+)?$/.exec(value);
+      if (path === null || !roots.has(path[1] as string)) return;
+      out.push(error('IR321', `"${visit.card.name}" hands over the letters "${value}", not what they point at. A value inside a step written long is read long.`, where, `Write { "$bind": "${value.slice(1)}" }, or write the step short, as { "the.action": { "name": "${value}" } }.`));
+    } else if (typeof value === 'object' && value !== null && !isBind(value)) {
+      for (const [name, inner] of Object.entries(value)) look(inner, `${where}.${name}`);
+    }
+  };
+  const step = ref as { args?: unknown; set?: unknown };
+  look(step.args ?? {}, `${at}.args`);
+  look(step.set ?? {}, `${at}.set`);
 }
 
 function checkArgs(scope: Scope, ref: ActionRef, takes: Schema | undefined, at: string, out: Problem[]): void {

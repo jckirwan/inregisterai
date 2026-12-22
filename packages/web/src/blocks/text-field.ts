@@ -1,6 +1,6 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_CLASSES, wireControl } from './field.ts';
+import { FIELD_CLASSES, typedFace, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 
 /** Room at the end of a field that opens a list, so typed words never run under its arrow. */
@@ -48,7 +48,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
 
 /**
  * `ir-text-field`: one line of typed input with a real `<label>` tied to the `<input>`.
- * Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `maxwidth`, `gap`, `size`, `tracking`. Text slots: `label` (required), `placeholder`.
+ * Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `maxwidth`, `gap`, `size`, `tracking`, `face`, `labelunseen`. Text slots: `label` (required), `placeholder`.
  * Event: `change` with `{ value }`.
  *
  * `value` is what the field holds to start with. It is handed to the input only when the page changes it, so what a person
@@ -67,10 +67,12 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * down symbol sits at the end of the input, in the same grid cell, hidden from a screen reader, and a press on it goes
  * through to the input.
  *
+ * With `labelunseen` (issue 357) the label is read out and not drawn, so only the field shows, as with a checkbox's.
+ *
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen'] as const;
 
   declare label: string;
   declare name: string;
@@ -111,7 +113,10 @@ export class IrTextField extends IrBlock {
     // A field that opens a list lays its input and its arrow in one grid cell, so the arrow is in the middle of the input
     // whatever its height, with nothing measured.
     const inside = this.choice('labelplace', PLACES, 'above') === 'inside';
-    this.paint(`${expands ? 'ir:grid ir:min-w-0' : 'ir:flex ir:min-w-0 ir:flex-col'} ${this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : ''} ${inside ? 'ir:relative' : ''} ${this.space(['maxwidth', 'gap'])}`);
+    // With no label drawn, the grid's empty first row would still keep its gap, so a field that opens a list has none.
+    const unseen = this.flag('labelunseen');
+    const apart = unseen && expands ? '' : `${this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : ''} ${this.space(['gap'])}`;
+    this.paint(`${expands ? 'ir:grid ir:min-w-0' : 'ir:flex ir:min-w-0 ir:flex-col'} ${apart} ${inside ? 'ir:relative' : ''} ${this.space(['maxwidth'])}`);
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.replaceChildren();
@@ -154,9 +159,11 @@ export class IrTextField extends IrBlock {
     const typed = this.looks(['size', 'tracking']);
     this.#input.classList.toggle('ir:text-ir-size-body', this.scaleStep('size', '') === '' && this.perScreen('size') === '');
     for (const name of typed.split(' ')) if (name !== '') this.#input.classList.add(name);
+    typedFace(this.#input, this.scaleStep('face', ''));
     const own = ['size', 'weight', 'leading'].map(name => (this.scaleStep(`label${name}`, '') === '' ? '' : `ir-${name}-${this.scaleStep(`label${name}`, '')}`));
     this.#label.className = `ir:font-ir-body ${own[0] === '' ? 'ir:text-ir-size-small' : ''} ${own[1] === '' ? 'ir:font-medium' : ''} ir:text-ir-ink ${own.join(' ')} ${this.looks(['tracking'])}`.replace(/\s+/g, ' ').trim();
-    this.#floating = inside;
+    if (unseen) this.#label.className = 'ir:sr-only';
+    this.#floating = inside && !unseen;
     this.#lift();
     this.pass(this.#input, 'list', this.getAttribute('suggestions'));
     // A placeholder is a short example in the empty field, never its name: the label is (issue 228).

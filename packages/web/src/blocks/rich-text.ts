@@ -1,5 +1,7 @@
 import { isSafeAddress } from '../address.ts';
 import { IrBlock } from './base.ts';
+import { stepIcon } from './icons.ts';
+import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 import { contentPicture, followBrand, holdOtherBrands, registeredPictures } from './pictures.ts';
 import type { ContentPicture } from './pictures.ts';
 
@@ -13,6 +15,8 @@ export interface RichPart {
   readonly emphasis?: boolean;
   /** Where the words link to. Only an address that starts with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#` is kept. */
   readonly link?: string;
+  /** Where that link opens, as on `outside-link` (0048). `new` needs the block's `newwindowlabel` words, or it opens here. */
+  readonly opens?: 'here' | 'new';
   /** A line break inside the paragraph. A part with `break` has no words. */
   readonly break?: boolean;
   /**
@@ -104,18 +108,21 @@ interface OpenList {
 
 /**
  * `ir-rich-text`: paragraphs, headings, bulleted and numbered lists and pictures, with bold, emphasis, links and line
- * breaks. Props: `value`, `size` (a step of the brand's size scale, body when left out), and one look for all its pictures:
+ * breaks. Props: `value`, `size` (a step of the brand's size scale, body when left out), `leading` (a step of the brand's
+ * leading scale, or a step per screen, as on `text`), and one look for all its pictures:
  * `picturebacking` (a step of the surface scale), `picturepadding` (a step of the space scale), `pictureround` (a step of the radius
  * scale) and `pictureedge` (the brand's thin rule round each picture).
  *
  * `value` is structured data (see `RichText`), handed in as a property, or as JSON in the attribute.
  * Every word is drawn as plain text, so nothing in the content can become markup. A link to an address
- * that is not safe is drawn as plain words, with a warning on the console. A picture is a registered image, named, or
+ * that is not safe is drawn as plain words, with a warning on the console. A link with `opens: new` follows the rules of
+ * `outside-link`: `rel="noopener noreferrer"`, the brand's new window symbol, and the words of the `newwindowlabel` text slot.
+ * `iconsize` and `icontone` are steps of the icon and tone scales for that symbol, as on `outside-link`. A picture is a registered image, named, or
  * a picture from content under the rules of 0031; one that cannot be drawn draws nothing, with a warning. What the source had and rich-text cannot draw is marked
  * `leftOut` in the value, and is said once on the console.
  */
 export class IrRichText extends IrBlock {
-  static readonly observedAttributes = ['value', 'size', 'picturebacking', 'picturepadding', 'pictureround', 'pictureedge'] as const;
+  static readonly observedAttributes = ['value', 'size', 'leading', 'newwindowlabel', 'iconsize', 'icontone', 'picturebacking', 'picturepadding', 'pictureround', 'pictureedge'] as const;
 
   #value: unknown;
   /** Whether the block has been given a value, and drawn it, at least once. */
@@ -143,7 +150,7 @@ export class IrRichText extends IrBlock {
     if (this.value === undefined && !this.#given && this.childNodes.length > 0) return;
     this.#given = this.value !== undefined || this.#given;
     const size = this.scaleStep('size', '');
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-3 ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:text-ir-ink`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-3 ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:text-ir-ink ${this.space(['leading'])}`);
     const said = new Set<string>();
     const warn = (message: string): void => {
       if (said.has(message)) return;
@@ -288,7 +295,7 @@ export class IrRichText extends IrBlock {
     }
     if (part.bold === true) {
       const bold = document.createElement('strong');
-      bold.className = 'ir:font-bold';
+      bold.className = 'ir:font-(weight:--weight-bold)';
       bold.append(node);
       node = bold;
     }
@@ -301,6 +308,15 @@ export class IrRichText extends IrBlock {
       link.href = part.link.trim();
       link.className = LINK_LOOK;
       link.append(node);
+      const fresh = opensNew(this, part.opens);
+      markOpens(link, fresh);
+      if (fresh) {
+        // The symbol sits in a box of no height, centred on the small letters, so a line is as high with the link as without.
+        const box = document.createElement('span');
+        box.className = 'ir:ms-ir-1 ir:inline-flex ir:h-0 ir:items-center ir:align-middle';
+        box.append(stepIcon(newWindowIcon(), this.scaleStep('iconsize', ''), this.scaleStep('icontone', '')));
+        link.append(box, newWindowWords(this));
+      }
       node = link;
     }
     return node;

@@ -23,6 +23,7 @@
         "round?": "scale:radius",
         "paddinginline?": "scale:space",
         "paddingblock?": "scale:space",
+        "dashed?": { "type": "boolean", "description": "Draws the edge dashed." },
         "opens?": { "enum": ["here", "new"], "description": "Where it opens." }
       }
     }

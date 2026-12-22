@@ -37,7 +37,11 @@ describe('a release as a site receives it', () => {
     const css = readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8');
     const definition = loadDefinition(join(ROOT, 'definition'));
     const settings = new Set([...Object.keys(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.keys(tokens))]);
-    const declared = [...css.matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:/g)].map(match => match[1] ?? '');
+    // What a chosen control holds is handed the colour the control had, unless the brand gives a chosen one (#360): the value ends
+    // in that same setting, kept under `--ir-was-`. Unsetting the chosen colours, in a panel with its own pair, sets no look either.
+    const handsOn = (name: string, value: string): boolean =>
+      (/^var\(--(?:chosen-text|ir-chosen-fill),\s*var\(--ir-was-/.test(value) && value.endsWith(`var(--ir-was-${name.slice(2)}))`)) || (name.startsWith('--chosen-') && value === 'initial');
+    const declared = [...css.matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;}]*)/g)].filter(match => !handsOn(match[1] ?? '', (match[2] ?? '').trim())).map(match => match[1] ?? '');
     expect(settings.size).toBeGreaterThan(100);
     expect(settings.has('--leading-tight')).toBe(true);
     expect([...new Set(declared.filter(name => settings.has(name)))]).toEqual([]);

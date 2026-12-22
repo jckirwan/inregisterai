@@ -1,7 +1,7 @@
 {
   "name": "roving-focus",
   "kind": "behaviour",
-  "purpose": "Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it.",
+  "purpose": "Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. A disabled item is not skipped: it takes focus as any other does, is read as disabled with its reason, and cannot be pressed.",
   "aliases": ["arrow-keys", "roving-tabindex", "keyboard-navigation"],
   "targets": { "web": "../../packages/web/src/behaviours/roving-focus.ts" },
   "items": true,

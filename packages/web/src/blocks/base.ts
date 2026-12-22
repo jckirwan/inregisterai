@@ -2,6 +2,7 @@ import { nextId } from './ids.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
 import { EARLY } from './early.ts';
+import { markAtom } from '../atoms.ts';
 
 /** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
 const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
@@ -20,7 +21,9 @@ export abstract class IrBlock extends HTMLElement {
   #ready = false;
   #painted: readonly string[] = [];
   #target: Element | undefined;
-  #watch: MutationObserver | undefined;
+  #watched = false;
+  /** One watcher for every block of the page, since a long list has thousands of blocks (issue 362). */
+  static #watch: MutationObserver | undefined;
   #kids: MutationObserver | undefined;
   #guard: MutationObserver | undefined;
   #warned = false;
@@ -32,16 +35,20 @@ export abstract class IrBlock extends HTMLElement {
     const early = this.#early;
     this.#early = false;
     this.#ready = true;
+    markAtom(this);
     if (!early || this.drawsOnConnect || this.#languageMoved()) this.update();
     this.#settle();
     this.#hand();
     // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
-    if (this.#watch === undefined && typeof MutationObserver !== 'undefined') {
-      this.#watch = new MutationObserver(() => {
-        this.#restore();
-        this.#hand();
+    if (!this.#watched && typeof MutationObserver !== 'undefined') {
+      this.#watched = true;
+      IrBlock.#watch ??= new MutationObserver(records => {
+        for (const block of new Set(records.map(record => record.target as IrBlock))) {
+          block.#restore();
+          block.#hand();
+        }
       });
-      this.#watch.observe(this, { attributes: true });
+      IrBlock.#watch.observe(this, { attributes: true });
     }
     // One blocks stylesheet per page (0051): a second copy, or one of another release, is said when a block first meets it.
     checkStylesheets();
@@ -55,6 +62,7 @@ export abstract class IrBlock extends HTMLElement {
 
   /** Puts back any of the block's own classes that the page's framework took off the block. */
   #restore(): void {
+    markAtom(this);
     if (this.#tap !== '' && !this.classList.contains(this.#tap)) this.classList.add(this.#tap);
     if (this.#painted.every(name => this.classList.contains(name))) return;
     this.classList.add(...this.#painted);
@@ -173,6 +181,14 @@ export abstract class IrBlock extends HTMLElement {
   }
 
   /**
+   * For a block that `takesHeld`: what it has taken off the page whole since this was last asked, such as a table's rows. The
+   * page drawer leaves what is inside those where it is, and takes out everything else that went (issue 362).
+   */
+  takenWhole(): ReadonlySet<Node> {
+    return new Set();
+  }
+
+  /**
    * Whether `id` and `aria-*` set on the block belong to the element it drew. A block says yes when the drawn element is
    * the one a screen reader or a label should find (the list, the form, the picture). A block that sets its own `aria-*` on itself says no.
    */
@@ -186,7 +202,7 @@ export abstract class IrBlock extends HTMLElement {
    * After each draw, a block that declares `disabled`, `density` or `tap` is dressed for them.
    *
    * A disabled control is not the browser's `disabled`, which cannot be focused and so cannot say why. It has `aria-disabled`,
-   * stays in the Tab order, ignores presses and typing, and shows its `reason` beside it and ties the reason to the control, so
+   * stays in the Tab order, ignores presses and typing, and stops only the keys that would act on it (issue 359), and shows its `reason` beside it and ties the reason to the control, so
    * a screen reader says it with the control (WCAG 2.2). Its colours are the brand's disabled colour, in `styles.css`.
    * A density step sets the least height of the control the block drew.
    * A tap step sets the least size of what a person presses in this one use: its class on the block sets `--tap-min` for
@@ -203,6 +219,8 @@ export abstract class IrBlock extends HTMLElement {
       }
       if (wanted !== '' && !this.classList.contains(wanted)) this.classList.add(wanted);
     }
+    // Most blocks in a long list declare neither, and are not searched for controls (issue 362).
+    if (!own.includes('density') && !own.includes('disabled')) return;
     const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea')];
     if (own.includes('density')) {
       const step = this.scaleStep('density', '');
@@ -218,7 +236,17 @@ export abstract class IrBlock extends HTMLElement {
       for (const type of ['click', 'keydown', 'mousedown', 'beforeinput', 'paste', 'drop']) {
         this.addEventListener(type, event => {
           if (!this.flag('disabled')) return;
-          if (type === 'keydown' && ['Tab', 'Shift', 'Escape'].includes((event as KeyboardEvent).key)) return;
+          if (type === 'keydown') {
+            const { key, target } = event as KeyboardEvent;
+            if (['Tab', 'Shift', 'Escape'].includes(key)) return;
+            // A button or a tick box does nothing with a key but Enter and Space, so every other key goes on to the list
+            // round it, which moves focus on (issue 359). A radio's arrows would pick another one, so that alone is held back.
+            const radio = target instanceof HTMLInputElement && target.type === 'radio';
+            if (key !== 'Enter' && key !== ' ' && (radio || target instanceof HTMLButtonElement || (target instanceof HTMLInputElement && target.type === 'checkbox'))) {
+              if (radio && key.startsWith('Arrow')) event.preventDefault();
+              return;
+            }
+          }
           event.preventDefault();
           event.stopImmediatePropagation();
         }, true);

@@ -167,3 +167,7 @@
 --button-danger-hover-surface: var(--palette-black);
 --button-danger-hover-text: var(--palette-white);
 --button-danger-hover-border-color: var(--palette-black);
+/* A yellow page leaves its action and data colours little room, so its row tints are weaker. */
+--row-tint: 3%;
+--row-hover-tint: 3%;
+

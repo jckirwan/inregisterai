@@ -94,7 +94,7 @@ const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[numb
 };
 
 /**
- * `ir-columns`: lays blocks out in columns. Props: `min`, `columns`, `proportions`, `split`, `stick`, `frame`, `gap`, `padding`,
+ * `ir-columns`: lays blocks out in columns. Props: `min`, `columns`, `proportions`, `split`, `stick`, `frame`, `gap`, `gapinline`, `gapblock`, `padding`,
  * `paddinginline`, `paddingblock`. Slot: `items` (its children).
  *
  * With `proportions` there are two columns in that proportion from the screen size `split` names (Tailwind's md when it is left
@@ -112,7 +112,7 @@ const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[numb
 export class IrColumns extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['min', 'columns', 'proportions', 'split', 'stick', 'frame', 'gap', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['min', 'columns', 'proportions', 'split', 'stick', 'frame', 'gap', 'gapinline', 'gapblock', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare min: string;
   declare columns: string;
@@ -137,7 +137,7 @@ export class IrColumns extends IrBlock {
 
   protected override update(): void {
     const proportions = PROPORTIONS.find(one => one === this.getAttribute('proportions'));
-    const own = `${this.space(['gap']) || 'ir:gap-ir-4'} ir:*:min-w-0`;
+    const own = `${this.space(['gap']) || 'ir:gap-ir-4'} ${this.space(['gapinline', 'gapblock'])} ir:*:min-w-0`;
     const around = `${this.#frame()} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`;
     if (proportions !== undefined) {
       this.#size.stop();

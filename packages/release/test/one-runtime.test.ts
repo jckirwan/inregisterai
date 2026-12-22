@@ -9,6 +9,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writ
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { loadDefinition, resolveToken } from '@inregister/definition';
+import { RELEASE_VERSION } from '../../web/src/release.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const SAMPLE = loadDefinition(join(ROOT, 'definition'));
@@ -89,7 +90,7 @@ describe('a site with the release in its own folder and installed as a package (
     expect(generated.exitCode).toBe(0);
     const blocks = readFileSync(join(at, 'src', 'inregister', 'web', 'blocks.js'), 'utf8');
     expect(blocks).toContain("import '@inregister/release/blocks/heading';");
-    expect(blocks).toContain('two copies of 0.10');
+    expect(blocks).toContain(`two copies of ${RELEASE_VERSION}`);
     const app = await runApp(at, APP);
     expect(app.stderr).toBe('');
     expect(app.stdout).toBe('true');
@@ -146,5 +147,37 @@ describe('a site with the release in its own folder and installed as a package (
     expect(app.stdout).toBe('false');
     expect(app.stderr.match(/second copy of the InRegisterAi runtime/g)?.length).toBe(1);
     expect(app.stderr).toContain('using-in-a-site');
+  }, 60_000);
+});
+
+describe("a site that registers one atom of its own (issue 351)", () => {
+  /** A site with one coded atom of its own, which takes `IrBlock` from the generated `web/release.ts`. */
+  function siteWithAtom(name: string): string {
+    const at = site(name);
+    const manifest = join(at, 'definition', 'inregister.json');
+    put(manifest, { ...JSON.parse(readFileSync(manifest, 'utf8')), registerFrom: ['own'] });
+    put(join(at, 'definition', 'own', 'stamp.json'), { name: 'stamp', level: 'atom', kind: 'coded', purpose: 'A stamp the site draws itself.', targets: { web: './stamp.ts' } });
+    put(join(at, 'definition', 'own', 'stamp.ts'), "import { IrBlock } from '../../src/inregister/web/release';\nexport class IrStamp extends IrBlock {\n  protected update(): void {}\n}\n");
+    return at;
+  }
+  const APP_WITH_ATOM = (core: string): string => [`import { registeredBlocks } from '${core}';`, "import { registerOwnBlocks } from './inregister/web/registered';", 'registerOwnBlocks();', "console.log([...registeredBlocks().keys()].join(','));", ''].join('\n');
+
+  test('its generated registrations load that atom and no other', async () => {
+    const at = siteWithAtom('own-atom');
+    const generated = generate(at);
+    expect(generated.stderr.toString()).toBe('');
+    expect(readFileSync(join(at, 'src', 'inregister', 'web', 'release.ts'), 'utf8')).toContain("export * from '@inregister/release/core';");
+    const app = await runApp(at, APP_WITH_ATOM('@inregister/release/core'));
+    expect(app.stderr).toBe('');
+    expect(app.stdout).toBe('stamp');
+  }, 60_000);
+
+  test("with no package installed, they reach the same core as the blocks, in the library's own folder", async () => {
+    const at = siteWithAtom('own-atom-not-installed');
+    rmSync(join(at, 'node_modules'), { recursive: true });
+    expect(generate(at).stderr.toString()).toBe('');
+    const app = await runApp(at, APP_WITH_ATOM('../vendor/inregister/web/core.js'));
+    expect(app.stderr).toBe('');
+    expect(app.stdout).toBe('stamp');
   }, 60_000);
 });

@@ -118,7 +118,7 @@ Some shapes are long trees that many definitions need, such as what the `rich-te
 
 | Name | The same as |
 |---|---|
-| `"rich-text"` | `[{ "parts?": [{ "text?": "string", "bold?": "boolean", "emphasis?": "boolean", "link?": "string", "break?": "boolean", "leftOut?": "string" }], "heading?": "2 \| 3 \| 4 \| 5 \| 6", "item?": "bullets \| numbered", "depth?": "1 \| 2 \| 3", "image?": "string", "picture?": "picture", "leftOut?": "string" }]`, what the `rich-text` block's `value` takes. See [rich text](#rich-text) |
+| `"rich-text"` | `[{ "parts?": [{ "text?": "string", "bold?": "boolean", "emphasis?": "boolean", "link?": "string", "opens?": "here \| new", "break?": "boolean", "leftOut?": "string" }], "heading?": "2 \| 3 \| 4 \| 5 \| 6", "item?": "bullets \| numbered", "depth?": "1 \| 2 \| 3", "image?": "string", "picture?": "picture", "leftOut?": "string" }]`, what the `rich-text` block's `value` takes. See [rich text](#rich-text) |
 | `"picture"` | `{ "src": "string", "alt": "string", "width?": "number", "height?": "number" }`, a picture from content, as the `image` block's `picture` takes it ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)) |
 
 ```json
@@ -155,6 +155,8 @@ In the shorthand, a placed block is an object with **one key**, the block's name
 | `"each": "@data.plans"` with no `as` | Each item needs a name to bind to | IR111 | `"each": "@data.plans as plan"` |
 | `"each": "@data.plans as plan"` with no `key` | The page drawer keeps each item by its key, so a list that reorders or loses an item keeps the others, with their focus and typing | IR144 | `"each": "@data.plans as plan", "key": "@plan.id"` |
 | `{ "use": "heading", "text": { "text": "#bio.title" }, "when": "@state.x" }` | With `use`, the node is the long form, and its values are read long too. `"#bio.title"` is then typed-in words, and `"@state.x"` plain text | IR201, IR112 | Write the whole node short, or every value long: `{ "$word": "bio.title" }`, `{ "$bind": "state.x" }` |
+
+The same holds for a step inside `on`. `{ "action": "cart.add", "args": { "id": "@event.value" } }` is a step written long, so `"@event.value"` in it would be those letters, and the check refuses it (IR321). Write `{ "cart.add": { "id": "@event.value" } }`, or `{ "$bind": "event.value" }` in the long one.
 
 `$bind` (or `@`) is always a value, never a key of a block. It goes where a value goes: a setting, a word, `each`, `when`, or the args of an action in `on`. What it may start with is in [where a `$bind` path can start](#where-a-bind-path-can-start).
 
@@ -206,6 +208,8 @@ A block with only `parts` is a paragraph. `heading` (2 to 6) makes it a heading;
 
 A part has words (`text`), which may be `bold`, have `emphasis` or a `link`, or is a line break (`break`). A link must start with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#`. Any other link is drawn as plain words, with a warning.
 
+Bold words are drawn at the brand's `--weight-bold`. A part with a `link` may take `"opens": "new"`. `iconsize` and `icontone` give the new window symbol a step of the icon and tone scales. It follows the rules of `outside-link`: the link carries `rel="noopener noreferrer"`, draws the brand's new window symbol, and a screen reader hears the block's `newwindowlabel` words after it. With no words it opens here, and the check refuses the use (IR224). `leading` sets how far apart the lines stand, by the same steps as `text`.
+
 `fromContentfulRichText` turns a Contentful rich text document into this shape. It keeps paragraphs, headings, bulleted and numbered lists, bold, italic, links, line breaks and embedded pictures. For a picture it first asks the `image` option, which names the registered image for an asset. When there is none and the app has resolved the asset, it becomes a content picture if its address is on a host in `pictureHosts` (the definition's list, or the `pictureHosts` option) and it has a description or title for alt text. Any other picture is a `leftOut` note. Nothing is dropped in silence: anything else (a quote, a table, a rule, an embedded entry, an underline) stays in the result as a `leftOut` note, in plain words, where it was. `rich-text` draws nothing for it and says so on the console, and `contentProblems` reports each one by where it is.
 
 The `route` is the page's address on the site. In the sample, `/` is the landing page, `/how-it-works` explains the system, `/atoms` shows every block, `/starting-from-a-scan` gives directions for a scan of your own app, and the three demo pages are at `/demo/signup`, `/demo/pricing` and `/demo/team`. Pages link to each other with the `link` block. The `page-shell` template puts the site's bar above every page of the site, and the `demo-shell` template frames the three demo screens as one made-up product.
@@ -228,7 +232,7 @@ Everything above an atom gets onto the shared list by being registered. A regist
 
 Each folder is read like `atoms/`: every `.json` file in it is a card. In the sample, `registered/wordmark.json` is the card and `registered/wordmark/web.ts` is its web code, in a folder of its own so nothing else shares its name. The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `close-button` is `IrCloseButton`.
 
-`pictureHosts` in `inregister.json` lists the hosts a picture's address may come from when content supplies it, such as `["pictures.example.com"]`: exact host names, with no scheme, port, path or wildcard (IR829). Left out, no content picture is drawn. See [pictures from content](brands.md#pictures-from-content) and [0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md).
+`smallWords` in `inregister.json`, `{ "least": "10px", "reason": "..." }`, lets a site have words under 12px with a warning ([words under 12px](brands.md#words-under-12px)). `pictureHosts` in `inregister.json` lists the hosts a picture's address may come from when content supplies it, such as `["pictures.example.com"]`: exact host names, with no scheme, port, path or wildcard (IR829). Left out, no content picture is drawn. See [pictures from content](brands.md#pictures-from-content) and [0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md).
 
 `postGenerate` in `inregister.json` is a command to run after each accepted `register`, from the definition folder, once the generated files are written. Use it for your own steps, such as types or a bundle: `"postGenerate": "bun run build:types"`. It runs on its own, so the answer to the change does not wait for it, and it gets a short list of environment variables (`PATH`, `HOME` and the like, with `INREGISTER_VERSION` and, with `--out`, `INREGISTER_OUT_DIR`), not the service's own. How it ended is said in the log, and the change stays in whatever it does. It runs only when you start the registry on your own machine with `--run-post-generate`. That flag is refused with `--public` and when `INREGISTER_HOSTS` is set, because the command is a shell command.
 
@@ -798,7 +802,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 
 ### Blocks with more than one slot
 
-`term-list` has two slots, `names` and `values`. The first block in one goes with the first block in the other.
+`term-list` has two slots, `names` and `values`. The first block in one goes with the first block in the other. With `nameplace: "above"` each name sits over its value at every width, for a card on a narrow screen; `beside` is the default. It is read as names and values either way.
 
 ## Generated files
 
@@ -818,7 +822,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `web/owners/<name>.js` | The code of an owner of state that has some, loaded when the owner activates |
 | `web/jsx.d.ts` | Types so every coded block's element, `<ir-button>` and the rest, type-checks in a React app |
 | `web/assets/files/` | The picture and font files the registry holds, named by their hash, so a site that serves a folder as it stands serves them at the same address |
-| `web/release.ts` | Only when the definition is built on a released library: the release re-exported from inside the output folder, so the definition's own code can import it from here |
+| `web/release.ts` | Only when the definition is built on a released library: the release's core, re-exported from inside the output folder, so the definition's own code can import it from here. The core only, so a site's own block loads no atom it does not use |
 | `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
 | `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |
 | `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form. Words with number forms are listed in `PHONES-NOTE.txt` and left out |

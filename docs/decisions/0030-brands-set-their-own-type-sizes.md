@@ -1,6 +1,6 @@
 # 0030. Brands set their own type sizes, held by readability floors
 
-**Status:** Accepted, 2026-12-13
+**Status:** Accepted, 2026-12-13. Partly replaced by [0082](0082-a-site-may-choose-words-under-12px.md): a site that says so, with a reason, may have words under 12px and is warned
 **Box:** UI config and brand: base UI config (the size scale), UI config registry
 
 ## Context

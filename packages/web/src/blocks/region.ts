@@ -1,9 +1,9 @@
 import { IrBlock, reflect } from './base.ts';
 import { PILL_LINKS } from './nav-look.ts';
 
-const KINDS = ['header', 'navigation', 'main', 'side', 'footer', 'search'] as const;
+const KINDS = ['header', 'navigation', 'main', 'side', 'footer', 'search', 'section'] as const;
 
-const KIND_TAGS = { header: 'header', navigation: 'nav', main: 'main', side: 'aside', footer: 'footer', search: 'search' } as const;
+const KIND_TAGS = { header: 'header', navigation: 'nav', main: 'main', side: 'aside', footer: 'footer', search: 'search', section: 'section' } as const;
 
 const LOOKS = ['none', 'bar', 'side'] as const;
 
@@ -56,7 +56,8 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = { none: '
  * `ir-region`: a named part of a page. Props: `kind`, `anchor`, `look`. Text slot: `label`. Slot: `body` (its children).
  *
  * It draws the real element for its kind, such as `<nav>` or `<main>`, so a screen reader can list the parts of the page and jump between them.
- * `anchor` is a name a `skip-link` can jump to. `label` tells two regions of the same kind apart.
+ * `anchor` is a name a `skip-link` can jump to. `label` tells two regions of the same kind apart. A `section` is a part with a
+ * name of its own, such as a panel a button opens (the button uses `disclose`), and is a landmark only with its `label`.
  * `look` gives a look to the blocks placed in it, from a closed list (0055): `bar` draws links as a site's top bar does, and
  * `side` as a navigation down the side of a page does.
  */

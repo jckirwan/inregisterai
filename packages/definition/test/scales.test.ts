@@ -48,6 +48,20 @@ describe('merging a customer\'s scales', () => {
     expect(problems).toEqual([]);
   });
 
+  test('a step placed before the first step goes under it, and two keep the order they are written in', () => {
+    const problems: string[] = [];
+    const merged = mergeScales(SIZE, { scales: { size: { purpose: '', reads: '', steps: ['micro', 'mini', 'wide'], before: { micro: 'small', mini: 'small' }, after: { wide: 'small' } } } }, problems);
+    const steps = merged.scales['size']?.steps ?? [];
+    expect(steps.slice(0, 4)).toEqual(['micro', 'mini', 'small', 'wide']);
+    expect(problems).toEqual([]);
+  });
+
+  test('a place before a step the product has, or before one that is not there, is said', () => {
+    const problems: string[] = [];
+    mergeScales(SIZE, { scales: { size: { purpose: '', reads: '', steps: ['odd', 'both'], before: { odd: 'nope', body: 'small', both: 'small' }, after: { both: 'body' } } } }, problems);
+    expect(problems.length).toBe(3);
+  });
+
   test('two steps placed after the same step keep the order they are written in, and a step may follow one just added', () => {
     const merged = mergeScales(SIZE, { scales: { size: { purpose: '', reads: '', steps: ['body-plus', 'body-plus-2', 'lede-plus'], after: { 'body-plus': 'body', 'body-plus-2': 'body', 'lede-plus': 'lede' } } } });
     expect(merged.scales['size']?.steps).toEqual(['small', 'body', 'body-plus', 'body-plus-2', 'lede', 'lede-plus', 'title']);
