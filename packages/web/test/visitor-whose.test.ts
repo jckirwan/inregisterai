@@ -60,7 +60,8 @@ beforeEach(() => {
 const tick = async (): Promise<void> => {
   for (let index = 0; index < 6; index += 1) await new Promise(done => setTimeout(done, 0));
 };
-const slice = (share = false): StateSlice => ({ purpose: 'The visitor’s own.', shape: { type: 'object', properties: { name: { type: 'string' } } }, initial: { name: '' }, keep: 'browser', visitor: true, ...(share ? { shareAcrossTabs: true } : {}) } as unknown as StateSlice);
+/** The shared one is kept for the page only, so nothing but the message itself says whose it is. */
+const slice = (share = false): StateSlice => ({ purpose: 'The visitor’s own.', shape: { type: 'object', properties: { name: { type: 'string' } } }, initial: { name: '' }, keep: share ? 'page' : 'browser', visitor: true, ...(share ? { shareAcrossTabs: true } : {}) } as unknown as StateSlice);
 const APIS: Record<string, Api> = { me: { purpose: 'Accounts.', base: { $setting: 'me.url' }, session: { source: 'visitor-session' } } };
 const CALLS: Record<string, Call> = {
   'me.get': { purpose: 'Me.', backend: { method: 'GET', path: '/me', api: 'me' }, returns: { type: 'object' } },
