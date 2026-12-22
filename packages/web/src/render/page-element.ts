@@ -75,6 +75,17 @@ export class IrPage extends HTMLElement {
   /** How many visitors had left when the page was last looked at (0075), and whose it last drew. */
   #left = 0;
   #who: string | undefined;
+  /** Fields a person has typed in or changed while words are kept aside: what they hold now is newer. */
+  #touched = new WeakSet<EventTarget>();
+  readonly #typing = (event: Event): void => {
+    const field = event.composedPath()[0];
+    if (this.#typed !== undefined && field !== undefined) this.#touched.add(field);
+  };
+  constructor() {
+    super();
+    this.addEventListener('input', this.#typing, true);
+    this.addEventListener('change', this.#typing, true);
+  }
   /** True while this element said it is busy, waiting to hear who is signed in. Only then does it take `aria-busy` away. */
   #busy = false;
 
@@ -194,6 +205,7 @@ export class IrPage extends HTMLElement {
     // Kept only for the same visitor (the gateway's opaque subject) and only for a while. With no subject, nothing is kept.
     const page = this.#drawn?.page.name;
     if (page !== undefined && status !== 'signed-out' && this.#who !== undefined) this.#typed = { page, typed: keepTyped(this), subject: this.#who, at: Date.now() };
+    this.#touched = new WeakSet();
     forgetPage(this);
     this.#drawn = undefined;
     this.#loaded = undefined;
@@ -353,7 +365,7 @@ export class IrPage extends HTMLElement {
       this.#typed = undefined;
       return;
     }
-    restoreTyped(this, this.#typed.typed);
+    restoreTyped(this, this.#typed.typed, this.#touched);
     if (!pending) this.#typed = undefined;
   }
 

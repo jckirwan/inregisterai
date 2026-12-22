@@ -88,5 +88,50 @@ for (const needs of [true, false]) {
     layer.close();
   }
 }
+// Sign-in checked again on a page anyone may see: what is typed meanwhile is newer than what was kept aside.
+{
+  const built = visitorBundle(false) as { contract: Record<string, never> };
+  const { contract } = built;
+  let answer: (() => void) | undefined;
+  let held = false;
+  const layer = createContractLayer({
+    client: { call: async () => ({ name: 'data of ana' }), session: () => new Promise(done => ((answer = () => done({ signedIn: true, subject: 'ana' })), held || answer())), signOut: async () => undefined } as never,
+    state: contract['state'] as never, actions: contract['actions'] as never, calls: contract['calls'] as never, apis: contract['apis'] as never, keepAs: 'typed-again', throwOnDrawing: false,
+  });
+  const page = document.createElement('ir-page') as HTMLElement & { definition: unknown; contract: unknown };
+  page.definition = built;
+  page.contract = layer;
+  page.setAttribute('page', 'team-page');
+  page.setAttribute('lang', 'en');
+  document.body.append(page);
+  await settle();
+  await settle();
+  const type = (text: string): void => {
+    const input = page.querySelector<HTMLInputElement>('input[name=note]');
+    if (input === null) return;
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const typed = (): string | undefined => page.querySelector<HTMLInputElement>('input[name=note]')?.value;
+  const again = async (meanwhile: string | undefined): Promise<string | undefined> => {
+    held = true;
+    // Back from the browser's cache: held until the gateway answers.
+    const back = new Event('pageshow');
+    Object.defineProperty(back, 'persisted', { value: true });
+    window.dispatchEvent(back as never);
+    await settle();
+    if (meanwhile !== undefined) type(meanwhile);
+    held = false;
+    answer?.();
+    await settle();
+    await settle();
+    return typed();
+  };
+  type('older words');
+  const untouched = await again(undefined);
+  report['typed again'] = { untouched, newer: await again('newer words'), erased: await again('') };
+  page.remove();
+  layer.close();
+}
 console.log(JSON.stringify(report));
 process.exit(0);
