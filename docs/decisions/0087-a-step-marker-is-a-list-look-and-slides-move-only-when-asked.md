@@ -15,8 +15,9 @@ Both come through the service: each is found with `find`, registered at the one 
 
 ### The step marker is a look, not an atom
 
-- `list` takes `look: "steps"`. Each item's button says its number in a ring before its words. A short line in the brand's line colour joins two steps. The ring of the current step is filled. A button that shows the `check` symbol is a done step, and the check stands in place of the number. CSS draws the number and the line.
-- A check is only a picture, so the list takes a `done` word and says it after the words of a done step, out of sight. The check refuses the look without the word, and the word without the look (IR136).
+- `list` takes `look: "steps"`, one more name on its closed list (0055). Every item is a button, and the check refuses anything else (IR183). Each button says its number in a ring before its words. A short line in the brand's line colour joins two steps. The ring of the current step is filled. CSS draws the number and the line.
+- A done step is said outright: the button takes `done` and draws the brand's check in place of its number. Nothing is guessed from a symbol (0053): a button that shows a check for another reason is not done.
+- A check is only a picture, so a done button takes `donelabel` and says it after its words, out of sight. The check refuses one without the other (IR136). The words sit on the button, so the list adds nothing to the blocks placed in it (0055).
 - `aria-current="step"` comes from `mark-current`, as before.
 - The `step-marker` recipe is buttons in that list. The page says which steps are done: a step a person has passed is not always done.
 

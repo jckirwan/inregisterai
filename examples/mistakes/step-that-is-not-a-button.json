@@ -1,5 +1,5 @@
 {
-  "story": "An AI tool drew its own step marker and gave it no done word, so a done step would look done and not be said.",
+  "story": "An AI tool drew a step marker from words and a link. Only a button gets a number, a ring and a done check.",
   "entries": [
     {
       "name": "tasks-page",
@@ -30,8 +30,14 @@
                   "look": "steps",
                   "children": [
                     {
-                      "button": {
-                        "label": "@content.title"
+                      "text": {
+                        "text": "@content.title"
+                      }
+                    },
+                    {
+                      "link": {
+                        "to": "/",
+                        "label": "@content.intro"
                       }
                     }
                   ]

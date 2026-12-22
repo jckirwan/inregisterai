@@ -29,13 +29,13 @@
       "list": {
         "kind": "bare",
         "look": "steps",
-        "done": "@text.done",
         "behaviours": [{ "mark-current": { "current": "@props.current", "kind": "step" } }],
         "children": [
           {
             "button": {
               "emphasis": "text",
-              "icon": { "@step.done": "match", "to": true, "then": "check", "else": "" },
+              "done": "@step.done",
+              "donelabel": "@text.done",
               "label": "@step.label",
               "each": "@props.steps as step",
               "key": "@step.key",
