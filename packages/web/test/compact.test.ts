@@ -19,6 +19,8 @@ interface Seen {
   readonly group: Carded;
   readonly article: Carded;
   readonly status: Carded;
+  /** Whether a normal card, then a bare one, has a frame or a surface. */
+  readonly frames: readonly boolean[];
   readonly toggle: string;
   readonly compact: string;
   readonly list: { readonly start: string; readonly picked: string; readonly same: string; readonly followed: string; readonly back: string; readonly chosen: readonly string[] };
@@ -55,6 +57,10 @@ describe('a card that is an article or a status (#356)', () => {
     expect(seen.group).toEqual({ role: 'group', name: 'Box' });
     expect(seen.article).toEqual({ role: 'article', name: 'A record' });
     expect(seen.status).toEqual({ role: 'status', name: 'Loading records' });
+  });
+
+  test('a bare card has no frame and no surface', () => {
+    expect(seen.frames).toEqual([true, false]);
   });
 });
 

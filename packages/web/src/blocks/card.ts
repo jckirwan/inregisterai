@@ -1,6 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 
-const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay', 'menu', 'tip'] as const;
+const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay', 'menu', 'tip', 'bare'] as const;
 
 const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   normal: 'ir:ir-frame-card ir:bg-ir-raised',
@@ -15,6 +15,8 @@ const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   // A tooltip's note: the brand's tip surface, with its tip words as the colour of every word inside, held readable by their floor.
   // Small room round short words, the control's corners, no edge, and as wide as its words up to the overlay's width.
   tip: 'ir:ir-motion-overlay ir:ir-tip-arrow ir:m-0 ir:w-max ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))] ir:border-0 ir:bg-(--tip-surface) ir:text-(--tip-text) ir:[&_*]:text-(--tip-text) ir:text-(length:--tip-size) ir:font-(weight:--tip-weight) ir:leading-(--tip-leading) ir:[&_*]:text-(length:--tip-size)! ir:[&_*]:font-(weight:--tip-weight)! ir:[&_*]:leading-(--tip-leading)! ir:px-(--tip-padding-inline) ir:py-(--tip-padding-block)',
+  // No frame, surface or room of its own: the card only groups and names what it holds, such as rows on their way.
+  bare: '',
 };
 
 const REACTS = ['none', 'lift'] as const;

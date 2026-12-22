@@ -108,6 +108,14 @@ console.log(
     group: carded({ label: 'Box' }),
     article: carded({ kind: 'article', label: 'A record' }),
     status: carded({ kind: 'status', label: 'Loading records' }),
+    frames: ['normal', 'bare'].map(emphasis => {
+      const card = document.createElement('ir-card');
+      card.setAttribute('emphasis', emphasis);
+      document.body.append(card);
+      const framed = /ir-frame-|ir:bg-/.test(card.className);
+      card.remove();
+      return framed;
+    }),
     toggle: make('ir-toggle-button', { label: 'Bold' }).querySelector('button')?.className ?? '',
     compact: make('ir-toggle-button', { label: 'Bold', density: 'compact' }).querySelector('button')?.className ?? '',
     list: { start, picked, same, followed, back, chosen },
