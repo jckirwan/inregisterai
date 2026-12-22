@@ -62,9 +62,9 @@ const folded = (value: unknown): string => words(value).normalize('NFC').toLower
 /** A number typed by a person: digits, commas only between groups of three, a full stop, and k or m at the end. */
 const TYPED_NUMBER = /^(-?)(\d{1,3}(?:,\d{3})+|\d*)(\.\d+)?([km]?)$/i;
 
-function typedNumber(value: unknown): number | null {
+function typedNumber(value: unknown, signs?: (sign: string) => boolean): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  const found = typeof value === 'string' ? TYPED_NUMBER.exec(value.trim()) : null;
+  const found = typeof value === 'string' ? TYPED_NUMBER.exec(signs === undefined ? value.trim() : unsigned(value.trim(), signs)) : null;
   if (found === null) return null;
   const [, sign = '', whole = '', part = '', suffix = ''] = found;
   if (whole === '' && part === '') return null;
@@ -72,6 +72,29 @@ function typedNumber(value: unknown): number | null {
   const power = suffix === '' ? '' : suffix.toLowerCase() === 'k' ? 'e3' : 'e6';
   const number = Number(`${sign}${whole.replaceAll(',', '')}${part}${power}`);
   return Number.isFinite(number) ? number : null;
+}
+
+/** A money sign before the number, with a minus on either side of it: letters with a currency symbol, or letters alone (CHF). */
+const LEADING_SIGN = /^(-?)\s*([\p{L}.]*\p{Sc}|\p{L}{2,}\.?)\s*/u;
+
+/** The words without a leading money sign the given test allows. Anything else is left as typed, so it does not read. */
+function unsigned(text: string, allowed: (sign: string) => boolean): string {
+  return text.replace(LEADING_SIGN, (all: string, minus: string, sign: string) => (allowed(sign) ? minus : all));
+}
+
+/** Which money signs a currency arg allows (#355): `any` currency symbol, or those the page's language writes for one currency. */
+function moneySigns(currency: unknown, language: string): ((sign: string) => boolean) | undefined {
+  if (typeof currency !== 'string' || currency === '') return undefined;
+  if (currency === 'any') return sign => /\p{Sc}$/u.test(sign);
+  try {
+    const written = (['symbol', 'narrowSymbol'] as const).map(currencyDisplay =>
+      new Intl.NumberFormat(language, { style: 'currency', currency, currencyDisplay }).formatToParts(0).find(part => part.type === 'currency')?.value,
+    );
+    return sign => written.includes(sign);
+  } catch {
+    // Not a currency code: no sign is read.
+    return undefined;
+  }
 }
 
 /** Whether one item passes one test (0074). A test with nothing to compare with is off, and every item passes it. */
@@ -347,8 +370,8 @@ export const HELPERS = {
     for (const item of listOf(value)) for (const one of namesOf(fieldOf(item, name))) if (!missing(one)) found.add(one);
     return [...found].sort(inOrder(language));
   },
-  'read-number': (value, args) => {
-    const number = typedNumber(value);
+  'read-number': (value, args, language) => {
+    const number = typedNumber(value, moneySigns(args['currency'], language));
     if (args['part'] !== 'unreadable') return number;
     return number === null && value !== undefined && value !== null && String(value).trim() !== '';
   },

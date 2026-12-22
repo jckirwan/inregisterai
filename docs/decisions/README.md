@@ -81,6 +81,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0076](0076-the-stylesheet-asks-for-one-mark-above-an-element.md) | Proposed, #351: the atoms mark themselves `data-ir-atom`, so the stylesheet's rules ask for one thing above an element and a host's page is not tried against them; `data-ir-no-reset` keeps the reset off what another company's script draws. Adds to 0045 and 0051 | Components: atoms |
 | [0077](0077-rich-text-lists-and-table-heads-match-running-text.md) | Rich text, lists and table heads can match running text | Proposed |
 | [0078](0078-a-long-table-keeps-its-heads-tints-rows-and-gives-cells-room-by-side.md) | A long table keeps its heads, tints rows and gives cells room by side | Proposed |
+| [0079](0079-the-looks-of-a-dense-screen.md) | Proposed: looks for a dense screen, all opt-in: space steps `2-5`, `3-5`, `4-5`, widths `tiny` and `short`, `gapinline` and `gapblock` on row and columns, a row placeholder, a face on typed fields, struck words with what a screen reader hears, a dashed badge, a money sign in `read-number`. No size under small: 0030 keeps 12px | UI config and brand; Components: atoms; State: derivations |
 
 ## Adding one
 

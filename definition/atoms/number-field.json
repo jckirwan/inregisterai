@@ -21,6 +21,7 @@
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
+    "face?": "scale:face",
     "tap?": "scale:tap",
     "maxwidth?": "scale:maxwidth"
   },

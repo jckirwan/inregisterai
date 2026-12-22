@@ -45,6 +45,8 @@
     "numbertone?": "scale:tone",
     "tap?": "scale:tap",
     "density?": "scale:density",
+    "gapinline?": "scale:space per screen",
+    "gapblock?": "scale:space per screen",
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"

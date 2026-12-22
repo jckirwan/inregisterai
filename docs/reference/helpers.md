@@ -491,6 +491,7 @@ The number a person typed. It reads digits, commas between groups of three, a fu
 
 - **Passed:** any value
 - **Gives:** any
+- **`currency`** (may be left out): string. Also reads a money sign before the number, as people type it. A currency code such as EUR reads that currency's signs as the page's language writes them, and any reads any currency symbol, such as $ or €. A minus may come before the sign or after it, -$5 and $-5 both give -5. Left out, a sign does not read.
 - **`part`** (may be left out): `"number"`, `"unreadable"`. What to give: the number, the default, or whether the words do not read.
 
 | Value | Handed | Gives |
@@ -510,6 +511,22 @@ The number a person typed. It reads digits, commas between groups of three, a fu
 | `"1,80"` |  | `null` |
 | `"1.8.0"` |  | `null` |
 | `"$5"` |  | `null` |
+| `"$1,800"` | `{"currency":"any"}` | `1800` |
+| `"€ 950k"` | `{"currency":"any"}` | `950000` |
+| `"-$5"` | `{"currency":"any"}` | `-5` |
+| `"$-5"` | `{"currency":"any"}` | `-5` |
+| `"-$-5"` | `{"currency":"any"}` | `null` |
+| `"5$"` | `{"currency":"any"}` | `null` |
+| `"$$5"` | `{"currency":"any"}` | `null` |
+| `"$"` | `{"currency":"any"}` | `null` |
+| `"$5"` | `{"currency":"USD"}` | `5` |
+| `"US$5"` | `{"currency":"EUR"}` | `null` |
+| `"€5"` | `{"currency":"EUR"}` | `5` |
+| `"$5"` | `{"currency":"EUR"}` | `null` |
+| `"£5"` | `{"currency":"GBP"}` | `5` |
+| `"5"` | `{"currency":"GBP"}` | `5` |
+| `"$5"` | `{"currency":"not a code"}` | `null` |
+| `"$5"` | `{"currency":"any","part":"unreadable"}` | `false` |
 | `"k"` |  | `null` |
 | `"9e9"` |  | `null` |
 | `"9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"` |  | `null` |

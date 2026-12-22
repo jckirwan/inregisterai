@@ -15,6 +15,10 @@
     "round?": "scale:radius",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space",
+    "dashed?": {
+      "type": "boolean",
+      "description": "Draws the badge's edge dashed, such as for a draft. It is drawn at least as thick as the brand's rule, so a brand with no badge edge still shows the dashes."
+    },
     "wash?": "scale:wash",
     "outline?": "scale:edge"
   }

@@ -115,13 +115,25 @@
     "purpose": "Space step 2 of the space scale: the room a block puts between or inside things when a page names step 2. Steps must not shrink as they go up.",
     "default": "8px"
   },
+  "--space-2-5": {
+    "purpose": "Space step 2-5 of the space scale, between steps 2 and 3, for a close layout. A length such as 12px. The default is half way between them.",
+    "default": "calc((var(--space-2) + var(--space-3)) / 2)"
+  },
   "--space-3": {
     "purpose": "Space step 3 of the space scale: the room a block puts between or inside things when a page names step 3. Steps must not shrink as they go up.",
     "default": "14px"
   },
+  "--space-3-5": {
+    "purpose": "Space step 3-5 of the space scale, between steps 3 and 4, for a close layout. A length such as 16px. The default is half way between them.",
+    "default": "calc((var(--space-3) + var(--space-4)) / 2)"
+  },
   "--space-4": {
     "purpose": "Space step 4 of the space scale: the room a block puts between or inside things when a page names step 4. Steps must not shrink as they go up.",
     "default": "20px"
+  },
+  "--space-4-5": {
+    "purpose": "Space step 4-5 of the space scale, between steps 4 and 5, for a close layout. A length such as 24px. The default is half way between them.",
+    "default": "calc((var(--space-4) + var(--space-5)) / 2)"
   },
   "--space-5": {
     "purpose": "Space step 5 of the space scale: the room a block puts between or inside things when a page names step 5. Steps must not shrink as they go up.",
@@ -258,6 +270,14 @@
   "--slider-thumb": {
     "purpose": "How big a slider's thumb is. The slider keeps the tap height, so the target stays as large.",
     "default": "1.25rem"
+  },
+  "--max-width-tiny": {
+    "purpose": "The most a field or a button given the tiny step of the maxwidth scale may be wide, such as a box for a short number. It follows the narrow step when that is smaller.",
+    "default": "min(6rem, var(--max-width-narrow))"
+  },
+  "--max-width-short": {
+    "purpose": "The most a field, a select or a button given the short step of the maxwidth scale may be wide, such as a short list of choices. It follows the narrow step when that is smaller.",
+    "default": "min(11rem, var(--max-width-narrow))"
   },
   "--max-width-narrow": {
     "purpose": "The most a field, a button or a card given the narrow step of the maxwidth scale may be wide, such as a short field on its own. It may not be wider than the regular step.",
@@ -1134,6 +1154,10 @@
   "--table-fine-padding-block": {
     "purpose": "The room above and below the words in a cell of a table that asks for the fine cell room. The default is half way between the first and second space steps.",
     "default": "calc((var(--space-1) + var(--space-2)) / 2)"
+  },
+  "--placeholder-height": {
+    "purpose": "How tall a placeholder of the row shape is, so a page does not move when its rows arrive. A length such as 36px. The default is the row height.",
+    "default": "var(--row-height)"
   },
   "--list-item-gap": {
     "purpose": "The room between the items of a list that asks for the fine item gap. A length such as 6px. The default is half way between the first and second space steps.",

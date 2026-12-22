@@ -6,5 +6,10 @@
   "aliases": ["skeleton", "shimmer"],
   "targets": { "web": "../../packages/web/src/blocks/placeholder.ts" },
   "control": "div",
-  "props": { "shape?": "line | block | circle" }
+  "props": {
+    "shape?": {
+      "enum": ["line", "block", "circle", "row"],
+      "description": "The shape: a line of words, a block, a circle, or a row as tall as the brand's placeholder height, so a page does not move when its rows arrive. The default is line."
+    }
+  }
 }

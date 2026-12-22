@@ -151,6 +151,8 @@
         "city2": "string",
         "city3": "string",
         "badge": "string",
+        "noLonger": "string",
+        "wasPrice": "string",
         "tag": "string",
         "removeTag": "string",
         "progress": "string",
@@ -574,6 +576,13 @@
                                           "leading": "loose",
                                           "tracking": "wide",
                                           "text": "@content.samples.sentence"
+                                        }
+                                      },
+                                      {
+                                        "text": {
+                                          "struck": true,
+                                          "text": "@content.samples.wasPrice",
+                                          "strucklabel": "@content.samples.noLonger"
                                         }
                                       }
                                     ]
@@ -1093,6 +1102,7 @@
                                       {
                                         "text-field": {
                                           "name": "sample-name",
+                                          "face": "code",
                                           "maxwidth": "wide",
                                           "label": "@content.samples.name",
                                           "placeholder": "@content.samples.namePlaceholder"
@@ -1113,7 +1123,9 @@
                                           "name": "quantity",
                                           "value": 2,
                                           "min": 0,
-                                          "max": 10
+                                          "max": 10,
+                                          "face": "code",
+                                          "maxwidth": "tiny"
                                         }
                                       }
                                     ]
@@ -1329,6 +1341,7 @@
                                       { "field-label": { "for": "@handle.labelled", "text": "@content.samples.size" } },
                                       {
                                         "select": {
+                                          "maxwidth": "short",
                                           "field": "@handle.labelled",
                                           "name": "labelled-size",
                                           "placeholder": "@content.samples.sizePlaceholder",
@@ -1548,7 +1561,8 @@
                                                 "paddingblock": 2,
                                                 "label": "@content.samples.badge"
                                               }
-                                            }
+                                            },
+                                            { "badge": { "dashed": true, "label": "@content.samples.badge" } }
                                           ]
                                         }
                                       }
@@ -1652,7 +1666,8 @@
                                     "children": [
                                       { "placeholder": { "shape": "circle" } },
                                       { "placeholder": { "shape": "line" } },
-                                      { "placeholder": { "shape": "block" } }
+                                      { "placeholder": { "shape": "block" } },
+                                      { "placeholder": { "shape": "row" } }
                                     ]
                                   }
                                 },
@@ -2044,6 +2059,8 @@
                                       {
                                         "columns": {
                                           "columns": "3",
+                                          "gapinline": "3-5",
+                                          "gapblock": 2,
                                           "children": [
                                             { "badge": { "label": "@content.samples.one" } },
                                             { "badge": { "label": "@content.samples.two" } },
@@ -2056,6 +2073,8 @@
                                           "proportions": "1:2",
                                           "split": "lg",
                                           "gap": "2 lg:4",
+                                          "gapinline": "4-5",
+                                          "gapblock": "2-5",
                                           "children": [
                                             { "badge": { "label": "@content.samples.one" } },
                                             { "badge": { "label": "@content.samples.two" } }
