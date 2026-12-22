@@ -49,7 +49,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. |
 | [layers-picture](#layers-picture) | atom | A picture of how the system fits together: four layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
 | [link](#link) | atom | Goes to another page. |
-| [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size. |
+| [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size. For the steps of a task a person presses, use the step-marker recipe, and for a long list an API pages, the paged-list recipe. |
 | [masonry](#masonry) | atom | Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks. |
 | [meter](#meter) | atom | A reading within a known range, such as storage used. |
 | [mosaic](#mosaic) | atom | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
@@ -82,7 +82,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
 | [text-field](#text-field) | atom | One line of typed input. Its label is read aloud by screen readers. |
 | [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. |
-| [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. |
+| [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. It is also a star, favourite or bookmark that stays on. |
 | [video](#video) | atom | A video, with captions. |
 | [wordmark](#wordmark) | atom | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
 
@@ -1277,11 +1277,11 @@ Goes to another page.
 
 ### list
 
-A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size.
+A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size. For the steps of a task a person presses, use the step-marker recipe, and for a long list an API pages, the paged-list recipe.
 
 - **Level:** atom
 - **Web element:** `<ir-list>`, exported as `IrList`
-- **Other names:** `bullet-list`
+- **Other names:** `bullet-list`, `stepper-list`, `step-marker-list`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/list.json`
@@ -1403,7 +1403,7 @@ A field for a number.
 
 - **Level:** atom
 - **Web element:** `<ir-number-field>`, exported as `IrNumberField`
-- **Other names:** `number-input`, `stepper`
+- **Other names:** `number-input`, `numeric-stepper-input`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -2031,7 +2031,7 @@ Places blocks one under another. With wash set to action it is a section filled 
 
 - **Level:** atom
 - **Web element:** `<ir-stack>`, exported as `IrStack`
-- **Other names:** `vstack`, `column`
+- **Other names:** `vstack`, `column`, `filled-section`, `call-to-action`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/stack.json`
@@ -2447,11 +2447,11 @@ A field for a time. It uses the browser's own time control.
 
 ### toggle-button
 
-A button that stays pressed or not pressed.
+A button that stays pressed or not pressed. It is also a star, favourite or bookmark that stays on.
 
 - **Level:** atom
 - **Web element:** `<ir-toggle-button>`, exported as `IrToggleButton`
-- **Other names:** none
+- **Other names:** `star`, `favourite`, `favorite`, `bookmark`, `stays-pressed`
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`

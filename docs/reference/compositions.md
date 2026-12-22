@@ -1539,7 +1539,7 @@ The steps of a task in order, with the one a person is at marked as current for 
 The steps of a task as markers a person can press: each a number and its words, with a line to the next. A done step shows the brand's check in place of its number, and a screen reader hears the done word after its words. The step a person is at is filled and marked as the current step. Pressing one raises choose; the page sets current. Use step-list when the steps are only read. It is made of buttons in a list with the steps look, and mark-current.
 
 - **Level:** block
-- **Other names:** `progress-steps`, `wizard-steps`
+- **Other names:** `progress-steps`, `wizard-steps`, `stepper`
 - **Drawn by:** web
 - **Made from:** [list](blocks.md#list), [button](blocks.md#button)
 - **Defined in:** `recipes/step-marker/blocks/step-marker.json`

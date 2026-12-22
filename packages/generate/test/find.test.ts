@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
+import { findRecipes, loadRecipes } from '../../service/src/recipes.ts';
 import { find, formatFound } from '../src/find.ts';
 import { generate } from '../src/index.ts';
 import { sharedList, webRegistrations } from '../src/web.ts';
@@ -8,6 +9,9 @@ import { sharedList, webRegistrations } from '../src/web.ts';
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const SAMPLE = loadDefinition(join(ROOT, 'definition'));
 const LIST = sharedList(SAMPLE);
+/** What a registry with the product's atoms and behaviours and no recipe registered holds (0062). */
+const ATOMS = { ...LIST, entries: LIST.entries.filter(entry => entry.level === 'atom') };
+const RECIPES = loadRecipes(join(ROOT, 'recipes'));
 const CLI = join(ROOT, 'packages', 'generate', 'src', 'find-cli.ts');
 
 describe('the shared list as written out', () => {
@@ -143,5 +147,34 @@ describe('asking the list a question', () => {
     expect(run.exitCode).toBe(0);
     expect(parsed.found[0]?.name).toBe('dialog');
     expect(parsed.found[0]?.targets).toEqual(['web']);
+  });
+});
+
+describe("a tool asks in a person's words, and the right thing comes first", () => {
+  const first = (list: typeof LIST, asked: string) => find(list, asked).found[0]?.name;
+
+  for (const [asked, sample, atoms] of [
+    ['call to action section', 'stack', 'stack'],
+    ['filled section', 'stack', 'stack'],
+    ['star that stays pressed', 'toggle-button', 'toggle-button'],
+    ['star', 'toggle-button', 'toggle-button'],
+    ['favourite', 'toggle-button', 'toggle-button'],
+    ['favorite', 'toggle-button', 'toggle-button'],
+    ['bookmark', 'toggle-button', 'toggle-button'],
+    ['stepper', 'step-marker', 'list'],
+    ['step marker', 'step-marker', 'list'],
+  ] as const) {
+    test(`"${asked}" gives ${sample}, and with atoms only ${atoms}`, () => {
+      expect({ sample: first(LIST, asked), atoms: first(ATOMS, asked) }).toEqual({ sample, atoms });
+    });
+  }
+
+  test('the recipes answer "stepper", "step marker" and "paged list" first', () => {
+    for (const [asked, name] of [['stepper', 'step-marker'], ['step marker', 'step-marker'], ['paged list', 'paged-list']] as const) expect({ asked, first: findRecipes(RECIPES, asked)[0]?.name }).toEqual({ asked, first: name });
+  });
+
+  // `find` lists what the registry holds before the recipes, so the atom it puts first says which recipe to take instead.
+  test('with atoms only, the first answer to "paged list" names the paged-list recipe', () => {
+    expect(find(ATOMS, 'paged list').found[0]?.purpose).toContain('paged-list recipe');
   });
 });

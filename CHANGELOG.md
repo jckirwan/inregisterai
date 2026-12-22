@@ -30,6 +30,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Changed
 
 - `carousel` and `slideshow` are no longer other names of the left-out `auto-playing-carousel`.
+- `find` answers more of a person's words first: a call to action or filled section is `stack`, a star, favourite or bookmark is `toggle-button`, and a stepper is the `step-marker` recipe or `list`. `stepper` is no longer another name of `number-field`.
 - A button that turns a value over with `not` now counts as a way to set it back to false (IR153).
 - **Buttons are ringed in a dark area** ([0091](docs/decisions/0091-a-dark-area-keeps-what-is-drawn-in-it-readable.md), #350). In an inverse panel, a band or a stack filled with the action colour, every button with a fill or an edge is ringed in the area's words, as thick as `--rule-width`. This is a visible change on existing sites. A block of your own that swaps colours sets `--ir-area-ring` and `--ir-area-words` ([guide](docs/brands.md#a-dark-area)).
 - **A card, or any part of a change, that nests over 100 deep is refused** (IR182, #342), at the door, by the check, `generate` and `format`. One deep enough used to stop the service. A site keeps its last good definition when one like it arrives, or one with a part of the wrong kind.
