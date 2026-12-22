@@ -2,15 +2,16 @@ import { IrBlock, reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
 
 /**
- * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `mark`, `density`, `disabled`, `wash`, `outline`, `iconalone`. Text slots: `label`, `reason`. Slot: `content` (its children). Children: `stable`.
+ * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `mark`, `density`, `disabled`, `wash`, `outline`, `iconalone`, `icon`. Text slots: `label`, `reason`. Slot: `content` (its children). Children: `stable`.
  * Event: `change` with `{ value }`, which is true when it is now pressed.
  *
  * It draws a real `<button>` with `aria-pressed`, so a screen reader says which state it is in.
  * With `iconalone` at the compact density, or with a `tap` step, it is a square of that height with no room round the icon.
  * Pressed is shown by a tick as well as by colour, and always by a heavier edge. With `mark` none the tick is left out.
+ * With `icon` and `mark` filled, the pressed state is the symbol's filled form, such as a filled star, and there is no tick.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'wash', 'outline', 'iconalone'] as const;
+  static readonly observedAttributes = ['label', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'wash', 'outline', 'iconalone', 'icon'] as const;
 
   declare label: string;
   declare pressed: string;
@@ -18,6 +19,7 @@ export class IrToggleButton extends IrBlock {
   declare density: string;
   declare disabled: string;
   declare reason: string;
+  declare icon: string;
 
   #button: HTMLButtonElement | undefined;
   /** What the page put inside the block, taken once: more blocks shown after the words. */
@@ -53,7 +55,8 @@ export class IrToggleButton extends IrBlock {
     const compact = this.scaleStep('density', '') === 'compact';
     // An icon alone at a small size is square, with no room round the icon: the height in force is its width too (issue 368).
     // The compact height and the tap steps are held to 24px by the check, so it is never smaller than that (WCAG 2.5.8).
-    const alone = this.flag('iconalone') && this.#extras.length > 0;
+    const icon = this.getAttribute('icon') ?? '';
+    const alone = this.flag('iconalone') && (icon !== '' || this.#extras.length > 0);
     const small = alone && compact ? 'ir:p-0 ir:min-w-(--control-height-compact)' : alone && this.scaleStep('tap', '') !== '' ? 'ir:p-0 ir:min-w-ir-tap' : undefined;
     const room = small ?? (compact ? 'ir:px-(--toggle-padding-inline-compact) ir:py-(--toggle-padding-block-compact)' : 'ir:px-ir-4 ir:py-ir-2');
     this.#button.className =
@@ -65,7 +68,16 @@ export class IrToggleButton extends IrBlock {
     words.textContent = this.getAttribute('label') ?? '';
     // With iconalone and something after the words, only that shows. The words stay as the name a screen reader says.
     if (alone) words.className = 'ir:sr-only';
-    this.#button.replaceChildren(...(pressed && this.choice('mark', ['tick', 'none'] as const, 'tick') === 'tick' ? [drawIcon('check')] : []), words, ...this.#extras);
+    // With mark filled, the pressed state is the symbol's filled form from the brand's set, in place of the tick: a change of
+    // shape, never of colour alone.
+    const shape = this.choice('mark', ['tick', 'none', 'filled'] as const, 'tick');
+    const swapped = pressed && shape === 'filled' && icon !== '';
+    const mark = pressed && shape === 'tick' ? [drawIcon('check')] : [];
+    const symbol = icon === '' ? [] : [drawIcon(swapped ? `${icon}-filled` : icon)];
+    // With the fill taken away by a clear wash, the filled symbol takes the brand's colour for a chosen mark, held to 3 to 1.
+    // With a fill it keeps the colour of the words, which are held readable on that fill.
+    if (swapped && this.scaleStep('wash', '') === 'clear' && !this.flag('disabled')) symbol[0]?.classList.add('ir:text-[color:var(--chosen-line,var(--pick-line))]');
+    this.#button.replaceChildren(...mark, ...symbol, words, ...this.#extras);
   }
 }
 

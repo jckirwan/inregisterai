@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, deviceFont, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, findIcon, iconUses, ownValue, resolveToken, splitIconName } from '@inregister/definition';
-import type { Definition, FontAsset, IconSet } from '@inregister/definition';
+import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, deviceFont, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, childLists, findIcon, iconUses, ownValue, resolveToken, splitIconName } from '@inregister/definition';
+import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, PageCard } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
@@ -55,6 +55,7 @@ export function checkAssets(definition: Definition): Problem[] {
     checkBrand(definition, id, name, setNames, out);
   }
   checkUses(definition, brandSets, out);
+  checkPressed(definition, brandSets, out);
   return out;
 }
 
@@ -207,6 +208,37 @@ function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string
   }
 }
 
+/**
+ * IR833: a toggle button marked `filled` shows pressed by the filled form of its symbol (0083), so the two must be drawn
+ * differently in every brand's set. Where they are the same, only the colour would change.
+ */
+function checkPressed(definition: Definition, brandSets: ReadonlyMap<string, string>, out: Problem[]): void {
+  const visit = (card: BlockCard | PageCard, nodes: readonly CompositionNode[], at: string): void => {
+    nodes.forEach((node, index) => {
+      const where = `${at}[${index}]`;
+      const icon = node.props?.['icon'];
+      if (node.use === 'toggle-button' && node.props?.['mark'] === 'filled' && typeof icon === 'string') {
+        const same = [...brandSets].find(([, set]) => {
+          const [one, two] = [findIcon(definition, set, icon), findIcon(definition, set, `${icon}-filled`)];
+          return one !== undefined && two !== undefined && JSON.stringify(one.nodes) === JSON.stringify(two.nodes);
+        });
+        if (same !== undefined) {
+          out.push(
+            error(
+              'IR833',
+              `"${card.name}" marks a "toggle-button" with the filled "${icon}", but brand "${same[0]}" draws "${icon}-filled" the same as "${icon}", so pressed and not pressed would differ only by colour.`,
+              `${where}.props.mark`,
+              `Draw "${icon}-filled" as a filled shape in that set, or take "mark" off and keep the tick.`,
+            ),
+          );
+        }
+      }
+      for (const [name, children] of childLists(node)) visit(card, children, `${where}.${name}`);
+    });
+  };
+  for (const card of Object.values(definition.entries)) visit(card, card.composition ?? [], `${card.file}: composition`);
+}
+
 function checkPin(definition: Definition, card: string, file: string, pinned: string, setName: string, name: string, out: Problem[]): void {
   const set = ownValue(definition.iconSets, setName);
   if (set === undefined) {
@@ -227,6 +259,7 @@ function checkPin(definition: Definition, card: string, file: string, pinned: st
 /**
  * Fonts.
  *
+ * IR833 a toggle button's filled symbol is drawn the same as its outlined one, so only the colour would change (0083)
  * IR811 a font is not the shape a font has
  * IR812 a face of a font names a file that is not stored
  * IR813 a face of a font is a file that cannot be read as a font

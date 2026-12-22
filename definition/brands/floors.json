@@ -133,6 +133,20 @@
     "why": "The outline of a checkbox, radio or switch must be visible against the page."
   },
   {
+    "text": "--pick-line",
+    "on": "--color-raised",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The filled symbol of a pressed toggle button with no fill is drawn in this colour, and must be visible on a card and on an overlay."
+  },
+  {
+    "text": "--pick-line",
+    "on": "--color-overlay",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The filled symbol of a pressed toggle button with no fill is drawn in this colour, and must be visible on a card and on an overlay."
+  },
+  {
     "text": "--color-text",
     "on": "--highlight-surface",
     "min": 4.5,

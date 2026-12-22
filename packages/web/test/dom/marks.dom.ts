@@ -39,6 +39,23 @@ seen['small'] = {
   words: pressedOf(toggle({ density: 'compact' })).className,
 };
 
+// Point 2: pressed is a filled symbol in place of the outlined one, with the fill taken away.
+const iconOf = (block: Element) => [...block.querySelectorAll('[data-ir-icon]')].map(one => one.getAttribute('data-ir-icon')).join(' ');
+const tinted = (block: Element) => block.querySelector('[data-ir-icon]')?.getAttribute('class')?.includes('--pick-line') ?? false;
+const marked = { iconalone: 'true', icon: 'star', mark: 'filled' };
+const star = toggle({ ...marked, wash: 'clear', outline: 'none' });
+const before = { icon: iconOf(star), tinted: tinted(star), name: star.querySelector('button')?.textContent };
+pressedOf(star).click();
+const washed = toggle({ ...marked, wash: 'muted', pressed: 'true' });
+const filled = toggle({ ...marked, pressed: 'true' });
+seen['pressed'] = {
+  before,
+  after: { icon: iconOf(star), tinted: tinted(star), name: star.querySelector('button')?.textContent },
+  washed: tinted(washed),
+  filled: tinted(filled),
+  square: pressedOf(toggle({ ...marked, density: 'compact' })).className.includes('ir:p-0'),
+};
+
 await tick();
 console.log(JSON.stringify({ ...seen, errors }));
 process.exit(0);

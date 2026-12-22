@@ -30,3 +30,4 @@ export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '.
 export type { Plan } from './plan.ts';
 export { addressFields } from './address.ts';
 export type { AddressField } from './address.ts';
+export { childLists } from './types.ts';

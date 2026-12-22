@@ -1156,6 +1156,18 @@
                                           "label": "@content.samples.star",
                                           "children": [{ "icon": { "name": "star" } }]
                                         }
+                                      },
+                                      {
+                                        "toggle-button": {
+                                          "iconalone": true,
+                                          "density": "compact",
+                                          "wash": "clear",
+                                          "outline": "none",
+                                          "icon": "star",
+                                          "mark": "filled",
+                                          "pressed": true,
+                                          "label": "@content.samples.star"
+                                        }
                                       }
                                     ]
                                   }
