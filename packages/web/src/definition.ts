@@ -75,6 +75,8 @@ export interface WebImages {
 
 /** Everything in `generated/web/definition.json`. */
 export interface WebDefinition {
+  /** True where the site is fixed at build time (0089): it holds what its pages reach, and follows no registry. */
+  readonly fixed?: boolean;
   readonly manifest: Manifest;
   readonly entries: Readonly<Record<string, WebCard>>;
   readonly words: Readonly<Record<string, Words>>;

@@ -24,6 +24,8 @@ export interface GenerateOptions {
    * there, under `assets/files/`, so the site serves it at the same address with no copy step of its own.
    */
   readonly files?: string;
+  /** Where a line about what was done is said, such as what a fixed build left out. */
+  readonly say?: (line: string) => void;
 }
 
 /** Where a font or picture file lands in the generated web target. */
