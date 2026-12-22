@@ -533,27 +533,27 @@ export function createGateway(options: GatewayOptions): Gateway {
     rotated.delete(key);
     return once(endings, key, async () => {
       // What a refresh made, or is making, is ended too, whenever it lands. The answer waits for it a little while only.
-      const renewedToo = (refreshes.get(key)?.catch(() => undefined) ?? Promise.resolve(replaced)).then(async renewed => {
-        if (renewed === undefined || renewed === session) return true;
+      const renewedToo = (refreshes.get(key)?.catch(() => undefined) ?? Promise.resolve(replaced)).then(async (renewed): Promise<'none' | 'ended' | 'failed'> => {
+        if (renewed === undefined || renewed === session) return 'none';
         rotated.delete(key);
         forgetChecks(adapter, renewed);
         try {
           await adapter.signOut(renewed);
-          return true;
+          return 'ended';
         } catch {
           log(`gateway: ${nameOf(adapter)} signOut() failed, so a renewed session may still be live. Revoke it where it was made.`);
-          return false;
+          return 'failed';
         }
       });
-      const gaveRenewed = refreshes.has(key) || replaced !== undefined;
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const soon = Promise.race([renewedToo, new Promise<boolean>(done => (timer = setTimeout(() => done(true), END_WAIT)))]);
+      const soon = Promise.race([renewedToo, new Promise<'late'>(done => (timer = setTimeout(() => done('late'), END_WAIT)))]);
       try {
-        // The session a refresh replaced may be gone already: that is no failure, when what replaced it is ended.
-        await adapter.signOut(session).catch(error => {
-          if (!gaveRenewed) throw error;
-        });
-        return await soon;
+        let failed: { readonly why: unknown } | undefined;
+        await adapter.signOut(session).catch(why => (failed = { why }));
+        const renewal = await soon;
+        // The session a refresh replaced may be gone already. That is no failure only once what replaced it is ended.
+        if (failed !== undefined && renewal !== 'ended') throw failed.why;
+        return renewal !== 'failed';
       } catch {
         log(`gateway: ${nameOf(adapter)} signOut() failed, so a session may still be live. Revoke it where it was made.`);
         return false;
@@ -770,8 +770,16 @@ export function createGateway(options: GatewayOptions): Gateway {
     const api = known.backend.api === undefined ? undefined : contract.apis?.[known.backend.api];
     const held = sessionOf(request);
     const signOut = held?.fromCookie === true ? { 'set-cookie': clearSessionCookie({ cookie }) } : {};
-    /** The renewed session's cookie, once there is one: it goes with any answer after that, a failure too. */
-    let renewedCookie: Record<string, string> = {};
+    /** The session a refresh made for this call, once there is one. */
+    let madeAnew: { readonly adapter: SessionAdapter; readonly from: string; readonly to: string } | undefined;
+    /**
+     * Its cookie, for any answer after the refresh, a failure too. Every answer that sets the session cookie gets it here:
+     * none once either session was signed out, so no late answer puts one back.
+     */
+    const renewedCookie = (): Record<string, string> => {
+      if (madeAnew === undefined || ended(madeAnew.adapter, madeAnew.from) || ended(madeAnew.adapter, madeAnew.to)) return {};
+      return { 'set-cookie': sessionCookie(madeAnew.to, { cookie, ...(held?.issuer === undefined ? {} : { adapter: held.issuer }), ...(options.maxAge === undefined ? {} : { maxAge: options.maxAge }) }) };
+    };
     /**
      * The answer to a session renewed a moment ago, or `undefined` when it was not. It is told to try again, so the browser
      * sends the cookie the refresh set. It is never given the new session, and nothing is refreshed or ended a second time.
@@ -832,30 +840,23 @@ export function createGateway(options: GatewayOptions): Gateway {
         // Another copy may have renewed it while this one asked: then there is nothing to end.
         const answer = await late(adapter);
         if (answer !== undefined) return answer;
-      } else {
-        renewedCookie = { 'set-cookie': sessionCookie(renewed, { cookie, ...(held.issuer === undefined ? {} : { adapter: held.issuer }), ...(options.maxAge === undefined ? {} : { maxAge: options.maxAge }) }) };
-      }
-      // Signed out while it was being renewed: nothing is sent for it, and no cookie is set, over anyone else's either.
-      if (ended(adapter, held.text)) {
-        renewedCookie = {};
-        return refused(json, name, 'signed out while the call was on its way');
-      }
+      } else madeAnew = { adapter, from: held.text, to: renewed };
+      /** Signed out while the call was on its way: nothing more is sent for it, and nothing of its answer is given. */
+      const gone = (): boolean => ended(adapter, held.text) || (renewed !== undefined && ended(adapter, renewed));
+      if (gone()) return refused(json, name, 'signed out while the call was on its way');
       const again = renewed === undefined ? undefined : await tokenOf(adapter, renewed);
       const second = again === undefined ? undefined : await forward(name, known, fields, again);
-      if (ended(adapter, held.text)) {
-        renewedCookie = {};
-        return refused(json, name, 'signed out while the call was on its way');
-      }
+      if (gone()) return refused(json, name, 'signed out while the call was on its way');
       if (second !== undefined && second.status !== 401 && renewed !== undefined) {
         log(`gateway: ${name} ${second.status} after one refresh`);
-        return await answerOf(json, name, second, renewedCookie);
+        return await answerOf(json, name, second, renewedCookie());
       }
       await endOnce(adapter, renewed ?? held.text);
       return refused(json, name, 'refused after one refresh', signOut);
     } catch (problem) {
-      if (problem instanceof GatewayProblem) return json(problem.status, { error: problem.message }, renewedCookie);
+      if (problem instanceof GatewayProblem) return json(problem.status, { error: problem.message }, renewedCookie());
       log(`gateway: ${name} failed`);
-      return json(502, { error: `The call "${name}" failed at the gateway.` }, renewedCookie);
+      return json(502, { error: `The call "${name}" failed at the gateway.` }, renewedCookie());
     }
   };
 

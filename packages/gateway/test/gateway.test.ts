@@ -934,3 +934,90 @@ describe('showings that arrive together are all counted', () => {
     expect(asks).toBe(1);
   });
 });
+
+describe('a sign-out while a refresh is on its way', () => {
+  /** A refresh, and then the second try at the API, each wait to be let go. */
+  function racing(options: { renewal?: string | null; failOld?: boolean } = {}) {
+    const live = new Set(['session-old']);
+    const ended: string[] = [];
+    let renew: () => void = () => undefined;
+    let answer: (fail?: boolean) => void = () => undefined;
+    const adapter: SessionAdapter = {
+      token: async session => (live.has(session) ? `token-of-${session}` : undefined),
+      refresh: async session => {
+        await new Promise<void>(done => (renew = done));
+        if (options.renewal === null) return undefined;
+        live.delete(session);
+        live.add('session-new');
+        return 'session-new';
+      },
+      signOut: async session => {
+        ended.push(session);
+        if (options.failOld === true && session === 'session-old') throw new Error('down');
+        live.delete(session);
+      },
+    };
+    const made = createGateway({
+      ...baseOptions(),
+      adapters: { 'stand-in-id': adapter },
+      fetch: async (_url, init) => {
+        if ((init.headers as Record<string, string>)['authorization'] === 'Bearer token-of-session-old') return new Response(null, { status: 401 });
+        const fail = await new Promise<boolean | undefined>(done => (answer = done));
+        if (fail === true) throw new Error('the API is gone');
+        return Response.json({ name: 'Ada' });
+      },
+    });
+    const call = made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    const signOut = (session: string): Promise<Response> => made.handle(new Request(`${SITE}/ir-gateway/sign-out`, { method: 'POST', headers: cookieFor(session) }));
+    const until = (): Promise<void> => new Promise(done => setTimeout(done, 20));
+    return { live, ended, call, signOut, until, renew: () => renew(), answer: (fail?: boolean) => answer(fail) };
+  }
+
+  test('what the refresh makes is ended, and the late answer sets no cookie', async () => {
+    const race = racing();
+    await race.until();
+    const out = race.signOut('session-old');
+    await race.until();
+    race.renew();
+    expect((await out).status).toBe(200);
+    const late = await race.call;
+    expect(late.status).toBe(401);
+    expect(late.headers.get('set-cookie')).toBeNull();
+    expect([...race.live]).toEqual([]);
+  });
+
+  for (const [what, renewal] of [['gives nothing', null], ['does not land in time', 'never']] as const) {
+    test(`a session that could not be ended is told, when the refresh ${what}`, async () => {
+      const race = racing({ failOld: true, ...(renewal === null ? { renewal } : {}) });
+      await race.until();
+      const out = race.signOut('session-old');
+      await race.until();
+      if (renewal === null) race.renew();
+      expect((await out).status).toBe(502);
+    });
+  }
+
+  test('a failure after the refresh sets no cookie once the session is ended', async () => {
+    const race = racing();
+    await race.until();
+    race.renew();
+    await race.until();
+    await race.signOut('session-old');
+    race.answer(true);
+    const late = await race.call;
+    expect(late.headers.get('set-cookie')).toBeNull();
+    expect(race.ended).toContain('session-new');
+  });
+
+  test('a sign-out of the renewed session stops the cookie too', async () => {
+    const race = racing();
+    await race.until();
+    race.renew();
+    await race.until();
+    await race.signOut('session-new');
+    race.answer();
+    const late = await race.call;
+    expect(late.headers.get('set-cookie')).toBeNull();
+    expect([...race.live]).toEqual([]);
+  });
+});
