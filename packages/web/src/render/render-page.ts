@@ -187,10 +187,11 @@ export function keepTyped(target: HTMLElement): Typed {
   return { values, focused };
 }
 
-export function restoreTyped(target: HTMLElement, typed: Typed): void {
+/** Gives kept words back to their fields, except those in `newer`, which the person has changed since. */
+export function restoreTyped(target: HTMLElement, typed: Typed, newer?: WeakSet<EventTarget>): void {
   for (const [key, input] of fieldKeys(target)) {
     const kept = typed.values.get(key);
-    if (kept !== undefined) {
+    if (kept !== undefined && newer?.has(input) !== true) {
       input.value = kept.value;
       if (input instanceof HTMLInputElement && kept.checked !== undefined) input.checked = kept.checked;
     }

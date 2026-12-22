@@ -11,7 +11,9 @@ test('nothing a page drew for one visitor stays for the next, or for no one', ()
   const ben = { ...nothing, data: 'data of ben' };
   // Send with an empty note is not sent: the field is required.
   const changed = (end: unknown) => ({ start, end, sent: [] });
-  expect(seen).toEqual(
+  const { 'typed again': again, ...changes } = seen;
+  expect(again).toEqual({ untouched: 'older words', newer: 'newer words', erased: '' });
+  expect(changes).toEqual(
     Object.fromEntries(
       ['needs', 'open'].flatMap(page => [
         ...['routine', 'site', 'message', 'sign out, then another'].map(how => [`${page}: ${how}`, changed(ben)]),

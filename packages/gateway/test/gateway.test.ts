@@ -1194,3 +1194,28 @@ describe('a signed-out session, asked for before, during or after a refresh, a c
   }
 
 });
+
+describe('a signed-out session shown again much later', () => {
+  test('is logged once, naming the adapter and never the session, and stays signed out', async () => {
+    const lines: string[] = [];
+    const { gateway: made } = gateway({ log: line => void lines.push(line) });
+    const ask = async (path: string, method: string): Promise<Response> => made.handle(new Request(`${SITE}/ir-gateway/${path}`, { method, headers: cookieFor('session-old') }));
+    const again = (): number => lines.filter(line => line.includes('new session at each sign-in')).length;
+    await ask('sign-out', 'POST');
+    await ask('session', 'GET');
+    expect(again()).toBe(0);
+    const realNow = Date.now;
+    Date.now = () => realNow() + 11_000;
+    try {
+      expect(await (await ask('session', 'GET')).json()).toEqual({ signedIn: false });
+      await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+      await ask('session', 'GET');
+    } finally {
+      Date.now = realNow;
+    }
+    expect(again()).toBe(1);
+    const said = lines.find(line => line.includes('new session at each sign-in')) ?? '';
+    expect(said).toContain('stand-in-id');
+    expect(said).not.toContain('session-old');
+  });
+});
