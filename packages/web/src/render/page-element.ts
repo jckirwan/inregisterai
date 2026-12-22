@@ -106,6 +106,8 @@ export class IrPage extends HTMLElement {
     this.#left = next?.visitor.left() ?? 0;
     this.#stopWatching();
     this.#loaded = undefined;
+    // Another layer counts its own visitors, so nothing is carried from the last one.
+    this.#before = undefined;
     this.#follow();
     this.#queue();
   }
@@ -233,8 +235,9 @@ export class IrPage extends HTMLElement {
     forgetPage(this);
     this.#drawn = undefined;
     this.#stopWatching();
+    // What was public stays on screen while it is asked for again. The following itself takes off what was the visitor's.
+    this.#before = this.#loaded ?? this.#before;
     this.#loaded = undefined;
-    this.#before = undefined;
     return true;
   }
 
@@ -271,9 +274,8 @@ export class IrPage extends HTMLElement {
     // The same page asked for again starts from the answers it already shows. A call that failed is waited for again.
     const before = this.#before?.page === page.name ? this.#before.followed : undefined;
     this.#before = undefined;
-    const keep = Object.fromEntries(names.filter(name => before?.status[name] === 'ready').map(name => [name, before?.data[name]]));
     const loaded: Loaded = { page: page.name, followed: undefined as unknown as FollowedData };
-    loaded.followed = followData(contract, { page: page.name, items: page.data ?? {}, keep, changed: ended => this.#report(loaded, ended) });
+    loaded.followed = followData(contract, { page: page.name, items: page.data ?? {}, keep: before, changed: ended => this.#report(loaded, ended) });
     this.#loaded = loaded;
     loaded.followed.set(contract.state.get());
     return loaded.followed;

@@ -5,7 +5,7 @@ import type { QueryHandle, QuerySnapshot } from '../contract/cache.ts';
 import type { Answer, Reason } from '../contract/activation.ts';
 import type { ContractLayer } from '../contract/layer.ts';
 import { followData } from '../contract/follow-data.ts';
-import type { FollowedItem } from '../contract/follow-data.ts';
+import type { FollowedData, FollowedItem } from '../contract/follow-data.ts';
 import type { ContractState } from '../contract/store.ts';
 import type { CallStatus } from '../render/bindings.ts';
 
@@ -123,20 +123,32 @@ export function usePageData(page: { readonly name: string; readonly data?: Reado
   const key = stableText([page?.name ?? null, page?.data ?? null]);
   const store = useMemo(() => {
     const items = page?.data ?? {};
-    let snapshot: PageData = { data: {}, status: Object.fromEntries(Object.keys(items).map(name => [name, 'pending'])), state: layer.state.get() };
+    const pending: PageData['status'] = Object.fromEntries(Object.keys(items).map(name => [name, 'pending']));
+    let followed: FollowedData | undefined;
+    let snapshot: PageData = { data: {}, status: pending, state: layer.state.get() };
+    let left = layer.visitor.left();
+    const read = (): PageData => {
+      left = layer.visitor.left();
+      return { data: followed?.data ?? {}, status: followed?.status ?? pending, state: layer.state.get() };
+    };
     return {
-      get: (): PageData => snapshot,
+      // A visitor who left since the last reading takes their rows with them, even while nothing is listened to.
+      get: (): PageData => {
+        if (left !== layer.visitor.left()) snapshot = read();
+        return snapshot;
+      },
       subscribe(tell: () => void): () => void {
         let taking = true;
         const publish = (): void => {
           if (taking) return;
-          snapshot = { data: followed.data, status: followed.status, state: layer.state.get() };
+          snapshot = read();
           tell();
         };
-        const followed = followData(layer, { page: page?.name ?? '', items, keep: snapshot.data, changed: publish });
+        const mine = followData(layer, { page: page?.name ?? '', items, keep: followed, changed: publish });
+        followed = mine;
         const take = (): void => {
           taking = true;
-          followed.set(layer.state.get());
+          mine.set(layer.state.get());
           taking = false;
           publish();
         };
@@ -144,7 +156,7 @@ export function usePageData(page: { readonly name: string; readonly data?: Reado
         take();
         return () => {
           stop();
-          followed.stop();
+          mine.stop();
         };
       },
     };

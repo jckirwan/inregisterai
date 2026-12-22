@@ -66,6 +66,8 @@ In the browser, give the same answer to the cache before the page is drawn, so i
 layer.prime(asked.books.call, asked.books.input, books);
 ```
 
+This works for public calls only. A signed-in visitor's list is asked for in the browser: nothing says who a server's answer was drawn for, and `prime` does not take it.
+
 ## Coming back from a record
 
 The view is in the address, so reload, a shared link and Back give it again. Your site's link handling must keep the query of `link.href` when it changes the address, then call `layer.addressChanged()`.

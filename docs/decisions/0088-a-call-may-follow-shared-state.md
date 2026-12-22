@@ -20,6 +20,8 @@ A list its API searches, sorts and pages is on most sites. Everything for it loo
 
 "A new search goes to page 1" is the action's own `sets`, not a rule inside the runtime: it is plain to read in the definition, and IR667 catches its absence.
 
+- **What is kept belongs to whoever it was shown to** ([0060](0060-the-signed-in-visitor-and-the-gateway.md), [0075](0075-a-sign-in-that-cannot-tell-says-so.md)). A visitor's rows go at once when that visitor leaves, whatever the newest question is doing. The rule is in the shared follower, not in each adapter. Public rows stay. `prime` never takes a visitor's answer, since nothing says who the server drew it for.
+
 ## Consequences
 
 - A page is known to be paged by a call input named `page`. An API that names it another way, or pages by cursor, gets IR666 as a warning only, and no IR667.

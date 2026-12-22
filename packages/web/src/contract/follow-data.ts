@@ -2,6 +2,9 @@
  * Following a page's data (record 0088), for every way a page is drawn. It asks each call with what the page's card says,
  * asks again when the shared state an input reads changes, and keeps what is shown until the answer to the newest question
  * is in: `pending` while it waits, `error` when it fails. It knows no framework: `ir-page` and the React adapter use it.
+ *
+ * A visitor's answer is kept only for the visitor it was shown to (0060, 0075). Whose it is goes with it, and it is looked
+ * at each time the data is read, so it is gone at once whatever the current question is doing, and no adapter can hand it on.
  */
 import type { CallStatus } from '../render/bindings.ts';
 import { inputOf } from './input.ts';
@@ -32,8 +35,8 @@ export interface FollowOptions {
   /** The page's name, for what is said when a call fails. */
   readonly page: string;
   readonly items: Readonly<Record<string, FollowedItem>>;
-  /** Answers already shown, from the last time this page was followed. */
-  readonly keep?: Readonly<Record<string, unknown>>;
+  /** The last following of this page by the same layer, whose answers are shown until new ones come. */
+  readonly keep?: FollowedData | undefined;
   /** Told each time one call's place changes. `ended` is there when it answered or failed. */
   readonly changed: (ended?: { readonly name: string; readonly call: string; readonly status: 'ready' | 'error'; readonly reason?: string }) => void;
 }
@@ -46,9 +49,27 @@ export function visitorStatus(state: ContractState | undefined, contract: Contra
   return typeof status === 'string' ? status : 'unknown';
 }
 
+/** For each following, how many visitors had left when each visitor's answer it shows was taken. */
+const whose = new WeakMap<FollowedData, Map<string, number>>();
+
 export function followData(contract: ContractLayer, options: FollowOptions): FollowedData {
-  let data: Readonly<Record<string, unknown>> = Object.fromEntries(Object.keys(options.items).flatMap(name => (options.keep !== undefined && Object.hasOwn(options.keep, name) ? [[name, options.keep[name]]] : [])));
-  let status: Readonly<Record<string, CallStatus>> = Object.fromEntries(Object.keys(options.items).map(name => [name, Object.hasOwn(data, name) ? 'ready' : 'pending']));
+  const names = Object.keys(options.items);
+  // Read before its owners: reading clears what is no longer this visitor's.
+  const kept = options.keep?.data;
+  const owner = new Map(options.keep === undefined ? [] : whose.get(options.keep));
+  let data: Readonly<Record<string, unknown>> = Object.fromEntries(names.flatMap(name => (kept !== undefined && Object.hasOwn(kept, name) ? [[name, kept[name]]] : [])));
+  let status: Readonly<Record<string, CallStatus>> = Object.fromEntries(names.map(name => [name, Object.hasOwn(data, name) ? 'ready' : 'pending']));
+
+  /** Takes off what was shown to a visitor who has since left. Asked before anything is read. */
+  const clear = (): void => {
+    for (const name of Object.keys(data)) {
+      const item = options.items[name];
+      if (item === undefined || !contract.visitor.isVisitorCall(item.call) || owner.get(name) === contract.visitor.left()) continue;
+      const { [name]: _gone, ...rest } = data;
+      data = rest;
+      status = { ...status, [name]: 'pending' };
+    }
+  };
   /** What is followed for each name, by the input it was asked with. */
   const watching = new Map<string, { readonly key: string; readonly stop: () => void }>();
 
@@ -59,11 +80,13 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
 
   /** An answer, or a failure with what there was before it. A failed call keeps the data that was shown, and says it failed. */
   const settle = (name: string, item: FollowedItem, value: unknown, reason?: string): void => {
+    clear();
     let failure = reason;
     if (value !== undefined) {
       try {
         const turned = item.map === undefined ? value : contract.map(item.map, value);
         if (!Object.is(data[name], turned)) data = { ...data, [name]: turned };
+        owner.set(name, contract.visitor.left());
       } catch (error) {
         failure ??= error instanceof Error ? error.message : String(error);
       }
@@ -119,11 +142,13 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
     look();
   };
 
-  return {
+  const followed: FollowedData = {
     get data() {
+      clear();
       return data;
     },
     get status() {
+      clear();
       return status;
     },
     set(state) {
@@ -134,4 +159,6 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
       watching.clear();
     },
   };
+  whose.set(followed, owner);
+  return followed;
 }
