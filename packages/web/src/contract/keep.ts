@@ -85,7 +85,7 @@ export interface Keeper {
  * Slices are added as their owners activate. A write that storage refuses (it may be full) is said once on the console,
  * and the rest carry on.
  */
-export function createKeeper(store: Store<ContractState>, prefix: string): Keeper {
+export function createKeeper(store: Store<ContractState>, prefix: string, mayKeep: (name: string) => boolean = () => true): Keeper {
   const slices: Record<string, StateSlice> = {};
   let channel: BroadcastChannel | undefined;
   let fromOtherTab = false;
@@ -96,7 +96,8 @@ export function createKeeper(store: Store<ContractState>, prefix: string): Keepe
     for (const [name, slice] of Object.entries(slices)) {
       const was = stateAt(before, name);
       const now = stateAt(next, name);
-      if (Object.is(was, now)) continue;
+      // Not this page's to write: a visitor's slice whose storage says it is someone else's, or no one's (0075).
+      if (Object.is(was, now) || !mayKeep(name)) continue;
       try {
         storageFor(slice.keep)?.setItem(`${prefix}:${name}`, JSON.stringify(now));
       } catch {
@@ -154,8 +155,8 @@ export function createKeeper(store: Store<ContractState>, prefix: string): Keepe
  * Takes these slices out of storage, in this tab's session storage and the browser's local storage alike (0060: sign-out).
  * A slice that activates later then starts from its starting value, never from what a visitor left.
  */
-export function forgetKept(names: readonly string[], prefix: string): void {
-  for (const keep of ['tab', 'browser'] as const) {
+export function forgetKept(names: readonly string[], prefix: string, areas: readonly ('tab' | 'browser')[] = ['tab', 'browser']): void {
+  for (const keep of areas) {
     const storage = storageFor(keep);
     for (const name of names) {
       try {

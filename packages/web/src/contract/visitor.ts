@@ -79,6 +79,12 @@ export interface Visitor {
    * name: only a keyed hash, so the page can tell the same visitor came back. A chosen sign-out forgets it.
    */
   subject(): string | undefined;
+  /** Resolves once the status is no longer `unknown`, or the layer is closed. */
+  settled(): Promise<void>;
+  /** Do these state paths reach a slice marked as the visitor's? */
+  writes(paths: readonly string[]): boolean;
+  /** May this slice be read from storage, and written to it, now? A visitor's only when that area says it is theirs. */
+  mayKeep(name: string): boolean;
   close(): void;
 }
 
@@ -92,7 +98,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
   const used = Object.values(apis).some(api => VISITOR_SOURCES.includes(api.session?.source ?? 'none'));
   // A site with no sign-in: nothing is read, nothing joins the store, nothing is asked.
   if (!used) {
-    return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, close: () => undefined };
+    return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, mayKeep: () => true, close: () => undefined };
   }
   const sourceOfCall = (name: string): string => {
     const api = calls[name]?.backend?.api;
@@ -112,31 +118,37 @@ export function createVisitor(options: VisitorOptions): Visitor {
   let forgotten = 0;
   let subject: string | undefined;
   /**
-   * Whose kept slices are in storage: the subject of the visitor who kept them, beside them. Kept slices are read back
-   * only for that same visitor. Storage can be read and changed by any script on the site, so this only ever leads to
-   * forgetting more, never to showing more.
+   * Whose kept slices are in each storage area (0075): the subject, kept beside them in that same area, since one tab's
+   * storage can outlive what another tab did. Storage can be read and changed by any script on the site, so this only
+   * ever leads to forgetting more, never to showing more.
    */
-  const keptBy = `${keepAs}:visitor-subject`;
-  const storage = (): Storage | undefined => {
+  const ownedBy = `${keepAs}:visitor-owner`;
+  const AREAS = ['tab', 'browser'] as const;
+  type Area = (typeof AREAS)[number];
+  const storage = (area: Area): Storage | undefined => {
     try {
-      return globalThis.localStorage;
+      return area === 'tab' ? globalThis.sessionStorage : globalThis.localStorage;
     } catch {
       return undefined;
     }
   };
-  const readKeptBy = (): string | undefined => {
+  const ownerOf = (area: Area): string | undefined => {
     try {
-      return storage()?.getItem(keptBy) ?? undefined;
+      return storage(area)?.getItem(ownedBy) ?? undefined;
     } catch {
       return undefined;
     }
   };
-  const writeKeptBy = (who: string | undefined): void => {
-    try {
-      if (who === undefined) storage()?.removeItem(keptBy);
-      else storage()?.setItem(keptBy, who);
-    } catch {
-      // Storage that is switched off keeps nothing, so there is nothing to tell apart.
+  const writeOwner = (who: string | undefined): void => {
+    for (const area of AREAS) {
+      try {
+        if (who === undefined) storage(area)?.removeItem(ownedBy);
+        else storage(area)?.setItem(ownedBy, who);
+        // The one marker all tabs once shared says nothing about what is in this area. It is not believed, and goes.
+        storage(area)?.removeItem(`${keepAs}:visitor-subject`);
+      } catch {
+        // Storage that is switched off keeps nothing, so there is nothing to tell apart.
+      }
     }
   };
   /** Every answer and slice that was the visitor's is forgotten: the cache, the store and storage. Public content stays. */
@@ -145,7 +157,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
     // A chosen sign-out forgets who it was. A session that ran out keeps it, so the same visitor can have their work back.
     if (next === 'signed-out') {
       subject = undefined;
-      writeKeptBy(undefined);
+      writeOwner(undefined);
     }
     options.cache().forget(visitorCalls);
     let state = store.get();
@@ -199,6 +211,9 @@ export function createVisitor(options: VisitorOptions): Visitor {
     again = undefined;
   };
 
+  /** Who waits to hear who the visitor is. */
+  const waiting = new Set<() => void>();
+
   const check = async (): Promise<VisitorStatus> => {
     stopAsking();
     const ask = options.client?.session;
@@ -244,13 +259,15 @@ export function createVisitor(options: VisitorOptions): Visitor {
     pause = options.retry ?? SESSION_RETRY;
     const before = status();
     if (signedIn) {
-      // Nothing of anyone else may stay, even what a page kept to give back: the slices kept in storage are this visitor's
-      // only when the gateway names the same subject as the one who kept them. No subject, or another one, forgets them all.
-      // No subject is never the same visitor, even on a page already signed in: a second sign-in cannot be told apart.
-      const same = who !== undefined && (before === 'signed-in' ? who === subject : (subject ?? readKeptBy()) === who);
-      if (!same) forget('signed-out', false);
+      // Nothing of anyone else may stay, even what a page kept to give back. No subject is never the same visitor, even on
+      // a page already signed in: a second sign-in cannot be told apart.
+      if (who === undefined || (subject !== undefined && subject !== who) || (before === 'signed-in' && subject !== who)) forget('signed-out', false);
+      // Each area's slices stay only when its own marker names this visitor. Otherwise they go before anything reads them.
+      for (const area of AREAS) {
+        if (who === undefined || ownerOf(area) !== who) forgetKept(visitorSlices, keepAs, [area]);
+      }
       subject = who;
-      writeKeptBy(who);
+      writeOwner(who);
       // Kept slices already in the store were held at their starting values: they are read back now, in the same write as
       // the status. Anyone else's were forgotten above. A slice that joins later reads its own.
       let next = withStateAt(store.get(), VISITOR_SLICE, { status: 'signed-in' });
@@ -309,8 +326,29 @@ export function createVisitor(options: VisitorOptions): Visitor {
       return state;
     },
     subject: () => subject,
+    settled() {
+      if (closed || status() !== 'unknown') return Promise.resolve();
+      return new Promise(done => {
+        const finish = (): void => {
+          stop();
+          waiting.delete(finish);
+          done();
+        };
+        const stop = store.subscribe(() => {
+          if (status() !== 'unknown') finish();
+        });
+        waiting.add(finish);
+      });
+    },
+    writes: paths => paths.some(path => visitorSlices.some(name => path === name || path.startsWith(`${name}.`) || name.startsWith(`${path}.`))),
+    mayKeep(name) {
+      const keep = visitorSlices.includes(name) ? slices[name]?.keep : undefined;
+      if (keep !== 'tab' && keep !== 'browser') return true;
+      return status() === 'signed-in' && subject !== undefined && ownerOf(keep) === subject;
+    },
     close() {
       closed = true;
+      for (const finish of [...waiting]) finish();
       stopAsking();
       stopWaiting();
       channel?.close();
