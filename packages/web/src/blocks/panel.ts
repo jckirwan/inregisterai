@@ -31,6 +31,9 @@ export const INVERSE_KEPT: Readonly<Record<string, string>> = {
  * drawn on `--inverse-raised`, with the panel's words held to 4.5 on it; and the edge between parts is `--inverse-line`. A brand
  * that sets none of them draws the panel as before. Marks, avatars, tooltips and data colours keep their own colours: each is a pair
  * the floors hold, in a box of its own.
+ *
+ * A button that keeps its own fill keeps the page's tones for its words (the brand stylesheet does that), and every button with
+ * a fill or an edge is ringed in the panel's words (`--ir-area-ring`, issue 350), so its shape is seen on the panel.
  */
 export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
   '--color-surface': 'var(--inverse-panel)',
@@ -57,6 +60,7 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
   '--badge-surface': 'var(--inverse-panel)',
   '--badge-text': 'var(--ir-page-surface)',
   '--badge-border-color': 'var(--ir-page-surface)',
+  '--ir-area-ring': 'var(--rule-width) solid var(--ir-page-surface)',
 };
 
 /**

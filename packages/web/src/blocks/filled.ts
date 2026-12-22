@@ -10,6 +10,8 @@ export const FILLED_SWAPS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(
     Object.entries(INVERSE_SWAPS).map(([name, value]) => [name, value === 'var(--inverse-panel)' || value === 'var(--inverse-raised)' ? 'var(--wash-action)' : 'var(--wash-action-text)']),
   ),
+  // A ring is a whole edge, not a colour: a button's fill may be lost on this one as it may on a panel (#350).
+  '--ir-area-ring': 'var(--rule-width) solid var(--wash-action-text)',
   '--color-success': 'var(--wash-action-text)',
   '--color-warning': 'var(--wash-action-text)',
   '--color-disabled': 'var(--wash-action-text)',

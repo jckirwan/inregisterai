@@ -1122,6 +1122,15 @@
 }
 
 /*
+ * A dark area, such as an inverse panel or a band, names a ring in its own words (`--ir-area-ring`), since a brand's fills
+ * and edges are held against the page and may be lost on the area's fill (issue 350). A quiet and a text button have no edge
+ * of their own, and a focused button keeps its focus ring. On the page nothing names a ring, so nothing is drawn.
+ */
+:is(.ir-frame-button, .ir\:ir-frame-button):where(:not(.ir-quiet, .ir-quiet-edge)):not(:focus-visible) {
+  outline: var(--ir-area-ring, none);
+}
+
+/*
  * The case of the letters on one use of a block: a fixed list, not a look. The words in the content stay as written, so a
  * screen reader reads them as written. These are not in a layer, so they beat a heading's or a button's own case. Each names its class twice, so a row of tabs that draws its buttons without a case does not beat them: the release puts every rule in one layer, where a longer selector wins.
  */

@@ -12,11 +12,17 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **Carousel motion** (#341). A `slides` behaviour and a `carousel` recipe: previous, next, a swipe, a slide between panels, and a timed move that is off until a person presses play. It waits under the pointer and focus, and nothing moves for a person who asked for less motion. A `playing` that nothing can turn off is refused (IR153).
 - **A site may be fixed at build time** ([0089](docs/decisions/0089-a-site-may-be-fixed-at-build-time.md), #365). With `fixedAtBuild` in `inregister.json`, `generate` writes the cards and stylesheet rules the site's pages reach. It is off unless asked for, and refused on a site that follows a registry live, which stays the normal way.
 - **A section filled with the action colour** ([0090](docs/decisions/0090-a-section-filled-with-the-action-colour.md), #340). `"wash": "action"` on a `stack`, and what is in it takes the colour that reads on the fill. `--wash-action` and `--wash-action-text` set the pair, and the check holds it at 4.5. A badge, a tag and a button take the step too.
+- **IR528** refuses a button tone that cannot be read on the button's own fill, and a see-through button fill that leaves words unreadable inside an inverse panel.
 
 ### Changed
 
 - `carousel` and `slideshow` are no longer other names of the left-out `auto-playing-carousel`.
 - A button that turns a value over with `not` now counts as a way to set it back to false (IR153).
+
+### Fixed
+
+- **A button with a tone can be read in an inverse panel and in a band** (#350). A second, quiet or text button keeps its own fill there, so its tone is now the page's, not the dark area's light words.
+- **A button's shape is seen in an inverse panel and in a band** (#350). Every button with a fill or an edge is ringed there in the area's words, as thick as `--rule-width`. This changes how those buttons look in dark areas on existing sites. A block of your own that swaps colours sets `--ir-area-ring` to get the same ([guide](docs/brands.md#a-dark-area)).
 
 ## 0.11.0 - Unreleased
 

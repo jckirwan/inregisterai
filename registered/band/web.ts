@@ -39,6 +39,7 @@ const BUTTON_STATES_AT_REST: Readonly<Record<string, string>> = Object.fromEntri
  * and 1.4.11): fields, ticks, badges and error words included. A field, tick box or badge takes the band's own colour
  * and is drawn by its edge. Error words lose their red inside a band, so they read; they still say they are an error.
  * Marks, avatars and tooltips keep their own colours: each is a pair the floors hold, drawn in a box of its own.
+ * A button with a fill or an edge is ringed in the band's words (`--ir-area-ring`), so its shape is seen on the band.
  */
 const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, string>>>> = {
   plain: {},
@@ -68,6 +69,7 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--badge-surface': 'var(--band-button)',
     '--badge-text': 'var(--band-button-text)',
     '--badge-border-color': 'var(--band-button-text)',
+    '--ir-area-ring': 'var(--rule-width) solid var(--band-button-text)',
   },
   inverse: {
     '--color-surface': 'var(--band-text)',
@@ -95,6 +97,7 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--badge-surface': 'var(--band-text)',
     '--badge-text': 'var(--band-surface)',
     '--badge-border-color': 'var(--band-surface)',
+    '--ir-area-ring': 'var(--rule-width) solid var(--band-surface)',
   },
 };
 
