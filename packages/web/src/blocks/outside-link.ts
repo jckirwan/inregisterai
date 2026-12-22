@@ -115,7 +115,7 @@ export class IrOutsideLink extends IrBlock {
     link.className = `${base} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]} ${steps}`.replace(/\s+/g, ' ').trim();
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));
     // The icon's own size and tone. A tone is held readable on the brand's surfaces, so it is not drawn on a filled button.
-    const filled = look === 'button' && ['', 'primary', 'danger'].includes(this.scaleStep('emphasis', ''));
+    const filled = look === 'button' && ['', 'primary', 'danger', 'success', 'warning'].includes(this.scaleStep('emphasis', ''));
     for (const part of words) if (part instanceof HTMLElement && part.hasAttribute('data-ir-icon')) stepIcon(part, this.scaleStep('iconsize', ''), filled ? '' : this.scaleStep('icontone', ''));
     // Icon only: the words sit in a span that only a screen reader finds, so the link is named by them.
     if (iconOnly) for (const part of words) if (part instanceof HTMLElement && !part.hasAttribute('data-ir-icon')) part.className = 'ir:sr-only';

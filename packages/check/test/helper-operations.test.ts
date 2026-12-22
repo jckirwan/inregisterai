@@ -117,7 +117,8 @@ describe('the list, number and group helpers compose through args (0069)', () =>
       if (count === undefined) throw new Error('no count');
       count.cases = [...count.cases, { value: 'abc', gives: 0 }, { value: null, gives: 0 }];
     });
-    expect(codes(found)).toEqual(['IR313']);
+    // IR319 as well: a shipped card with a case added is no longer the product's own.
+    expect(codes(found)).toEqual(['IR313', 'IR319']);
   });
 });
 

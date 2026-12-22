@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
 interface Seen {
+  looks340: Record<'dashed' | 'dashedFilled' | 'toned' | 'padded' | 'paddedCompact' | 'success' | 'successIcon' | 'successLink', string[]>;
   tap: Record<string, unknown>;
   loud: string[];
   quiet: string[];
@@ -155,5 +156,23 @@ describe('a disabled control says why and ignores presses', () => {
 describe('the segments look of a row', () => {
   test('draws real radios as joined segments, each at the density step of the row, and shows nothing else', () => {
     expect(seen.group).toEqual({ segments: true, radios: 2, dense: 2, straysHidden: true });
+  });
+});
+
+describe('button looks (#340)', () => {
+  test('only a second button is drawn dashed', () => {
+    expect(seen.looks340.dashed).toContain('ir-edge-dashed');
+    expect(seen.looks340.dashedFilled).not.toContain('ir-edge-dashed');
+  });
+  test('an edge in the tone is a step of the edge scale', () => {
+    expect(seen.looks340.toned).toEqual(expect.arrayContaining(['ir-tone-danger', 'ir-outline-tone']));
+  });
+  test("a text button with padded keeps the button's room, at each density", () => {
+    expect(seen.looks340.padded).toEqual(expect.arrayContaining(['ir:px-ir-button-x', 'ir:py-ir-button-y', 'ir:min-h-ir-button']));
+    expect(seen.looks340.paddedCompact).toContain('ir:px-ir-button-x-compact');
+  });
+  test('success and warning are filled, so an icon on them takes no tone', () => {
+    expect(seen.looks340.success).toContain('ir-emphasis-success');
+    for (const icon of [seen.looks340.successIcon, seen.looks340.successLink]) expect(icon.filter(name => name.startsWith('ir-tone-') || name.startsWith('ir-icontone-'))).toEqual([]);
   });
 });

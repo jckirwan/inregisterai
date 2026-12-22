@@ -12,6 +12,7 @@ const CLI = join(ROOT, 'packages', 'check', 'src', 'cli.ts');
 /** Each mistake file and exactly the codes it must raise. */
 const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'hand-rolled-button.json': ['IR101'],
+  'filter-on-a-field-that-is-not-there.json': ['IR320'],
   'recomposed-pricing.json': ['IR402'],
   'typed-in-words.json': ['IR201'],
   // The new word is also not used by any page yet, so IR214 warns beside the two errors.
@@ -23,7 +24,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'word-only-spaces.json': ['IR218', 'IR218', 'IR218'],
   'unreadable-brand.json': ['IR505'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(44).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
+  'brand-value-with-css.json': [...Array(57).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too. Brand A
   // has a page backdrop, so the two pale edges fail again where its glows meet.
@@ -34,7 +35,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(47).fill('IR509'),
+  'see-through-page-colour.json': Array(61).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
@@ -51,6 +52,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'unknown-helper.json': ['IR310'],
   'helper-wrong-value.json': ['IR317'],
   'site-own-helper.json': ['IR318'],
+  'redeclared-helper.json': ['IR319'],
+  'helper-sets-wrong-shape.json': ['IR311'],
   'unknown-formatter.json': ['IR314'],
   'sentence-with-two-numbers.json': ['IR209'],
   'link-to-nowhere.json': ['IR114'],
@@ -87,6 +90,13 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'owner-makes-itself-eager.json': ['IR616'],
   'tiers-names-no-owner.json': ['IR617'],
   'action-sets-other-owners-state.json': ['IR620'],
+  'address-field-not-in-the-shape.json': ['IR658'],
+  'two-fields-with-one-address-name.json': ['IR659'],
+  'page-address-of-a-slice-without-one.json': ['IR660'],
+  'password-in-the-address.json': ['IR661'],
+  'answer-runs-into-the-address.json': ['IR661'],
+  'address-shared-across-tabs.json': ['IR662'],
+  'address-no-page-lists.json': ['IR663'],
   // "@args.planId" in sets is read as a bind, as on a page, so the argument it names must be one the action takes (#137).
   'action-sets-from-a-misspelled-arg.json': ['IR609'],
   'owner-wait-too-short.json': ['IR623'],

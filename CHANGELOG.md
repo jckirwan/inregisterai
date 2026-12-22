@@ -4,7 +4,41 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## 0.9.0 - Unreleased
+## 0.10.0 - Unreleased
+
+### Added
+
+- **State kept in the page's address** ([0073](docs/decisions/0073-a-slice-may-keep-chosen-fields-in-the-pages-address.md), #347). A slice names the fields it keeps with `address`, and a page names the slices. A filtered view can be bookmarked, shared, reopened and drawn on a server. A visitor's slice, a name that looks like a secret and a value from a call's answer are never written there. New codes IR658 to IR663. New in `@inregister/web`: `layer.addressChanged()`, the `address` option of `drawPage` and `renderPageToHtml`, `stateForAddress`, `readAddress`, `writeAddress` and `overlayStack().tookPop(event)`.
+- **Filter, sort and search a list** ([0074](docs/decisions/0074-filter-sort-and-search-a-list-by-named-tests.md), #346). New helpers `where`, `sorted`, `values` and `read-number`; `count` counts a group's filled fields. An arg may hold binds inside a list or a group. IR320 names a field the items do not have.
+- **A variant set may say `as`** ([0070](docs/decisions/0070-a-variant-is-asked-for-within-its-sets-name.md), #338), so two libraries can each have a `default`.
+- **The device's own font** ([0071](docs/decisions/0071-a-brand-may-ask-for-the-devices-own-font.md), #339). A brand puts `system-ui`, `ui-serif`, `ui-monospace` or `ui-rounded` first, with no file and no IR816.
+- **More button and slider looks** (#340). Button: `dashed`, `padded`, `success` and `warning` emphasis, and `outline: tone`. New optional brand settings: `--button-success-*`, `--button-warning-*`, `--edge-tone`, `--slider-thumb-ring` and `--slider-thumb-ring-width`.
+- **A gateway adapter may say a session was just renewed** ([0075](docs/decisions/0075-a-sign-in-that-cannot-tell-says-so.md), #348) with `justRenewed(session)`, so several copies of a site do not sign out a visitor who renews twice at once.
+
+### Changed
+
+- **The shipped variant looks are picked within their library's name** (0070): `shadcn.secondary`, `mui.outlined`. See below.
+- **A shipped helper's card must be the product's own** ([0072](docs/decisions/0072-a-shipped-helpers-card-is-the-products-own.md), IR319, #345). A card with the same name that says something else is refused.
+- **More helper args are held to their shape** (#345): `with-field`, `toggled` and `added` (IR311) and `plus` (IR309).
+- Words drawn in a see-through page colour now give IR509, a warning.
+
+### Fixed
+
+- **A sign-in service that fails no longer signs visitors out** (#348). The gateway answers "cannot tell now", the cookie stays and the page asks again. A sign-out that failed is reported, and `signOut()` rejects.
+- **What is on the page belongs to the visitor who is signed in** (#349, 0075). When the visitor changes or signs out, in this tab or another, the page drops what it drew, loaded and was typed for the one before, open dialogs included. A page brought back by the Back button asks again before it shows anything of a visitor's. Kept state is shown only once sign-in is confirmed, and is not erased by a reload. A press made while sign-in is being checked waits, then runs on the kept state.
+- **A sign-out holds** (#348, 0075). From the moment it is asked, the gateway never honours that session again, nor one renewed from it, and the page and the other tabs forget the visitor without waiting for the gateway.
+- **A table keeps the rows that stay** when its list changes, and a long list is worked out again only when what it reads changed (#346).
+
+### Upgrading from 0.9
+
+- **Variant names.** `bun packages/migrate/src/cli.ts upgrade <definition folder> --write` rewrites them, then run `bun run format <definition folder>`.
+- **Helpers.** Copy the release's whole `library/` folder. Take product helpers out of your own `helpers.json`: a copy from an older release may differ and be refused.
+- **Fonts.** A registered font named as one of the device's own (IR811) needs another name.
+- **A sign-in adapter must give a new session at each sign-in.** One that gives the same session again after a sign-out is refused, and the visitor cannot sign back in until that copy restarts.
+- **`layer.visitor.check()`** now takes the visitor off the page when the gateway does not answer, since someone else may have just signed in. A site that only wants to look again calls `check({ routine: true })`.
+- **Your own `OverlayStack` or `ContractLayer`** needs the new method. Run `generate` again so the plan carries `address`.
+
+## 0.9.0 - 2026-12-22
 
 ### Added
 

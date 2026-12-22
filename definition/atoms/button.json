@@ -61,6 +61,14 @@
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
+    "dashed?": {
+      "type": "boolean",
+      "description": "Draws a second button's edge dashed, in its edge colour, such as a button that adds another item. Only for the secondary emphasis."
+    },
+    "padded?": {
+      "type": "boolean",
+      "description": "Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis."
+    },
     "tap?": "scale:tap",
     "expands?": {
       "type": "boolean",
@@ -115,6 +123,24 @@
       "if": "arrow",
       "needs": "expands",
       "why": "The arrow is the cue that a button opens a box, so there is nothing to show or hide without expands."
+    },
+    {
+      "if": "dashed",
+      "needs": { "emphasis": "secondary" },
+      "why": "Only a second button has an edge of its own to dash. A filled button's edge is lost in its fill, and a quiet or text button has none."
+    },
+    { "if": "dashed", "refuses": "iconframe", "why": "A button drawn as its icon alone has no dashed look." },
+    {
+      "if": "padded",
+      "needs": { "emphasis": "text" },
+      "why": "Other buttons already have the brand's room round their words."
+    },
+    { "if": "padded", "refuses": "paddinginline", "why": "Both set the room to the sides." },
+    { "if": "padded", "refuses": "paddingblock", "why": "Both set the room above and below." },
+    {
+      "if": "padded",
+      "refuses": { "reach": "words" },
+      "why": "One gives the button room and the other takes all of it away."
     },
     { "if": "iconsize", "needs": "icon", "why": "It sizes an icon, so it needs one." },
     { "if": "icontone", "needs": "icon", "why": "It colours an icon, so it needs one." },

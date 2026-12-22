@@ -85,15 +85,33 @@ Read `@state.visitor.status` to know where the visitor is: `unknown`, `signed-in
 
 ## When a session runs out
 
-The gateway refreshes once and tries again. Calls refused at the same moment share that one refresh. A call that was already on its way with the old session, and is refused just after, is told to try again (`409`, `ir-retry: once`). The generated client sends it once more with the new cookie; it is never handed the new session. Each retry is logged. An old session shown three times after it was renewed is taken as stolen, ended at the adapter, and refused. If it fails, the visitor is signed out, the sign-in step shows, and what they typed is kept for 15 minutes, for the same visitor only. A password, a hidden value or a one-time code is never kept. Give your adapter a `subject` so the gateway can tell it is them.
+The gateway refreshes once and tries again. Calls refused at the same moment share that one refresh. A call that was already on its way with the old session, and is refused just after, is told to try again (`409`, `ir-retry: once`). The generated client sends it once more with the new cookie; it is never handed the new session. Each retry is logged. An old session shown three times after it was renewed is taken as stolen, ended at the adapter, and refused. If the refresh gives no new session, the visitor is signed out, the sign-in step shows, and what they typed is kept for 15 minutes, for the same visitor only. A password, a hidden value or a one-time code is never kept. Give your adapter a `subject` so the gateway can tell it is them.
 
 A caller that sends its session as `Authorization: Bearer` (with `bearer: true`) is not a browser: it is never refreshed, and is told `{ "error": "expired" }` so it can renew the session itself.
 
+If your site runs several copies, give your adapter `justRenewed(session)`: was this session replaced a moment ago, by any copy? A late call with the old cookie is then told to try again on every copy.
+
+**Give a new session at each sign-in.** A session signed out is never honoured again by the gateway that signed it out, so a sign-in that hands back the same text is refused. A new one also stops session fixation. This holds for your own sign-in and for `endSession` too.
+
+## When your adapter cannot tell
+
+Answer `undefined` for a session that does not exist. Throw when you cannot tell, such as when your database is down. The gateway then answers 503, keeps the cookie and ends nothing, and the page treats it as no answer ([0075](decisions/0075-a-sign-in-that-cannot-tell-says-so.md)).
+
+No answer is not an answer. A timeout, a network error, or any error from `/session` but 401 signs no one out and removes nothing kept, and the page asks again, waiting longer each time. `layer.visitor.check()` means someone may have just signed in, so with no answer the visitor shown until then is taken off the page, as `unknown`. If you only ask to look again, call `layer.visitor.check({ routine: true })`, which keeps them shown. A sign-in in another tab takes anyone else off this one at once; the same visitor stays. When one tab finds that the visitor changed, or that no one is signed in, the other tabs hear it.
+
+When a visitor leaves, `ir-page` takes off what it drew for them, and what they began stops: calls are aborted, and later steps of an action are not run. While your own `check()` is unanswered, visitor calls and actions wait for it. A page brought back from the back-forward cache asks again, and so does a tab looked at again where there is no `BroadcastChannel`. At first load, after 5 seconds with no answer the page may show the sign-in step: nothing kept is forgotten or shown, and it keeps asking, so a slow server ends on the right page without a reload. Only a real answer, `signedIn: false` or a 401, signs out and forgets.
+
 ## Sign-out
 
-`layer.visitor.signOut()` ends the session at the adapter that issued it, clears the cookie, and forgets every answer of a visitor call and every slice marked `"visitor": true`, in every tab. Public answers stay.
+`layer.visitor.signOut()` first forgets the visitor here and in your other tabs, then ends the session at the adapter that issued it, clears the cookie, and forgets every answer of a visitor call and every slice marked `"visitor": true`, in every tab. Public answers stay.
 
-Slices marked `"visitor": true` and kept in storage carry the subject of the visitor who kept them. When someone else signs in on the same browser, or the gateway gives no subject, they are forgotten before any page reads them.
+If your adapter throws, this browser is still signed out, but the session may still be live. `signOut()` rejects and the gateway logs it. Revoke the session where it was made.
+
+A kept slice marked `"visitor": true` is shown after a reload only once the gateway confirms the same visitor. Until then it holds its starting value. An action that writes a visitor's slice, or makes a visitor's call, asked before then, waits for the answer. It fails with a reason when no visitor is confirmed within 5 seconds. Signed out, it fails whole, also when it writes public fields too.
+
+Once a visitor is confirmed, a press on a block works its binds out again, so "add" adds to the kept list; what was typed or ticked stays as it was. It fails and asks to try again when the block is gone, or when the event carries a list and what the block shows has changed. `layer.run` with values you worked out yourself fails the same way in a site with a visitor slice, unless you give `again: () => args`. With no args it runs.
+
+Kept slices marked `"visitor": true` have the subject of their visitor beside them, in each storage area: one for `keep: "tab"`, one for `keep: "browser"`. A slice is read, or written, only when its own area names the confirmed visitor. Data kept before there was a marker per area is removed. When someone else signs in on the same browser, or the gateway gives no subject, they are forgotten before any page reads them.
 
 ## An adapter
 
@@ -103,7 +121,7 @@ A provider is a card, `providers/company-id.json`, and its code beside it, regis
 { "name": "company-id", "kind": "provider", "purpose": "Signs a visitor in with our sign-in service.", "targets": { "server": "company-id.ts" } }
 ```
 
-The code exports exactly `token(session)`, `refresh(session)` and `signOut(session)`, each answering a promise, and may export `subject(session)` (IR649).
+The code exports exactly `token(session)`, `refresh(session)` and `signOut(session)`, each answering a promise, and may export `subject(session)` and `justRenewed(session)` (IR649).
 
 ## No server: the registry's gateway
 

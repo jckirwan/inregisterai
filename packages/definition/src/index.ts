@@ -1,8 +1,9 @@
 export * from './types.ts';
-export { BASE_ICON_SET, loadDefinition, withVariantSettings, wordArea } from './load.ts';
+export { BASE_ICON_SET, loadDefinition, variantKey, variantKeys, withVariantSettings, wordArea } from './load.ts';
 export { BLOCK_ICONS, ownValue, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, splitIconName } from './icons.ts';
 export type { FoundIcon } from './icons.ts';
-export { FONT_FAMILY, FONT_SUBSET, FONT_SYNTHESIS, STRETCH_KEYWORDS, brandFont, fallbackFace, firstFamily, fontMetrics, isFontStretch, isSafeFace, isUnicodeRange, measuredFace, storedFaces } from './fonts.ts';
+export { FONT_FAMILY, FONT_SUBSET, FONT_SYNTHESIS, STRETCH_KEYWORDS, brandFont, deviceFont, fallbackFace, firstFamily, fontMetrics, isFontStretch, isSafeFace, isUnicodeRange, measuredFace, storedFaces } from './fonts.ts';
+export type { DeviceFont } from './fonts.ts';
 export type { FallbackFace, FontRole } from './fonts.ts';
 export { FALLBACK_FONTS, isReadableFont, readFontMetrics } from './font-metrics.ts';
 export type { FontInstance, FontMetrics } from './font-metrics.ts';
@@ -27,3 +28,5 @@ export type { FormatOptions, FormatResult } from './format.ts';
 export { BUDGET_RANGE, DEFAULT_BUDGET, DEFAULT_WAIT, LEGACY_OWNER, OWNER_FIELDS, WAIT_RANGE, mergeOwners, ownerFromFile, ownerToFile, planOf, tiersFrom } from './owners.ts';
 export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from './plan.ts';
 export type { Plan } from './plan.ts';
+export { addressFields } from './address.ts';
+export type { AddressField } from './address.ts';

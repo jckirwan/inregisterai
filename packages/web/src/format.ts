@@ -1,5 +1,15 @@
 import type { Formatter, FormatterKind, PluralForms, Words } from '@inregister/definition';
 
+/** Each number format made once: making one costs far more than using it, and a long list uses the same few thousands of times. */
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+export function numberFormat(locale: string, options?: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = `${locale} ${JSON.stringify(options ?? {})}`;
+  let made = numberFormats.get(key);
+  if (made === undefined) numberFormats.set(key, (made = new Intl.NumberFormat(locale, options)));
+  return made;
+}
+
 /**
  * The web's code for every kind of formatter (0067). A named formatter is one of these kinds with its settings, read from
  * `formatters.json`, so a site adds its own without code. Each writes a value as words for one language and region with the
@@ -64,7 +74,7 @@ const MINUTES_IN: Readonly<Record<string, number>> = { seconds: 1 / 60, minutes:
 const KINDS: Readonly<Record<FormatterKind, Code>> = {
   number: (value, settings, _args, { locale }) => {
     const number = numberOf(value);
-    return number === undefined ? undefined : new Intl.NumberFormat(locale, digitsFor(number, settings)).format(number);
+    return number === undefined ? undefined : numberFormat(locale, digitsFor(number, settings)).format(number);
   },
   money: (value, settings, args, { locale }) => {
     const number = numberOf(value);
@@ -72,18 +82,18 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
     const given = typeof args['currency'] === 'string' && args['currency'] !== '' ? args['currency'] : settings.currency;
     try {
       // Left out, the digits are the currency's own: two for most, none for yen.
-      if (given !== undefined) return new Intl.NumberFormat(locale, { style: 'currency', currency: given, ...digitsFor(number, settings) }).format(number);
+      if (given !== undefined) return numberFormat(locale, { style: 'currency', currency: given, ...digitsFor(number, settings) }).format(number);
     } catch {
       // A currency code the platform does not know. Show the plain number.
     }
-    return new Intl.NumberFormat(locale, digitsFor(number, settings)).format(number);
+    return numberFormat(locale, digitsFor(number, settings)).format(number);
   },
   // A share of one: 0.25 is 25%. Up to two digits after the point unless the formatter says.
   percent: (value, settings, _args, { locale }) => {
     const number = numberOf(value);
     if (number === undefined) return undefined;
     const digits = digitsFor(number * 100, settings);
-    return new Intl.NumberFormat(locale, { style: 'percent', ...(Object.keys(digits).length === 0 ? { maximumFractionDigits: 2 } : digits) }).format(number);
+    return numberFormat(locale, { style: 'percent', ...(Object.keys(digits).length === 0 ? { maximumFractionDigits: 2 } : digits) }).format(number);
   },
   // Hours and minutes, each written by the language, joined as the parts of one amount: "2 hr, 30 min".
   duration: (value, settings, _args, { locale }) => {
@@ -93,7 +103,7 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
     const hours = Math.floor(total / 60);
     const minutes = total % 60;
     const unitDisplay = settings.display ?? 'short';
-    const part = (count: number, unit: 'hour' | 'minute'): string => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay }).format(count);
+    const part = (count: number, unit: 'hour' | 'minute'): string => numberFormat(locale, { style: 'unit', unit, unitDisplay }).format(count);
     const parts = [...(hours > 0 ? [part(hours, 'hour')] : []), ...(minutes > 0 || hours === 0 ? [part(minutes, 'minute')] : [])];
     return new Intl.ListFormat(locale, { type: 'unit', style: unitDisplay }).format(parts);
   },
@@ -101,7 +111,7 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
   compact: (value, settings, _args, { locale }) => {
     const number = numberOf(value);
     if (number === undefined) return undefined;
-    return new Intl.NumberFormat(locale, { notation: 'compact', compactDisplay: settings.display === 'long' ? 'long' : 'short', ...(settings.precision === undefined ? {} : { maximumFractionDigits: settings.precision }) }).format(number);
+    return numberFormat(locale, { notation: 'compact', compactDisplay: settings.display === 'long' ? 'long' : 'short', ...(settings.precision === undefined ? {} : { maximumFractionDigits: settings.precision }) }).format(number);
   },
   // A place in an order, 1st or 3rd: the language's ordinal rules pick a form of the formatter's word, and the number goes at {count}.
   ordinal: (value, settings, _args, { locale, words }) => {
@@ -109,12 +119,12 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
     const forms = formsOf(words, settings.word);
     if (number === undefined || !Number.isInteger(number) || forms === undefined) return undefined;
     const form = forms[new Intl.PluralRules(locale, { type: 'ordinal' }).select(number)] ?? forms.other;
-    return form?.replace(/\{count\}/g, new Intl.NumberFormat(locale).format(number));
+    return form?.replace(/\{count\}/g, numberFormat(locale).format(number));
   },
   // Items joined as the language joins them: "a, b and c". A number among them is written as the language writes numbers.
   list: (value, settings, _args, { locale }) => {
     if (!Array.isArray(value)) return undefined;
-    const numbers = new Intl.NumberFormat(locale);
+    const numbers = numberFormat(locale);
     const items = (value as unknown[]).flatMap(item => (typeof item === 'string' && item.trim() !== '' ? [item] : typeof item === 'number' && Number.isFinite(item) ? [numbers.format(item)] : []));
     if (items.length === 0) return undefined;
     const type = settings.join === 'or' ? 'disjunction' : settings.join === 'unit' ? 'unit' : 'conjunction';

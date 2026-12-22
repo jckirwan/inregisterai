@@ -1,9 +1,12 @@
+import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from 'playwright';
 import { judge, judgeLeaving, stop, watch } from './frames.ts';
 
 export interface Case {
   readonly name: string;
   readonly page: Record<string, unknown>;
+  /** Cards the page uses that the definition does not hold, such as a composition this case is about. */
+  readonly cards?: readonly Record<string, unknown>[];
   /** Presses keys and returns what went wrong, one line each. */
   readonly run: (page: Page) => Promise<string[]>;
 }
@@ -20,6 +23,45 @@ const expectFocus = async (page: Page, step: string, want: RegExp, said: string[
   if (!want.test(got)) said.push(`${step}: focus is ${got}, wanted ${want}`);
 };
 const settle = (page: Page): Promise<void> => page.waitForTimeout(150);
+
+/** Records each event a block raises and each time the browser tries to submit, as the page hears them. */
+const listen = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const heard: string[] = [];
+    Reflect.set(window, 'heard', heard);
+    document.addEventListener('change', event => heard.push(`change:${(event.target as HTMLElement).localName}:${String((event as CustomEvent<{ value?: unknown }>).detail?.value)}`));
+    document.addEventListener('submit', event => heard.push(`submit:${(event.target as HTMLElement).localName}`));
+  });
+/** What was heard since the last time this was asked. */
+const heard = (page: Page): Promise<string> => page.evaluate(() => (Reflect.get(window, 'heard') as string[]).splice(0).join(','));
+
+const formWith = (name: string, props: Record<string, unknown>, text: Record<string, unknown>): Record<string, unknown> => ({
+  ...base,
+  name,
+  route: `/${name}`,
+  composition: [{ use: 'form', slots: { body: [{ use: 'switch', props: { name: 's', ...props }, text: { label: 'Wifi', ...text } }, { use: 'checkbox', props: { name: 'c' }, text: { label: 'Agree' } }, { use: 'button', props: { submits: true }, text: { label: 'Send' } }] } }],
+});
+
+/** One side of a transfer list: a heading, and under it a list, named by the heading, of one checkbox for each entry. */
+const TRANSFER_SIDE = {
+  name: 'k-transfer-side',
+  level: 'block',
+  kind: 'composition',
+  purpose: 'One side of a transfer list, for the keyboard check.',
+  props: { entries: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, label: { type: 'string' } }, required: ['key', 'label'] } } },
+  text: { title: { shape: 'plain', required: true, purpose: 'Names the side.' } },
+  composition: [
+    {
+      use: 'stack',
+      slots: {
+        items: [
+          { use: 'heading', handle: 'title', props: { rank: 2 }, text: { text: { $bind: 'text.title' } } },
+          { use: 'list', props: { kind: 'bare', labelledby: { $bind: 'handle.title' } }, slots: { items: [{ use: 'checkbox', each: { $bind: 'props.entries' }, as: 'entry', key: { $bind: 'entry.key' }, props: { name: { $bind: 'entry.key' } }, text: { label: { $bind: 'entry.label' } } }] } },
+        ],
+      },
+    },
+  ],
+};
 
 export const CASES: readonly Case[] = [
   {
@@ -465,6 +507,109 @@ export const CASES: readonly Case[] = [
       await expectFocus(page, 'Tab leaves the grid', /After/, said);
       const role = await page.evaluate(() => document.querySelector('table')?.getAttribute('role'));
       if (role !== 'grid') said.push(`the table's role is ${role}`);
+      return said;
+    },
+  },
+  {
+    name: 'switch in a form: Enter and Space give one toggle and one change each, and neither submits',
+    page: formWith('k-switch-form', {}, {}),
+    async run(page) {
+      const said: string[] = [];
+      await listen(page);
+      await page.keyboard.press('Tab');
+      for (const [key, want] of [['Enter', 'change:ir-switch:true'], ['Enter', 'change:ir-switch:false'], ['Space', 'change:ir-switch:true']] as const) {
+        await page.keyboard.press(key);
+        await settle(page);
+        const got = await heard(page);
+        if (got !== want) said.push(`${key}: heard "${got}", wanted "${want}"`);
+      }
+      // A held key: the first press flips it, the repeats do nothing and send nothing.
+      await page.keyboard.down('Enter');
+      await page.keyboard.down('Enter');
+      await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
+      await settle(page);
+      const holding = await heard(page);
+      if (holding !== 'change:ir-switch:false') said.push(`held Enter: heard "${holding}"`);
+      // The checkbox beside it is left as the browser has it: Space ticks it, and Enter sends the form and ticks nothing.
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'Tab to the checkbox', /^input\|\|/, said);
+      await page.keyboard.press('Enter');
+      await settle(page);
+      const enter = await heard(page);
+      if (enter !== 'submit:ir-form') said.push(`Enter on the checkbox: heard "${enter}", wanted the form to be sent and nothing ticked`);
+      await page.keyboard.press('Space');
+      await settle(page);
+      const space = await heard(page);
+      if (space !== 'change:ir-checkbox:true') said.push(`Space on the checkbox: heard "${space}"`);
+      return said;
+    },
+  },
+  {
+    name: 'switch disabled in a form: Enter and Space neither toggle, raise change nor submit',
+    page: formWith('k-switch-off', { disabled: true }, { reason: 'Ask an owner' }),
+    async run(page) {
+      const said: string[] = [];
+      await listen(page);
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'Tab to the disabled switch', /^input\|switch\|/, said);
+      for (const key of ['Enter', 'Space'] as const) {
+        await page.keyboard.press(key);
+        await settle(page);
+        const got = await heard(page);
+        if (got !== '') said.push(`${key}: heard "${got}"`);
+        if (await page.evaluate(() => (document.querySelector('input[role=switch]') as HTMLInputElement).checked)) said.push(`${key} turned a disabled switch on`);
+      }
+      return said;
+    },
+  },
+  {
+    name: 'transfer list: each side is a named list of checkboxes, one list item each, and stays so as items move',
+    page: {
+      ...base,
+      name: 'k-transfer',
+      route: '/k-transfer',
+      composition: [
+        { use: 'k-transfer-side', props: { entries: [{ key: 'a', label: 'Apples' }, { key: 'b', label: 'Bananas' }] }, text: { title: 'Available' } },
+        { use: 'k-transfer-side', props: { entries: [{ key: 'c', label: 'Cherries' }] }, text: { title: 'Chosen' } },
+      ],
+    },
+    cards: [TRANSFER_SIDE],
+    async run(page) {
+      const said: string[] = [];
+      const tree = async (step: string, want: Readonly<Record<string, readonly string[]>>): Promise<void> => {
+        await settle(page);
+        // Asked of the browser's own accessibility tree, not of the attributes.
+        for (const [side, items] of Object.entries(want)) {
+          const list = page.getByRole('list', { name: side, exact: true });
+          const got = [await list.getByRole('listitem').count(), await list.getByRole('checkbox').count()];
+          if (got.join() !== `${items.length},${items.length}`) said.push(`${step}: the ${side} list has ${got[0]} items and ${got[1]} checkboxes, wanted ${items.length} of each`);
+          for (const [index, name] of items.entries()) {
+            if ((await list.getByRole('listitem').nth(index).getByRole('checkbox', { name, exact: true }).count()) !== 1) said.push(`${step}: item ${index + 1} of ${side} is not the ${name} checkbox`);
+          }
+        }
+        for (const role of ['listbox', 'option'] as const) if ((await page.getByRole(role).count()) !== 0) said.push(`${step}: there is a ${role}, and checkboxes need none`);
+        const found = await new AxeBuilder({ page }).setLegacyMode(true).withRules(['list', 'listitem', 'aria-allowed-role', 'aria-required-parent', 'aria-required-children', 'label', 'nested-interactive']).analyze();
+        for (const violation of found.violations) said.push(`${step}: axe ${violation.id}: ${violation.help}`);
+      };
+      await tree('as drawn', { Available: ['Apples', 'Bananas'], Chosen: ['Cherries'] });
+      // An item that moves to the other side, and a new one, are list items of the list they are in.
+      await page.evaluate(() => {
+        const [from, to] = [...document.querySelectorAll('ir-list')];
+        const moved = from?.firstElementChild;
+        if (moved === null || moved === undefined || to === undefined) return;
+        moved.removeAttribute('role');
+        to.append(moved);
+        const made = document.createElement('ir-checkbox');
+        made.setAttribute('name', 'd');
+        made.setAttribute('label', 'Dates');
+        to.append(made);
+      });
+      await tree('after a move', { Available: ['Bananas'], Chosen: ['Cherries', 'Apples', 'Dates'] });
+      // Each is still its own checkbox: Space ticks the one with focus.
+      await page.getByRole('checkbox', { name: 'Apples' }).focus();
+      await page.keyboard.press('Space');
+      if (!(await page.getByRole('checkbox', { name: 'Apples' }).isChecked())) said.push('Space did not tick the moved item');
       return said;
     },
   },

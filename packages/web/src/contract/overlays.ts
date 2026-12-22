@@ -53,6 +53,8 @@ export interface OverlayStack {
   /** The open overlays, the first opened first. The last one is on top. */
   opened(): readonly string[];
   top(): string | undefined;
+  /** Was this `popstate` the stack's own: an overlay closed by Back, or an entry it took back? Then nothing else moved (0073). */
+  tookPop(event: Event): boolean;
   /** Hears each change, once its changes are all made. Returns a function that stops the listening. */
   subscribe(listener: () => void): () => void;
   /** Hears each refused or unknown open. With no one listening, it is said on the console. */
@@ -146,13 +148,20 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
     changed();
   };
 
-  const onPop = (): void => {
+  const taken = new WeakSet<Event>();
+  // A host that hands no event, as a stand-in may, has nothing to mark.
+  const mark = (event: unknown): void => void (typeof event === 'object' && event !== null && taken.add(event as Event));
+  const onPop = (event: Event): void => {
     if (ownPops > 0) {
       ownPops -= 1;
+      mark(event);
       return;
     }
     const top = stack[stack.length - 1];
-    if (top?.pushed === true) closeFrom(stack.length - 1, true);
+    if (top?.pushed === true) {
+      mark(event);
+      closeFrom(stack.length - 1, true);
+    }
   };
   win?.addEventListener('popstate', onPop);
 
@@ -206,6 +215,7 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
       return true;
     },
     isOpen: id => indexOf(id) >= 0,
+    tookPop: event => taken.has(event),
     opened: () => stack.map(one => one.id),
     top: () => stack[stack.length - 1]?.id,
     subscribe(listener) {

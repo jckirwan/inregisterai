@@ -4,6 +4,7 @@
   "kind": "composition",
   "route": "/atoms",
   "activates": ["atoms"],
+  "address": ["atoms"],
   "purpose": "Shows every atom, group by group, each with a live example.",
   "content": {
     "key": "atoms",
@@ -890,6 +891,30 @@
                                         "button": {
                                           "emphasis": "text",
                                           "reach": "words",
+                                          "label": "@content.samples.button"
+                                        }
+                                      },
+                                      { "button": { "emphasis": "success", "label": "@content.samples.button" } },
+                                      { "button": { "emphasis": "warning", "label": "@content.samples.button" } },
+                                      {
+                                        "button": {
+                                          "emphasis": "secondary",
+                                          "dashed": true,
+                                          "label": "@content.samples.button"
+                                        }
+                                      },
+                                      {
+                                        "button": {
+                                          "emphasis": "secondary",
+                                          "dashed": true,
+                                          "outline": "tone",
+                                          "label": "@content.samples.button"
+                                        }
+                                      },
+                                      {
+                                        "button": {
+                                          "emphasis": "text",
+                                          "padded": true,
                                           "label": "@content.samples.button"
                                         }
                                       },

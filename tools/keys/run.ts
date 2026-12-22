@@ -58,7 +58,7 @@ try {
     page.on('pageerror', error => failures.push(`${one.name}: page error ${error.message}`));
     await page.goto(`http://localhost:${server.port}/`);
     await page.waitForFunction(() => Reflect.get(window, 'ready') === true, undefined, { timeout: 30_000 });
-    await page.evaluate(card => (Reflect.get(window, 'mountPage') as (card: unknown) => void)(card), one.page);
+    await page.evaluate(([card, cards]) => (Reflect.get(window, 'mountPage') as (card: unknown, cards: unknown) => void)(card, cards), [one.page, one.cards ?? []] as const);
     await page.waitForTimeout(200);
     try {
       const said = await one.run(page);

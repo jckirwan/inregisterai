@@ -93,3 +93,13 @@ describe('scales in the output', () => {
     expect(files.get('laravel/Scales.php')).toContain("case Step4 = '4';");
   });
 });
+
+describe('an edge in the tone (#340)', () => {
+  test('stays in the tone under a pointer and pressed', () => {
+    const css = String(generate(SAMPLE).find(file => file.path === 'web/brands.css')?.content);
+    expect(css).toContain(':is(.ir-frame-button,.ir\\:ir-frame-button).ir-outline-tone{--ir-button-hover-border-color:var(--edge-tone);--ir-button-press-border-color:var(--edge-tone)}');
+    expect(css).toContain('.ir-outline-tone{border-color:var(--edge-tone)');
+    // A named tone holds in every state, since the brand's hover words take its place on the label.
+    expect(css).toMatch(/\.ir-outline-tone\.ir-tone-danger\{border-color:var\(--color-danger\)[^}]*--ir-button-hover-border-color:var\(--color-danger\)/);
+  });
+});

@@ -29,6 +29,10 @@ const BACKEND_TOKEN = 'stand-in-backend-token';
 const SESSION = 'stand-in-session';
 /** Another person's session, on the same browser after the first one's ran out. */
 const OTHER = 'stand-in-other-session';
+/** A sign-in gives a new session each time, as an adapter must: the person, then a number. */
+let signIns = 0;
+const signInAs = (person: string): string => `${person}.${(signIns += 1)}`;
+const personOf = (given: string): string => given.split('.')[0] ?? '';
 const PEOPLE = [{ id: 'p1', name: 'Ana Reyes', role: 'owner' }];
 
 const sample = loadDefinition(join(ROOT, 'definition'));
@@ -58,10 +62,10 @@ const asked: string[] = [];
 const provider = {
   async token(given: string) {
     asked.push('token');
-    return given === SESSION || given === OTHER ? BACKEND_TOKEN : undefined;
+    return personOf(given) === SESSION || personOf(given) === OTHER ? BACKEND_TOKEN : undefined;
   },
   async subject(given: string) {
-    return { [SESSION]: 'stand-in-user-1', [OTHER]: 'stand-in-user-2' }[given];
+    return { [SESSION]: 'stand-in-user-1', [OTHER]: 'stand-in-user-2' }[personOf(given)];
   },
   async refresh() {
     asked.push('refresh');
@@ -152,7 +156,7 @@ try {
   report['signedOut'] = { status: layer.visitor.status(), shown: page.dataset.irPage, calls: apiCalls.length, sent: [...sent] };
 
   // The site's own sign-in sets the cookie; the layer asks the gateway again.
-  jar = SESSION;
+  jar = signInAs(SESSION);
   await layer.visitor.check();
   await settle();
   await settle();
@@ -195,7 +199,7 @@ try {
 
   // Signed in again: the page comes back as it was, with what was typed.
   refuseAll = false;
-  jar = SESSION;
+  jar = signInAs(SESSION);
   await layer.visitor.check();
   await settle();
   await settle();
@@ -224,7 +228,7 @@ try {
     const realNow = Date.now;
     if (later > 0) Date.now = () => realNow() + later;
     try {
-      jar = session;
+      jar = signInAs(session);
       await layer.visitor.check();
       await settle();
       await settle();

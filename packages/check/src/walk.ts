@@ -316,6 +316,7 @@ export function resolveBind(scope: Scope, path: string): Resolved {
  * IR310 `via` names a helper that does not exist
  * IR311 what the helper is handed does not fit what it takes
  * IR317 the value itself does not fit what the helper takes as its value (0069)
+ * IR320 the helper is asked for a field the items of the value do not have (0074)
  */
 export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[]): Schema | undefined {
   const resolved = resolveBind(scope, bind.$bind);
@@ -342,9 +343,10 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
     out.push(error('IR310', `"${bind.$bind}" is passed through a helper called "${String(bind.via)}", which does not exist.`, where, fix));
     return undefined;
   }
-  checkHelperArgs(scope, bind, bind.via, helper.takes, where, out);
   const value = resolved.ok && !isOpen(resolved.schema) ? resolved.schema : undefined;
-  if (helper.value !== undefined && value !== undefined) {
+  checkHelperArgs(scope, bind, bind.via, helper.takes, value, where, out);
+  if (value !== undefined) checkKept(scope, bind, value, where, out);
+  if (helper.value !== undefined && value !== undefined && !(helper.orGroup === true && value.type === 'object')) {
     const issues = provides(value, helper.value, bind.$bind);
     if (issues.length > 0) {
       out.push(
@@ -357,7 +359,7 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
       );
     }
   }
-  return helperGives(helper, value);
+  return helperGives(scope, bind, helper, value);
 }
 
 /** A shape in a word or two, for a message: "a list", "a number". */
@@ -381,30 +383,151 @@ function shapeWord(schema: Schema): string {
 
 /**
  * The shape a helper gives. One that keeps the shape of its value (0069) gives the shape of what it was passed, so a list
- * of rows with some kept is still a list of rows; when that is not known, nothing is known.
+ * of rows with some kept is still a list of rows; when that is not known, nothing is known. `plus` is the one that keeps it
+ * only when its args cannot take the answer out of that shape.
  */
-function helperGives(helper: { readonly returns: Schema; readonly keepsShape?: boolean }, value: Schema | undefined): Schema | undefined {
-  if (helper.keepsShape === true) return value;
-  return isOpen(helper.returns) ? undefined : helper.returns;
+function helperGives(scope: Scope, bind: Bind, helper: { readonly returns: Schema; readonly keepsShape?: boolean }, value: Schema | undefined): Schema | undefined {
+  if (helper.keepsShape !== true) return isOpen(helper.returns) ? undefined : helper.returns;
+  return bind.via === 'plus' && value !== undefined ? plusGives(scope, bind.args ?? {}, value) : value;
 }
 
-function checkHelperArgs(scope: Scope, bind: Bind, name: string, takes: Schema | undefined, where: string, out: Problem[]): void {
+/** True when an arg of `plus` can be a fraction, as far as the definition says: typed as one, or bound to any number. */
+function mayBeFraction(scope: Scope, arg: unknown): boolean {
+  if (!isBind(arg)) return typeof arg === 'number' && !Number.isInteger(arg);
+  const shape = quietShape(scope, arg);
+  if (shape?.enum !== undefined) return shape.enum.some(one => typeof one === 'number' && !Number.isInteger(one));
+  return shape?.type === 'number';
+}
+
+/**
+ * What `plus` gives for a value of this shape. A whole number stays whole only with no fraction among `by`, `least` and
+ * `most`. A fixed set of numbers stays one only when typed bounds hold every answer inside the set.
+ */
+function plusGives(scope: Scope, args: Readonly<Record<string, unknown>>, value: Schema): Schema {
+  const fraction = ['by', 'least', 'most'].some(name => mayBeFraction(scope, args[name]));
+  if (value.enum === undefined) return value.type === 'integer' && fraction ? { type: 'number' } : value;
+  const set = value.enum;
+  const { least, most } = args;
+  const held =
+    !fraction &&
+    set.every(one => Number.isInteger(one)) &&
+    typeof least === 'number' &&
+    typeof most === 'number' &&
+    least <= most &&
+    most - least < set.length &&
+    Array.from({ length: most - least + 1 }, (_, index) => least + index).every(one => set.includes(one));
+  if (held) return value;
+  return { type: !fraction && set.every(one => Number.isInteger(one)) ? 'integer' : 'number' };
+}
+
+/** What is wrong with what a bind hands over for a place of this shape. A shape the definition does not say is let by. */
+function handedIssues(scope: Scope, given: unknown, wanted: Schema, path: string): string[] {
+  if (!isBind(given)) return validate(given, wanted, path);
+  const shape = quietShape(scope, given);
+  if (shape === undefined || isOpen(shape) || (shape.type === 'array' && (shape.items === undefined || isOpen(shape.items)))) return [];
+  return provides(shape, wanted, path);
+}
+
+/**
+ * IR311 for the helpers that keep the shape of their value (0069) and put something new into it: the item `toggled` adds,
+ * the items `added` brings, and the field `with-field` sets. Each must fit the shape it goes into, or the answer would not
+ * have the shape the check goes on to trust.
+ */
+function checkKept(scope: Scope, bind: Bind, value: Schema, where: string, out: Problem[]): void {
+  const args = bind.args ?? {};
+  const refuse = (arg: string, message: string, fix: string): void => {
+    out.push(error('IR311', message, `${where}.args.${arg}`, fix));
+  };
+  const hold = (arg: string, wanted: Schema): void => {
+    if (!(arg in args)) return;
+    const issues = handedIssues(scope, args[arg], wanted, arg);
+    if (issues.length > 0) refuse(arg, `What is handed to the helper "${String(bind.via)}" does not fit "${bind.$bind}": ${plainIssues(issues)}.`, `Hand over a value of the shape "${bind.$bind}" holds.`);
+  };
+  if (bind.via === 'toggled' && value.items !== undefined) hold('item', value.items);
+  if (bind.via === 'added' && value.items !== undefined) hold('with', value);
+  if (bind.via !== 'with-field' || value.type !== 'object' || !('to' in args)) return;
+  const key = args['key'];
+  // A key that may be any words does not say which field is set, so nothing can be held to it.
+  const named = isBind(key) ? (quietShape(scope, key)?.enum ?? []) : [key];
+  for (const one of named) {
+    if (typeof one !== 'string') continue;
+    const fields = value.properties ?? {};
+    const field = Object.hasOwn(fields, one) ? fields[one] : value.values;
+    if (field !== undefined) hold('to', field);
+    else if (value.properties !== undefined) refuse('key', `"${bind.$bind}" has no field "${one}", so "with-field" would give a group of another shape.`, `Set one of ${quoteList(Object.keys(fields))}.`);
+  }
+}
+
+/**
+ * What is wrong with an arg as written, against what the helper takes. A list or a group may hold binds (0074): each is
+ * read where it sits, and the plain parts beside it are held to the shape as any literal is.
+ */
+function writtenIssues(scope: Scope, value: unknown, wanted: Schema, path: string, at: string, out: Problem[]): string[] {
+  if (isBind(value)) {
+    const given = bindShape(scope, value, at, out);
+    return given === undefined ? [] : provides(given, wanted, path);
+  }
+  if (wanted.type === 'array' && Array.isArray(value)) {
+    return value.flatMap((item, index) => writtenIssues(scope, item, wanted.items ?? {}, `${path}[${index}]`, `${at}[${index}]`, out));
+  }
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    const entries = Object.entries(value);
+    if (wanted.type === 'object') {
+      const properties = wanted.properties ?? {};
+      return [
+        ...(wanted.required ?? []).filter(key => !Object.hasOwn(value, key)).map(key => `${path} is missing "${key}"`),
+        ...entries.flatMap(([key, inner]) => {
+          const shape = (Object.hasOwn(properties, key) ? properties[key] : undefined) ?? wanted.values;
+          if (shape === undefined) return [`${path} has "${key}", which is not allowed here`];
+          return writtenIssues(scope, inner, shape, `${path}.${key}`, `${at}.${key}`, out);
+        }),
+      ];
+    }
+    // Any shape is taken: the binds inside are still read, so one that leads nowhere is found.
+    if (wanted.type === undefined && wanted.enum === undefined) return entries.flatMap(([key, inner]) => writtenIssues(scope, inner, {}, `${path}.${key}`, `${at}.${key}`, out));
+  }
+  if (wanted.type === undefined && wanted.enum === undefined && Array.isArray(value)) {
+    return value.flatMap((item, index) => writtenIssues(scope, item, {}, `${path}[${index}]`, `${at}[${index}]`, out));
+  }
+  return validate(value, wanted, path);
+}
+
+/** IR320: each typed field name (the format `field-of-value`) is one the items of the helper's value have (0074). */
+function checkFields(written: unknown, wanted: Schema, item: Schema, name: string, path: string, at: string, out: Problem[]): void {
+  if (wanted.format === 'field-of-value') {
+    const fields = Object.keys(item.properties ?? {});
+    if (typeof written !== 'string' || written === '' || fields.includes(written)) return;
+    const known = fields.map(field => `"${field}"`);
+    const listed = known.length > 1 ? `${known.slice(0, -1).join(', ')} and ${known[known.length - 1]}` : known.join('');
+    out.push(error('IR320', `The helper "${name}" is asked for the field "${written}", which the items of "${path}" do not have.`, at, `Use one of ${listed}.`));
+    return;
+  }
+  if (Array.isArray(written)) written.forEach((one, index) => checkFields(one, wanted.items ?? {}, item, name, path, `${at}[${index}]`, out));
+  else if (typeof written === 'object' && written !== null && !isBind(written)) {
+    for (const [key, inner] of Object.entries(written)) checkFields(inner, wanted.properties?.[key] ?? {}, item, name, path, `${at}.${key}`, out);
+  }
+}
+
+function checkHelperArgs(scope: Scope, bind: Bind, name: string, takes: Schema | undefined, value: Schema | undefined, where: string, out: Problem[]): void {
   const args = bind.args ?? {};
   const known = takes?.properties ?? {};
-  for (const [arg, value] of Object.entries(args)) {
+  // Field names are held to the items only when the items are fully described: a map may hold any name.
+  const item = value?.type === 'array' && value.items?.type === 'object' && value.items.values === undefined && value.items.properties !== undefined ? value.items : undefined;
+  for (const [arg, written] of Object.entries(args)) {
     const at = `${where}.args.${arg}`;
-    const given = isBind(value) ? bindShape(scope, value, at, out) : undefined;
     const wanted = known[arg];
     if (wanted === undefined) {
+      if (isBind(written)) bindShape(scope, written, at, out);
       const names = Object.keys(known);
       const fix = names.length > 0 ? `The helper "${name}" takes ${quoteList(names)}.` : `The helper "${name}" takes nothing. Remove "${arg}".`;
       out.push(error('IR311', `The helper "${name}" is handed "${arg}", which it does not take.`, at, fix));
       continue;
     }
-    const issues = isBind(value) ? (given === undefined ? [] : provides(given, wanted, arg)) : validate(value, wanted, arg);
+    const issues = writtenIssues(scope, written, wanted, arg, at, out);
     if (issues.length > 0) {
       out.push(error('IR311', `What is handed to the helper "${name}" does not fit: ${plainIssues(issues)}.`, at, `Hand over a value with the shape the helper takes.`));
     }
+    if (item !== undefined) checkFields(written, wanted, item, name, bind.$bind, at, out);
   }
   for (const arg of takes?.required ?? []) {
     if (!(arg in args)) out.push(error('IR311', `The helper "${name}" needs "${arg}", but it is not handed over.`, where, `Add "${arg}" to the bind's "args".`));
@@ -418,7 +541,7 @@ function quietShape(scope: Scope, bind: Bind): Schema | undefined {
   const value = resolved.ok ? resolved.schema : undefined;
   if (bind.via !== undefined) {
     const helper = scope.definition.helpers[bind.via];
-    return helper === undefined ? undefined : helperGives(helper, isOpen(value) ? undefined : value);
+    return helper === undefined ? undefined : helperGives(scope, bind, helper, isOpen(value) ? undefined : value);
   }
   return value;
 }

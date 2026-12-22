@@ -8,6 +8,6 @@ describe('drawing a page on a server', () => {
     const lines = run.stdout.toString().trim().split('\n');
     const seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Record<string, boolean>;
     expect(run.exitCode).toBe(0);
-    expect(seen).toEqual({ iconDrawn: true, hasTitle: true, words: true, container: true, baseRule: true, twoColumns: true, threeColumns: true, inTurn: true, noPlacement: true, partInLightDom: true, partAsDeclarativeShadow: true });
+    expect(seen).toEqual({ addressDrawn: true, iconDrawn: true, hasTitle: true, words: true, container: true, baseRule: true, twoColumns: true, threeColumns: true, inTurn: true, noPlacement: true, partInLightDom: true, partAsDeclarativeShadow: true });
   });
 });

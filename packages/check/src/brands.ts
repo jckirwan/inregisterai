@@ -303,6 +303,12 @@ function checkFloor(id: string, tokens: Tokens, shared: Tokens, floor: Floor, ou
     return;
   }
   const page = floor.on === '--color-surface' ? undefined : resolveToken('--color-surface', tokens, shared);
+  // Words drawn in the page's own colour, when that colour is see-through: what they look like depends on what is behind the
+  // page, so they can be measured no better than the page itself (#340).
+  if (page !== undefined && text === page && (parseColour(page)?.alpha ?? 1) < 1) {
+    out.push(warning('IR509', `In brand "${id}", "${floor.text}" is the see-through page colour (${text}), so there is no solid colour to measure it as against "${floor.on}".`, where, `Give "--color-surface" a solid colour in brands/${id}.css, or give "${floor.text}" a colour of its own.`));
+    return;
+  }
   const result = measureContrast(text, surface, page);
   if (result.kind === 'not-a-colour') {
     out.push(warning('IR506', `In brand "${id}", the readability of "${floor.text}" on "${floor.on}" cannot be measured, because ${quoteList(result.values)} ${result.values.length === 1 ? 'is' : 'are'} not ${result.values.length === 1 ? 'a colour' : 'colours'} the check can read.`, where, 'Write these as hex, rgb(), hsl(), oklch(), oklab() or a colour name, with no var() left in them, or check the pair by eye.'));

@@ -4,8 +4,8 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
-import type { Definition, FontAsset, IconNode, Owner, Tokens } from '@inregister/definition';
+import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
+import type { Definition, FontAsset, IconNode, Owner, Tokens, Scale } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
 import { BLOCKS_LAYER, inBlocksLayer } from './layer.ts';
@@ -329,7 +329,7 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   if (pictures !== '') parts.push(inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules()}${steps}`));
+  if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules(definition.scales['tone'])}${steps}`));
   parts.push(canvasRules(definition));
   // Print last, so paper's values follow each brand's own (0032).
   parts.push(printStylesheet(definition));
@@ -369,12 +369,19 @@ const BUTTON_STATE_PARTS = { surface: 'background-color', text: 'color', 'border
  * emphasis classes and are more particular than them, so the state wins. A disabled or working button (`aria-disabled`) keeps
  * its look. Hover is only for a pointer that can hover, so a tap on a phone does not leave a button looking hovered.
  */
-export function buttonStateRules(): string {
+export function buttonStateRules(tones?: Scale): string {
   const read = (state: string): string => Object.entries(BUTTON_STATE_PARTS).map(([part, property]) => `${property}:var(--ir-button-${state}-${part})`).join(';');
   const defaults = ['hover', 'press'].flatMap(state => Object.keys(BUTTON_STATE_PARTS).map(part => `--ir-button-${state}-${part}:var(${webSettingName(`--button-${state}-${part}`)})`));
   return [
     '/* Buttons under a pointer and while pressed: each emphasis step sets what these read. */',
     `:is(.ir-frame-button,.ir\\:ir-frame-button){${defaults.join(';')}}`,
+    // An edge at the tone step follows the words under a pointer and pressed. Where a tone is named, the edge holds it in every
+    // state: the brand's hover words take the tone's place on the label, and each tone is floored against the page (#340).
+    `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-outline-tone{--ir-button-hover-border-color:var(--edge-tone);--ir-button-press-border-color:var(--edge-tone)}`,
+    ...(tones?.steps ?? []).map(step => {
+      const colour = `var(${webSettingName(stepSetting(tones as Scale, step))})`;
+      return `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-outline-tone.ir-tone-${step}{border-color:${colour};--ir-button-hover-border-color:${colour};--ir-button-press-border-color:${colour}}`;
+    }),
     `@media (hover:hover){:is(.ir-frame-button,.ir\\:ir-frame-button):hover:not([aria-disabled="true"]){${read('hover')}}}`,
     `:is(.ir-frame-button,.ir\\:ir-frame-button):active:not([aria-disabled="true"]){${read('press')}}`,
     '',
@@ -492,7 +499,7 @@ function variantsOf(definition: Definition): Record<string, Record<string, Recor
   const out: Record<string, Record<string, Record<string, unknown>>> = Object.create(null) as Record<string, Record<string, Record<string, unknown>>>;
   for (const set of Object.values(definition.variants ?? {})) {
     const own = (out[set.block] ??= Object.create(null) as Record<string, Record<string, unknown>>);
-    for (const [name, body] of Object.entries(set.variants ?? {})) own[name] = { ...body.settings };
+    for (const [name, body] of Object.entries(set.variants ?? {})) own[variantKey(set, name)] = { ...body.settings };
   }
   return out;
 }

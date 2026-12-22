@@ -1,0 +1,53 @@
+{
+  "story": "An AI tool gave two slices on one page the same name in the address.",
+  "owners": {
+    "list": {
+      "purpose": "The list.",
+      "slices": {
+        "list": {
+          "purpose": "What the list is narrowed by.",
+          "shape": {
+            "query": "string"
+          },
+          "initial": {
+            "query": ""
+          },
+          "address": {
+            "query": "q"
+          }
+        }
+      }
+    },
+    "search": {
+      "purpose": "The search box.",
+      "slices": {
+        "search": {
+          "purpose": "What the list is narrowed by.",
+          "shape": {
+            "words": "string"
+          },
+          "initial": {
+            "words": ""
+          },
+          "address": {
+            "words": "q"
+          }
+        }
+      }
+    }
+  },
+  "entries": [
+    {
+      "name": "list-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/list",
+      "purpose": "A list that is narrowed.",
+      "address": [
+        "list",
+        "search"
+      ],
+      "composition": []
+    }
+  ]
+}

@@ -15,6 +15,7 @@
  */
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
 import { drawEarly } from '../blocks/early.ts';
+import { arrange } from './arrange.ts';
 import { noteMade } from './adopt.ts';
 import type { Adoption } from './adopt.ts';
 import { blockTag } from '../blocks/register.ts';
@@ -37,6 +38,8 @@ export interface ActionRequest {
   readonly args: Readonly<Record<string, unknown>>;
   /** The element that raised the event. The contract layer reads nearby fields from here. */
   readonly origin: Element;
+  /** Works `args` out again from the page as it is now. See `RunRequest.again`. */
+  readonly again?: () => Readonly<Record<string, unknown>> | undefined;
 }
 
 /** What every piece of one drawn page reads as it is now. The page drawer changes it, and walks the tree again. */
@@ -52,6 +55,8 @@ export interface Drawing {
   behaving?: Behaving;
   /** The overlay stack (0053): the one owner of which overlays are open. */
   overlays?: OverlayStack;
+  /** The page was taken off: nothing more of an event begun on it is carried out. */
+  gone?: boolean;
   /** Walks the whole page again, as a change to shared state does. A local value that changes asks for it (0053). */
   refresh?: () => void;
   /** How many elements this drawing has made, in order. A server writes each one's place in the HTML (issue 184). */
@@ -310,13 +315,25 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
           const withEvent: Scope = { ...scope, event: event instanceof CustomEvent ? (event.detail as unknown) : undefined };
           const origin = event.target instanceof Element ? event.target : element;
           // An action that runs for a while hands back its run, so a button can show that it is working until it ends.
-          const run = runSteps(stepsOf(written), withEvent, origin, drawing);
+          // For a press that has to wait (0075): the same event, read against the page as it is by then.
+          const shown = JSON.stringify(settingsOf(node, scope));
+          const later = (): Scope | undefined => {
+            const fresh = current();
+            if (!origin.isConnected) return undefined;
+            // A list or group the event hands on was built from what the control showed. If that changed, it is not used.
+            if (carriesMany(withEvent.event) && JSON.stringify(settingsOf(fresh.node, fresh.scope)) !== shown) return undefined;
+            return { ...fresh.scope, event: withEvent.event, ...(scope.local === undefined ? {} : { local: scope.local }) };
+          };
+          const run = runSteps(stepsOf(written), withEvent, origin, drawing, later);
           if (run !== undefined) trackRun(event, run);
         });
       }
     }
   };
 }
+
+/** Does an event carry a list, such as everything ticked in a group? */
+const carriesMany = (event: unknown): boolean => typeof event === 'object' && event !== null && Object.values(event).some(Array.isArray);
 
 /** The steps of one event, in order. Written here, not imported, so the page drawer pulls in nothing that reads files. */
 const stepsOf = (written: OnSteps): readonly OnRef[] => (Array.isArray(written) ? written : [written as OnRef]);
@@ -329,19 +346,22 @@ const isAction = (ref: OnRef): ref is ActionRef => typeof (ref as Partial<Action
  * run once it has worked, and not at all if it fails, so `["team.save", { "close": "edit" }]` closes only what was saved.
  * Each step reads the page as it is when it runs, so a raise after a set carries the new value. The whole run is handed back.
  */
-function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing): Promise<unknown> | undefined {
+function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing, later?: () => Scope | undefined): Promise<unknown> | undefined {
   for (const [index, ref] of steps.entries()) {
     if (!isAction(ref)) {
       answerOwn(ref, scope, drawing.overlays);
       continue;
     }
-    const args: Record<string, unknown> = {};
-    for (const [name, value] of Object.entries(ref.args ?? {})) args[name] = resolveValue(value, scope);
-    const run = drawing.onAction?.({ action: ref.action, args, origin });
+    const work = (from: Scope): Record<string, unknown> => Object.fromEntries(Object.entries(ref.args ?? {}).map(([name, value]) => [name, resolveValue(value, from)]));
+    const again = later === undefined ? undefined : (): Record<string, unknown> | undefined => {
+      const from = later();
+      return from === undefined ? undefined : work(from);
+    };
+    const run = drawing.onAction?.({ action: ref.action, args: work(scope), origin, ...(again === undefined ? {} : { again }) });
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
     if (rest.length === 0) return run;
-    const after = run.then(() => runSteps(rest, scope, origin, drawing));
+    const after = run.then(() => (drawing.gone === true ? undefined : runSteps(rest, scope, origin, drawing, later)));
     // A failed action already says so where it runs; the steps after it are simply not taken.
     after.catch(() => undefined);
     return after;
@@ -442,8 +462,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       now = { node: next, scope: at };
       sync();
       held = filled();
-      arrange(element, held);
-      handHeld(element, held);
+      if (!handHeld(element, held)) arrange(element, held);
       hear([element]);
       mark([element], next, false);
       markPrint([element], next.print);
@@ -456,9 +475,9 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
  * Tells a block what its slots hold now, in order, for a block that moves them into elements of its own (#229). Once a node is
  * in the block's own element the drawer leaves it there, so the order is told, not shown by where the nodes are.
  */
-function handHeld(element: Element, held: readonly Node[]): void {
+function handHeld(element: Element, held: readonly Node[]): boolean {
   const take = (element as { takeHeld?: unknown }).takeHeld;
-  if (typeof take === 'function') (take as (nodes: readonly Node[]) => void).call(element, held);
+  return typeof take === 'function' && (take as (nodes: readonly Node[]) => boolean).call(element, held);
 }
 
 /** A composite: no element of its own. Its composition is drawn in a fresh scope of its own settings, words and slots. */
@@ -689,74 +708,4 @@ function goOut(element: Element, step: MotionStep): void {
   element.addEventListener('animationend', done, { once: true });
   // A block that never plays the animation is still taken out.
   setTimeout(done, 800);
-}
-
-/**
- * Puts the nodes a container should hold in order, moving as few as it can. The longest run of them already in order stays
- * where it is; each other one is put after the one before it. A node moved in the DOM loses focus in a browser, so the fewer
- * the better. Nodes the container holds that are not in the list (a block's own inner parts, a block going out) are left be.
- */
-export function arrange(container: ParentNode, desired: readonly Node[]): void {
-  const rank = new Map<Node, number>();
-  const placed = desired.filter(node => node.parentNode !== null);
-  if (!placed.every(node => node.parentNode === container)) {
-    spread(container, desired);
-    return;
-  }
-  let index = 0;
-  for (let at = container.firstChild; at !== null; at = at.nextSibling) rank.set(at, (index += 1));
-  const keep = longestRun(desired.map(node => (node.parentNode === null ? -1 : (rank.get(node) ?? -1))));
-  const first = desired.findIndex((_, index) => keep.has(index));
-  desired.forEach((node, index) => {
-    if (keep.has(index)) return;
-    const before = desired[index - 1];
-    if (before !== undefined) (before as ChildNode).after(node);
-    else if (first >= 0) (desired[first] as ChildNode).before(node);
-    else container.appendChild(node);
-  });
-}
-
-/**
- * A block moved what it holds into elements of its own, such as a dialog that puts each slot in its own region (issue 184).
- * Where each one goes is the block's to say, so a node already placed stays in the element it is in, and is only kept in
- * order with the nodes beside it there. Taking it out to put it beside a node of another slot would move it out of its region,
- * and take it out of the page and put it back on every walk. A new node goes after the one before it, as before.
- */
-function spread(container: ParentNode, desired: readonly Node[]): void {
-  const by = new Map<ParentNode, Node[]>();
-  for (const node of desired) {
-    const parent = node.parentNode;
-    if (parent === null) continue;
-    by.set(parent, [...(by.get(parent) ?? []), node]);
-  }
-  for (const [parent, nodes] of by) arrange(parent, nodes);
-  desired.forEach((node, index) => {
-    if (node.parentNode !== null) return;
-    const before = desired[index - 1];
-    const after = desired.slice(index + 1).find(next => next.parentNode !== null);
-    if (before !== undefined && before.parentNode !== null) (before as ChildNode).after(node);
-    else if (after !== undefined) (after as ChildNode).before(node);
-    else container.appendChild(node);
-  });
-}
-
-/** The places of the longest run of values that only go up, ignoring the negative ones. */
-function longestRun(values: readonly number[]): Set<number> {
-  const tails: number[] = [];
-  const back: number[] = values.map(() => -1);
-  values.forEach((value, index) => {
-    if (value < 0) return;
-    let low = 0;
-    let high = tails.length;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if ((values[tails[middle] ?? 0] ?? 0) < value) low = middle + 1;
-      else high = middle;
-    }
-    if (low > 0) back[index] = tails[low - 1] ?? -1;
-    tails[low] = index;
-  });
-  const keep = new Set<number>();
-  for (let at = tails[tails.length - 1] ?? -1; at >= 0; at = back[at] ?? -1) keep.add(at);
-  return keep;
 }

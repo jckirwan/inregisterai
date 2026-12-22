@@ -180,7 +180,7 @@ A person's picture, or their initials.
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
-| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 
 **Words**
 
@@ -212,8 +212,8 @@ A short label that marks a status or a role.
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
-| `outline` | any | `none`, `faint`, `strong` | no |  |
-| `variant` | any | `secondary`, `destructive`, `outline` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
+| `variant` | any | `shadcn.secondary`, `shadcn.destructive`, `shadcn.outline` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -334,10 +334,10 @@ Starts an action when pressed.
 |---|---|---|---|---|
 | `submits` | boolean |  | no | Makes this the button that sends the form it sits in. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
-| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
-| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
@@ -355,6 +355,8 @@ Starts an action when pressed.
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
 | `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `dashed` | boolean |  | no | Draws a second button's edge dashed, in its edge colour, such as a button that adds another item. Only for the secondary emphasis. |
+| `padded` | boolean |  | no | Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. |
 | `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
@@ -366,7 +368,7 @@ Starts an action when pressed.
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `arrowicon` | string (icon) |  | no | The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle. |
-| `variant` | any | `text`, `outlined`, `contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `mui.text`, `mui.outlined`, `mui.contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -380,6 +382,12 @@ Starts an action when pressed.
 - `fieldheight` cannot go with `density`. Both set how tall the button is.
 - `fieldheight` cannot go with `emphasis: text`. A button drawn as words alone has no height of its own to give.
 - `arrow` needs `expands`. The arrow is the cue that a button opens a box, so there is nothing to show or hide without expands.
+- `dashed` needs `emphasis: secondary`. Only a second button has an edge of its own to dash. A filled button's edge is lost in its fill, and a quiet or text button has none.
+- `dashed` cannot go with `iconframe`. A button drawn as its icon alone has no dashed look.
+- `padded` needs `emphasis: text`. Other buttons already have the brand's room round their words.
+- `padded` cannot go with `paddinginline`. Both set the room to the sides.
+- `padded` cannot go with `paddingblock`. Both set the room above and below.
+- `padded` cannot go with `reach: words`. One gives the button room and the other takes all of it away.
 - `iconsize` needs `icon`. It sizes an icon, so it needs one.
 - `icontone` needs `icon`. It colours an icon, so it needs one.
 - `wash` cannot go with `tone`. Both set the colour of the words, and a wash brings its own words colour, held readable on the wash.
@@ -432,7 +440,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
-| `variant` | any | `panel` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.panel` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -507,7 +515,7 @@ One yes or no.
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the box shows, as the box that picks a row of a data grid. It still names the box for a screen reader, and the box keeps its tap size. |
-| `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -1427,7 +1435,7 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 |---|---|---|---|---|
 | `href` | string |  | yes | The address. It must start with https:, http:, mailto:, tel:, / or #. |
 | `look` | any | `link`, `button` | no | Drawn as words with a line under them, or like a button. |
-| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
 | `download` | boolean |  | no | Asks the browser to save the file rather than show it. Browsers only do this for files on the same site. |
 | `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
@@ -1636,7 +1644,7 @@ One choice out of a few. Radios with the same name work as a set.
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
-| `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -2033,8 +2041,8 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `track` | any | `none`, `faint`, `strong` | no |  |
-| `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `track` | any | `none`, `faint`, `strong`, `tone` | no |  |
+| `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -2111,10 +2119,10 @@ A label. Without anything inside it is a plain filled chip. With a fill it takes
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
-| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
-| `variant` | any | `filled`, `outlined` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `mui.filled`, `mui.outlined` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2253,7 +2261,7 @@ One line of typed input. Its label is read aloud by screen readers.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `labelplace` | any | `above`, `inside` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. |
-| `variant` | any | `tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2333,9 +2341,9 @@ A button that stays pressed or not pressed.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
-| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `iconalone` | boolean |  | no | With true and an icon placed in it, only the icon shows. The label stays as the name a screen reader says, so it is still required. |
-| `variant` | any | `ghost` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.ghost` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 

@@ -1,4 +1,4 @@
-import { parseScreenSteps, validate } from '@inregister/definition';
+import { parseScreenSteps, validate, variantKey } from '@inregister/definition';
 import type { Definition, Schema } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -8,12 +8,16 @@ import { isTypedInLook } from './scales.ts';
  * Variants (0063): named looks for one block, registered in a variant set and picked by a use with `"variant": "<name>"`.
  *
  * IR174 a variant set names a block that is not registered, a variant whose name is not a plain name, a setting the block does not
- *       take (or `variant` itself), or a variant that two sets both give
+ *       take (or `variant` itself), an `as` that is not a plain name, or a variant that two sets both give by the same name (0070:
+ *       `antd.default` and `default` are two names)
  * IR175 a variant holds a value that is not a step of the setting's scale: a typed-in colour, length, shadow or any CSS, or a name
  *       the scale does not have. A variant points only at brand settings and steps, so the brand still owns every value.
  *
  * A use that names a variant the block does not have is IR105, because the loader gives the block a `variant` setting whose steps are its variant names.
  */
+/** A variant name, and the name a set's looks are asked for within: neither holds a dot, so `as.name` is never a bare name. */
+const PLAIN_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+
 /** Boolean settings that change how a block is drawn and nothing else, so a variant may set them. */
 const LOOK_FLAGS: ReadonlySet<string> = new Set(['drawn']);
 
@@ -27,14 +31,16 @@ export function checkVariants(definition: Definition): Problem[] {
       out.push(error('IR174', `The variant set "${set.name}" is for "${String(set.block)}", which is not a block in this registry.`, at, `Name a registered block in "block", or register the block first.`));
       continue;
     }
+    if (set.as !== undefined && (typeof set.as !== 'string' || !PLAIN_NAME.test(set.as))) out.push(error('IR174', `"${set.name}" asks for its looks within "${String(set.as)}". "as" is a plain lower-case name such as "antd".`, `${at}#as`, 'Give "as" a short plain name, or leave it out for bare names.'));
     const known = block.props?.properties ?? {};
     for (const [variant, body] of Object.entries(set.variants ?? {})) {
       if (typeof body !== 'object' || body === null) continue;
       const here = `${at}#variants.${variant}`;
-      if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(variant)) out.push(error('IR174', `"${set.name}" has a variant called "${variant}". A variant name is a plain lower-case name such as "secondary" or "muted-track".`, here, `Rename it, for example "${variant.toLowerCase().replace(/[^a-z0-9]+/g, '-')}".`));
-      const twice = given.get(`${set.block}/${variant}`);
-      if (twice !== undefined) out.push(error('IR174', `"${set.block}" gets the variant "${variant}" from two sets: "${twice}" and "${set.name}".`, here, 'Keep one, or give the second a different name.'));
-      else given.set(`${set.block}/${variant}`, set.name);
+      if (!PLAIN_NAME.test(variant)) out.push(error('IR174', `"${set.name}" has a variant called "${variant}". A variant name is a plain lower-case name such as "secondary" or "muted-track".`, here, `Rename it, for example "${variant.toLowerCase().replace(/[^a-z0-9]+/g, '-')}".`));
+      const key = variantKey(set, variant);
+      const twice = given.get(`${set.block}/${key}`);
+      if (twice !== undefined) out.push(error('IR174', `"${set.block}" gets the variant "${key}" from two sets: "${twice}" and "${set.name}".`, here, 'Give one of the sets its own "as", so its looks are asked for as "<as>.<name>".'));
+      else given.set(`${set.block}/${key}`, set.name);
       for (const [name, value] of Object.entries(body.settings ?? {})) {
         const place = `${here}.settings.${name}`;
         const wanted: Schema | undefined = name === 'variant' ? undefined : known[name];

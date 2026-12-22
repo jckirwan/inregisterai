@@ -7,7 +7,11 @@ import type { ActionRequest } from '../render/render-page.ts';
 import { collectFields } from './fields.ts';
 import { createCache } from './cache.ts';
 import type { Cache, QueryHandle } from './cache.ts';
+import { createAddressKeeper } from './address-bar.ts';
+import type { AddressHost } from './address-bar.ts';
 import { createActivation } from './activation.ts';
+import { overlayStack } from './overlays.ts';
+import type { OverlayStack } from './overlays.ts';
 import type { ActivationOptions, Answer, Gate, Reason, Report } from './activation.ts';
 import { applySets, createStore, stateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
@@ -67,6 +71,8 @@ export interface ContractLayerOptions {
    * on the same address do not mix. Defaults to `inregister`.
    */
   readonly keepAs?: string;
+  /** How long the first ask about the visitor may go unanswered before the sign-in step may show. Default `SESSION_WAIT`. */
+  readonly sessionWait?: number;
   /**
    * What the registry knows before anything loads: the owners, what each provides, the tiers and each page's lists.
    * Left out, every slice and action is one owner that is active from the start, with one warning and a report.
@@ -87,6 +93,13 @@ export interface ContractLayerOptions {
   readonly throwOnDrawing?: boolean;
   /** Say each report on the console. */
   readonly debug?: boolean;
+  /**
+   * Where the page's address is read and written (0073). Left out, the window when there is one. A test or another host
+   * gives its own.
+   */
+  readonly address?: AddressHost;
+  /** The overlay stack whose history entries the address leaves alone. Left out, the document's own. */
+  readonly overlays?: OverlayStack;
 }
 
 /** The code of a map: it turns a call's answer into the shape a block draws. It must not change the answer it is given. */
@@ -97,6 +110,11 @@ export type RunRequest = Omit<ActionRequest, 'origin'> & {
   readonly origin?: Element;
   /** Abort it to withdraw the call. Before the call is sent it is never sent; once sent, the signal goes to the client's fetch. */
   readonly signal?: AbortSignal;
+  /**
+   * Works `args` out again from the page as it is now, with what the event carried as it was. Asked when the run waited
+   * to hear who the visitor is (0075). `undefined` when it cannot be done.
+   */
+  readonly again?: () => Readonly<Record<string, unknown>> | undefined;
 };
 
 /** The contract layer for plain web use. Pages reach the backend and shared state only through this. */
@@ -111,6 +129,8 @@ export interface ContractLayer {
   need(name: string, why: Reason): Promise<Answer>;
   /** The route's effect: activates the page's `activates` and warms its `warms` at idle. Waits while the page is prefetched or hidden. */
   enter(page: string): void;
+  /** The site changed the query of the page it is on, without moving to another: read it again (0073). */
+  addressChanged(): void;
   /** The owners active in this session, in the order they joined. It only grows. */
   active(): readonly string[];
   /** Runs `draw`. Activating anything meanwhile is refused and reported. The page drawer wraps its drawing in this. */
@@ -166,10 +186,22 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
           ...(given.session === undefined ? {} : { session: () => (given.session as () => Promise<{ signedIn: boolean }>).call(given) }),
           ...(given.signOut === undefined ? {} : { signOut: () => (given.signOut as () => Promise<void>).call(given) }),
           async call(name, input, init) {
+            const mine = visitor?.isVisitorCall(name) === true;
+            // A sign-in may have just happened: a visitor's call waits to hear who it would be made as.
+            if (mine && visitor?.asking() === true) {
+              const was = visitor.left();
+              await visitor.settled();
+              if (visitor.left() !== was) throw new Error('The visitor changed, so the call was not made.');
+            }
+            const turn = visitor?.turn();
+            // A visitor's call is stopped when its visitor leaves.
+            const leaves = mine ? visitor?.signal() : undefined;
+            const signal = leaves === undefined ? init?.signal : init?.signal === undefined ? leaves : AbortSignal.any([init.signal, leaves]);
             try {
-              return await given.call(name, input, init);
+              return await given.call(name, input, signal === undefined ? init : { ...init, signal });
             } catch (error) {
-              if (isSignedOut(error)) visitor?.refused(name);
+              // A refusal of a call begun before a sign-in ended is the old session's: it signs no one out.
+              if (isSignedOut(error) && visitor?.turn() === turn) visitor?.refused(name);
               throw error;
             }
           },
@@ -184,11 +216,29 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(visitor === undefined ? next : visitor.screen(next)) };
   let plan = options.plan ?? fallbackPlan(options);
   const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }) });
+  // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
+  // store, nor written over in storage, before the gateway says who is signed in.
+  visitor = createVisitor({ apis: options.apis, calls, slices: options.state, store: state, cache: () => cache, client, keepAs, ...(options.sessionWait === undefined ? {} : { wait: options.sessionWait }) });
+  // The overlay stack is made first, so it hears each pop before the address does and can say which were its own.
+  const overlays = options.overlays ?? (typeof document === 'undefined' ? undefined : overlayStack());
+  let said: ((reason: string) => void) | undefined;
+  const address = createAddressKeeper({
+    host: options.address ?? (typeof window === 'undefined' || typeof window.history?.replaceState !== 'function' ? undefined : window),
+    slices: options.state,
+    store: state,
+    plan: () => plan,
+    ...(overlays === undefined ? {} : { overlays }),
+    report: reason => said?.(reason),
+  });
   const activation = createActivation({
+    joining: address.joining,
     plan,
     slices: options.state,
     store: state,
     keepAs,
+    mayKeep: name => visitor?.mayKeep(name) ?? true,
+    // `undefined` is a visitor's slice with no one to name, which is not the same as `null`, anyone's.
+    tag: name => (visitor === undefined ? null : visitor.tag(name)),
     ...(options.modules === undefined ? {} : { modules: options.modules }),
     ...(options.chunks === undefined ? {} : { chunks: options.chunks }),
     ...(options.gate === undefined ? {} : { gate: options.gate }),
@@ -199,7 +249,10 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     ...(options.debug === undefined ? {} : { debug: options.debug }),
     runAction: (action, args) => run({ action, args }),
   });
-  visitor = createVisitor({ apis: options.apis, calls, slices: options.state, store: state, cache: () => cache, client, keepAs });
+  said = reason => {
+    activation.report({ kind: 'fallback', reason });
+    console.warn(`InRegisterAi: ${reason}`);
+  };
   const signIn = visitor;
   // Who is signed in is asked once, as the layer starts: an effect, never while drawing. A public site asks nothing.
   if (signIn.used) queueMicrotask(() => void signIn.check());
@@ -260,13 +313,34 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     return out;
   }
 
-  async function run(request: RunRequest): Promise<ActionOutcome> {
-    const { action, args, origin, signal } = request;
+  async function run(request: RunRequest, since = visitor?.left() ?? 0): Promise<ActionOutcome> {
+    const { action, origin, signal } = request;
+    let { args } = request;
     const known = actions[action];
     if (known === undefined) return tell({ action, status: 'unknown' });
     if (activation.refuseWhileDrawing(action)) return tell({ action, status: 'error', reason: 'asked while a page was drawing' });
     const aborted = (): boolean => signal?.aborted === true;
     if (aborted()) return tell(withdrawn(action));
+    // What one visitor began is never carried on as another: looked at again after every wait (0075).
+    const changed = (): boolean => (visitor?.left() ?? 0) !== since;
+    const stopped = (): ActionOutcome => tell({ action, status: 'failed', error: new Error(`The visitor changed while "${action}" was on its way, so it was not done.`) });
+    if (changed()) return stopped();
+    // What is the visitor's waits to hear who they are, so a press made while the page loads is not lost (0075).
+    if (visitor !== undefined && (visitor.writes(Object.keys(known.sets ?? {})) || (known.call !== undefined && visitor.isVisitorCall(known.call)))) {
+      const held = visitor.status() === 'unknown';
+      if (held || visitor.asking()) await visitor.settled();
+      // After the wait, the page draws what came back before anything is read from it.
+      if (held) await new Promise(done => setTimeout(done, 0));
+      if (aborted()) return tell(withdrawn(action));
+      if (changed()) return stopped();
+      if (visitor.status() !== 'signed-in') return tell({ action, status: 'failed', error: new Error(`No visitor is signed in, so "${action}" was not done.`) });
+      // What was worked out before the wait may have been read from a visitor's slice while it still held its start.
+      if (held && visitor.keeps() && (request.again !== undefined || Object.keys(args).length > 0)) {
+        const fresh = request.again?.();
+        if (fresh === undefined) return tell({ action, status: 'failed', error: new Error(`Sign-in was still being checked when "${action}" was asked, so it was not done. Try again.`) });
+        args = fresh;
+      }
+    }
     // An action whose owner is cold activates it first. The state it sets is the owner's own, so it is there to set.
     if (!activation.isActive(action)) {
       const started = now();
@@ -282,13 +356,14 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       }
       // Aborted while the owner was activating, in the same moment it became ready.
       if (aborted()) return tell(withdrawn(action));
+      if (changed()) return stopped();
     }
 
     // Which state an action changes is written in the definition, as `sets`. Nothing about any one action is written here.
     if (known.call === undefined) {
       state.set(applySets(state.get(), known.sets, { args }));
       cache.invalidate(known.invalidates ?? []);
-      void runAfter(known, args, undefined, signal);
+      void runAfter(known, args, undefined, signal, since);
       return tell({ action, status: 'done', result: undefined });
     }
 
@@ -298,21 +373,22 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     // Calls of one action can finish in another order than they began. Only the latest call may set state.
     const turn = (turns.get(action) ?? 0) + 1;
     turns.set(action, turn);
-    // A sign-out while the call is on its way makes its answer the old visitor's: nothing of it is set or run (0060).
-    const forgotten = visitor?.turn() ?? 0;
     if (!(visitor?.mayHold(known.call) ?? true)) return tell({ action, status: 'failed', error: new Error('No visitor is signed in.') });
     try {
       const result = await client.call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
-      if ((visitor?.turn() ?? 0) !== forgotten) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
+      // A visitor who was here and left makes this the old visitor's answer: nothing of it is set or run (0060, 0075).
+      // Finding that no one was ever signed in changes no one.
+      if (changed()) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
       if (turns.get(action) === turn) state.set(applySets(state.get(), known.sets, { args, result }));
       // The answers this action made old are marked so, and fetched again where someone is listening.
       cache.invalidate(known.invalidates ?? []);
-      void runAfter(known, args, result, signal);
+      void runAfter(known, args, result, signal, since);
       return tell({ action, status: 'done', result });
     } catch (error) {
       // An abort after the call was sent is the caller's own withdrawal, not a failure.
       if (aborted()) return tell(withdrawn(action));
+      if (changed()) return stopped();
       return tell({ action, status: 'failed', error: error instanceof Error ? error : new Error(String(error)) });
     }
   }
@@ -328,9 +404,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   }
 
   /** After an action's own state and call have worked, it runs the other owners' actions it names. Each one tells its own outcome. */
-  async function runAfter(known: Action, args: Readonly<Record<string, unknown>>, result: unknown, signal: AbortSignal | undefined): Promise<void> {
+  async function runAfter(known: Action, args: Readonly<Record<string, unknown>>, result: unknown, signal: AbortSignal | undefined, since: number): Promise<void> {
     for (const next of known.runs ?? []) {
-      await run({ action: next.action, args: withValues(next.with, { args, ...(result === undefined ? {} : { result }) }), ...(signal === undefined ? {} : { signal }) });
+      await run({ action: next.action, args: withValues(next.with, { args, ...(result === undefined ? {} : { result }) }), ...(signal === undefined ? {} : { signal }) }, since);
     }
   }
 
@@ -395,7 +471,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     loading,
     registerMap,
     map,
-    run,
+    run: request => run(request),
     query: cache.query,
     invalidate: calls => cache.invalidate(calls),
     catchUp: () => cache.catchUp(),
@@ -409,11 +485,18 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       if (saltChanged) cache.rewatch();
     },
     need: activation.need,
-    enter: activation.enter,
+    // The page is bound first, so a slice that joins as its owner activates reads this page's address.
+    enter(page) {
+      if (activation.refuseWhileDrawing(page)) return;
+      address.enter(page);
+      activation.enter(page);
+    },
+    addressChanged: address.changed,
     active: activation.active,
     whileDrawing: activation.whileDrawing,
     onReport: activation.onReport,
     close() {
+      address.close();
       cache.close();
       activation.close();
       signIn.close();

@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 29 helpers.
+A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 33 helpers.
 
 ```json
 { "set": { "local.right": { "@local.right": "added", "with": { "@local.left": "kept", "keys": "@local.ticked" } } } }
@@ -14,7 +14,7 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [added](#added) | list of any | the shape of its value | A list with each item of another put at the end, in its order, unless the list already holds one with the same key. An item's key is its key field, as words, or the item itself when it has none. |
 | [at](#at) | any | any | One part of a value: in a group, the field named by the key; in a list, the first item with that key. Nothing when there is none. |
 | [compare](#compare) | number | boolean | True when a number is below, at most, above or at least another. False when either is not a number. |
-| [count](#count) | list of any | integer | How many items a list holds. Anything that is not a list holds none. |
+| [count](#count) | list of any | integer | How many items a list holds, or how many fields a group has. With filled, only those that hold something: not left out, null, empty words, an empty list or false, such as how many filters are set. Anything else holds none. |
 | [dropped](#dropped) | list of any | the shape of its value | The items of a list whose key is none of the keys, in the list's own order. An item's key is its key field, as words, or the item itself when it has none. |
 | [equals](#equals) | any | boolean | True when two values are the same. |
 | [grid-pages](#grid-pages) | any | integer | How many pages a data grid's rows fill at a size, at least 1, so the grid can say "2 of 5" and knows its last page. With no size, or one that is not a whole number above 0, it is 1. |
@@ -35,10 +35,14 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [picture-file](#picture-file) | any | string | The address of a registered picture's own file, from its name, so a link can open the picture at full size. With brand it gives that brand's own picture where the image has one, and the picture every brand shows where it has not. A brand is chosen in the page's style, not known to the drawer, so a page that shows one brand's own picture names that brand here. It reads only the image registry, never the page, so it gives the same on every page of one definition. A name that is not registered gives nothing. |
 | [place-of](#place-of) | any | number | The place, counted from 1, of the item with a key in a list, or 0 when no item has it, such as which column a grid is sorted by. With after, that many places come first, such as a column of boxes before the grid's own columns. |
 | [plus](#plus) | number | the shape of its value | A number with another added, then held between a least and a most when they are given. A value that is not a number counts as 0. Use a negative number to take away, and by 0 with a most for the smaller of two. |
+| [read-number](#read-number) | any | any | The number a person typed. It reads digits, commas between groups of three, a full stop for the point, a minus, and k or m at the end for thousand or million, in every language. Words that do not read give nothing, and so does nothing typed. With part unreadable it gives true when something was typed that does not read, so a page can say so. A number given as a number is itself. |
+| [sorted](#sorted) | list of any | the shape of its value | The items of a list in order of one field, ascending or descending. Numbers go in order of size, and words in the order of the page's language, with digits inside words read as numbers. An item with no value in the field goes last, both ways, and items that are the same keep their own order. With by empty, or a direction that is neither, the list is as it was. |
 | [taken](#taken) | list of any | the shape of its value | Part of a list: from one place, counted from 1, for a number of items. Left out, from is 1 and count is every item after it. A place past the end gives an empty list. |
 | [toggled](#toggled) | list of any | the shape of its value | A list with a value taken out when it holds it, and put at the end when it does not, as a person ticks and unticks a row. |
 | [tone-for](#tone-for) | any | any | Turns a stable id (a person, a team, a topic) into one of the eight data colours, so the same id always gets the same colour in every brand and on every platform. |
 | [total](#total) | list of any | number | The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0. |
+| [values](#values) | list of any | list of any | What a field holds across a list, each once, in order: numbers by size and words in the order of the page's language, such as the choices a filter offers. A field that is a list gives each of its names. An item with no value gives none. |
+| [where](#where) | list of any | the shape of its value | The items of a list that pass every test, in the list's own order. Each test names a field of the items, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number. |
 | [with-field](#with-field) | map of any | the shape of its value | A group with one field set to a value, the other fields as they were. Anything that is not a group starts empty. |
 
 ## added
@@ -91,16 +95,20 @@ True when a number is below, at most, above or at least another. False when eith
 
 ## count
 
-How many items a list holds. Anything that is not a list holds none.
+How many items a list holds, or how many fields a group has. With filled, only those that hold something: not left out, null, empty words, an empty list or false, such as how many filters are set. Anything else holds none.
 
 - **Passed:** list of any
 - **Gives:** integer
+- **`filled`** (may be left out): boolean. Count only the items or fields that hold something.
 
 | Value | Handed | Gives |
 |---|---|---|
 | `["a","b","c"]` |  | `3` |
 | `[]` |  | `0` |
 | `null` |  | `0` |
+| `{"min":"","max":"950k","genres":[],"signed":false,"words":"sea"}` |  | `5` |
+| `{"min":"","max":"950k","genres":[],"signed":false,"words":"sea"}` | `{"filled":true}` | `2` |
+| `["a","",0]` | `{"filled":true}` | `2` |
 
 ## dropped
 
@@ -477,6 +485,62 @@ A number with another added, then held between a least and a most when they are 
 | `7` | `{"by":0,"most":3}` | `3` |
 | `null` | `{"by":1.5}` | `1.5` |
 
+## read-number
+
+The number a person typed. It reads digits, commas between groups of three, a full stop for the point, a minus, and k or m at the end for thousand or million, in every language. Words that do not read give nothing, and so does nothing typed. With part unreadable it gives true when something was typed that does not read, so a page can say so. A number given as a number is itself.
+
+- **Passed:** any value
+- **Gives:** any
+- **`part`** (may be left out): `"number"`, `"unreadable"`. What to give: the number, the default, or whether the words do not read.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"1,800"` |  | `1800` |
+| `"950k"` |  | `950000` |
+| `"1.2m"` |  | `1200000` |
+| `" 2M "` |  | `2000000` |
+| `"1.005k"` |  | `1005` |
+| `"-5"` |  | `-5` |
+| `".5"` |  | `0.5` |
+| `"0"` |  | `0` |
+| `12.5` |  | `12.5` |
+| `""` |  | `null` |
+| `null` |  | `null` |
+| `"abc"` |  | `null` |
+| `"1,80"` |  | `null` |
+| `"1.8.0"` |  | `null` |
+| `"$5"` |  | `null` |
+| `"k"` |  | `null` |
+| `"9e9"` |  | `null` |
+| `"9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"` |  | `null` |
+| `"abc"` | `{"part":"unreadable"}` | `true` |
+| `""` | `{"part":"unreadable"}` | `false` |
+| `"  "` | `{"part":"unreadable"}` | `false` |
+| `null` | `{"part":"unreadable"}` | `false` |
+| `"950k"` | `{"part":"unreadable"}` | `false` |
+| `"1,80"` | `{"part":"unreadable"}` | `true` |
+
+## sorted
+
+The items of a list in order of one field, ascending or descending. Numbers go in order of size, and words in the order of the page's language, with digits inside words read as numbers. An item with no value in the field goes last, both ways, and items that are the same keep their own order. With by empty, or a direction that is neither, the list is as it was.
+
+- **Passed:** list of any
+- **Gives:** the shape of its value
+- **`by`**: string (field-of-value). The name of the field to sort by. Empty, the list is as it was.
+- **`direction`**: string. ascending or descending. Anything else keeps the order.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"key":"a","title":"Volume 10","pages":320},{"key":"b","title":"volume 2","pages":null},{"key":"c","title":"Atlas","pages":450},{"key":"d","pages":60},{"key":"e","title":"","pages":320}]` | `{"by":"pages","direction":"ascending"}` | `[{"key":"d","pages":60},{"key":"a","title":"Volume 10","pages":320},{"key":"e","title":"","pages":320},{"key":"c","title":"Atlas","pages":450},{"key":"b","title":"volume 2","pages":null}]` |
+| `[{"key":"a","title":"Volume 10","pages":320},{"key":"b","title":"volume 2","pages":null},{"key":"c","title":"Atlas","pages":450},{"key":"d","pages":60},{"key":"e","title":"","pages":320}]` | `{"by":"pages","direction":"descending"}` | `[{"key":"c","title":"Atlas","pages":450},{"key":"a","title":"Volume 10","pages":320},{"key":"e","title":"","pages":320},{"key":"d","pages":60},{"key":"b","title":"volume 2","pages":null}]` |
+| `[{"key":"a","title":"Volume 10","pages":320},{"key":"b","title":"volume 2","pages":null},{"key":"c","title":"Atlas","pages":450},{"key":"d","pages":60},{"key":"e","title":"","pages":320}]` | `{"by":"title","direction":"ascending"}` | `[{"key":"c","title":"Atlas","pages":450},{"key":"b","title":"volume 2","pages":null},{"key":"a","title":"Volume 10","pages":320},{"key":"d","pages":60},{"key":"e","title":"","pages":320}]` |
+| `[{"key":"a","title":"Volume 10","pages":320},{"key":"b","title":"volume 2","pages":null},{"key":"c","title":"Atlas","pages":450},{"key":"d","pages":60},{"key":"e","title":"","pages":320}]` | `{"by":"title","direction":"descending"}` | `[{"key":"a","title":"Volume 10","pages":320},{"key":"b","title":"volume 2","pages":null},{"key":"c","title":"Atlas","pages":450},{"key":"d","pages":60},{"key":"e","title":"","pages":320}]` |
+| `[{"key":"a","title":"Volume 10","pages":320},{"key":"b","title":"volume 2","pages":null},{"key":"c","title":"Atlas","pages":450},{"key":"d","pages":60},{"key":"e","title":"","pages":320}]` | `{"by":"","direction":"ascending"}` | `[{"key":"a","title":"Volume 10","pages":320},{"key":"b","title":"volume 2","pages":null},{"key":"c","title":"Atlas","pages":450},{"key":"d","pages":60},{"key":"e","title":"","pages":320}]` |
+| `[{"key":"a","title":"Volume 10","pages":320},{"key":"b","title":"volume 2","pages":null},{"key":"c","title":"Atlas","pages":450},{"key":"d","pages":60},{"key":"e","title":"","pages":320}]` | `{"by":"pages","direction":"none"}` | `[{"key":"a","title":"Volume 10","pages":320},{"key":"b","title":"volume 2","pages":null},{"key":"c","title":"Atlas","pages":450},{"key":"d","pages":60},{"key":"e","title":"","pages":320}]` |
+| `[{"key":"o","title":"Öl"},{"key":"z","title":"Zebra"}]` | `{"by":"title","direction":"ascending"}` | `[{"key":"o","title":"Öl"},{"key":"z","title":"Zebra"}]` |
+| `[{"key":"o","title":"Öl"},{"key":"z","title":"Zebra"}]` | `{"by":"title","direction":"ascending"}` | `[{"key":"z","title":"Zebra"},{"key":"o","title":"Öl"}]` |
+| `null` | `{"by":"pages","direction":"ascending"}` | `[]` |
+
 ## taken
 
 Part of a list: from one place, counted from 1, for a number of items. Left out, from is 1 and count is every item after it. A place past the end gives an empty list.
@@ -539,6 +603,56 @@ The sum of the numbers in a list. An item that is not a number counts as nothing
 | `[4,"x",null,-1]` |  | `3` |
 | `[]` |  | `0` |
 | `null` |  | `0` |
+
+## values
+
+What a field holds across a list, each once, in order: numbers by size and words in the order of the page's language, such as the choices a filter offers. A field that is a list gives each of its names. An item with no value gives none.
+
+- **Passed:** list of any
+- **Gives:** list of any
+- **`field`**: string (field-of-value). The name of the field.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"genre":"history","themes":["classic","new"],"copies":4},{"genre":"poetry","themes":["classic"],"copies":12},{"genre":"history","copies":2},{"genre":""}]` | `{"field":"genre"}` | `["history","poetry"]` |
+| `[{"genre":"history","themes":["classic","new"],"copies":4},{"genre":"poetry","themes":["classic"],"copies":12},{"genre":"history","copies":2},{"genre":""}]` | `{"field":"themes"}` | `["classic","new"]` |
+| `[{"genre":"history","themes":["classic","new"],"copies":4},{"genre":"poetry","themes":["classic"],"copies":12},{"genre":"history","copies":2},{"genre":""}]` | `{"field":"copies"}` | `[2,4,12]` |
+| `[{"genre":"history","themes":["classic","new"],"copies":4},{"genre":"poetry","themes":["classic"],"copies":12},{"genre":"history","copies":2},{"genre":""}]` | `{"field":"none"}` | `[]` |
+| `null` | `{"field":"genre"}` | `[]` |
+
+## where
+
+The items of a list that pass every test, in the list's own order. Each test names a field of the items, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number.
+
+- **Passed:** list of any
+- **Gives:** the shape of its value
+- **`tests`**: list of { field: string (field-of-value), is: any, to?: any }. The tests an item must pass, every one of them.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"pages","is":"at-least","to":120}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"pages","is":"at-least","to":121},{"field":"pages","is":"at-most","to":340}]}` | `[{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"pages","is":"at-most","to":""},{"field":"pages","is":"at-least"}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"pages","is":"at-least","to":"340"}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"pages","is":"at-most","to":120}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"genre","is":"one-of","to":["poetry","drama"]}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"c","genre":"drama","themes":[]}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"genre","is":"one-of","to":[]}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"genre","is":"one-of","to":"history"}]}` | `[{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"genre","is":"not-one-of","to":["poetry"]}]}` | `[{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"key","is":"not-one-of","to":[]}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"themes","is":"has","to":"classic"}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"themes","is":"has","to":["classic","new"]}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"themes","is":"has","to":""}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"themes","is":"filled","to":true}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"themes","is":"filled","to":false}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"note","is":"contains","to":"  école "}]}` | `[{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"note","is":"contains","to":"BLUE"}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"pages","is":"contains","to":34}]}` | `[{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"signed","is":"equals","to":true}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"signed","is":"equals","to":false}]}` | `[{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"genre","is":"one-of","to":["poetry","history"]},{"field":"pages","is":"at-least","to":200},{"field":"themes","is":"has","to":"classic"}]}` | `[{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false}]` |
+| `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` |
+| `null` | `{"tests":[{"field":"pages","is":"at-least","to":1}]}` | `[]` |
 
 ## with-field
 

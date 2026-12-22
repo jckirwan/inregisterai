@@ -29,7 +29,7 @@ export interface Schema {
 }
 
 /** The things a string setting can be required to name. */
-export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps'] as const;
+export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value'] as const;
 export type Format = (typeof FORMATS)[number];
 
 /**
@@ -148,10 +148,14 @@ export const SHIPPED_HELPERS: readonly string[] = [
   'picture-file',
   'place-of',
   'plus',
+  'read-number',
+  'sorted',
   'taken',
   'toggled',
   'tone-for',
   'total',
+  'values',
+  'where',
   'with-field',
 ];
 
@@ -194,6 +198,8 @@ export interface Formatter {
 export interface HelperCase {
   readonly value: unknown;
   readonly args?: Readonly<Record<string, unknown>>;
+  /** The language the case is read in, for a helper that orders words (0074). Left out, `en`. */
+  readonly language?: string;
   readonly gives: unknown;
 }
 
@@ -212,6 +218,8 @@ export interface Helper {
    * the bind's shape from its value, so a list of rows stays a list of rows. `returns` still holds the worked cases.
    */
   readonly keepsShape?: boolean;
+  /** Its `value` is a list, and it may also be passed a group, whose fields it works on (0074). */
+  readonly orGroup?: boolean;
   readonly returns: Schema;
   readonly cases: readonly HelperCase[];
 }
@@ -476,6 +484,8 @@ export type BehaviourNeed =
 export interface VariantCard {
   readonly name: string;
   readonly kind: 'variants';
+  /** The name the set's looks are asked for within, so `"antd"` gives `antd.default` (0070). Without it the names are bare. */
+  readonly as?: string;
   readonly block: string;
   readonly purpose: string;
   readonly variants: Readonly<Record<string, { readonly purpose?: string; readonly settings: Readonly<Record<string, unknown>> }>>;
@@ -647,6 +657,8 @@ export interface PageCard extends BlockCard {
   readonly data?: Readonly<Record<string, { readonly call: string; readonly input?: Readonly<Record<string, unknown>>; /** A registered map, from `contract/maps.json`, that turns the answer into what the page's blocks draw. */ readonly map?: string }>>;
   /** Names (a slice, a field of one, or an action) whose owners activate when this page is reached. */
   readonly activates?: readonly string[];
+  /** Slices whose `address` fields this page's address holds (0073). Their owners activate with the page. */
+  readonly address?: readonly string[];
   /** Names whose owners' code is downloaded at idle and not run. */
   readonly warms?: readonly string[];
   /** The most owners that may be active right after entering this page. */
@@ -892,7 +904,7 @@ export const PROVIDER_FIELDS = ['name', 'kind', 'purpose', 'targets'] as const;
 /** What a provider's code must export, and nothing it must not. */
 export const PROVIDER_EXPORTS = ['token', 'refresh', 'signOut'] as const;
 /** What a provider may also export: whose a session is, which the gateway hashes before a page sees it (0060). */
-export const PROVIDER_OPTIONAL_EXPORTS = ['subject'] as const;
+export const PROVIDER_OPTIONAL_EXPORTS = ['subject', 'justRenewed'] as const;
 
 /**
  * The header names a call or an API may send (0060, IR655), as an allowlist: a list of what is refused would always
@@ -990,6 +1002,18 @@ export interface StateSlice {
   readonly shareAcrossTabs?: boolean;
   /** The value is this visitor's own (0060): sign-out puts it back to `initial` and takes it out of storage. */
   readonly visitor?: boolean;
+  /**
+   * The fields kept in the page's address (0073), each with its name there. A target with no address ignores it.
+   * A page says which slices its address holds.
+   */
+  readonly address?: Readonly<Record<string, string | AddressName>>;
+}
+
+/** A field's name in the address, and for yes or no the words written: `1` and `0` when left out. */
+export interface AddressName {
+  readonly name: string;
+  readonly yes?: string;
+  readonly no?: string;
 }
 
 /** How long each kind of slice keeps its value. */

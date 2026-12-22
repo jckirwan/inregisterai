@@ -2,6 +2,7 @@
   "name": "shadcn-control-variants",
   "kind": "variants",
   "block": "checkbox",
+  "as": "shadcn",
   "purpose": "The shadcn/ui look for the label of a checkbox, a radio and a switch, as named looks of each atom: medium weight, a tight line and the compact tap row.",
   "aliases": ["checkbox variants", "shadcn checkbox"],
   "variants": {

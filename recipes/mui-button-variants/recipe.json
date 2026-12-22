@@ -7,9 +7,9 @@
       "importFrom": "@mui/material/Button",
       "page": "mui-button",
       "props": {
-        "variant=text": "button variant: text",
-        "variant=outlined": "button variant: outlined",
-        "variant=contained": "button variant: contained"
+        "variant=text": "button variant: mui.text",
+        "variant=outlined": "button variant: mui.outlined",
+        "variant=contained": "button variant: mui.contained"
       },
       "parity": {
         "visual": 4.67,

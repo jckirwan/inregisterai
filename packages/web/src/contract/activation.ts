@@ -58,6 +58,10 @@ export interface ActivationOptions {
   readonly slices: Readonly<Record<string, StateSlice>>;
   readonly store: Store<ContractState>;
   readonly keepAs: string;
+  /** May this slice be read from storage, and written to it, now? A visitor's only when the storage says it is theirs. */
+  readonly mayKeep?: (name: string) => boolean;
+  /** Whose a visitor's slice is, when it is sent to other tabs. See `Visitor.tag`. */
+  readonly tag?: (name: string) => string | undefined | null;
   /** Each owner's code, loaded when it activates. From the generated `owners.ts`. */
   readonly modules?: Readonly<Record<string, () => Promise<unknown>>>;
   /** Where each owner's code can be fetched from, so it can be warmed. */
@@ -66,6 +70,8 @@ export interface ActivationOptions {
   readonly warm?: (owner: string, address: string) => void;
   readonly idle?: (then: () => void) => void;
   readonly now?: () => number;
+  /** A slice is joining the store: what it starts with, after what was kept. The page's address has the last word (0073). */
+  readonly joining?: (name: string, value: unknown) => unknown;
   /** Runs an action of the owner, for its own code. */
   readonly runAction: (action: string, args: Readonly<Record<string, unknown>>) => Promise<unknown>;
   /** Throw, rather than only report, when something activates while a page is drawing. Defaults to on under a test runner. */
@@ -142,7 +148,7 @@ function defaultIdle(then: () => void): void {
 const underTest = (): boolean => typeof process !== 'undefined' && process.env?.['NODE_ENV'] === 'test';
 
 export function createActivation(options: ActivationOptions): Activation {
-  const { slices, store, keepAs } = options;
+  const { slices, store, keepAs, mayKeep = () => true, tag } = options;
   // The plan can be replaced while the page runs (the registry's live `plan` key). The active set only grows.
   let plan = options.plan;
   const now = options.now ?? Date.now;
@@ -150,7 +156,7 @@ export function createActivation(options: ActivationOptions): Activation {
   const warm = options.warm ?? defaultWarm;
   const idle = options.idle ?? defaultIdle;
   const throwOnDrawing = options.throwOnDrawing ?? underTest();
-  const keeper = createKeeper(store, keepAs);
+  const keeper = createKeeper(store, keepAs, mayKeep, tag);
   const listeners = new Set<(report: Report) => void>();
   const order: string[] = [];
   const activeSet = new Set<string>();
@@ -182,8 +188,10 @@ export function createActivation(options: ActivationOptions): Activation {
     for (const name of Object.keys(own).sort((a, b) => a.length - b.length)) {
       const slice = own[name] as StateSlice;
       if (stateAt(next, name) !== undefined) continue;
-      const starting = readKept({ [name]: slice }, initialState({ [name]: slice }), keepAs);
-      next = withStateAt(next, name, stateAt(starting, name));
+      const initial = initialState({ [name]: slice });
+      const starting = mayKeep(name) ? readKept({ [name]: slice }, initial, keepAs) : initial;
+      const value = stateAt(starting, name);
+      next = withStateAt(next, name, options.joining === undefined ? value : options.joining(name, value));
     }
     store.set(next);
     keeper.add(own);

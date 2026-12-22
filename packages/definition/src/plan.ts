@@ -9,7 +9,8 @@ export interface Plan {
   readonly names: Readonly<Record<string, string>>;
   readonly always: readonly string[];
   /** For each page, the owners its `activates` and `warms` names belong to. A name nobody provides is left out. */
-  readonly pages: Readonly<Record<string, { activates: string[]; warms: string[] }>>;
+  /** `address` lists the slices the page's address holds (0073). Left out when there are none. */
+  readonly pages: Readonly<Record<string, { activates: string[]; warms: string[]; address?: string[] }>>;
   /**
    * The registry's own salt for entry hashes, given by `/live` with the plan. Each registry has its own, so a hash seen on
    * one registry says nothing on another, and a list of hashes worked out ahead of time is no use. Not in a plan worked

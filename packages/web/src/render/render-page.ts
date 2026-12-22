@@ -4,11 +4,13 @@ import { defaultDefinition, drawingWith } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage, isRightToLeft } from '../lookup.ts';
 import { initialState } from '../contract/store.ts';
+import { stateForAddress } from '../contract/address-bar.ts';
 import type { ContractState } from '../contract/store.ts';
 import { handleDepths, isBind } from './resolve.ts';
 import type { Language, Scope } from './resolve.ts';
 import type { CallStatus, Live } from './bindings.ts';
-import { arrange, group, letGo, pruneOverlays } from './live.ts';
+import { arrange } from './arrange.ts';
+import { group, letGo, pruneOverlays } from './live.ts';
 import { adoption } from './adopt.ts';
 import { overlayStack } from '../contract/overlays.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
@@ -46,6 +48,11 @@ export interface RenderPageOptions {
   readonly status?: Readonly<Record<string, CallStatus>>;
   /** Shared state, by the names in `contract/state.json`. Defaults to the starting state the contract describes. */
   readonly state?: Readonly<Record<string, unknown>>;
+  /**
+   * The query of the address the page is drawn for, such as `?q=sea` (0073), for a server: the fields the page's `address`
+   * slices keep there are read into the state before anything is drawn. In a browser the contract layer does this.
+   */
+  readonly address?: string;
   /** Called when a block raises an event that the page ties to a named action. */
   readonly onAction?: (request: ActionRequest) => void | Promise<unknown>;
   /** Defaults to the definition set with `useDefinition`. */
@@ -180,10 +187,11 @@ export function keepTyped(target: HTMLElement): Typed {
   return { values, focused };
 }
 
-export function restoreTyped(target: HTMLElement, typed: Typed): void {
+/** Gives kept words back to their fields, except those in `newer`, which the person has changed since. */
+export function restoreTyped(target: HTMLElement, typed: Typed, newer?: WeakSet<EventTarget>): void {
   for (const [key, input] of fieldKeys(target)) {
     const kept = typed.values.get(key);
-    if (kept !== undefined) {
+    if (kept !== undefined && newer?.has(input) !== true) {
       input.value = kept.value;
       if (input instanceof HTMLInputElement && kept.checked !== undefined) input.checked = kept.checked;
     }
@@ -261,6 +269,24 @@ function follow(target: HTMLElement, drawing: Drawing): void {
 }
 
 /**
+ * Takes a drawn page off its element, with all it held: local values, typed words, open overlays and what was waiting to
+ * happen. The next drawing there starts from nothing.
+ */
+export function forgetPage(target: HTMLElement): void {
+  const held = mounted.get(target);
+  if (held === undefined) return;
+  held.drawing.gone = true;
+  following.get(held.drawing)?.();
+  detachBehaviours(held.drawing.behaving);
+  const within = (node: Node | null): boolean => node !== null && (node === target || within(node.parentNode ?? (node as Partial<ShadowRoot>).host ?? null));
+  // Its overlays leave the stack, so none opens again in the next drawing.
+  held.drawing.overlays?.prune(within);
+  letGo(held.root.nodes());
+  mounted.delete(target);
+  target.replaceChildren();
+}
+
+/**
  * Draws a page from the definition into `target`, and gives a handle to keep it up to date.
  *
  * The page is the top-level composition, drawn through the one live runtime (0053). Drawn again into the same element, as the
@@ -279,7 +305,8 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   const language: Language = { id, words: source.words[id] ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {} };
   const content = options.content !== undefined ? options.content : page.content === undefined ? undefined : source.content[page.content.key]?.[id];
   for (const problem of contentProblems(page, options.content)) console.error(problem);
-  const state = options.state ?? initialState(source.contract.state);
+  const given = options.state ?? initialState(source.contract.state);
+  const state = options.address === undefined ? given : stateForAddress(source, page.address, options.address, given);
   const data = options.data ?? {};
   const live: Live = { state, data, status: options.status ?? statusOf(page, data) };
 

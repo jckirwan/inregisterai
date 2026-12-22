@@ -40,6 +40,17 @@ const covering = make('outside-link', { label: 'Read', href: 'https://example.co
 const loudAction = make('outside-link', { label: 'Read', href: 'https://example.com', look: 'button', cardhover: 'action' });
 const classes = (element: HTMLElement, tag: string): string[] => [...(element.querySelector(tag)?.classList ?? [])];
 const iconClasses = (element: HTMLElement): string[] => [...(element.querySelector('[data-ir-icon]')?.classList ?? [])];
+// #340: a dashed edge, an edge in the tone, a text button that keeps the padding, and the two new filled tones.
+const looks340 = {
+  dashed: classes(make('button', { label: 'Add', emphasis: 'secondary', dashed: 'true' }), 'button'),
+  dashedFilled: classes(make('button', { label: 'Add', emphasis: 'primary', dashed: 'true' }), 'button'),
+  toned: classes(make('button', { label: 'Remove', emphasis: 'secondary', tone: 'danger', outline: 'tone' }), 'button'),
+  padded: classes(make('button', { label: 'More', emphasis: 'text', padded: 'true' }), 'button'),
+  paddedCompact: classes(make('button', { label: 'More', emphasis: 'text', padded: 'true', density: 'compact' }), 'button'),
+  success: classes(make('button', { label: 'Publish', emphasis: 'success', icon: 'next', icontone: 'danger' }), 'button'),
+  successIcon: iconClasses(document.body.lastElementChild as HTMLElement),
+  successLink: iconClasses(make('outside-link', { label: 'Go', href: 'https://example.com', look: 'button', emphasis: 'warning', icon: 'next', icontone: 'danger' })),
+};
 
 const off = make('button', { label: 'Pay', disabled: 'true', reason: 'Add a card first.' });
 let pressed = 0;
@@ -102,6 +113,7 @@ tap['removed'] = tapClasses(roomy);
 
 console.log(
   JSON.stringify({
+    looks340,
     tap,
     loud: [...(loud.querySelector('button')?.classList ?? [])],
     quiet: [...(quiet.querySelector('button')?.classList ?? [])],

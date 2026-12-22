@@ -627,10 +627,23 @@
     ]
   },
   "count": {
-    "purpose": "How many items a list holds. Anything that is not a list holds none.",
+    "purpose": "How many items a list holds, or how many fields a group has. With filled, only those that hold something: not left out, null, empty words, an empty list or false, such as how many filters are set. Anything else holds none.",
     "value": "array",
+    "orGroup": true,
+    "takes": { "filled?": { "type": "boolean", "description": "Count only the items or fields that hold something." } },
     "returns": "integer",
-    "cases": [{ "value": ["a", "b", "c"], "gives": 3 }, { "value": [], "gives": 0 }, { "value": null, "gives": 0 }]
+    "cases": [
+      { "value": ["a", "b", "c"], "gives": 3 },
+      { "value": [], "gives": 0 },
+      { "value": null, "gives": 0 },
+      { "value": { "min": "", "max": "950k", "genres": [], "signed": false, "words": "sea" }, "gives": 5 },
+      {
+        "value": { "min": "", "max": "950k", "genres": [], "signed": false, "words": "sea" },
+        "args": { "filled": true },
+        "gives": 2
+      },
+      { "value": ["a", "", 0], "args": { "filled": true }, "gives": 2 }
+    ]
   },
   "taken": {
     "purpose": "Part of a list: from one place, counted from 1, for a number of items. Left out, from is 1 and count is every item after it. A place past the end gives an empty list.",
@@ -736,5 +749,1056 @@
     "value": "boolean",
     "returns": "boolean",
     "cases": [{ "value": true, "gives": false }, { "value": false, "gives": true }, { "value": null, "gives": true }]
+  },
+  "where": {
+    "purpose": "The items of a list that pass every test, in the list's own order. Each test names a field of the items, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number.",
+    "value": "array",
+    "keepsShape": true,
+    "takes": {
+      "tests": {
+        "type": "array",
+        "description": "The tests an item must pass, every one of them.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "format": "field-of-value",
+              "description": "The name of the field of each item."
+            },
+            "is": {
+              "enum": ["at-least", "at-most", "equals", "one-of", "not-one-of", "has", "contains", "filled"],
+              "description": "How the field stands to the other value."
+            },
+            "to": { "description": "What to compare with." }
+          },
+          "required": ["field", "is"]
+        }
+      }
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "pages", "is": "at-least", "to": 120 }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": {
+          "tests": [{ "field": "pages", "is": "at-least", "to": 121 }, { "field": "pages", "is": "at-most", "to": 340 }]
+        },
+        "gives": [
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "pages", "is": "at-most", "to": "" }, { "field": "pages", "is": "at-least" }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "pages", "is": "at-least", "to": "340" }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "pages", "is": "at-most", "to": 120 }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "genre", "is": "one-of", "to": ["poetry", "drama"] }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "genre", "is": "one-of", "to": [] }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "genre", "is": "one-of", "to": "history" }] },
+        "gives": [
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "genre", "is": "not-one-of", "to": ["poetry"] }] },
+        "gives": [
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "key", "is": "not-one-of", "to": [] }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "themes", "is": "has", "to": "classic" }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "themes", "is": "has", "to": ["classic", "new"] }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "themes", "is": "has", "to": "" }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "themes", "is": "filled", "to": true }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "themes", "is": "filled", "to": false }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "note", "is": "contains", "to": "  école " }] },
+        "gives": [
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "note", "is": "contains", "to": "BLUE" }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "pages", "is": "contains", "to": 34 }] },
+        "gives": [
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "signed", "is": "equals", "to": true }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "signed", "is": "equals", "to": false }] },
+        "gives": [
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": {
+          "tests": [
+            { "field": "genre", "is": "one-of", "to": ["poetry", "history"] },
+            { "field": "pages", "is": "at-least", "to": 200 },
+            { "field": "themes", "is": "has", "to": "classic" }
+          ]
+        },
+        "gives": [
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      { "value": null, "args": { "tests": [{ "field": "pages", "is": "at-least", "to": 1 }] }, "gives": [] }
+    ]
+  },
+  "sorted": {
+    "purpose": "The items of a list in order of one field, ascending or descending. Numbers go in order of size, and words in the order of the page's language, with digits inside words read as numbers. An item with no value in the field goes last, both ways, and items that are the same keep their own order. With by empty, or a direction that is neither, the list is as it was.",
+    "value": "array",
+    "keepsShape": true,
+    "takes": {
+      "by": {
+        "type": "string",
+        "format": "field-of-value",
+        "description": "The name of the field to sort by. Empty, the list is as it was."
+      },
+      "direction": { "type": "string", "description": "ascending or descending. Anything else keeps the order." }
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
+        ],
+        "args": { "by": "pages", "direction": "ascending" },
+        "gives": [
+          { "key": "d", "pages": 60 },
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "e", "title": "", "pages": 320 },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "b", "title": "volume 2", "pages": null }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
+        ],
+        "args": { "by": "pages", "direction": "descending" },
+        "gives": [
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "e", "title": "", "pages": 320 },
+          { "key": "d", "pages": 60 },
+          { "key": "b", "title": "volume 2", "pages": null }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
+        ],
+        "args": { "by": "title", "direction": "ascending" },
+        "gives": [
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
+        ],
+        "args": { "by": "title", "direction": "descending" },
+        "gives": [
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
+        ],
+        "args": { "by": "", "direction": "ascending" },
+        "gives": [
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
+        ],
+        "args": { "by": "pages", "direction": "none" },
+        "gives": [
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
+        ]
+      },
+      {
+        "value": [{ "key": "o", "title": "Öl" }, { "key": "z", "title": "Zebra" }],
+        "args": { "by": "title", "direction": "ascending" },
+        "gives": [{ "key": "o", "title": "Öl" }, { "key": "z", "title": "Zebra" }],
+        "language": "de"
+      },
+      {
+        "value": [{ "key": "o", "title": "Öl" }, { "key": "z", "title": "Zebra" }],
+        "args": { "by": "title", "direction": "ascending" },
+        "gives": [{ "key": "z", "title": "Zebra" }, { "key": "o", "title": "Öl" }],
+        "language": "sv"
+      },
+      { "value": null, "args": { "by": "pages", "direction": "ascending" }, "gives": [] }
+    ]
+  },
+  "values": {
+    "purpose": "What a field holds across a list, each once, in order: numbers by size and words in the order of the page's language, such as the choices a filter offers. A field that is a list gives each of its names. An item with no value gives none.",
+    "value": "array",
+    "takes": { "field": { "type": "string", "format": "field-of-value", "description": "The name of the field." } },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          { "genre": "history", "themes": ["classic", "new"], "copies": 4 },
+          { "genre": "poetry", "themes": ["classic"], "copies": 12 },
+          { "genre": "history", "copies": 2 },
+          { "genre": "" }
+        ],
+        "args": { "field": "genre" },
+        "gives": ["history", "poetry"]
+      },
+      {
+        "value": [
+          { "genre": "history", "themes": ["classic", "new"], "copies": 4 },
+          { "genre": "poetry", "themes": ["classic"], "copies": 12 },
+          { "genre": "history", "copies": 2 },
+          { "genre": "" }
+        ],
+        "args": { "field": "themes" },
+        "gives": ["classic", "new"]
+      },
+      {
+        "value": [
+          { "genre": "history", "themes": ["classic", "new"], "copies": 4 },
+          { "genre": "poetry", "themes": ["classic"], "copies": 12 },
+          { "genre": "history", "copies": 2 },
+          { "genre": "" }
+        ],
+        "args": { "field": "copies" },
+        "gives": [2, 4, 12]
+      },
+      {
+        "value": [
+          { "genre": "history", "themes": ["classic", "new"], "copies": 4 },
+          { "genre": "poetry", "themes": ["classic"], "copies": 12 },
+          { "genre": "history", "copies": 2 },
+          { "genre": "" }
+        ],
+        "args": { "field": "none" },
+        "gives": []
+      },
+      { "value": null, "args": { "field": "genre" }, "gives": [] }
+    ]
+  },
+  "read-number": {
+    "purpose": "The number a person typed. It reads digits, commas between groups of three, a full stop for the point, a minus, and k or m at the end for thousand or million, in every language. Words that do not read give nothing, and so does nothing typed. With part unreadable it gives true when something was typed that does not read, so a page can say so. A number given as a number is itself.",
+    "takes": {
+      "part?": {
+        "enum": ["number", "unreadable"],
+        "description": "What to give: the number, the default, or whether the words do not read."
+      }
+    },
+    "returns": {},
+    "cases": [
+      { "value": "1,800", "gives": 1800 },
+      { "value": "950k", "gives": 950000 },
+      { "value": "1.2m", "gives": 1200000 },
+      { "value": " 2M ", "gives": 2000000 },
+      { "value": "1.005k", "gives": 1005 },
+      { "value": "-5", "gives": -5 },
+      { "value": ".5", "gives": 0.5 },
+      { "value": "0", "gives": 0 },
+      { "value": 12.5, "gives": 12.5 },
+      { "value": "", "gives": null },
+      { "value": null, "gives": null },
+      { "value": "abc", "gives": null },
+      { "value": "1,80", "gives": null },
+      { "value": "1.8.0", "gives": null },
+      { "value": "$5", "gives": null },
+      { "value": "k", "gives": null },
+      { "value": "9e9", "gives": null },
+      {
+        "value": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+        "gives": null
+      },
+      { "value": "abc", "gives": true, "args": { "part": "unreadable" } },
+      { "value": "", "gives": false, "args": { "part": "unreadable" } },
+      { "value": "  ", "gives": false, "args": { "part": "unreadable" } },
+      { "value": null, "gives": false, "args": { "part": "unreadable" } },
+      { "value": "950k", "gives": false, "args": { "part": "unreadable" } },
+      { "value": "1,80", "gives": true, "args": { "part": "unreadable" } }
+    ]
   }
 }

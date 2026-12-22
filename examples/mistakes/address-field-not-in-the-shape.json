@@ -1,0 +1,36 @@
+{
+  "story": "An AI tool put a name in the address for a field the slice does not have.",
+  "owners": {
+    "list": {
+      "purpose": "The list.",
+      "slices": {
+        "list": {
+          "purpose": "What the list is narrowed by.",
+          "shape": {
+            "query": "string"
+          },
+          "initial": {
+            "query": ""
+          },
+          "address": {
+            "query": "q",
+            "sort": "sort"
+          }
+        }
+      }
+    }
+  },
+  "entries": [
+    {
+      "name": "list-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/list",
+      "purpose": "A list that is narrowed.",
+      "address": [
+        "list"
+      ],
+      "composition": []
+    }
+  ]
+}

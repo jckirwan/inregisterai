@@ -28,7 +28,8 @@ export interface GatewayContract {
 
 /**
  * A sign-in adapter, by its fixed shape (0060, IR649). Each function is given the session text from the visitor's cookie
- * and never sees anything else of the request.
+ * and never sees anything else of the request. `undefined` means there is no such session. A function that throws means
+ * it cannot tell now (0075): the gateway answers 503, keeps the cookie, remembers nothing and ends nothing.
  */
 export interface SessionAdapter {
   /** The backend's token for this session, or `undefined` when it is not a session. */
@@ -43,6 +44,11 @@ export interface SessionAdapter {
    * came back, and nothing more. Left out, the page cannot tell, and gives nothing of one session to the next.
    */
   subject?(session: string): Promise<string | undefined>;
+  /**
+   * Was this session replaced by a `refresh` a moment ago, by any copy of the site's server (0075)? Optional, for a site
+   * that runs several copies. It answers only yes or no, never the new session, and no once the person has signed out.
+   */
+  justRenewed?(session: string): Promise<boolean>;
 }
 
 export interface GatewayOptions {
@@ -134,6 +140,10 @@ export const ROTATED_KEEP = 10_000;
 export const RETRY_STATUS = 409;
 /** A session rotated a moment ago and shown this many times since is taken as stolen, and ended. */
 export const THEFT_SHOWINGS = 3;
+/** The longest a sign-out's answer waits for a refresh still on its way. What it makes is ended whenever it lands. */
+const END_WAIT = 1000;
+/** A signed-out session shown later than this is not a request that was already on its way. */
+const SHOWN_LATE = 10_000;
 /** The most sessions whose check is kept at once. */
 const MOST_KEPT = 10_000;
 const DEFAULT_BODY_WAIT = 10_000;
@@ -428,23 +438,32 @@ export function createGateway(options: GatewayOptions): Gateway {
     return undefined;
   };
 
+  /** One question to an adapter. A throw is "cannot tell now" (0075). Why is never passed on: it may hold the session. */
+  const ask = async <T>(adapter: SessionAdapter, what: string, question: () => Promise<T>): Promise<T> => {
+    try {
+      return await question();
+    } catch {
+      log(`gateway: ${nameOf(adapter)} ${what}() failed, so it cannot be told whether the session is good`);
+      throw new GatewayProblem(503, 'Sign-in cannot be checked just now. Try again in a moment.');
+    }
+  };
+
   /** What an adapter said about a session, kept a little while and shared by every ask made meanwhile. */
   const checks = new Map<string, { readonly answer: Promise<string | undefined>; readonly until: number }>();
   const keyOf = (adapter: SessionAdapter, session: string): string => `${nameOf(adapter)}\u0000${session}`;
   const tokenOf = (adapter: SessionAdapter, session: string): Promise<string | undefined> => {
     const key = keyOf(adapter, session);
+    // A session signed out is asked of no adapter, and nothing is kept for it.
+    if (ended.has(key)) return Promise.resolve(undefined);
     const kept = checks.get(key);
     if (kept !== undefined && kept.until > Date.now()) return kept.answer;
-    const answer = (async () => {
-      try {
-        return await adapter.token(session);
-      } catch {
-        // An adapter that fails says no one is signed in. Nothing of why is passed on.
-        return undefined;
-      }
-    })();
+    const answer = ask(adapter, 'token', () => adapter.token(session));
     checks.delete(key);
     checks.set(key, { answer, until: Date.now() + CHECK_KEEP });
+    // An adapter that could not tell has said nothing, so nothing is kept.
+    answer.catch(() => {
+      if (checks.get(key)?.answer === answer) checks.delete(key);
+    });
     if (checks.size > MOST_KEPT) checks.delete(checks.keys().next().value as string);
     return answer;
   };
@@ -463,14 +482,20 @@ export function createGateway(options: GatewayOptions): Gateway {
     void started.finally(() => store.delete(key)).catch(() => undefined);
     return started;
   };
-  const refreshes = new Map<string, Promise<string | undefined>>();
-  const endings = new Map<string, Promise<void>>();
+  const refreshes = new Map<string, Promise<Renewal | undefined>>();
+  const asking = new Map<string, Promise<boolean>>();
+  const endings = new Map<string, Promise<boolean>>();
   /**
-   * Sessions a refresh rotated a moment ago, each to the time its mark ends. Only the mark is kept, never the new session:
+   * Sessions signed out here, which this copy never honours again: a new sign-in gives a new session. At most MOST_KEPT,
+   * the oldest out first; one pushed out is the adapter's to refuse, as it is on every other copy.
+   */
+  const ended = new Map<string, { readonly at: number; told: boolean }>();
+  /**
+   * Sessions a refresh rotated a moment ago, each to the time its mark ends. What replaced one is kept only to end it too:
    * a request that was not waiting on that refresh is never handed what it gave, so an old session someone copied cannot
    * pick up the new one. Cleared when the session is ended or forgotten.
    */
-  const rotated = new Map<string, { until: number; shown: number }>();
+  const rotated = new Map<string, { until: number; shown: number; next?: string }>();
   /** How many times a session rotated a moment ago has now been shown, or 0 when it is not marked. */
   const shownRotated = (adapter: SessionAdapter, session: string): number => {
     const key = keyOf(adapter, session);
@@ -483,25 +508,95 @@ export function createGateway(options: GatewayOptions): Gateway {
     mark.shown += 1;
     return mark.shown;
   };
-  const refreshOnce = (adapter: SessionAdapter, session: string): Promise<string | undefined> => {
+  /** `next` is kept only to end it with the session it replaced. It is never handed to a request. */
+  const markRotated = (key: string, next?: string): void => {
+    rotated.delete(key);
+    rotated.set(key, { until: Date.now() + ROTATED_KEEP, shown: 0, ...(next === undefined ? {} : { next }) });
+    if (rotated.size > MOST_KEPT) rotated.delete(rotated.keys().next().value as string);
+  };
+  /** What a refresh made, and, when its session was signed out meanwhile, the ending of it. */
+  interface Renewal {
+    readonly session: string;
+    readonly ending?: Promise<boolean>;
+  }
+  const refreshOnce = (adapter: SessionAdapter, session: string): Promise<Renewal | undefined> => {
     const key = keyOf(adapter, session);
+    if (ended.has(key)) return Promise.resolve(undefined);
     return once(refreshes, key, async () => {
-      const renewed = await adapter.refresh(session).catch(() => undefined);
-      if (renewed !== undefined) {
-        rotated.delete(key);
-        rotated.set(key, { until: Date.now() + ROTATED_KEEP, shown: 0 });
-        if (rotated.size > MOST_KEPT) rotated.delete(rotated.keys().next().value as string);
-        // A session the adapter cannot name keeps its opaque id across a refresh.
-        const id = opaque.get(key);
-        if (id !== undefined) keepOpaque(keyOf(adapter, renewed), id);
-      }
-      return renewed;
+      const renewed = await ask(adapter, 'refresh', () => adapter.refresh(session));
+      if (renewed === undefined) return undefined;
+      // A session the adapter cannot name keeps its opaque id across a refresh.
+      const id = opaque.get(key);
+      if (id !== undefined) keepOpaque(keyOf(adapter, renewed), id);
+      // Signed out while it was being made: it is ended too, however late this is.
+      if (ended.has(key)) return { session: renewed, ...(renewed === session ? {} : { ending: endOnce(adapter, renewed) }) };
+      markRotated(key, renewed);
+      return { session: renewed };
     });
   };
-  const endOnce = (adapter: SessionAdapter, session: string): Promise<void> => {
+  /**
+   * Signs a session out. From this call on, before anything is awaited, this copy never honours it again, whatever comes
+   * of the adapter's `signOut`, and neither any session made from it. False when the adapter could not end one of them:
+   * it may still be live where it was made.
+   */
+  const endOnce = (adapter: SessionAdapter, session: string): Promise<boolean> => {
+    const key = keyOf(adapter, session);
+    const was = ended.get(key);
+    ended.delete(key);
+    ended.set(key, was ?? { at: Date.now(), told: false });
+    if (ended.size > MOST_KEPT) ended.delete(ended.keys().next().value as string);
     forgetChecks(adapter, session);
-    rotated.delete(keyOf(adapter, session));
-    return once(endings, keyOf(adapter, session), () => adapter.signOut(session).catch(() => undefined));
+    const next = rotated.get(key)?.next;
+    rotated.delete(key);
+    const replaced = next === undefined || next === session ? undefined : endOnce(adapter, next);
+    return once(endings, key, async () => {
+      const own = (async () => adapter.signOut(session))().then(
+        () => true,
+        () => false,
+      );
+      const renewed = replaced ?? refreshes.get(key)?.then(made => made?.ending, () => undefined);
+      // The answer waits a little while only for a refresh still on its way. What it makes is ended whenever it lands.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const after = renewed === undefined ? undefined : await Promise.race([renewed, new Promise<undefined>(done => (timer = setTimeout(() => done(undefined), END_WAIT)))]);
+      clearTimeout(timer);
+      // The session a refresh replaced may be gone already: that is no failure once what replaced it is ended.
+      const done = after !== false && ((await own) || after === true);
+      if (!done) log(`gateway: ${nameOf(adapter)} signOut() failed, so a session may still be live. Revoke it where it was made.`);
+      return done;
+    });
+  };
+  /**
+   * Was this session renewed a moment ago: here, by the mark, or on another copy, by the adapter's `justRenewed`? Asked
+   * before a session is refused, so a late ask with the old cookie does not count as signed out. Never for a bearer.
+   */
+  const renewedLately = async (adapter: SessionAdapter, held: Held): Promise<boolean> => {
+    if (!held.fromCookie || adapter === passThrough) return false;
+    const key = keyOf(adapter, held.text);
+    if (ended.has(key)) return false;
+    await refreshes.get(key)?.catch(() => undefined);
+    if ((rotated.get(key)?.until ?? 0) > Date.now()) return true;
+    // Showings that arrive together share one question.
+    const said = adapter.justRenewed === undefined ? false : await once(asking, key, () => ask(adapter, 'justRenewed', async () => (await adapter.justRenewed?.(held.text)) === true));
+    // Renewed here while the adapter was asked: the mark says so.
+    if (ended.has(key)) return false;
+    if (!said) return (rotated.get(key)?.until ?? 0) > Date.now();
+    // Marked here too, so showings are counted on this copy as on the one that renewed it. A live mark keeps its count.
+    if ((rotated.get(key)?.until ?? 0) <= Date.now()) markRotated(key);
+    return true;
+  };
+
+  const isEnded = (adapter: SessionAdapter, session: string): boolean => ended.has(keyOf(adapter, session));
+  /**
+   * A signed-out session still shown well after: an adapter that hands the same one out at the next sign-in looks like
+   * this. Said once for each, by the adapter's name and never the session. The mark stays.
+   */
+  const noteShown = (held: Held | undefined): void => {
+    const adapter = held === undefined ? undefined : issuerOf(held);
+    if (held === undefined || adapter === undefined) return;
+    const mark = ended.get(keyOf(adapter, held.text));
+    if (mark === undefined || mark.told || Date.now() - mark.at <= SHOWN_LATE) return;
+    mark.told = true;
+    log(`gateway: a session from ${nameOf(adapter)} was shown again after it was signed out. It stays signed out: the adapter must give a new session at each sign-in.`);
   };
 
   /** The adapter that knows this session, if it can check it. Keeps no token. */
@@ -537,12 +632,9 @@ export function createGateway(options: GatewayOptions): Gateway {
   const subjectOf = async (adapter: SessionAdapter, session: string): Promise<string | undefined> => {
     let who: string | undefined;
     if (adapter.subject !== undefined) {
-      try {
-        const said = await adapter.subject(session);
-        who = typeof said === 'string' && said !== '' ? `subject\u0000${said}` : undefined;
-      } catch {
-        who = undefined;
-      }
+      // A throw is not "no subject": an id made up now would tell the page someone else signed in.
+      const said = await ask(adapter, 'subject', async () => adapter.subject?.(session));
+      who = typeof said === 'string' && said !== '' ? `subject\u0000${said}` : undefined;
     }
     if (who === undefined) {
       const key = keyOf(adapter, session);
@@ -638,16 +730,16 @@ export function createGateway(options: GatewayOptions): Gateway {
   };
 
   /** The API's answer, passed on as JSON only. Its headers, cookies included, never reach the page. */
-  const answerOf = async (json: Reply, name: string, upstream: Response, extra: Record<string, string>): Promise<Response> => {
-    if (upstream.status >= 300 && upstream.status < 400) return json(502, { error: `The API for "${name}" tried to send the call elsewhere. The gateway does not follow.` }, extra);
-    if (!upstream.ok) return json(upstream.status >= 500 ? 502 : upstream.status, { error: `The API answered "${name}" with ${upstream.status}.`, status: upstream.status }, extra);
+  const answerOf = async (reply: Reply, name: string, upstream: Response): Promise<Response> => {
+    if (upstream.status >= 300 && upstream.status < 400) return reply(502, { error: `The API for "${name}" tried to send the call elsewhere. The gateway does not follow.` });
+    if (!upstream.ok) return reply(upstream.status >= 500 ? 502 : upstream.status, { error: `The API answered "${name}" with ${upstream.status}.`, status: upstream.status });
     let body: unknown;
     try {
       body = await upstream.json();
     } catch {
-      return json(502, { error: `The API's answer to "${name}" was not JSON.` }, extra);
+      return reply(502, { error: `The API's answer to "${name}" was not JSON.` });
     }
-    return json(200, body, extra);
+    return reply(200, body);
   };
 
   /** A 401, said in the log by call name and why. Never the session. */
@@ -695,41 +787,32 @@ export function createGateway(options: GatewayOptions): Gateway {
     const fields = input as Readonly<Record<string, unknown>>;
     const api = known.backend.api === undefined ? undefined : contract.apis?.[known.backend.api];
     const held = sessionOf(request);
+    noteShown(held);
     const signOut = held?.fromCookie === true ? { 'set-cookie': clearSessionCookie({ cookie }) } : {};
-
-    try {
-      if (source === 'site-token') {
-        if (needSession.has(name) && !(await signedIn(held))) return refused(json, name, 'not signed in', signOut);
-        const token = api?.session?.token === undefined ? undefined : value(api.session.token, `the token of "${known.backend.api ?? ''}"`);
-        const upstream = await forward(name, known, fields, token);
-        log(`gateway: ${name} ${upstream.status}`);
-        // A site token the API refuses is the site's to fix. The visitor stays signed in.
-        if (upstream.status === 401) return json(502, { error: `The API refused the site's token for "${name}".` });
-        return await answerOf(json, name, upstream, {});
-      }
-      if (!VISITOR_SOURCES.includes(source)) return json(404, { error: `The call "${name}" does not go through the gateway.` });
-      const adapter = adapterFor(api);
-      if (adapter === undefined) return json(500, { error: `The gateway has no adapter for "${name}".` });
-      if (held === undefined) return refused(json, name, 'no session');
-      // The session goes only to the adapter that issued it, never to another to try.
-      if (issuerOf(held) !== adapter) return refused(json, name, 'the session is not this API\'s');
-      // A signed-in page's call needs a session an adapter has checked. A session passed through as it is proves nothing.
-      if (needSession.has(name) && !(await signedIn(held))) return refused(json, name, 'not signed in', signOut);
-      const token = await tokenOf(adapter, held.text);
-      if (token === undefined) return refused(json, name, 'not signed in', signOut);
-      const first = await forward(name, known, fields, token);
-      // The API refused this session: what was known about it is not trusted any longer.
-      if (first.status === 401 || first.status === 403) forgetChecks(adapter, held.text);
-      if (first.status !== 401) {
-        log(`gateway: ${name} ${first.status}`);
-        return await answerOf(json, name, first, {});
-      }
-      forgetChecks(adapter, held.text);
-      // A caller that is not a browser holds its own session: it is told it ran out, and renews it itself.
-      if (!held.fromCookie) return refused(json, name, 'the bearer session ran out', {}, 'expired');
-      // Rotated a moment ago by a refresh this call was not waiting on: it is told to try again, so the browser sends the
-      // cookie that refresh set. It is never given the new session, and nothing is refreshed or ended a second time.
-      const shown = refreshes.has(keyOf(adapter, held.text)) ? 0 : shownRotated(adapter, held.text);
+    /** The session a refresh made for this call, once there is one. */
+    let madeAnew: string | undefined;
+    /** The adapter this call's session goes to, once that is known. */
+    let goesTo: SessionAdapter | undefined;
+    /** Signed out here: the session the call came with, or the one made from it. */
+    const gone = (): boolean => goesTo !== undefined && held !== undefined && (isEnded(goesTo, held.text) || (madeAnew !== undefined && isEnded(goesTo, madeAnew)));
+    const goneReply = (): Response => refused(json, name, 'signed out while the call was on its way');
+    /**
+     * Every answer made from what the API or an adapter said goes out here. It is checked and written in one step, with
+     * nothing awaited between: nothing of it is given, and no cookie is set, once the session was signed out. Otherwise the
+     * cookie of a session renewed for this call goes with it, a failure too.
+     */
+    const reply: Reply = (status, body, headers = {}) => {
+      if (gone()) return goneReply();
+      const renewed = madeAnew === undefined ? {} : { 'set-cookie': sessionCookie(madeAnew, { cookie, ...(held?.issuer === undefined ? {} : { adapter: held.issuer }), ...(options.maxAge === undefined ? {} : { maxAge: options.maxAge }) }) };
+      return json(status, body, { ...headers, ...renewed });
+    };
+    /**
+     * The answer to a session renewed a moment ago, or `undefined` when it was not. It is told to try again, so the browser
+     * sends the cookie the refresh set. It is never given the new session, and nothing is refreshed or ended a second time.
+     */
+    const late = async (adapter: SessionAdapter | undefined): Promise<Response | undefined> => {
+      if (adapter === undefined || held === undefined || !(await renewedLately(adapter, held))) return undefined;
+      const shown = shownRotated(adapter, held.text);
       if (shown >= THEFT_SHOWINGS) {
         // A browser shows a rotated session once or twice, for calls already on their way. More is someone else holding a
         // copy: the session is ended at the adapter, which for a provider that rotates ends the family it belongs to.
@@ -737,24 +820,76 @@ export function createGateway(options: GatewayOptions): Gateway {
         await endOnce(adapter, held.text);
         return refused(json, name, 'a renewed session shown again and again', signOut);
       }
-      if (shown > 0) {
-        log(`gateway: ${name} ${RETRY_STATUS} (a session ${nameOf(adapter)} just renewed; told to retry)`);
-        return json(RETRY_STATUS, { error: 'retry' }, { 'ir-retry': 'once' });
+      log(`gateway: ${name} ${RETRY_STATUS} (a session ${nameOf(adapter)} just renewed; told to retry)`);
+      return json(RETRY_STATUS, { error: 'retry' }, { 'ir-retry': 'once' });
+    };
+
+    try {
+      if (source === 'site-token') {
+        // A page that needs a visitor gives nothing to a session signed out while the call was on its way.
+        if (needSession.has(name)) goesTo = held === undefined ? undefined : issuerOf(held);
+        if (needSession.has(name) && !(await signedIn(held))) return (await late(goesTo)) ?? refused(json, name, 'not signed in');
+        if (gone()) return goneReply();
+        const token = api?.session?.token === undefined ? undefined : value(api.session.token, `the token of "${known.backend.api ?? ''}"`);
+        const upstream = await forward(name, known, fields, token);
+        log(`gateway: ${name} ${upstream.status}`);
+        // A site token the API refuses is the site's to fix. The visitor stays signed in.
+        if (upstream.status === 401) return reply(502, { error: `The API refused the site's token for "${name}".` });
+        return await answerOf(reply, name, upstream);
       }
+      if (!VISITOR_SOURCES.includes(source)) return json(404, { error: `The call "${name}" does not go through the gateway.` });
+      const adapter = adapterFor(api);
+      if (adapter === undefined) return json(500, { error: `The gateway has no adapter for "${name}".` });
+      if (held === undefined) return refused(json, name, 'no session');
+      // The session goes only to the adapter that issued it, never to another to try.
+      if (issuerOf(held) !== adapter) return refused(json, name, 'the session is not this API\'s');
+      goesTo = adapter;
+      // A signed-in page's call needs a session an adapter has checked. A session passed through as it is proves nothing.
+      if (needSession.has(name) && !(await signedIn(held))) return (await late(adapter)) ?? refused(json, name, 'not signed in');
+      const token = await tokenOf(adapter, held.text);
+      // A session the adapter does not know never clears the cookie: the browser may hold a newer one than this call sent.
+      if (token === undefined) return (await late(adapter)) ?? refused(json, name, 'not signed in');
+      // Signed out while the session was being checked: nothing is sent.
+      if (gone()) return goneReply();
+      const first = await forward(name, known, fields, token);
+      // The API refused this session: what was known about it is not trusted any longer.
+      if (first.status === 401 || first.status === 403) forgetChecks(adapter, held.text);
+      if (first.status !== 401) {
+        log(`gateway: ${name} ${first.status}`);
+        return await answerOf(reply, name, first);
+      }
+      forgetChecks(adapter, held.text);
+      // A caller that is not a browser holds its own session: it is told it ran out, and renews it itself.
+      if (!held.fromCookie) return refused(json, name, 'the bearer session ran out', {}, 'expired');
+      // Rotated a moment ago by a refresh this call was not waiting on.
+      if (!refreshes.has(keyOf(adapter, held.text))) {
+        const answer = await late(adapter);
+        if (answer !== undefined) return answer;
+      }
+      // A session signed out is never renewed.
+      if (gone()) return goneReply();
       // Refused once: refresh once and try once more. Calls refused at the same moment share one refresh. Never a second, so it can never loop.
-      const renewed = await refreshOnce(adapter, held.text);
+      const renewed = (await refreshOnce(adapter, held.text))?.session;
+      if (renewed === undefined) {
+        // Another copy may have renewed it while this one asked: then there is nothing to end.
+        const answer = await late(adapter);
+        if (answer !== undefined) return answer;
+      } else madeAnew = renewed;
+      if (gone()) return goneReply();
       const again = renewed === undefined ? undefined : await tokenOf(adapter, renewed);
+      if (gone()) return goneReply();
       const second = again === undefined ? undefined : await forward(name, known, fields, again);
+      if (gone()) return goneReply();
       if (second !== undefined && second.status !== 401 && renewed !== undefined) {
         log(`gateway: ${name} ${second.status} after one refresh`);
-        return await answerOf(json, name, second, { 'set-cookie': sessionCookie(renewed, { cookie, ...(held.issuer === undefined ? {} : { adapter: held.issuer }), ...(options.maxAge === undefined ? {} : { maxAge: options.maxAge }) }) });
+        return await answerOf(reply, name, second);
       }
       await endOnce(adapter, renewed ?? held.text);
       return refused(json, name, 'refused after one refresh', signOut);
     } catch (problem) {
-      if (problem instanceof GatewayProblem) return json(problem.status, { error: problem.message });
+      if (problem instanceof GatewayProblem) return reply(problem.status, { error: problem.message });
       log(`gateway: ${name} failed`);
-      return json(502, { error: `The call "${name}" failed at the gateway.` });
+      return reply(502, { error: `The call "${name}" failed at the gateway.` });
     }
   };
 
@@ -807,19 +942,37 @@ export function createGateway(options: GatewayOptions): Gateway {
       if (rest === '/session') {
         if (request.method !== 'GET') return json(405, { error: 'Ask with GET.' }, { allow: 'GET' });
         const held = sessionOf(request);
-        const adapter = await whoKnows(held);
-        if (adapter === undefined || held === undefined) return json(200, { signedIn: false });
-        const subject = await subjectOf(adapter, held.text);
-        return json(200, { signedIn: true, ...(subject === undefined ? {} : { subject }) });
+        noteShown(held);
+        try {
+          const adapter = await whoKnows(held);
+          if (adapter === undefined || held === undefined) {
+            const issuer = held === undefined ? undefined : issuerOf(held);
+            // Renewed a moment ago: the browser has a newer cookie, or is about to. Asking is not counted as a showing.
+            if (held !== undefined && issuer !== undefined && (await renewedLately(issuer, held))) return json(RETRY_STATUS, { error: 'retry' }, { 'ir-retry': 'once' });
+            return json(200, { signedIn: false });
+          }
+          const subject = isEnded(adapter, held.text) ? undefined : await subjectOf(adapter, held.text);
+          // Signed out while it was asked.
+          if (isEnded(adapter, held.text)) return json(200, { signedIn: false });
+          return json(200, { signedIn: true, ...(subject === undefined ? {} : { subject }) });
+        } catch (problem) {
+          if (problem instanceof GatewayProblem) return json(problem.status, { error: problem.message });
+          log('gateway: the session ask failed');
+          return json(503, { error: 'Sign-in cannot be checked just now. Try again in a moment.' });
+        }
       }
       if (rest === '/sign-out') {
         if (request.method !== 'POST') return json(405, { error: 'Sign out with POST.' }, { allow: 'POST' });
         const held = sessionOf(request);
         // Only the adapter that issued the session is asked to end it.
         const adapter = held === undefined ? undefined : issuerOf(held);
-        if (held !== undefined && adapter !== undefined) await endOnce(adapter, held.text);
+        let ended = true;
+        if (held !== undefined && adapter !== undefined) ended = await endOnce(adapter, held.text);
         else if (held !== undefined) log('gateway: sign-out cleared the cookie, but its session names no adapter and more than one could have issued it, so no session was ended. Set the cookie with sessionCookie(session, { adapter }).');
-        return json(200, { signedIn: false }, { 'set-cookie': clearSessionCookie({ cookie }) });
+        // This browser loses its cookie either way. A session that could not be ended is said so, not hidden.
+        const gone = { 'set-cookie': clearSessionCookie({ cookie }) };
+        if (!ended) return json(502, { signedIn: false, ended: false, error: 'This browser is signed out, but the session could not be ended where it was made.' }, gone);
+        return json(200, { signedIn: false }, gone);
       }
       return json(404, { error: 'Nothing is served at this address.' });
     },

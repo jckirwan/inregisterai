@@ -15,6 +15,7 @@ A variant set is a card of kind `variants`. It names one block and lists its var
   "name": "shadcn-badge-variants",
   "kind": "variants",
   "block": "badge",
+  "as": "shadcn",
   "purpose": "The shadcn/ui badge looks.",
   "variants": {
     "secondary": { "settings": { "wash": "muted" } },
@@ -24,12 +25,20 @@ A variant set is a card of kind `variants`. It names one block and lists its var
 }
 ```
 
-MUI works the same way: `mui-chip-variants` gives the tag `filled` and `outlined`, and `mui-button-variants` gives the button `text`, `outlined` and `contained`.
+MUI works the same way: `mui-chip-variants` gives the tag `mui.filled` and `mui.outlined`, and `mui-button-variants` gives the button `mui.text`, `mui.outlined` and `mui.contained`.
 
-`shadcn-toggle-variants` gives the toggle button `ghost`, with no fill and no edge. A page that wants only the icon drawn adds `iconalone`, and the label stays as the name a screen reader says:
+## Names within a set
+
+A set may say `"as": "<name>"`, a short lower-case name. Its looks are then picked as `"<name>.<variant>"`, and by no other name. So the badge set above gives `shadcn.secondary`, and two libraries may both give `default`: `shadcn.default` and `antd.default` sit side by side ([0070](decisions/0070-a-variant-is-asked-for-within-its-sets-name.md)).
+
+A set with no `as` gives bare names, such as `quiet`. Keep bare names for your own product's looks. Every set the product ships says `as` (`shadcn` or `mui`). Give a set of another library's looks an `as` too.
+
+Upgrading a definition that uses the shipped looks by their old bare names: `migrate upgrade <definition folder> --write` rewrites them. It lists a variant bound to content, which a person changes where the value is made.
+
+`shadcn-toggle-variants` gives the toggle button `shadcn.ghost`, with no fill and no edge. A page that wants only the icon drawn adds `iconalone`, and the label stays as the name a screen reader says:
 
 ```json
-{ "toggle-button": { "label": "#bold", "variant": "ghost", "iconalone": true, "content": [{ "icon": { "name": "bold" } }] } }
+{ "toggle-button": { "label": "#bold", "variant": "shadcn.ghost", "iconalone": true, "content": [{ "icon": { "name": "bold" } }] } }
 ```
 
 A composition may have a variant set too. Its variants set the composition's own settings, and the drawer hands them to the parts that read them by binding, as an atom takes its own. The same guard holds: only a setting that takes a step of a scale, or a flag that changes only how it is drawn.
@@ -65,21 +74,21 @@ It goes through the one door, so it needs the same key or sign-in as any write, 
 The door adds a few rules of its own:
 
 - The name is lower-case letters, digits and hyphens, at most 64, and is not the name of a block or a page.
-- The card holds `name`, `kind`, `block`, `purpose`, optional `aliases` and `variants`, and nothing else. A variant holds `purpose` and `settings` only.
+- The card holds `name`, `kind`, `block`, `purpose`, `variants` and an optional `as`, and nothing else. A variant holds `purpose` and `settings` only.
 - At most 64 KB (counted in bytes), 64 variants, and 32 settings in a variant; at most 128 registered sets in a registry and 128 registered variants for one block.
 - A variant sets looks only: settings that take a brand scale, and flags that change only how the block is drawn (`drawn`). A flag that changes what a block does, such as `open`, `disabled` or `stacking`, is IR175.
 - A variant cannot take the name of a look the block already has in its own card, and a set shares its name with no other card, in any order.
 - Remove a set with `removeCards`, giving its name. Removing a block removes the sets registered for it. A set from a recipe or the library is not removed here.
 - A set the owner names in `registerFrom` wins over a registered set of the same name.
-- A set can be replaced only if it was registered this way. A set that came from a recipe or the library is not yours to replace: register a set with another name. Two sets cannot give the same variant of one block (IR174).
+- A set can be replaced only if it was registered this way. A set that came from a recipe or the library is not yours to replace: register a set with another name. Two sets cannot give one block the same full name (IR174).
 - A value that is not a step the setting takes is IR175, so no CSS can get in through a variant: the brand still owns every value.
 
 ## Picking one
 
-A use writes `"variant": "secondary"`. The block gets a `variant` setting whose steps are its variant names, so an unknown name is IR105. A setting the use gives itself wins over the variant's.
+A use writes the look's name, with the set's `as` in front where it has one. The block gets a `variant` setting whose steps are its variant names, so an unknown name is IR105. A setting the use gives itself wins over the variant's.
 
 ```json
-{ "badge": { "label": "#plans.new", "variant": "secondary" } }
+{ "badge": { "label": "#plans.new", "variant": "shadcn.secondary" } }
 ```
 
 ## The guard
@@ -88,7 +97,7 @@ A variant may only set a setting the block already takes, and only to a step of 
 
 | Code | What it refuses | Fix |
 |---|---|---|
-| IR174 | A set for a block that is not registered, a setting the block does not take (or `variant` itself), a variant name that is not a plain lower-case name, or a variant two sets both give. | Name a registered block, use a setting the block accepts, give each variant one set. |
+| IR174 | A set for a block that is not registered, a setting the block does not take (or `variant` itself), a variant name or `as` that is not a plain lower-case name, or a full name two sets both give. | Name a registered block, use a setting the block accepts, give one of the sets its own `as`. |
 | IR175 | A variant that holds a typed-in value, or a name its scale does not have. | Use a step of the scale the setting takes. The fix lists them. |
 | IR105 | A use that names a variant the block does not have. | Use one of the block's variant names. |
 

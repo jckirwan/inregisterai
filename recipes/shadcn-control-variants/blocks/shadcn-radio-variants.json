@@ -2,6 +2,7 @@
   "name": "shadcn-radio-variants",
   "kind": "variants",
   "block": "radio",
+  "as": "shadcn",
   "purpose": "The shadcn/ui label of a radio, as a named look of the radio atom.",
   "aliases": ["radio variants", "shadcn radio"],
   "variants": {

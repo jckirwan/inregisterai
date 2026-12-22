@@ -83,7 +83,7 @@ const changeShape = {
     )
     .optional()
     .describe('Small changes inside existing pages and composites. Each does one of: replace, before, after, append, remove. Prefer these to sending a whole card'),
-  cards: z.array(items).optional().describe('Whole pages or composites, new or replacing one of the same name. A variant set is a card too: { name, kind: "variants", block, purpose, variants: { <name>: { settings: { <setting>: <step> } } } }. Each value is a step of the setting\'s scale, never a colour or a length. It is written to variants/<name>.json, and only a set written this way can be replaced'),
+  cards: z.array(items).optional().describe('Whole pages or composites, new or replacing one of the same name. A variant set is a card too: { name, kind: "variants", block, purpose, variants: { <name>: { settings: { <setting>: <step> } } } }. A set of looks from another library also says "as": "<name>", and a use then picks "<name>.<variant>", so two libraries may both give "default". Each value is a step of the setting\'s scale, never a colour or a length. It is written to variants/<name>.json, and only a set written this way can be replaced'),
   removeCards: z.array(z.string()).optional(),
   words: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('words[language][key] = text. A new key needs its text in every language. null removes a key'),
   remove: z

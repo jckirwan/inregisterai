@@ -1,0 +1,13 @@
+{
+  "story": "An AI tool filtered a list of records by a field it misspelt. Every record would fail the test, so the list would come up empty with no word of why.",
+  "entries": [
+    {
+      "name": "short-books",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The titles of the books at or under a length.",
+      "props": { "books": [{ "key": "string", "title": "string", "pages": "number" }] },
+      "composition": [{ "text": { "each": { "@props.books": "where", "tests": [{ "field": "pags", "is": "at-most", "to": 200 }] }, "as": "book", "key": "@book.key", "text": "@book.title" } }]
+    }
+  ]
+}

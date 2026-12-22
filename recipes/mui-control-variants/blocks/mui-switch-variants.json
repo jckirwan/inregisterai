@@ -2,6 +2,7 @@
   "name": "mui-switch-variants",
   "kind": "variants",
   "block": "switch",
+  "as": "mui",
   "purpose": "The MUI look for the label of a switch, as a named look of the switch atom: the words take the brand's own tracking.",
   "aliases": [
     "mui switch",

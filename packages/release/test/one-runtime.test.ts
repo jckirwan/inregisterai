@@ -89,7 +89,7 @@ describe('a site with the release in its own folder and installed as a package (
     expect(generated.exitCode).toBe(0);
     const blocks = readFileSync(join(at, 'src', 'inregister', 'web', 'blocks.js'), 'utf8');
     expect(blocks).toContain("import '@inregister/release/blocks/heading';");
-    expect(blocks).toContain('two copies of 0.9');
+    expect(blocks).toContain('two copies of 0.10');
     const app = await runApp(at, APP);
     expect(app.stderr).toBe('');
     expect(app.stdout).toBe('true');
