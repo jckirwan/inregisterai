@@ -58,7 +58,7 @@ const define = (moved: boolean, from: 'saved' | 'copy'): { contract: Record<stri
         ...sample.contract.state,
         list: { purpose: 'The page asked for.', shape: { type: 'object', properties: { page: { type: 'integer' } } }, initial: { page: 1 } },
         saved: { purpose: 'The visitor\'s own place.', shape: area, initial: { area: '' }, visitor: true },
-        copy: { purpose: 'A copy of it, unmarked.', shape: area, initial: { area: '' } },
+        copy: { purpose: 'A copy of it, marked as the door asks (IR670).', shape: area, initial: { area: '' }, visitor: true },
       },
       actions: {
         ...sample.contract.actions,

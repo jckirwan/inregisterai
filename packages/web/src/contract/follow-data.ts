@@ -128,9 +128,7 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
       status = { ...status, [name]: 'pending' };
       return;
     }
-    const handle = contract.query(item.call, asked.input, contract.visitor.theirs(item));
-    /** Whether what is shown came from this question, so a question that is forgotten (a sign-out) takes it away. */
-    let mine = false;
+    const handle = contract.query(item.call, asked.input);
     let said: QuerySnapshot | undefined;
     const look = (): void => {
       const now = handle.get();
@@ -138,16 +136,12 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
       if (said !== undefined && now.status === said.status && Object.is(now.value, said.value) && now.error === said.error && now.status !== 'pending') return;
       said = now;
       if (now.status === 'ready') {
-        mine = true;
         settle(name, item, now.value);
       } else if (now.status === 'failed') {
         settle(name, item, now.value, now.error ?? `The call "${item.call}" failed.`);
       } else {
-        if (mine) {
-          const { [name]: _gone, ...rest } = data;
-          data = rest;
-          mine = false;
-        }
+        // A forgotten question takes nothing off the screen here: what was a visitor's goes by its record (`clear`), and
+        // public rows stay while they are asked for again.
         // A visitor's call is not made while no one is signed in, so it is not waited for.
         const signedIn = visitorStatus(contract.state.get(), contract);
         if (!now.fetching && signedIn !== 'unknown' && signedIn !== 'signed-in' && contract.visitor.isVisitorCall(item.call)) settle(name, item, undefined, 'No visitor is signed in.');

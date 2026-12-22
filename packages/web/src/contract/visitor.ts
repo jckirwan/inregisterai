@@ -1,4 +1,4 @@
-import type { Api, Call, StateSlice, Action } from '@inregister/definition';
+import type { Api, Call, StateSlice } from '@inregister/definition';
 import type { Cache } from './cache.ts';
 import { forgetKept, readKept } from './keep.ts';
 import { stateAt, withStateAt } from './store.ts';
@@ -40,8 +40,6 @@ export interface SessionClient {
 export interface VisitorOptions {
   readonly apis: Readonly<Record<string, Api>> | undefined;
   readonly calls: Readonly<Record<string, Call>>;
-  /** The actions, to know which slices are filled from a visitor's answer. */
-  readonly actions?: Readonly<Record<string, Action>>;
   readonly slices: Readonly<Record<string, StateSlice>>;
   readonly store: Store<ContractState>;
   readonly cache: () => Cache;
@@ -124,35 +122,6 @@ function statesRead(value: unknown, found: string[] = []): string[] {
   return found;
 }
 
-/**
- * The slices an action fills from what a visitor's call answered, directly or by handing it to another action it runs. An
- * action's `sets` reads only its `args` and its `result`, so no slice is filled from another slice.
- */
-function copiedSlices(actions: Readonly<Record<string, Action>>, slices: readonly string[], isVisitorCall: (call: string) => boolean): string[] {
-  const found = new Set<string>();
-  const given = new Set<string>();
-  const binds = (value: unknown): string | undefined => {
-    const bound = typeof value === 'object' && value !== null ? (value as { $bind?: unknown }).$bind : undefined;
-    return typeof bound === 'string' ? bound : undefined;
-  };
-  for (let before = -1; before !== found.size + given.size; ) {
-    before = found.size + given.size;
-    for (const [name, action] of Object.entries(actions)) {
-      const mine = (value: unknown): boolean => {
-        const bound = binds(value);
-        if (bound === undefined) return false;
-        if (bound === 'result' || bound.startsWith('result.')) return action.call !== undefined && isVisitorCall(action.call);
-        return given.has(`${name} ${bound.split('.')[1] ?? ''}`);
-      };
-      for (const [path, value] of Object.entries(action.sets ?? {})) {
-        const slice = slices.find(one => path === one || path.startsWith(`${one}.`));
-        if (slice !== undefined && mine(value)) found.add(slice);
-      }
-      for (const run of action.runs ?? []) for (const [arg, value] of Object.entries(run.with ?? {})) if (mine(value)) given.add(`${run.action} ${arg}`);
-    }
-  }
-  return [...found];
-}
 
 export function createVisitor(options: VisitorOptions): Visitor {
   const { apis = {}, calls, slices, store, keepAs } = options;
@@ -169,7 +138,6 @@ export function createVisitor(options: VisitorOptions): Visitor {
   /** Calls that go through the gateway. Its 401 means the visitor is signed out; a public API's 401 is that API's own business. */
   const gatewayCalls = Object.keys(calls).filter(name => sourceOfCall(name) !== 'none');
   const visitorSlices = Object.keys(slices).filter(name => slices[name]?.visitor === true);
-  const copies = copiedSlices(options.actions ?? {}, Object.keys(slices), name => visitorCalls.includes(name)).filter(name => !visitorSlices.includes(name));
   const reaches = (path: string, name: string): boolean => path === name || path.startsWith(`${name}.`) || name.startsWith(`${path}.`);
   const status = (): VisitorStatus => (stateAt(store.get(), `${VISITOR_SLICE}.status`) as VisitorStatus | undefined) ?? 'unknown';
   const setStatus = (next: VisitorStatus): void => store.set(withStateAt(store.get(), VISITOR_SLICE, { status: next }));
@@ -235,13 +203,9 @@ export function createVisitor(options: VisitorOptions): Visitor {
       writeOwner(undefined);
     }
     if (next === 'unknown') subject = undefined;
-    options.cache().forget(visitorCalls);
+    // One who was shown is leaving: what anyone asked with an input may have held their value, so it goes too (0092).
+    options.cache().forget(visitorCalls, status() === 'signed-in');
     let state = store.get();
-    // A slice filled from a visitor's answer holds their value too. It goes when one who was shown leaves, not on every load.
-    if (status() === 'signed-in') {
-      for (const name of copies) if (stateAt(state, name) !== undefined) state = withStateAt(state, name, slices[name]?.initial);
-      forgetKept(copies, keepAs);
-    }
     for (const name of visitorSlices) {
       if (stateAt(state, name) !== undefined) state = withStateAt(state, name, slices[name]?.initial);
     }
@@ -490,7 +454,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       forget('expired', true);
     },
     isVisitorCall: call => visitorCalls.includes(call),
-    theirs: item => visitorCalls.includes(item.call) || statesRead(item.input).some(path => [...visitorSlices, ...copies].some(name => reaches(path, name))),
+    theirs: item => visitorCalls.includes(item.call) || statesRead(item.input).some(path => visitorSlices.some(name => reaches(path, name))),
     mayHold: call => !visitorCalls.includes(call) || status() === 'signed-in',
     turn: () => forgotten,
     screen(next) {

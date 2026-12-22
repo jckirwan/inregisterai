@@ -142,8 +142,7 @@ export interface ContractLayer {
    * The shared cache of backend answers: one entry for each call and input, the single source of truth for what the
    * backend said. UI state drives the input and never holds the answer. The first listener starts the fetch.
    */
-  /** `theirs` says the question is about the visitor (`visitor.theirs`), so its answer is forgotten when they leave. */
-  query(call: string, input?: unknown, theirs?: boolean): QueryHandle;
+  query(call: string, input?: unknown): QueryHandle;
   /**
    * Puts an answer the server fetched into the cache, so the first drawing in the browser shows what the server drew and the
    * call is not made twice (0088). A visitor's call is never taken. It is checked against what the call returns, as any answer is. Answers false when it does not fit.
@@ -225,7 +224,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }) });
   // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
   // store, nor written over in storage, before the gateway says who is signed in.
-  visitor = createVisitor({ apis: options.apis, calls, slices: options.state, actions, store: state, cache: () => cache, client, keepAs, ...(options.sessionWait === undefined ? {} : { wait: options.sessionWait }) });
+  visitor = createVisitor({ apis: options.apis, calls, slices: options.state, store: state, cache: () => cache, client, keepAs, ...(options.sessionWait === undefined ? {} : { wait: options.sessionWait }) });
   // The overlay stack is made first, so it hears each pop before the address does and can say which were its own.
   const overlays = options.overlays ?? (typeof document === 'undefined' ? undefined : overlayStack());
   let said: ((reason: string) => void) | undefined;
@@ -462,7 +461,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
           // The cache gives up on a call after its `wait`, so no part of a page waits for ever.
           const asked = inputOf(item.input, state.get());
           if (asked === undefined) throw new Error(`The page "${page.name}" asks for "${item.call}" with state that is not there.`);
-          const answer = await cache.read(item.call, asked.input, signIn.theirs(item));
+          const answer = await cache.read(item.call, asked.input);
           return item.map === undefined ? answer : map(item.map, answer);
         })(),
       ]),

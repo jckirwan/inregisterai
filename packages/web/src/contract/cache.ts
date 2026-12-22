@@ -65,10 +65,9 @@ export interface CacheOptions {
 }
 
 export interface Cache {
-  /** `theirs` marks an entry whose answer is about the visitor, though the call may be public: `forget` takes it too. */
-  query(call: string, input?: unknown, theirs?: boolean): QueryHandle;
+  query(call: string, input?: unknown): QueryHandle;
   /** The answer, from the cache when it is new enough, fetched once when it is not. An old one is returned and fetched again in the background. */
-  read(call: string, input?: unknown, theirs?: boolean): Promise<unknown>;
+  read(call: string, input?: unknown): Promise<unknown>;
   /** Keeps an answer that was fetched elsewhere, such as by the server that drew the page. False when it does not fit the call. */
   prime(call: string, input: unknown, value: unknown): boolean;
   /**
@@ -77,10 +76,12 @@ export interface Cache {
    */
   invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>): void;
   /**
-   * Forgets every answer of these calls, and every one marked as the visitor's, at once (0060: sign-out). No value is kept, an answer still on its way is thrown
-   * away when it comes, and nothing is fetched again until someone asks.
+   * Forgets every answer of these calls, at once (0060: sign-out). No value is kept, an answer still on its way is thrown
+   * away when it comes, and nothing is fetched again until someone asks. With `asked`, a visitor has left or changed:
+   * every answer asked with any input goes as well, whoever asked, since the input may have held their value (0092).
+   * One of those that someone is still listening to is asked again once the state has settled.
    */
-  forget(calls: readonly string[]): void;
+  forget(calls: readonly string[], asked?: boolean): void;
   /** After a connection was lost: marks every entry of every call that declares `changes` old, because a signal may have been missed. */
   catchUp(): void;
   /** The registry's salt changed (it started again): every entry follows its key again under the new salt. A reconnect's `catchUp` covers any signal missed meanwhile. */
@@ -127,8 +128,6 @@ interface Entry {
   retryTimer: ReturnType<typeof setTimeout> | undefined;
   /** Goes up each time the entry is forgotten, so an answer to an older fetch is not kept. */
   turn: number;
-  /** A question about the visitor, asked of any call. */
-  theirs?: boolean;
 }
 
 interface Group {
@@ -223,7 +222,7 @@ export function createCache(options: CacheOptions): Cache {
     entries.delete(key);
   };
 
-  const entryFor = (call: string, input: unknown, theirs = false): Entry => {
+  const entryFor = (call: string, input: unknown): Entry => {
     const key = keyOf(call, input);
     let entry = entries.get(key);
     if (entry === undefined) {
@@ -232,7 +231,6 @@ export function createCache(options: CacheOptions): Cache {
       watch(entry);
       scheduleDrop(key, entry);
     }
-    if (theirs) entry.theirs = true;
     return entry;
   };
 
@@ -320,8 +318,8 @@ export function createCache(options: CacheOptions): Cache {
   };
 
   return {
-    query(call, input, theirs) {
-      const entry = entryFor(call, input, theirs);
+    query(call, input) {
+      const entry = entryFor(call, input);
       const key = keyOf(call, input);
       return {
         get: () => entry.snapshot,
@@ -343,8 +341,8 @@ export function createCache(options: CacheOptions): Cache {
         refetch: () => void fetchEntry(entry),
       };
     },
-    async read(call, input, theirs) {
-      const entry = entryFor(call, input, theirs);
+    async read(call, input) {
+      const entry = entryFor(call, input);
       if (entry.snapshot.status === 'ready') {
         // New: as it is. Old: still given, and fetched again in the background for the next ask.
         if (isOld(entry)) void fetchEntry(entry);
@@ -376,10 +374,10 @@ export function createCache(options: CacheOptions): Cache {
       for (const listener of [...entry.listeners]) listener();
       return true;
     },
-    forget(calls) {
+    forget(calls, asked = false) {
       for (const [key, entry] of [...entries]) {
         const listed = calls.includes(entry.call);
-        if (!listed && entry.theirs !== true) continue;
+        if (!listed && !(asked && entry.input !== undefined && entry.input !== null)) continue;
         entry.turn += 1;
         entry.again = false;
         entry.inflight = undefined;
@@ -391,10 +389,11 @@ export function createCache(options: CacheOptions): Cache {
           if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
           drop(key, entry);
         } else if (!listed) {
-          // A public question still listened to once the state has settled is asked again, so it does not wait for ever.
-          queueMicrotask(() => {
+          // Asked again only if someone still listens once the page has taken the new state in: by then a question that
+          // held the visitor's value has been let go.
+          setTimeout(() => {
             if (!closed && entries.get(key) === entry && entry.listeners.size > 0 && entry.snapshot.status === 'pending') void fetchEntry(entry);
-          });
+          }, 0);
         }
       }
     },
