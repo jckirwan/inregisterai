@@ -388,6 +388,39 @@ INREGISTER_URL=https://registry.example.com bun run demo:react
 
 A site that follows a registry still loads only the blocks it was built with. A change that needs a new block needs a new build. Set `INREGISTER_BUILD_HOOK` on the registry and each accepted change asks the host to build again. See [the registry service](registry.md#the-build-hook).
 
+### A site fixed at build time
+
+Following the registry is the normal way, and it needs the whole library: the next change may use any atom. A site that will never follow one may say so, and ship less ([0089](decisions/0089-a-site-may-be-fixed-at-build-time.md)). It is off unless asked for.
+
+```json
+{ "fixedAtBuild": true }
+```
+
+`generate` then writes:
+
+- `web/definition.json` with the cards your pages reach, and no text for people and tools;
+- `web/ir-atoms.css`, the release's stylesheet without the classes only other atoms write. Import it in place of the release's;
+- `web/jsx.d.ts` with those atoms only, so `<ir-slider>` in React code fails the type check when no page uses it.
+
+It says what it left out and what it kept. Words, content, icons, images, brands and the runtime are kept whole. The shared list and `find` still hold every atom, and so does your registry.
+
+Name a block you place in code of your own, and on no page, in `keep`. In plain HTML nothing else can tell:
+
+```json
+{ "fixedAtBuild": { "keep": ["slider"] } }
+```
+
+`generate` refuses, and writes nothing, when `INREGISTER_URL` is set. A fixed page that calls `followRegistry` says why on the console and stays as built.
+
+For a sample shop of about twenty atoms on two pages, gzipped:
+
+| File | Before | Fixed at build time |
+|---|---|---|
+| `web/definition.json` | 52 KB | 4.7 KB |
+| The atoms stylesheet | 22.9 KB | 17.1 KB |
+
+`packages/release/test/fixed-at-build.test.ts` holds both to a budget.
+
 ## Sign-in and the gateway on a server
 
 A site with sign-in, or with a secret key of its own, mounts the gateway on its own server. A release carries it: `import { createGateway } from '@inregister/release/gateway'` (`web/gateway.js`, or `web/gateway.cjs`, with types). It is Node only and sits in no browser entry, so a token or a visitor's session never reaches a page. The whole guide, and the options it asks for, are in [sign-in and the gateway](sign-in.md#mount-the-gateway-on-your-server).
