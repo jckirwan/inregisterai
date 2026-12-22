@@ -46,6 +46,9 @@ What already worked: a number compare, adding and counting, taking part of a lis
 
 ## Consequences
 
+- The `table` atom keeps each row and cell whose block stays, and places what it holds itself. Before, any change to its cells made every row again. Where the browser has `moveBefore`, a sorted row moves without its blocks being drawn again.
+- `count`'s card says `orGroup`, so IR317 still refuses words or a yes or no.
+- `bun run state-cost` holds one filter change on 350 records and 20 columns to a budget.
 - A whole list page can be written from the registry: see the sample page in `tools/state-cost/list-page.ts`.
 - Four helpers are new (`where`, `sorted`, `values`, `read-number`), `count` is wider, and each has code and cases on the web. Other platforms write the same.
 - A site that declares a helper with one of these four names must drop it from its `helpers.json`, since the release now ships it.
