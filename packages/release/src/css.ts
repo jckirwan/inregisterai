@@ -373,6 +373,8 @@ export function tailwindPreset(webSource: string): string {
     .replace(/^\/\* The blocks write their utility classes[^\n]*\n/m, '')
     .replace(/^\/\* Blocks registered from outside[^\n]*\n/m, '')
     .replace(/^\/\*\n \* The one stylesheet for the web blocks\.[\s\S]*?\*\/\n/, '')
+    // The same holds where a utility is made from another one.
+    .replace(/^(\s*@apply )([^;]*);/gm, (_, apply: string, names: string) => `${apply}${names.replace(/(^|\s)ir:/g, '$1')};`)
     .replace(/\n{3,}/g, '\n\n')
     .trimStart();
   if (preset.includes('generated/') || /^@import/m.test(preset)) throw new Error('The Tailwind preset still names a file of the product. The release builder must be told about it.');

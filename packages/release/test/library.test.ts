@@ -265,6 +265,9 @@ describe('the release stylesheet', () => {
     const webSource = join(import.meta.dir, '..', '..', 'web', 'src');
     const preset = tailwindPreset(webSource);
     expect(preset).not.toContain('generated/');
+    // A site has no `ir:` before its utilities, so one utility made from another must not ask for it (#360).
+    expect(preset).toContain('@apply');
+    expect(preset).not.toMatch(/@apply[^;]*\bir:/);
     const compiler = await compile(`@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/utilities.css" layer(utilities);\n${preset}`, { base: webSource, onDependency: () => undefined });
     const css = compiler.build(['gap-ir-4', 'bg-ir-surface', 'rounded-ir-card']);
     expect(css).toContain('var(--space-4)');
