@@ -165,6 +165,22 @@ describe('scales', () => {
     });
   });
 
+  describe('a step the product works out is put in order by its size (#356)', () => {
+    const between = (value: string): Definition =>
+      applyOverlay(SAMPLE, { scales: { space: { purpose: '', reads: '', steps: ['2-plus'], after: { '2-plus': 2 } } }, brands: { a: { '--space-2-plus': value }, b: { '--space-2-plus': value }, c: { '--space-2-plus': value } } }, 'test.json');
+
+    test('IR510: a step placed before a half way step may not be larger than it', () => {
+      // Between 8px and 14px, so 2-5 is 11px unless a brand sets it: 13px before it shrinks the scale.
+      const problems = check(between('13px'));
+      expect(codes(problems).filter(code => code === 'IR510')).toEqual(['IR510', 'IR510', 'IR510']);
+      expect(problems.find(p => p.code === 'IR510')?.message).toContain('step 2-5 of the scale "space"');
+    });
+
+    test('one that fits under it passes', () => {
+      expect(codes(check(between('10px'))).filter(code => code === 'IR510')).toEqual([]);
+    });
+  });
+
   describe('IR530: a step a site added that nothing uses (#152)', () => {
     const softCorner = (more: Parameters<typeof applyOverlay>[1] = {}): Definition =>
       applyOverlay(SAMPLE, { scales: { radius: { purpose: '', reads: '', steps: ['soft'] } }, brands: { a: { '--radius-soft': '12px' }, b: { '--radius-soft': '12px' }, c: { '--radius-soft': '12px' } }, ...more }, 'test.json');

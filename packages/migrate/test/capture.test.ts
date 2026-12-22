@@ -199,7 +199,7 @@ describe('a brand draft built from the scales', () => {
     expect(draft.gaps).toContainEqual(expect.objectContaining({ category: 'max width', value: '960px', count: 2 }));
     // 13px falls between space steps 2 and 3, so it is a step of its own placed between them, not a gap.
     expect(draft.gaps.find(g => g.category === 'space')).toBeUndefined();
-    expect(draft.added).toContainEqual(expect.objectContaining({ scale: 'space', step: '2-plus', value: '13px', after: 2 }));
+    expect(draft.added).toContainEqual(expect.objectContaining({ scale: 'space', step: '2-5-plus', value: '13px', after: '2-5' }));
     expect(draft.gaps.find(g => g.value === '#111111')).toBeUndefined();
   });
 
@@ -380,14 +380,14 @@ describe('values become steps, not a list', () => {
     // every other length is a step of its own, placed after the step under it, so step 4 stays a block's default.
     expect(draft.settings.filter(s => /^--space-\d+$/.test(s.name))).toEqual([]);
     expect(draft.added.map(a => [a.step, a.value, a.after, a.members.map(m => m.value)])).toEqual([
-      ['2-plus', '13px', 2, ['13px']],
+      ['2-5-plus', '13px', '2-5', ['13px']],
       ['3-plus', '16px', 3, ['16px']],
       ['4-plus', '24px', 4, ['24px']],
       ['5-plus', '40px', 5, ['40px']],
       ['6-plus', '56px', 6, ['56px']],
       ['7-plus', '72px', 7, ['72px', '71px']],
     ]);
-    const order = [0, 1, 2, '2-plus', 3, '3-plus', 4, '4-plus', 5, '5-plus', 6, '6-plus', 7, '7-plus', 8];
+    const order = [0, 1, 2, '2-5', '2-5-plus', 3, '3-plus', '3-5', 4, '4-plus', '4-5', 5, '5-plus', 6, '6-plus', 7, '7-plus', 8];
     const scales = JSON.parse(readFileSync(join(draft.out, 'brands', 'scales.json'), 'utf8'));
     expect(scales.scales.space.steps).toEqual(order);
     expect(loadDefinition(draft.out).scales.space?.steps).toEqual(order);
@@ -406,9 +406,9 @@ describe('values become steps, not a list', () => {
     const draft = writeBrandDraft({ out: join(folder, 'brand'), styles: siteStyles(MORE_SPACE), fontsLoaded: new Set(), libraryRelease: join(folder, 'release') });
     expect(draft.problems.filter(p => p.severity === 'error')).toEqual([]);
     const own = JSON.parse(readFileSync(join(draft.out, 'brands', 'scales.json'), 'utf8')).scales.space;
-    expect(own.steps).toEqual(['2-plus', '3-plus', '4-plus', '5-plus', '6-plus', '7-plus']);
-    expect(own.after).toEqual({ '2-plus': 2, '3-plus': 3, '4-plus': 4, '5-plus': 5, '6-plus': 6, '7-plus': 7 });
-    expect(loadDefinition(draft.out).scales.space?.steps).toEqual([0, 1, 2, '2-plus', 3, '3-plus', 4, '4-plus', 5, '5-plus', 6, '6-plus', 7, '7-plus', 8]);
+    expect(own.steps).toEqual(['2-5-plus', '3-plus', '4-plus', '5-plus', '6-plus', '7-plus']);
+    expect(own.after).toEqual({ '2-5-plus': '2-5', '3-plus': 3, '4-plus': 4, '5-plus': 5, '6-plus': 6, '7-plus': 7 });
+    expect(loadDefinition(draft.out).scales.space?.steps).toEqual([0, 1, 2, '2-5', '2-5-plus', 3, '3-plus', '3-5', 4, '4-plus', '4-5', 5, '5-plus', 6, '6-plus', 7, '7-plus', 8]);
   });
 
   test('radius steps are named in order of size, never after none, and a glow drawn as a hard line is not a step', () => {
