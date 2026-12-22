@@ -4,6 +4,12 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.12.0 - Unreleased
+
+### Changed
+
+- **The registry refuses a part of a change it does not know** (IR900, #335), inside `edits`, `remove`, `assets` and each asset too. It used to say "accepted", raise the version and write nothing. So is a change that would write nothing, and taking out a name that is not there.
+
 ## 0.11.0 - Unreleased
 
 ### Added

@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys } from '@inregister/definition';
+import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, unsafeBrandText } from '../../check/src/index.ts';
@@ -153,6 +153,69 @@ export const MAX_ASSET_BYTES = 2 * 1024 * 1024;
 export type FileAnswer =
   | { readonly accepted: true; readonly file: string; /** The type of the file, which ends its address: `woff2`, `png`, `jpg`, `webp`, `avif` or `svg`. */ readonly type: string; /** False when these bytes were already stored. */ readonly created: boolean; readonly version: number }
   | { readonly accepted: false; /** The HTTP status that fits: 413 too large, 415 not a font or an image, 500 could not be written. */ readonly status: 413 | 415 | 500; readonly message: string };
+
+/**
+ * The parts a change is made of, and what the parts that have parts of their own are made of. The types are tied to
+ * `Change`, so a part added there and not here does not compile. The door holds what it is sent to this one shape.
+ */
+const EDIT_PARTS = { card: true, at: true, replace: true, before: true, after: true, append: true, slot: true, remove: true } as const satisfies Record<keyof Required<Edit>, true>;
+const REMOVE_PARTS = { words: true, assets: true, files: true } as const satisfies Record<keyof Required<NonNullable<Change['remove']>>, true>;
+const ASSET_PARTS = { iconSets: true, fonts: true, images: true } as const satisfies Record<keyof Required<NonNullable<Change['assets']>>, true>;
+const CHANGE_PARTS = {
+  cards: true,
+  edits: EDIT_PARTS,
+  removeCards: true,
+  languages: true,
+  words: true,
+  remove: REMOVE_PARTS,
+  content: true,
+  brands: true,
+  assets: ASSET_PARTS,
+  owners: true,
+  tiers: true,
+  state: true,
+  actions: true,
+  calls: true,
+  locks: true,
+} as const satisfies Record<keyof Required<Change>, true | Readonly<Record<string, true>>>;
+
+/** What is said about a part the door does not know, here and by the MCP tool's own reading of what it is sent. */
+export function unknownPart(part: string, known: readonly string[], inside?: string): { message: string; fix: string } {
+  const place = inside === undefined ? 'a change' : `"${inside}"`;
+  return { message: `"${part}" is not a part the door knows in ${place}, so nothing would be kept of it.`, fix: `Take "${part}" out. ${inside === undefined ? 'A change' : `"${inside}"`} takes ${known.join(', ')}.` };
+}
+
+/** Every part of a change, or of one of its parts, that the door does not know. */
+function unknownParts(change: object, parts: Readonly<Record<string, true | Readonly<Record<string, true>>>> = CHANGE_PARTS, inside?: string): Problem[] {
+  return Object.entries(change).flatMap(([part, value]) => {
+    if (!Object.hasOwn(parts, part)) {
+      const said = unknownPart(part, Object.keys(parts), inside);
+      return [refusal(said.message, inside === undefined ? '(the change)' : `(the change): ${inside}`, said.fix)];
+    }
+    const own = parts[part];
+    if (own === undefined || own === true) return [];
+    return (Array.isArray(value) ? (value as unknown[]) : [value]).flatMap(one => (isObject(one) ? unknownParts(one as object, own, part) : []));
+  });
+}
+
+/** Names a change takes out with `null` that are not there to take out. A word is there when any language has it. */
+function absentNames(change: Change, before: Definition): Problem[] {
+  const { shared, ...brands } = change.brands ?? {};
+  const anyWord = Object.assign({}, ...Object.values(before.words)) as Readonly<Record<string, unknown>>;
+  const maps: [Readonly<Record<string, unknown>> | undefined, Readonly<Record<string, unknown>>, string][] = [
+    ...Object.entries(change.words ?? {}).map(([language, words]): [typeof words, typeof anyWord, string] => [words, anyWord, `words.${language}`]),
+    [shared, before.sharedTokens, 'brands.shared'],
+    ...Object.entries(brands).map(([brand, settings]): [typeof settings, Readonly<Record<string, unknown>>, string] => [settings, ownValue(before.brands, brand) ?? {}, `brands.${brand}`]),
+    [change.owners, before.owners, 'owners'],
+    [change.state, before.contract.state, 'state'],
+    [change.actions, before.contract.actions, 'actions'],
+    [change.calls, before.contract.calls, 'calls'],
+    [change.locks, before.locks ?? {}, 'locks'],
+  ];
+  return maps.flatMap(([given, held, where]) =>
+    Object.entries(given ?? {}).flatMap(([name, value]) => (value === null && !Object.hasOwn(held, name) ? [refusal(`There is no "${name}" in ${where} to take out.`, `${where}: ${name}`, 'Leave it out of the change, or give the name as it is registered.')] : [])),
+  );
+}
 
 const refusal = (message: string, where: string, fix?: string): Problem => ({ code: 'IR900', severity: 'error', message, where, ...(fix === undefined ? {} : { fix }) });
 /** A variant set the door takes is written here, and only a set written here may be replaced through the door. */
@@ -428,8 +491,10 @@ export class Registry {
   register(given: Change, options: { dryRun?: boolean; who?: string; maintainer?: boolean } = {}): Answer {
     this.#catchUp();
     const before = this.#definition;
+    const unknown = unknownParts(given);
+    if (unknown.length > 0) return { accepted: false, version: this.#version, problems: unknown, written: [] };
     const languages = [...before.manifest.languages, ...(given.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
-    const refused: Problem[] = [];
+    const refused: Problem[] = absentNames(given, before);
     // `remove.words` is the same as a null for the key in every language, so it takes the same road through the check.
     const defaults = before.words[before.manifest.defaultLanguage] ?? {};
     const gone = given.remove?.words ?? [];
@@ -675,9 +740,8 @@ export class Registry {
     ];
     if (added.length > 0) return { accepted: false, version: this.#version, problems: added, written: [] };
     const warnings = after.filter(problem => problem.severity === 'warning' && !this.#checked().some(old => sameProblem(old, problem)));
-    if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [] };
 
-    // Accepted: work out every write and removal first, then put them all in place or none of them.
+    // Accepted: work out every write and removal first, then put them all in place or none of them. A dry run stops before that.
     const writes = new Map<string, string>();
     const removals: string[] = [];
     for (const [name, card] of cards) {
@@ -736,13 +800,18 @@ export class Registry {
       } else writes.set(path, print(ownerToFile(owner) as unknown as Json));
     }
     if (change.tiers !== undefined) {
-      if (change.tiers === null) removals.push(TIERS_FILE);
+      if (change.tiers === null) {
+        if (existsSync(join(this.root, TIERS_FILE))) removals.push(TIERS_FILE);
+      }
       else writes.set(TIERS_FILE, print(change.tiers));
     }
     if (change.locks !== undefined) {
       if (candidate.locks !== undefined) writes.set(LOCKS_FILE, print(candidate.locks as Json));
       else if (existsSync(join(this.root, LOCKS_FILE))) removals.push(LOCKS_FILE);
     }
+
+    if (writes.size + removals.length === 0) return { accepted: false, version: this.#version, problems: [refusal('There is nothing in this change to register, so nothing was written.', '(the change)', `Send at least one thing to add, change or take out. A change takes ${Object.keys(CHANGE_PARTS).join(', ')}.`)], written: [] };
+    if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [] };
 
     const adding = { bytes: [...writes.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0), files: [...writes.keys()].filter(path => !existsSync(join(this.root, path))).length };
     const full = this.#options.room?.(adding);

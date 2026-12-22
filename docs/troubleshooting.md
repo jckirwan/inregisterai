@@ -324,6 +324,8 @@ See [the blocks guide](blocks-guide.md#what-the-check-reads). For a site's own a
 
 Not from the check. The registry says IR900 when a change cannot even be tried: an edit at an address that is not there, a card with no name, a language or brand that does not exist, a name from a released library. Use `get` for the outline and addresses. To add a language, put `"languages": ["es"]` in the same change as its words.
 
+`IR900: "gadgets" is not a part the door knows in a change, so nothing would be kept of it.` The fix lists the parts it takes. The same is said of a part inside `edits`, `remove` or `assets`. A change with nothing in it to write is refused too, and so is taking out a name that is not there, so "accepted" always means something was written.
+
 ## A page made of parts
 
 The runtime says these in the browser console (record [0051](decisions/0051-several-parts-on-one-page.md)). In development and in CI it throws, so the build or the test run fails. In production it only warns, once, and leaves the second copy alone, so a live part never goes blank. See [Pages made of parts](using-in-a-site.md#pages-made-of-parts).

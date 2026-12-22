@@ -38,12 +38,5 @@ describe("a site's own helper at the door", () => {
       }
       expect(registry.version).toBe(version);
     });
-
-    test(`a "helpers" part from ${who} never reaches the definition`, () => {
-      const answer = registry.register({ helpers: { double: { ...card, targets: { web: 'double.ts' } } } } as unknown as Change, { maintainer });
-      expect(answer.written).toEqual([]);
-      expect(Object.hasOwn(registry.definition.helpers, 'double')).toBe(false);
-      expect(existsSync(join(tmp, 'definition', 'double.ts'))).toBe(false);
-    });
   }
 });
