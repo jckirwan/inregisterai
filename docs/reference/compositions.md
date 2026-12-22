@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 49 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 50 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -42,6 +42,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [reorder-list](#reorder-list) | block | A list a person can put in another order, made of atoms and the reorder behaviour. Alt with an arrow key moves the item with focus, and a drag moves one with the pointer. The page owns the order. |
 | [sample-note](#sample-note) | block | Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones. |
 | [saved-toast](#saved-toast) | block | A button that saves, and a toast that says it is saved, with an action to take it back. The toast goes by itself after the brand's time, waits while pointed at or focused, and its close button puts it away at once. Made of a button and the toast, holding whether the toast shows as a value of its own. |
+| [section-panel](#section-panel) | block | A button that opens and closes a named part of the page, such as a panel of filters. The part is a region of kind section, so a screen reader lists it by its name, and the button says whether it is open and which part it opens. It is made of a button and a region, with the disclose behaviour. |
 | [segmented](#segmented) | block | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them. |
 | [select-field](#select-field) | block | A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in. |
 | [show-more](#show-more) | block | A button that shows and hides a few more words beside it, made of atoms and the disclose behaviour. The page owns whether they are shown. |
@@ -1092,6 +1093,31 @@ A button that saves, and a toast that says it is saved, with an action to take i
 |---|---|---|---|
 | `shown` | boolean | `false` | Whether the toast shows. |
 
+### section-panel
+
+A button that opens and closes a named part of the page, such as a panel of filters. The part is a region of kind section, so a screen reader lists it by its name, and the button says whether it is open and which part it opens. It is made of a button and a region, with the disclose behaviour.
+
+- **Level:** block
+- **Other names:** none
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [region](blocks.md#region), [text](blocks.md#text)
+- **Parts a use can set:** `part` ([region](blocks.md#region)). Write `<handle>.<setting>` on the use, such as `part.kind`
+- **Defined in:** `definition/compositions/section-panel.json`
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | The words on the button. |
+| `name` | plain | yes | Names the part it opens. |
+| `body` | plain | yes | The words in the part. |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `open` | boolean | `false` | Whether the part is shown. |
+
 ### segmented
 
 One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them.
@@ -1562,7 +1588,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [badge](blocks.md#badge), [data-grid](#data-grid), [button](blocks.md#button), [popover](#popover), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [toggle-button](blocks.md#toggle-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [removable-tag](#removable-tag), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [linked-image](#linked-image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [badge](blocks.md#badge), [data-grid](#data-grid), [button](blocks.md#button), [popover](#popover), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [toggle-button](blocks.md#toggle-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [removable-tag](#removable-tag), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [linked-image](#linked-image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [section-panel](#section-panel), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`

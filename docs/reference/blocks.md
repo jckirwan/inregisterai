@@ -62,7 +62,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [quote](#quote) | atom | A quotation, with its source. |
 | [radio](#radio) | atom | One choice out of a few. Radios with the same name work as a set. |
 | [ratio-box](#ratio-box) | atom | Keeps a fixed shape, such as 16 by 9. |
-| [region](#region) | atom | A named part of a page: header, navigation, main, side, footer or search. |
+| [region](#region) | atom | A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. |
 | [rich-text](#rich-text) | atom | Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. Its pictures may share one look: a backing, room round them, a corner and an edge. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. |
 | [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. |
@@ -1706,7 +1706,7 @@ Keeps a fixed shape, such as 16 by 9.
 
 ### region
 
-A named part of a page: header, navigation, main, side, footer or search.
+A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters.
 
 - **Level:** atom
 - **Web element:** `<ir-region>`, exported as `IrRegion`
@@ -1719,18 +1719,22 @@ A named part of a page: header, navigation, main, side, footer or search.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `kind` | any | `header`, `navigation`, `main`, `side`, `footer`, `search` | yes |  |
+| `kind` | any | `header`, `navigation`, `main`, `side`, `footer`, `search`, `section` | yes |  |
 | `anchor` | string |  | no | A name a skip-link can jump to. |
 | `look` | any | `none`, `bar`, `side` | no | A look for the blocks placed in it, from a closed list (0055). With bar, links are quiet pills in one line that grows to fill the line, the page being shown marked by a bar under it, and a divider among them splits them into groups. Narrower than the 2xl container size, the region takes a line of its own and its links are full rows, the page being shown marked down the start edge. With side, as a navigation down the side of a page draws them: headings small and quiet, links full rows, the page being shown filled with the highlight surface, semibold and marked down its start edge. Every value is a brand setting. The default is none. |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `kind: section` needs `label`. A section with no name is no landmark, so a screen reader cannot list it or jump to it.
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
-| `label` | plain | no | What a screen reader calls the region. Give it when a page has two of the same kind. |
+| `label` | plain | no | What a screen reader calls the region. Give it when a page has two of the same kind. A section needs it. |
 
 **Slots:** `body`
 

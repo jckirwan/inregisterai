@@ -63,6 +63,45 @@ const TRANSFER_SIDE = {
   ],
 };
 
+/**
+ * Presses the control named `name` from script, and says where focus is in the very next task. A key a person presses
+ * can be no sooner than that, so focus that is inside by then cannot lose one (issue 361).
+ */
+const focusNextTask = (page: Page, name: string, inside: string): Promise<boolean> =>
+  page.evaluate(
+    async ([wanted, selector]) => {
+      const button = [...document.querySelectorAll('button')].find(one => one.textContent?.trim() === wanted);
+      button?.focus();
+      button?.click();
+      await new Promise<void>(done => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => done();
+        channel.port2.postMessage(null);
+      });
+      return document.activeElement?.closest(selector as string) !== null && document.activeElement !== button;
+    },
+    [name, inside] as const,
+  );
+
+const fillerLines = (count: number): Record<string, unknown>[] => Array.from({ length: count }, (_, at) => ({ use: 'text', text: { text: `Line ${at + 1} of a page that scrolls` } }));
+
+/** Scrolls so that the button is cut in half by the top or the foot of the window, presses the half that shows, and says where it ends up. */
+const pressHalfSeen = async (page: Page, name: string, edge: 'top' | 'foot'): Promise<{ opened: boolean; whole: boolean }> => {
+  const button = page.getByRole('button', { name, exact: true }).or(page.getByRole('combobox', { name, exact: true }));
+  await button.evaluate((one, side) => {
+    const box = one.getBoundingClientRect();
+    window.scrollBy({ top: side === 'foot' ? box.top + box.height / 2 - window.innerHeight : box.top + box.height / 2, behavior: 'instant' });
+  }, edge);
+  const box = await button.boundingBox();
+  if (box === null) return { opened: false, whole: false };
+  await page.mouse.click(box.x + 8, edge === 'foot' ? box.y + 4 : box.y + box.height - 4);
+  // Read at once: nothing may slide into place for a person who asked for less motion.
+  return button.evaluate(one => {
+    const at = one.getBoundingClientRect();
+    return { opened: one.getAttribute('aria-expanded') === 'true', whole: at.top >= -0.5 && at.bottom <= window.innerHeight + 0.5 };
+  });
+};
+
 export const CASES: readonly Case[] = [
   {
     name: 'switch toggles on Space and Enter',
@@ -269,6 +308,112 @@ export const CASES: readonly Case[] = [
         await page.keyboard.press('Escape');
         await settle(page);
       }
+      return said;
+    },
+  },
+  {
+    name: 'opening: focus is inside a menu, a list, a popover and a window by the next task',
+    page: {
+      ...base,
+      name: 'k-next-task',
+      route: '/k-next-task',
+      composition: [
+        { use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }, { use: 'button', text: { label: 'Copy' } }] } },
+        { use: 'listbox-select', text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } },
+        { use: 'popover', text: { label: 'Details' }, slots: { body: [{ use: 'button', text: { label: 'Inside' } }] } },
+        { use: 'confirm-overlay', handle: 'confirm', text: { title: 'Sure?', message: 'Once.', done: 'Done' } },
+        { use: 'button', text: { label: 'Ask' }, on: { press: { open: 'confirm' } } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      // A slow machine: the promise is about the order of things, not their speed.
+      await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 6 });
+      for (const [name, inside] of [['Actions', '[role=menu]'], ['Pick a fruit', '[role=listbox]'], ['Details', '[role=dialog]'], ['Ask', 'dialog']] as const) {
+        if (!(await focusNextTask(page, name, inside))) said.push(`${name}: focus was not inside by the next task, it is ${await focus(page)}`);
+        await page.keyboard.press('Escape');
+        await settle(page);
+      }
+      // Enter and End with nothing between them.
+      await page.getByRole('button', { name: 'Actions' }).focus();
+      await Promise.all([page.keyboard.press('Enter'), page.keyboard.press('End')]);
+      await settle(page);
+      await expectFocus(page, 'Enter and End together', /menuitem.*Copy/, said);
+      return said;
+    },
+  },
+  ...([['menu', 'Actions', { use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }, { use: 'button', text: { label: 'Copy' } }] } }], ['popover', 'Details', { use: 'popover', text: { label: 'Details' }, slots: { body: [{ use: 'button', text: { label: 'Inside' } }] } }], ['select list', 'Fruit', { use: 'listbox-select', text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } }]] as const).map(([what, name, block]): Case => ({
+    name: `opening: a ${what} button half out of the window is brought into view, and one in view stays put`,
+    page: { ...base, name: `k-view-${what.replace(/ /g, '-')}`, route: `/k-view-${what.replace(/ /g, '-')}`, composition: [...fillerLines(20), block, ...fillerLines(20)] },
+    async run(page) {
+      const said: string[] = [];
+      await page.setViewportSize({ width: 390, height: 500 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      // A site that scrolls smoothly must not make this scroll slide.
+      await page.addStyleTag({ content: 'html { scroll-behavior: smooth }' });
+      for (const edge of ['foot', 'top'] as const) {
+        const got = await pressHalfSeen(page, name, edge);
+        if (!got.opened) said.push(`${edge}: it did not open`);
+        if (!got.whole) said.push(`${edge}: its button is still cut off`);
+        await page.keyboard.press('Escape');
+        await settle(page);
+      }
+      const button = page.getByRole('button', { name, exact: true }).or(page.getByRole('combobox', { name, exact: true }));
+      await button.evaluate(one => window.scrollBy({ top: one.getBoundingClientRect().top - 100, behavior: 'instant' }));
+      const before = await page.evaluate(() => window.scrollY);
+      await button.click();
+      await settle(page);
+      const after = await page.evaluate(() => window.scrollY);
+      if (after !== before) said.push(`with its button in view the page moved from ${before} to ${after}`);
+      // And the panel is under its button, held to the window, however far the page has scrolled.
+      const placed = await button.evaluate(one => {
+        const card = document.querySelector('ir-card') as HTMLElement;
+        return { position: getComputedStyle(card).position, gap: Math.round(card.getBoundingClientRect().top - one.getBoundingClientRect().bottom) };
+      });
+      if (placed.position !== 'fixed' || placed.gap < 0 || placed.gap > 24) said.push(`the panel is ${placed.position}, ${placed.gap}px below its button`);
+      return said;
+    },
+  })),
+  {
+    name: 'opening: a tooltip on a button half out of the window leaves the page where it is',
+    page: { ...base, name: 'k-view-tip', route: '/k-view-tip', composition: [...fillerLines(20), { use: 'tooltip', text: { tip: 'A short note' }, slots: { trigger: [{ use: 'button', text: { label: 'Help' } }] } }, ...fillerLines(20)] },
+    async run(page) {
+      const said: string[] = [];
+      await page.setViewportSize({ width: 390, height: 500 });
+      const button = page.getByRole('button', { name: 'Help' });
+      await button.evaluate(one => window.scrollBy({ top: one.getBoundingClientRect().top + one.getBoundingClientRect().height / 2 - window.innerHeight, behavior: 'instant' }));
+      const before = await page.evaluate(() => window.scrollY);
+      const box = await button.boundingBox();
+      await page.mouse.move((box?.x ?? 0) + 8, (box?.y ?? 0) + 4);
+      await page.waitForTimeout(1200);
+      if ((await page.getByRole('tooltip').count()) === 0) said.push('the tooltip did not show');
+      const after = await page.evaluate(() => window.scrollY);
+      if (after !== before) said.push(`the page moved from ${before} to ${after}`);
+      return said;
+    },
+  },
+  {
+    name: 'a button opens and closes a named section, and says so',
+    page: { ...base, name: 'k-section', route: '/k-section', composition: [{ use: 'section-panel', text: { label: 'Filters', name: 'Filters for the list', body: 'By price.' } }] },
+    async run(page) {
+      const said: string[] = [];
+      const button = page.getByRole('button', { name: 'Filters' });
+      const panel = page.getByRole('region', { name: 'Filters for the list' });
+      const tied = (): Promise<string> =>
+        button.evaluate(one => {
+          const part = document.getElementById(one.getAttribute('aria-controls') ?? '');
+          return `${one.getAttribute('aria-expanded')}|${part?.querySelector('section')?.getAttribute('aria-label')}`;
+        });
+      await page.keyboard.press('Tab');
+      if ((await tied()) !== 'false|Filters for the list') said.push(`closed, the button says ${await tied()}`);
+      if (await panel.isVisible()) said.push('closed, the section shows');
+      await page.keyboard.press('Enter');
+      await settle(page);
+      if ((await tied()) !== 'true|Filters for the list') said.push(`open, the button says ${await tied()}`);
+      if (!(await panel.isVisible())) said.push('open, there is no region by its name');
+      await page.keyboard.press('Enter');
+      await settle(page);
+      if (await panel.isVisible()) said.push('the section did not close');
       return said;
     },
   },

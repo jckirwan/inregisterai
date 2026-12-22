@@ -1,5 +1,6 @@
+import { handledParts } from './registry.ts';
 import { childLists, isBind } from './types.ts';
-import type { CompositionNode, Definition, IconNode, IconSet } from './types.ts';
+import type { BlockCard, CompositionNode, Definition, IconNode, IconSet, PageCard } from './types.ts';
 
 /** The icons coded blocks draw for themselves, such as a close cross or an open arrow. Every brand's set must have them. */
 export const BLOCK_ICONS = ['close', 'down', 'check', 'warning', 'person', 'next', 'back', 'info', 'add', 'menu', 'zoom-in', 'external-link'] as const;
@@ -57,21 +58,51 @@ export function brandIconSet(definition: Definition, brand: string): string {
   return name === '' ? definition.baseIconSet : name;
 }
 
-/** Every icon typed into a setting with the format `icon`, in every page and composite, with where it was found. */
+/**
+ * The names a value given to an icon setting can be, read in the card that writes it. A name typed in is itself. A setting
+ * of the card with a fixed list can be any of the list. A setting of the card that takes an icon is checked where the card
+ * is used, with what is given there, so it adds nothing here. The `or` and `match` helpers can give what they name.
+ * Undefined when the name cannot be known.
+ */
+function iconNames(card: BlockCard | PageCard, value: unknown): readonly string[] | undefined {
+  if (typeof value === 'string') return value === '' ? [] : [value];
+  if (!isBind(value) || value.as !== undefined) return undefined;
+  const either = (...values: readonly unknown[]): readonly string[] | undefined => {
+    const names = values.map(one => iconNames(card, one));
+    return names.every(one => one !== undefined) ? names.flat() : undefined;
+  };
+  if (value.via === 'match') return either(value.args?.['then'], value.args?.['else']);
+  if (value.via !== undefined && value.via !== 'or') return undefined;
+  const own = value.$bind.startsWith('props.') ? card.props?.properties?.[value.$bind.slice('props.'.length)] : undefined;
+  const given = own?.format === 'icon' ? [] : own?.enum?.every(one => typeof one === 'string') === true ? (own.enum as readonly string[]).filter(one => one !== '') : undefined;
+  if (value.via === undefined) return given;
+  const otherwise = either(value.args?.['else']);
+  return given === undefined || otherwise === undefined ? undefined : [...given, ...otherwise];
+}
+
+/**
+ * Every icon given to a setting with the format `icon`, in every page and composite, with where it was found: on a block, or
+ * on a part of a composition, such as `"trigger.icon"`. A value whose name cannot be known has no name.
+ */
 export function iconUses(definition: Definition): { readonly card: string; readonly file: string; readonly name: string | undefined; readonly value: unknown }[] {
   const found: { card: string; file: string; name: string | undefined; value: unknown }[] = [];
   for (const card of Object.values(definition.entries)) {
+    const take = (use: string | undefined, settings: Readonly<Record<string, unknown>> | undefined): void => {
+      const used = use === undefined ? undefined : definition.entries[use];
+      for (const [prop, schema] of Object.entries(used?.props?.properties ?? {})) {
+        const value = settings?.[prop];
+        if (schema.format !== 'icon' || value === undefined) continue;
+        const names = iconNames(card, value);
+        for (const name of names ?? [undefined]) found.push({ card: card.name, file: card.file, name, value });
+      }
+    };
     const visit = (nodes: readonly CompositionNode[]): void => {
       for (const node of nodes) {
+        take(node.use, node.props);
         const used = node.use === undefined ? undefined : definition.entries[node.use];
-        for (const [prop, schema] of Object.entries(used?.props?.properties ?? {})) {
-          if (schema.format !== 'icon' || node.props?.[prop] === undefined) continue;
-          const value = node.props[prop];
-          // A composition that hands one of its own icon settings on, such as a drawer's titleicon to its heading, is checked
-          // where it is placed, with the name typed in there.
-          const own = isBind(value) && value.$bind.startsWith('props.') ? card.props?.properties?.[value.$bind.slice('props.'.length)] : undefined;
-          if (own?.format === 'icon') continue;
-          found.push({ card: card.name, file: card.file, name: typeof value === 'string' && !isBind(value) ? value : undefined, value });
+        if (node.reach !== undefined && used?.composition !== undefined) {
+          const parts = handledParts(used.composition);
+          for (const [handle, settings] of Object.entries(node.reach)) take(parts.get(handle)?.use, settings);
         }
         for (const [, children] of childLists(node)) visit(children);
       }

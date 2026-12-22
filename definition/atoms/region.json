@@ -2,13 +2,13 @@
   "name": "region",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A named part of a page: header, navigation, main, side, footer or search.",
+  "purpose": "A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters.",
   "aliases": ["landmark", "section"],
   "targets": { "web": "../../packages/web/src/blocks/region.ts" },
   "control": "main",
   "remakes": ["kind"],
   "props": {
-    "kind": "header | navigation | main | side | footer | search",
+    "kind": "header | navigation | main | side | footer | search | section",
     "anchor?": { "type": "string", "description": "A name a skip-link can jump to." },
     "look?": {
       "enum": ["none", "bar", "side"],
@@ -18,11 +18,18 @@
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"
   },
+  "together": [
+    {
+      "if": { "kind": "section" },
+      "needs": "label",
+      "why": "A section with no name is no landmark, so a screen reader cannot list it or jump to it."
+    }
+  ],
   "text": {
     "label": {
       "shape": "plain",
       "required": false,
-      "purpose": "What a screen reader calls the region. Give it when a page has two of the same kind."
+      "purpose": "What a screen reader calls the region. Give it when a page has two of the same kind. A section needs it."
     }
   },
   "slots": ["body"],

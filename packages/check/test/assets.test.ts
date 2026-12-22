@@ -208,6 +208,16 @@ describe('assets', () => {
     expect(found?.message).toContain('"close"');
   });
 
+  test('IR803 sees an icon named on a part of a composition, as "trigger.icon"', () => {
+    const problems = checkPage([{ use: 'menu', text: { label: { $word: 'nav.home' } }, reach: { trigger: { icon: 'rocket' } } }]);
+    expect(problems.find(problem => problem.code === 'IR803')?.message).toContain('"rocket"');
+  });
+
+  test('IR806 refuses an icon bound on a part, where the name cannot be known', () => {
+    const problems = checkPage([{ use: 'menu', text: { label: { $word: 'nav.home' } }, reach: { trigger: { icon: { $bind: 'props.icon' } } } }]);
+    expect(codes(problems)).toContain('IR806');
+  });
+
   test('IR806 refuses a bound icon', () => {
     const problems = checkPage([iconNode({ $bind: 'props.icon' })]);
     expect(codes(problems)).toContain('IR806');

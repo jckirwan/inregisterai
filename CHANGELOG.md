@@ -15,6 +15,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **Words under 12px, by choice** ([0082](docs/decisions/0082-a-site-may-choose-words-under-12px.md), #358). A site names its least size and a reason with `smallWords` in `inregister.json`, and each use is an accessibility warning (IR526). Without it, IR512 is still an error. A scale's own steps may be placed with `before`.
 - **Colours of a chosen control** (#360). `--chosen-surface`, `--chosen-text` and `--chosen-line` colour a pressed toggle button, the chosen segment of a row and a picked card. Unset, each draws as before.
 - **`term-list` can put each name above its value** (`nameplace: "above"`, #360).
+- **A named section of a page** (`region` with `kind: "section"`, #361), such as a panel of filters a button opens with `disclose`. It needs a `label` (IR136), since a section with no name is no landmark.
 - **Near copies of one brand are said from the list of brands** (IR241, a warning, #360): four or more with no colour, typeface, icon set or picture of their own.
 - **Rich text and lists follow running text** ([0077](docs/decisions/0077-rich-text-lists-and-table-heads-match-running-text.md), #352). Both take `leading`. Rich text links can open a new window, and say so (IR224), and its icons take a size and tone. Lists gain `markertone`, and tables `headlook: "muted"`.
 
@@ -27,6 +28,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- **An open menu, popover or list stays by its button on a scrolled page** (#361). On a card, the atoms' stylesheet beat the panel's placement, so it was drawn the scrolled distance away, and focus moving into it could jump the page to the top.
+- **A button half out of sight is scrolled into view as its menu, popover or list opens** (#361), without animation. A button in view does not move the page.
+- **An icon named on a part of a composition is in the generated set,** such as `"trigger.icon"`, and so is each choice of a setting with a fixed list that ends up as an icon (#361). Where a name cannot be known, IR806 says so.
 - **A disabled item no longer stops the arrow keys, Home or End** in a menu or another list (#359).
 - `listbox-select` follows a new value from the page, such as a choice changed by the address (#356).
 - A new-window link in rich text no longer changes the height of its line, and bold words use `--weight-bold` (#352).

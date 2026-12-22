@@ -440,6 +440,7 @@
           "done": "string"
         },
         "more": { "name": "string", "what": "string", "label": "string", "more": "string" },
+        "section": { "name": "string", "what": "string", "label": "string", "region": "string", "body": "string" },
         "note": { "name": "string", "what": "string", "label": "string", "note": "string" },
         "steps": {
           "name": "string",
@@ -3227,6 +3228,21 @@
                                           "label": "@content.behaviours.more.label",
                                           "more": "@content.behaviours.more.more",
                                           "on expand": { "atoms.showMore": { "open": "@event.open" } }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.behaviours.section.name",
+                                    "what": "@content.behaviours.section.what",
+                                    "children": [
+                                      {
+                                        "section-panel": {
+                                          "label": "@content.behaviours.section.label",
+                                          "name": "@content.behaviours.section.region",
+                                          "body": "@content.behaviours.section.body"
                                         }
                                       }
                                     ]
