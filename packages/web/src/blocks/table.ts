@@ -4,7 +4,7 @@ import { arrange } from '../render/arrange.ts';
 
 const HEAD =
   'ir:border-b-(length:--tier-border-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink';
-/** The muted small look of a head (#352): regular weight, so bold words in it still stand out. */
+/** The muted small look of a head (issue 352): regular weight, so bold words in it still stand out. */
 const MUTED_HEAD = HEAD.replace('ir:font-(weight:--table-head-weight)', 'ir:font-(weight:--weight-regular) ir:text-ir-size-small').replace(
   'ir:text-ir-ink',
   // A block in the head draws its words in its own colour and size, so those take the head's. A tone or size the use gave it stays.

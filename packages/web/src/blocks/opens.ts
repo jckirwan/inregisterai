@@ -3,7 +3,7 @@ import { drawIcon } from './icons.ts';
 /**
  * Where a link opens (0048): `here`, the default, or `new`, a new window or tab. One setting, `opens`, on every block that
  * draws a link (`link`, `outside-link`), with the same words, `newwindowlabel`. The links of `rich-text` take it one by
- * one, as `opens` on the part that is the link (#352).
+ * one, as `opens` on the part that is the link (issue 352).
  *
  * With `new` and its words, the link gets `target="_blank"` and `rel="noopener noreferrer"`, so the new page cannot reach
  * back into this one, and the words follow the link's name for a screen reader (WCAG 3.2.5, technique G201). With no
