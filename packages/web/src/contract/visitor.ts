@@ -83,6 +83,8 @@ export interface Visitor {
   settled(): Promise<void>;
   /** Do these state paths reach a slice marked as the visitor's? */
   writes(paths: readonly string[]): boolean;
+  /** Is any slice marked as the visitor's? Only then could a value have been read from one. */
+  keeps(): boolean;
   /** May this slice be read from storage, and written to it, now? A visitor's only when that area says it is theirs. */
   mayKeep(name: string): boolean;
   close(): void;
@@ -98,7 +100,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
   const used = Object.values(apis).some(api => VISITOR_SOURCES.includes(api.session?.source ?? 'none'));
   // A site with no sign-in: nothing is read, nothing joins the store, nothing is asked.
   if (!used) {
-    return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, mayKeep: () => true, close: () => undefined };
+    return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, keeps: () => false, mayKeep: () => true, close: () => undefined };
   }
   const sourceOfCall = (name: string): string => {
     const api = calls[name]?.backend?.api;
@@ -341,6 +343,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       });
     },
     writes: paths => paths.some(path => visitorSlices.some(name => path === name || path.startsWith(`${name}.`) || name.startsWith(`${path}.`))),
+    keeps: () => visitorSlices.length > 0,
     mayKeep(name) {
       const keep = visitorSlices.includes(name) ? slices[name]?.keep : undefined;
       if (keep !== 'tab' && keep !== 'browser') return true;

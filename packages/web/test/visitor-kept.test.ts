@@ -36,12 +36,12 @@ type Answer = { signedIn: boolean; subject?: string };
 const ANA: Answer = { signedIn: true, subject: 'ana' };
 const APIS: Record<string, Api> = { me: { purpose: 'Accounts.', base: { $setting: 'me.url' }, session: { source: 'visitor-session' } } };
 const CALLS: Record<string, Call> = { 'me.get': { purpose: 'Me.', backend: { method: 'GET', path: '/me', api: 'me' }, returns: { type: 'object' } } };
-const ACTIONS: Record<string, Action> = { 'account.name-it': { purpose: 'Names it.', sets: { 'account.name': { $bind: 'args.name' } } }, 'account.mark': { purpose: 'Marks it.', sets: { 'account.mark': 'pressed' } } };
-const PLAN: Plan = { owners: { account: { provides: ['account', 'account.name-it', 'account.mark'], slices: ['account'], hasCode: false, wait: 5000 } }, names: { account: 'account', 'account.name-it': 'account', 'account.mark': 'account' }, always: ['account'], pages: {} };
+const ACTIONS: Record<string, Action> = { 'account.name-it': { purpose: 'Names it.', sets: { 'account.name': { $bind: 'args.name' } } }, 'account.mark': { purpose: 'Marks it.', sets: { 'account.mark': 'pressed' } }, 'account.both': { purpose: 'Both.', sets: { 'account.mark': 'pressed', 'shop.seen': 'yes' } } };
+const PLAN: Plan = { owners: { account: { provides: ['account', 'shop', 'account.name-it', 'account.mark', 'account.both'], slices: ['account', 'shop'], hasCode: false, wait: 5000 } }, names: { account: 'account', 'account.name-it': 'account', 'account.mark': 'account', 'account.both': 'account', shop: 'account' }, always: ['account'], pages: {} };
 
 /** One load of the page. `seen` is every value the slice ever had in this load. */
 function load(keep: 'browser' | 'tab', session: () => Promise<Answer>, lazy = false) {
-  const slices = { account: { purpose: 'The visitor’s own choices.', shape: { type: 'object', properties: { name: { type: 'string' }, mark: { type: 'string' } } }, initial: { name: '' }, keep, visitor: true } as unknown as StateSlice };
+  const slices = { account: { purpose: 'The visitor’s own choices.', shape: { type: 'object', properties: { name: { type: 'string' }, mark: { type: 'string' } } }, initial: { name: '' }, keep, visitor: true } as unknown as StateSlice, shop: { purpose: 'Public.', shape: { type: 'object', properties: { seen: { type: 'string' } } }, initial: { seen: '' } } as unknown as StateSlice };
   const layer = createContractLayer({ calls: CALLS, state: slices, actions: ACTIONS, apis: APIS, plan: lazy ? { ...PLAN, always: [] } : PLAN, sessionWait: 30, keepAs: 'kept-test', client: { call: async () => ({}), session } as never });
   const name = (): unknown => stateAt(layer.state.get(), 'account.name');
   const seen: unknown[] = [name()];
@@ -184,6 +184,48 @@ describe('each storage area says whose its own data is (two tabs: one localStora
     expect(page.seen).not.toContain('kept');
     expect(kept('browser')).toBeNull();
     expect(local.getItem('kept-test:visitor-subject')).toBeNull();
+    page.layer.close();
+  });
+});
+
+describe('a press held for sign-in, with a value worked out before it', () => {
+  async function held(again?: () => Record<string, unknown> | undefined) {
+    await firstLoad('browser');
+    let answer: (given: Answer) => void = () => undefined;
+    const answered = new Promise<Answer>(done => (answer = done));
+    const page = load('browser', () => answered);
+    const press = page.layer.run({ action: 'account.name-it', args: { name: `${String(page.name())}+c` }, ...(again === undefined ? {} : { again: () => again() }) });
+    answer(ANA);
+    return { page, outcome: await press };
+  }
+
+  test('a finished value is not written: the press fails with a reason', async () => {
+    const { page, outcome } = await held();
+    expect(outcome.status).toBe('failed');
+    expect(outcome.status === 'failed' ? outcome.error.message : '').toContain('Try again');
+    expect(kept('browser')).toBe('{"name":"kept"}');
+    page.layer.close();
+  });
+
+  test('a value that can be worked out again is', async () => {
+    const { page, outcome } = await held(() => ({ name: 'kept+c' }));
+    expect(outcome.status).toBe('done');
+    expect(page.name()).toBe('kept+c');
+    page.layer.close();
+  });
+
+  test('one that can no longer be worked out fails', async () => {
+    const { page, outcome } = await held(() => undefined);
+    expect(outcome.status).toBe('failed');
+    expect(page.name()).toBe('kept');
+    page.layer.close();
+  });
+
+  test('signed out, an action that also sets a public field does nothing at all', async () => {
+    const page = load('browser', async () => ({ signedIn: false }));
+    const outcome = await page.layer.run({ action: 'account.both', args: {} });
+    expect(outcome.status).toBe('failed');
+    expect(page.layer.state.get()['shop']).toEqual({ seen: '' });
     page.layer.close();
   });
 });
