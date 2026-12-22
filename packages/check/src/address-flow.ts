@@ -36,6 +36,34 @@ export function readsAsSecret(name: string): boolean {
   return words.some((_, at) => [1, 2, 3].some(length => at + length <= words.length && SECRET.test(words.slice(at, at + length).join(''))));
 }
 
+/** The words a setting can turn out to be. `null` when the definition does not say: it could be any. */
+type Possible = readonly string[] | null;
+type Settings = Readonly<Record<string, Possible>>;
+
+/** What a field may ask for that makes what is typed in it a secret. */
+const SECRET_ASKS = ['current-password', 'new-password', 'one-time-code'];
+
+/** The settings that say a field is secret, each with the words that say so. `kind` is the product's text field, `type` a company's. */
+const SECRET_BY_WORD: Readonly<Record<string, readonly string[]>> = { kind: ['password'], type: ['password'], autocomplete: SECRET_ASKS };
+
+/** The settings that name another part, with the setting that part is named by. Plain names are the page's, so they reach into compositions. */
+const NAMES_ANOTHER: Readonly<Record<string, string>> = { suggestions: 'name', for: 'field' };
+
+const oneOf = (values: unknown): Possible => (Array.isArray(values) && values.every(one => typeof one === 'string') ? (values as string[]) : null);
+
+/** What a shape along a dotted path can be, when it is a closed list of words. */
+function shapeWords(shape: unknown, path: readonly string[]): Possible {
+  const at = path.reduce<unknown>((from, key) => (isObject(from) && isObject(from['properties']) ? from['properties'][key] : undefined), shape);
+  return isObject(at) ? oneOf(at['enum']) : null;
+}
+
+/** The words a setting of a block can hold by its card: a closed list, or any. Nothing when the block has no such setting. */
+function declared(card: BlockCard | PageCard | undefined, name: string): Possible {
+  const props = card !== undefined && !isPage(card) && isObject(card.props) ? card.props['properties'] : undefined;
+  const at = isObject(props) ? props[name] : undefined;
+  return at === undefined ? [] : isObject(at) ? oneOf(at['enum']) : null;
+}
+
 /** Places that hold values, by a root (which action, which drawn card) and a dotted path inside it. `''` is the whole of it. */
 class Places {
   changed = false;
@@ -71,6 +99,8 @@ interface Env {
   /** One drawn copy of a composition, or a page: where its settings, local values and raised events are held. */
   readonly instance?: string;
   readonly text?: Marks;
+  /** What each setting of the composition being drawn can be. */
+  readonly settings?: Settings;
   /** What an event carried, by the path inside it. */
   readonly event?: (path: string) => Marks;
 }
@@ -120,6 +150,60 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     return union(read(), secret ? marked('secret', `"@${path}", which reads as a secret`) : NONE);
   };
 
+  /** The words a value as written can be where it is written. */
+  const possible = (value: unknown, env: Env): Possible => {
+    if (typeof value === 'string') return [value];
+    if (!isBind(value)) return [];
+    if ('via' in value) return null;
+    const [head = '', ...rest] = value.$bind.split('.');
+    if (head === 'props' && rest.length === 1) return env.settings?.[rest[0] as string] ?? (Object.hasOwn(env.settings ?? {}, rest[0] as string) ? null : []);
+    if (head === 'state') return shapeWords(slices[rest[0] ?? '']?.shape, rest.slice(1));
+    return null;
+  };
+
+  /** What each setting of a node can be once drawn: what it writes, or what a use set on it by `reach`. A variant sets looks only (IR175). */
+  const settingsOf = (node: CompositionNode, env: Env, reached: Settings | undefined): Settings => ({
+    ...Object.fromEntries(Object.entries(node.props ?? {}).map(([name, value]) => [name, possible(value, env)])),
+    ...reached,
+  });
+
+  /** Is what is typed or picked here a secret? A setting the definition cannot work out counts by what the block allows. */
+  const secretField = (use: string | undefined, settings: Settings): boolean => {
+    const card = use === undefined ? undefined : definition.entries[use];
+    for (const [name, secrets] of Object.entries(SECRET_BY_WORD)) {
+      if (!Object.hasOwn(settings, name)) continue;
+      const words = settings[name] ?? declared(card, name);
+      if (words === null || words.some(word => secrets.includes(word))) return true;
+    }
+    return [settings['field'], settings['name']].some(words => words?.some(readsAsSecret) === true);
+  };
+
+  /** The names some part asks for, so a part that has one is tied to whoever asks. */
+  const asked = new Set<string>();
+  /** Ties a part to those it names and those that name it, on one page, so each holds what the other does. */
+  const tie = (settings: Settings, holds: Marks, ties: Places): Marks => {
+    const keys: string[] = [];
+    for (const [naming, named] of Object.entries(NAMES_ANOTHER)) {
+      if (Object.hasOwn(settings, naming)) {
+        for (const word of settings[naming] ?? ['*']) {
+          const key = `${named} ${word}`;
+          keys.push(key);
+          if (!asked.has(key)) {
+            asked.add(key);
+            ties.changed = true;
+          }
+        }
+      }
+      if (Object.hasOwn(settings, named)) {
+        for (const word of settings[named] ?? ['*']) {
+          for (const key of asked) if (key === `${named} ${word}` || key === `${named} *` || (word === '*' && key.startsWith(`${named} `))) keys.push(key);
+        }
+      }
+    }
+    for (const key of keys) ties.write(key, '', holds);
+    return union(holds, ...keys.map(key => ties.read(key, '')));
+  };
+
   // What a page shows: every node, each composition opened where it is used.
   const walk = (nodes: readonly CompositionNode[], env: Env, at: string, scope: Drawn): Marks => union(...nodes.map((node, index) => visit(node, env, `${at}.${index}`, scope)));
 
@@ -130,16 +214,20 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     if (node.outlet !== undefined) return union(scope.slots[node.outlet] ?? NONE, items, otherwise);
 
     const given = node.handle === undefined ? undefined : scope.reach[node.handle];
-    const reached = Object.fromEntries(Object.entries(node.reach ?? {}).map(([handle, settings]) => [handle, union(...Object.values(settings).map(value => valueOf(value, env)))]));
+    const reached: Record<string, Reached> = Object.fromEntries(
+      Object.entries(node.reach ?? {}).map(([handle, settings]) => [handle, { marks: union(...Object.values(settings).map(value => valueOf(value, env))), settings: Object.fromEntries(Object.entries(settings).map(([name, value]) => [name, possible(value, env)])) }]),
+    );
+    const settings = settingsOf(node, env, given?.settings);
+    const card = node.use === undefined ? undefined : definition.entries[node.use];
     const reads = [node.props, node.text, node.key, (node.behaviours ?? []).map(behaviour => behaviour.with)];
-    const password = readsAsPassword(node) ? marked('secret', 'what is typed in a password field') : NONE;
-    let holds = union(items, ...reads.map(value => valueOf(value, env)), ...(given?.values() ?? []), ...Object.values(reached), password);
+    const isComposition = card !== undefined && !isPage(card) && card.kind === 'composition';
+    const password = !isComposition && secretField(node.use, settings) ? marked('secret', 'what is typed in a password field') : NONE;
+    let holds = union(items, ...reads.map(value => valueOf(value, env)), given?.marks ?? NONE, ...Object.values(reached).map(one => one.marks), password);
     const slots = Object.fromEntries(Object.entries(node.slots ?? {}).map(([name, children]) => [name, walk(children, env, `${at}.${name}`, scope)]));
 
-    const card = node.use === undefined ? undefined : definition.entries[node.use];
     const composition = card !== undefined && !isPage(card) && card.kind === 'composition' && !scope.open.includes(card.name) ? card : undefined;
     const child = composition === undefined ? undefined : `${at}:${composition.name}`;
-    const inside = composition === undefined || child === undefined ? NONE : open(composition, node, env, child, slots, reached, given, scope);
+    const inside = composition === undefined || child === undefined ? NONE : open(composition, node, env, child, slots, reached, settings, given, scope);
     holds = union(holds, ...Object.values(slots), inside);
 
     // A part it points at by handle, or that points at it, is part of what the control holds: a field and its list of choices.
@@ -147,6 +235,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     if (node.handle !== undefined) scope.links.write('link', node.handle, holds);
     for (const handle of linked) scope.links.write('link', handle, holds);
     holds = union(holds, ...[...linked, ...(node.handle === undefined ? [] : [node.handle])].map(handle => scope.links.read('link', handle)));
+    if (!isComposition) holds = tie(settings, holds, scope.ties);
 
     for (const [name, steps] of Object.entries(node.on ?? {})) {
       const native = chosen(union(holds, ...Object.values(env.vars)));
@@ -163,12 +252,16 @@ export function traceValues(definition: Definition): (path: string) => Marks {
   };
 
   /** Walks a composition as one use of it draws it, with what the use hands over. */
-  const open = (card: BlockCard, node: CompositionNode, env: Env, child: string, slots: Readonly<Record<string, Marks>>, reach: Readonly<Record<string, Marks>>, given: Reached | undefined, scope: Drawn): Marks => {
+  const open = (card: BlockCard, node: CompositionNode, env: Env, child: string, slots: Readonly<Record<string, Marks>>, reach: Readonly<Record<string, Reached>>, settings: Settings, given: Reached | undefined, scope: Drawn): Marks => {
     for (const [name, value] of Object.entries(node.props ?? {})) places.write(`props ${child}`, name, valueOf(value, env));
-    for (const value of given?.values() ?? []) places.write(`props ${child}`, '', value);
-    const inner: Env = { vars: {}, instance: child, text: valueOf(node.text, env) };
+    places.write(`props ${child}`, '', given?.marks ?? NONE);
+    // A setting the use leaves out is the card's default.
+    const defaults = Object.fromEntries(
+      Object.entries(isObject(card.props) && isObject(card.props['properties']) ? card.props['properties'] : {}).flatMap(([name, shape]) => (isObject(shape) && typeof shape['default'] === 'string' ? [[name, [shape['default']]]] : [])),
+    );
+    const inner: Env = { vars: {}, instance: child, text: valueOf(node.text, env), settings: { ...defaults, ...settings } };
     for (const [name, local] of Object.entries(card.local ?? {})) places.write(`local ${child}`, name, valueOf(local.start, inner));
-    const drawn: Drawn = { slots, reach: Object.fromEntries(Object.entries(reach).map(([handle, marks]) => [handle, new Map([[handle, marks]])])), links: scope.linksFor(child), linksFor: scope.linksFor, open: [...scope.open, card.name] };
+    const drawn: Drawn = { slots, reach, ties: scope.ties, links: scope.linksFor(child), linksFor: scope.linksFor, open: [...scope.open, card.name] };
     return walk(card.composition ?? [], inner, child, drawn);
   };
 
@@ -202,7 +295,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     for (const card of Object.values(definition.entries)) {
       if (!isPage(card)) continue;
       const instance = card.name;
-      walk(card.composition ?? [], { vars: {}, instance, data: card.data }, instance, { slots: {}, reach: {}, links: linksFor(instance), linksFor, open: [] });
+      walk(card.composition ?? [], { vars: {}, instance, data: card.data }, instance, { slots: {}, reach: {}, ties: linksFor(`${instance} names`), links: linksFor(instance), linksFor, open: [] });
     }
     linksChanged = [...links.values()].some(found => found.changed);
   }
@@ -210,13 +303,18 @@ export function traceValues(definition: Definition): (path: string) => Marks {
   return path => places.read('state', path);
 }
 
-/** What a use set on a handled part of the composition it uses. */
-type Reached = ReadonlyMap<string, Marks>;
+/** What a use set on a handled part of the composition it uses: what the values carry, and what each setting can be. */
+interface Reached {
+  readonly marks: Marks;
+  readonly settings: Settings;
+}
 
 /** What the card being walked was drawn with. */
 interface Drawn {
   readonly slots: Readonly<Record<string, Marks>>;
   readonly reach: Readonly<Record<string, Reached>>;
+  /** What the parts tied by a plain name hold, on this page. */
+  readonly ties: Places;
   /** What the parts with handles hold, in this drawn card. */
   readonly links: Places;
   readonly linksFor: (instance: string) => Places;
@@ -230,11 +328,6 @@ function handlesRead(value: unknown): string[] {
   if (!isObject(value)) return [];
   const own = isBind(value) && value.$bind.startsWith('handle.') ? [value.$bind.slice('handle.'.length)] : [];
   return [...own, ...Object.values(value).flatMap(handlesRead)];
-}
-
-function readsAsPassword(node: CompositionNode): boolean {
-  const props = node.props ?? {};
-  return props['type'] === 'password' || [props['field'], props['name']].some(name => typeof name === 'string' && readsAsSecret(name));
 }
 
 /** The state paths of the fields kept in the address, of every slice but a visitor's, which is refused whole. */

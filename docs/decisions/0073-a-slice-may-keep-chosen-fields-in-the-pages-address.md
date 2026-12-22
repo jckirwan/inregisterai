@@ -69,12 +69,16 @@ An address is written to history, server logs, referrers and messages people sen
 |---|---|
 | A call's answer: an action's `result.`, a page's `data.`, and anything filled from either | Whenever the definition hands it on |
 | The visitor's own: a slice marked `visitor: true` ([0060](0060-the-signed-in-visitor-and-the-gateway.md)), and the answer of a call that is the visitor's | Always, also when a person picks it from a control |
-| A secret: a path, field or argument that reads as a password, token, secret or one-time code, and what is typed in a field whose `type` is written `password`, or whose `field` or `name` reads as a secret | Always |
+| A secret: a path, field or argument that reads as a password, token, secret or one-time code, and what is typed in a password field (below) | Always |
 | Owner code: anything a slice or an action of an owner with `code` holds | Always, because the check cannot read code |
 
 A slice marked `visitor: true` may not have `address` at all, and no field or name in the address may read as a secret.
 
 The routes followed: an action's `sets`; `runs` and their `with`, through any number of actions, circles included; binds nested in groups, lists, helper `args` and word blanks; a whole answer, group, slice or set of arguments passed on; state read by a `runs` argument or by a page; settings, `reach`, slot content and local values of compositions; events a composition raises; and the arguments of every event on a page. A value is followed with everything above and below it, so one marked field marks the group that holds it.
+
+**A password field** is a block whose `kind` (or `type`, in a company's own atom) is `password`, whose `autocomplete` is `current-password`, `new-password` or `one-time-code`, or whose `field` or `name` reads as a secret. The settings are the ones the block is drawn with: written on it, set by `reach`, or handed in through a composition's settings. A variant sets looks only, so it cannot set them. Where a setting is bound to something the definition cannot work out, the words that source may hold are used, and where those are not a closed list, what the block itself allows. So a text field whose `kind` could be anything counts as a password field. A `field` or `name` that cannot be worked out is not judged.
+
+**Parts tied by name** share what they hold: a `suggestions` setting and the block with that `name`, a `for` setting and the block with that `field`, across the whole page, and parts tied by handle. So a field offering the visitor's own suggestions, or with a hint that shows their data, may not fill the address.
 
 **What a person picks is theirs.** An event from a control carries what the control holds: its settings and words, what is inside its slots, and the parts it points at, or that point at it, by handle. A public answer in there may go to the address this way, because the person chose it: a filter whose choices come from a call works. The visitor's own, a secret and owner code still may not. The check does not ask whether an event needed a person, so a public answer in a control that raises an event by itself also passes.
 
