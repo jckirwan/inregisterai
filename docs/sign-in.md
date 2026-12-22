@@ -85,13 +85,21 @@ Read `@state.visitor.status` to know where the visitor is: `unknown`, `signed-in
 
 ## When a session runs out
 
-The gateway refreshes once and tries again. Calls refused at the same moment share that one refresh. A call that was already on its way with the old session, and is refused just after, is told to try again (`409`, `ir-retry: once`). The generated client sends it once more with the new cookie; it is never handed the new session. Each retry is logged. An old session shown three times after it was renewed is taken as stolen, ended at the adapter, and refused. If it fails, the visitor is signed out, the sign-in step shows, and what they typed is kept for 15 minutes, for the same visitor only. A password, a hidden value or a one-time code is never kept. Give your adapter a `subject` so the gateway can tell it is them.
+The gateway refreshes once and tries again. Calls refused at the same moment share that one refresh. A call that was already on its way with the old session, and is refused just after, is told to try again (`409`, `ir-retry: once`). The generated client sends it once more with the new cookie; it is never handed the new session. Each retry is logged. An old session shown three times after it was renewed is taken as stolen, ended at the adapter, and refused. If the refresh gives no new session, the visitor is signed out, the sign-in step shows, and what they typed is kept for 15 minutes, for the same visitor only. A password, a hidden value or a one-time code is never kept. Give your adapter a `subject` so the gateway can tell it is them.
 
 A caller that sends its session as `Authorization: Bearer` (with `bearer: true`) is not a browser: it is never refreshed, and is told `{ "error": "expired" }` so it can renew the session itself.
+
+If your site runs several copies, give your adapter `justRenewed(session)`: was this session replaced a moment ago, by any copy? A late call with the old cookie is then told to try again on every copy.
+
+## When your adapter cannot tell
+
+Answer `undefined` for a session that does not exist. Throw when you cannot tell, such as when your database is down. The gateway then answers 503, keeps the cookie and ends nothing, and the page keeps the visitor as they were and asks again ([0075](decisions/0075-a-sign-in-that-cannot-tell-says-so.md)).
 
 ## Sign-out
 
 `layer.visitor.signOut()` ends the session at the adapter that issued it, clears the cookie, and forgets every answer of a visitor call and every slice marked `"visitor": true`, in every tab. Public answers stay.
+
+If your adapter throws, this browser is still signed out, but the session may still be live. `signOut()` rejects and the gateway logs it. Revoke the session where it was made.
 
 Slices marked `"visitor": true` and kept in storage carry the subject of the visitor who kept them. When someone else signs in on the same browser, or the gateway gives no subject, they are forgotten before any page reads them.
 
@@ -103,7 +111,7 @@ A provider is a card, `providers/company-id.json`, and its code beside it, regis
 { "name": "company-id", "kind": "provider", "purpose": "Signs a visitor in with our sign-in service.", "targets": { "server": "company-id.ts" } }
 ```
 
-The code exports exactly `token(session)`, `refresh(session)` and `signOut(session)`, each answering a promise, and may export `subject(session)` (IR649).
+The code exports exactly `token(session)`, `refresh(session)` and `signOut(session)`, each answering a promise, and may export `subject(session)` and `justRenewed(session)` (IR649).
 
 ## No server: the registry's gateway
 

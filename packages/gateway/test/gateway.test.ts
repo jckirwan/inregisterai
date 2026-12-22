@@ -746,3 +746,151 @@ describe('a secret must be given', () => {
     expect(() => createGateway({ ...baseOptions(), secrets: { 'cms.token': '' } })).toThrow('"cms.token" is empty');
   });
 });
+
+describe('an adapter that throws means "cannot tell now", never "signed out"', () => {
+  const sessionAsk = (session: string): Request => new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor(session) });
+  /** A stand-in provider whose store can be broken for one function at a time. */
+  function faulty() {
+    const inner = standInProvider();
+    const broken = new Set<string>();
+    const fail = (name: string): void => {
+      if (broken.has(name)) throw new Error('database down for session-good');
+    };
+    const adapter: SessionAdapter = {
+      token: async session => (fail('token'), inner.token(session)),
+      refresh: async session => (fail('refresh'), inner.refresh(session)),
+      signOut: async session => (fail('signOut'), inner.signOut(session)),
+      subject: async () => (fail('subject'), 'ana'),
+    };
+    return { inner, broken, adapter };
+  }
+
+  test('a call and the session ask answer 503, keep the cookie, keep nothing, and work once the fault is gone', async () => {
+    const { inner, broken, adapter } = faulty();
+    const lines: string[] = [];
+    const { gateway: made, api } = gateway({ adapters: { 'stand-in-id': adapter }, log: line => lines.push(line) });
+    broken.add('token');
+    for (const request of [callRequest('account.me', {}, cookieFor('session-good')), callRequest('cms.members', {}, cookieFor('session-good')), sessionAsk('session-good')]) {
+      const response = await made.handle(request);
+      expect(response.status).toBe(503);
+      expect(response.headers.get('set-cookie')).toBeNull();
+    }
+    expect(api.sent).toHaveLength(0);
+    expect(inner.asked).toEqual([]);
+    expect(lines.join('\n')).toContain('token()');
+    expect(lines.join('\n')).not.toContain('session-');
+    broken.delete('token');
+    expect((await made.handle(callRequest('account.me', {}, cookieFor('session-good')))).status).toBe(200);
+  });
+
+  test('a refresh that throws ends nothing', async () => {
+    const { inner, broken, adapter } = faulty();
+    const api = standInApi(() => new Response(null, { status: 401 }));
+    const { gateway: made } = gateway({ adapters: { 'stand-in-id': adapter } }, api);
+    broken.add('refresh');
+    const response = await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    expect(response.status).toBe(503);
+    expect(response.headers.get('set-cookie')).toBeNull();
+    expect(inner.asked.filter(item => item.startsWith('signOut'))).toEqual([]);
+  });
+
+  test('a fault right after a refresh still sets the renewed cookie', async () => {
+    const inner = standInProvider();
+    const adapter: SessionAdapter = { ...inner, token: async session => { if (session === 'session-new') throw new Error('down'); return inner.token(session); } };
+    const api = standInApi(() => new Response(null, { status: 401 }));
+    const { gateway: made } = gateway({ adapters: { 'stand-in-id': adapter } }, api);
+    const response = await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    expect(response.status).toBe(503);
+    expect(response.headers.get('set-cookie')).toContain('session-new');
+    expect(inner.asked).not.toContain('signOut:session-new');
+  });
+
+  test('a subject() that throws is 503, not a new stranger', async () => {
+    const { broken, adapter } = faulty();
+    const { gateway: made } = gateway({ adapters: { 'stand-in-id': adapter } });
+    broken.add('subject');
+    const response = await made.handle(sessionAsk('session-good'));
+    expect(response.status).toBe(503);
+    expect(response.headers.get('set-cookie')).toBeNull();
+  });
+
+  test('a sign-out that fails still clears the cookie, and is logged and told', async () => {
+    const { broken, adapter } = faulty();
+    const lines: string[] = [];
+    const { gateway: made } = gateway({ adapters: { 'stand-in-id': adapter }, log: line => lines.push(line) });
+    broken.add('signOut');
+    const response = await made.handle(new Request(`${SITE}/ir-gateway/sign-out`, { method: 'POST', headers: cookieFor('session-good') }));
+    expect(response.status).toBe(502);
+    expect(response.headers.get('set-cookie')).toBe(clearSessionCookie());
+    expect(await response.json()).toMatchObject({ signedIn: false, ended: false });
+    expect(lines.some(line => line.includes('stand-in-id') && line.includes('signOut()'))).toBe(true);
+    expect(lines.join('\n')).not.toContain('session-');
+  });
+});
+
+describe('several copies of the gateway, one adapter store', () => {
+  /** Two gateways over one store that rotates: a renewed session is gone, and only `justRenewed` remembers that it was. */
+  function copies(remembers: boolean) {
+    const live = new Set(['session-old']);
+    const renewedOnes = new Set<string>();
+    const asked: string[] = [];
+    const adapter: SessionAdapter = {
+      token: async session => (live.has(session) ? `backend-${session}` : undefined),
+      refresh: async session => {
+        asked.push(`refresh:${session}`);
+        if (!live.delete(session)) return undefined;
+        renewedOnes.add(session);
+        live.add('session-new');
+        return 'session-new';
+      },
+      signOut: async session => {
+        asked.push(`signOut:${session}`);
+        // As a provider that rotates does: ending a renewed session ends what it became.
+        live.clear();
+      },
+      ...(remembers ? { justRenewed: async (session: string) => renewedOnes.has(session) } : {}),
+    };
+    const api = standInApi(sent => ((sent.init.headers as Record<string, string>)['authorization'] === 'Bearer backend-session-old' ? new Response(null, { status: 401 }) : Response.json({ name: 'Ada' })));
+    const one = (): ReturnType<typeof createGateway> => gateway({ adapters: { 'stand-in-id': adapter } }, api).gateway;
+    return { a: one(), b: one(), asked, live };
+  }
+  const old = (): Request => callRequest('account.me', {}, cookieFor('session-old'));
+
+  test('a late call with the old cookie on another copy is refused without wiping the newer cookie', async () => {
+    const { a, b, asked } = copies(false);
+    expect((await a.handle(old())).status).toBe(200);
+    const late = await b.handle(old());
+    expect(late.status).toBe(401);
+    expect(late.headers.get('set-cookie')).toBeNull();
+    expect(asked).toEqual(['refresh:session-old']);
+  });
+
+  test('with justRenewed(), it is told to retry, on a call and on the session ask, and never given the new session', async () => {
+    const { a, b, asked } = copies(true);
+    expect((await a.handle(old())).status).toBe(200);
+    for (const request of [old(), new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor('session-old') })]) {
+      const late = await b.handle(request);
+      expect(late.status).toBe(RETRY_STATUS);
+      expect(late.headers.get('set-cookie')).toBeNull();
+      expect(await everything(late)).not.toContain('session-new');
+    }
+    expect(asked).toEqual(['refresh:session-old']);
+  });
+
+  test('on the copy that renewed it, too, when the adapter no longer knows the old session', async () => {
+    const { a } = copies(false);
+    await a.handle(old());
+    expect((await a.handle(old())).status).toBe(RETRY_STATUS);
+  });
+
+  test('a renewed session shown again and again to another copy is still taken as theft', async () => {
+    const { a, b, asked, live } = copies(true);
+    await a.handle(old());
+    expect((await b.handle(old())).status).toBe(RETRY_STATUS);
+    expect((await b.handle(old())).status).toBe(RETRY_STATUS);
+    const third = await b.handle(old());
+    expect(third.status).toBe(401);
+    expect(asked).toContain('signOut:session-old');
+    expect(live.size).toBe(0);
+  });
+});

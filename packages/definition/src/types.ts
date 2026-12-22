@@ -894,7 +894,7 @@ export const PROVIDER_FIELDS = ['name', 'kind', 'purpose', 'targets'] as const;
 /** What a provider's code must export, and nothing it must not. */
 export const PROVIDER_EXPORTS = ['token', 'refresh', 'signOut'] as const;
 /** What a provider may also export: whose a session is, which the gateway hashes before a page sees it (0060). */
-export const PROVIDER_OPTIONAL_EXPORTS = ['subject'] as const;
+export const PROVIDER_OPTIONAL_EXPORTS = ['subject', 'justRenewed'] as const;
 
 /**
  * The header names a call or an API may send (0060, IR655), as an allowlist: a list of what is refused would always

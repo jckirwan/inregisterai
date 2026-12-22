@@ -27,6 +27,11 @@ export const VISITOR_SHAPE: StateSlice = {
 const VISITOR_SOURCES: readonly string[] = ['visitor-session', 'provider'];
 /** The longest the layer waits for the gateway to say whether anyone is signed in. Nothing waits for ever. */
 export const SESSION_WAIT = 5000;
+/** The first wait before asking again when the gateway cannot tell (0075). It doubles, up to SESSION_RETRY_MOST. */
+export const SESSION_RETRY = 2000;
+export const SESSION_RETRY_MOST = 30_000;
+/** The gateway's "cannot tell now" (503), and its "renewed a moment ago" (409). Neither says who is signed in. */
+const ASK_AGAIN: readonly unknown[] = [409, 503];
 
 /** What the session needs of the client: the two gateway calls the generated client has. */
 export interface SessionClient {
@@ -43,6 +48,7 @@ export interface VisitorOptions {
   readonly client: SessionClient | undefined;
   readonly keepAs: string;
   readonly wait?: number;
+  readonly retry?: number;
 }
 
 /** The signed-in visitor, as the contract layer offers it. */
@@ -50,9 +56,15 @@ export interface Visitor {
   /** True when some API takes a visitor's session. False, and every other method does nothing, for a public site. */
   readonly used: boolean;
   status(): VisitorStatus;
-  /** Asks the gateway whether anyone is signed in, and sets the status. Call it after the site's own sign-in step. */
+  /**
+   * Asks the gateway whether anyone is signed in, and sets the status. Call it after the site's own sign-in step. When the
+   * gateway cannot tell, the status stays as it was and the ask is made again later.
+   */
   check(): Promise<VisitorStatus>;
-  /** Signs out by choice: ends the session at the gateway, then forgets every answer and slice that was the visitor's. */
+  /**
+   * Signs out by choice: ends the session at the gateway, then forgets every answer and slice that was the visitor's. It
+   * rejects when the session could not be ended; this page has forgotten the visitor all the same.
+   */
   signOut(): Promise<void>;
   /** A call the gateway refused after its one refresh: the visitor is signed out, and the page's own work is kept. */
   refused(call: string): void;
@@ -158,7 +170,16 @@ export function createVisitor(options: VisitorOptions): Visitor {
     };
   }
 
+  let again: ReturnType<typeof setTimeout> | undefined;
+  let pause = options.retry ?? SESSION_RETRY;
+  let closed = false;
+  const stopAsking = (): void => {
+    if (again !== undefined) clearTimeout(again);
+    again = undefined;
+  };
+
   const check = async (): Promise<VisitorStatus> => {
+    stopAsking();
     const ask = options.client?.session;
     let signedIn = false;
     let who: string | undefined;
@@ -171,12 +192,21 @@ export function createVisitor(options: VisitorOptions): Visitor {
         const answer = await Promise.race([ask.call(options.client), limit]);
         signedIn = answer.signedIn === true;
         who = signedIn && typeof answer.subject === 'string' ? answer.subject : undefined;
-      } catch {
+      } catch (error) {
+        if (ASK_AGAIN.includes((error as { status?: unknown } | null)?.status)) {
+          if (!closed) {
+            stopAsking();
+            again = setTimeout(() => void check(), pause);
+            pause = Math.min(pause * 2, SESSION_RETRY_MOST);
+          }
+          return status();
+        }
         signedIn = false;
       } finally {
         if (timer !== undefined) clearTimeout(timer);
       }
     }
+    pause = options.retry ?? SESSION_RETRY;
     const before = status();
     if (signedIn) {
       // Nothing of anyone else may stay, even what a page kept to give back: the slices kept in storage are this visitor's
@@ -207,6 +237,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
     status,
     check,
     async signOut() {
+      stopAsking();
       try {
         await options.client?.signOut?.();
       } finally {
@@ -233,6 +264,8 @@ export function createVisitor(options: VisitorOptions): Visitor {
     },
     subject: () => subject,
     close() {
+      closed = true;
+      stopAsking();
       channel?.close();
     },
   };
