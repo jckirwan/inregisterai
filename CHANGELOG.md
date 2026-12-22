@@ -6,6 +6,10 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## 0.12.0 - Unreleased
 
+### Added
+
+- **A helper of your own** ([0084](docs/decisions/0084-a-sites-own-helper-is-steps-not-code.md), #335). A name for steps made of the product's helpers, in `helpers.json` or sent with `register` in `helpers`. No code: the door runs its worked cases, holds it to limits, and a site following live gets it with no redeploy. `find` and `get` now give helpers too, the site's own first. New refusals: IR322 to IR327. **Move a site to this release before its registry takes its first one:** an older release cannot run it, and a page that uses it will not draw. See [a helper of your own](docs/definition-format.md#a-helper-of-your-own).
+
 ### Changed
 
 - **The registry refuses a part of a change it does not know** (IR900, #335), inside `edits`, `remove`, `assets` and each asset too. It used to say "accepted", raise the version and write nothing. So is a change that would write nothing, and taking out a name that is not there.
@@ -13,6 +17,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Fixed
 
 - **A name every object has, such as `constructor`, is a name nobody gave** (#335), in the check, the registry and the page. Sixteen helpers threw while a page was drawn when a backend's answer had a field called `toString`; a bind to `props.constructor` passed the check.
+- **A secret field read by name through a helper cannot reach the address** (IR661, #335), such as `{ "@local.form": "at", "key": "token" }`. The check now looks at the field a helper is told to read.
+- **Long lists are quick in `kept`, `dropped`, `added`, `ordered`, `holds-all` and `holds-part`** (#335). Ten thousand items against ten thousand took one to six seconds, and now take a few thousandths.
 
 ## 0.11.0 - Unreleased
 

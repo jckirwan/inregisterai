@@ -1,0 +1,39 @@
+{
+  "story": "A helper puts each step together with itself, so its answer doubles at every step.",
+  "helpers": {
+    "word.many": {
+      "purpose": "A word many times over.",
+      "value": "string",
+      "returns": "string",
+      "steps": {
+        "s1": {
+          "@value": "join",
+          "with": "@value"
+        },
+        "s2": {
+          "@steps.s1": "join",
+          "with": "@steps.s1"
+        },
+        "s3": {
+          "@steps.s2": "join",
+          "with": "@steps.s2"
+        },
+        "s4": {
+          "@steps.s3": "join",
+          "with": "@steps.s3"
+        },
+        "s5": {
+          "@steps.s4": "join",
+          "with": "@steps.s4"
+        }
+      },
+      "gives": "@steps.s5",
+      "cases": [
+        {
+          "value": "a",
+          "gives": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    }
+  }
+}

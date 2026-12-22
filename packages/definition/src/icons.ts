@@ -54,17 +54,20 @@ export function brandIconSet(definition: Definition, brand: string): string {
 /**
  * The names a value given to an icon setting can be, read in the card that writes it. A name typed in is itself. A setting
  * of the card with a fixed list can be any of the list. A setting of the card that takes an icon is checked where the card
- * is used, with what is given there, so it adds nothing here. The `or` and `match` helpers can give what they name.
+ * is used, with what is given there, so it adds nothing here. The `or` and `match` helpers can give what they name,
+ * and a site's own helper (0084) any name of the fixed list it says it gives.
  * Undefined when the name cannot be known.
  */
-function iconNames(card: BlockCard | PageCard, value: unknown): readonly string[] | undefined {
+function iconNames(card: BlockCard | PageCard, value: unknown, helpers: Definition['helpers']): readonly string[] | undefined {
   if (typeof value === 'string') return value === '' ? [] : [value];
   if (!isBind(value) || value.as !== undefined) return undefined;
   const either = (...values: readonly unknown[]): readonly string[] | undefined => {
-    const names = values.map(one => iconNames(card, one));
+    const names = values.map(one => iconNames(card, one, helpers));
     return names.every(one => one !== undefined) ? names.flat() : undefined;
   };
   if (value.via === 'match') return either(value.args?.['then'], value.args?.['else']);
+  const gives = value.via === undefined ? undefined : ownValue(helpers, value.via);
+  if (gives?.steps !== undefined) return gives.returns.enum?.every(one => typeof one === 'string') === true ? (gives.returns.enum as readonly string[]).filter(one => one !== '') : undefined;
   if (value.via !== undefined && value.via !== 'or') return undefined;
   const own = value.$bind.startsWith('props.') ? ownValue(card.props?.properties, value.$bind.slice('props.'.length)) : undefined;
   const given = own?.format === 'icon' ? [] : own?.enum?.every(one => typeof one === 'string') === true ? (own.enum as readonly string[]).filter(one => one !== '') : undefined;
@@ -85,7 +88,7 @@ export function iconUses(definition: Definition): { readonly card: string; reado
       for (const [prop, schema] of Object.entries(used?.props?.properties ?? {})) {
         const value = ownValue(settings, prop);
         if (schema.format !== 'icon' || value === undefined) continue;
-        const names = iconNames(card, value);
+        const names = iconNames(card, value, definition.helpers);
         for (const name of names ?? [undefined]) found.push({ card: card.name, file: card.file, name, value });
       }
     };

@@ -119,6 +119,7 @@ const changeShape = {
   state: items.optional().describe('Shared state slices by name, in the old central file. Prefer owners'),
   actions: items.optional().describe('Actions by name, in the old central file. Prefer owners'),
   calls: items.optional().describe('Calls by name'),
+  helpers: z.record(z.string(), z.unknown()).optional().describe('Helpers of your own by name, with a dot in it. Use find first: one may do this already. helpers["stock.tone"] = { purpose, value, takes, returns, steps: { low: { "@value": "compare", "is": "below", "than": "@args.few" }, tone: { "@steps.low": "match", "to": true, "then": "warning", "else": "success" } }, gives: "@steps.tone", cases: [{ value: 3, args: { few: 5 }, gives: "warning" }] }. Each step is one of the product\'s helpers and reads only @value, @args and the steps above. There is no code. The door runs every case. A page uses it as { "@item.left": "stock.tone", "few": 5 }. For real sums, call a backend. null removes one no page uses'),
   locks: z
     .record(z.string(), z.union([z.record(z.string(), z.string()), z.null()]))
     .optional()
@@ -132,7 +133,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
   server.registerTool(
     'find',
     {
-      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"). Use this before building anything: the block may already exist, or a recipe may cover it.',
+      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), and the helpers, which work a value out, such as "tone" or "sort". Use this before building anything: the block may already exist, or a recipe may cover it.',
       inputSchema: z.object({ query: z.string() }),
       annotations: { readOnlyHint: true },
     },
@@ -142,7 +143,9 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       // A variant set is not a block, so it is listed apart: the block it is for, and the looks it gives (0063).
       const sets = registry.findVariants(query).filter(set => !registry.recipes.some(recipe => recipe.name === set.name));
       const setLines = sets.length === 0 ? '' : `\n\nVariant sets (read with get, register with kind "variants"):\n${sets.map(set => `- ${set.name}: for ${set.block}, gives ${set.variants.join(', ')}. ${set.purpose}`).join('\n')}`;
-      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${setLines}`);
+      const helpers = registry.findHelpers(query);
+      const helperLines = helpers.length === 0 ? '' : `\n\nHelpers, which work a value out (use as { "@<value>": "<name>", ... }, read with get):\n${helpers.map(one => `- ${one.name}${one.own ? ' (this site\'s own)' : ''}: ${one.purpose}${one.takes.length === 0 ? '' : ` Takes ${one.takes.join(', ')}.`}`).join('\n')}`;
+      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${setLines}${helperLines}`);
     },
   );
 
@@ -150,7 +153,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'get',
     {
       description:
-        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card, to send with register. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
+        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card, to send with register. For a helper: its shapes, worked cases and, for one of the site\'s own, its steps. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
       inputSchema: z.object({
         names: z.array(z.string()).optional(),
         words: z.array(z.string()).optional().describe('Look up words instead: a whole key such as "nav.pricing", or a start such as "nav." or "nav.*". Gives the text and the languages that lack it. Use this in place of opening the words file'),

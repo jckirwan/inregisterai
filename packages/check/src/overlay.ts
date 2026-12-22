@@ -267,5 +267,9 @@ function sortedTargets(targets: Readonly<Record<string, string>> | undefined): [
 }
 
 export function readOverlay(file: string): Overlay {
-  return JSON.parse(readFileSync(file, 'utf8')) as Overlay;
+  const overlay = JSON.parse(readFileSync(file, 'utf8')) as Overlay;
+  if (overlay.helpers === undefined) return overlay;
+  // Helpers may be in the shorthand, as in helpers.json. Read here, once: words that start with an escaped @ must not be read twice.
+  const gone = Object.entries(overlay.helpers).filter(([, helper]) => helper === null);
+  return { ...overlay, helpers: { ...Object.fromEntries(gone), ...expandItems(Object.fromEntries(Object.entries(overlay.helpers).filter(([, helper]) => helper !== null)), 'helpers.json') } };
 }

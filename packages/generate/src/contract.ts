@@ -73,7 +73,7 @@ export function contractFiles(definition: Definition): OutputFile[] {
     `export type MapName = ${union(Object.keys(contract.maps ?? {}))};`,
     '/** Every named action. */',
     `export type ActionName = ${union(Object.keys(contract.actions))};`,
-    '/** Every named helper. Each platform must have code for every one. */',
+    '/** Every named helper: the product\'s, and the site\'s own, which are steps and need no code (0084). */',
     `export type HelperName = ${union(Object.keys(definition.helpers))};`,
     `export type BrandId = ${union(manifest.brands)};`,
     `export type LanguageId = ${union(manifest.languages)};`,

@@ -563,7 +563,38 @@ A stepper marks a step done when its place is before the current one. The value 
 "when": { "@props.active": "compare", "is": "above", "than": { "@step.key": "place-of", "in": "@props.steps" } }
 ```
 
-A site combines these. For now it cannot add a helper of its own: one the product does not ship has no code on any platform, and the check refuses it (IR318). A new one is a change to the product, with its card, its cases and every platform's code.
+### A helper of your own
+
+When a page needs the same nested helpers in several places, give them one name. A site's own helper is a list of steps, each one of the product's helpers, and never code ([0084](decisions/0084-a-sites-own-helper-is-steps-not-code.md)). It is in `helpers.json`, and a change to it goes through `register` like any other:
+
+```json
+"stock.tone": {
+  "purpose": "The tone of a stock count: few or enough.",
+  "value": "integer",
+  "takes": { "few": "integer" },
+  "returns": "warning | success",
+  "steps": {
+    "low": { "@value": "compare", "is": "below", "than": "@args.few" },
+    "tone": { "@steps.low": "match", "to": true, "then": "warning", "else": "success" }
+  },
+  "gives": "@steps.tone",
+  "cases": [
+    { "value": 3, "args": { "few": 5 }, "gives": "warning" },
+    { "value": 9, "args": { "few": 5 }, "gives": "success" }
+  ]
+}
+```
+
+A page uses it as it uses any other: `{ "@item.left": "stock.tone", "few": 5 }`.
+
+- Use `find` first. The product, or this site, may have one already. The same steps under two names are refused (IR327).
+- The name has a dot in it, such as `stock.tone`. The product's never do.
+- A step passes one value through one helper. It reads `@value`, `@args` and the steps above it, and nothing else (IR322). Hand it anything more as an arg, where the page uses it.
+- The registry runs every case, and refuses a wrong answer (IR325). Cover each kind of answer.
+- It may not reach itself (IR323), and has limits so it cannot slow a page or fill its memory (IR324): 16 steps, 64 with the helpers inside written out, an answer that holds an input at most 16 times, 50 cases and 8,192 characters. A site may have 100.
+- It gives a name such as `warning`, never words to show (IR201). For words, pick a shared word by it: `{ "$word": "stock", "select": { "$bind": "item.left", "via": "stock.tone", "args": { "few": 5 } } }`, with `stock.warning` and `stock.success` in every language.
+
+It is for small work on what a page already has. It cannot loop, multiply, or make a new value for each item. A real calculation belongs to a backend: make it a call.
 
 ## Words
 

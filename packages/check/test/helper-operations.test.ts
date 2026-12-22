@@ -122,8 +122,8 @@ describe('the list, number and group helpers compose through args (0069)', () =>
   });
 });
 
-describe('a site combines the product\'s helpers and cannot add its own (0069)', () => {
-  test('IR318 a helper the product does not ship has no code on any platform', () => {
+describe('a site combines the product\'s helpers, and its own are steps, never code (0069, 0084)', () => {
+  test('IR318 a helper the product does not ship, with no steps, has nothing to run', () => {
     const found = checkWith(d => {
       d.helpers['double'] = { purpose: 'Twice a number.', value: { type: 'number' }, returns: { type: 'number' }, cases: [{ value: 2, gives: 4 }] };
     });
@@ -131,12 +131,13 @@ describe('a site combines the product\'s helpers and cannot add its own (0069)',
     expect(found[0]?.where).toBe('helpers.json: double');
   });
 
-  test('IR318 holds for a helper that brings code or steps of its own (0084 is not built)', () => {
-    for (const own of [{ targets: { web: 'double.ts' } }, { code: 'value => value * 2' }, { steps: { twice: { $bind: 'value', via: 'plus', args: { by: { $bind: 'value' } } } }, gives: '@steps.twice' }]) {
+  test('IR318 holds for a helper that brings code, and leads to steps', () => {
+    for (const own of [{ targets: { web: 'double.ts' } }, { code: 'value => value * 2' }]) {
       const found = checkWith(d => {
         d.helpers['double'] = { purpose: 'Twice a number.', value: { type: 'number' }, returns: { type: 'number' }, cases: [{ value: 2, gives: 4 }], ...own };
       });
       expect(codes(found)).toEqual(['IR318']);
+      expect(found[0]?.fix).toContain('Write "steps"');
     }
   });
 

@@ -41,7 +41,7 @@ function validStarts(scope: Scope): string[] {
   return [...starts, ...Object.keys(scope.loops)];
 }
 
-function isOpen(schema: Schema | undefined): boolean {
+export function isOpen(schema: Schema | undefined): boolean {
   return schema !== undefined && schema.type === undefined && schema.enum === undefined;
 }
 
@@ -338,8 +338,8 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
     const close = closestNames(String(bind.via), Object.keys(helpers));
     const fix =
       close.length > 0
-        ? `Use a helper that exists. The closest ${close.length === 1 ? 'is' : 'are'} ${quoteList(close)}. A new helper must be added to helpers.json first.`
-        : 'Add the helper to helpers.json first, with its shapes and worked cases.';
+        ? `Use a helper that exists. The closest ${close.length === 1 ? 'is' : 'are'} ${quoteList(close)}. If none fits, register one of your own first, as steps made of the product's helpers.`
+        : 'Use find to look for a helper. If none fits, register one of your own first, as steps made of the product\'s helpers, with its shapes and worked cases.';
     out.push(error('IR310', `"${bind.$bind}" is passed through a helper called "${String(bind.via)}", which does not exist.`, where, fix));
     return undefined;
   }
@@ -354,7 +354,7 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
           'IR317',
           `"${bind.$bind}" is passed through the helper "${bind.via}", which takes ${shapeWord(helper.value)}, but "${bind.$bind}" is ${shapeWord(value)}.`,
           where,
-          `Bind a value that is ${shapeWord(helper.value)}, or use a helper that takes what "${bind.$bind}" is. Each helper says what it takes in docs/reference/helpers.md.`,
+          `Bind a value that is ${shapeWord(helper.value)}, or use a helper that takes what "${bind.$bind}" is. Each helper says what it takes: read it by name with get, or in docs/reference/helpers.md.`,
         ),
       );
     }
@@ -462,7 +462,7 @@ function checkKept(scope: Scope, bind: Bind, value: Schema, where: string, out: 
  * What is wrong with an arg as written, against what the helper takes. A list or a group may hold binds (0074): each is
  * read where it sits, and the plain parts beside it are held to the shape as any literal is.
  */
-function writtenIssues(scope: Scope, value: unknown, wanted: Schema, path: string, at: string, out: Problem[]): string[] {
+export function writtenIssues(scope: Scope, value: unknown, wanted: Schema, path: string, at: string, out: Problem[]): string[] {
   if (isBind(value)) {
     const given = bindShape(scope, value, at, out);
     return given === undefined ? [] : provides(given, wanted, path);
@@ -535,7 +535,7 @@ function checkHelperArgs(scope: Scope, bind: Bind, name: string, takes: Schema |
 }
 
 /** The shape a bind gives, without reporting anything. */
-function quietShape(scope: Scope, bind: Bind): Schema | undefined {
+export function quietShape(scope: Scope, bind: Bind): Schema | undefined {
   if (bind.as !== undefined) return { type: 'string' };
   const resolved = resolveBind(scope, bind.$bind);
   const value = resolved.ok ? resolved.schema : undefined;

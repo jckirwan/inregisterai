@@ -1,18 +1,19 @@
 # 0084. A site's own helper is a list of steps, not code
 
-**Status:** Proposed, 2026-12-23, #335. The design only: nothing is built, and IR318 holds until it is. Would replace the last point of [0069](0069-a-small-set-of-named-operations-composed-through-args.md) (a site cannot add its own helper) and give derivations the registry [0054](0054-a-fourth-layer-content-language-and-region.md) promised. Keeps [0008](0008-pages-are-described.md), [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and [0072](0072-a-shipped-helpers-card-is-the-products-own.md) as they are
+**Status:** Proposed, 2026-12-23, #335. Built for the web. Replaces the last point of [0069](0069-a-small-set-of-named-operations-composed-through-args.md) (a site cannot add its own helper) and gives derivations the registry [0054](0054-a-fourth-layer-content-language-and-region.md) promised. Keeps [0008](0008-pages-are-described.md), [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and [0072](0072-a-shipped-helpers-card-is-the-products-own.md) as they are
 **Box:** State: derivations; the registry service: the door
 
 ## Context
 
-A site combines the helpers the product ships and cannot add its own (IR318). #335 asks for a registry of helper code: a card with worked cases, and one version of the code per platform, each proved at the door. That code would run in visitors' browsers and on servers, so it needs a threat model first.
+A site combined the helpers the product ships and could not add its own (IR318). #335 asks for a registry of helper code: a card with worked cases, and one version of the code per platform, each proved at the door. That code would run in visitors' browsers and on servers, so it needs a threat model first.
 
-What is true today:
+What was true when this was written:
 
 - **Only the web runs helpers.** The files for Swift, MAUI and Laravel hold brand settings and words. "One version per platform" is one version now, and more work for every site when a platform is added.
 - **A helper runs while a page is being drawn, and must answer at once.** It cannot be waited for.
 - **The product's helpers already compose.** An arg may be another bind with its own `via`. What is missing is a name for a combination, cases that prove it, and a worked-out value as the first operand (0069 lists that gap).
-- **The need is not yet proved here.** In this repository's definition, recipes and registered folders, 61 binds use a helper and 12 nest one in another. No nested one appears, word for word, in two files. `double`, the example for IR318, is `plus` by the same number.
+- **A real calculation is a backend's work.** The maintainer: a real, expensive calculation "would most likely be an API call anyway", and this is there "to prevent adoption friction". That is the reason for it, and its bound.
+- **The need is thin here.** In this repository's definition, recipes and registered folders, 61 binds use a helper and 12 nest one in another. No nested one appears, word for word, in two files. `double`, the example for IR318, is `plus` by the same number.
 - **A site already has a place for code of its own:** a contract map ([0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md)). It turns a call's answer into another shape, comes from the site's own build, and its answer is held to a shape.
 
 ## Threat model
@@ -73,6 +74,20 @@ It can do any sum. It cannot be read at the door, and it costs every site a loos
 
 Keep IR318. Nest binds, name a step with a composition's setting, use a map, or ask for an operation. It costs nothing. It cannot give a combination one name, one place to change it and cases of its own, and a tone or a rule used on ten pages is written ten times.
 
+### Against the four questions
+
+Every change answers four questions. The box is the same for all five: State, derivations.
+
+| | Does it come through the service? | Does it make a tool's output easier to control? | Could it be data and not code? |
+|---|---|---|---|
+| A | Yes, as code | **No.** The check cannot read what a tool wrote, and a tool that may write code will write its own before it looks | No |
+| B | **No.** It works only by editing a site's code | **No.** Same, and the door cannot prove it | No |
+| C | Yes: `find`, `get`, `register`, and live | **Yes.** A tool picks named parts, every case is run, and each mistake has a code and a fix | Yes |
+| D | Yes, as a file nobody can read | **No.** Nobody reviewing it can tell what it does | No |
+| E | Nothing to register | In part. A tool writes the same nesting again on each page, and nothing says two of them should agree | Yes |
+
+A, B and D fail and are dropped. C has a cost under the third question: it is one more choice a tool can get wrong. So `find` gives the helpers there are, the site's own first; a copy under a second name is refused (IR327); and what a tool sends without looking leads it to `find`.
+
 ### Side by side
 
 | | A | B | C | D | E |
@@ -121,18 +136,29 @@ A page uses it like any other: `{ "@item.left": "stock.tone", "few": 5 }`.
 
 ### Limits, held at the door
 
-| Limit | Proposed |
+| Limit | Set to |
 |---|---|
 | Steps in one helper | 16 |
-| Steps once every helper inside is written out | 64 |
-| Times an answer may hold the value or one arg | 16 |
+| Operations once every helper inside is written out | 64 |
+| Times an answer may hold the value, one arg, or what the card types | 16 |
 | Cases in one helper | 1 to 50 |
-| One card, with its cases | 16 KB |
-| Site helpers in one definition | 200 |
+| One card, with its cases | 8,192 characters |
+| Site helpers in one definition | 100 |
 
-The third stops the doubling above. The check follows how often each input can land in an answer through the operations that put things together (`join`, `added`, `with-field`, and lists or groups written in args), and refuses the card. It is worked out from the card alone, so it is the same everywhere and costs a visitor nothing.
+The third stops the doubling above. Each operation has a line saying what its answer can hold of what it is handed, and a test holds the lines to real answers. The sum is worked out from the card alone, so it is the same everywhere. **The page works it out too, once for each definition, and gives nothing for a card over a limit**, so a card that did not come through the door is held as well.
 
-**There is no limit by clock.** A page cannot stop its own thread, and a clock would make the answer depend on the machine. The steps are bounded, and every operation ends. That bounds the number of steps, not the time: a long list still costs what the operation costs. `kept` with 10,000 keys on 10,000 items took about 0.4 seconds in one run here. That is so today with no helper of the site's own, and is worth its own fix.
+What they cost, in one run each on one laptop:
+
+| Tried | Took |
+|---|---|
+| A two-step helper on 10,000 rows | 30 ms |
+| 64 of the dearest operations over 100, 1,000 and 10,000 rows | 6 ms, 103 ms, 1.5 s |
+| An answer that holds the value 16 times, from 1,000 letters | 16,015 letters |
+| 100 helpers, each near the card's limit, 20 of them at 16 operations, first proved at the door | 188 ms, then 22 ms when nothing in them changed |
+
+The card was to be 16 KB and the helpers 200. Both were halved: the door proves cases on a machine that projects share, and nothing tried here came near either.
+
+**There is no limit by clock.** A page cannot stop its own thread, and a clock would make the answer depend on the machine. The steps are bounded, and every operation ends. That bounds the number of steps, not the time: a long list still costs what the operation costs. Six list operations grew with the square of the list: `added` with 10,000 items on 10,000 took 5.6 seconds. They now look words and numbers up at once, and take a few thousandths. Items that are groups with no `key` are still compared one by one.
 
 ### Who may register one
 
@@ -143,7 +169,23 @@ The third stops the doubling above. The check follows how often each input can l
 1. The shapes: each step is held to the rules a bind is held to today (IR310, IR311, IR317, IR320), from `value` and `takes` to `returns`.
 2. The limits, and that nothing reaches itself.
 3. **Every case is run**, by the same runner a page uses, with the product's operations. A wrong answer refuses the whole change, naming the case, what it gave and what the card says. A helper is run again when it, or one it uses, changes.
-4. The uses. The rules that follow a value look inside the steps, at the place of use: typed words (IR201), icon names, and a private value or a secret on its way to an address (IR661). Following only what goes in is not enough, because a step may read `@value.token`.
+4. The uses. The rules that follow a value look inside the steps, at the place of use: words typed in a card do not reach a text slot (IR201), an icon's name comes from the list in `returns`, and a private value or a secret on its way to an address (IR661). Following only what goes in is not enough, because a step may read `@value.token`, or tell `at` to read the field `token`.
+
+| Code | Refuses |
+|---|---|
+| IR318 | No steps, or a field for code |
+| IR322 | A step that is not one, reads what it is not handed, or gives another shape |
+| IR323 | A helper that reaches itself |
+| IR324 | Over a limit |
+| IR325 | A case with the wrong answer |
+| IR326 | A name with no dot |
+| IR327 | The same steps under a second name |
+
+Taking away one a page still uses is refused by the rule for a helper that is not there (IR310).
+
+### How a tool finds one
+
+`find` gives the helpers that fit the words asked, the site's own first, and `get` gives a card. `register` takes `helpers`, by name.
 
 A case is proved once for the web at the door. Another platform proves its operations with the product's cases, and runs the site's cases in its own tests.
 
@@ -151,30 +193,31 @@ A case is proved once for the web at the door. Another platform proves its opera
 
 - **A release** ships the runner and the operations, never a site's helper. The site's cards are in its own `helpers.json`, and `generate` writes them into `web/definition.json` with the rest.
 - **A site following live** gets them in the `definition` key it already follows. The helper and the page that uses it arrive in one value, so neither is ahead. There is no new address, no script and no policy change.
-- **A site on a release older than the runner** cannot run one. A site moves to that release before its registry takes its first helper, and the changelog must say so.
+- **A site on a release older than the runner** cannot run one. A site moves to that release before its registry takes its first helper, and the changelog says so. A page there that uses one does not draw.
 
 ### When something goes wrong
 
-- **It throws.** The runner catches it, gives nothing (`null`, as for a value left out), and says the helper's name once on the console, never the value. The rest of the page draws. This is needed: `tone-for` throws today when handed a group with a field called `toString`.
+- **It throws, or gives another kind of value than `returns` says.** The page gives nothing (`null`, as for a value left out). For a throw it says the helper's name once on the console, never the value. The rest of the page draws.
 - **It loops.** It cannot be written.
 - **A platform has no version.** No helper has versions. A platform may lack an operation, and then it cannot claim that release: the test that holds the code to `SHIPPED_HELPERS` fails. A site on an older release that meets an operation it does not know is treated as a throw.
 
 ### When steps are not enough
 
-The answer is a new operation in the product, with its card, cases and code, as 0069 set. Every site then has it. The likely first ones are to multiply and divide, total a field, and group a list. For a call's answer, a map does the work now.
+The answer is a new operation in the product, with its card, cases and code, as 0069 set. Every site then has it. The likely first ones are to multiply and divide, total a field, and group a list. A calculation is a call to a backend. A map reshapes a call's answer now, but its code is in the site, so it is not a way to add a rule a tool should find.
+
+It does not grow into a language. A condition, a loop, or a step that takes another step's work as a function would each be a new record, and the answer to the wish is one of the three above.
 
 A or D should be opened again only by a new record that shows a real need no small operation meets, and a wall that holds in all four places code would run.
 
 ## Consequences
 
 - A site can name, prove and share a rule across pages, with no code and no new trust. A project on a hosted registry can too.
-- Some helpers cannot be written, and the site must ask the product. That is the price of this choice.
-- The runner and the operations must be somewhere the check can use. Today the code is in `packages/web`, and the check does not depend on it.
-- The door must take a `helpers` part. Today `register` accepts a change that holds only `helpers`, says it was accepted, raises the version and writes nothing. A part the door does not know should be refused, whatever happens to this record.
-- `IR318` would come to mean a helper with no steps, and new codes are needed for the limits, a helper that reaches itself, a name with no dot and a case that gives the wrong answer.
+- Some helpers cannot be written, and the site must ask a backend or the product. That is the price of this choice.
+- The runner and the limits are in `packages/definition/src/steps.ts`, with no platform in them. Each platform hands in its operations. The check takes the web's, from `packages/web/src/helpers.ts`.
+- An operation added to the product needs its line in that file, or it does not compile.
+- `IR318` now means a helper with nothing to run.
 
 ## Open, for the maintainer
 
-- Whether to build it now. The evidence of need here is thin, so E until a site asks is a fair answer. The design does not get harder by waiting.
-- The numbers in the limits table. They are proposals, not measurements.
 - Whether an owner may lock a helper, as a composition's settings are locked.
+- Typed words can still reach a text slot through the product's own `match` or `or`, written on the page. That was so before this record.

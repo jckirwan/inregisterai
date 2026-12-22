@@ -619,6 +619,9 @@ export function expandItems<T>(items: Readonly<Record<string, T>>, file: string,
       for (const field of SHAPE_FIELDS) if (field in item) result[field] = expandSchema(item[field], problems, `${file}: ${name}.${field}`);
       // A helper's `value` is the shape of what it is passed (0069). Only helpers have one.
       if (file === 'helpers.json' && 'value' in item) result['value'] = expandSchema(item['value'], problems, `${file}: ${name}.value`);
+      // A site's helper (0084): its steps and what it gives are written as a page writes a value.
+      if (file === 'helpers.json' && isObject(item['steps'])) result['steps'] = Object.fromEntries(Object.entries(item['steps']).map(([step, value]) => [step, expandValue(value)]));
+      if (file === 'helpers.json' && 'gives' in item) result['gives'] = expandValue(item['gives']);
       return [name, result as T];
     }),
   );
@@ -632,6 +635,10 @@ export function shortenItems(items: Readonly<Record<string, Json>>): Record<stri
       const result: JsonObject = mapActionValues(item, shortenValue);
       for (const field of SHAPE_FIELDS) if (isObject(item[field])) result[field] = shortenSchema(item[field] as Schema);
       if (isObject(item['value']) && 'cases' in item) result['value'] = shortenSchema(item['value'] as Schema);
+      if (isObject(item['steps']) && 'cases' in item) {
+        result['steps'] = Object.fromEntries(Object.entries(item['steps']).map(([step, value]) => [step, shortenValue(value)]));
+        if ('gives' in item) result['gives'] = shortenValue(item['gives'] as Json);
+      }
       return [name, result];
     }),
   );

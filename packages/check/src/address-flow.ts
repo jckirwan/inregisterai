@@ -1,5 +1,5 @@
 import { addressFields, isActionRef, isBind, isPage, stepsOf, ownValue } from '@inregister/definition';
-import type { BlockCard, CompositionNode, Definition, PageCard } from '@inregister/definition';
+import type { Bind, BlockCard, CompositionNode, Definition, PageCard } from '@inregister/definition';
 
 /**
  * Where every value can travel, to say what can reach a field kept in the page's address (record 0073, IR661).
@@ -124,7 +124,29 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     if (Array.isArray(value)) return union(...value.map(one => valueOf(one, env)));
     if (!isObject(value)) return NONE;
     if (!isBind(value)) return union(...Object.values(value).map(one => valueOf(one, env)));
-    return union(bound(value.$bind, env), valueOf(value['args' as keyof typeof value], env));
+    return union(bound(value.$bind, env), valueOf(value['args' as keyof typeof value], env), insideHelper(value));
+  };
+
+  /**
+   * The secrets a helper takes out of what it is handed: a field an operation is told to read, and in a site's own helper
+   * (0084) every name its steps read. A page can hand over a whole group, so what goes in does not say what comes out.
+   */
+  const insideHelper = (bind: Bind, seen: readonly string[] = []): Marks => {
+    if (bind.via === undefined) return NONE;
+    const names = ['key', 'field', 'by'].flatMap(arg => (typeof bind.args?.[arg] === 'string' ? [bind.args[arg] as string] : []));
+    const own = names.some(readsAsSecret) ? marked('secret', `a field of "@${bind.$bind}" which reads as a secret`) : NONE;
+    const card = seen.includes(bind.via) ? undefined : ownValue(definition.helpers, bind.via);
+    if (card?.steps === undefined) return own;
+    const via = bind.via;
+    const look = (value: unknown): Marks => {
+      if (Array.isArray(value)) return union(...value.map(look));
+      if (!isObject(value)) return NONE;
+      if (!isBind(value)) return union(...Object.values(value).map(look));
+      const [head = '', ...rest] = value.$bind.split('.');
+      const read = head !== 'steps' && readsAsSecret(rest.join('.')) ? marked('secret', `"@${value.$bind}" in the helper "${via}", which reads as a secret`) : NONE;
+      return union(read, look(value.args), insideHelper(value, [...seen, via]));
+    };
+    return union(own, look(card.steps), look(card.gives));
   };
 
   const bound = (path: string, env: Env): Marks => {

@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys } from '@inregister/definition';
+import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, unsafeBrandText } from '../../check/src/index.ts';
@@ -86,6 +86,8 @@ export interface Change {
   readonly actions?: Readonly<Record<string, Json>>;
   /** Calls, by name. `null` removes one. */
   readonly calls?: Readonly<Record<string, Json>>;
+  /** The site's own helpers (0084), by name with a dot in it: steps made of the product's helpers. `null` removes one. */
+  readonly helpers?: Readonly<Record<string, Json>>;
   /**
    * The owner's locks, in locks.json (0053, answer 6): locks[composition]["<handle>.<setting>"] = why it is locked. Each
    * composition given replaces its locks; `null` lifts them all. Only the maintainer may send this, because a lock any
@@ -176,6 +178,7 @@ const CHANGE_PARTS = {
   state: true,
   actions: true,
   calls: true,
+  helpers: true,
   locks: true,
 } as const satisfies Record<keyof Required<Change>, true | Readonly<Record<string, true>>>;
 
@@ -221,6 +224,7 @@ function absentNames(change: Change, before: Definition): Problem[] {
     [change.state, before.contract.state, 'state'],
     [change.actions, before.contract.actions, 'actions'],
     [change.calls, before.contract.calls, 'calls'],
+    [change.helpers, before.helpers, 'helpers'],
     [change.locks, before.locks ?? {}, 'locks'],
   ];
   return maps.flatMap(([given, held, where]) =>
@@ -427,6 +431,25 @@ export class Registry {
     return { ...result, found: result.found.map(item => (this.outsideRelease(item.name) ? { ...item, outsideRelease: true as const } : item)) };
   }
 
+  /** The helpers a search names, or whose first sentence has most of its words: the best few, the site's own first (0084). */
+  findHelpers(words: string): { readonly name: string; readonly own: boolean; readonly purpose: string; readonly takes: readonly string[] }[] {
+    this.#catchUp();
+    const split = (text: string): string[] => text.toLowerCase().split(/[^a-z0-9]+/).filter(word => word !== '');
+    const wanted = split(words).filter(word => word.length > 2);
+    return Object.entries(this.#definition.helpers)
+      .map(([name, card]) => {
+        const purpose = card.purpose.split(/(?<=\.)\s/)[0] ?? '';
+        const about = new Set(split(purpose));
+        const named = wanted.filter(word => split(name).some(part => part.startsWith(word))).length;
+        const told = wanted.filter(word => about.has(word) || about.has(`${word}s`)).length;
+        return { named, told, item: { name, own: !SHIPPED_HELPERS.includes(name), purpose, takes: Object.keys(card.takes?.properties ?? {}) } };
+      })
+      .filter(({ named, told }) => named > 0 || told > wanted.length / 2)
+      .sort((a, b) => 2 * b.named + b.told - (2 * a.named + a.told) || Number(b.item.own) - Number(a.item.own) || a.item.name.localeCompare(b.item.name))
+      .slice(0, 5)
+      .map(({ item }) => item);
+  }
+
   /** The variant sets (0063) whose name, block, purpose or variant names have every word of the search, for `find`. */
   findVariants(words: string): { readonly name: string; readonly block: string; readonly purpose: string; readonly variants: readonly string[] }[] {
     this.#catchUp();
@@ -469,7 +492,10 @@ export class Registry {
     if (entry === undefined) {
       // A variant set (0063) is read by its name like any card. It is never locked here: the door replaces only the ones it wrote.
       const set = at === undefined || at === '' ? (Object.hasOwn(this.#definition.variants ?? {}, name) ? this.#definition.variants?.[name] : undefined) : undefined;
-      if (set === undefined) return undefined;
+      if (set === undefined) {
+        const helper = at === undefined || at === '' ? ownValue(this.#definition.helpers, name) : undefined;
+        return helper === undefined ? undefined : { name, file: `helpers.json: ${name}`, locked: SHIPPED_HELPERS.includes(name), card: shortenItems({ [name]: helper as unknown as Json })[name] };
+      }
       const { file: setFile, ...setCard } = set;
       return { name, file: setFile, locked: false, card: setCard as unknown as Json };
     }
@@ -517,6 +543,10 @@ export class Registry {
       gone.length === 0
         ? given
         : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...ownValue(given.words, language), ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
+    for (const [name, card] of Object.entries(change.helpers ?? {})) {
+      if (SHIPPED_HELPERS.includes(name)) refused.push(refusal(`"${name}" is one of the product's helpers, so it cannot be changed or taken out.`, `helpers.json: ${name}`, 'Use it as it is, or make your own from it, under a name with a dot such as "stock.tone".'));
+      else if (card !== null && !isObject(card)) refused.push(refusal(`The helper "${name}" is not a card.`, `helpers.json: ${name}`, 'Give { "purpose", "value", "takes", "returns", "steps", "gives", "cases" }, or null to take it out.'));
+    }
     const written: string[] = [];
     const cards = new Map<string, WrittenCard>();
     // A behaviour's card (0053). Its code is never sent through the door: it lives in a folder named in "registerFrom".
@@ -718,6 +748,7 @@ export class Registry {
       ...(change.owners === undefined ? {} : { owners: change.owners }),
       ...(change.tiers === undefined ? {} : { tiers: change.tiers }),
       ...(change.locks === undefined ? {} : { locks: change.locks }),
+      ...(change.helpers === undefined ? {} : { helpers: this.#items(change.helpers, 'helpers', shapeProblems) }),
       contract,
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');
@@ -803,6 +834,14 @@ export class Registry {
       // The old central files hold only what no owner's file holds.
       const own = kind === 'calls' ? candidate.contract.calls : kind === 'state' ? (candidate.owners[LEGACY_OWNER]?.slices ?? {}) : (candidate.owners[LEGACY_OWNER]?.actions ?? {});
       writes.set(join('contract', `${kind}.json`), print(shortenItems(own as unknown as Record<string, Json>)));
+    }
+    if (change.helpers !== undefined) {
+      // Only what was sent changes: the file may be missing, or hold the product's own as well.
+      const path = join(this.root, 'helpers.json');
+      const held = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, Json>) : {};
+      const sent = Object.fromEntries(Object.keys(change.helpers).flatMap(name => (Object.hasOwn(candidate.helpers, name) ? [[name, candidate.helpers[name] as Json]] : [])));
+      const kept = Object.fromEntries(Object.entries(held).filter(([name]) => !Object.hasOwn(change.helpers ?? {}, name)));
+      writes.set('helpers.json', print({ ...kept, ...shortenItems(sent) }));
     }
     for (const [name, value] of Object.entries(change.owners ?? {})) {
       const path = join('state', `${name}.json`);
@@ -1071,7 +1110,7 @@ export class Registry {
 
   #items(items: Readonly<Record<string, Json>> | undefined, kind: string, problems: string[]): Record<string, Json> {
     const given = Object.entries(items ?? {});
-    const kept = expandItems(Object.fromEntries(given.filter(([, item]) => item !== null)), `contract/${kind}.json`, problems);
+    const kept = expandItems(Object.fromEntries(given.filter(([, item]) => item !== null)), kind === 'helpers' ? 'helpers.json' : `contract/${kind}.json`, problems);
     return { ...Object.fromEntries(given.filter(([, item]) => item === null)), ...kept };
   }
 

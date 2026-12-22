@@ -119,11 +119,11 @@ export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> 
 };
 
 /**
- * The helpers the product ships, each with code on every platform it targets (0069). A site combines these and cannot add its
- * own: a helper named in a site's `helpers.json` that is not here has no code to run, and the check refuses it (IR318).
+ * The helpers the product ships, each with code on every platform it targets (0069). A site combines these, and adds its own as
+ * steps made of them (0084): one that is not here and has no steps has nothing to run, and the check refuses it (IR318).
  * The web's test holds this list to the code in `packages/web/src/helpers.ts`.
  */
-export const SHIPPED_HELPERS: readonly string[] = [
+const SHIPPED = [
   'added',
   'at',
   'compare',
@@ -157,7 +157,9 @@ export const SHIPPED_HELPERS: readonly string[] = [
   'values',
   'where',
   'with-field',
-];
+] as const;
+export type ShippedHelper = (typeof SHIPPED)[number];
+export const SHIPPED_HELPERS: readonly string[] = SHIPPED;
 
 /** The word every formatter shows for a value that is missing, in each language (0067). */
 export const MISSING_WORD = 'format.missing';
@@ -205,7 +207,8 @@ export interface HelperCase {
 
 /**
  * A named helper: a small pure function a structure can pass a value through.
- * The definition holds its name, shapes and worked examples. Each platform holds the code.
+ * The definition holds its name, shapes and worked examples. Each platform holds the code of the product's own. A site's own
+ * has no code: it has `steps`, each one of the product's (0084), and a dot in its name.
  */
 export interface Helper {
   readonly purpose: string;
@@ -221,6 +224,10 @@ export interface Helper {
   /** Its `value` is a list, and it may also be passed a group, whose fields it works on (0074). */
   readonly orGroup?: boolean;
   readonly returns: Schema;
+  /** A site's own helper (0084): named steps in order, each a bind through one helper that reads `value`, `args` or `steps`. */
+  readonly steps?: Readonly<Record<string, Bind>>;
+  /** With `steps`: what the helper gives, most often the last step, `{ "$bind": "steps.last" }`. */
+  readonly gives?: unknown;
   readonly cases: readonly HelperCase[];
 }
 

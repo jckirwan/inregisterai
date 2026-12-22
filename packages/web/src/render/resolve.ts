@@ -1,5 +1,5 @@
 import { ownValue } from '../own.ts';
-import type { Bind, CompositionNode, Formatter, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
+import type { Bind, CompositionNode, Formatter, Helper, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
 import { handleId } from '../handles.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { runHelper } from '../helpers.ts';
@@ -237,7 +237,7 @@ function resolveArg(arg: unknown, scope: Scope): unknown {
 }
 
 /** What a bind over a list or a group last gave, for each list it was given. */
-const answers = new WeakMap<Bind, WeakMap<object, { readonly args: unknown; readonly language: string | undefined; readonly gave: unknown }>>();
+const answers = new WeakMap<Bind, WeakMap<object, { readonly args: unknown; readonly language: string | undefined; readonly cards: Language['helpers']; readonly gave: unknown }>>();
 
 /** The same plain data. A part that is the very same is not looked into, so long lists that did not change cost nothing. */
 function alike(one: unknown, two: unknown): boolean {
@@ -253,16 +253,16 @@ function alike(one: unknown, two: unknown): boolean {
  * that holds the very same items in the same order is given back as the old one, so whatever reads it has nothing to do.
  * A helper over a single value costs less than the looking up, so it is simply run.
  */
-function workedOut(bind: Bind, name: string, value: unknown, args: Readonly<Record<string, unknown>>, language: string | undefined): unknown {
-  if (typeof value !== 'object' || value === null) return runHelper(name, value, args, language);
+function workedOut(bind: Bind, name: string, value: unknown, args: Readonly<Record<string, unknown>>, language: string | undefined, cards: Language['helpers']): unknown {
+  if (typeof value !== 'object' || value === null) return runHelper(name, value, args, language, cards);
   let byValue = answers.get(bind);
   if (byValue === undefined) answers.set(bind, (byValue = new WeakMap()));
   const last = byValue.get(value);
-  if (last !== undefined && last.language === language && alike(last.args, args)) return last.gave;
-  let gave = runHelper(name, value, args, language);
+  if (last !== undefined && last.language === language && last.cards === cards && alike(last.args, args)) return last.gave;
+  let gave = runHelper(name, value, args, language, cards);
   const before = last?.gave;
   if (Array.isArray(gave) && Array.isArray(before) && gave.length === before.length && gave.every((item, index) => item === (before as unknown[])[index])) gave = before;
-  byValue.set(value, { args, language, gave });
+  byValue.set(value, { args, language, cards, gave });
   return gave;
 }
 
@@ -276,7 +276,7 @@ export function resolveValue(value: unknown, scope: Scope): unknown {
   if (value.via === undefined && value.as === undefined) return found;
   const args: Record<string, unknown> = {};
   for (const [name, arg] of Object.entries(value.args ?? {})) args[name] = resolveArg(arg, scope);
-  if (value.via !== undefined) return workedOut(value, value.via, found, args, scope.language?.locale ?? scope.language?.id);
+  if (value.via !== undefined) return workedOut(value, value.via, found, args, scope.language?.locale ?? scope.language?.id, scope.language?.helpers);
   const language = scope.language ?? { id: 'en', words: {} };
   return formatValue(value.as ?? '', language.formatters ?? {}, found, args, { locale: language.locale ?? language.id, words: language.words });
 }
@@ -299,6 +299,8 @@ export interface Language {
   readonly locale?: string;
   /** The definition's named formatters (0067). */
   readonly formatters?: Readonly<Record<string, Formatter>>;
+  /** The definition's helper cards. Only a site's own are read here, for their steps (0084). */
+  readonly helpers?: Readonly<Record<string, Helper>>;
 }
 
 const said = new Set<string>();

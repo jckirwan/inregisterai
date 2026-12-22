@@ -1,4 +1,4 @@
-import { PLURAL_CASES, isBind, isPage, isWordRef, validate, ownValue } from '@inregister/definition';
+import { givesTypedWords, PLURAL_CASES, isBind, isPage, isWordRef, validate, ownValue } from '@inregister/definition';
 import type { Definition, PageCard, PluralForms, WordRef, Words } from '@inregister/definition';
 import { error, quoteList, warning, IMAGE_LINK_FIX } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -108,6 +108,9 @@ function checkTextValue(visit: Visit, value: unknown, at: string, out: Problem[]
     if (shape?.type === 'object' || shape?.type === 'array' || shape?.type === 'boolean') {
       out.push(error('IR207', `"${visit.card.name}" uses "${value.$bind}" as text, but it is not text.`, at, 'Bind text to a piece of text or a number.'));
     }
+    // A site's own helper (0084) may pick a name for a setting. Shown as text, that name is words no language can change.
+    const typing = helpersIn(value).find(name => givesTypedWords(name, visit.definition.helpers));
+    if (typing !== undefined) out.push(error('IR201', `"${visit.card.name}" shows what the helper "${typing}" gives, which has words typed in its card. Words must come from the shared words or from content.`, at, `Pick a shared word by it: { "$word": "stock", "select": ${JSON.stringify(value)} }, with one word for each name it gives.`));
     return;
   }
   const shown = typeof value === 'string' ? `"${value}"` : JSON.stringify(value);
@@ -119,6 +122,12 @@ function checkTextValue(visit: Visit, value: unknown, at: string, out: Problem[]
       'Add the words to words/<language>.json and use { "$word": "key" }, or take them from content with { "$bind": "content.name" }.',
     ),
   );
+}
+
+/** The helpers a value goes through on its way, its args included. */
+function helpersIn(value: unknown): string[] {
+  if (typeof value !== 'object' || value === null) return [];
+  return [...(isBind(value) && value.via !== undefined ? [value.via] : []), ...Object.values(value).flatMap(helpersIn)];
 }
 
 function blanksIn(word: string | PluralForms | undefined): string[] {

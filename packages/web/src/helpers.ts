@@ -7,7 +7,8 @@ const MOST_PAGES = 1_000_000;
 const said = new Set<string>();
 /** The most refused addresses kept and said, so a stream of different bad values cannot grow memory or flood the console. */
 const MOST_SAID = 50;
-import type { HelperName } from '../../../generated/contract/names.ts';
+import { runSteps } from '@inregister/definition/steps';
+import type { Helper, ShippedHelper } from '@inregister/definition';
 
 /**
  * The code behind one named helper: the value it is passed, its args, and the page's language, which only the helpers that
@@ -50,8 +51,24 @@ const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? (
  */
 const identity = (item: unknown): unknown => keyOf(item) ?? item;
 
-/** True when the list holds an item known by the same key as this one. */
-const holdsKey = (list: readonly unknown[], key: unknown): boolean => list.some(one => same(identity(one), identity(key)));
+/**
+ * What a list holds, ready to be asked many times: words, numbers and yes or no at once, however long the list is, and only
+ * groups and lists one by one. `add` says whether the thing was new.
+ */
+function holding(list: readonly unknown[]): { readonly has: (one: unknown) => boolean; readonly add: (one: unknown) => boolean } {
+  const plain = new Set<unknown>();
+  const groups: unknown[] = [];
+  // Not a number is never the same as anything, as `same` says, and a set would find it.
+  const has = (one: unknown): boolean => (typeof one === 'object' && one !== null ? groups.some(other => same(other, one)) : !Number.isNaN(one) && plain.has(one));
+  const add = (one: unknown): boolean => {
+    if (has(one)) return false;
+    if (typeof one === 'object' && one !== null) groups.push(one);
+    else plain.add(one);
+    return true;
+  };
+  for (const one of list) add(one);
+  return { has, add };
+}
 
 /** A finite number, or nothing. A number written as words is not a number here. */
 const numberOf = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
@@ -179,7 +196,7 @@ function pageRuns(current: number, count: number): { first: number[]; middle: nu
 }
 
 /**
- * The web's code for every helper the definition names.
+ * The web's code for every helper the product ships. A site's own helper has none: it is steps, each one of these (0084).
  *
  * The definition holds each helper's name, shapes and worked cases (`helpers.json`).
  * `satisfies` makes a helper with no code here a type error, and the test runs every worked case against this code.
@@ -212,8 +229,10 @@ export const HELPERS = {
   ordered: (value, args) => {
     const list = Array.isArray(value) ? (value as unknown[]) : [];
     const by = Array.isArray(args['by']) ? (args['by'] as unknown[]).map(nameOf) : [];
-    const placed = [...new Set(by)].flatMap(key => list.filter(item => keyOf(item) === key).slice(0, 1));
-    return [...placed, ...list.filter(item => !placed.includes(item))];
+    const first = new Map<string | undefined, unknown>();
+    for (const item of list) if (!first.has(keyOf(item))) first.set(keyOf(item), item);
+    const placed = new Set([...new Set(by)].flatMap(key => (first.has(key) ? [first.get(key)] : [])));
+    return [...placed, ...list.filter(item => !placed.has(item))];
   },
   // The page links of a long list: one part at a time, from the place of the page shown and the number of pages.
   // The one helper that reads the definition: the image registry the release ships, never the page or a block around it. So
@@ -312,12 +331,12 @@ export const HELPERS = {
   'holds-all': (value, args) => {
     const list = Array.isArray(value) ? (value as unknown[]) : [];
     const all = Array.isArray(args['all']) ? (args['all'] as unknown[]) : [];
-    return all.length > 0 && all.every(one => list.some(other => same(one, other)));
+    return all.length > 0 && all.every(holding(list).has);
   },
   'holds-part': (value, args) => {
     const list = Array.isArray(value) ? (value as unknown[]) : [];
     const all = Array.isArray(args['all']) ? (args['all'] as unknown[]) : [];
-    const held = all.filter(one => list.some(other => same(one, other))).length;
+    const held = all.filter(holding(list).has).length;
     return held > 0 && held < all.length;
   },
   // Held between page 1 and the last; a page that is not a number is page 1.
@@ -334,17 +353,16 @@ export const HELPERS = {
   },
   // The operations of 0069: lists, numbers, groups and yes or no. Each is pure and small, and they compose through args.
   kept: (value, args) => {
-    const keys = listOf(args['keys']);
-    return listOf(value).filter(item => holdsKey(keys, item));
+    const keys = holding(listOf(args['keys']).map(identity));
+    return listOf(value).filter(item => keys.has(identity(item)));
   },
   dropped: (value, args) => {
-    const keys = listOf(args['keys']);
-    return listOf(value).filter(item => !holdsKey(keys, item));
+    const keys = holding(listOf(args['keys']).map(identity));
+    return listOf(value).filter(item => !keys.has(identity(item)));
   },
   added: (value, args) => {
-    const list = [...listOf(value)];
-    for (const item of listOf(args['with'])) if (!holdsKey(list, item)) list.push(item);
-    return list;
+    const held = holding(listOf(value).map(identity));
+    return [...listOf(value), ...listOf(args['with']).filter(item => held.add(identity(item)))];
   },
   keys: value => listOf(value).flatMap(item => (keyOf(item) === undefined ? [] : [keyOf(item) as string])),
   count: (value, args) => {
@@ -429,11 +447,27 @@ export const HELPERS = {
     }
   },
   not: value => value !== true,
-} as const satisfies Readonly<Record<HelperName, HelperCode>>;
+} as const satisfies Readonly<Record<ShippedHelper, HelperCode>>;
 
-/** Passes a value through a named helper. A name with no code is a mistake the check should have caught. */
-export function runHelper(name: string, value: unknown, args: Readonly<Record<string, unknown>>, language = 'en'): unknown {
-  const code: HelperCode | undefined = Object.hasOwn(HELPERS, name) ? HELPERS[name as HelperName] : undefined;
-  if (code === undefined) throw new Error(`There is no helper named "${name}".`);
-  return code(value, args, language);
+/** The site's helpers already said on the console, so one that fails on every row is said once. */
+const failed = new Set<string>();
+
+/**
+ * Passes a value through a named helper: the product's by its code, or one of the site's own `cards` by its steps (0084).
+ * One of the site's that cannot run gives nothing, and the rest of the page draws. It is said once, by name: never the value.
+ * A name with neither is a mistake the check should have caught.
+ */
+export function runHelper(name: string, value: unknown, args: Readonly<Record<string, unknown>>, language = 'en', cards: Readonly<Record<string, Helper>> = {}): unknown {
+  const code: HelperCode | undefined = Object.hasOwn(HELPERS, name) ? HELPERS[name as ShippedHelper] : undefined;
+  if (code !== undefined) return code(value, args, language);
+  if (!Object.hasOwn(cards, name) || cards[name]?.steps === undefined) throw new Error(`There is no helper named "${name}".`);
+  try {
+    return runSteps(name, value, args, language, cards, runHelper);
+  } catch (problem) {
+    if (failed.size < MOST_SAID && !failed.has(name)) {
+      failed.add(name);
+      console.error(`InRegisterAi: the helper "${name}" could not run, so it gives nothing: ${problem instanceof Error ? problem.message : 'an error'}.`);
+    }
+    return null;
+  }
 }

@@ -303,7 +303,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   defineRegistered();
 
   const id = options.language ?? source.manifest.defaultLanguage;
-  const language: Language = { id, words: ownValue(source.words, id) ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {} };
+  const language: Language = { id, words: ownValue(source.words, id) ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {}, helpers: source.helpers ?? {} };
   const content = options.content !== undefined ? options.content : page.content === undefined ? undefined : ownValue(ownValue(source.content, page.content.key), id);
   for (const problem of contentProblems(page, options.content)) console.error(problem);
   const given = options.state ?? initialState(source.contract.state);
