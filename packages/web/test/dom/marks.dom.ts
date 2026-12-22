@@ -88,6 +88,41 @@ const saving = async (tag: string, event: string) => {
 };
 seen['saving'] = { button: await saving('ir-button', 'press'), toggle: await saving('ir-toggle-button', 'change') };
 
+// Point 4: a card skipped while off screen keeps the height it was drawn with. The fake DOM lays nothing out, so the
+// observer is stood in for, and the height is handed to it.
+const watched = new Map<Element, (entries: unknown[]) => void>();
+Reflect.set(
+  globalThis,
+  'ResizeObserver',
+  class {
+    constructor(private readonly run: (entries: unknown[]) => void) {}
+    observe(element: Element) {
+      watched.set(element, this.run);
+    }
+    unobserve(element: Element) {
+      watched.delete(element);
+    }
+    disconnect() {}
+  },
+);
+const { behaviourNamed, registerBaseBehaviours } = { ...(await import('../../src/behaviours/behaviour.ts')), ...(await import('../../src/behaviours/base.ts')) };
+registerBaseBehaviours();
+const card = make('ir-card', {});
+const attached = behaviourNamed('skip-offscreen')?.attach({ element: card } as never);
+attached?.update({});
+const marks = () => ({ marked: card.hasAttribute('data-ir-skip'), height: card.style.getPropertyValue('--ir-skip-height') });
+const measure = (blockSize: number) => watched.get(card)?.([{ target: card, borderBoxSize: [{ blockSize: blockSize + 40 }], contentBoxSize: [{ blockSize }] }]);
+const unmeasured = marks();
+measure(0);
+const empty = marks();
+measure(72);
+const measured = marks();
+const stillWatched = watched.has(card);
+attached?.update({});
+const watchedAgain = watched.has(card);
+attached?.detach();
+seen['skipped'] = { unmeasured, empty, measured, stillWatched, watchedAgain, gone: marks() };
+
 await tick();
 console.log(JSON.stringify({ ...seen, errors }));
 process.exit(0);

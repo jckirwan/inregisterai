@@ -15,6 +15,7 @@ interface Seen {
   readonly small: { readonly compact: string; readonly tap: string; readonly regular: string; readonly words: string };
   readonly pressed: { readonly before: Shown; readonly after: Shown; readonly washed: boolean; readonly filled: boolean; readonly square: boolean };
   readonly saving: { readonly button: Saved; readonly toggle: Saved };
+  readonly skipped: Readonly<Record<string, unknown>>;
   readonly errors: readonly string[];
 }
 
@@ -68,5 +69,17 @@ describe('a button waiting on a save its press started (#368)', () => {
   test('a toggle button does the same, shows its new state and draws no spinner', () => {
     expect(seen.saving.toggle.running).toEqual({ raised: 1, said: 'true', native: false, focused: true, pressed: 'true', ring: false });
     expect([seen.saving.toggle.redrawn, seen.saving.toggle.after]).toEqual(['true', null]);
+  });
+});
+
+describe('a card skipped while off screen (#368)', () => {
+  test('is skipped only once it has been drawn, with the height it had', () => {
+    const none = { marked: false, height: '' };
+    expect(seen.skipped).toEqual({ unmeasured: none, empty: none, measured: { marked: true, height: '72px' }, stillWatched: false, watchedAgain: false, gone: none });
+  });
+
+  test('on screen only, so print draws every card', async () => {
+    const styles = await Bun.file(join(import.meta.dir, '..', 'src', 'styles.css')).text();
+    expect(styles).toMatch(/@media screen \{\s*\[data-ir-skip\] \{\s*content-visibility: auto;\s*contain-intrinsic-block-size: auto var\(--ir-skip-height\);/);
   });
 });

@@ -1,7 +1,7 @@
 # 0083. Marks in a long list: a pressed symbol, waiting on a save, and a card skipped off screen
 
 **Status:** Proposed
-**Box:** Components: atoms (`toggle-button`, `button`, `card`); UI config and brand: the floors on `--pick-line`
+**Box:** Components: atoms (`toggle-button`, `button`) and the behaviour registry; UI config and brand: the floors on `--pick-line`
 
 ## Context
 
@@ -13,7 +13,7 @@ A long table and a list of phone cards need small marks that stay pressed, such 
 - **Taking the fill away is a look that exists.** `wash: "clear"` with `outline: "none"` does it, so there is no new setting for it. Then the filled symbol takes `--chosen-line`, or `--pick-line`, both held to 3 to 1 where it is drawn.
 - **Never colour alone.** The check refuses `mark: "none"` with a `wash` (IR136), a filled form a brand's set lacks (IR803), and one drawn the same as the outline (IR833).
 - **Waiting on a save needs no setting.** A button whose press runs an action is held by itself until it ends: it ignores presses, keeps focus and, after the brand's wait, says `aria-busy` and `aria-disabled`, with a spinner in place of its words. A toggle button now does the same, with no spinner, since its state already shows the press. A `waiting` setting was left out: in a definition every save is an action a press runs, and a second way to say it is a choice a tool could get wrong. `disabled` with a `reason` stays for a control that cannot be used, and says why.
-- **A card may be skipped while it is off screen, only when asked.** `skipoffscreen` on a card sets `content-visibility: auto` once the card has been drawn, with `contain-intrinsic-block-size: auto` and the height it had, so the page's height does not move. It is off by default: paint containment clips whatever a card draws outside its own box, and a card that takes its width from what is in it would fold to nothing while skipped. It applies on screen only, so print draws every card. It is refused on a bare card and on the panel looks, which leave no room round what they hold.
+- **A card may be skipped while it is off screen, only when asked.** It is a behaviour, `skip-offscreen`, not a setting of the card: it draws nothing and does one thing (0053), and `find` turns it up by what it is for. It lets the card be drawn once, reads its height with a `ResizeObserver`, then marks it, and the stylesheet gives the mark `content-visibility: auto` with `contain-intrinsic-block-size: auto` and that height, on screen only. It is not on by itself: a skipped box cuts whatever it draws outside itself, and a card that takes its width from what is in it would fold to nothing. The check allows it only on a framed card (IR157). A panel a menu or popover places is in the browser's top layer, so it is not cut.
 
 ## Consequences
 

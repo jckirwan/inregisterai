@@ -199,6 +199,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'filled-mark-without-an-icon.json': ['IR136'],
   'filled-mark-with-no-filled-symbol.json': ['IR803', 'IR803', 'IR803'],
   'filled-symbol-drawn-the-same.json': ['IR833'],
+  // Only a framed card may be skipped while off screen (#368).
+  'bare-card-skipped-off-screen.json': ['IR157'],
+  'stack-skipped-off-screen.json': ['IR157'],
   // A control a block draws itself takes its tap step from a setting named for it (#163): a size there, or a step not on the
   // scale, is refused like any tap step, and a tag's tap needs the remove button it sizes.
   // The tag takes no tap at all now (#268), so its tap is IR105 beside the navbar's.

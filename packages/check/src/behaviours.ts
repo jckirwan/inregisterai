@@ -18,6 +18,7 @@ import type { Card, Visit } from './walk.ts';
  * IR154 a behaviour sits on an atom whose `remakes` setting can change after the first draw, so the control it writes to is
  *       made again under it
  * IR155 a behaviour is given a value its card does not read, or a composition says it raises an event nothing in it raises
+ * IR157 `skip-offscreen` is on anything but a framed card, which would cut what it draws outside itself
  * IR156 a behaviour needs something beside it that is missing: another behaviour on the same atom, or one part per item, such
  *       as tabs without one panel per tab
  *
@@ -154,6 +155,7 @@ function checkUses(visit: Visit, registry: Readonly<Record<string, BehaviourCard
       return;
     }
     checkFit(visit, atom, use, behaviour, here, out);
+    if (behaviour.name === 'skip-offscreen') checkSkipped(visit, atom, here, out);
     // IR152: one owner per key and per ARIA attribute, on one atom.
     for (const key of behaviour.keys ?? []) {
       const earlier = keys.get(key);
@@ -176,6 +178,21 @@ function checkUses(visit: Visit, registry: Readonly<Record<string, BehaviourCard
     }
     checkNeeds(visit, atom, use, behaviour, uses, here, out);
   });
+}
+
+/** The looks of a card that leave no room round what it holds, or draw a panel that opens over the page. */
+const NEVER_SKIPPED = ['bare', 'menu', 'overlay', 'tip'];
+
+/**
+ * IR157: a box skipped while off screen cuts whatever it draws outside itself (0083), so `skip-offscreen` goes only on a card
+ * with a frame and room of its own, where the focus rings of what it holds stay inside.
+ */
+function checkSkipped(visit: Visit, atom: BlockCard, here: string, out: Problem[]): void {
+  const { card, node } = visit;
+  const emphasis = node.props?.['emphasis'];
+  if (atom.name === 'card' && (emphasis === undefined || (typeof emphasis === 'string' && !NEVER_SKIPPED.includes(emphasis)))) return;
+  const what = atom.name !== 'card' ? `a "${atom.name}"` : isBind(emphasis) ? 'a card whose "emphasis" is bound' : `a "${String(emphasis)}" card`;
+  out.push(error('IR157', `"skip-offscreen" sits on ${what} in "${card.name}". A box skipped while off screen cuts what is drawn outside it, such as a focus ring.`, here, 'Put "skip-offscreen" on a "card" with no "emphasis", or with "normal", "picked", "plain" or "dashed".'));
 }
 
 /** IR151 and IR155: what a use gives a behaviour, against what its card reads. */
