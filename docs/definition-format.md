@@ -118,7 +118,7 @@ Some shapes are long trees that many definitions need, such as what the `rich-te
 
 | Name | The same as |
 |---|---|
-| `"rich-text"` | `[{ "parts?": [{ "text?": "string", "bold?": "boolean", "emphasis?": "boolean", "link?": "string", "break?": "boolean", "leftOut?": "string" }], "heading?": "2 \| 3 \| 4 \| 5 \| 6", "item?": "bullets \| numbered", "depth?": "1 \| 2 \| 3", "image?": "string", "picture?": "picture", "leftOut?": "string" }]`, what the `rich-text` block's `value` takes. See [rich text](#rich-text) |
+| `"rich-text"` | `[{ "parts?": [{ "text?": "string", "bold?": "boolean", "emphasis?": "boolean", "link?": "string", "opens?": "here \| new", "break?": "boolean", "leftOut?": "string" }], "heading?": "2 \| 3 \| 4 \| 5 \| 6", "item?": "bullets \| numbered", "depth?": "1 \| 2 \| 3", "image?": "string", "picture?": "picture", "leftOut?": "string" }]`, what the `rich-text` block's `value` takes. See [rich text](#rich-text) |
 | `"picture"` | `{ "src": "string", "alt": "string", "width?": "number", "height?": "number" }`, a picture from content, as the `image` block's `picture` takes it ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)) |
 
 ```json
@@ -205,6 +205,8 @@ With `"handedIn": true` in `content`, the page's content comes from a real conte
 A block with only `parts` is a paragraph. `heading` (2 to 6) makes it a heading; level 1 is the page's own title. `item` (`bullets` or `numbered`) makes it a list item, and items side by side of the same kind and depth are one list. `depth` (1 to 3) puts an item in a list inside the item before it. `image` names a registered image, drawn as the `image` atom draws it ([0014](decisions/0014-assets-registry.md)). `picture` is a picture from content, `{ "src", "alt", "width", "height" }`, drawn as the `image` atom's `picture`: only an `https:` address on a host in `pictureHosts`, with alt text ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)).
 
 A part has words (`text`), which may be `bold`, have `emphasis` or a `link`, or is a line break (`break`). A link must start with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#`. Any other link is drawn as plain words, with a warning.
+
+A part with a `link` may take `"opens": "new"`. It follows the rules of `outside-link`: the link carries `rel="noopener noreferrer"`, draws the brand's new window symbol, and a screen reader hears the block's `newwindowlabel` words after it. With no words it opens here, and the check refuses the use (IR224). `leading` sets how far apart the lines stand, by the same steps as `text`.
 
 `fromContentfulRichText` turns a Contentful rich text document into this shape. It keeps paragraphs, headings, bulleted and numbered lists, bold, italic, links, line breaks and embedded pictures. For a picture it first asks the `image` option, which names the registered image for an asset. When there is none and the app has resolved the asset, it becomes a content picture if its address is on a host in `pictureHosts` (the definition's list, or the `pictureHosts` option) and it has a description or title for alt text. Any other picture is a `leftOut` note. Nothing is dropped in silence: anything else (a quote, a table, a rule, an embedded entry, an underline) stays in the result as a `leftOut` note, in plain words, where it was. `rich-text` draws nothing for it and says so on the console, and `contentProblems` reports each one by where it is.
 

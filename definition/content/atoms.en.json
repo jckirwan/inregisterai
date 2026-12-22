@@ -451,6 +451,11 @@
     ],
     "outsideLink": "Open example.com",
     "newWindow": "opens in a new window",
+    "richRunning": [{"parts": [{"text": "Running text can "}, {"text": "open the guide", "link": "https://example.com/guide", "opens": "new"}, {"text": " in another window, with loose lines."}]}],
+    "headPlan": [{"parts": [{"text": "Plan", "bold": true}, {"text": " ("}, {"text": "what is in it", "link": "/atoms"}, {"text": ")"}]}],
+    "headPrice": [{"parts": [{"text": "Price", "bold": true}, {"text": " a month"}]}],
+    "mutedCells": ["Solo", "5", "Team", "20"],
+    "mutedCaption": "Plans and monthly price",
     "tableCaption": "Plans, seats and price",
     "tableHeads": [
       "Plan and what it includes",

@@ -1226,6 +1226,9 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 |---|---|---|---|---|
 | `kind` | any | `bullets`, `numbered`, `bare`, `inline` | no | How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
+| `markertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `itemgap` | any | `fine` | no | A finer room between items than the space steps give: the brand's list item gap, half way between its first two steps unless the brand sets it. |
 | `separatortone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `look` | any | `none`, `trail`, `pages` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. Every value is a brand setting. The default is none. |
@@ -1236,6 +1239,11 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `itemgap` cannot go with `gap`. Both set the room between items, so give one.
+- `itemgap` cannot go with `kind: inline`. The items of an inline list run on in one line, so there is no room between them to set.
+- `itemgap` cannot go with `look: trail` or `look: pages`. The trail and pages looks set their own room between items.
+- `markertone` cannot go with `kind: bare` or `kind: inline`. A bare or inline list draws no bullet or number to colour.
+- `markertone` cannot go with `look: trail` or `look: pages`. The trail and pages looks draw no bullet or number to colour.
 - `look: pages` cannot go with `separator`. The pages look draws its links apart, each with its own edge, so a separator of words between them would be noise.
 - `separator` needs `kind: inline` or `look: trail`. The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another. It is drawn in an inline list and in a trail.
 - `edges` needs `look: pages`. Previous and next are only drawn by the pages look, so there is nothing to hide the words of in any other list.
@@ -1734,11 +1742,18 @@ Paragraphs, headings, lists and pictures, with bold, emphasis, links and line br
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `value` | list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, leftOut?: string } |  | yes | The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. |
+| `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
+| `value` | list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, leftOut?: string } |  | yes | The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. A part with a `link` may take `opens`: `new` opens it in a new window, and needs the `newwindowlabel` words. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. |
 | `picturebacking` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `picturepadding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `pictureround` | any | `none`, `control`, `card`, `round` | no |  |
 | `pictureedge` | boolean |  | no | Draws the brand's thin rule round each picture, so a picture reads as a panel of its own. Off when left out. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `newwindowlabel` | plain | no | Read out after a link that opens a new window. A link with opens set to new and no words opens here. |
 
 **Not a copy of**
 
@@ -2076,6 +2091,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `captionunseen` | boolean |  | no | The caption is read aloud and not drawn, for a table whose place already says what it shows. It still names the scrolling box for a screen reader. |
 | `captionplace` | any | `above`, `below` | no | Where a drawn caption sits. Above is the default. Below puts it under the rows, in the middle, in the muted colour, as a note about the whole table. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `headlook` | any | `plain`, `muted` | no | How the column heads are drawn. Plain, the default, is the head weight in the text colour. Muted draws them small, muted and in the regular weight, and text or rich text in a head takes that look, so bold words and links still show. |
 | `rowheader` | boolean |  | no | Makes the first cell of every row its header, so a screen reader names the row. |
 | `look` | any | `plain`, `grid` | no | How the table is drawn. Plain is the default. Grid draws a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, a thin mark at the end of each header cell, and a rule under every row. |
 | `minheight` | any | `short`, `regular`, `tall` | no |  |

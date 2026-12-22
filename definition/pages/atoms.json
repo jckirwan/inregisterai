@@ -190,6 +190,11 @@
         "newWindow": "string",
         "tableCaption": "string",
         "tableHeads": ["string"],
+        "richRunning": "rich-text",
+        "headPlan": "rich-text",
+        "headPrice": "rich-text",
+        "mutedCells": ["string"],
+        "mutedCaption": "string",
         "tableCells": ["string"],
         "gridCaption": "string",
         "gridColumns": [{ "key": "string", "label": "string" }],
@@ -586,7 +591,16 @@
                                   "atom-example": {
                                     "name": "@content.atoms.rich-text.name",
                                     "what": "@content.atoms.rich-text.what",
-                                    "children": [{ "rich-text": { "value": "@content.samples.richText" } }]
+                                    "children": [
+                                      { "rich-text": { "value": "@content.samples.richText" } },
+                                      {
+                                        "rich-text": {
+                                          "leading": "loose",
+                                          "value": "@content.samples.richRunning",
+                                          "newwindowlabel": "@content.samples.newWindow"
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 {
@@ -667,6 +681,17 @@
                                     "children": [
                                       {
                                         "list": {
+                                          "leading": "loose",
+                                          "itemgap": "fine",
+                                          "markertone": "action",
+                                          "children": [
+                                            { "text": { "text": "@content.samples.item1" } },
+                                            { "text": { "text": "@content.samples.item2" } }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "list": {
                                           "kind": "numbered",
                                           "children": [
                                             { "text": { "text": "@content.samples.item1" } },
@@ -718,6 +743,25 @@
                                     "name": "@content.atoms.table.name",
                                     "what": "@content.atoms.table.what",
                                     "children": [
+                                      {
+                                        "table": {
+                                          "headlook": "muted",
+                                          "caption": "@content.samples.mutedCaption",
+                                          "headers": [
+                                            { "rich-text": { "value": "@content.samples.headPlan" } },
+                                            { "rich-text": { "value": "@content.samples.headPrice" } }
+                                          ],
+                                          "cells": [
+                                            {
+                                              "text": {
+                                                "text": "@cell",
+                                                "each": "@content.samples.mutedCells as cell",
+                                                "key": "@cell"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      },
                                       {
                                         "table": {
                                           "widths": "narrow",

@@ -451,6 +451,11 @@
     ],
     "outsideLink": "Abrir example.com",
     "newWindow": "se abre en una ventana nueva",
+    "richRunning": [{"parts": [{"text": "El texto corrido puede "}, {"text": "abrir la guía", "link": "https://example.com/guide", "opens": "new"}, {"text": " en otra ventana, con líneas holgadas."}]}],
+    "headPlan": [{"parts": [{"text": "Plan", "bold": true}, {"text": " ("}, {"text": "qué incluye", "link": "/atoms"}, {"text": ")"}]}],
+    "headPrice": [{"parts": [{"text": "Precio", "bold": true}, {"text": " al mes"}]}],
+    "mutedCells": ["Individual", "5", "Equipo", "20"],
+    "mutedCaption": "Planes y precio mensual",
     "tableCaption": "Planes, puestos y precio",
     "tableHeads": [
       "Plan y lo que incluye",

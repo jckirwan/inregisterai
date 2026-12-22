@@ -172,6 +172,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A tag with no edge and no fill, and an icon tone on a filled button (0048).
   'tag-with-no-edge-or-fill.json': ['IR136', 'IR136'],
   'picture-from-data-no-hosts.json': ['IR832'],
+  // A rich text link opens a new window and no words say so (#352).
+  'new-window-link-in-rich-text.json': ['IR224'],
   'disabled-without-reason.json': ['IR215'],
   // A plain tag raises no remove: the removable-tag recipe does (#268).
   'plain-tag-told-to-remove.json': ['IR109'],
