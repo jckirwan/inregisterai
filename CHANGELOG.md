@@ -36,6 +36,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- **`get` gives everything `find` names.** A behaviour, a formatter or a name left out on purpose used to answer that there is no such entry. Each now comes with its card and, for the first two, one use. `find` names formatters too.
 - **A button with a tone can be read in an inverse panel and in a band** (#350). A second, quiet or text button keeps its own fill there, so its tone is now the page's, not the dark area's light words.
 - **A button's shape is seen in an inverse panel and in a band** (#350). Every button with a fill or an edge is ringed there in the area's words, as thick as `--rule-width`. This changes how those buttons look in dark areas on existing sites. A block of your own that swaps colours sets `--ir-area-ring` to get the same ([guide](docs/brands.md#a-dark-area)).
 - A `date-field` whose value the page holds as it changes keeps the parts still typed when one part is cleared (#341).
