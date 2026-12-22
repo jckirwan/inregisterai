@@ -906,7 +906,6 @@
                                       {
                                         "button": {
                                           "emphasis": "secondary",
-                                          "tone": "danger",
                                           "dashed": true,
                                           "outline": "tone",
                                           "label": "@content.samples.button"
