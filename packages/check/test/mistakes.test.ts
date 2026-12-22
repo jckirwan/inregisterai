@@ -51,6 +51,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'unknown-helper.json': ['IR310'],
   'helper-wrong-value.json': ['IR317'],
   'site-own-helper.json': ['IR318'],
+  'redeclared-helper.json': ['IR319'],
+  'helper-sets-wrong-shape.json': ['IR311'],
   'unknown-formatter.json': ['IR314'],
   'sentence-with-two-numbers.json': ['IR209'],
   'link-to-nowhere.json': ['IR114'],

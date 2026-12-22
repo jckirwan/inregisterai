@@ -100,6 +100,17 @@ describe('a release library', () => {
     expect(problems.filter(problem => problem.code !== 'IR816')).toEqual([]);
   });
 
+  test('IR319 a site built on it may repeat a shipped helper card unchanged, and may not change it', () => {
+    put('site/brands/site.css', brandFile());
+    const shipped = JSON.parse(readFileSync(join(dir, 'library', 'helpers.json'), 'utf8')) as Record<string, Record<string, unknown>>;
+    put('site/helpers.json', { count: shipped['count'] });
+    expect(check(loadDefinition(join(dir, 'site'))).filter(problem => problem.severity === 'error')).toEqual([]);
+    put('site/helpers.json', { count: { ...shipped['count'], returns: { type: 'string' }, cases: [{ value: ['a'], gives: '1' }] } });
+    const refused = check(loadDefinition(join(dir, 'site'))).find(problem => problem.code === 'IR319');
+    expect(refused?.fix).toContain('the card in the release\'s library');
+    rmSync(join(dir, 'site', 'helpers.json'));
+  });
+
   test('IR508 a brand that leaves out a setting the blocks read is refused, and the message names it', () => {
     put('site/brands/site.css', brandFile(['--button-surface']));
     const problems = check(loadDefinition(join(dir, 'site')));
