@@ -889,6 +889,7 @@ function fixedAtBuild(definition: Definition, outDir: string, whole: Record<stri
   if (mistakes.length > 0) throw new GenerateRefusal(`Fixed at build time: ${mistakes.join(', ')} would be left out and is still asked for. This is a fault in InRegisterAi. Take "fixedAtBuild" out of inregister.json and report it. Nothing was written.`);
   const css = fixedStylesheet(definition, outDir, reached);
   say(`Fixed at build time (fixedAtBuild): web/definition.json holds ${reached.names.size} of ${Object.keys(definition.entries).length} cards, with no text for people and tools. The shared list still holds them all.`);
+  say('This is experimental, and may change or go. Following a registry live is the normal way. This site follows none, so a change of a word or a brand needs a new build too.');
   say(
     css === undefined
       ? 'No stylesheet was trimmed: this definition has no released library, so its own build makes the stylesheet.'
