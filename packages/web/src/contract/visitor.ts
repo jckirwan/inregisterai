@@ -1,6 +1,6 @@
 import type { Api, Call, StateSlice } from '@inregister/definition';
 import type { Cache } from './cache.ts';
-import { forgetKept } from './keep.ts';
+import { forgetKept, readKept } from './keep.ts';
 import { stateAt, withStateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
 
@@ -251,7 +251,14 @@ export function createVisitor(options: VisitorOptions): Visitor {
       if (!same) forget('signed-out', false);
       subject = who;
       writeKeptBy(who);
-      setStatus('signed-in');
+      // Kept slices already in the store were held at their starting values: they are read back now, in the same write as
+      // the status. Anyone else's were forgotten above. A slice that joins later reads its own.
+      let next = withStateAt(store.get(), VISITOR_SLICE, { status: 'signed-in' });
+      if (before !== 'signed-in') {
+        const here = Object.fromEntries(visitorSlices.filter(name => stateAt(next, name) !== undefined).map(name => [name, slices[name] as StateSlice]));
+        next = readKept(here, next, keepAs);
+      }
+      store.set(next);
       if (before !== 'signed-in') {
         channel?.postMessage({ kind: 'signed-in' });
         // What waited for a visitor is fetched now.
