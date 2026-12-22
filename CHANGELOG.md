@@ -13,6 +13,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **Compact controls** (#356). A count on a button, menu or popover (`badgecount`, `badgelabel`). Settings for a compact toggle button, still easy to press. A card may be an `article` or a named `status`, and `emphasis: "bare"` takes its frame off.
 - **Field groups with no frame (`look: "bare"`), unseen text field labels,** and a placeholder and room for number fields (#357).
 - **Words under 12px, by choice** ([0082](docs/decisions/0082-a-site-may-choose-words-under-12px.md), #358). A site names its least size and a reason with `smallWords` in `inregister.json`, and each use is an accessibility warning (IR526). Without it, IR512 is still an error. A scale's own steps may be placed with `before`.
+- **Colours of a chosen control** (#360). `--chosen-surface`, `--chosen-text` and `--chosen-line` colour a pressed toggle button, the chosen segment of a row and a picked card. Unset, each draws as before.
+- **`term-list` can put each name above its value** (`nameplace: "above"`, #360).
+- **Near copies of one brand are said from the list of brands** (IR241, a warning, #360): four or more with no colour, typeface, icon set or picture of their own.
 - **Rich text and lists follow running text** ([0077](docs/decisions/0077-rich-text-lists-and-table-heads-match-running-text.md), #352). Both take `leading`. Rich text links can open a new window, and say so (IR224), and its icons take a size and tone. Lists gain `markertone`, and tables `headlook: "muted"`.
 
 ### Changed
@@ -32,6 +35,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - Run `generate` again, and ship the runtime and the stylesheet together.
 - A Jest test with atoms of your own imports from `@inregister/release/core`.
+- If IR505 names `--color-text` on `--pick-surface`, words on a pressed toggle or a picked card cannot be read there. Change one of the two, or set `--chosen-surface` and `--chosen-text`.
 - If IR512 now names a badge, button, menu row or disclosure size, make it 12px or more, or allow small words.
 - If you added your own space or width steps named `1-5`, `2-5`, `3-5`, `4-5`, `tiny` or `short`, rename them.
 - If you registered `listbox-select`, register it again. The old copy keeps a choice that was picked over a new value from the page.

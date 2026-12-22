@@ -866,5 +866,20 @@
     "min": 3,
     "kind": "non-text",
     "why": "The ring round a slider's thumb shows where the value is, so it must be visible on the page."
+  },
+  {
+    "text": "--chosen-text",
+    "on": "--chosen-surface",
+    "min": 4.5,
+    "kind": "text",
+    "unset": { "--chosen-text": "--color-text", "--chosen-surface": "--pick-surface" },
+    "why": "Words and icons on a chosen control must be readable on its fill."
+  },
+  {
+    "text": "--chosen-line",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a chosen control, when a brand gives it a colour of its own, must be visible on the page."
   }
 ]

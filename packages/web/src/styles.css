@@ -34,6 +34,7 @@
   --color-ir-button-ink: var(--button-text);
   --color-ir-field-surface: var(--field-surface);
   --color-ir-pick-surface: var(--pick-surface);
+  --color-ir-chosen-surface: var(--chosen-surface, var(--pick-surface));
   --color-ir-badge-surface: var(--badge-surface);
   --color-ir-badge-ink: var(--badge-text);
   --color-ir-highlight: var(--highlight-surface);
@@ -218,8 +219,101 @@
   border: var(--rule-width) dashed var(--color-line);
 }
 
+/*
+ * A chosen control (a pressed toggle button, the chosen segment) in the brand's own colours, when it gives them (#360). Unset,
+ * every line here falls back to what is drawn anyway. The words and icons inside take --chosen-text. A setting cannot read its
+ * own value, so the control keeps each colour under another name and what it holds reads that back.
+ */
+@utility ir-chosen-words {
+  color: var(--chosen-text, var(--color-text));
+  --ir-was-color-text: var(--color-text);
+  --ir-was-color-muted: var(--color-muted);
+  --ir-was-color-secondary: var(--color-secondary);
+  --ir-was-color-accent: var(--color-accent);
+  --ir-was-color-action: var(--color-action);
+  --ir-was-color-action-hover: var(--color-action-hover);
+  --ir-was-color-danger: var(--color-danger);
+  --ir-was-color-success: var(--color-success);
+  --ir-was-color-warning: var(--color-warning);
+  & > * {
+    --color-text: var(--chosen-text, var(--ir-was-color-text));
+    --color-muted: var(--chosen-text, var(--ir-was-color-muted));
+    --color-secondary: var(--chosen-text, var(--ir-was-color-secondary));
+    --color-accent: var(--chosen-text, var(--ir-was-color-accent));
+    --color-action: var(--chosen-text, var(--ir-was-color-action));
+    --color-action-hover: var(--chosen-text, var(--ir-was-color-action-hover));
+    --color-danger: var(--chosen-text, var(--ir-was-color-danger));
+    --color-success: var(--chosen-text, var(--ir-was-color-success));
+    --color-warning: var(--chosen-text, var(--ir-was-color-warning));
+  }
+}
+
+/*
+ * A picked card holds whole blocks. When the brand gives --chosen-text, what is in it is drawn as an inverse panel draws it:
+ * words and edges in that colour, and every box it draws in the chosen fill. The boxes follow only when the words do, so
+ * --ir-chosen-fill is mixed from none of --chosen-text and all of the fill, and is nothing while the words are unset. Tick
+ * boxes and buttons keep their own pairs. Card and ticks: the floor on --chosen-text holds it against the fill.
+ */
+@utility ir-chosen-card {
+  color: var(--chosen-text);
+  --ir-chosen-fill: color-mix(in srgb, var(--chosen-text) 0%, var(--chosen-surface, var(--pick-surface)));
+  --ir-was-color-text: var(--color-text);
+  --ir-was-color-muted: var(--color-muted);
+  --ir-was-color-secondary: var(--color-secondary);
+  --ir-was-color-accent: var(--color-accent);
+  --ir-was-color-action: var(--color-action);
+  --ir-was-color-action-hover: var(--color-action-hover);
+  --ir-was-color-danger: var(--color-danger);
+  --ir-was-color-success: var(--color-success);
+  --ir-was-color-warning: var(--color-warning);
+  --ir-was-color-line: var(--color-line);
+  --ir-was-color-line-strong: var(--color-line-strong);
+  --ir-was-field-line: var(--field-line);
+  --ir-was-badge-border-color: var(--badge-border-color);
+  --ir-was-badge-text: var(--badge-text);
+  --ir-was-color-surface: var(--color-surface);
+  --ir-was-color-raised: var(--color-raised);
+  --ir-was-color-overlay: var(--color-overlay);
+  --ir-was-highlight-surface: var(--highlight-surface);
+  --ir-was-field-surface: var(--field-surface);
+  --ir-was-badge-surface: var(--badge-surface);
+  & > * {
+    --color-text: var(--chosen-text, var(--ir-was-color-text));
+    --color-muted: var(--chosen-text, var(--ir-was-color-muted));
+    --color-secondary: var(--chosen-text, var(--ir-was-color-secondary));
+    --color-accent: var(--chosen-text, var(--ir-was-color-accent));
+    --color-action: var(--chosen-text, var(--ir-was-color-action));
+    --color-action-hover: var(--chosen-text, var(--ir-was-color-action-hover));
+    --color-danger: var(--chosen-text, var(--ir-was-color-danger));
+    --color-success: var(--chosen-text, var(--ir-was-color-success));
+    --color-warning: var(--chosen-text, var(--ir-was-color-warning));
+    --color-line: var(--chosen-text, var(--ir-was-color-line));
+    --color-line-strong: var(--chosen-text, var(--ir-was-color-line-strong));
+    --field-line: var(--chosen-text, var(--ir-was-field-line));
+    --badge-border-color: var(--chosen-text, var(--ir-was-badge-border-color));
+    --badge-text: var(--chosen-text, var(--ir-was-badge-text));
+    --color-surface: var(--ir-chosen-fill, var(--ir-was-color-surface));
+    --color-raised: var(--ir-chosen-fill, var(--ir-was-color-raised));
+    --color-overlay: var(--ir-chosen-fill, var(--ir-was-color-overlay));
+    --highlight-surface: var(--ir-chosen-fill, var(--ir-was-highlight-surface));
+    --field-surface: var(--ir-chosen-fill, var(--ir-was-field-surface));
+    --badge-surface: var(--ir-chosen-fill, var(--ir-was-badge-surface));
+  }
+}
+
+/*
+ * A brand's chosen colours (#360) are a pair made for its own surfaces. Where a block points the tick box's colours somewhere
+ * else, as an inverse panel and a band do in their own style, a chosen control takes those instead and draws as it always has
+ * there. A rule, not three more settings in each of those styles, so it holds for a site's own block that does the same.
+ */
+[style*="--pick-surface:"] {
+  --chosen-surface: initial;
+  --chosen-text: initial;
+  --chosen-line: initial;
+}
+
 @utility ir-frame-pick {
-  border: var(--tier-border-width) solid var(--pick-line);
+  border: var(--tier-border-width) solid var(--chosen-line, var(--pick-line));
 }
 
 @utility ir-frame-button {
@@ -1081,13 +1175,18 @@
     opacity: 0;
   }
   & label:has(input:checked) {
-    background-color: var(--pick-surface);
-    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--pick-line);
+    background-color: var(--chosen-surface, var(--pick-surface));
+    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--chosen-line, var(--pick-line));
     font-weight: 700;
+    @apply ir:ir-chosen-words;
   }
   & label:has(input:focus-visible) {
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: -4px;
+  }
+  /* A ring drawn inside the chosen segment is on its fill, so it takes the colour of its words. */
+  & label:has(input:checked):has(input:focus-visible) {
+    outline-color: var(--chosen-text, var(--color-text));
   }
   /* Toggle buttons joined the same way (#227): the row's edge is theirs, and the pressed one is marked as a picked segment. */
   & > ir-toggle-button > button {
@@ -1097,13 +1196,17 @@
     min-block-size: 100%;
   }
   & > ir-toggle-button > button[aria-pressed='true'] {
-    background-color: var(--pick-surface);
-    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--pick-line);
+    background-color: var(--chosen-surface, var(--pick-surface));
+    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--chosen-line, var(--pick-line));
     font-weight: 700;
+    @apply ir:ir-chosen-words;
   }
   & > ir-toggle-button > button:focus-visible {
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: -4px;
+  }
+  & > ir-toggle-button > button[aria-pressed='true']:focus-visible {
+    outline-color: var(--chosen-text, var(--color-text));
   }
 }
 

@@ -300,7 +300,17 @@ function checkPointers(id: string, tokens: Tokens, shared: Tokens, out: Problem[
   }
 }
 
-function checkFloor(id: string, tokens: Tokens, shared: Tokens, floor: Floor, out: Problem[]): void {
+/** The floor as this brand draws it: a setting left unset gives way to the one it follows, or the floor does not apply. */
+function drawnFloor(floor: Floor, tokens: Tokens, shared: Tokens): Floor | undefined {
+  const name = (setting: string): string | undefined => (resolveToken(setting, tokens, shared) === 'initial' ? floor.unset?.[setting] : setting);
+  const text = name(floor.text);
+  const on = name(floor.on);
+  return text === undefined || on === undefined ? undefined : { ...floor, text, on };
+}
+
+function checkFloor(id: string, tokens: Tokens, shared: Tokens, asked: Floor, out: Problem[]): void {
+  const floor = drawnFloor(asked, tokens, shared);
+  if (floor === undefined) return;
   const where = `brands/${id}.css: ${floor.text} on ${floor.on}`;
   const text = resolveToken(floor.text, tokens, shared);
   const surface = resolveToken(floor.on, tokens, shared);
@@ -378,7 +388,9 @@ function checkPaper(id: string, tokens: Tokens, definition: Definition, out: Pro
   const paper = printTokens(definition, tokens);
   // One print ink lands on many floors, so the failures are told once for each pair of colours and least contrast.
   const failed = new Map<string, { text: string; surface: string; ratio: number; min: number; floors: Floor[]; printed: boolean }>();
-  for (const floor of definition.floors) {
+  for (const asked of definition.floors) {
+    const floor = drawnFloor(asked, paper, shared);
+    if (floor === undefined) continue;
     const textValue = resolveToken(floor.text, paper, shared);
     const surfaceValue = resolveToken(floor.on, paper, shared);
     if (textValue === undefined || surfaceValue === undefined) continue;

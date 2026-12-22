@@ -38,7 +38,7 @@ The author never writes `[data-brand="a"]`. `generate` wraps each brand in the r
 
 The first brand is not special except for `defaultBrand`, which a page with no `data-brand` gets.
 
-**A brand is never per part.** A brand is a whole look that a site or a customer chooses. It is not a way to restyle one part of a page: never make a brand for a chip, a pill, the tabs or a dialog, and never wrap a part in `brand-section` to give it another look. A look for one use is a step on the block's own settings ([0024](decisions/0024-per-use-looks-are-named-steps.md)), and a look no step gives is a gap to record. `brand-section` is for showing or switching a whole brand. The check warns (IR240) when it names a brand that differs from another in fewer than one in ten of its settings ([0059](decisions/0059-a-brand-is-a-whole-look-never-one-per-part.md)).
+**A brand is never per part.** A brand is a whole look that a site or a customer chooses. It is not a way to restyle one part of a page: never make a brand for a chip, a pill, the tabs or a dialog, and never wrap a part in `brand-section` to give it another look. A look for one use is a step on the block's own settings ([0024](decisions/0024-per-use-looks-are-named-steps.md)), and a look no step gives is a gap to record. `brand-section` is for showing or switching a whole brand. The check warns (IR240) when it names a brand that differs from another in fewer than one in ten of its settings, and (IR241) when four or more brands are near copies of one with no colour, typeface, icon set or picture of their own ([0059](decisions/0059-a-brand-is-a-whole-look-never-one-per-part.md)).
 
 ## Change a brand
 
@@ -101,6 +101,7 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Cards | `--card-border-width`, `--card-top-width`, `--card-top-color`, `--card-shadow` | The edge, a coloured band along a card's top, and its shadow |
 | Buttons | `--button-surface`, `--button-text`, `--button-border-width`, `--button-border-color`, `--button-shadow`, `--button-case`, `--button-tracking`, `--button-weight`, `--button-size` | A button's fill, label, edge and type |
 | Fields and ticks | `--field-surface`, `--field-line`, `--field-border-width`, `--pick-surface`, `--pick-line`, `--tier-border-width`, `--rule-width` | Text fields, the box of a checkbox, radio or switch, the edge round a plain card or group of fields and a spinner's ring, and ruled lines |
+| Chosen controls | `--chosen-surface`, `--chosen-text`, `--chosen-line` | A pressed toggle button, the chosen segment of a row and a picked card. Optional. Unset, they take the tick box's surface and edge and keep the words' colours. See [Chosen controls](#chosen-controls) |
 | Badges, marks, avatars, quotes | `--badge-*`, `--mark-surface`, `--mark-text`, `--avatar-surface`, `--avatar-text`, `--quote-style` | Small labels, highlighted words, initials and quoted words (`normal` or `italic`) |
 | Overlays | `--dialog-backdrop`, `--dialog-backdrop-cover`, `--tip-surface`, `--tip-text`, `--overlay-shadow`, `--highlight-surface` | What dims the page behind a dialog and how much, a tooltip, the shadow under a floating panel, and the fill behind a hovered or active row |
 | Motion | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | See below |
@@ -248,6 +249,28 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | see below | Motion |
 
 The three sample brands each set their own motion values. The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
+
+### Chosen controls
+
+`--pick-surface` and `--pick-line` are the box of a tick: its fill and its outline. A chosen control takes them too, until a brand gives it colours of its own.
+
+| Setting | What it colours | Unset |
+|---|---|---|
+| `--chosen-surface` | The fill of a pressed toggle button, the chosen segment of a row (`look: "segments"`, radios or toggle buttons) and a picked card | `--pick-surface` |
+| `--chosen-text` | The words and icons on them, and a focus ring drawn inside a chosen segment | The colours they have |
+| `--chosen-line` | Their edge | `--pick-line` |
+
+A near-black chosen button with near-white words and no visible edge:
+
+```css
+--chosen-surface: #101418;
+--chosen-text: #f7f7f5;
+--chosen-line: #101418;
+```
+
+The words must reach 4.5 on the fill, and an edge of your own 3 on the page. A toggle button and a segment have no other look under a pointer or while pressed, so there is nothing else to colour.
+
+With `--chosen-text` set, a picked card draws what it holds as an [inverse panel](#the-settings-by-purpose) does: every word and line in that colour, and every box in the chosen fill. A button keeps its brand's fill and words, and a tick box keeps its own. A tab and the current link of a navigation are not drawn on this fill and do not change. Inside an inverse panel or a band, and on paper, a chosen control takes the colours of the place it is in.
 
 ## Page backdrop
 

@@ -51,7 +51,7 @@ export class IrToggleButton extends IrBlock {
     // At the compact density the room round the words is the brand's own for a compact toggle button (issue 356).
     const room = this.scaleStep('density', '') === 'compact' ? 'ir:px-(--toggle-padding-inline-compact) ir:py-(--toggle-padding-block-compact)' : 'ir:px-ir-4 ir:py-ir-2';
     this.#button.className =
-      'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-surface ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-pick-surface';
+      'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-surface ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:aria-pressed:ir-chosen-words';
     this.#button.classList.add(...room.split(' '));
     // A wash or an outline step, such as a variant gives, takes the place of the plain edge and surface. Its classes are outside the layers and so win.
     this.#button.classList.add(...this.looks(['wash', 'outline']).split(' ').filter(name => name !== ''));

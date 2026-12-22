@@ -40,6 +40,13 @@ const INVERSE_ON_PAPER: Readonly<Record<string, string>> = {
   '--inverse-line': 'var(--print-line)',
 };
 
+/** A brand's own colours for a chosen control are for the screen: on paper it is drawn in the paper and ink a tick box takes. */
+const CHOSEN_ON_PAPER: Readonly<Record<string, string>> = {
+  '--chosen-surface': 'initial',
+  '--chosen-text': 'initial',
+  '--chosen-line': 'initial',
+};
+
 /**
  * What each brand setting the floors measure points at on paper: a surface at the paper, words at an ink, an edge at the line
  * ink. Worked out from the floors, so a floor a customer adds is printed too. The page's own pair is fixed first. A setting
@@ -57,7 +64,7 @@ export function printOverrides(definition: Pick<Definition, 'floors'>): Tokens {
     if (floor.kind === 'non-text') edges.add(floor.text);
     else words.add(floor.text);
   }
-  const out: Record<string, string> = { '--color-surface': PAPER, '--color-text': 'var(--print-ink)', ...INVERSE_ON_PAPER };
+  const out: Record<string, string> = { '--color-surface': PAPER, '--color-text': 'var(--print-ink)', ...INVERSE_ON_PAPER, ...CHOSEN_ON_PAPER };
   for (const name of surfaces) {
     if (name in out || words.has(name) || edges.has(name)) continue;
     out[name] = PAPER;

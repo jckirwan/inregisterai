@@ -802,7 +802,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 
 ### Blocks with more than one slot
 
-`term-list` has two slots, `names` and `values`. The first block in one goes with the first block in the other.
+`term-list` has two slots, `names` and `values`. The first block in one goes with the first block in the other. With `nameplace: "above"` each name sits over its value at every width, for a card on a narrow screen; `beside` is the default. It is read as names and values either way.
 
 ## Generated files
 

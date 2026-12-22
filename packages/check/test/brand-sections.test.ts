@@ -68,3 +68,48 @@ describe('a brand is a whole look, never one per part (0059)', () => {
     expect(codes(found).filter(code => code === 'IR240')).toEqual([]);
   });
 });
+
+describe('near copies of one brand, however a page names them (#360, 0059)', () => {
+  const copies = (ids: readonly string[], changes: (index: number) => Readonly<Record<string, string>> = () => ({ '--radius-control': '999px' })) =>
+    (definition: Mutable<Definition>): void => ids.forEach((id, index) => addBrand(definition, id, 'a', changes(index)));
+  const parts = ['chip', 'pill', 'tabs', 'modal'];
+  const listed = (found: ReturnType<typeof checkWith>) => found.filter(problem => problem.code === 'IR241');
+
+  test('IR241 is said once, from the list of brands alone, so a brand named by a bound value is not missed', () => {
+    const found = checkWith(copies(parts));
+    expect(codes(found)).toEqual(['IR241']);
+    expect(found[0]?.severity).toBe('warning');
+    expect(found[0]?.where).toBe('inregister.json: brands');
+    expect(found[0]?.message).toBe('Brands "chip", "pill", "tabs" and "modal" are near copies of brand "a" with no colour, typeface, icon set or picture of their own. A brand is a whole look a site chooses, not a way to restyle one part.');
+    expect(found[0]?.fix).toContain('record it as a gap');
+  });
+
+  test('a light and dark pair and an honest second brand are not troubled', () => {
+    const dark = checkWith(copies(['dark'], () => ({ '--color-surface': '#101418', '--color-text': '#f7f7f5' })));
+    const second = checkWith(copies(['north'], () => ({ '--color-action': '#7a1f5c' })));
+    expect([...listed(dark), ...listed(second)]).toEqual([]);
+  });
+
+  test('three near copies are not said: a site may offer a dense and a large look beside its own', () => {
+    expect(listed(checkWith(copies(['dense', 'roomy', 'calm'])))).toEqual([]);
+  });
+
+  test('many customers who each change a colour are not said, however close they are', () => {
+    const found = checkWith(copies(['north', 'south', 'east', 'west', 'centre'], index => ({ '--color-action': `#7a1f5${index}` })));
+    expect(listed(found)).toEqual([]);
+  });
+
+  test('a brand with a typeface or an icon set of its own is a look of its own', () => {
+    for (const own of [{ '--font-body': 'Georgia, serif' }, { '--icon-set': 'other' }]) {
+      expect(listed(checkWith(copies(parts, () => own)))).toEqual([]);
+    }
+  });
+
+  test('copies of a copy count as copies of the first', () => {
+    const found = checkWith(definition => {
+      addBrand(definition, 'chip', 'a', { '--radius-control': '999px' });
+      for (const id of ['pill', 'tabs', 'modal']) addBrand(definition, id, 'chip', { '--card-top-width': '0px' });
+    });
+    expect(listed(found)).toHaveLength(1);
+  });
+});
