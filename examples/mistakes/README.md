@@ -45,6 +45,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `link-to-nowhere.json` | A page links to a route no page has | IR114 |
 | `pagination-to-a-script.json` | Numbered pagination is given a script address to put page numbers after | IR137 |
 | `asks-for-a-hover-card.json` | A page asks for a hover card, which is left out on purpose | IR120 |
+| `nested-too-deep.json` | A page wraps one line in thirty-six stacks, deeper than anything may nest | IR182 |
 | `toast-too-quick.json` | A brand sets a toast's time under the 5s least | IR524 |
 | `tap-step-too-small.json` | A brand's compact tap step is under 24px | IR512 |
 | `brand-per-part.json` | A brand made for one part: a copy of brand a with two settings changed, put round a badge with `brand-section` (a warning) | IR240 |
