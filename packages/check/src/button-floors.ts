@@ -11,7 +11,8 @@ import { allCards, walkCard } from './walk.ts';
  * its fill. Two pairs are left, and they are read here from how the definition uses `button`:
  *
  * - a tone a button names, on that button's own fill, which a brand may set to any colour;
- * - a see-through fill under a button inside an inverse panel, where the panel shows through, so the words are read on it.
+ * - a see-through fill under a button inside a dark area (an inverse panel, or a stack filled with the action wash), where
+ *   the area shows through, so the words are read on it.
  *
  * Only what a page or composition asks for is held, so a brand is not held to a look no page draws.
  */
@@ -23,8 +24,15 @@ const UNSWAPPED = [...TONED, 'danger', 'success', 'warning'];
 
 type Use = { readonly emphasis: string; readonly tone: string; readonly min: number; readonly where: string };
 
-/** Every button a page or composition draws, with the emphasis and tone it may take, and whether anything is drawn inverse. */
-function asked(definition: Definition): { readonly tones: readonly Use[]; readonly emphases: ReadonlySet<string>; readonly inverse: boolean } {
+/** The areas that are filled with a colour of their own, and what shows through a see-through fill inside each. */
+const AREAS = [
+  { key: 'inverse', under: '--inverse-panel', where: 'inside an inverse panel' },
+  { key: 'filled', under: '--wash-action', where: 'inside a stack with "wash": "action"' },
+] as const;
+type Area = (typeof AREAS)[number]['key'];
+
+/** Every button a page or composition draws, with the emphasis and tone it may take, and which dark areas anything draws. */
+function asked(definition: Definition): { readonly tones: readonly Use[]; readonly emphases: ReadonlySet<string>; readonly areas: ReadonlySet<Area> } {
   const steps = (definition.scales['tone']?.steps ?? []).map(String);
   /** A tone chosen by a value may be any step it can give. A disabled control's colour is exempt (WCAG 1.4.3). */
   const toneSteps = (value: unknown): readonly string[] => {
@@ -34,11 +42,11 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
   };
   const tones: Use[] = [];
   const emphases = new Set<string>();
-  let inverse = false;
+  const areas = new Set<Area>();
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
       const own = visit.node.props ?? {};
-      if (Object.values(own).includes('inverse')) inverse = true;
+      if (Object.values(own).includes('inverse')) areas.add('inverse');
       const sets: { block: string; props: Readonly<Record<string, unknown>>; at: string }[] = [{ block: visit.node.use ?? '', props: own, at: `${visit.where}.props` }];
       const used = visit.node.use === undefined ? undefined : definition.entries[visit.node.use];
       if (used !== undefined && used.kind !== 'coded' && typeof visit.node.reach === 'object' && visit.node.reach !== null) {
@@ -50,6 +58,8 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
         }
       }
       for (const { block, props, at } of sets) {
+        // A wash taken from a value may be the action one.
+        if (block === 'stack' && (props['wash'] === 'action' || isBind(props['wash']))) areas.add('filled');
         if (block !== 'button') continue;
         const given = props['emphasis'];
         const emphasis = typeof given === 'string' ? [given] : isBind(given) ? UNSWAPPED : [];
@@ -62,7 +72,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       }
     });
   }
-  return { tones, emphases, inverse };
+  return { tones, emphases, areas };
 }
 
 /** IR528, for every brand. A colour that cannot be measured is already warned about by the floors. */
@@ -70,7 +80,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
   const toneScale = definition.scales['tone'];
   const emphasisScale = definition.scales['emphasis'];
   if (toneScale === undefined || emphasisScale === undefined) return [];
-  const { tones, emphases, inverse } = asked(definition);
+  const { tones, emphases, areas } = asked(definition);
   const out: Problem[] = [];
   for (const [id, tokens] of Object.entries(definition.brands)) {
     const read = (name: string): string | undefined => resolveToken(name, tokens, definition.sharedTokens);
@@ -99,18 +109,21 @@ export function checkButtonFills(definition: Definition): Problem[] {
     }
     // A see-through page colour cannot be measured against at all, which the floors already say (IR509).
     const page = read('--color-surface');
-    if (!inverse || page === undefined || measureContrast(page, page).kind === 'see-through') continue;
+    if (page === undefined || measureContrast(page, page).kind === 'see-through') continue;
     for (const emphasis of UNSWAPPED.filter(step => emphases.has(step))) {
       const base = stepSetting(emphasisScale, emphasis);
       for (const state of ['', '-hover', '-press']) {
         const fill = `${base}${state}-surface`;
         const value = read(fill);
-        // Only a see-through fill lets the panel through: one that cannot be laid over nothing.
+        // Only a see-through fill lets the area through: one that cannot be laid over nothing.
         if (value === undefined || measureContrast(value, value).kind !== 'see-through') continue;
         const words = [`${base}${state}-text`, ...(state === '' ? tones.filter(use => use.emphasis === emphasis).map(use => stepSetting(toneScale, use.tone)) : [])];
-        const failing = words.map(name => ({ name, got: ratio(name, fill, '--inverse-panel') })).find(one => one.got !== undefined && one.got < 4.5);
-        if (failing?.got === undefined) continue;
-        out.push(error('IR528', `In brand "${id}", "${fill}" is see-through, so inside an inverse panel the panel shows through a ${emphasis} button, and "${failing.name}" has a contrast of ${failing.got.toFixed(2)} there. The least allowed is 4.5.`, `brands/${id}.css: ${fill}`, `Make "${fill}" a solid colour, such as var(--color-surface).`));
+        const failing = AREAS.filter(area => areas.has(area.key)).flatMap(area => {
+          const one = words.map(name => ({ name, got: ratio(name, fill, area.under) })).find(word => word.got !== undefined && word.got < 4.5);
+          return one?.got === undefined ? [] : [`${area.where}, "${one.name}" has a contrast of ${one.got.toFixed(2)}`];
+        });
+        if (failing.length === 0) continue;
+        out.push(error('IR528', `In brand "${id}", "${fill}" is see-through, so a filled area shows through a ${emphasis} button: ${failing.join(', and ')}. The least allowed is 4.5.`, `brands/${id}.css: ${fill}`, `Make "${fill}" a solid colour, such as var(--color-surface).`));
       }
     }
   }

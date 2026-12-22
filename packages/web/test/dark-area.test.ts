@@ -74,6 +74,83 @@ function measure(page: Page, id: string): Promise<{ words: number; edge: number;
   });
 }
 
+/** The colour drawn at each point of the page, read from a picture of all of it. */
+async function pixels(page: Page, points: readonly (readonly [number, number])[]): Promise<number[][]> {
+  const picture = (await page.screenshot({ fullPage: true, scale: 'css' })).toString('base64');
+  return page.evaluate(
+    async ([data, at]) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d', { willReadFrequently: true })!;
+      context.drawImage(image, 0, 0);
+      return at.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3));
+    },
+    [picture, points] as const,
+  );
+}
+
+/** Every word, graphic and bar of the marks below its floor. */
+async function faint(page: Page, brand: string): Promise<string[]> {
+  const found = await page.$$eval('[data-words], [data-graphic], [data-bar]', marks => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const over = (colour: string, under: number[]): number[] => {
+      context.fillStyle = `rgb(${under.join(' ')})`;
+      context.fillRect(0, 0, 1, 1);
+      context.fillStyle = colour;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    return (marks as HTMLElement[]).map(mark => {
+      const [selector, property] = (mark.dataset['words'] ?? mark.dataset['graphic'] ?? mark.dataset['bar']!).split(' ') as [string, string | undefined];
+      const element = mark.querySelector<HTMLElement>(selector);
+      if (element === null) return { id: mark.id, missing: true, behind: [], colour: [], box: undefined, min: 0 };
+      const under: string[] = [];
+      for (let one: HTMLElement | null = element.parentElement; one !== null; one = one.parentElement) under.unshift(getComputedStyle(one).backgroundColor);
+      const behind = under.reduce((below, colour) => over(colour, below), [255, 255, 255]);
+      const box = element.getBoundingClientRect();
+      // Words and marks with a fill of their own are read on it.
+      const fill = over(getComputedStyle(element).backgroundColor, behind);
+      const on = property === 'background-color' ? behind : mark.dataset['words'] === undefined ? behind : fill;
+      return {
+        id: mark.id,
+        missing: false,
+        behind: on,
+        colour: property === undefined ? [] : over(getComputedStyle(element).getPropertyValue(property), on),
+        track: mark.id.endsWith('-busy') ? over(getComputedStyle(element).borderRightColor, on) : undefined,
+        box: { x: box.x + window.scrollX, y: box.y + window.scrollY, width: box.width, height: box.height },
+        min: mark.dataset['words'] === undefined ? 3 : 4.5,
+      };
+    });
+  });
+  // A bar's value a quarter of the way along, and its track three quarters along, read off a picture of the page.
+  const points = found.flatMap(mark => (mark.colour.length === 0 && mark.box !== undefined ? [1, 3].map(quarter => [mark.box!.x + (mark.box!.width * quarter) / 4, mark.box!.y + 2] as const) : []));
+  const seen = await pixels(page, points);
+  let at = 0;
+  return found.flatMap(mark => {
+    const name = `${brand} ${mark.id.replace('-mark-', ' ')}`;
+    if (mark.track !== undefined && !mark.id.startsWith('page-') && contrast(mark.colour, mark.track) < 3) return [`${name} head on its ring: ${contrast(mark.colour, mark.track).toFixed(2)}`];
+    if (mark.missing || mark.box === undefined) return [`${name}: not drawn`];
+    const pairs: [string, number][] = [];
+    if (mark.colour.length > 0) pairs.push(['', contrast(mark.colour, mark.behind)]);
+    else {
+      const [value, track] = [seen[at++]!, seen[at++]!];
+      pairs.push([' value on the fill', contrast(value, mark.behind)]);
+      // The page's own track is the brand's line colour, which no floor holds. A dark area names a track of its own.
+      if (!mark.id.startsWith('page-')) pairs.push([' value on its track', contrast(value, track)]);
+    }
+    return pairs.filter(([, ratio]) => ratio < mark.min).map(([what, ratio]) => `${name}${what}: ${ratio.toFixed(2)}`);
+  });
+}
+
+function contrast(one: readonly number[], two: readonly number[]): number {
+  const light = (rgb: readonly number[]): number => {
+    const [r, g, b] = rgb.map(value => value / 255).map(value => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  return (Math.max(light(one), light(two)) + 0.05) / (Math.min(light(one), light(two)) + 0.05);
+}
+
 /** Every pair below its floor in one brand. */
 async function unreadable(brand: string): Promise<string[]> {
   const page = await browser.newPage();
@@ -81,7 +158,7 @@ async function unreadable(brand: string): Promise<string[]> {
   await page.goto(`http://localhost:${server.port}/?brand=${brand}`);
   await page.waitForSelector('body[data-ready]');
   const ids = await page.$$eval('ir-button', all => all.map(one => one.id));
-  const failed: string[] = [];
+  const failed: string[] = await faint(page, brand);
   for (const id of ids) {
     const [area, emphasis] = id.split('-') as [string, string];
     for (const state of STATES) {

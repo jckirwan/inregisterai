@@ -22,10 +22,32 @@ describe('a button that keeps its own fill (#350)', () => {
     expect(problems[1]?.message).toContain('the tones "text", "muted"');
   });
 
-  test('IR528: a see-through fill lets an inverse panel show through, at rest, under a pointer and pressed', () => {
+  test('IR528: a see-through fill lets an inverse panel or a filled section show through, at rest, under a pointer and pressed', () => {
     const problems = set('a', { '--button-quiet-surface': 'transparent', '--button-quiet-hover-surface': 'transparent' });
     expect(codes(problems)).toEqual(['IR528', 'IR528', 'IR528']);
     expect(problems.map(one => one.where)).toEqual(['brands/a.css: --button-quiet-surface', 'brands/a.css: --button-quiet-hover-surface', 'brands/a.css: --button-quiet-press-surface']);
     expect(problems[0]?.fix).toContain('var(--color-surface)');
+    expect(problems[0]?.message).toContain('inside an inverse panel');
+    expect(problems[0]?.message).toContain('inside a stack with "wash": "action"');
   });
+
+  test('IR528: a stack filled with the action colour is held on its own, with nothing drawn inverse', () => {
+    const problems = checkWith((d: Mutable<Definition>) => {
+      /** Takes every inverse surface and backing out, so only the filled stack is left to fail. */
+      const lighten = (value: unknown): void => {
+        if (typeof value !== 'object' || value === null) return;
+        const record = value as Record<string, unknown>;
+        for (const [key, one] of Object.entries(record)) {
+          if (one === 'inverse') record[key] = 'page';
+          else lighten(one);
+        }
+      };
+      for (const card of Object.values(d.entries)) lighten(card.composition);
+      Object.assign(d.brands['a'] ?? {}, { '--button-quiet-surface': 'transparent' });
+    });
+    const said = problems.filter(one => one.code === 'IR528').map(one => one.message).join(' ');
+    expect(said).toContain('inside a stack with "wash": "action"');
+    expect(said).not.toContain('inside an inverse panel');
+  });
+
 });

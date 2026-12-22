@@ -31,6 +31,42 @@ function buttons(area: string): HTMLElement[] {
   );
 }
 
+/**
+ * What atoms draw in a status colour, or in a colour of their own: words held at 4.5 and graphics at 3 (`data-words`,
+ * `data-graphic`: the element inside and the property that holds its colour). A meter's and a progress bar's colours are
+ * read off the screen (`data-bar`), since no computed style gives them.
+ */
+function marks(area: string): HTMLElement[] {
+  const make = (name: string, tag: string, attributes: Readonly<Record<string, string>>, probe: Readonly<Record<string, string>>, children: readonly Node[] = []): HTMLElement => {
+    const element = document.createElement(`ir-${tag}`);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    element.id = `${area}-mark-${name}`;
+    Object.assign(element.dataset, probe);
+    element.append(...children);
+    return element;
+  };
+  const toned = TONES.filter(tone => tone !== '').flatMap(tone => [
+    make(`text-${tone}`, 'text', { text: 'Go', tone }, { words: 'p color' }),
+    make(`icontone-${tone}`, 'icon', { name: 'check', icontone: tone, label: 'Go' }, { graphic: 'svg color' }),
+  ]);
+  return [
+    ...toned,
+    ...['info', 'success', 'warning', 'danger'].map(tone => make(`icon-${tone}`, 'icon', { tone, label: 'Go' }, { graphic: 'svg color' })),
+    ...['success', 'warning', 'danger'].flatMap(tone => [
+      make(`tag-${tone}`, 'tag', { label: 'Go', tone }, { words: 'span color' }),
+      make(`divider-${tone}`, 'divider', { tone }, { graphic: 'hr border-top-color' }),
+    ]),
+    make('dot-online', 'status-dot', { label: 'Go', state: 'online' }, { graphic: '[role=img] background-color' }),
+    make('dot-away', 'status-dot', { label: 'Go', state: 'away' }, { graphic: '[role=img] border-top-color' }),
+    make('dot-offline', 'status-dot', { label: 'Go', state: 'offline' }, { graphic: '[role=img] border-top-color' }),
+    make('busy', 'busy', { label: 'Go' }, { graphic: '[aria-hidden] border-top-color' }),
+    make('field-error', 'field-error', { text: 'Go', for: 'x' }, { words: 'p color' }),
+    make('progress', 'progress', { label: 'Go', value: '50', max: '100' }, { bar: 'progress' }),
+    make('meter', 'meter', { label: 'Go', value: '50', max: '100' }, { bar: 'meter' }),
+    make('meter-low', 'meter', { label: 'Go', value: '50', max: '100', low: '60', high: '80', optimum: '90' }, { bar: 'meter' }),
+  ];
+}
+
 const holder = document.createElement('div');
 const panel = document.createElement('div');
 paintSurface(holder, panel, 'inverse', '');
@@ -38,20 +74,20 @@ paintSurface(holder, panel, 'inverse', '');
 panel.style.backgroundColor = 'var(--color-surface)';
 panel.style.color = 'var(--color-text)';
 holder.append(panel);
-panel.append(...buttons('panel'));
+panel.append(...buttons('panel'), ...marks('panel'));
 
 const band = (tone: string): HTMLElement => {
   const element = document.createElement('ir-band');
   element.setAttribute('tone', tone);
-  element.append(...buttons(`band${tone}`));
+  element.append(...buttons(`band${tone}`), ...marks(`band${tone}`));
   return element;
 };
 
 const filled = document.createElement('ir-stack');
 filled.setAttribute('wash', 'action');
-filled.append(...buttons('filled'));
+filled.append(...buttons('filled'), ...marks('filled'));
 
 const page = document.createElement('div');
-page.append(...buttons('page'));
+page.append(...buttons('page'), ...marks('page'));
 document.body.append(page, holder, band('inverse'), band('strong'), filled);
 document.body.dataset.ready = 'true';
