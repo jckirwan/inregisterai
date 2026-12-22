@@ -146,11 +146,15 @@ export abstract class IrBlock extends HTMLElement {
   /** What the page drawer holds in the block's slots now, in order, for a block that `takesHeld`. Unset until it is told. */
   protected held: readonly Node[] | undefined;
 
-  /** The page drawer says what it holds in the block's slots now, in order. A block that does not take them ignores it. */
-  takeHeld(nodes: readonly Node[]): void {
-    if (!this.takesHeld) return;
+  /**
+   * The page drawer says what it holds in the block's slots now, in order. A block that does not take them ignores it, and
+   * gives false: the drawer then places them itself. A block that takes them places them, so a node is never put somewhere
+   * else first and then moved again (0074).
+   */
+  takeHeld(nodes: readonly Node[]): boolean {
+    if (!this.takesHeld) return false;
     const before = this.held;
-    if (before !== undefined && before.length === nodes.length && before.every((node, index) => node === nodes[index])) return;
+    if (before !== undefined && before.length === nodes.length && before.every((node, index) => node === nodes[index])) return true;
     this.held = [...nodes];
     // The first hand-over is what the block was drawn from, by the drawer or by a server whose HTML is adopted (issue 184), so
     // drawing again would only take out and put back what it holds. A later one is a change: rows sorted, paged or taken away.
@@ -159,6 +163,7 @@ export abstract class IrBlock extends HTMLElement {
       this.#settle();
       this.#hand();
     }
+    return true;
   }
 
   /**

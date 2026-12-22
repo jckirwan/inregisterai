@@ -41,6 +41,12 @@ describe('a whole list page written only in the definition (0074)', () => {
     expect([seen['descending'].ordered, seen['descending'].last]).toEqual([true, 'Not known']);
   });
 
+  test('a filter change touches only the rows it adds or takes away: no row that stays is made again or written to', () => {
+    expect(seen['bounded']).toEqual({ added: 0, removed: 20, inside: 0 });
+    expect(seen['rewritten']).toEqual({ added: 0, removed: 0, inside: 0 });
+    expect([seen['marked'].added, seen['marked'].removed, seen['marked'].inside]).toEqual([0, 2, 0]);
+  });
+
   test('a page that hands a composition a whole slice draws nothing again when another field of it changes, and keeps focus', () => {
     expect(seen['slice']).toEqual({ added: 0, removed: 0, inside: 0, focused: true, sameField: true });
   });

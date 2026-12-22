@@ -1,5 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
+import { arrange } from '../render/arrange.ts';
 
 const HEAD =
   'ir:border-b-(length:--tier-border-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink';
@@ -57,6 +58,14 @@ export class IrTable extends IrBlock {
   #box: HTMLElement | undefined;
   /** The table, made once and kept (0053). A redraw changes its caption and rows, never the table. */
   #table: HTMLTableElement | undefined;
+  #title: HTMLTableCaptionElement | undefined;
+  #group: HTMLTableColElement | undefined;
+  /** What the colgroup was made from. */
+  #fixed = '';
+  #header: HTMLTableSectionElement | undefined;
+  #body: HTMLTableSectionElement | undefined;
+  /** Each row drawn, by the first block in it. */
+  #rows = new Map<Node, HTMLTableRowElement>();
   #heads: HTMLElement[] = [];
   #cells: HTMLElement[] = [];
   #own = '';
@@ -125,57 +134,93 @@ export class IrTable extends IrBlock {
     }
     this.#stop(box, table);
     table.className = `ir:w-full ir:border-collapse ${this.looks(['minwidth'])} ${grid ? `ir:table-fixed ${GRID_HEAD_RULE}` : ''}`.trim();
-    const title = document.createElement('caption');
-    title.id = `${this.#own}-caption`;
+    const title = (this.#title ??= document.createElement('caption'));
+    write(title, 'id', `${this.#own}-caption`);
     const below = this.choice('captionplace', ['above', 'below'] as const, 'above') === 'below';
-    title.className = this.flag('captionunseen') ? 'ir:sr-only' : below ? 'ir:caption-bottom ir:pt-ir-4 ir:text-center ir:font-ir-body ir:text-ir-size-body ir:text-ir-muted' : 'ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
-    title.textContent = caption;
+    write(title, 'class', this.flag('captionunseen') ? 'ir:sr-only' : below ? 'ir:caption-bottom ir:pt-ir-4 ir:text-center ir:font-ir-body ir:text-ir-size-body ir:text-ir-muted' : 'ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted');
+    if (title.textContent !== caption) title.textContent = caption;
 
     // The room in each cell is the brand's third and second spaces, or one step of the space scale.
     const room = grid ? '' : this.scaleStep('padding', '') === '' ? ROOM : this.space(['padding']);
     // One column of the colgroup for each step listed. A grid in fixed columns has one more with no width, which takes what is left.
     const widths = (this.getAttribute('widths') ?? '').split(/\s+/).filter(step => /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(step));
-    const group = document.createElement('colgroup');
-    for (const step of widths) {
-      const column = document.createElement('col');
-      column.className = `ir-colwidth-${step}`;
-      group.append(column);
+    const fixed = `${grid} ${widths.join(' ')}`;
+    if (this.#group === undefined || this.#fixed !== fixed) {
+      const group = document.createElement('colgroup');
+      for (const step of widths) {
+        const column = document.createElement('col');
+        column.className = `ir-colwidth-${step}`;
+        group.append(column);
+      }
+      if (grid && widths.length > 0) group.append(document.createElement('col'));
+      this.#group = group;
+      this.#fixed = fixed;
     }
-    if (grid && widths.length > 0) group.append(document.createElement('col'));
     const lead = this.scaleStep('firstweight', '') === '' ? '' : `ir-weight-${this.scaleStep('firstweight', '')}`;
     const numbers = this.#numbers();
     const keep = this.flag('nowrap') ? 'ir:whitespace-nowrap' : '';
     const columns = this.#heads.length;
-    const top = document.createElement('tr');
-    this.#heads.forEach((head, index) => {
-      const cell = document.createElement('th');
-      cell.setAttribute('scope', 'col');
-      cell.className = `${HEAD} ${keep} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${room}`} ${numbers.has(index + 1) ? NUMBER : START}`;
-      cell.append(head);
-      top.append(cell);
-    });
-    const header = document.createElement('thead');
-    header.append(top);
 
-    const body = document.createElement('tbody');
+    const header = (this.#header ??= document.createElement('thead'));
+    const top = header.firstElementChild ?? header.appendChild(document.createElement('tr'));
+    this.#heads.forEach((head, index) => {
+      let cell = top.children[index];
+      if (cell === undefined) cell = top.appendChild(document.createElement('th'));
+      write(cell, 'scope', 'col');
+      write(cell, 'class', `${HEAD} ${keep} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${room}`} ${numbers.has(index + 1) ? NUMBER : START}`);
+      hold(cell, head);
+    });
+    while (top.children.length > columns) top.lastElementChild?.remove();
+
+    // Each row is kept by its first block, so rows that stay keep their <tr> and <td>, however rows before them change (0074).
+    const body = (this.#body ??= document.createElement('tbody'));
+    const rows = new Map<Node, HTMLTableRowElement>();
+    const order: HTMLTableRowElement[] = [];
     for (let start = 0; start < this.#cells.length; start += columns) {
-      const row = document.createElement('tr');
-      row.className = grid ? GRID_RULE : '';
+      const first = this.#cells[start] as HTMLElement;
+      const row = this.#rows.get(first) ?? document.createElement('tr');
+      rows.set(first, row);
+      order.push(row);
+      write(row, 'class', grid ? GRID_RULE : '');
       const ends = !grid && start + columns >= this.#cells.length;
       for (let column = 0; column < columns; column += 1) {
-        const first = column === 0 && this.flag('rowheader');
-        const cell = document.createElement(first ? 'th' : 'td');
-        if (first) cell.setAttribute('scope', 'row');
-        cell.className = `${CELL} ${keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(column + 1) ? NUMBER : START} ${first ? 'ir:font-(weight:--table-row-head-weight)' : column === 0 ? lead : ''} ${ends ? LAST : ''}`.replace(/\s+/g, ' ').trim();
-        const held = this.#cells[start + column];
-        if (held !== undefined) cell.append(held);
-        row.append(cell);
+        const header = column === 0 && this.flag('rowheader');
+        const tag = header ? 'th' : 'td';
+        let cell = row.children[column];
+        if (cell === undefined) cell = row.appendChild(document.createElement(tag));
+        else if (cell.localName !== tag) {
+          const made = document.createElement(tag);
+          cell.replaceWith(made);
+          cell = made;
+        }
+        if (header) write(cell, 'scope', 'row');
+        write(cell, 'class', `${CELL} ${keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(column + 1) ? NUMBER : START} ${header ? 'ir:font-(weight:--table-row-head-weight)' : column === 0 ? lead : ''} ${ends ? LAST : ''}`.replace(/\s+/g, ' ').trim());
+        hold(cell, this.#cells[start + column]);
       }
-      body.append(row);
+      while (row.children.length > columns) row.lastElementChild?.remove();
     }
-    table.replaceChildren(title, ...(widths.length > 0 ? [group] : []), header, body);
+    this.#rows = rows;
+    // Rows that went are taken out first, so the rows that stay are already in order and are not moved.
+    const wanted = new Set<Node>(order);
+    for (const row of [...body.children]) if (!wanted.has(row)) row.remove();
+    arrange(body, order);
+
+    const parts = [title, ...(widths.length > 0 ? [this.#group] : []), header, body];
+    if (parts.length !== table.children.length || parts.some((part, index) => table.children[index] !== part)) table.replaceChildren(...parts);
     if (table.parentElement !== box) box.replaceChildren(table);
   }
+}
+
+/** Sets an attribute only when it says something new. */
+function write(element: Element, name: string, value: string): void {
+  if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+}
+
+/** Puts a block in its cell, only when it is not the one thing already there. */
+function hold(cell: Element, held: HTMLElement | undefined): void {
+  if (held === undefined) {
+    if (cell.firstChild !== null) cell.replaceChildren();
+  } else if (held.parentNode !== cell || cell.childNodes.length !== 1) cell.replaceChildren(held);
 }
 
 reflect(IrTable);

@@ -74,6 +74,7 @@ async function choose(name: string, value: string): Promise<void> {
 /** What a change did to the table: rows that are new, rows that are gone, and changes inside rows that stayed. */
 async function watched(change: () => Promise<void>): Promise<{ added: number; removed: number; inside: number }> {
   const before = new Set<Node>(rows());
+  const wasLast = rows().at(-1);
   const records: MutationRecord[] = [];
   const observer = new window.MutationObserver(found => records.push(...(found as unknown as MutationRecord[])));
   observer.observe(table() as never, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -81,7 +82,10 @@ async function watched(change: () => Promise<void>): Promise<{ added: number; re
   observer.disconnect();
   const after = new Set<Node>(rows());
   const kept = [...before].filter(row => after.has(row));
-  const inside = records.filter(record => kept.some(row => row.contains(record.target))).length;
+  // A plain table's last row carries the brand's last rule, so the row that stops or starts being last has its class written.
+  const isLast = rows().at(-1);
+  const lastRule = (record: MutationRecord): boolean => record.type === 'attributes' && record.attributeName === 'class' && (record.target.parentNode === wasLast || record.target.parentNode === isLast);
+  const inside = records.filter(record => !lastRule(record) && kept.some(row => row.contains(record.target))).length;
   return { added: [...after].filter(row => !before.has(row)).length, removed: [...before].filter(row => !after.has(row)).length, inside };
 }
 
