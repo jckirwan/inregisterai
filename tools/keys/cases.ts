@@ -104,6 +104,70 @@ const pressHalfSeen = async (page: Page, name: string, edge: 'top' | 'foot'): Pr
 
 export const CASES: readonly Case[] = [
   {
+    name: 'step marker: each step is pressed by keyboard, numbered or checked, with a line to the next and the current one said',
+    page: {
+      ...base,
+      name: 'k-steps',
+      route: '/k-steps',
+      composition: [{ use: 'step-marker', props: { current: 'build', steps: [{ key: 'plan', label: 'Plan', done: true }, { key: 'build', label: 'Build' }, { key: 'ship', label: 'Ship' }] }, text: { done: 'Done' } }],
+    },
+    run: async page => {
+      const said: string[] = [];
+      const seen = await page.evaluate(() =>
+        [...document.querySelectorAll('ir-list > ir-button')].map(item => {
+          const button = item.querySelector('button') as HTMLButtonElement;
+          return `${getComputedStyle(button, '::before').content}|${getComputedStyle(item, '::after').content}|${button.getAttribute('aria-current')}`;
+        }),
+      );
+      const want = ['none|""|null', 'counter(ir-step)|""|step', 'counter(ir-step)|none|null'];
+      if (seen.join() !== want.join()) said.push(`drawn as ${seen.join(' ')}`);
+      if ((await page.getByRole('button', { name: /^Plan\s*Done$/ }).count()) !== 1) said.push('the done step does not say Done');
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'the first step', /button.*Plan/, said);
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'the next step', /button.*Build/, said);
+      return said;
+    },
+  },
+  {
+    name: 'carousel: hidden slides are not drawn, the buttons and a drag change the slide, and play starts and pauses it',
+    page: {
+      ...base,
+      name: 'k-carousel',
+      route: '/k-carousel',
+      composition: [{ use: 'carousel', props: { slides: [{ key: 'a', title: 'One', body: 'The first slide.' }, { key: 'b', title: 'Two', body: 'The second slide.' }] }, text: { label: 'Highlights', previouslabel: 'Previous', nextlabel: 'Next', playlabel: 'Play', pauselabel: 'Pause' } }],
+    },
+    run: async page => {
+      const said: string[] = [];
+      const shows = async (step: string, want: string): Promise<void> => {
+        await settle(page);
+        const got = (await page.locator('h3:visible').allTextContents()).join();
+        if (got !== want) said.push(`${step}: shows ${got}, wanted ${want}`);
+      };
+      await shows('at the start', 'One');
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'the first stop', /button.*Play/, said);
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await expectFocus(page, 'after play', /button.*Pause/, said);
+      await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: 'Next' }).press('Enter');
+      await shows('after next', 'Two');
+      const box = await page.locator('h3:visible').boundingBox();
+      if (box === null) return [...said, 'no slide to drag'];
+      await page.mouse.move(box.x + 200, box.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 40, box.y + 10, { steps: 5 });
+      await page.mouse.up();
+      await shows('after a drag toward the start', 'One');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.getByRole('button', { name: 'Next' }).press('Enter');
+      await shows('with less motion', 'Two');
+      if (await page.getByRole('button', { name: 'Play' }).isVisible()) said.push('the play button is still shown with less motion');
+      return said;
+    },
+  },
+  {
     name: 'switch toggles on Space and Enter',
     page: { ...base, name: 'k-switch', route: '/k-switch', composition: [{ use: 'switch', props: { name: 's' }, text: { label: 'Wifi' } }] },
     async run(page) {

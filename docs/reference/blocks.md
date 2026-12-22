@@ -1241,7 +1241,7 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 | `markertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `separatortone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
-| `look` | any | `none`, `trail`, `pages` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. Every value is a brand setting. The default is none. |
+| `look` | any | `none`, `trail`, `pages`, `steps` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. With steps it is the steps of a task: one line that wraps with a short line between two steps, each step's button saying its number in a ring before its words, the ring of the current step filled, and the check symbol in place of the number on a button that shows it. Every value is a brand setting. The default is none. |
 | `edges` | any | `words`, `icon-only`, `icon-only-narrow` | no | With the pages look, what a link to the page before or after shows. With icon-only only its symbol is seen, and with icon-only-narrow only below the small screen size. Its words are still required and a screen reader still reads them, so the link keeps its name. Words is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelledby` | string |  | no | A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list. |
@@ -1250,16 +1250,19 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `markertone` cannot go with `kind: bare` or `kind: inline`. A bare or inline list draws no bullet or number to colour.
-- `markertone` cannot go with `look: trail` or `look: pages`. The trail and pages looks draw no bullet or number to colour.
+- `markertone` cannot go with `look: trail` or `look: pages` or `look: steps`. The trail, pages and steps looks draw no list marker to colour.
 - `look: pages` cannot go with `separator`. The pages look draws its links apart, each with its own edge, so a separator of words between them would be noise.
 - `separator` needs `kind: inline` or `look: trail`. The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another. It is drawn in an inline list and in a trail.
 - `edges` needs `look: pages`. Previous and next are only drawn by the pages look, so there is nothing to hide the words of in any other list.
+- `done` needs `look: steps`. Only the steps look draws done steps, so the word for one says nothing in any other list.
+- `look: steps` needs `done`. A done step's check is only a picture, so the list needs the word a screen reader says for it.
 - `separatortone` needs `separator`. The separator tone colours the separator between the items, so it does nothing in a list with no separator.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
+| `done` | plain | no | With the steps look, which needs it, what a screen reader says after the words of a done step, one whose button shows the check symbol, such as "Done". |
 | `separator` | plain | no | With kind inline or the trail look, what is shown between two items, such as a middle dot or a slash. With the trail look it takes the place of the brand's next symbol. It is never shown after the last item, and a screen reader does not say it: the list says how many items it has. |
 
 **Slots:** `items`

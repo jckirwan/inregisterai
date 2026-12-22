@@ -344,6 +344,22 @@
           "of": "string",
           "entries": [{ "key": "string", "label": "string" }]
         },
+        "stepMarker": {
+          "code": "string",
+          "body": "string",
+          "done": "string",
+          "entries": [{ "key": "string", "label": "string", "done?": "boolean" }]
+        },
+        "carousel": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "previous": "string",
+          "next": "string",
+          "play": "string",
+          "pause": "string",
+          "entries": [{ "key": "string", "title": "string", "body": "string" }]
+        },
         "tabs": {
           "code": "string",
           "body": "string",
@@ -3055,6 +3071,39 @@
                                           "movedownlabel": "@content.molecules.sortable.down",
                                           "positionlabel": "@content.molecules.sortable.position",
                                           "oflabel": "@content.molecules.sortable.of"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.stepMarker.code",
+                                    "what": "@content.molecules.stepMarker.body",
+                                    "children": [
+                                      {
+                                        "step-marker": {
+                                          "steps": "@content.molecules.stepMarker.entries",
+                                          "current": "build",
+                                          "done": "@content.molecules.stepMarker.done"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.carousel.code",
+                                    "what": "@content.molecules.carousel.body",
+                                    "children": [
+                                      {
+                                        "carousel": {
+                                          "slides": "@content.molecules.carousel.entries",
+                                          "label": "@content.molecules.carousel.label",
+                                          "previouslabel": "@content.molecules.carousel.previous",
+                                          "nextlabel": "@content.molecules.carousel.next",
+                                          "playlabel": "@content.molecules.carousel.play",
+                                          "pauselabel": "@content.molecules.carousel.pause"
                                         }
                                       }
                                     ]

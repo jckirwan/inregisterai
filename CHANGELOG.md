@@ -4,6 +4,18 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.12.0 - Unreleased
+
+### Added
+
+- **A step marker** ([0087](docs/decisions/0087-a-step-marker-is-a-list-look-and-slides-move-only-when-asked.md), #341). `list` takes `look: "steps"` and a `done` word. The `step-marker` recipe is pressable numbered steps with lines between them, a check for a done step and `aria-current="step"`.
+- **Carousel motion** (#341). A `slides` behaviour and a `carousel` recipe: previous, next, a swipe, a slide between panels, and a timed move that is off until a person presses play. It waits under the pointer and focus, and nothing moves for a person who asked for less motion. A `playing` that nothing can turn off is refused (IR153).
+
+### Changed
+
+- `carousel` and `slideshow` are no longer other names of the left-out `auto-playing-carousel`.
+- A button that turns a value over with `not` now counts as a way to set it back to false (IR153).
+
 ## 0.11.0 - Unreleased
 
 ### Added

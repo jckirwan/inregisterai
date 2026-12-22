@@ -1,0 +1,84 @@
+{
+  "story": "An AI tool wanted a carousel that starts moving and typed playing as true, so its pause button could never stop it.",
+  "entries": [
+    {
+      "name": "tasks-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/tasks",
+      "purpose": "Shows a task.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "title": "string",
+          "intro": "string"
+        }
+      },
+      "composition": [
+        {
+          "page-shell": {
+            "main": [
+              {
+                "heading": {
+                  "rank": 1,
+                  "text": "@content.title"
+                }
+              },
+              {
+                "stack": {
+                  "gap": 2,
+                  "children": [
+                    {
+                      "button": {
+                        "label": "@content.title",
+                        "handle": "previous"
+                      }
+                    },
+                    {
+                      "button": {
+                        "label": "@content.title",
+                        "handle": "next"
+                      }
+                    },
+                    {
+                      "button": {
+                        "label": "@content.title",
+                        "handle": "play"
+                      }
+                    },
+                    {
+                      "stack": {
+                        "behaviours": [
+                          {
+                            "slides": {
+                              "playing": true,
+                              "previous": "@handle.previous",
+                              "next": "@handle.next",
+                              "play": "@handle.play"
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "text": {
+                              "text": "@content.title"
+                            }
+                          },
+                          {
+                            "text": {
+                              "text": "@content.intro"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -15,7 +15,7 @@ The list is `left-out.json`. See [concepts](../concepts.md#things-left-out-on-pu
 
 ## auto-playing-carousel
 
-- **Other names:** `carousel`, `slideshow`, `auto-carousel`, `rotating-banner`
+- **Other names:** `auto-carousel`, `rotating-banner`
 - **Why it is left out:** Moving content that will not sit still cannot be read at the pace a person needs, pulls the eye from everything else, and can make some people unwell.
-- **What to do instead:** Show the items in a list. If they must be shown one at a time, use a carousel that only moves when the person presses next or back (not built yet).
+- **What to do instead:** Show the items in a list. If they must be shown one at a time, use the carousel recipe, which is still until a person presses its play button.
 - **Use:** [list](blocks.md#list)
