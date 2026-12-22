@@ -1,3 +1,4 @@
+import { badgeSteps, BADGE_LOOK } from './badge.ts';
 import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVER_CLASSES } from './card-hover.ts';
 import { Hold } from './hold.ts';
@@ -36,7 +37,8 @@ const ICON_FRAMES = ['square', 'padded'] as const;
 const MOVES = ['up', 'down'] as const;
 
 /**
- * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `size`, `weight`, `tone`, `wash`, `outline`, `face`, `tracking`, `leading`, `case`, `icon`, `iconplace`, `iconsize`, `icontone`, `cardhover`, `reach`, `fieldheight`, `arrow`, `submits`, `disabled`. Text slots: `label`, `reason`. Event: `press`.
+ * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `size`, `weight`, `tone`, `wash`, `outline`, `face`, `tracking`, `leading`, `case`, `icon`, `iconplace`, `iconsize`, `icontone`, `cardhover`, `reach`, `fieldheight`, `arrow`, `submits`, `disabled`. Text slots: `label`, `reason`, `badgelabel`. Event: `press`.
+ * With `badgecount` and `badgelabel`, a count stands after the words in a badge, and the button is heard as "Columns, 2 hidden".
  *
  * `size`, `weight`, `tone` and `face` are steps of the brand's size, weight, tone and face scales. Without them the words take the brand's button size, weight and face, and the colour of their emphasis. A `tone` is held readable on the page's surfaces, so it is not drawn on a filled button; it replaces the words' colour in every state, so use it for a button drawn as a field, such as a select's.
  * A `text` button has no padding to its sides. At the compact density it has none above and below either, so it is the
@@ -66,7 +68,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded'] as const;
+  static readonly observedAttributes = ['iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel'] as const;
 
   declare label: string;
   declare density: string;
@@ -94,11 +96,14 @@ export class IrButton extends IrBlock {
   declare paddinginline: string;
   declare paddingblock: string;
   declare submits: string;
+  declare badgecount: string;
+  declare badgelabel: string;
 
   #button: HTMLButtonElement | undefined;
   #words: HTMLSpanElement | undefined;
   #icon: HTMLElement | undefined;
-  readonly #hold = new Hold(this, () => ({ button: this.#button, hide: [this.#words, this.#icon].filter((part): part is HTMLElement => part !== undefined) }));
+  #badge: HTMLElement | undefined;
+  readonly #hold = new Hold(this, () => ({ button: this.#button, hide: [this.#words, this.#icon, this.#badge].filter((part): part is HTMLElement => part !== undefined) }));
 
   /** Holds the button until a run ends. A form calls this on its submit button while the form's action runs. */
   hold(run: Promise<unknown>): void {
@@ -173,6 +178,9 @@ export class IrButton extends IrBlock {
     said.classList.toggle('ir:sr-only', alone);
     if (alone) control.className = `${control.className.replace(/\bir:px-ir-[34]\b/g, '')} ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     const label: Node[] = icon === undefined ? [said] : this.choice('iconplace', ['start', 'end'] as const, 'start') === 'end' ? [said, icon] : [icon, said];
+    const badge = this.#counted(control);
+    // A real space between them, so the words read as "Columns 2" and stay part of the name (2.5.3).
+    if (badge !== undefined) label.push(document.createTextNode(' '), badge);
     if (opens && !alone && this.choice('arrow', ['show', 'none'] as const, 'show') === 'show') {
       const arrow = drawIcon(this.getAttribute('arrowicon') || 'down');
       // The arrow is drawn at the brand's arrow size, which is the icon size unless the brand sets its own.
@@ -188,6 +196,24 @@ export class IrButton extends IrBlock {
       control.replaceChildren(...label, arrow);
     } else control.replaceChildren(...label);
     this.#hold.paint();
+  }
+
+  /**
+   * The count after the words, in a badge (issue 356). The button is then named by its words, the count and what it counts,
+   * so what is seen stays part of what is heard (WCAG 2.5.3). With no count, a count of 0 or no words for it, nothing.
+   */
+  #counted(control: HTMLButtonElement): HTMLElement | undefined {
+    const count = this.count('badgecount');
+    const said = this.getAttribute('badgelabel') ?? '';
+    this.#badge = undefined;
+    if (count === undefined || count === 0 || said === '') return undefined;
+    const shown = new Intl.NumberFormat(this.language()).format(count);
+    const badge = document.createElement('span');
+    badge.className = `${BADGE_LOOK} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
+    badge.textContent = shown;
+    control.setAttribute('aria-label', `${this.getAttribute('label') ?? ''}, ${shown} ${said}`);
+    this.#badge = badge;
+    return badge;
   }
 
   /** The button inside, made once with its listener and kept: a redraw puts the same one back (0053). */

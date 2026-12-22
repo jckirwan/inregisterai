@@ -13,6 +13,10 @@
     "arrow?": {
       "enum": ["show", "none"],
       "description": "Whether the button draws the small arrow after its words. Show is the default."
+    },
+    "badgecount?": {
+      "type": "number",
+      "description": "A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it."
     }
   },
   "text": {
@@ -20,8 +24,17 @@
       "shape": "plain",
       "required": true,
       "purpose": "What the button says. It also names the panel to a screen reader. Required, because the button must have a name."
+    },
+    "badgelabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader hears after the count, such as 'hidden'."
     }
   },
+  "together": [
+    { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
+    { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." }
+  ],
   "slots": ["body"],
   "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether the panel is shown." } },
   "composition": [
@@ -30,6 +43,8 @@
         "tap": "@props.buttontap",
         "expands": true,
         "arrow": "@props.arrow",
+        "badgecount": "@props.badgecount",
+        "badgelabel": "@text.badgelabel",
         "label": "@text.label",
         "handle": "trigger",
         "behaviours": [{ "disclose": { "open": "@local.open", "panel": "@handle.panel" } }],

@@ -669,7 +669,7 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the button are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
-| `value` | string |  | no | The value of the option chosen to start with. After a person picks, their choice is kept. |
+| `value` | string |  | no | The value of the option chosen. A person's pick is kept until the page gives a new value. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
@@ -695,7 +695,6 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 | Name | Type | Starts at | What it is for |
 |---|---|---|---|
 | `open` | boolean | `false` | Whether the list is shown. |
-| `picked` | string | `""` | The value a person picked, once they have. |
 | `words` | string | `""` | The words of the chosen option, shown on the button. |
 
 ### menu
@@ -716,12 +715,19 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 | `tap` | any | `compact`, `roomy` | no |  |
 | `align` | any | `start`, `center`, `end` | no | Where the list lines up along its button: with its start, its middle or its end. The default is start. |
 | `side` | any | `below`, `end` | no | Where the list opens. Below, under its button, as a menu does. End, beside its button, as a submenu placed among another menu's items does: the arrow toward the end opens it and the arrow toward the start puts it away. The default is below. |
+| `badgecount` | number |  | no | A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `badgecount` needs `badgelabel`. A number alone does not say what it counts.
+- `badgelabel` needs `badgecount`. The words are heard after a count, so there must be one.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the button that opens the menu says, such as "Actions". Required, because the button must have a name. |
+| `badgelabel` | plain | no | What a screen reader hears after the count, such as 'hidden'. |
 
 **Slots:** `items`
 
@@ -948,12 +954,19 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 | `buttontap` | any | `compact`, `roomy` | no |  |
 | `align` | any | `start`, `center`, `end` | no | Where the panel lines up along its button: with its start, its middle or its end. The default is start. |
 | `arrow` | any | `show`, `none` | no | Whether the button draws the small arrow after its words. Show is the default. |
+| `badgecount` | number |  | no | A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `badgecount` needs `badgelabel`. A number alone does not say what it counts.
+- `badgelabel` needs `badgecount`. The words are heard after a count, so there must be one.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the button says. It also names the panel to a screen reader. Required, because the button must have a name. |
+| `badgelabel` | plain | no | What a screen reader hears after the count, such as 'hidden'. |
 
 **Slots:** `body`
 

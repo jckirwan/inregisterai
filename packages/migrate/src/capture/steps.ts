@@ -3,6 +3,7 @@
  * writes `gap: 9`, never a length. Near values are one step. A value that fits no scale stays a gap, with the nearest
  * setting. Pure: it reads styles.json, the draft's resolved settings and its scales.
  */
+import { rampPixels } from '../../../check/src/scales.ts';
 import { stepSetting } from '../../../definition/src/index.ts';
 import type { Scale } from '../../../definition/src/index.ts';
 import { distance, firstFamilyOf, hex, pxOf, usedIn } from './styles.ts';
@@ -93,7 +94,8 @@ const CATEGORIES: readonly Category[] = [
 
 function readAs(read: Read, value: string): number | undefined {
   const v = value.trim();
-  if (read === 'length') return pxOf(v);
+  // A setting may work its size out, such as an in-between space step, half way between its neighbours.
+  if (read === 'length') return pxOf(v) ?? rampPixels(v);
   if (read === 'radius') {
     const n = pxOf(v);
     return n === undefined ? undefined : n >= 999 ? 9999 : n;

@@ -358,6 +358,7 @@ Starts an action when pressed.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `dashed` | boolean |  | no | Draws a second button's edge dashed, in its edge colour, such as a button that adds another item. Only for the secondary emphasis. |
 | `padded` | boolean |  | no | Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis. |
+| `badgecount` | number |  | no | A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as "Columns, 2 hidden". With 0 nothing is shown. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. |
 | `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
@@ -373,6 +374,9 @@ Starts an action when pressed.
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `badgecount` needs `badgelabel`. A number alone does not say what it counts.
+- `badgelabel` needs `badgecount`. The words are heard after a count, so there must be one.
+- `badgecount` cannot go with `iconframe`. A button drawn as its icon alone has no room for a count.
 - `iconplace` needs `icon`. It places an icon, so it needs one.
 - `iconalone` needs `icon`. With only the icon shown, there must be an icon to show.
 - `move` needs `iconframe`. The move symbol is drawn alone, so it needs a frame to sit in.
@@ -407,6 +411,7 @@ Starts an action when pressed.
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the button says. |
+| `badgelabel` | plain | no | What a screen reader hears after the count, such as 'hidden'. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
@@ -435,6 +440,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `react` | any | `none`, `lift` | no | How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none. |
 | `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. The default is none. |
 | `labelledby` | string |  | no | A part inside the card that names it, as @handle.name, such as its headline. The card is then a named group, which a screen reader finds as one thing. |
+| `kind` | any | `article`, `status` | no | What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as "Loading books"; it needs a name. Left out, a named card is a group. |
 | `gap` | any | `0`, `1`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `padding` | any | `0`, `1`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
@@ -445,6 +451,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `kind: status` needs `label` or `labelledby`. A status with no name does not say what it is about.
 - `tone: info` or `tone: success` or `tone: warning` or `tone: danger` cannot go with `emphasis`. A tone draws the card as a message, in place of its emphasis, so only one of them can say how it is framed.
 - `tone: info` or `tone: success` or `tone: warning` or `tone: danger` cannot go with `picked`. A message in the page is not something a person picks, and the pick look would hide the tone's edge.
 - `labelledby` cannot go with `label`. A group has one name: the words of a part inside it, or a label of its own, not both.

@@ -228,15 +228,23 @@
     "default": "2px"
   },
   "--tick-size": {
-    "purpose": "How wide and tall the box of a checkbox or a radio is. The row it sits in keeps the tap height, so the target stays as large. The default is 20px.",
+    "purpose": "How wide and tall the box of a checkbox or a radio is. Its box is never under 24px tall, so a shorter track still meets WCAG 2.5.8. The default is 20px.",
     "default": "20px"
+  },
+  "--toggle-padding-inline-compact": {
+    "purpose": "The room to each side of a toggle button's words at the compact density step, such as 11px. The default is space step 4, its room at any density.",
+    "default": "var(--space-4)"
+  },
+  "--toggle-padding-block-compact": {
+    "purpose": "The room above and below a toggle button's words at the compact density step. With 0px it is the compact control height. The default is space step 2.",
+    "default": "var(--space-2)"
   },
   "--switch-width": {
     "purpose": "How wide a switch's track is. The knob travels the width less the height.",
     "default": "2.75rem"
   },
   "--switch-height": {
-    "purpose": "How tall a switch's track is. The row it sits in keeps the tap height, so the target stays as large.",
+    "purpose": "How tall a switch's track is. Its box is never under 24px tall, so a shorter track still meets WCAG 2.5.8.",
     "default": "1.5rem"
   },
   "--switch-thumb": {

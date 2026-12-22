@@ -306,12 +306,27 @@ function checkLeast(id: string, name: string, scale: Scale, least: number, token
 }
 
 /**
- * The size of a step for putting steps in order: a length, or a `calc()` that multiplies one length by a number, as a brand
- * writes a step that follows another (`calc(15px * 1.35)` once its `var()` is followed). Undefined for anything else.
+ * The size of a step for putting steps in order: a length, a `calc()` that multiplies one length by a number, as a brand
+ * writes a step that follows another (`calc(15px * 1.35)` once its `var()` is followed), half way between two of these
+ * (`calc((8px + 14px) / 2)`, the default of an in-between space step), or the `min()` or `max()` of them (the default of
+ * a short width). Undefined for anything else.
  */
 export function rampPixels(value: string): number | undefined {
   const plain = pixels(value);
   if (plain !== undefined) return plain;
+  const call = /^(min|max)\((.*)\)$/i.exec(value.trim());
+  if (call !== null) {
+    const sizes = splitArgs(call[2] ?? '').map(rampPixels);
+    if (sizes.some(size => size === undefined)) return undefined;
+    return (call[1]?.toLowerCase() === 'min' ? Math.min : Math.max)(...(sizes as number[]));
+  }
+  const middle = /^calc\(\s*\((.*)\)\s*\/\s*2\s*\)$/i.exec(value.trim());
+  if (middle !== null) {
+    const [low, high, more] = (middle[1] ?? '').split(/\s\+\s/);
+    const [one, other] = [low, high].map(part => (part === undefined ? undefined : rampPixels(part)));
+    // Neighbours in the wrong order are the mistake, and are reported themselves, so what is half way between them is not.
+    return more !== undefined || one === undefined || other === undefined || one > other ? undefined : (one + other) / 2;
+  }
   const product = /^calc\(\s*([^()*\s]+)\s*\*\s*([^()*\s]+)\s*\)$/i.exec(value.trim());
   if (product === null) return undefined;
   const [left, right] = [product[1] ?? '', product[2] ?? ''];

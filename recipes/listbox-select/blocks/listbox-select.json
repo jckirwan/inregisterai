@@ -17,7 +17,7 @@
     },
     "value?": {
       "type": "string",
-      "description": "The value of the option chosen to start with. After a person picks, their choice is kept."
+      "description": "The value of the option chosen. A person's pick is kept until the page gives a new value."
     },
     "tap?": "scale:tap",
     "labelunseen?": {
@@ -48,7 +48,6 @@
   "events": { "change": { "value": "string" } },
   "local": {
     "open": { "shape": "boolean", "start": false, "purpose": "Whether the list is shown." },
-    "picked": { "shape": "string", "start": "", "purpose": "The value a person picked, once they have." },
     "words": { "shape": "string", "start": "", "purpose": "The words of the chosen option, shown on the button." }
   },
   "composition": [
@@ -109,7 +108,7 @@
                     "behaviours": [
                       {
                         "pick-option": {
-                          "value": { "@local.picked": "or", "else": "@props.value" },
+                          "value": "@props.value",
                           "by": "@handle.trigger",
                           "labelledby": "@handle.name"
                         }
@@ -118,7 +117,7 @@
                       "type-ahead"
                     ],
                     "on choose": [
-                      { "set": { "local.picked": "@event.value", "local.words": "@event.words", "local.open": false } },
+                      { "set": { "local.words": "@event.words", "local.open": false } },
                       { "raise": { "change": { "value": "@event.value" } } }
                     ],
                     "on named": { "set": { "local.words": "@event.words" } },

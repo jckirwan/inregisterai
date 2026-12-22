@@ -15,7 +15,7 @@ const wordsOf = (item: Item): string => (item.element.getAttribute('label') ?? i
  * is heard as the field, with the chosen words as its value.
  *
  * The chosen option is the one whose value is `value`. Enter, Space or a press on an option raises `choose` with its value and
- * words; the composition sets `value`, closes the list and says it changed. Moving between options is roving-focus's and typing a
+ * words, and is the chosen one from then on; the composition closes the list and says it changed. When the page gives a new `value`, that is chosen instead. Moving between options is roving-focus's and typing a
  * letter type-ahead's, on the same atom. Whenever the chosen option's words are known or change, as when the language changes, it
  * raises `named` with them, so the button can show them; nothing is chosen for the page by this.
  */
@@ -24,10 +24,17 @@ export const behaviour: Behaviour = {
   attach(context) {
     const { element } = context;
     let value = '';
+    /** What the page last gave, and what a person picked since: their pick holds until the page gives a new value (issue 356). */
+    let page: string | undefined;
+    let last: Readonly<Record<string, unknown>> = {};
     let named: string | undefined;
     let told: readonly HTMLElement[] = [];
     const itemOf = (target: EventTarget | null): Item | undefined => context.items().find(item => target instanceof Node && item.element.contains(target));
-    const choose = (item: Item): void => context.raise('choose', { value: valueOf(item), words: wordsOf(item) });
+    const choose = (item: Item): void => {
+      value = valueOf(item);
+      draw(last);
+      context.raise('choose', { value, words: wordsOf(item) });
+    };
     const onKey = (event: KeyboardEvent): void => {
       if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ')) return;
       const item = itemOf(event.target);
@@ -77,7 +84,10 @@ export const behaviour: Behaviour = {
         named = undefined;
       },
       update(reads) {
-        value = text(reads['value']);
+        const given = text(reads['value']);
+        if (given !== page) value = given;
+        page = given;
+        last = reads;
         draw(reads);
       },
       detach() {
