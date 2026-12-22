@@ -10,7 +10,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { chromium } from 'playwright';
+import { chromium } from '../browser/playwright.ts';
 import type { Browser } from 'playwright';
 import { loadDefinition } from '../../packages/definition/src/index.ts';
 import { blocksStylesheet } from '../../packages/release/src/css.ts';
