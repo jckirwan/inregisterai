@@ -21,7 +21,9 @@ export abstract class IrBlock extends HTMLElement {
   #ready = false;
   #painted: readonly string[] = [];
   #target: Element | undefined;
-  #watch: MutationObserver | undefined;
+  #watched = false;
+  /** One watcher for every block of the page, since a long list has thousands of blocks (issue 362). */
+  static #watch: MutationObserver | undefined;
   #kids: MutationObserver | undefined;
   #guard: MutationObserver | undefined;
   #warned = false;
@@ -38,12 +40,15 @@ export abstract class IrBlock extends HTMLElement {
     this.#settle();
     this.#hand();
     // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
-    if (this.#watch === undefined && typeof MutationObserver !== 'undefined') {
-      this.#watch = new MutationObserver(() => {
-        this.#restore();
-        this.#hand();
+    if (!this.#watched && typeof MutationObserver !== 'undefined') {
+      this.#watched = true;
+      IrBlock.#watch ??= new MutationObserver(records => {
+        for (const block of new Set(records.map(record => record.target as IrBlock))) {
+          block.#restore();
+          block.#hand();
+        }
       });
-      this.#watch.observe(this, { attributes: true });
+      IrBlock.#watch.observe(this, { attributes: true });
     }
     // One blocks stylesheet per page (0051): a second copy, or one of another release, is said when a block first meets it.
     checkStylesheets();
@@ -176,6 +181,14 @@ export abstract class IrBlock extends HTMLElement {
   }
 
   /**
+   * For a block that `takesHeld`: what it has taken off the page whole since this was last asked, such as a table's rows. The
+   * page drawer leaves what is inside those where it is, and takes out everything else that went (issue 362).
+   */
+  takenWhole(): ReadonlySet<Node> {
+    return new Set();
+  }
+
+  /**
    * Whether `id` and `aria-*` set on the block belong to the element it drew. A block says yes when the drawn element is
    * the one a screen reader or a label should find (the list, the form, the picture). A block that sets its own `aria-*` on itself says no.
    */
@@ -206,6 +219,8 @@ export abstract class IrBlock extends HTMLElement {
       }
       if (wanted !== '' && !this.classList.contains(wanted)) this.classList.add(wanted);
     }
+    // Most blocks in a long list declare neither, and are not searched for controls (issue 362).
+    if (!own.includes('density') && !own.includes('disabled')) return;
     const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea')];
     if (own.includes('density')) {
       const step = this.scaleStep('density', '');

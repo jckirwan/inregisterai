@@ -280,5 +280,11 @@
     "mark-one-record": { "ms": 100, "why": "One record hidden: one row goes and the others are left as they are." },
     "unrelated-field-of-a-slice": { "ms": 80, "why": "A field the list does not read, in a slice it is handed: nothing is worked out or drawn." },
     "sort": { "ms": 250, "why": "Every row moves and none is made or drawn again. The browser lays the table out once." }
+  },
+  "table": {
+    "filter-to-60": { "times": 2.3, "why": "240 rows go. Measured about 1.9 to 2.0 times plain DOM (2.4 to 2.6 before issue 362): the rows that stay are walked again. The goal is 1.3." },
+    "filter-back-to-300": { "times": 1.7, "why": "240 rows of blocks are made. Measured about 1.4 to 1.5 times: style and layout are the same on both sides, the rest is making the blocks. The goal is 1.3." },
+    "sort": { "times": 1.3, "why": "Every row stays and most move. Measured about 1.0 times: style and layout are nearly all of it." },
+    "typed-letter": { "times": 3.2, "why": "150 rows go on one letter. Measured about 2.4 to 2.8 times (3.2 to 3.5 before issue 362) of about 7ms: the rows that stay are walked again. The goal is 1.3." }
   }
 }
