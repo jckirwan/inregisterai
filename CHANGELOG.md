@@ -29,6 +29,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - **An open menu, popover or list stays by its button on a scrolled page** (#361). On a card, the atoms' stylesheet beat the panel's placement, so it was drawn the scrolled distance away, and focus moving into it could jump the page to the top.
 - **A button half out of sight is scrolled into view as its menu, popover or list opens** (#361), without animation. A button in view does not move the page.
+- **An icon named on a part of a composition is in the generated set,** such as `"trigger.icon"`, and so is each choice of a setting with a fixed list that ends up as an icon (#361). Where a name cannot be known, IR806 says so.
 - **A disabled item no longer stops the arrow keys, Home or End** in a menu or another list (#359).
 - `listbox-select` follows a new value from the page, such as a choice changed by the address (#356).
 - A new-window link in rich text no longer changes the height of its line, and bold words use `--weight-bold` (#352).

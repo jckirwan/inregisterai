@@ -13,7 +13,7 @@ import { closestNames } from './suggest.ts';
  * IR803 a page or composite asks for an icon that a brand's icon set does not have
  * IR804 a pinned icon names a set that is not registered, or that does not have the icon
  * IR805 a brand's icon set lacks an icon the blocks draw for themselves
- * IR806 an icon setting is given a bound value, not a name typed in
+ * IR806 an icon setting is given a value whose name cannot be known: not typed in, nor from a fixed list
  * IR807 an alias in an icon set points at an icon the set does not have
  * IR808 an icon set's name is not lowercase letters, digits and hyphens, or the set is over 2 MB
  * IR809 an icon set is not the shape an icon set has
@@ -179,9 +179,9 @@ function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string
       out.push(
         error(
           'IR806',
-          `"${use.card}" gives an icon a value that is bound, not a name typed in.`,
+          `"${use.card}" gives an icon a value whose name cannot be known before the page is drawn.`,
           use.file,
-          'Type the icon name in. To choose between two icons, put each on its own node and show one with "when".',
+          'Type the icon name in, or bind a setting with a fixed list of icons, or one of format "icon". To choose between two icons by data, put each on its own node and show one with "when".',
         ),
       );
       continue;
