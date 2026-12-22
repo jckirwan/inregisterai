@@ -627,6 +627,13 @@
                                           "tracking": "wide",
                                           "label": "@content.samples.link"
                                         }
+                                      },
+                                      {
+                                        "link": {
+                                          "to": "/how-it-works",
+                                          "leading": "tight",
+                                          "label": "@content.samples.link"
+                                        }
                                       }
                                     ]
                                   }

@@ -16,6 +16,7 @@ interface Seen {
   readonly pressed: { readonly before: Shown; readonly after: Shown; readonly washed: boolean; readonly filled: boolean; readonly square: boolean };
   readonly saving: { readonly button: Saved; readonly toggle: Saved };
   readonly skipped: Readonly<Record<string, unknown>>;
+  readonly link: { readonly plain: string; readonly tight: string; readonly screens: string };
   readonly errors: readonly string[];
 }
 
@@ -81,5 +82,17 @@ describe('a card skipped while off screen (#368)', () => {
   test('on screen only, so print draws every card', async () => {
     const styles = await Bun.file(join(import.meta.dir, '..', 'src', 'styles.css')).text();
     expect(styles).toMatch(/@media screen \{\s*\[data-ir-skip\] \{\s*content-visibility: auto;\s*contain-intrinsic-block-size: auto var\(--ir-skip-height\);/);
+  });
+});
+
+describe('the lines of a link (#368)', () => {
+  test('take a leading step, as text does, also per screen', () => {
+    expect(classes(seen.link.tight)).toContain('ir-leading-tight');
+    expect(classes(seen.link.screens)).toEqual(expect.arrayContaining(['ir-leading-tight', 'ir:lg:ir-leading-normal']));
+  });
+
+  test('stand the brand\'s body leading apart with no step, as text does', () => {
+    expect(classes(seen.link.plain)).toContain('ir:leading-(--body-leading,inherit)');
+    expect(classes(seen.link.tight)).not.toContain('ir:leading-(--body-leading,inherit)');
   });
 });

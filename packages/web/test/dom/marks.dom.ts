@@ -123,6 +123,10 @@ const watchedAgain = watched.has(card);
 attached?.detach();
 seen['skipped'] = { unmeasured, empty, measured, stillWatched, watchedAgain, gone: marks() };
 
+// Point 5: a link's lines stand as far apart as the words round it.
+const linked = (attributes: Readonly<Record<string, string>>) => make('ir-link', { to: '/a', label: 'An address', ...attributes }).querySelector('a')?.className ?? '';
+seen['link'] = { plain: linked({}), tight: linked({ leading: 'tight' }), screens: linked({ leading: 'tight lg:normal' }) };
+
 await tick();
 console.log(JSON.stringify({ ...seen, errors }));
 process.exit(0);

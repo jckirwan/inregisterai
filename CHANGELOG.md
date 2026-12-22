@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- **`leading` on `link`** (#368), a step of the leading scale, also per screen, as `text` has it, so a wrapped address stands as tall as the words round it. With no step a link now reads the brand's `--body-leading`, as `text` does.
 - **A card skipped while off screen** ([0083](docs/decisions/0083-marks-in-a-long-list.md), #368). The `skip-offscreen` behaviour, on the cards of a long list, sets `content-visibility: auto` once a card has been drawn and keeps its height, so the page's height does not move. Print draws every card. It is off unless a composition names it, and only a framed card takes it (IR157).
 - **A toggle button waits for its own save** (#368). While the action its `change` runs is under way, it takes no second press, and after the brand's short wait says `aria-busy` and `aria-disabled`, with focus kept and nothing drawn differently. A button already did this, with a spinner. No setting is needed, and `disabled` with a `reason` stays for a control that cannot be used.
 - **A small toggle button with an icon alone** (#368). With `iconalone` at the compact density, or with a `tap` step, it is a square of that height, down to 24px where the brand asks for it.
