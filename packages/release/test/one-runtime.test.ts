@@ -9,6 +9,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writ
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { loadDefinition, resolveToken } from '@inregister/definition';
+import { RELEASE_VERSION } from '../../web/src/release.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const SAMPLE = loadDefinition(join(ROOT, 'definition'));
@@ -89,7 +90,7 @@ describe('a site with the release in its own folder and installed as a package (
     expect(generated.exitCode).toBe(0);
     const blocks = readFileSync(join(at, 'src', 'inregister', 'web', 'blocks.js'), 'utf8');
     expect(blocks).toContain("import '@inregister/release/blocks/heading';");
-    expect(blocks).toContain('two copies of 0.10');
+    expect(blocks).toContain(`two copies of ${RELEASE_VERSION}`);
     const app = await runApp(at, APP);
     expect(app.stderr).toBe('');
     expect(app.stdout).toBe('true');
