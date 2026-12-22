@@ -1,5 +1,6 @@
-import { addressFields, isBind, isPage, sliceOfPath } from '@inregister/definition';
+import { addressFields, isPage } from '@inregister/definition';
 import type { Definition, PageCard, Schema, StateSlice } from '@inregister/definition';
+import { addressedPaths, readsAsSecret, traceValues } from './address-flow.ts';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
@@ -17,15 +18,7 @@ import { allCards } from './walk.ts';
  */
 
 const PLAIN = /^[A-Za-z0-9._~-]+$/;
-const SECRET = /(password|passwd|passcode|passphrase)s?$|^(pwd|secret|token|otp|totp|apikey|onetimecode|credential)s?$/;
-
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** Does a name read as a password, token, secret or one-time code? Its words are read apart and in twos and threes, so `apiKey` and `one-time-code` count. */
-function readsAsSecret(name: string): boolean {
-  const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(word => word !== '');
-  return words.some((_, at) => [1, 2, 3].some(length => at + length <= words.length && SECRET.test(words.slice(at, at + length).join(''))));
-}
 
 /** Can a value of this shape be written as words and read back? */
 function writable(shape: Schema): boolean {
@@ -36,11 +29,10 @@ function writable(shape: Schema): boolean {
 
 export function checkAddress(definition: Definition, out: Problem[]): void {
   const slices = definition.contract.state;
-  const fileOf = (name: string): string => Object.values(definition.owners).find(owner => name in owner.slices)?.file ?? 'contract/state.json';
   const addressed = Object.keys(slices).filter(name => slices[name]?.address !== undefined);
 
-  for (const name of addressed) checkSlice(name, slices[name] as StateSlice, `${fileOf(name)}: ${name}`, out);
-  checkSetters(definition, out);
+  for (const name of addressed) checkSlice(name, slices[name] as StateSlice, `${fileOf(definition, name)}: ${name}`, out);
+  checkRoutes(definition, out);
 
   const listed = new Set<string>();
   for (const card of allCards(definition)) {
@@ -48,7 +40,7 @@ export function checkAddress(definition: Definition, out: Problem[]): void {
     checkPage(definition, card, listed, out);
   }
   for (const name of addressed) {
-    if (!listed.has(name)) out.push(warning('IR663', `The shared state "${name}" names fields for the address, but no page lists it, so nothing is written.`, `${fileOf(name)}: ${name}.address`, `Add "address": ["${name}"] to the page whose address should hold them, or take "address" out of the slice.`));
+    if (!listed.has(name)) out.push(warning('IR663', `The shared state "${name}" names fields for the address, but no page lists it, so nothing is written.`, `${fileOf(definition, name)}: ${name}.address`, `Add "address": ["${name}"] to the page whose address should hold them, or take "address" out of the slice.`));
   }
 }
 
@@ -98,29 +90,27 @@ function checkSlice(name: string, slice: StateSlice, where: string, out: Problem
   }
 }
 
-/** What an action puts in a field that is kept in the address. */
-function checkSetters(definition: Definition, out: Problem[]): void {
-  const slices = definition.contract.state;
-  for (const [name, action] of Object.entries(definition.contract.actions)) {
-    for (const [path, value] of Object.entries(action.sets ?? {})) {
-      const found = sliceOfPath(slices, path);
-      const fields = found === undefined ? [] : addressFields(slices[found.slice]?.address);
-      if (found === undefined || !fields.some(field => found.rest.length === 0 || field.field === found.rest[0])) continue;
-      if (!isBind(value)) continue;
-      const [from, ...rest] = value.$bind.split('.');
-      if (from !== 'result' && !(from === 'args' && readsAsSecret(rest.join('.')))) continue;
-      const file = Object.values(definition.owners).find(owner => name in owner.actions)?.file ?? 'contract/actions.json';
-      out.push(
-        error(
-          'IR661',
-          from === 'result' ? `The action "${name}" sets "${path}", which is kept in the address, from what its call answered.` : `The action "${name}" sets "${path}", which is kept in the address, from "${value.$bind}", which reads as a secret.`,
-          `${file}: ${name}.sets.${path}`,
-          'An address holds only what the person chose. Keep this value in a field that is not in "address".',
-        ),
-      );
-    }
+/** What can travel into a field that is kept in the address, by any route. */
+function checkRoutes(definition: Definition, out: Problem[]): void {
+  const fields = addressedPaths(definition);
+  if (fields.length === 0) return;
+  const reaching = traceValues(definition);
+  for (const { slice, field } of fields) {
+    const found = [...reaching(`${slice}.${field}`).values()];
+    const from = found[0];
+    if (from === undefined) continue;
+    out.push(
+      error(
+        'IR661',
+        `The field "${field}" of "${slice}" is kept in the address, but it can be filled from ${from.why}.`,
+        found.find(one => one.at !== undefined)?.at ?? `${fileOf(definition, slice)}: ${slice}.address.${field}`,
+        'An address holds only what the person chose. Keep this value in a field that is not in "address", and do not pass it on to the action that sets this one.',
+      ),
+    );
   }
 }
+
+const fileOf = (definition: Definition, slice: string): string => Object.values(definition.owners).find(owner => slice in owner.slices)?.file ?? 'contract/state.json';
 
 /** One page's address: every name it lists is a slice with `address`, and no two fields there have one name. */
 function checkPage(definition: Definition, page: PageCard, listed: Set<string>, out: Problem[]): void {

@@ -8,9 +8,9 @@ import { definition } from '../../src/definition.ts';
 
 const slice = {
   purpose: 'What the list is narrowed by.',
-  shape: { type: 'object', properties: { query: { type: 'string' }, areas: { type: 'array', items: { type: 'string' } }, open: { type: 'boolean' } } },
-  initial: { query: '', areas: [], open: true },
-  address: { query: 'q', areas: 'area', open: 'open' },
+  shape: { type: 'object', properties: { query: { type: 'string' }, authors: { type: 'array', items: { type: 'string' } }, open: { type: 'boolean' } } },
+  initial: { query: '', authors: [], open: true },
+  address: { query: 'q', authors: 'author', open: 'open' },
 } as const;
 
 const list = { name: 'list-page', level: 'page', kind: 'composition', purpose: 'A list.', route: '/list', address: ['list'], composition: [{ use: 'text', text: { text: { $bind: 'state.list.query' } } }] };
@@ -20,7 +20,7 @@ defineBlocks();
 definePage();
 const layer = createContractLayer({
   state: { list: slice },
-  actions: { 'list.set': { purpose: 'Sets the filters.', sets: { 'list.query': { $bind: 'args.query' }, 'list.areas': { $bind: 'args.areas' }, 'list.open': { $bind: 'args.open' } } } },
+  actions: { 'list.set': { purpose: 'Sets the filters.', sets: { 'list.query': { $bind: 'args.query' }, 'list.authors': { $bind: 'args.authors' }, 'list.open': { $bind: 'args.open' } } } },
   plan: {
     owners: { list: { provides: ['list', 'list.set'], slices: ['list'], hasCode: false, wait: 1000 } },
     names: { list: 'list', 'list.set': 'list' },
@@ -55,7 +55,7 @@ overlayStack().register('window');
 
 Reflect.set(window, 'test', {
   state: () => stateAt(layer.state.get(), 'list'),
-  set: (query: string, areas: string[] = [], open = true) => layer.run({ action: 'list.set', args: { query, areas, open } }),
+  set: (query: string, authors: string[] = [], open = true) => layer.run({ action: 'list.set', args: { query, authors, open } }),
   move(to: string) {
     history.pushState(null, '', to);
     page.setAttribute('route', route());

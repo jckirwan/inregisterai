@@ -12,28 +12,28 @@ A list page with filters is one a person bookmarks, shares and reopens. Today `k
 ### A slice names its fields, a page names its slices
 
 ```json
-"demo.filters": {
+"demo.books": {
   "purpose": "What the list is narrowed by.",
-  "shape": { "query": "string", "areas": ["string"], "low": "string", "offers": "boolean", "open": "boolean" },
-  "initial": { "query": "", "areas": [], "low": "", "offers": false, "open": true },
-  "address": { "query": "q", "areas": "area", "low": "min", "offers": "offer", "open": { "name": "open", "yes": "1", "no": "0" } }
+  "shape": { "query": "string", "authors": ["string"], "from": "string", "signed": "boolean", "available": "boolean" },
+  "initial": { "query": "", "authors": [], "from": "", "signed": false, "available": true },
+  "address": { "query": "q", "authors": "author", "from": "from", "signed": "signed", "available": { "name": "available", "yes": "1", "no": "0" } }
 }
 ```
 
 ```json
-{ "name": "list-page", "level": "page", "address": ["demo.filters"] }
+{ "name": "list-page", "level": "page", "address": ["demo.books"] }
 ```
 
 - `address` on a slice maps a **field** to its **name in the address**. A name alone, or `{ "name", "yes", "no" }` for yes or no. `yes` is `1` and `no` is `0` when left out. A field not listed is never in the address.
 - `address` on a page lists the slices whose fields that page's address holds. It also activates their owners, as `activates` does, so the values are there before the page is first drawn.
 - Both are declarations. A target with an address honours them. A target with none ignores them, and the slice works as any other.
 
-A field may be words, a number, a whole number, yes or no, one of a fixed set, or a list of words or of a fixed set. A number a person types, such as a lowest price, is best kept as words, so it is written back as typed.
+A field may be words, a number, a whole number, yes or no, one of a fixed set, or a list of words or of a fixed set. A number a person types, such as a first year of printing, is best kept as words, so it is written back as typed.
 
 ### What is written
 
 - A field at its `initial` value is left out.
-- A list is written with commas: `area=north,south`. A comma inside an item is written `\,`, and a backslash `\\`. A backslash before anything else is itself, so links made before this still read.
+- A list is written with commas: `author=austen,eliot`. A comma inside an item is written `\,`, and a backslash `\\`. A backslash before anything else is itself, so links made before this still read.
 - A yes or no field is written in the slice's words. A field that starts yes is written as `no` when turned off.
 - Names the slices do not own are left as they were, byte for byte, in their order, with the part after `#`. Owned names follow them, in the order the fields are declared.
 
@@ -63,13 +63,29 @@ The overlay stack adds one history entry for each open overlay ([0053](0053-only
 
 ### Never in the address
 
-An address is written to history, server logs, referrers and messages people send. So the check refuses, with no way to switch it off:
+An address is written to history, server logs, referrers and messages people send. So the check follows every route a value can take through the definition, and refuses, with no way to switch it off, any route that ends in a field kept in the address and starts at one of these:
 
-- a slice marked `visitor: true` ([0060](0060-the-signed-in-visitor-and-the-gateway.md));
-- a field, or a name in the address, that reads as a password, token, secret or one-time code;
-- a field an action sets from a call's answer, or from an argument that reads as one of those.
+| Starts at | Refused |
+|---|---|
+| A call's answer: an action's `result.`, a page's `data.`, and anything filled from either | Whenever the definition hands it on |
+| The visitor's own: a slice marked `visitor: true` ([0060](0060-the-signed-in-visitor-and-the-gateway.md)), and the answer of a call that is the visitor's | Always, also when a person picks it from a control |
+| A secret: a path, field or argument that reads as a password, token, secret or one-time code, and what is typed in a field whose `type` is written `password`, or whose `field` or `name` reads as a secret | Always |
+| Owner code: anything a slice or an action of an owner with `code` holds | Always, because the check cannot read code |
 
-There is no safe form for a visitor-only value here, and no setting allows it. The name test is a net, not a proof: it cannot know that a field called `note` holds a secret. What keeps a secret out is that nothing is written unless a field is listed by name.
+A slice marked `visitor: true` may not have `address` at all, and no field or name in the address may read as a secret.
+
+The routes followed: an action's `sets`; `runs` and their `with`, through any number of actions, circles included; binds nested in groups, lists, helper `args` and word blanks; a whole answer, group, slice or set of arguments passed on; state read by a `runs` argument or by a page; settings, `reach`, slot content and local values of compositions; events a composition raises; and the arguments of every event on a page. A value is followed with everything above and below it, so one marked field marks the group that holds it.
+
+**What a person picks is theirs.** An event from a control carries what the control holds: its settings and words, what is inside its slots, and the parts it points at, or that point at it, by handle. A public answer in there may go to the address this way, because the person chose it: a filter whose choices come from a call works. The visitor's own, a secret and owner code still may not. The check does not ask whether an event needed a person, so a public answer in a control that raises an event by itself also passes.
+
+**Not followed**, so these are promises the check does not make:
+
+- A secret under a name that does not say so, in a value a person types. The name test is a net, not a proof. What keeps a secret out is that nothing is written unless a field is listed by name.
+- Which values `when` shows or hides.
+- Content, which is the definition's own or what the site hands in.
+- The site's own code, which can run any action with any value, or write the store. It is outside the door.
+
+There is no safe form for a visitor-only value here, and no setting allows it.
 
 Sign-in needs nothing from this. The sign-in step is drawn in place of the page at the same address, so when the visitor returns the fields are read again. A site whose sign-in goes to another address carries the whole address to come back to, query and all.
 
@@ -90,8 +106,9 @@ IR658 a field or name that cannot be written; IR659 two fields of one page with 
 ## Consequences
 
 - A filtered page is bookmarked, shared and reopened with no code.
+- A button drawn once for each item of a call's answer cannot hand that item to a field in the address: the definition would be passing the answer on. Offer the choices in a control, such as a select or tabs, and take what its event carries.
 - A link to the page with no query shows the starting values, even for a slice that is kept.
 - Adding a name to a slice is a promise: renaming it breaks links people hold. Changing `initial` changes what an old link without that name shows.
 - Two slices on two different pages may use one name.
 - The plan lists each page's address slices, so a live plan carries a change. An older plan has none, and the address is left alone.
-- Not decided here: the path of an address holding a value, such as `/item/3`; a sort or a page number needs no more than this.
+- Not decided here: the path of an address holding a value, such as `/book/3`; a sort or a page number needs no more than this.
