@@ -15,18 +15,18 @@ const FILTERS: StateSlice = {
     type: 'object',
     properties: {
       query: { type: 'string' },
-      areas: { type: 'array', items: { type: 'string' } },
-      kinds: { type: 'array', items: { enum: ['flat', 'house'] } },
+      authors: { type: 'array', items: { type: 'string' } },
+      kinds: { type: 'array', items: { enum: ['novel', 'poems'] } },
       sort: { enum: ['new', 'low'] },
       low: { type: 'string' },
-      rooms: { type: 'integer' },
+      copies: { type: 'integer' },
       offers: { type: 'boolean' },
       open: { type: 'boolean' },
       note: { type: 'string' },
     },
   },
-  initial: { query: '', areas: [], kinds: [], sort: 'new', low: '', rooms: 0, offers: false, open: true, note: '' },
-  address: { query: 'q', areas: 'area', kinds: 'kind', sort: 'sort', low: 'min', rooms: 'rooms', offers: { name: 'offer', yes: 'y', no: 'n' }, open: 'open' },
+  initial: { query: '', authors: [], kinds: [], sort: 'new', low: '', copies: 0, offers: false, open: true, note: '' },
+  address: { query: 'q', authors: 'author', kinds: 'kind', sort: 'sort', low: 'from', copies: 'copies', offers: { name: 'offer', yes: 'y', no: 'n' }, open: 'open' },
 };
 
 const initial = FILTERS.initial as Record<string, unknown>;
@@ -37,7 +37,7 @@ const read = (search: string, from: unknown = initial): Record<string, unknown> 
 describe('writing the address', () => {
   test('fields at their default are left out', () => {
     expect(written({})).toBe('');
-    expect(written({ query: 'sea view', low: '007', note: 'never in the address' })).toBe('?q=sea+view&min=007');
+    expect(written({ query: 'sea view', low: '007', note: 'never in the address' })).toBe('?q=sea+view&from=007');
   });
 
   test('yes or no takes the words the slice picks, and a field that starts yes is written when off', () => {
@@ -46,9 +46,9 @@ describe('writing the address', () => {
   });
 
   test('a list is written with commas, without blanks or repeats, and a comma inside an item is escaped', () => {
-    expect(written({ areas: ['north', ' ', 'south', 'north', ''] })).toBe('?area=north,south');
-    expect(written({ areas: ['a,b', 'c\\d'] })).toBe('?area=a%5C,b,c%5C%5Cd');
-    expect(read(written({ areas: ['a,b', 'c\\d', 'e & f=#'] }))['areas']).toEqual(['a,b', 'c\\d', 'e & f=#']);
+    expect(written({ authors: ['austen', ' ', 'eliot', 'austen', ''] })).toBe('?author=austen,eliot');
+    expect(written({ authors: ['a,b', 'c\\d'] })).toBe('?author=a%5C,b,c%5C%5Cd');
+    expect(read(written({ authors: ['a,b', 'c\\d', 'e & f=#'] }))['authors']).toEqual(['a,b', 'c\\d', 'e & f=#']);
   });
 
   test('names the slice does not own are left as they were, byte for byte and in order', () => {
@@ -63,17 +63,17 @@ describe('reading the address', () => {
   });
 
   test('an old link reads: commas plain or encoded, repeated names joined, blanks and repeats dropped', () => {
-    expect(read('?area=A,B&area=C%2CA,,%20&min=500000&offer=y').areas).toEqual(['A', 'B', 'C']);
+    expect(read('?author=A,B&author=C%2CA,,%20&from=1850&offer=y').authors).toEqual(['A', 'B', 'C']);
     expect(read('?q=a&q=b').query).toBe('a');
     expect(read('?q=%E0%A4%A').query).toBeString();
   });
 
   test('a value that does not fit its shape is the starting value, with no error', () => {
-    const got = read('?kind=flat,castle&sort=high&rooms=2.5&offer=1&open=yes&q=ok');
+    const got = read('?kind=novel,maps&sort=high&copies=2.5&offer=1&open=yes&q=ok');
     expect(got).toEqual(value({ query: 'ok' }));
-    expect(read('?rooms=3&kind=house,flat&sort=low')).toEqual(value({ rooms: 3, kinds: ['house', 'flat'], sort: 'low' }));
-    expect(read('?rooms=0x10').rooms).toBe(0);
-    expect(read('?rooms=%203').rooms).toBe(0);
+    expect(read('?copies=3&kind=poems,novel&sort=low')).toEqual(value({ copies: 3, kinds: ['poems', 'novel'], sort: 'low' }));
+    expect(read('?copies=0x10').copies).toBe(0);
+    expect(read('?copies=%203').copies).toBe(0);
   });
 
   test('a server reads the state a page starts from', () => {
@@ -148,7 +148,7 @@ const layerOn = (host: AddressHost, slice: StateSlice = FILTERS, given: Plan = p
 
 describe('the layer and the address', () => {
   test('entering a page reads its address before anything is drawn, and never writes it', () => {
-    const host = fakeHost('/results?q=sea&min=abc#top');
+    const host = fakeHost('/results?q=sea&from=abc#top');
     const layer = layerOn(host);
     const seen: unknown[] = [];
     layer.state.subscribe(state => seen.push(stateAt(state, 'list.query')));

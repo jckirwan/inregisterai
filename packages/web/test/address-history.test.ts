@@ -57,12 +57,12 @@ async function open(path: string): Promise<Page> {
 
 describe('the address in a real browser', () => {
   test('the first drawing matches the address, and reload opens the same view', async () => {
-    const page = await open('/list?utm=a%20b&q=sea&area=North,South&open=0');
+    const page = await open('/list?utm=a%20b&q=sea&author=Austen,Eliot&open=0');
     expect(await call<string[]>(page, 'shown')).toEqual(['sea']);
-    expect(await call<unknown>(page, 'state')).toEqual({ query: 'sea', areas: ['North', 'South'], open: false });
-    expect(address(page)).toBe('/list?utm=a%20b&q=sea&area=North,South&open=0');
+    expect(await call<unknown>(page, 'state')).toEqual({ query: 'sea', authors: ['Austen', 'Eliot'], open: false });
+    expect(address(page)).toBe('/list?utm=a%20b&q=sea&author=Austen,Eliot&open=0');
     await page.reload();
-    await settles(page, '/list?utm=a%20b&q=sea&area=North,South&open=0', 'sea');
+    await settles(page, '/list?utm=a%20b&q=sea&author=Austen,Eliot&open=0', 'sea');
     await page.close();
   }, 30_000);
 
@@ -77,7 +77,7 @@ describe('the address in a real browser', () => {
     await page.reload();
     await page.waitForFunction(() => Reflect.get(window, 'test') !== undefined);
     await page.waitForFunction(() => (Reflect.get(window, 'test') as { state(): unknown }).state() !== undefined, undefined, { timeout: 5000 });
-    expect(await call<unknown>(page, 'state')).toEqual({ query: words, areas: ['a,b', 'c\\d'], open: true });
+    expect(await call<unknown>(page, 'state')).toEqual({ query: words, authors: ['a,b', 'c\\d'], open: true });
     await page.close();
   }, 30_000);
 

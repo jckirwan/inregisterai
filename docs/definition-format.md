@@ -698,10 +698,10 @@ A filtered view can be bookmarked, shared and reopened: a slice names the fields
 ```json
 "slices": {
   "list.filters": {
-    "purpose": "What the list is narrowed by.",
-    "shape": { "query": "string", "areas": ["string"], "low": "string", "offers": "boolean", "open": "boolean" },
-    "initial": { "query": "", "areas": [], "low": "", "offers": false, "open": true },
-    "address": { "query": "q", "areas": "area", "low": "min", "offers": "offer", "open": { "name": "open", "yes": "1", "no": "0" } }
+    "purpose": "What the book list is narrowed by.",
+    "shape": { "query": "string", "authors": ["string"], "from": "string", "signed": "boolean", "available": "boolean" },
+    "initial": { "query": "", "authors": [], "from": "", "signed": false, "available": true },
+    "address": { "query": "q", "authors": "author", "from": "from", "signed": "signed", "available": { "name": "available", "yes": "1", "no": "0" } }
   }
 }
 ```
@@ -710,7 +710,7 @@ A filtered view can be bookmarked, shared and reopened: a slice names the fields
 { "name": "list-page", "level": "page", "address": ["list.filters"] }
 ```
 
-That page's address then reads and writes like `/list?q=sea&area=north,south&min=500000&offer=1&open=0`.
+That page's address then reads and writes like `/list?q=sea&author=austen,eliot&from=1850&signed=1&available=0`.
 
 - A field not listed is never in the address. A field at its `initial` value is left out, and a name that is missing means `initial`.
 - A field may be words, a number, a whole number, yes or no, one of a fixed set, or a list of words or of a fixed set. Keep a number a person types as words, so it is written back as typed.
@@ -718,7 +718,7 @@ That page's address then reads and writes like `/list?q=sea&area=north,south&min
 - A value that does not fit its shape is the starting value, with no error. Names the slices do not own are left as they are.
 - A change replaces the history entry. Back, Forward, a reload and a change of page read the address. A page lists the slice, so its owner is active before the page is first drawn.
 - `keep` still works for the slice's other fields; a field in the address is never taken from storage. `shareAcrossTabs` with `address` is refused.
-- A visitor's slice, a password, token, secret or one-time code, and a value from a call's answer never go in an address (IR661).
+- A visitor's value, a password, token, secret or one-time code, what owner code holds, and a value the definition takes from a call's answer never go in an address, by any route (IR661). A public answer a person picks from a control may. The [record](decisions/0073-a-slice-may-keep-chosen-fields-in-the-pages-address.md#never-in-the-address) says what is and is not followed.
 
 On the web the contract layer does it all from the plan: give `createContractLayer` the definition's `plan`, and let `ir-page` draw (or call `layer.enter(page)` before drawing). A site that changes the query of the page it is on calls `layer.addressChanged()`, and one that writes its own names keeps the others. A server draws the same page with `renderPageToHtml({ ..., address: '?q=sea' })`, or reads the state itself with `stateForAddress`.
 

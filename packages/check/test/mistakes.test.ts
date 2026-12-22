@@ -94,6 +94,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'two-fields-with-one-address-name.json': ['IR659'],
   'page-address-of-a-slice-without-one.json': ['IR660'],
   'password-in-the-address.json': ['IR661'],
+  'answer-runs-into-the-address.json': ['IR661'],
   'address-shared-across-tabs.json': ['IR662'],
   'address-no-page-lists.json': ['IR663'],
   // "@args.planId" in sets is read as a bind, as on a page, so the argument it names must be one the action takes (#137).

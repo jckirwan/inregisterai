@@ -1,0 +1,102 @@
+{
+  "story": "An AI tool saved a form and handed what the backend answered to the search action, which keeps its words in the address.",
+  "owners": {
+    "list": {
+      "purpose": "The list.",
+      "slices": {
+        "list": {
+          "purpose": "What the list is narrowed by.",
+          "shape": {
+            "query": "string"
+          },
+          "initial": {
+            "query": ""
+          },
+          "address": {
+            "query": "q"
+          }
+        }
+      },
+      "actions": {
+        "list.search": {
+          "purpose": "Sets the words.",
+          "takes": {
+            "words": "string"
+          },
+          "sets": {
+            "list.query": "@args.words"
+          }
+        }
+      }
+    },
+    "me": {
+      "purpose": "The person's details.",
+      "actions": {
+        "me.save": {
+          "purpose": "Saves them.",
+          "call": "me.save",
+          "runs": [
+            {
+              "action": "list.search",
+              "with": {
+                "words": "@result.email"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "contract": {
+    "calls": {
+      "me.save": {
+        "purpose": "Saves the person's details.",
+        "backend": {
+          "method": "POST",
+          "path": "/me"
+        },
+        "returns": {
+          "type": "object",
+          "properties": {
+            "email": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "email"
+          ]
+        }
+      }
+    },
+    "backend": {
+      "/me": {
+        "post": {
+          "returns": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "email"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "entries": [
+    {
+      "name": "list-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/list",
+      "purpose": "A list that is narrowed.",
+      "address": [
+        "list"
+      ],
+      "composition": []
+    }
+  ]
+}

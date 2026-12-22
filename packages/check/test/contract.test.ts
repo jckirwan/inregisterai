@@ -301,12 +301,14 @@ describe('fields kept in the address (0073)', () => {
   const found = (address: unknown, change: (slice: Loose) => void = () => undefined, sets?: Loose): string[] =>
     codes(
       checkWith(d => {
-        const slice = d.contract.state['session'] as unknown as Loose;
-        slice['shape'] = { type: 'object', properties: { chosenPlan: { type: 'string' }, on: { type: 'boolean' }, many: { type: 'array', items: { type: 'string' } }, deep: { type: 'object' }, sizes: { type: 'array', items: { type: 'number' } } } };
-        slice['address'] = address;
+        // A slice and an action of their own: the sample's pages hand a call's answer to "session.choosePlan".
+        const slice = { purpose: 'Test.', initial: { chosenPlan: '' }, shape: { type: 'object', properties: { chosenPlan: { type: 'string' }, on: { type: 'boolean' }, many: { type: 'array', items: { type: 'string' } }, deep: { type: 'object' }, sizes: { type: 'array', items: { type: 'number' } } } }, address } as unknown as Loose;
+        const action = { purpose: 'Test.', sets: sets ?? {} };
         change(slice);
-        if (sets !== undefined) (d.owners['session']?.actions['session.choosePlan'] as unknown as Loose)['sets'] = sets;
-        (d.entries['pricing-page'] as unknown as Loose)['address'] = ['session'];
+        (d.contract.state as unknown as Loose)['picked'] = slice;
+        (d.contract.actions as unknown as Loose)['picked.set'] = action;
+        (d.owners as unknown as Loose)['picked'] = { name: 'picked', file: 'state/picked.json', purpose: 'Test.', slices: { picked: slice }, actions: { 'picked.set': action }, extra: [] };
+        (d.entries['pricing-page'] as unknown as Loose)['address'] = ['picked'];
       }),
     );
 
@@ -328,8 +330,8 @@ describe('fields kept in the address (0073)', () => {
     expect(found({ chosenPlan: 'plan' }, slice => void (slice['visitor'] = true))).toContain('IR661');
     for (const name of ['token', 'userPassword', 'api_key', 'client.secret', 'otp', 'pwd', 'one-time-code']) expect({ name, codes: found({ chosenPlan: name }) }).toEqual({ name, codes: ['IR661'] });
     for (const name of ['secretary', 'postcode', 'pinned', 'tokenised']) expect({ name, codes: found({ chosenPlan: name }) }).toEqual({ name, codes: [] });
-    expect(found({ chosenPlan: 'plan' }, undefined, { 'session.chosenPlan': { $bind: 'result.id' } })).toContain('IR661');
-    expect(found({ chosenPlan: 'plan' }, undefined, { session: { $bind: 'result.session' } })).toContain('IR661');
-    expect(found({ chosenPlan: 'plan' }, undefined, { 'session.chosenPlan': { $bind: 'args.password' } })).toContain('IR661');
+    expect(found({ chosenPlan: 'plan' }, undefined, { 'picked.chosenPlan': { $bind: 'result.id' } })).toContain('IR661');
+    expect(found({ chosenPlan: 'plan' }, undefined, { picked: { $bind: 'result.session' } })).toContain('IR661');
+    expect(found({ chosenPlan: 'plan' }, undefined, { 'picked.chosenPlan': { $bind: 'args.password' } })).toContain('IR661');
   });
 });
