@@ -7,7 +7,7 @@
       "importFrom": "@/components/ui/input",
       "page": "shadcn-input",
       "props": {
-        "Label + Input": "text-field variant: tight"
+        "Label + Input": "text-field variant: shadcn.tight"
       },
       "parity": {
         "visual": 59.83,

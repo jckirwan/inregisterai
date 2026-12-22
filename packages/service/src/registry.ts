@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
+import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, unsafeBrandText } from '../../check/src/index.ts';
@@ -168,7 +168,7 @@ function withoutSets(candidate: Definition, before: Definition, gone: ReadonlySe
   const names = new Map<string, Set<string>>();
   for (const name of gone) {
     const set = before.variants?.[name];
-    if (set !== undefined) names.set(set.block, new Set([...(names.get(set.block) ?? []), ...Object.keys(set.variants ?? {})]));
+    if (set !== undefined) names.set(set.block, new Set([...(names.get(set.block) ?? []), ...variantKeys(set)]));
   }
   const entries = { ...candidate.entries };
   for (const [block, taken] of names) {
@@ -358,7 +358,7 @@ export class Registry {
     this.#catchUp();
     const wanted = words.toLowerCase().split(/\s+/).filter(word => word !== '');
     return Object.values(this.#definition.variants ?? {})
-      .map(set => ({ name: set.name, block: set.block, purpose: set.purpose, variants: Object.keys(set.variants ?? {}) }))
+      .map(set => ({ name: set.name, block: set.block, purpose: set.purpose, variants: variantKeys(set) }))
       .filter(set => wanted.length > 0 && wanted.every(word => [set.name, set.block, set.purpose, ...set.variants].join(' ').toLowerCase().includes(word)));
   }
 
@@ -1013,8 +1013,10 @@ export class Registry {
     if (Buffer.byteLength(text) > MAX_VARIANT_SET_BYTES) return refuse(`The variant set "${name}" is too large. The most is 64 KB.`, 'Name fewer variants, or split them into more than one set.');
     const written = Object.values(before.variants ?? {}).filter(set => set.file === variantFile(set.name) && set.name !== name);
     if (written.length + others.size >= MAX_SETS) return refuse(`This registry holds ${MAX_SETS} variant sets, the most.`, 'Remove one you no longer use, with removeCards.');
-    const extra = Object.keys(given).filter(key => !['name', 'kind', 'block', 'purpose', 'variants'].includes(key));
-    if (extra.length > 0) return refuse(`The variant set "${name}" has ${extra.map(key => `"${key}"`).join(', ')}, which a variant set does not take.`, 'A variant set has "name", "kind", "block", "purpose" and "variants" only.');
+    const extra = Object.keys(given).filter(key => !['name', 'kind', 'block', 'as', 'purpose', 'variants'].includes(key));
+    if (extra.length > 0) return refuse(`The variant set "${name}" has ${extra.map(key => `"${key}"`).join(', ')}, which a variant set does not take.`, 'A variant set has "name", "kind", "block", "purpose", "variants" and an optional "as" only.');
+    const as = given['as'];
+    if (as !== undefined && (typeof as !== 'string' || !SET_NAME.test(as) || as.length > 64)) return refuse(`The variant set "${name}" has an "as" that is not a plain name.`, 'Give "as" a short lower-case name such as "antd", or leave it out for bare names.', 'IR174');
     const block = given['block'];
     if (typeof block !== 'string' || !SET_NAME.test(block) || block.length > 64) return refuse(`The variant set "${name}" needs "block": the plain name of one registered block.`, 'Name a registered block, such as "badge".', 'IR174');
     const target = Object.hasOwn(before.entries, block) ? before.entries[block] : undefined;
@@ -1027,9 +1029,9 @@ export class Registry {
     const entries = Object.entries(variants as Record<string, unknown>);
     if (entries.length > MAX_VARIANTS_IN_SET) return refuse(`The variant set "${name}" has ${entries.length} variants. The most is ${MAX_VARIANTS_IN_SET}.`, 'Split them into more than one set.');
     // A look the block already has from its own card is not renamed by a set: only names that sets gave are the sets' to give.
-    const fromSets = new Set(Object.values(before.variants ?? {}).filter(set => set.block === block && set.name !== name).flatMap(set => Object.keys(set.variants ?? {})));
-    const coded = (((target.props?.properties?.['variant']?.enum ?? []) as readonly string[]).filter(step => !fromSets.has(step) && !Object.keys(had?.variants ?? {}).includes(step)));
-    const taken = entries.map(([variant]) => variant).filter(variant => coded.includes(variant));
+    const fromSets = new Set(Object.values(before.variants ?? {}).filter(set => set.block === block && set.name !== name).flatMap(set => variantKeys(set)));
+    const coded = (((target.props?.properties?.['variant']?.enum ?? []) as readonly string[]).filter(step => !fromSets.has(step) && !(had === undefined ? [] : variantKeys(had)).includes(step)));
+    const taken = entries.map(([variant]) => variantKey(given as { as?: string }, variant)).filter(variant => coded.includes(variant));
     if (taken.length > 0) return refuse(`"${block}" already has the look ${taken.map(step => `"${step}"`).join(', ')} in its own card, so a set cannot give it again.`, 'Give the variant another name.', 'IR174');
     for (const [variant, body] of entries) {
       const at = `${here}#variants.${variant}`;

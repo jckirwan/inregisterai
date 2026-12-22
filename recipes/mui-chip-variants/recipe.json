@@ -7,8 +7,8 @@
       "importFrom": "@mui/material/Chip",
       "page": "mui-chip",
       "props": {
-        "variant=filled": "tag variant: filled",
-        "variant=outlined": "tag variant: outlined"
+        "variant=filled": "tag variant: mui.filled",
+        "variant=outlined": "tag variant: mui.outlined"
       },
       "parity": {
         "visual": 5.52,

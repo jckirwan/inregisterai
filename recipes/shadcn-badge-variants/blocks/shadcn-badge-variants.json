@@ -2,6 +2,7 @@
   "name": "shadcn-badge-variants",
   "kind": "variants",
   "block": "badge",
+  "as": "shadcn",
   "purpose": "The shadcn/ui badge looks: secondary, destructive and outline, as named looks of the badge atom. Each is a bundle of the badge's own settings, drawn from the brand's wash and edge steps.",
   "aliases": ["badge variants", "shadcn badge"],
   "variants": {

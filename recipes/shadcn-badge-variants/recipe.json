@@ -8,9 +8,9 @@
       "page": "shadcn-badge",
       "props": {
         "variant=default": "badge, no variant",
-        "variant=secondary": "badge variant: secondary",
-        "variant=destructive": "badge variant: destructive",
-        "variant=outline": "badge variant: outline"
+        "variant=secondary": "badge variant: shadcn.secondary",
+        "variant=destructive": "badge variant: shadcn.destructive",
+        "variant=outline": "badge variant: shadcn.outline"
       },
       "parity": {
         "visual": 4.24,

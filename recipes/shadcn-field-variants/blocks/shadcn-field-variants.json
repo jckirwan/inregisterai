@@ -2,6 +2,7 @@
   "name": "shadcn-field-variants",
   "kind": "variants",
   "block": "text-field",
+  "as": "shadcn",
   "purpose": "The shadcn/ui input as a named look of the text-field atom: a 14px medium label on a tight line, and a field that is as tall as the brand's field height with no extra room above and below the words.",
   "aliases": ["input variants", "shadcn input", "text field variants"],
   "variants": {

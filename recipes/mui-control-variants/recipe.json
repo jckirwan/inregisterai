@@ -7,7 +7,7 @@
       "importFrom": "@mui/material/Checkbox",
       "page": "mui-checkbox",
       "props": {
-        "label (FormControlLabel)": "checkbox variant: standard"
+        "label (FormControlLabel)": "checkbox variant: mui.standard"
       },
       "parity": {
         "visual": 3.48,
@@ -27,7 +27,7 @@
       "importFrom": "@mui/material/RadioGroup",
       "page": "mui-radio-group",
       "props": {
-        "label (FormControlLabel)": "radio variant: standard"
+        "label (FormControlLabel)": "radio variant: mui.standard"
       },
       "parity": {
         "visual": 7.88,
@@ -47,7 +47,7 @@
       "importFrom": "@mui/material/Switch",
       "page": "mui-switch",
       "props": {
-        "label (FormControlLabel)": "switch variant: standard"
+        "label (FormControlLabel)": "switch variant: mui.standard"
       },
       "parity": {
         "visual": 0,

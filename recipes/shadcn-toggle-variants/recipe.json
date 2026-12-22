@@ -7,7 +7,7 @@
       "importFrom": "@/components/ui/toggle",
       "page": "shadcn-toggle",
       "props": {
-        "variant=default": "toggle-button variant: ghost"
+        "variant=default": "toggle-button variant: shadcn.ghost"
       },
       "parity": {
         "visual": 0,

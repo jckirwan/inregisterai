@@ -2,6 +2,7 @@
   "name": "shadcn-switch-variants",
   "kind": "variants",
   "block": "switch",
+  "as": "shadcn",
   "purpose": "The shadcn/ui label of a switch, as a named look of the switch atom.",
   "aliases": ["switch variants", "shadcn switch"],
   "variants": {

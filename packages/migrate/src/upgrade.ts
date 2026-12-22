@@ -12,6 +12,9 @@
  *   `padded`, and a use of hidden-text a `text` with `unseen`, unless the definition has its own card of that name. A close
  *   button that says nothing about a press is listed, since it no longer closes the dialog round it.
  * - The tag draws no remove button (release 0.8): a tag with a remove label or a remove action is listed, with the removable-tag recipe.
+ * - A variant of a set that says `as` is asked for as `<as>.<name>` (0070): a use of a bare name is rewritten where one such
+ *   set gives it, and no set with bare names does. The sets the product ships are known by their `registerFrom` folder. A bound
+ *   variant, and a name two sets give, are listed.
  * - The image draws no link (release 0.8, #324): an image with `fullsize` becomes the linked-image recipe when the site
  *   registers it and every setting on the use is one the recipe takes; any other image with `fullsize`, `opens` or
  *   `newwindowlabel` is listed, with the recipe or an outside-link holding the image.
@@ -194,6 +197,86 @@ function renameUses(file: string, card: JsonObject, own: ReadonlySet<string>, li
   return { card: done.length === 0 ? card : result, done, left };
 }
 
+/**
+ * The variant sets the product ships, by card name: the recipe folder that holds each, its block and the names it gives (0070).
+ * Each asks for them within its library's name, the first word of its own: before 0070 they were bare. A test holds this to
+ * the recipes' own cards.
+ */
+export const SHIPPED_LOOKS: Readonly<Record<string, { readonly recipe: string; readonly block: string; readonly names: readonly string[] }>> = {
+  'mui-button-variants': { recipe: 'mui-button-variants', block: 'button', names: ['text', 'outlined', 'contained'] },
+  'mui-chip-variants': { recipe: 'mui-chip-variants', block: 'tag', names: ['filled', 'outlined'] },
+  'mui-control-variants': { recipe: 'mui-control-variants', block: 'checkbox', names: ['standard'] },
+  'mui-radio-variants': { recipe: 'mui-control-variants', block: 'radio', names: ['standard'] },
+  'mui-switch-variants': { recipe: 'mui-control-variants', block: 'switch', names: ['standard'] },
+  'mui-field-variants': { recipe: 'mui-field-variants', block: 'text-field', names: ['outlined'] },
+  'shadcn-badge-variants': { recipe: 'shadcn-badge-variants', block: 'badge', names: ['secondary', 'destructive', 'outline'] },
+  'shadcn-button-variants': { recipe: 'shadcn-button-variants', block: 'button', names: ['default', 'outline', 'secondary', 'ghost', 'destructive', 'link'] },
+  'shadcn-card-variants': { recipe: 'shadcn-card-variants', block: 'card', names: ['panel'] },
+  'shadcn-control-variants': { recipe: 'shadcn-control-variants', block: 'checkbox', names: ['labelled'] },
+  'shadcn-radio-variants': { recipe: 'shadcn-control-variants', block: 'radio', names: ['labelled'] },
+  'shadcn-switch-variants': { recipe: 'shadcn-control-variants', block: 'switch', names: ['labelled'] },
+  'shadcn-field-variants': { recipe: 'shadcn-field-variants', block: 'text-field', names: ['tight'] },
+  'shadcn-toggle-variants': { recipe: 'shadcn-toggle-variants', block: 'toggle-button', names: ['ghost'] },
+};
+
+/** One set of looks a definition may pick from: its block, the name it says (or none), and the names it gives. */
+interface LookSet {
+  readonly block: string;
+  readonly as: string | undefined;
+  readonly names: readonly string[];
+}
+
+/** The sets the definition holds as cards, and the shipped ones it takes through `registerFrom` and does not hold itself. */
+function lookSets(files: JsonFiles, from: readonly Json[]): LookSet[] {
+  const out: LookSet[] = [];
+  const held = new Set<string>();
+  for (const card of files.values()) {
+    if (!isObject(card) || card['kind'] !== 'variants' || typeof card['block'] !== 'string' || !isObject(card['variants'])) continue;
+    if (typeof card['name'] === 'string') held.add(card['name']);
+    out.push({ block: card['block'], as: typeof card['as'] === 'string' ? card['as'] : undefined, names: Object.keys(card['variants']) });
+  }
+  for (const [name, set] of Object.entries(SHIPPED_LOOKS)) {
+    const registered = new RegExp(`(^|/)${set.recipe}/blocks/?$`);
+    if (!held.has(name) && from.some(one => typeof one === 'string' && registered.test(one))) out.push({ block: set.block, as: name.split('-')[0], names: set.names });
+  }
+  return out;
+}
+
+/** Rewrites each bare variant name that is now asked for within its set's name (0070), and lists what a person must decide. */
+function scopeVariants(file: string, card: JsonObject, sets: readonly LookSet[]): { card: JsonObject; done: string[]; left: string[] } {
+  const done: string[] = [];
+  const left: string[] = [];
+  const renamed = (block: string, settings: JsonObject): JsonObject => {
+    const value = settings['variant'];
+    const here = sets.filter(set => set.block === block);
+    const scoped = here.filter(set => set.as !== undefined);
+    if (value === undefined || scoped.length === 0) return settings;
+    if (typeof value !== 'string' || value.startsWith('@')) {
+      left.push(`${file}: a "${block}" takes its variant from ${typeof value === 'string' ? value : 'a bind'}. Make the value it reads say the set's name too, such as "${scoped[0]?.as}.${scoped[0]?.names[0]}" (0070).`);
+      return settings;
+    }
+    if (here.some(set => set.as === undefined && set.names.includes(value))) return settings;
+    const wanted = [...new Set(scoped.filter(set => set.names.includes(value)).map(set => `${set.as}.${value}`))];
+    if (wanted.length > 1) left.push(`${file}: a "${block}" asks for the variant "${value}", which several sets give. Choose ${wanted.join(' or ')}.`);
+    if (wanted.length !== 1) return settings;
+    done.push(`${file}: the variant "${value}" of "${block}" is now "${wanted[0]}" (0070)`);
+    return { ...settings, variant: wanted[0] as string };
+  };
+  const walk = (value: Json): Json => {
+    if (Array.isArray(value)) return value.map(walk);
+    if (!isObject(value)) return value;
+    const names = Object.keys(value);
+    const name = names[0];
+    let node: JsonObject = value;
+    if (names.length === 1 && name !== undefined && isObject(value[name])) node = { [name]: renamed(name, value[name]) };
+    else if (typeof value['use'] === 'string' && isObject(value['props'])) node = { ...value, props: renamed(value['use'], value['props']) };
+    return Object.fromEntries(Object.entries(node).map(([key, one]) => [key, walk(one)]));
+  };
+  const result: JsonObject = { ...card };
+  for (const part of ['composition', 'children', 'otherwise']) if (card[part] !== undefined) result[part] = walk(card[part]);
+  return { card: done.length === 0 ? card : result, done, left };
+}
+
 /** The tags a piece of web code makes with `createElement`, once each. */
 export function elementsMade(code: string): string[] {
   return [...new Set([...code.matchAll(/createElement\(\s*['"`]([a-z][a-z0-9]*)['"`]/g)].map(m => m[1] ?? ''))];
@@ -213,6 +296,7 @@ export function upgradeDefinition(files: JsonFiles, readText: (path: string) => 
   const from = isObject(config) && Array.isArray(config['registerFrom']) ? config['registerFrom'] : [];
   const own = new Set([...files.values()].flatMap(one => (isObject(one) && typeof one['name'] === 'string' ? [one['name']] : [])));
   const linkedImage = own.has('linked-image') || from.some(one => typeof one === 'string' && /(^|\/)linked-image\/blocks\/?$/.test(one));
+  const sets = lookSets(files, from);
   const oldFolder = [...files].filter(([file, one]) => file.startsWith('blocks/') && isObject(one) && one['level'] === 'atom').map(([file]) => file);
   if (oldFolder.length > 0) left.push(`blocks/: ${oldFolder.length} atom${oldFolder.length === 1 ? ' is' : 's are'} in the old folder (IR177). Move the folder to atoms/, and the web paths in each card with it.`);
   for (const [file, content] of [...files].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -227,6 +311,10 @@ export function upgradeDefinition(files: JsonFiles, readText: (path: string) => 
       card = uses.card;
       done.push(...uses.done);
       left.push(...uses.left);
+      const looks = scopeVariants(file, card, sets);
+      card = looks.card;
+      done.push(...looks.done);
+      left.push(...looks.left);
       const result = addKeys(file, card, returns);
       if (result.done.length > 0) {
         card = result.card as JsonObject;

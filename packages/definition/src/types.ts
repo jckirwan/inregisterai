@@ -476,6 +476,8 @@ export type BehaviourNeed =
 export interface VariantCard {
   readonly name: string;
   readonly kind: 'variants';
+  /** The name the set's looks are asked for within, so `"antd"` gives `antd.default` (0070). Without it the names are bare. */
+  readonly as?: string;
   readonly block: string;
   readonly purpose: string;
   readonly variants: Readonly<Record<string, { readonly purpose?: string; readonly settings: Readonly<Record<string, unknown>> }>>;
