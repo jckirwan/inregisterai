@@ -219,7 +219,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
         // Another tab signed in: this tab asks the gateway, and believes only it. The same visitor changes nothing.
         const who = typeof data.subject === 'string' ? data.subject : undefined;
         const same = who !== undefined && who === subject;
-        if (out !== undefined && (who === undefined ? false : who !== out.who)) out.others = true;
+        if (out !== undefined && who !== undefined && out.who !== undefined && who !== out.who) out.others = true;
         if (status() === 'signed-in') {
           if (same) return;
           hold();
@@ -405,7 +405,9 @@ export function createVisitor(options: VisitorOptions): Visitor {
     async signOut() {
       end();
       // This page and the other tabs forget first, so a gateway that does not answer keeps nothing on screen.
-      const leaving = { who: subject, upTo: Number.POSITIVE_INFINITY, others: false };
+      // A sign-out tried again still knows who was leaving, unless someone else has been here since.
+      const who = status() === 'signed-in' ? subject : (subject ?? (out?.others === false ? out.who : undefined));
+      const leaving = { who, upTo: Number.POSITIVE_INFINITY, others: false };
       out = leaving;
       forget('signed-out', true);
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -421,7 +423,8 @@ export function createVisitor(options: VisitorOptions): Visitor {
         leaving.upTo = asked;
         // A tab may have asked, and found the visitor still there, while this was on its way: told again, unless someone
         // else has signed in since.
-        if (!leaving.others && !closed) channel?.postMessage({ kind: 'signed-out' });
+        // A later signOut() tells them itself.
+        if (out === leaving && !leaving.others && !closed) channel?.postMessage({ kind: 'signed-out' });
       }
     },
     refused(call) {

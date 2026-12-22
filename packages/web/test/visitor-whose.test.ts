@@ -237,6 +237,61 @@ describe('signing out', () => {
   });
 });
 
+describe('who was leaving', () => {
+  const heardBy = (heard: unknown[]): Channel => {
+    const listener = new Channel('t:visitor');
+    listener.onmessage = event => heard.push((event.data as { kind: string }).kind);
+    return listener;
+  };
+
+  test('with no name for who leaves, a named sign-in heard meanwhile still leaves the others to be told again', async () => {
+    const t = tab({ cookie: 'a' }, { manual: true, hangOut: true });
+    await tick();
+    t.asks[0]?.resolve({ signedIn: true });
+    await tick();
+    const heard: unknown[] = [];
+    const listener = heardBy(heard);
+    const signing = t.layer.visitor.signOut();
+    listener.postMessage({ kind: 'signed-in', subject: 'b' });
+    await tick();
+    t.gates['signOut']?.();
+    await signing;
+    await tick();
+    expect(heard).toEqual(['signed-out', 'signed-out']);
+  });
+
+  test('a sign-out tried again after a failure still knows who was leaving', async () => {
+    const t = tab({ cookie: 'a' }, { hangOut: true });
+    await tick();
+    await t.layer.visitor.signOut().catch(() => undefined);
+    const heard: unknown[] = [];
+    const listener = heardBy(heard);
+    const signing = t.layer.visitor.signOut();
+    listener.postMessage({ kind: 'signed-in', subject: 'b' });
+    await tick();
+    t.gates['signOut']?.();
+    await signing;
+    await tick();
+    expect(heard).toEqual(['signed-out']);
+  });
+
+  test('of two sign-outs under way, only the newer one tells the others again', async () => {
+    const t = tab({ cookie: 'a' }, { hangOut: true });
+    await tick();
+    const heard: unknown[] = [];
+    heardBy(heard);
+    const first = t.layer.visitor.signOut().catch(() => undefined);
+    const end = t.gates['signOut'];
+    const second = t.layer.visitor.signOut();
+    end?.();
+    await first;
+    t.gates['signOut']?.();
+    await second;
+    await tick();
+    expect(heard).toEqual(['signed-out', 'signed-out', 'signed-out']);
+  });
+});
+
 describe('asks and messages', () => {
   test('a routine ask that fails twice keeps the visitor: its retry is routine too', async () => {
     const world: World = { cookie: 'a' };
