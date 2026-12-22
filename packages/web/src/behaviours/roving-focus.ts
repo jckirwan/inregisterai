@@ -5,6 +5,9 @@ import { choicesOf, text, type Behaviour, type Item } from './behaviour.ts';
  * when none is); the arrow keys move it, and focus with it, Home and End go to the ends, and the ends wrap unless `wrap` is
  * false. Left and Right turn round in a language read right to left. Each move raises `move` with the key and place.
  *
+ * A disabled item is one of the items (the ARIA Authoring Practices, for menus, listboxes, tabs and toolbars), so a person
+ * can reach it and hear why it is disabled. The block itself holds back only the keys that would act on it.
+ *
  * When the item holding the stop goes from the list, the one now in its place takes it, and focus follows if it was there.
  */
 export const behaviour: Behaviour = {

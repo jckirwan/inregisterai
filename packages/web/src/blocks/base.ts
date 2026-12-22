@@ -189,7 +189,7 @@ export abstract class IrBlock extends HTMLElement {
    * After each draw, a block that declares `disabled`, `density` or `tap` is dressed for them.
    *
    * A disabled control is not the browser's `disabled`, which cannot be focused and so cannot say why. It has `aria-disabled`,
-   * stays in the Tab order, ignores presses and typing, and shows its `reason` beside it and ties the reason to the control, so
+   * stays in the Tab order, ignores presses and typing, and stops only the keys that would act on it (issue 359), and shows its `reason` beside it and ties the reason to the control, so
    * a screen reader says it with the control (WCAG 2.2). Its colours are the brand's disabled colour, in `styles.css`.
    * A density step sets the least height of the control the block drew.
    * A tap step sets the least size of what a person presses in this one use: its class on the block sets `--tap-min` for
@@ -221,7 +221,17 @@ export abstract class IrBlock extends HTMLElement {
       for (const type of ['click', 'keydown', 'mousedown', 'beforeinput', 'paste', 'drop']) {
         this.addEventListener(type, event => {
           if (!this.flag('disabled')) return;
-          if (type === 'keydown' && ['Tab', 'Shift', 'Escape'].includes((event as KeyboardEvent).key)) return;
+          if (type === 'keydown') {
+            const { key, target } = event as KeyboardEvent;
+            if (['Tab', 'Shift', 'Escape'].includes(key)) return;
+            // A button or a tick box does nothing with a key but Enter and Space, so every other key goes on to the list
+            // round it, which moves focus on (issue 359). A radio's arrows would pick another one, so that alone is held back.
+            const radio = target instanceof HTMLInputElement && target.type === 'radio';
+            if (key !== 'Enter' && key !== ' ' && (radio || target instanceof HTMLButtonElement || (target instanceof HTMLInputElement && target.type === 'checkbox'))) {
+              if (radio && key.startsWith('Arrow')) event.preventDefault();
+              return;
+            }
+          }
           event.preventDefault();
           event.stopImmediatePropagation();
         }, true);

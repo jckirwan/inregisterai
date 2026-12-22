@@ -122,6 +122,157 @@ export const CASES: readonly Case[] = [
     },
   },
   {
+    name: 'disabled items: a menu that starts with one is crossed by every key, and the item says why',
+    page: {
+      ...base,
+      name: 'k-menu-off',
+      route: '/k-menu-off',
+      composition: [
+        {
+          use: 'menu',
+          text: { label: 'Actions' },
+          slots: {
+            items: [
+              { use: 'button', props: { disabled: true }, text: { label: 'Archive', reason: 'Nothing to archive' } },
+              { use: 'button', text: { label: 'Copy' } },
+              { use: 'checkbox', props: { disabled: true }, text: { label: 'Pinned', reason: 'Only an owner can pin' } },
+              { use: 'button', text: { label: 'Edit' } },
+            ],
+          },
+        },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await expectFocus(page, 'Enter', /Archive/, said);
+      for (const [key, want] of [['ArrowDown', /Copy/], ['ArrowDown', /menuitemcheckbox/], ['ArrowDown', /Edit/], ['ArrowUp', /menuitemcheckbox/], ['Home', /Archive/], ['End', /Edit/], ['ArrowDown', /Archive/], ['c', /Copy/]] as const) {
+        await page.keyboard.press(key);
+        await expectFocus(page, key, want, said);
+      }
+      await page.keyboard.press('Home');
+      // Heard as unusable, with its reason, and neither Enter nor Space does anything: the menu stays open.
+      const heardAs = await page.evaluate(() => {
+        const at = document.activeElement as HTMLElement;
+        return `${at.getAttribute('aria-disabled')}|${document.getElementById(at.getAttribute('aria-describedby') ?? '')?.textContent}`;
+      });
+      if (heardAs !== 'true|Nothing to archive') said.push(`the disabled item is heard as ${heardAs}`);
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Space');
+      await settle(page);
+      await expectFocus(page, 'Enter and Space on a disabled item', /Archive/, said);
+      return said;
+    },
+  },
+  {
+    name: 'disabled items: a list across and a list down are crossed through one',
+    cards: [
+      {
+        name: 'k-lists',
+        level: 'block',
+        kind: 'composition',
+        purpose: 'A list across and a list down, each with a disabled item first.',
+        composition: ['horizontal', 'vertical'].map(orientation => ({
+          use: 'stack',
+          behaviours: [{ use: 'roving-focus', with: { orientation } }],
+          slots: { items: [{ use: 'button', props: { disabled: true }, text: { label: `Off ${orientation}`, reason: 'Not now' } }, { use: 'button', text: { label: `Middle ${orientation}` } }, { use: 'button', text: { label: `Last ${orientation}` } }] },
+        })),
+      },
+    ],
+    page: { ...base, name: 'k-lists-page', route: '/k-lists-page', composition: [{ use: 'k-lists' }] },
+    async run(page) {
+      const said: string[] = [];
+      for (const [orientation, on, back] of [['horizontal', 'ArrowRight', 'ArrowLeft'], ['vertical', 'ArrowDown', 'ArrowUp']] as const) {
+        await page.keyboard.press('Tab');
+        await expectFocus(page, 'Tab', new RegExp(`Off ${orientation}`), said);
+        for (const [key, want] of [[on, 'Middle'], ['End', 'Last'], [back, 'Middle'], [back, 'Off'], ['End', 'Last'], ['Home', 'Off']] as const) {
+          await page.keyboard.press(key);
+          await expectFocus(page, `${orientation} ${key}`, new RegExp(`${want} ${orientation}`), said);
+        }
+      }
+      return said;
+    },
+  },
+  {
+    name: 'disabled items: a submenu closes from one, and a disabled menu button does not open',
+    page: {
+      ...base,
+      name: 'k-menu-off-sub',
+      route: '/k-menu-off-sub',
+      composition: [
+        {
+          use: 'menu',
+          text: { label: 'Actions' },
+          slots: {
+            items: [
+              { use: 'radio', props: { disabled: true, name: 'size', value: 's' }, text: { label: 'Small', reason: 'Too small' } },
+              { use: 'radio', props: { name: 'size', value: 'l' }, text: { label: 'Large' } },
+              { use: 'menu', props: { side: 'end' }, text: { label: 'More' }, slots: { items: [{ use: 'button', props: { disabled: true }, text: { label: 'Move', reason: 'Nowhere to go' } }, { use: 'button', text: { label: 'Share' } }] } },
+              { use: 'button', props: { disabled: true, expands: true }, text: { label: 'Export', reason: 'Nothing to export' }, behaviours: [{ use: 'open-at-last', with: { open: false, panel: 'none' } }] },
+            ],
+          },
+        },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      // An arrow on a disabled radio moves focus and picks nothing.
+      await page.keyboard.press('ArrowDown');
+      await settle(page);
+      if ((await page.getByRole('menuitemradio', { name: 'Large' }).isChecked()) !== false) said.push('ArrowDown from a disabled radio picked the next one');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowRight');
+      await settle(page);
+      await expectFocus(page, 'Right on More', /Move/, said);
+      await page.keyboard.press('ArrowLeft');
+      await settle(page);
+      await expectFocus(page, 'Left on a disabled item of the submenu', /More/, said);
+      await page.evaluate(() => {
+        const heard: string[] = [];
+        Reflect.set(window, 'heard', heard);
+        document.addEventListener('expand', () => heard.push('expand'));
+      });
+      await page.keyboard.press('End');
+      await expectFocus(page, 'End', /Export/, said);
+      await page.keyboard.press('ArrowUp');
+      await expectFocus(page, 'Up from the disabled menu button', /More/, said);
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      const on = await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.value);
+      if (on !== 's') said.push(`Down from the disabled menu button: focus is on ${on}, wanted the Small radio`);
+      const asked = await page.evaluate(() => (Reflect.get(window, 'heard') as string[]).length);
+      if (asked !== 0) said.push(`a disabled menu button asked to open ${asked} times`);
+      return said;
+    },
+  },
+  {
+    name: 'menu: End straight after opening reaches the last tick box',
+    page: {
+      ...base,
+      name: 'k-menu-ticks',
+      route: '/k-menu-ticks',
+      composition: [{ use: 'menu', text: { label: 'Actions' }, slots: { items: ['One', 'Two', 'Three', 'Four', 'Five'].map(label => ({ use: 'checkbox', text: { label } })) } }],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.keyboard.press('Tab');
+      for (let round = 1; round <= 5; round += 1) {
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('End');
+        await settle(page);
+        const last = await page.evaluate(() => document.activeElement?.closest('ir-checkbox')?.textContent?.trim() ?? '(no box)');
+        if (last !== 'Five') said.push(`round ${round}: End left focus on ${last}`);
+        await page.keyboard.press('Escape');
+        await settle(page);
+      }
+      return said;
+    },
+  },
+  {
     name: 'menu: Enter goes in, Tab carries on, Escape gives focus back',
     page: {
       ...base,
