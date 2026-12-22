@@ -720,7 +720,7 @@
     inline-size: var(--slider-thumb);
     block-size: var(--slider-thumb);
     margin-block-start: calc((var(--slider-track) - var(--slider-thumb)) / 2);
-    border: var(--tier-border-width) solid var(--color-action);
+    border: max(1px, var(--slider-thumb-ring-width)) solid var(--slider-thumb-ring);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--slider-thumb-surface);
   }
@@ -728,7 +728,7 @@
     box-sizing: border-box;
     inline-size: var(--slider-thumb);
     block-size: var(--slider-thumb);
-    border: var(--tier-border-width) solid var(--color-action);
+    border: max(1px, var(--slider-thumb-ring-width)) solid var(--slider-thumb-ring);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--slider-thumb-surface);
   }
@@ -1012,6 +1012,12 @@
 /* The second button's edge is as thick as the brand's secondary edge, which is the button's own edge unless the brand sets it. */
 .ir-secondary-edge {
   border-width: var(--button-secondary-border-width);
+}
+
+/* A dashed second button, as a dashed card: at least the rule width, so a brand with no button edge still shows the dashes. */
+.ir-secondary-edge.ir-edge-dashed {
+  border-style: dashed;
+  border-width: max(var(--rule-width), var(--button-secondary-border-width));
 }
 
 /*

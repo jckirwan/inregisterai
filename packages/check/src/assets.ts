@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, findIcon, iconUses, ownValue, splitIconName } from '@inregister/definition';
+import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, deviceFont, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, findIcon, iconUses, ownValue, resolveToken, splitIconName } from '@inregister/definition';
 import type { Definition, FontAsset, IconSet } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -233,7 +233,8 @@ function checkPin(definition: Definition, card: string, file: string, pinned: st
  * IR814 two registered fonts have the same family
  * IR815 (warning) a brand draws text at a weight its font does not have
  * IR816 (warning) a brand's heading or body font is a system font, which looks different on each device. A font the site
- *       loads itself, registered with `"loaded": "site"`, is not a system font.
+ *       loads itself, registered with `"loaded": "site"`, is not a system font. A brand that asks for the device's own font
+ *       by one of CSS's names for it (`system-ui`) has chosen that, so there is no warning (0071).
  */
 
 const FONT_NAME = SET_NAME;
@@ -273,6 +274,7 @@ function fontShapeProblems(font: unknown): string[] {
   if (typeof font['name'] !== 'string' || !FONT_NAME.test(font['name'])) found.push('has a "name" that is not lowercase letters, digits and hyphens');
   if (typeof font['family'] !== 'string' || font['family'].trim() === '') found.push('has no "family"');
   else if (!FONT_FAMILY.test(font['family'])) found.push('has a "family" with a character other than letters, digits, spaces and hyphens');
+  else if (deviceFont(font['family']) !== undefined) found.push('has a "family" that is CSS\'s name for the device\'s own font, which a brand writes to ask for that font');
   if (font['fallback'] !== 'sans' && font['fallback'] !== 'serif' && font['fallback'] !== 'mono') found.push('has a "fallback" that is not "sans", "serif" or "mono"');
   if (font['display'] !== undefined && font['display'] !== 'swap' && font['display'] !== 'optional') found.push('has a "display" that is not "swap" or "optional"');
   if (typeof font['licence'] !== 'string' || font['licence'].trim() === '') found.push('has no "licence"');
@@ -366,11 +368,12 @@ function checkBrandFonts(definition: Definition, out: Problem[]): void {
     for (const role of ['heading', 'body'] as const) {
       const setting = `--font-${role}`;
       const stack = ownValue(definition.brands[id] ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
-      if (stack === undefined) continue;
+      // The device's own font is a choice the brand made: no file, nothing to measure, no weight to miss (0071).
+      if (stack === undefined || deviceFont(resolveToken(setting, definition.brands[id] ?? {}, definition.sharedTokens) ?? stack) !== undefined) continue;
       const name = brandFont(definition, id, role);
       const family = firstFamily(stack);
       if (name === undefined) {
-        out.push(warning('IR816', `Brand "${id}" draws its ${role} in "${family ?? stack}", which is not a registered font, so it looks different on each device.`, file, `Register "${family ?? 'the font'}" as a font with its WOFF2 files. If the site loads it itself, register it with "loaded": "site" and no faces. Or keep the system font and accept that it will differ between devices.`));
+        out.push(warning('IR816', `Brand "${id}" draws its ${role} in "${family ?? stack}", which is not a registered font, so it looks different on each device.`, file, `Register "${family ?? 'the font'}" as a font with its WOFF2 files. If the site loads it itself, register it with "loaded": "site" and no faces. If the device\'s own interface font is what you want, put system-ui first. Or keep the system font and accept that it will differ between devices.`));
         continue;
       }
       const font = definition.fonts[name];

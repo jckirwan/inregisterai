@@ -264,6 +264,13 @@ describe('brands', () => {
     expect(codes(problems)).toEqual(['IR505']);
   });
 
+  test('IR509, not IR505, for words drawn in a see-through page colour: there is nothing solid to measure (#340)', () => {
+    const problems = checkWith(d => {
+      brand(d, 'a')['--color-surface'] = 'rgb(255 255 255 / 50%)';
+    });
+    expect(problems.filter(p => p.where.includes('--button-success-text on --button-success-surface')).map(p => p.code)).toEqual(['IR509']);
+  });
+
   test('IR509 a see-through page colour cannot be measured, and is a warning', () => {
     const problems = checkWith(d => {
       brand(d, 'a')['--color-surface'] = 'rgb(255 255 255 / 50%)';

@@ -218,10 +218,35 @@ describe('fonts', () => {
     expect(withFont(font => set(font, 'variable', '--font-inter'))).toHaveLength(1);
   });
 
+  test.each(['system-ui, sans-serif', 'ui-sans-serif, system-ui, sans-serif', 'ui-serif, serif', 'ui-rounded, sans-serif', 'ui-monospace, monospace', 'System-UI'])('a brand says it draws in the device\'s own font with "%s": no file, no IR816 (#339)', stack => {
+    const problems = checkWith(d => {
+      set(d.brands['b'] as object, '--font-body', stack);
+      set(d.brands['b'] as object, '--font-heading', 'var(--font-body)');
+    });
+    // Brand b's own fonts are then drawn by no brand, so only IR830 is left.
+    expect(codes(problems).filter(code => code !== 'IR830')).toEqual([]);
+  });
+
+  test.each(['"system-ui", sans-serif', '-apple-system, sans-serif', 'sans-serif'])('"%s" is not the device font keyword, so IR816 still warns', stack => {
+    expect(codes(checkWith(d => set(d.brands['b'] as object, '--font-body', stack)))).toContain('IR816');
+  });
+
+  test('a brand on the device font is still held to the readability floors', () => {
+    const problems = checkWith(d => {
+      set(d.brands['a'] as object, '--font-body', 'system-ui, sans-serif');
+      set(d.brands['a'] as object, '--color-text', '#EEEEEE');
+    });
+    expect(codes(problems)).toContain('IR505');
+  });
+
+  test.each(['system-ui', 'UI-Serif', 'ui-monospace'])('IR811 refuses a registered font with the family "%s", which means the device font', family => {
+    expect(codes(withFont(font => set(font, 'family', family)))).toEqual(['IR811']);
+  });
+
   test('IR816 is a warning and never an error, so system stacks stay allowed', () => {
     const problems = checkWith(d => {
-      set(d.brands['a'] as object, '--font-heading', 'system-ui, sans-serif');
-      set(d.brands['a'] as object, '--font-body', 'system-ui, sans-serif');
+      set(d.brands['a'] as object, '--font-heading', 'Verdana, sans-serif');
+      set(d.brands['a'] as object, '--font-body', 'Verdana, sans-serif');
     });
     expect(problems.every(problem => problem.severity === 'warning')).toBe(true);
     expect(codes(problems)).toEqual(['IR816', 'IR816', 'IR830', 'IR830']);
