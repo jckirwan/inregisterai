@@ -314,6 +314,12 @@ function describe(definition: Definition, name: string): string {
 
 function unknownUse(visit: Visit, use: string): Problem {
   const { definition, card, where } = visit;
+  // A block a recipe gives, not registered here yet: name the recipe and how to bring it in.
+  const recipe = definition.fromRecipe !== undefined && Object.hasOwn(definition.fromRecipe, use) ? definition.fromRecipe[use] : undefined;
+  if (recipe !== undefined) {
+    const which = recipe === use ? 'It is a recipe' : `It comes with the recipe "${recipe}"`;
+    return error('IR101', `"${card.name}" uses a block called "${use}", which is not in the shared list. ${which}, not registered here yet.`, where, `Call get "${recipe}", then send every card it gives with register, in this same change.`);
+  }
   // Another name for something that exists: say which block is meant.
   const real = aliasOwner(definition, use);
   if (real !== undefined) {
