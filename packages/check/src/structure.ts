@@ -1,7 +1,7 @@
 import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
-import { checkCardFormats, checkLiteralFormat } from './formats.ts';
+import { checkCardFormats, checkChanging, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList, warning, IMAGE_LINK_FIX } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
@@ -333,6 +333,7 @@ function checkNode(visit: Visit, out: Problem[]): void {
   }
   checkLevel(visit, used, out);
   checkProps(visit, used, out);
+  checkChanging(visit, used, out);
   checkSlots(visit, used, out);
   checkEvents(visit, used, out);
   checkEach(visit, out);

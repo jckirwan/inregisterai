@@ -26,7 +26,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR113 | What is handed to an action does not fit what it takes | Make the args match the action's `takes` |
 | IR114 | A link points at a route no page has | Fix the route, or add the page. When a page's route changes, the check names every link that still uses the old one |
 | IR115 | A setting with format `brand` names a brand that does not exist | Use a brand in `inregister.json` |
-| IR116 | A card gives a setting a format the check does not know, or on something that is not a string | Use `route`, `brand`, `field`, `columns`, `path` or `column-steps`, on a string |
+| IR116 | A card gives a setting a format the check does not know, or on something that is not a string | Use `route`, `brand`, `field`, `columns`, `path`, `column-steps` or `changing`, on a string |
 | IR137 | A setting with format `path` (such as the address `pagination-pages` puts page numbers after) is not a path on this site: it holds a scheme such as `javascript:` or `data:`, starts `//`, or has a backslash, space or control character | Start it with one `/`, such as `/results?page=`. An address on another site belongs in an outside-link |
 | IR117 | A `field-label`, `field-hint` or `field-error` points at a field that is not in the same card | Make `for` match a field's `field` setting |
 | IR118 | A field with no label of its own has no `field-label` pointing at it | Add a `field-label` for it |
@@ -76,6 +76,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR179 | `"spaced-dashboard-page" puts two or more spacers in a row.` (a warning) | Give the stack around them `"look": "sections"`, so the room between sections is the brand's `--section-gap` and the room after a heading is its `--section-heading-gap`. Or keep one spacer with the step you mean. A run of spacers copies an old page's margins into structure, and breaks when the content moves |
 | IR174 | `The variant set "x" is for "y", which is not a block in this registry.` (or a setting the block does not take, a bad variant name or `as`, or a full variant name two sets both give) | Name a registered block, use a setting the block accepts, and give one of two sets that share a name its own `as`. See [0063](decisions/0063-a-variant-is-a-named-look-for-one-block.md) and [0070](decisions/0070-a-variant-is-asked-for-within-its-sets-name.md). |
 | IR175 | `The variant "x" of "y" gives "z" the typed-in value "...". A variant points at a brand setting or a step, never a value.` | Use a step of the scale the setting takes. The brand owns every value. |
+| IR181 | `"trip-page" gives "day-grid" a "month" that nothing on the page can change, so a person with a pointer or a finger is stuck on it.` | Use the block that joins it to its buttons, here `calendar`, or `date-range` in a form. To make your own, bind the setting to a `@local` or `@state` value that the buttons beside it set ([0086](decisions/0086-a-calendar-is-one-coded-grid-and-two-recipes.md)) |
 
 ### Words and text (IR2xx)
 

@@ -1,0 +1,27 @@
+{
+  "story": "An AI tool put the bare grid of days on a page with its month typed in, so a person with a finger could never reach the next month.",
+  "entries": [
+    {
+      "name": "bare-days-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/bare-days",
+      "purpose": "Shows the days of one month with no way to change it.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "day-grid",
+                "props": {
+                  "month": "2026-12"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
