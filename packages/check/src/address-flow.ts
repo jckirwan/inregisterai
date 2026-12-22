@@ -173,7 +173,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     for (const [name, secrets] of Object.entries(SECRET_BY_WORD)) {
       if (!Object.hasOwn(settings, name)) continue;
       const words = settings[name] ?? declared(card, name);
-      if (words === null || words.some(word => secrets.includes(word))) return true;
+      if (words === null || words.some(word => tokensOf(word).some(token => secrets.includes(token)))) return true;
     }
     return [settings['field'], settings['name']].some(words => words?.some(readsAsSecret) === true);
   };
@@ -329,6 +329,9 @@ function handlesRead(value: unknown): string[] {
   const own = isBind(value) && value.$bind.startsWith('handle.') ? [value.$bind.slice('handle.'.length)] : [];
   return [...own, ...Object.values(value).flatMap(handlesRead)];
 }
+
+/** The words of a setting as a browser reads them: any case, and several apart by spaces, as in `section-a one-time-code`. */
+const tokensOf = (word: string): string[] => word.toLowerCase().trim().split(/\s+/);
 
 /** The state paths of the fields kept in the address, of every slice but a visitor's, which is refused whole. */
 export function addressedPaths(definition: Definition): { readonly slice: string; readonly field: string }[] {
