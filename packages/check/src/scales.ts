@@ -225,10 +225,12 @@ function pixels(value: string): number | undefined {
 export const LEAST_WORDS = 12;
 
 /**
- * Settings that size words and have no floor of their own. Each is read by a floored setting that follows it unless a brand
- * sets that one (a tag follows a badge), or follows a floored setting. A site that allows small words is warned for these too.
+ * The least share of the heading size a heading is drawn at: rank 4, in the web's heading block. So a heading size under
+ * 12px divided by this draws words under 12px.
  */
-const OTHER_WORD_SETTINGS = ['--text-badge', '--button-size', '--menu-row-size', '--disclosure-size'];
+const LEAST_RANK_SHARE = 0.7;
+
+const SMALL_WORDS_ADVICE = 'Keep it for second lines and labels, never for words a person must read to finish a task, and check that the page still works zoomed to 200% and with wider text spacing.';
 
 /** The size `smallWords` allows words down to, in px, or undefined when there is none or it is not written so it can be used (IR527). */
 function smallWordsLeast(definition: Definition, out: Problem[]): number | undefined {
@@ -242,7 +244,19 @@ function smallWordsLeast(definition: Definition, out: Problem[]): number | undef
 }
 
 /**
- * The words the floors above do not reach: the steps of the size scale, and the settings in OTHER_WORD_SETTINGS. A step placed
+ * Whether a setting of words only follows another floored setting, so its size is refused there and is not said twice: one
+ * slip, one error, at the setting that was written.
+ */
+function saidAtSource(setting: string, tokens: Readonly<Record<string, string>>, definition: Definition): boolean {
+  if ((LEAST_SETTINGS[setting]?.pixels ?? 0) !== LEAST_WORDS) return false;
+  const written = tokens[setting] ?? definition.sharedTokens[setting];
+  const source = /^var\(\s*(--[\w-]+)\s*\)$/.exec(written?.trim() ?? '')?.[1];
+  if (source === undefined) return false;
+  return (LEAST_SETTINGS[source]?.pixels ?? 0) >= LEAST_WORDS && (LEAST_SETTINGS[source]?.pixels ?? 0) <= 14;
+}
+
+/**
+ * The words the floors above do not reach: the steps of the size scale, and the lowest rank of a heading. A step placed
  * before small is held to 12px here (IR512), as the order of the steps no longer holds it (IR510). With `smallWords`, each
  * setting that sizes words under 12px is warned about once in each brand (IR526).
  */
@@ -252,12 +266,13 @@ function checkWords(id: string, tokens: Readonly<Record<string, string>>, defini
   const small = steps.indexOf('small');
   const under = new Set(scale === undefined ? [] : steps.slice(0, Math.max(small, 0)).map(step => stepSetting(scale, step)));
   const floored = Object.entries(LEAST_SETTINGS).filter(([, least]) => least.pixels === LEAST_WORDS).map(([setting]) => setting);
-  const settings = new Set([...(scale === undefined ? [] : steps.map(step => stepSetting(scale, step))), ...floored, ...OTHER_WORD_SETTINGS]);
+  const settings = new Set([...(scale === undefined ? [] : steps.map(step => stepSetting(scale, step))), ...floored]);
   for (const setting of settings) {
     const value = resolveToken(setting, tokens, definition.sharedTokens);
     if (value === undefined) continue;
     const size = leastPixels(value) ?? rampPixels(value);
     const at = `brands/${id}.css: ${setting}`;
+    if (setting === '--heading-size' && size !== undefined && size >= LEAST_WORDS) checkRank(id, value, size, allowed, at, out);
     const held = floored.includes(setting);
     if (under.has(setting) && !held) {
       const least = allowed ?? LEAST_WORDS;
@@ -278,10 +293,24 @@ function checkWords(id: string, tokens: Readonly<Record<string, string>>, defini
         'IR526',
         `In brand "${id}", ${setting} is ${shown}, under ${LEAST_WORDS}px. "smallWords" in inregister.json allows it, but words this small are hard to read for many people.`,
         at,
-        'Keep it for second lines and labels, never for words a person must read to finish a task, and check that the page still works zoomed to 200% and with wider text spacing.',
+        SMALL_WORDS_ADVICE,
       ),
     );
   }
+}
+
+/** IR512 or IR526: a heading of rank 4 is drawn at a share of the heading size, which may come to under 12px. */
+function checkRank(id: string, value: string, size: number, allowed: number | undefined, at: string, out: Problem[]): void {
+  const drawn = Math.round(size * LEAST_RANK_SHARE * 100) / 100;
+  if (drawn >= LEAST_WORDS) return;
+  const said = `In brand "${id}", --heading-size (${value}) draws a heading of rank 4 at ${drawn}px`;
+  const needed = Math.ceil(((allowed ?? LEAST_WORDS) / LEAST_RANK_SHARE) * 10) / 10;
+  if (allowed === undefined || drawn < allowed) {
+    const why = allowed === undefined ? `under ${LEAST_WORDS}px, the smallest any text may be (record 0030)` : `under ${allowed}px, the smallest size "smallWords" in inregister.json allows`;
+    out.push(error('IR512', `${said}, ${why}.`, at, `Make --heading-size at least ${needed}px.`));
+    return;
+  }
+  out.push(warning('IR526', `${said}, under ${LEAST_WORDS}px. "smallWords" in inregister.json allows it, but words this small are hard to read for many people.`, at, SMALL_WORDS_ADVICE));
 }
 
 /** IR512 for words under 12px, or under the size `smallWords` allows. */
@@ -306,6 +335,11 @@ export const LEAST_SETTINGS: Readonly<Record<string, { readonly pixels: number; 
   '--disclosure-summary-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--text-tag': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--button-size-compact': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  // Each of these is followed by, or follows, another setting unless a brand sets it, so each is held on its own.
+  '--text-badge': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  '--button-size': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  '--menu-row-size': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  '--disclosure-size': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--tab-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--bar-item-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--pages-size': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
@@ -353,8 +387,10 @@ function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>
     const least = lowered ? { pixels: allowed, why: 'the smallest size "smallWords" in inregister.json allows' } : floor;
     const value = resolveToken(setting, tokens, definition.sharedTokens);
     if (value === undefined) continue;
-    const size = leastPixels(value);
+    // A size of words may be written as one that multiplies another, as a step is.
+    const size = leastPixels(value) ?? (floor.pixels === LEAST_WORDS && setting !== '--text-small' ? rampPixels(value) : undefined);
     const at = `brands/${id}.css: ${setting}`;
+    if (size !== undefined && size < least.pixels && saidAtSource(setting, tokens, definition)) continue;
     if (size === undefined) {
       out.push(error('IR512', `In brand "${id}", ${setting} (${value}) cannot be read as a size, so the check cannot prove it is at least ${least.pixels}px, ${least.why}.`, at, `Write ${setting} in px or rem, or as clamp() whose first value is in px or rem, at least ${least.pixels}px.`));
     } else if (size < least.pixels) {
