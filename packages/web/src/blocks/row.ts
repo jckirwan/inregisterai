@@ -182,7 +182,7 @@ export class IrRow extends IrBlock {
     // Items that grow (a field and its button) stack on a narrow row. Independent items, such as links or small buttons, share lines.
     const narrow = this.choice('narrow', NARROWS, grow === 'first' ? 'stack' : 'wrap');
     const gap = this.space(['gap']);
-    // One direction apart from the other (#355). It beats `gap` and the row's own room.
+    // One direction apart from the other (issue 355). It beats `gap` and the row's own room.
     const each = this.space(['gapinline', 'gapblock']);
     const growing = GROW_CLASSES[grow];
     const look = this.choice('look', LOOKS, 'none');

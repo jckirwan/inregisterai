@@ -51,7 +51,7 @@ export class IrText extends IrBlock {
     const words = this.getAttribute('text') ?? '';
     paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks}${reserve ? ' ir:min-h-lh' : ''} ${this.behave()}`;
     const said = this.getAttribute('strucklabel') ?? '';
-    // A line through words is not read out, so without words to say what it means nothing is struck (#355).
+    // A line through words is not read out, so without words to say what it means nothing is struck (issue 355).
     if (this.flag('struck') && said !== '' && words !== '') {
       const label = document.createElement('span');
       label.dataset['irStruck'] = '';
