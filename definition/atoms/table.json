@@ -30,6 +30,22 @@
       "type": "array",
       "description": "One item for each row, in the order the rows are drawn: muted, warning, danger, chosen or none, or the row's own record, whose tone is read, so the list the cells are made from can be given here too. Colour is never the only cue: words or a mark in a cell must say what the tint means (WCAG 1.4.1). Inside a strong band no row is tinted."
     },
+    "rowheadercolumn?": {
+      "type": "number",
+      "description": "The column, counted from 1, whose cell is each row's header, so a screen reader names the row by it. Use rowheader when it is the first."
+    },
+    "sortcolumn?": {
+      "type": "number",
+      "description": "The column, counted from 1, that the rows are sorted by. Its head says which way, in aria-sort, and the table stays a table with the usual Tab order. Put a button in the head to sort by; the page sorts the rows. 0 is none. In a table with the grid-cells behaviour, give the behaviour its sortcolumn instead."
+    },
+    "direction?": {
+      "enum": ["ascending", "descending", "none"],
+      "description": "Which way the sorted column runs. None, and left out, say nothing."
+    },
+    "pagescroll?": {
+      "type": "boolean",
+      "description": "With stickyheads, the page scrolls both ways for a table wider than its room, and the heads stop at the top of the window, below a sticky bar, moving sideways with their columns. For a page that is mainly its table. Under 48rem of width the table scrolls in its own box instead, so the page still reflows (WCAG 1.4.10). Nothing round the table may clip or scroll, such as a box with its own overflow."
+    },
     "rowhover?": {
       "type": "boolean",
       "description": "Tints the row under a pointer, to follow it across a wide table. A tinted row keeps its own tint."
@@ -64,6 +80,13 @@
     "minwidth?": "scale:frame"
   },
   "together": [
+    {
+      "if": "pagescroll",
+      "needs": "stickyheads",
+      "why": "It says where the heads that stay stop, so the heads must stay."
+    },
+    { "if": "direction", "needs": "sortcolumn", "why": "A direction is a column's, so say which column." },
+    { "if": "rowheadercolumn", "refuses": "rowheader", "why": "Both say which column heads each row, so give one." },
     {
       "if": "stickyheads",
       "refuses": { "look": "grid" },

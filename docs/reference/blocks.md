@@ -835,6 +835,7 @@ A set of fields that belong together, with a title.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `look` | any | `framed`, `plain` | no | How the set is drawn. Framed, the default, has a frame and room inside it. Plain has neither, and its title is small and muted, the first space step over its fields, as a group in a filter panel. The words are still the legend of a fieldset. |
 | `gap` | any | `0`, `1`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `padding` | any | `0`, `1`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
@@ -1372,11 +1373,13 @@ A field for a number.
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
+| `placeholder` | plain | no | A short example of what to type, shown in the empty field in a quieter colour. It is never the field's name: a field-label is. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
@@ -2110,6 +2113,10 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `paddingblock` | any | `0`, `1`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `cellroom` | any | `fine` | no | A finer room in each cell than the space steps give: the brand's table fine padding, the first space step at the sides and half way between the first two above and below, unless the brand sets them. A side step, or a top and bottom step, takes its place on that side. |
 | `rowtones` | list of any |  | no | One item for each row, in the order the rows are drawn: muted, warning, danger, chosen or none, or the row's own record, whose tone is read, so the list the cells are made from can be given here too. Colour is never the only cue: words or a mark in a cell must say what the tint means (WCAG 1.4.1). Inside a strong band no row is tinted. |
+| `rowheadercolumn` | number |  | no | The column, counted from 1, whose cell is each row's header, so a screen reader names the row by it. Use rowheader when it is the first. |
+| `sortcolumn` | number |  | no | The column, counted from 1, that the rows are sorted by. Its head says which way, in aria-sort, and the table stays a table with the usual Tab order. Put a button in the head to sort by; the page sorts the rows. 0 is none. In a table with the grid-cells behaviour, give the behaviour its sortcolumn instead. |
+| `direction` | any | `ascending`, `descending`, `none` | no | Which way the sorted column runs. None, and left out, say nothing. |
+| `pagescroll` | boolean |  | no | With stickyheads, the page scrolls both ways for a table wider than its room, and the heads stop at the top of the window, below a sticky bar, moving sideways with their columns. For a page that is mainly its table. Under 48rem of width the table scrolls in its own box instead, so the page still reflows (WCAG 1.4.10). Nothing round the table may clip or scroll, such as a box with its own overflow. |
 | `rowhover` | boolean |  | no | Tints the row under a pointer, to follow it across a wide table. A tinted row keeps its own tint. |
 | `stickyheads` | boolean |  | no | Keeps the column heads in view while the rows scroll. While the table fits its room they stop at the top of the page, below a sticky bar. While it is wider than its room, the table scrolls both ways in its own box, no taller than the screen, and the heads stop at the top of that box. |
 | `headlook` | any | `plain`, `muted` | no | How the column heads are drawn. Plain, the default, is the head weight in the text colour. Muted draws them small, muted and in the regular weight, and text or rich text in a head takes that look, so bold words and links still show. |
@@ -2123,6 +2130,9 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `pagescroll` needs `stickyheads`. It says where the heads that stay stop, so the heads must stay.
+- `direction` needs `sortcolumn`. A direction is a column's, so say which column.
+- `rowheadercolumn` cannot go with `rowheader`. Both say which column heads each row, so give one.
 - `stickyheads` cannot go with `look: grid`. The grid look draws its rules on the rows and under the whole header, which do not travel with a head that stays.
 - `paddinginline` cannot go with `look: grid`. The grid look takes its room from the brand's grid settings.
 - `paddingblock` cannot go with `look: grid`. The grid look takes its row height from the brand's grid settings.
@@ -2306,6 +2316,7 @@ One line of typed input. Its label is read aloud by screen readers.
 | `tap` | any | `compact`, `roomy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the field shows, such as the two ends of a range under one title. The label is still required, and still names the field. A placeholder shows what goes in it. |
 | `paddingblock` | any | `0`, `1`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `labelsize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `labelweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
@@ -2318,6 +2329,10 @@ One line of typed input. Its label is read aloud by screen readers.
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `labelunseen` cannot go with `labelplace: inside`. A floating label is a drawn label, so one that is not drawn has no place to sit.
+- `labelunseen` cannot go with `labelsize`. A label that is not drawn has no size.
+- `labelunseen` cannot go with `labelweight`. A label that is not drawn has no weight.
+- `labelunseen` cannot go with `labelleading`. A label that is not drawn has no line height.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 
 **Words**

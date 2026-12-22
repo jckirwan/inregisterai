@@ -231,7 +231,25 @@
         "overlayOpen": "string",
         "overlayLabel": "string",
         "overlayBody": "string",
-        "overlayDone": "string"
+        "overlayDone": "string",
+        "priceTitle": "string",
+        "priceMin": "string",
+        "priceMax": "string",
+        "min": "string",
+        "max": "string",
+        "wordLabel": "string",
+        "wordHint": "string",
+        "sortedCaption": "string",
+        "headRef": "string",
+        "headCost": "string",
+        "headName": "string",
+        "headWork": "string",
+        "aboutWork": "string",
+        "workMeans": "string",
+        "rowName1": "string",
+        "rowName2": "string",
+        "rowWork1": "string",
+        "rowWork2": "string"
       },
       "lines": ["string"],
       "molecules": {
@@ -855,6 +873,58 @@
                                           "previousreason": "@content.samples.gridFirst",
                                           "nextreason": "@content.samples.gridLast"
                                         }
+                                      },
+                                      {
+                                        "table": {
+                                          "stickyheads": true,
+                                          "pagescroll": true,
+                                          "sortcolumn": 2,
+                                          "direction": "descending",
+                                          "rowheadercolumn": 3,
+                                          "numeric": "1 2",
+                                          "caption": "@content.samples.sortedCaption",
+                                          "headers": [
+                                            { "text": { "text": "@content.samples.headRef" } },
+                                            {
+                                              "button": {
+                                                "emphasis": "text",
+                                                "icon": "down",
+                                                "iconplace": "end",
+                                                "label": "@content.samples.headCost"
+                                              }
+                                            },
+                                            { "text": { "text": "@content.samples.headName" } },
+                                            {
+                                              "row": {
+                                                "fit": true,
+                                                "gap": 1,
+                                                "align": "center",
+                                                "children": [
+                                                  { "text": { "text": "@content.samples.headWork" } },
+                                                  {
+                                                    "popover": {
+                                                      "label": "@content.samples.aboutWork",
+                                                      "trigger.iconframe": "square",
+                                                      "trigger.icon": "info",
+                                                      "trigger.emphasis": "text",
+                                                      "children": [{ "text": { "text": "@content.samples.workMeans" } }]
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          ],
+                                          "cells": [
+                                            { "amount": { "value": 2, "kind": "number" } },
+                                            { "amount": { "value": 940, "kind": "money", "currency": "EUR" } },
+                                            { "text": { "text": "@content.samples.rowName1" } },
+                                            { "text": { "text": "@content.samples.rowWork1" } },
+                                            { "amount": { "value": 1, "kind": "number" } },
+                                            { "amount": { "value": 480, "kind": "money", "currency": "EUR" } },
+                                            { "text": { "text": "@content.samples.rowName2" } },
+                                            { "text": { "text": "@content.samples.rowWork2" } }
+                                          ]
+                                        }
                                       }
                                     ]
                                   }
@@ -1420,6 +1490,62 @@
                                               }
                                             },
                                             { "checkbox": { "name": "by-phone", "label": "@content.samples.byPhone" } }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "field-group": {
+                                          "look": "plain",
+                                          "legend": "@content.samples.priceTitle",
+                                          "children": [
+                                            {
+                                              "row": {
+                                                "gap": 2,
+                                                "children": [
+                                                  {
+                                                    "field-label": {
+                                                      "for": "atoms-price-min",
+                                                      "unseen": true,
+                                                      "text": "@content.samples.priceMin"
+                                                    }
+                                                  },
+                                                  {
+                                                    "number-field": {
+                                                      "field": "atoms-price-min",
+                                                      "name": "price-min",
+                                                      "maxwidth": "tiny",
+                                                      "paddingblock": 1,
+                                                      "placeholder": "@content.samples.min"
+                                                    }
+                                                  },
+                                                  {
+                                                    "field-label": {
+                                                      "for": "atoms-price-max",
+                                                      "unseen": true,
+                                                      "text": "@content.samples.priceMax"
+                                                    }
+                                                  },
+                                                  {
+                                                    "number-field": {
+                                                      "field": "atoms-price-max",
+                                                      "name": "price-max",
+                                                      "maxwidth": "tiny",
+                                                      "paddingblock": 1,
+                                                      "placeholder": "@content.samples.max"
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "text-field": {
+                                                "name": "word",
+                                                "labelunseen": true,
+                                                "maxwidth": "short",
+                                                "label": "@content.samples.wordLabel",
+                                                "placeholder": "@content.samples.wordHint"
+                                              }
+                                            }
                                           ]
                                         }
                                       }

@@ -82,6 +82,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0077](0077-rich-text-lists-and-table-heads-match-running-text.md) | Rich text, lists and table heads can match running text | Proposed |
 | [0078](0078-a-long-table-keeps-its-heads-tints-rows-and-gives-cells-room-by-side.md) | A long table keeps its heads, tints rows and gives cells room by side | Proposed |
 | [0079](0079-the-looks-of-a-dense-screen.md) | Proposed: looks for a dense screen, all opt-in: space steps `2-5`, `3-5`, `4-5`, widths `tiny` and `short`, `gapinline` and `gapblock` on row and columns, a row placeholder, a face on typed fields, struck words with what a screen reader hears, a dashed badge, a money sign in `read-number`. No size under small: 0030 keeps 12px | UI config and brand; Components: atoms; State: derivations |
+| [0081](0081-the-page-may-scroll-for-a-wide-table-from-48rem.md) | Proposed: opt-in `pagescroll` lets the page scroll both ways for a table wider than its room, from 48rem up, and keeps the box under that so the page reflows. `sortcolumn` and `direction` say `aria-sort` on a plain table | Components: atoms |
 
 ## Adding one
 

@@ -48,17 +48,23 @@ const ROW_HOVER = 'ir:hover:bg-[color-mix(in_srgb,var(--color-text)_var(--row-ho
 const STUCK_HEAD = 'ir:sticky ir:top-(--ir-table-top) ir:ir-layer-sticky ir:bg-ir-surface';
 /** While the table fits, the page scrolls it: the box clips nothing, so the heads stop under the page's bar. */
 const PAGE_BOX = 'ir:overflow-visible ir:w-full ir:[contain:inline-size]';
+/** The least width at which `pagescroll` lets the page scroll both ways: under it the box scrolls, so the page reflows (1.4.10). */
+const PAGE_SCROLLS = '(min-width: 48rem)';
 /** While it is wider than its room, the box scrolls both ways and is no taller than the screen between the bars. */
 const SCROLL_BOX = 'ir:overflow-auto ir:max-h-[calc(100dvh-var(--ir-bar-top,0px)-var(--ir-bar-bottom,0px))] ir:[scroll-padding-block-start:var(--ir-table-head,0px)]';
 /** A control under the heads is scrolled clear of them when it takes focus, as of the page's bar (WCAG 2.4.11). */
 const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block-start:var(--ir-table-head,0px)]';
 
 /**
- * `ir-table`: facts in rows and columns. Props: `numeric`, `rowheader`, `captionunseen`, `captionplace`, `padding`, `look`, `headlook`, `widths`, `minheight`, `firstweight`, `nowrap`, `minwidth`. Text slot: `caption` (required).
+ * `ir-table`: facts in rows and columns. Props: `numeric`, `rowheader`, `rowheadercolumn`, `sortcolumn`, `direction`, `pagescroll`, `captionunseen`, `captionplace`, `padding`, `look`, `headlook`, `widths`, `minheight`, `firstweight`, `nowrap`, `minwidth`. Text slot: `caption` (required).
  * Slots: `headers` (one block for each column) and `cells` (one block for each cell, row by row).
  *
  * It draws a real `<table>` with a `<caption>`, a `<th scope="col">` for each column, and a `<td>` for each cell.
- * With `rowheader`, the first cell of every row is a `<th scope="row">`, so a screen reader names the row.
+ * With `rowheader`, the first cell of every row is a `<th scope="row">`, so a screen reader names the row. `rowheadercolumn`
+ * names another column for it, counted from 1.
+ * `sortcolumn` and `direction` say which column the rows are sorted by and which way, as `aria-sort` on that head (issue 357). The
+ * table stays a table, with the usual Tab order; a button in the head sorts, and the page sorts the rows. In a grid, the
+ * `grid-cells` behaviour says this instead.
  * The caption is drawn above the table, or below it with `captionplace`, or read aloud only with `captionunseen`. `padding` is a step of the space scale for the room in each cell; the words in a cell are blocks of their own, which take their own size. The weight of the headers and the colour of the rule under them are brand settings.
  * `headlook: muted` draws the column heads small, muted and in the regular weight, and the text and rich text in them take
  * that look, with their bold words and links.
@@ -70,6 +76,9 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * tints an untinted row under a pointer.
  * `stickyheads` keeps the column heads in view. While the table fits its room they stop at the top of the page, below a sticky
  * bar. While it is wider, the box scrolls both ways, no taller than the screen, and the heads stop at the top of the box.
+ * `pagescroll`, with `stickyheads`, lets the page scroll both ways for a table wider than its room, from 48rem of width up:
+ * the heads stop at the top of the window, below a sticky bar, and move sideways with their columns. Narrower than that the
+ * box scrolls as it does without it, so no page has to be scrolled both ways on a phone or at 400% zoom (WCAG 1.4.10).
  * `minwidth` is a step of the frame scale, the least width of the rows: under it the table scrolls sideways and its columns do not get narrower.
  * With `nowrap` the words in a cell stay on one line and the table scrolls sideways instead.
  * `numeric` lists the columns (counted from 1, such as `2 3`) whose numbers sit at the end of the cell. Their digits are drawn as the brand's `--table-numbers` says: all one width, so they line up, unless it sets another.
@@ -81,7 +90,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * With no caption, or no headers, nothing is drawn, so a table is never unnamed or without column names.
  */
 export class IrTable extends IrBlock {
-  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'cellroom', 'rowtones', 'rowhover', 'stickyheads'] as const;
+  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'cellroom', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction'] as const;
 
   declare caption: string;
   declare numeric: string;
@@ -101,6 +110,13 @@ export class IrTable extends IrBlock {
   declare cellroom: string;
   declare rowhover: string;
   declare stickyheads: string;
+  declare pagescroll: string;
+  declare rowheadercolumn: string;
+  declare sortcolumn: string;
+  declare direction: string;
+
+  /** The heads this table has said are sorted, so it takes back only what it said: a behaviour may say its own. */
+  readonly #marked = new WeakSet<Element>();
 
   #tones: unknown;
   /** The tones already said to be unknown, so each is said once. */
@@ -210,7 +226,9 @@ export class IrTable extends IrBlock {
     if (!this.flag('stickyheads') || box.clientWidth === 0) return;
     const head = `${this.#header?.offsetHeight ?? 0}px`;
     if (box.style.getPropertyValue('--ir-table-head') !== head) box.style.setProperty('--ir-table-head', head);
-    const wide = table.offsetWidth > box.clientWidth + 1;
+    // Where the page scrolls for a wide table, the table is treated as one that fits: the box clips nothing.
+    const paged = this.flag('pagescroll') && typeof matchMedia === 'function' && matchMedia(PAGE_SCROLLS).matches;
+    const wide = !paged && table.offsetWidth > box.clientWidth + 1;
     if (wide === this.#wide) return;
     this.#wide = wide;
     this.#dress(box, this.choice('look', ['plain', 'grid'] as const, 'plain') === 'grid', true);
@@ -254,6 +272,15 @@ export class IrTable extends IrBlock {
   #numbers(): ReadonlySet<number> {
     const listed = (this.getAttribute('numeric') ?? '').split(/[\s,]+/).map(Number);
     return new Set(listed.filter(column => Number.isInteger(column) && column > 0));
+  }
+
+  /** Says on a head which way its column is sorted, and takes back what the table itself said before. */
+  #sorted(cell: Element, column: number): void {
+    const direction = this.getAttribute('direction');
+    if (Number(this.getAttribute('sortcolumn')) === column && (direction === 'ascending' || direction === 'descending')) {
+      write(cell, 'aria-sort', direction);
+      this.#marked.add(cell);
+    } else if (this.#marked.delete(cell)) cell.removeAttribute('aria-sort');
   }
 
   /** The box that scrolls is a Tab stop, unless what it holds is a grid, whose cells the arrows reach one by one. */
@@ -335,11 +362,15 @@ export class IrTable extends IrBlock {
       if (cell === undefined) cell = top.appendChild(document.createElement('th'));
       write(cell, 'scope', 'col');
       write(cell, 'class', `${headLook}${stuck ? ` ${STUCK_HEAD}` : ''} ${keep} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${room}`} ${numbers.has(index + 1) ? NUMBER : START}`);
+      this.#sorted(cell, index + 1);
       hold(cell, head);
     });
     while (top.children.length > columns) top.lastElementChild?.remove();
 
     // Each row is kept by its first block, so rows that stay keep their <tr> and <td>, however rows before them change (0074).
+    // The column that heads each row, from 0, or none.
+    const named = Number(this.getAttribute('rowheadercolumn'));
+    const heading = Number.isInteger(named) && named > 0 ? named - 1 : this.flag('rowheader') ? 0 : -1;
     const body = (this.#body ??= document.createElement('tbody'));
     const rows = new Map<Node, HTMLTableRowElement>();
     const order: HTMLTableRowElement[] = [];
@@ -352,7 +383,7 @@ export class IrTable extends IrBlock {
       if (!row.hasAttribute('class')) row.setAttribute('class', grid ? GRID_RULE : '');
       const ends = !grid && start + columns >= this.#cells.length;
       for (let column = 0; column < columns; column += 1) {
-        const header = column === 0 && this.flag('rowheader');
+        const header = column === heading;
         const tag = header ? 'th' : 'td';
         let cell = row.children[column];
         if (cell === undefined) cell = row.appendChild(document.createElement(tag));
