@@ -18,6 +18,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `missing-spanish.json` | A new word exists in English only, not in Spanish or French | IR210 |
 | `unused-word.json` | A shared word that no page or composite uses (a warning) | IR214 |
 | `unreadable-brand.json` | A brand's button text cannot be read on its button | IR505 |
+| `toned-button-on-a-dark-fill.json` | A brand makes its second button dark, and a button there names a tone that cannot be read on it | IR528 |
 | `brand-value-with-css.json` | A brand value carries a semicolon and a brace, so it would end its line and open a new rule | IR514 |
 | `small-words-with-no-reason.json` | A brand has 11px words and `smallWords` gives no reason, so nothing is allowed | IR512, IR527 |
 | `backend-renamed-field.json` | The backend renames a field the pricing page uses | IR602, IR607 |

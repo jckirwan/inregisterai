@@ -1,0 +1,109 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium, type Browser, type Page } from 'playwright';
+import { loadDefinition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+
+const ROOT = join(import.meta.dir, '..', '..', '..');
+const SOURCE = join(import.meta.dir, '..', 'src');
+const BRANDS = ['a', 'b', 'c'];
+const AREAS = ['page', 'panel', 'bandinverse', 'bandstrong'];
+/** A filled button is its fill. A second button has an edge only as far as the brand draws one. */
+const FILLED = ['unset', 'primary', 'danger', 'success', 'warning'];
+const STATES = ['rest', 'hover', 'press'] as const;
+
+let browser: Browser;
+let server: ReturnType<typeof Bun.serve>;
+let out: string;
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), 'dark-area-'));
+  const built = Bun.spawnSync(['bun', 'build', join(import.meta.dir, 'dom', 'dark-area-entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
+  if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+  const definition = loadDefinition(join(ROOT, 'definition'));
+  const sheets: Record<string, string> = { '/brands.css': brandStylesheet(definition), '/atoms.css': await blocksStylesheet(SOURCE, blockElementNames(definition), []) };
+  server = Bun.serve({
+    port: 0,
+    fetch: request => {
+      const url = new URL(request.url);
+      if (url.pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
+      const sheet = sheets[url.pathname];
+      if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
+      return new Response(`<!doctype html><html lang="en" data-brand="${url.searchParams.get('brand')}"><head><meta charset="utf-8"><title>Dark areas</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css"><style>body{background:var(--color-surface)}*{transition:none!important;animation:none!important}ir-button{display:inline-block!important}</style></head><body><script type="module" src="/app.js"></script></body></html>`, { headers: { 'content-type': 'text/html' } });
+    },
+  });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+  server?.stop(true);
+  rmSync(out, { recursive: true, force: true });
+});
+
+/** The contrast of a button's words on its fill, and of its fill or edge against what is behind the button. */
+function measure(page: Page, id: string): Promise<{ words: number; edge: number; lined: boolean; ringed: boolean }> {
+  return page.$eval(`#${id} button`, button => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    /** `colour` painted over `under`, as the screen would, whatever way the colour is written. */
+    const over = (colour: string, under: number[]): number[] => {
+      context.fillStyle = `rgb(${under.join(' ')})`;
+      context.fillRect(0, 0, 1, 1);
+      context.fillStyle = colour;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const light = (rgb: number[]): number => {
+      const [r, g, b] = rgb.map(value => value / 255).map(value => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (one: number[], two: number[]): number => (Math.max(light(one), light(two)) + 0.05) / (Math.min(light(one), light(two)) + 0.05);
+    const behindAll: string[] = [];
+    for (let element = button.parentElement; element !== null; element = element.parentElement) behindAll.unshift(getComputedStyle(element).backgroundColor);
+    const behind = behindAll.reduce((under, colour) => over(colour, under), [255, 255, 255]);
+    const style = getComputedStyle(button);
+    const fill = over(style.backgroundColor, behind);
+    const words = ratio(over(getComputedStyle(button.querySelector('span')!).color, fill), fill);
+    const lined = parseFloat(style.borderTopWidth) > 0;
+    const line = lined ? ratio(over(style.borderTopColor, behind), behind) : 1;
+    const ring = style.outlineStyle === 'none' ? 1 : ratio(over(style.outlineColor, behind), behind);
+    return { words, edge: Math.max(ratio(fill, behind), line, ring), lined, ringed: style.outlineStyle !== 'none' };
+  });
+}
+
+/** Every pair below its floor in one brand. */
+async function unreadable(brand: string): Promise<string[]> {
+  const page = await browser.newPage();
+  page.on('pageerror', error => console.log(error.message));
+  await page.goto(`http://localhost:${server.port}/?brand=${brand}`);
+  await page.waitForSelector('body[data-ready]');
+  const ids = await page.$$eval('ir-button', all => all.map(one => one.id));
+  const failed: string[] = [];
+  for (const id of ids) {
+    const [area, emphasis] = id.split('-') as [string, string];
+    for (const state of STATES) {
+      if (state !== 'rest') await page.hover(`#${id} button`);
+      if (state === 'press') await page.mouse.down();
+      const { words, edge, lined, ringed } = await measure(page, id);
+      if (state === 'press') await page.mouse.up();
+      if (area === 'page' && ringed) failed.push(`${brand} ${area} ${id.slice(area.length + 1)} ${state}: a ring on the page`);
+      if (words < 4.5) failed.push(`${brand} ${area} ${id.slice(area.length + 1)} ${state}: words ${words.toFixed(2)}`);
+      if ((FILLED.includes(emphasis) || (emphasis === 'secondary' && lined)) && edge < 3) failed.push(`${brand} ${area} ${id.slice(area.length + 1)} ${state}: edge ${edge.toFixed(2)}`);
+    }
+    await page.mouse.move(0, 0);
+  }
+  expect(new Set(ids.map(id => id.split('-')[0]))).toEqual(new Set(AREAS));
+  await page.close();
+  return failed;
+}
+
+describe('a button on the page, in an inverse panel and in a band (#350)', () => {
+  for (const brand of BRANDS) {
+    test(`brand ${brand}: every emphasis and tone is read at rest, under a pointer and pressed`, async () => {
+      expect(await unreadable(brand)).toEqual([]);
+    }, 120_000);
+  }
+});

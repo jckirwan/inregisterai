@@ -382,10 +382,33 @@ export function buttonStateRules(tones?: Scale): string {
       const colour = `var(${webSettingName(stepSetting(tones as Scale, step))})`;
       return `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-outline-tone.ir-tone-${step}{border-color:${colour};--ir-button-hover-border-color:${colour};--ir-button-press-border-color:${colour}}`;
     }),
+    ...pageToneRules(tones),
     `@media (hover:hover){:is(.ir-frame-button,.ir\\:ir-frame-button):hover:not([aria-disabled="true"]){${read('hover')}}}`,
     `:is(.ir-frame-button,.ir\\:ir-frame-button):active:not([aria-disabled="true"]){${read('press')}}`,
     '',
   ].join('\n');
+}
+
+/** The emphasis steps whose fill no dark area swaps, so the tones the check lets them take are read on their own fill. */
+const OWN_FILL = ':where(.ir-emphasis-secondary,.ir-emphasis-quiet,.ir-emphasis-text)';
+
+/**
+ * A button that keeps its own fill keeps the page's tones too (issue 350). A dark area, such as an inverse panel or a band,
+ * points the tone settings at its own light words for what is drawn on it, but this button is drawn on its own light fill.
+ * Each brand's tone is kept under another name where the brand is set, out of reach of any area inside it, and the button's
+ * words, icon and toned edge read that. A pointer and a press still bring their own words, as everywhere.
+ */
+function pageToneRules(tones: Scale | undefined): string[] {
+  if (tones === undefined) return [];
+  const steps = tones.steps.map(step => ({ step, own: webSettingName(stepSetting(tones, step)), kept: `--ir-page-tone-${step}` }));
+  const frame = `:is(.ir-frame-button,.ir\\:ir-frame-button)${OWN_FILL}`;
+  return [
+    `:where(:root,:host,[data-brand]){${steps.map(({ own, kept }) => `${kept}:var(${own})`).join(';')}}`,
+    ...steps.flatMap(({ step, kept }) => [
+      `${frame}.ir-tone-${step},${frame} .ir-tone-${step}{color:var(${kept})}`,
+      `${frame}.ir-outline-tone.ir-tone-${step}{border-color:var(${kept});--ir-button-hover-border-color:var(${kept});--ir-button-press-border-color:var(${kept})}`,
+    ]),
+  ];
 }
 
 /**

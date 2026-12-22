@@ -1088,6 +1088,13 @@
                                       {
                                         "button": {
                                           "emphasis": "secondary",
+                                          "tone": "danger",
+                                          "label": "@content.samples.button"
+                                        }
+                                      },
+                                      {
+                                        "button": {
+                                          "emphasis": "secondary",
                                           "dashed": true,
                                           "label": "@content.samples.button"
                                         }
