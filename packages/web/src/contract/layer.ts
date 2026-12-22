@@ -237,7 +237,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     store: state,
     keepAs,
     mayKeep: name => visitor?.mayKeep(name) ?? true,
-    tag: name => visitor?.tag(name) ?? null,
+    // `undefined` is a visitor's slice with no one to name, which is not the same as `null`, anyone's.
+    tag: name => (visitor === undefined ? null : visitor.tag(name)),
     ...(options.modules === undefined ? {} : { modules: options.modules }),
     ...(options.chunks === undefined ? {} : { chunks: options.chunks }),
     ...(options.gate === undefined ? {} : { gate: options.gate }),
@@ -372,12 +373,12 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     // Calls of one action can finish in another order than they began. Only the latest call may set state.
     const turn = (turns.get(action) ?? 0) + 1;
     turns.set(action, turn);
-    // A sign-out while the call is on its way makes its answer the old visitor's: nothing of it is set or run (0060).
-    const forgotten = visitor?.turn() ?? 0;
     if (!(visitor?.mayHold(known.call) ?? true)) return tell({ action, status: 'failed', error: new Error('No visitor is signed in.') });
     try {
       const result = await client.call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
-      if ((visitor?.turn() ?? 0) !== forgotten) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
+      // A visitor who was here and left makes this the old visitor's answer: nothing of it is set or run (0060, 0075).
+      // Finding that no one was ever signed in changes no one.
+      if (changed()) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
       if (turns.get(action) === turn) state.set(applySets(state.get(), known.sets, { args, result }));
       // The answers this action made old are marked so, and fetched again where someone is listening.

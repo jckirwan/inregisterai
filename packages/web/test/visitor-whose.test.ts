@@ -81,7 +81,7 @@ const ACTIONS: Record<string, Action> = {
 const names: Record<string, string> = { ...Object.fromEntries(['account', 'shared', 'write', 'writeShared', 'load', 'save', 'chain', 'slow'].map(name => [name, 'own'])), cold: 'lazy' };
 const PLAN: Plan = { owners: { own: { provides: Object.keys(names).filter(name => name !== 'cold'), slices: ['account', 'shared'], hasCode: false, wait: 5000 }, lazy: { provides: ['cold'], slices: [], hasCode: true, wait: 5000 } }, names, always: ['own'], pages: {} };
 
-interface World { cookie: string; fault?: boolean }
+interface World { cookie: string; fault?: boolean; noName?: boolean }
 function tab(world: World, options: { manual?: boolean; hangOut?: boolean } = {}) {
   const storage = new Storage();
   current = storage;
@@ -94,7 +94,7 @@ function tab(world: World, options: { manual?: boolean; hangOut?: boolean } = {}
     modules: { lazy: () => new Promise(done => (gates['lazy'] = () => done({}))) },
     client: {
       session: () =>
-        options.manual ? new Promise((resolve, reject) => asks.push({ resolve, reject })) : world.fault ? Promise.reject(new Error('down')) : Promise.resolve(world.cookie === 'out' ? { signedIn: false } : { signedIn: true, subject: world.cookie }),
+        world.noName ? Promise.resolve({ signedIn: true }) : options.manual ? new Promise((resolve, reject) => asks.push({ resolve, reject })) : world.fault ? Promise.reject(new Error('down')) : Promise.resolve(world.cookie === 'out' ? { signedIn: false } : { signedIn: true, subject: world.cookie }),
       signOut: () => new Promise<void>(done => ((gates['signOut'] = () => done()), options.hangOut ? undefined : done())),
       call: async (name: string, _input: unknown, init?: { signal?: AbortSignal }) => {
         sent.push({ name, cookie: world.cookie, signal: init?.signal });
@@ -234,6 +234,37 @@ describe('signing out', () => {
     await tick();
     expect(t.who()).toBe('signed-out');
     expect(heard).toEqual(['signed-out', 'signed-out']);
+  });
+});
+
+describe('no one confirmed, and no one to name', () => {
+  test('a public action pressed before the first answer is done when no one turns out to be signed in', async () => {
+    const t = tab({ cookie: 'out' }, { manual: true });
+    await tick();
+    t.hold['pub.slow'] = true;
+    const press = t.layer.run({ action: 'slow', args: { text: 'hi' } });
+    await tick();
+    t.asks[0]?.resolve({ signedIn: false });
+    await tick();
+    t.gates['pub.slow']?.();
+    expect((await press).status).toBe('done');
+  });
+
+  test('a visitor’s shared slice with no subject is not sent to other tabs', async () => {
+    const world: World = { cookie: 'a', noName: true };
+    const one = tab(world);
+    const two = tab(world);
+    await tick();
+    await new Promise(done => setTimeout(done, 30));
+    delay = 20;
+    two.use();
+    await two.layer.visitor.check();
+    const seen: unknown[] = [];
+    two.layer.state.subscribe(() => seen.push(two.name('shared')));
+    one.use();
+    void one.layer.run({ action: 'writeShared', args: { name: 'private' } });
+    await new Promise(done => setTimeout(done, 80));
+    expect(seen).not.toContain('private');
   });
 });
 
