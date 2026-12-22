@@ -47,7 +47,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A button held while its action runs keeps saying `aria-disabled` when it is drawn again in the meantime.
 - A table a server drew is taken over with its rows, so a later change of rows no longer leaves empty ones beside the new.
 - An action that makes a failed call out of date asks it again at once.
-- When a signed-in visitor leaves, the public parts of a page stay while they are asked for again, and `prime` does not take a visitor's answer.
+- When a signed-in visitor leaves, the public parts of a page stay while they are asked for again. An answer to a public call asked with their values goes, from the page and the cache, as do slices filled from their calls. `prime` does not take a visitor's answer.
 - A composition's event may share a name with one of the browser's, such as `search` or `change`: the page now hears only what a block or behaviour raised. Before, the field inside could also run the page's action, with no values.
 - A page drawn inside React keeps its rows while the next answer loads, with the new `usePageData` hook.
 

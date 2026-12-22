@@ -28,26 +28,47 @@ const bind = (path: string): { $bind: string } => ({ $bind: path });
 const input = { page: bind('state.list.page') };
 const answer = { type: 'object', properties: { name: { type: 'string' } } };
 const takes = { type: 'object', properties: { page: { type: 'integer' } } };
-const built = webBundle({
-  ...sample,
-  manifest: { ...sample.manifest, signIn: 'step-page' },
-  entries: {
-    ...sample.entries,
-    'step-page': { ...sample.entries['team-page'], name: 'step-page', route: '/step', data: {}, composition: [{ use: 'text', text: { text: 'Sign in' } }] },
-    'team-page': { ...sample.entries['team-page'], data: { me: { call: 'me.list', input }, pub: { call: 'pub.list', input } }, composition: [{ use: 'text', text: { text: bind('data.me.name') } }, { use: 'text', text: { text: bind('data.pub.name') } }] },
-  },
-  contract: {
-    ...sample.contract,
-    apis: { account: { purpose: 'Accounts.', base: { $setting: 'account.url' }, session: { source: 'visitor-session' } } },
-    calls: {
-      ...sample.contract.calls,
-      'me.list': { purpose: 'Mine.', backend: { method: 'GET', path: '/mine', api: 'account' }, takes, returns: answer },
-      'pub.list': { purpose: 'Public.', backend: { method: 'GET', path: '/public' }, takes, returns: answer },
+const taking = { type: 'object', properties: { area: { type: 'string' } } };
+const area = { type: 'object', properties: { area: { type: 'string' } } };
+/** The page: the visitor's list, a public one, and a public one asked with what a visitor's slice holds. `moved` asks a public call for the first. */
+const define = (moved: boolean, from: 'saved' | 'copy'): { contract: Record<string, never>; entries: Record<string, never> } =>
+  webBundle({
+    ...sample,
+    manifest: { ...sample.manifest, signIn: 'step-page' },
+    entries: {
+      ...sample.entries,
+      'step-page': { ...sample.entries['team-page'], name: 'step-page', route: '/step', data: {}, composition: [{ use: 'text', text: { text: 'Sign in' } }] },
+      'team-page': {
+        ...sample.entries['team-page'],
+        data: { me: moved ? { call: 'pub.list', input: { page: 9 } } : { call: 'me.list', input }, pub: { call: 'pub.list', input }, near: { call: 'near.list', input: { area: bind(`state.${from}.area`) } } },
+        composition: ['me', 'pub', 'near'].map(name => ({ use: 'text', text: { text: bind(`data.${name}.name`) } })),
+      },
     },
-    state: { ...sample.contract.state, list: { purpose: 'The page asked for.', shape: { type: 'object', properties: { page: { type: 'integer' } } }, initial: { page: 1 } } },
-    actions: { ...sample.contract.actions, toPage: { purpose: 'Goes to a page.', sets: { 'list.page': bind('args.page') } } },
-  },
-} as never) as unknown as { contract: Record<string, never> };
+    contract: {
+      ...sample.contract,
+      apis: { account: { purpose: 'Accounts.', base: { $setting: 'account.url' }, session: { source: 'visitor-session' } } },
+      calls: {
+        ...sample.contract.calls,
+        'me.list': { purpose: 'Mine.', backend: { method: 'GET', path: '/mine', api: 'account' }, takes, returns: answer },
+        'pub.list': { purpose: 'Public.', backend: { method: 'GET', path: '/public' }, takes, returns: answer },
+        'area.read': { purpose: 'Reads the saved place.', backend: { method: 'POST', path: '/area', api: 'account' }, returns: area },
+        'near.list': { purpose: 'Public, by place.', backend: { method: 'GET', path: '/near' }, takes: taking, returns: answer },
+      },
+      state: {
+        ...sample.contract.state,
+        list: { purpose: 'The page asked for.', shape: { type: 'object', properties: { page: { type: 'integer' } } }, initial: { page: 1 } },
+        saved: { purpose: 'The visitor\'s own place.', shape: area, initial: { area: '' }, visitor: true },
+        copy: { purpose: 'A copy of it, unmarked.', shape: area, initial: { area: '' } },
+      },
+      actions: {
+        ...sample.contract.actions,
+        toPage: { purpose: 'Goes to a page.', sets: { 'list.page': bind('args.page') } },
+        saveArea: { purpose: 'Saves the place.', sets: { 'saved.area': bind('args.area') } },
+        copyArea: { purpose: 'Keeps what the visitor\'s own call answered.', call: 'area.read', sets: { 'copy.area': bind('result.area') } },
+      },
+    },
+  } as never) as never;
+const built = define(false, 'saved');
 
 const settle = async (turns = 4): Promise<void> => {
   for (let turn = 0; turn < turns; turn += 1) await new Promise(done => setTimeout(done, 10));
@@ -57,10 +78,12 @@ type Layer = ReturnType<typeof createContractLayer>;
 interface Host {
   /** What the person can see of each list. */
   see(): string;
+  /** The page is given a newer definition. */
+  redefine(next: unknown): void;
   close(): void;
 }
 
-const shown = (text: string): string => `${/(?:ana|ben) \d/.exec(text)?.[0] ?? '-'} | ${/public \d/.exec(text)?.[0] ?? '-'}`;
+const shown = (text: string): string => `${/(?:ana|ben) \d/.exec(text)?.[0] ?? '-'} | ${/public \d/.exec(text)?.[0] ?? '-'} | ${/near (?:ana|ben|anywhere)/.exec(text)?.[0] ?? '-'}`;
 
 const element = async (layer: Layer): Promise<Host> => {
   const page = document.createElement('ir-page') as HTMLElement & { definition: unknown; contract: unknown };
@@ -68,17 +91,19 @@ const element = async (layer: Layer): Promise<Host> => {
   page.contract = layer;
   page.setAttribute('page', 'team-page');
   document.body.append(page);
-  return { see: () => shown(page.textContent ?? ''), close: () => page.remove() };
+  return { see: () => shown(page.textContent ?? ''), redefine: next => void (page.definition = next), close: () => page.remove() };
 };
 
 const vue = async (layer: Layer): Promise<Host> => {
-  const { createApp, h } = await import('vue');
+  const { createApp, h, shallowRef } = await import('vue');
+  const definition = shallowRef<unknown>(built);
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp({ render: () => h('ir-page', { definition: built, contract: layer, page: 'team-page' }) });
+  const app = createApp({ render: () => h('ir-page', { definition: definition.value, contract: layer, page: 'team-page' }) });
   app.mount(root);
   return {
     see: () => shown(root.textContent ?? ''),
+    redefine: next => void (definition.value = next),
     close: () => {
       app.unmount();
       root.remove();
@@ -90,18 +115,21 @@ const react = async (layer: Layer): Promise<Host> => {
   const { createElement } = await import('react');
   const { createRoot } = await import('react-dom/client');
   const { ContractProvider, usePageData } = await import('../../src/adapters/react.ts');
-  const card = (built as unknown as { entries: Record<string, never> }).entries['team-page'];
-  function View() {
-    const loaded = usePageData(card);
+  type Card = Parameters<typeof usePageData>[0];
+  const card = (of: unknown): Card => (of as { entries: Record<string, Card> }).entries['team-page'];
+  function View({ page }: { page: Card }) {
+    const loaded = usePageData(page);
     const name = (of: string): string => (loaded.data[of] as { name?: string } | undefined)?.name ?? '-';
-    return createElement('p', null, `${name('me')} | ${name('pub')}`);
+    return createElement('p', null, `${name('me')} | ${name('pub')} | ${name('near')}`);
   }
   const root = document.createElement('div');
   document.body.append(root);
   const made = createRoot(root as unknown as globalThis.Element);
-  made.render(createElement(ContractProvider, { layer: layer as never }, createElement(View)));
+  const render = (of: unknown): void => made.render(createElement(ContractProvider, { layer: layer as never }, createElement(View, { page: card(of) })));
+  render(built);
   return {
     see: () => shown(root.textContent ?? ''),
+    redefine: render,
     close: () => {
       made.unmount();
       root.remove();
@@ -110,7 +138,20 @@ const react = async (layer: Layer): Promise<Host> => {
 };
 
 const hosts = { element, vue, react };
-const hows = ['signed out while page 2 is pending', 'signed out after page 2 failed', 'signed out while the input has no value', 'another visitor while page 2 is pending'] as const;
+const hows = [
+  'signed out while page 2 is pending',
+  'signed out after page 2 failed',
+  'signed out while the input has no value',
+  'another visitor while page 2 is pending',
+  'moved to a public call, then signed out',
+  'moved to a public call, then another visitor',
+  'asked with a visitor\'s value, then signed out',
+  'asked with a visitor\'s value, then another visitor',
+  'asked with a copy of a visitor\'s value, then signed out',
+  'asked with a copy of a visitor\'s value, then another visitor',
+] as const;
+/** What the cache still holds for the public question asked with ana's place, once she has gone. */
+const cached: Record<string, unknown> = {};
 const report: Record<string, Record<string, unknown>> = {};
 let primed: unknown;
 
@@ -122,10 +163,11 @@ for (const [kind, mount] of Object.entries(hosts)) {
     const held: { name: string; page: number; give: () => void; fail: () => void }[] = [];
     const layer = createContractLayer({
       client: {
-        call: (name: string, given: { page: number }) =>
-          new Promise((resolve, reject) => {
+        call: (name: string, given: { page: number; area?: string }) =>
+          name === 'area.read' ? Promise.resolve({ area: cookie }) : new Promise((resolve, reject) => {
             const who = name === 'me.list' ? cookie : 'public';
-            held.push({ name, page: given.page, give: () => resolve({ name: `${who} ${given.page}` }), fail: () => reject(new Error('down')) });
+            const said = name === 'near.list' ? `near ${given.area === '' ? 'anywhere' : given.area}` : `${who} ${given.page}`;
+            held.push({ name, page: given.page, give: () => resolve({ name: said }), fail: () => reject(new Error('down')) });
           }),
         session: async () => (out ? { signedIn: false } : { signedIn: true, subject: cookie }),
         signOut: async () => void (out = true),
@@ -137,28 +179,45 @@ for (const [kind, mount] of Object.entries(hosts)) {
       keepAs: `rows-${kind}-${at}`,
       throwOnDrawing: false,
     });
+    const copied = how.startsWith('asked with a copy');
+    const asked = how.startsWith('asked with') ? define(false, copied ? 'copy' : 'saved') : built;
     const host = await mount(layer);
+    if (asked !== built) host.redefine(asked);
+    const answerAll = async (): Promise<void> => {
+      // What has been asked is answered, and what that leads to asking.
+      for (let turn = 0; turn < 2; turn += 1) {
+        for (const one of held.splice(0)) one.give();
+        await settle();
+      }
+    };
     await settle();
-    for (const one of held) one.give();
-    await settle();
+    await answerAll();
+    if (how.startsWith('asked with')) {
+      await layer.run({ action: 'saveArea', args: { area: 'ana' } });
+      if (copied) await layer.run({ action: 'copyArea', args: {} });
+      await settle();
+      await answerAll();
+    }
     const before = host.see();
     if (kind === 'element' && at === 0) primed = { mine: layer.prime('me.list', { page: 9 }, { name: 'ben 9' }), public: layer.prime('pub.list', { page: 9 }, { name: 'public 9' }) };
-    if (how === 'signed out while the input has no value') layer.state.set(withStateAt(layer.state.get(), 'list.page', undefined));
-    else await layer.run({ action: 'toPage', args: { page: 2 } });
+    if (how.startsWith('moved')) host.redefine(define(true, 'saved'));
+    else if (how === 'signed out while the input has no value') layer.state.set(withStateAt(layer.state.get(), 'list.page', undefined));
+    else if (!how.startsWith('asked with')) await layer.run({ action: 'toPage', args: { page: 2 } });
     await settle();
     if (how === 'signed out after page 2 failed') for (const one of held) if (one.name === 'me.list' && one.page === 2) one.fail();
     await settle();
     const waiting = host.see();
-    if (how === 'another visitor while page 2 is pending') {
+    if (how.includes('another visitor')) {
       cookie = 'ben';
       await layer.visitor.check();
     } else await layer.visitor.signOut();
     await settle();
     report[kind][how] = { before, waiting, after: host.see() };
+    if (how.startsWith('asked with a visitor')) cached[`${kind}: ${how}`] = layer.query('near.list', { area: 'ana' }).get().value ?? null;
     host.close();
     layer.close();
   }
 }
 
-console.log(JSON.stringify({ report, primed }));
+console.log(JSON.stringify({ report, primed, cached }));
 process.exit(0);

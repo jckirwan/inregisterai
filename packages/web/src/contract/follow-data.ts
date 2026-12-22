@@ -3,8 +3,8 @@
  * asks again when the shared state an input reads changes, and keeps what is shown until the answer to the newest question
  * is in: `pending` while it waits, `error` when it fails. It knows no framework: `ir-page` and the React adapter use it.
  *
- * A visitor's answer is kept only for the visitor it was shown to (0060, 0075). Whose it is goes with it, and it is looked
- * at each time the data is read, so it is gone at once whatever the current question is doing, and no adapter can hand it on.
+ * An answer about a visitor is kept only for the visitor it was shown to (0060, 0075). What it is goes with it, taken down
+ * as it arrives, and is looked at each time the data is read, so it is gone at once whatever the current question is doing, and no adapter can hand it on.
  */
 import type { CallStatus } from '../render/bindings.ts';
 import { inputOf } from './input.ts';
@@ -49,27 +49,44 @@ export function visitorStatus(state: ContractState | undefined, contract: Contra
   return typeof status === 'string' ? status : 'unknown';
 }
 
-/** For each following, how many visitors had left when each visitor's answer it shows was taken. */
-const whose = new WeakMap<FollowedData, Map<string, number>>();
+/** What an answer is, taken down as it arrives. Whose it is is decided from this alone. */
+interface Arrived {
+  readonly call: string;
+  readonly map: string | undefined;
+  /** It was about the visitor (`visitor.theirs`), and this many visitors had left. */
+  readonly theirs: boolean;
+  readonly left: number;
+}
+
+/** The record of each answer a following shows, by name. */
+const records = new WeakMap<FollowedData, Map<string, Arrived>>();
 
 export function followData(contract: ContractLayer, options: FollowOptions): FollowedData {
   const names = Object.keys(options.items);
-  // Read before its owners: reading clears what is no longer this visitor's.
+  // Read before its records: reading clears what is no longer this visitor's.
   const kept = options.keep?.data;
-  const owner = new Map(options.keep === undefined ? [] : whose.get(options.keep));
-  let data: Readonly<Record<string, unknown>> = Object.fromEntries(names.flatMap(name => (kept !== undefined && Object.hasOwn(kept, name) ? [[name, kept[name]]] : [])));
+  const before = options.keep === undefined ? undefined : records.get(options.keep);
+  const record = new Map<string, Arrived>();
+  // An answer is carried only to the same call and map under the same name.
+  for (const name of names) {
+    const was = before?.get(name);
+    const item = options.items[name];
+    if (was !== undefined && item !== undefined && was.call === item.call && was.map === item.map) record.set(name, was);
+  }
+  let data: Readonly<Record<string, unknown>> = Object.fromEntries(names.flatMap(name => (kept !== undefined && record.has(name) && Object.hasOwn(kept, name) ? [[name, kept[name]]] : [])));
   let status: Readonly<Record<string, CallStatus>> = Object.fromEntries(names.map(name => [name, Object.hasOwn(data, name) ? 'ready' : 'pending']));
 
-  /** Takes off what was shown to a visitor who has since left. Asked before anything is read. */
+  /** Takes off what was about a visitor who has since left, and anything with no record. Asked before anything is read. */
   const clear = (): void => {
     for (const name of Object.keys(data)) {
-      const item = options.items[name];
-      if (item === undefined || !contract.visitor.isVisitorCall(item.call) || owner.get(name) === contract.visitor.left()) continue;
+      const was = record.get(name);
+      if (was !== undefined && (!was.theirs || was.left === contract.visitor.left())) continue;
       const { [name]: _gone, ...rest } = data;
       data = rest;
       status = { ...status, [name]: 'pending' };
     }
   };
+
   /** What is followed for each name, by the input it was asked with. */
   const watching = new Map<string, { readonly key: string; readonly stop: () => void }>();
 
@@ -86,7 +103,7 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
       try {
         const turned = item.map === undefined ? value : contract.map(item.map, value);
         if (!Object.is(data[name], turned)) data = { ...data, [name]: turned };
-        owner.set(name, contract.visitor.left());
+        record.set(name, { call: item.call, map: item.map, theirs: contract.visitor.theirs(item), left: contract.visitor.left() });
       } catch (error) {
         failure ??= error instanceof Error ? error.message : String(error);
       }
@@ -111,7 +128,7 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
       status = { ...status, [name]: 'pending' };
       return;
     }
-    const handle = contract.query(item.call, asked.input);
+    const handle = contract.query(item.call, asked.input, contract.visitor.theirs(item));
     /** Whether what is shown came from this question, so a question that is forgotten (a sign-out) takes it away. */
     let mine = false;
     let said: QuerySnapshot | undefined;
@@ -159,6 +176,6 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
       watching.clear();
     },
   };
-  whose.set(followed, owner);
+  records.set(followed, record);
   return followed;
 }

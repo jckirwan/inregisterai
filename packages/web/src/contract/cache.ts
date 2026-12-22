@@ -65,9 +65,10 @@ export interface CacheOptions {
 }
 
 export interface Cache {
-  query(call: string, input?: unknown): QueryHandle;
+  /** `theirs` marks an entry whose answer is about the visitor, though the call may be public: `forget` takes it too. */
+  query(call: string, input?: unknown, theirs?: boolean): QueryHandle;
   /** The answer, from the cache when it is new enough, fetched once when it is not. An old one is returned and fetched again in the background. */
-  read(call: string, input?: unknown): Promise<unknown>;
+  read(call: string, input?: unknown, theirs?: boolean): Promise<unknown>;
   /** Keeps an answer that was fetched elsewhere, such as by the server that drew the page. False when it does not fit the call. */
   prime(call: string, input: unknown, value: unknown): boolean;
   /**
@@ -76,7 +77,7 @@ export interface Cache {
    */
   invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>): void;
   /**
-   * Forgets every answer of these calls, at once (0060: sign-out). No value is kept, an answer still on its way is thrown
+   * Forgets every answer of these calls, and every one marked as the visitor's, at once (0060: sign-out). No value is kept, an answer still on its way is thrown
    * away when it comes, and nothing is fetched again until someone asks.
    */
   forget(calls: readonly string[]): void;
@@ -126,6 +127,8 @@ interface Entry {
   retryTimer: ReturnType<typeof setTimeout> | undefined;
   /** Goes up each time the entry is forgotten, so an answer to an older fetch is not kept. */
   turn: number;
+  /** A question about the visitor, asked of any call. */
+  theirs?: boolean;
 }
 
 interface Group {
@@ -220,7 +223,7 @@ export function createCache(options: CacheOptions): Cache {
     entries.delete(key);
   };
 
-  const entryFor = (call: string, input: unknown): Entry => {
+  const entryFor = (call: string, input: unknown, theirs = false): Entry => {
     const key = keyOf(call, input);
     let entry = entries.get(key);
     if (entry === undefined) {
@@ -229,6 +232,7 @@ export function createCache(options: CacheOptions): Cache {
       watch(entry);
       scheduleDrop(key, entry);
     }
+    if (theirs) entry.theirs = true;
     return entry;
   };
 
@@ -316,8 +320,8 @@ export function createCache(options: CacheOptions): Cache {
   };
 
   return {
-    query(call, input) {
-      const entry = entryFor(call, input);
+    query(call, input, theirs) {
+      const entry = entryFor(call, input, theirs);
       const key = keyOf(call, input);
       return {
         get: () => entry.snapshot,
@@ -339,8 +343,8 @@ export function createCache(options: CacheOptions): Cache {
         refetch: () => void fetchEntry(entry),
       };
     },
-    async read(call, input) {
-      const entry = entryFor(call, input);
+    async read(call, input, theirs) {
+      const entry = entryFor(call, input, theirs);
       if (entry.snapshot.status === 'ready') {
         // New: as it is. Old: still given, and fetched again in the background for the next ask.
         if (isOld(entry)) void fetchEntry(entry);
@@ -374,7 +378,8 @@ export function createCache(options: CacheOptions): Cache {
     },
     forget(calls) {
       for (const [key, entry] of [...entries]) {
-        if (!calls.includes(entry.call)) continue;
+        const listed = calls.includes(entry.call);
+        if (!listed && entry.theirs !== true) continue;
         entry.turn += 1;
         entry.again = false;
         entry.inflight = undefined;
@@ -385,6 +390,11 @@ export function createCache(options: CacheOptions): Cache {
         if (entry.listeners.size === 0) {
           if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
           drop(key, entry);
+        } else if (!listed) {
+          // A public question still listened to once the state has settled is asked again, so it does not wait for ever.
+          queueMicrotask(() => {
+            if (!closed && entries.get(key) === entry && entry.listeners.size > 0 && entry.snapshot.status === 'pending') void fetchEntry(entry);
+          });
         }
       }
     },
