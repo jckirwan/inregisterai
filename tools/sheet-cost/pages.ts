@@ -37,4 +37,7 @@ function longTable(): string {
   return `<div data-ir-page="table"><ir-table class="ir:block ir:min-w-0"><div class="ir:ir-focus ir:block ir:isolate ir:overflow-visible ir:w-full" style="--ir-table-top:0px;--ir-table-head:40px"><table class="ir:w-full ir:border-separate ir:border-spacing-0 ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block-start:var(--ir-table-head,0px)]"><thead><tr>${head}</tr></thead><tbody>${Array.from({ length: 350 }, (_, index) => row(index)).join('')}</tbody></table></div></ir-table></div>`;
 }
 
-export const PAGES: Readonly<Record<'host' | 'list' | 'table', string>> = { host: `${hostElements()}${DRAWN_PART}`, list: atomList(), table: longTable() };
+/** The atoms' mark, which each puts on itself when it goes on a page (record 0076). These pages run no script, so it is written in. */
+const marked = (html: string): string => html.replace(/<ir-[a-z-]+(?=[ >])/g, '$& data-ir-atom');
+
+export const PAGES: Readonly<Record<'host' | 'list' | 'table', string>> = { host: marked(`${hostElements()}${DRAWN_PART}`), list: marked(atomList()), table: marked(longTable()) };

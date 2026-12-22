@@ -209,7 +209,7 @@ describe('the release stylesheet', () => {
     const names = (layer.nodes ?? []).map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type === 'rule' ? node.selector : node.type));
     expect(names.slice(0, 2)).toEqual([':where([data-ir-atom]), :where([data-ir-page])', '@layer first']);
     expect(names).toContain('html:has(ir-bar)');
-    expect(names).toContain(':where([data-ir-atom], [data-ir-page])');
+    expect(names).toContain(':where([data-ir-page])');
     expect((layer.nodes?.[0] as postcss.Rule).toString()).toMatch(new RegExp(`--ir-release:\\s*"${RELEASE_VERSION.replaceAll('.', '\\.')}"`));
     expect(css).not.toContain('--tw-');
     expect(css).not.toMatch(/@keyframes (spin|pulse)\b/);
@@ -228,22 +228,24 @@ describe('the release stylesheet', () => {
     expect(flat).toContain('@layer inregister {');
     const scopes = ['[data-ir-atom]', '[data-ir-page]'];
     const off = ':not(:where([data-ir-no-reset] *))';
+    const inside = ':not(:where([data-ir-atom] *))';
+    const inAScope = ':where([data-ir-atom],[data-ir-atom] *,&,& *)';
     for (const scope of scopes) {
       // Custom properties are never important.
       expect(flat).toContain(`:where(${scope})`);
-      expect(flat).toContain(`:where(${scope})${off}:before`);
+      expect(flat).toContain(`:where(${scope})${inside}${off}:before`);
       // The reset's page rule goes on the outermost block only; its element rules only inside the blocks.
       expect(flat).toContain(`:where(${scope}):not(:where([data-ir-atom], [data-ir-page]) *)`);
-      expect(flat).toContain(`button:where(${scope})${off}`);
-      expect(flat).toContain(`:where(${scope}) button${off}`);
+      expect(flat).toContain(`button:where(${scope})${inside}${off}`);
+      expect(flat).toContain(`:where(${scope}) button${scope === '[data-ir-atom]' ? '' : inside}${off}`);
     }
     expect(flat).toContain('{ --spacing: .25rem; }');
     expect(flat).toContain('{ --ir-tw-shadow: 0 0 #0000; }');
     expect(flat).toContain('{ background: transparent !important; }');
-    expect(flat).toContain('.flex:where(&,& *) { display: flex !important; }');
-    expect(flat).toContain('.a *:where(&,& *)::marker {');
-    expect(flat).toContain('.\\32 xl\\:b:where(&,& *):after {');
-    expect(flat).toMatch(/@media \(hover: hover\) \{ \.c:hover:where\(&,& \*\) \{ color: red !important; \}/);
+    expect(flat).toContain(`.flex${inAScope} { display: flex !important; }`);
+    expect(flat).toContain(`.a *${inAScope}::marker {`);
+    expect(flat).toContain(`.\\32 xl\\:b${inAScope}:after {`);
+    expect(flat).toContain(`@media (hover: hover) { .c:hover${inAScope} { color: red !important; }`);
     // A move is left as it is, and transform is set to none, important.
     expect(flat).toContain('rotate: 180deg; transform: none !important;');
     // What was important already goes in the first layer, so it still wins.
