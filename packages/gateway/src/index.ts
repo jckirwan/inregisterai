@@ -477,6 +477,7 @@ export function createGateway(options: GatewayOptions): Gateway {
     return started;
   };
   const refreshes = new Map<string, Promise<string | undefined>>();
+  const asking = new Map<string, Promise<boolean>>();
   const endings = new Map<string, Promise<boolean>>();
   /**
    * Sessions a refresh rotated a moment ago, each to the time its mark ends. Only the mark is kept, never the new session:
@@ -537,10 +538,11 @@ export function createGateway(options: GatewayOptions): Gateway {
     const key = keyOf(adapter, held.text);
     await refreshes.get(key)?.catch(() => undefined);
     if ((rotated.get(key)?.until ?? 0) > Date.now()) return true;
-    const said = adapter.justRenewed === undefined ? false : await ask(adapter, 'justRenewed', async () => adapter.justRenewed?.(held.text));
-    if (said !== true) return false;
-    // Marked here too, so showings are counted on this copy as on the one that renewed it.
-    markRotated(key);
+    // Showings that arrive together share one question.
+    const said = adapter.justRenewed === undefined ? false : await once(asking, key, () => ask(adapter, 'justRenewed', async () => (await adapter.justRenewed?.(held.text)) === true));
+    if (!said) return false;
+    // Marked here too, so showings are counted on this copy as on the one that renewed it. A live mark keeps its count.
+    if ((rotated.get(key)?.until ?? 0) <= Date.now()) markRotated(key);
     return true;
   };
 

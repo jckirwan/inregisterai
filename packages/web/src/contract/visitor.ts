@@ -56,9 +56,11 @@ export interface Visitor {
   status(): VisitorStatus;
   /**
    * Asks the gateway whether anyone is signed in, and sets the status. Call it after the site's own sign-in step. No answer
-   * (a timeout, a network error, any error but 401) is not an answer: nothing is forgotten and the ask is made again.
+   * (a timeout, a network error, any error but 401) is not an answer, and the ask is made again. Someone else may have just
+   * signed in, so a visitor shown until then is taken off the page, and held as `unknown`. A site that asks only to look
+   * again, with no sign-in step, says `routine: true`, and keeps the visitor as they were.
    */
-  check(): Promise<VisitorStatus>;
+  check(options?: { readonly routine?: boolean }): Promise<VisitorStatus>;
   /**
    * Signs out by choice: ends the session at the gateway, then forgets every answer and slice that was the visitor's. It
    * rejects when the session could not be ended; this page has forgotten the visitor all the same.
@@ -154,13 +156,14 @@ export function createVisitor(options: VisitorOptions): Visitor {
     }
   };
   /** Every answer and slice that was the visitor's is forgotten: the cache, the store and storage. Public content stays. */
-  const forget = (next: 'signed-out' | 'expired', tell: boolean): void => {
+  const forget = (next: 'signed-out' | 'expired' | 'unknown', tell: boolean): void => {
     forgotten += 1;
     // A chosen sign-out forgets who it was. A session that ran out keeps it, so the same visitor can have their work back.
     if (next === 'signed-out') {
       subject = undefined;
       writeOwner(undefined);
     }
+    if (next === 'unknown') subject = undefined;
     options.cache().forget(visitorCalls);
     let state = store.get();
     for (const name of visitorSlices) {
@@ -168,7 +171,8 @@ export function createVisitor(options: VisitorOptions): Visitor {
     }
     state = withStateAt(state, VISITOR_SLICE, { status: next });
     store.set(state);
-    forgetKept(visitorSlices, keepAs);
+    // Held as unknown, storage is left alone: it may be the next visitor's. Their answer sorts each area by its marker.
+    if (next !== 'unknown') forgetKept(visitorSlices, keepAs);
     if (tell) channel?.postMessage({ kind: next });
   };
 
@@ -181,7 +185,16 @@ export function createVisitor(options: VisitorOptions): Visitor {
         end();
         forget(kind, false);
       }
-      else if (kind === 'signed-in') void check();
+      else if (kind === 'signed-in') {
+        const who = (event.data as { subject?: unknown }).subject;
+        const same = typeof who === 'string' && who === subject;
+        if (status() === 'signed-in') {
+          if (same) return;
+          hold();
+        } else if (!same) ended += 1;
+        // What is learned from another tab is not told back, so tabs never keep telling each other.
+        void check(false, false);
+      }
     };
   }
 
@@ -216,20 +229,29 @@ export function createVisitor(options: VisitorOptions): Visitor {
   /** Who waits to hear who the visitor is. */
   const waiting = new Set<() => void>();
 
-  const check = async (): Promise<VisitorStatus> => {
+  /** Nothing waits for ever: the sign-in step may show. Nothing is forgotten, and no visitor slice is shown. */
+  const startWaiting = (wait: number): void => {
+    if (status() !== 'unknown' || deadline !== undefined || closed) return;
+    deadline = setTimeout(() => {
+      if (status() !== 'unknown') return;
+      unconfirmed = true;
+      setStatus('signed-out');
+    }, wait);
+  };
+  /** Someone else may be signed in: what was shown goes at once, and nothing of it still on its way lands. */
+  const hold = (): void => {
+    end();
+    forget('unknown', false);
+    startWaiting(options.wait ?? SESSION_WAIT);
+  };
+
+  const check = async (routine: boolean, announce: boolean): Promise<VisitorStatus> => {
     stopAsking();
     const ask = options.client?.session;
     const turn = ++asked;
     const began = ended;
     const wait = options.wait ?? SESSION_WAIT;
-    if (status() === 'unknown' && deadline === undefined && !closed) {
-      // Nothing waits for ever: the sign-in step may show. Nothing is forgotten, and no visitor slice is shown.
-      deadline = setTimeout(() => {
-        if (status() !== 'unknown') return;
-        unconfirmed = true;
-        setStatus('signed-out');
-      }, wait);
-    }
+    startWaiting(wait);
     let signedIn = false;
     let who: string | undefined;
     if (ask !== undefined) {
@@ -245,7 +267,8 @@ export function createVisitor(options: VisitorOptions): Visitor {
         if (!isSignedOut(error)) {
           // Only the newest ask is made again, and only if nothing ended meanwhile.
           if (!closed && turn === asked && began === ended) {
-            again = setTimeout(() => void check(), pause);
+            if (!routine && status() === 'signed-in') hold();
+            again = setTimeout(() => void check(routine, announce), pause);
             pause = Math.min(pause * 2, SESSION_RETRY_MOST);
           }
           return status();
@@ -279,7 +302,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       }
       store.set(next);
       if (before !== 'signed-in') {
-        channel?.postMessage({ kind: 'signed-in' });
+        if (announce) channel?.postMessage({ kind: 'signed-in', subject });
         // What waited for a visitor is fetched now.
         options.cache().invalidate(visitorCalls);
       }
@@ -297,7 +320,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
   return {
     used,
     status,
-    check,
+    check: given => check(given?.routine === true, true),
     async signOut() {
       end();
       try {
