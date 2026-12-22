@@ -39,25 +39,25 @@ const onlyGoes = (seen: Seen): string[] => [...want('rows made', seen.added, 0),
 const STEPS: readonly Step[] = [
   {
     name: 'type-bound-takes-rows',
-    undo: ['type', 'priceMin', ''],
-    change: ['type', 'priceMin', '700k'],
-    wants: seen => [...onlyGoes(seen), ...(seen.removed > 100 ? [] : [`only ${seen.removed} rows went`]), ...want('focus', seen.focused, 'priceMin'), ...want('where ran', seen.ran['where'] ?? 0, 1), ...want('values ran', seen.ran['values'] ?? 0, 0)],
+    undo: ['type', 'pagesMin', ''],
+    change: ['type', 'pagesMin', '1k'],
+    wants: seen => [...onlyGoes(seen), ...(seen.removed > 100 ? [] : [`only ${seen.removed} rows went`]), ...want('focus', seen.focused, 'pagesMin'), ...want('where ran', seen.ran['where'] ?? 0, 1), ...want('values ran', seen.ran['values'] ?? 0, 0)],
   },
   {
     name: 'type-same-bound',
-    change: ['type', 'priceMin', '700,000'],
-    wants: seen => [...onlyGoes(seen), ...want('rows gone', seen.removed, 0), ...want('focus', seen.focused, 'priceMin'), ...want('sorted ran', seen.ran['sorted'] ?? 0, 0)],
+    change: ['type', 'pagesMin', '1,000'],
+    wants: seen => [...onlyGoes(seen), ...want('rows gone', seen.removed, 0), ...want('focus', seen.focused, 'pagesMin'), ...want('sorted ran', seen.ran['sorted'] ?? 0, 0)],
   },
   {
     name: 'clear-bound-brings-rows',
-    undo: ['type', 'priceMin', '700k'],
-    change: ['type', 'priceMin', ''],
+    undo: ['type', 'pagesMin', '1k'],
+    change: ['type', 'pagesMin', ''],
     wants: seen => [...want('rows gone', seen.removed, 0), ...want('writes inside rows that stayed', seen.inside, 0), ...want('rows made', seen.added, seen.rows - (seen.rows - seen.added))],
   },
   {
     name: 'mark-one-record',
     undo: ['share', [], ''],
-    change: ['share', ['r1'], ''],
+    change: ['share', ['b1'], ''],
     wants: seen => [...onlyGoes(seen), ...want('rows gone', seen.removed, 1)],
   },
   {
@@ -69,7 +69,7 @@ const STEPS: readonly Step[] = [
   {
     name: 'sort',
     undo: ['choose', 'by', ''],
-    change: ['choose', 'by', 'price'],
+    change: ['choose', 'by', 'pages'],
     wants: seen => [...want('rows made', seen.added, 0), ...want('rows gone', seen.removed, 0), ...want('writes inside rows', seen.inside, 0), ...want('where ran', seen.ran['where'] ?? 0, 0), ...want('sorted ran', seen.ran['sorted'] ?? 0, 1)],
   },
 ];
@@ -106,9 +106,9 @@ export async function listCost(browser: Browser, budgets: Readonly<Record<string
 
     // Typed key by key, as a person does: focus stays in the field through every filtered draw.
     await page.focus('input[name="words"]');
-    await page.keyboard.type('kowhai');
+    await page.keyboard.type('quiet');
     const typed = await page.evaluate(() => ({ focused: (document.activeElement as HTMLInputElement).name, value: (document.activeElement as HTMLInputElement).value, rows: document.querySelectorAll('tbody > tr').length }));
-    if (typed.focused !== 'words' || typed.value !== 'kowhai' || typed.rows !== 70) failures.push(`list typing: ${JSON.stringify(typed)}, not focus kept in "words" with 70 rows`);
+    if (typed.focused !== 'words' || typed.value !== 'quiet' || typed.rows !== 70) failures.push(`list typing: ${JSON.stringify(typed)}, not focus kept in "words" with 70 rows`);
     await call(page, 'type', 'words', '');
 
     for (const step of STEPS.filter(one => only === undefined || `list-${one.name}`.includes(only))) {
@@ -116,7 +116,7 @@ export async function listCost(browser: Browser, budgets: Readonly<Record<string
       let seen: Seen | undefined;
       for (let run = 0; run < RUNS; run += 1) {
         if (step.undo !== undefined) await call(page, ...step.undo);
-        else if (step.name === 'type-same-bound') await call(page, 'type', 'priceMin', '700k');
+        else if (step.name === 'type-same-bound') await call(page, 'type', 'pagesMin', '1k');
         await call(page, 'arm');
         times.push(await call<number>(page, ...step.change));
         seen = await call<Seen>(page, 'report');

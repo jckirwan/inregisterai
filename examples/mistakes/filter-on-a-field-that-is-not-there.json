@@ -2,12 +2,12 @@
   "story": "An AI tool filtered a list of records by a field it misspelt. Every record would fail the test, so the list would come up empty with no word of why.",
   "entries": [
     {
-      "name": "cheap-rooms",
+      "name": "short-books",
       "level": "block",
       "kind": "composition",
-      "purpose": "The names of the rooms at or under a price.",
-      "props": { "rooms": [{ "key": "string", "name": "string", "price": "number" }] },
-      "composition": [{ "text": { "each": { "@props.rooms": "where", "tests": [{ "field": "prise", "is": "at-most", "to": 40 }] }, "as": "room", "key": "@room.key", "text": "@room.name" } }]
+      "purpose": "The titles of the books at or under a length.",
+      "props": { "books": [{ "key": "string", "title": "string", "pages": "number" }] },
+      "composition": [{ "text": { "each": { "@props.books": "where", "tests": [{ "field": "pags", "is": "at-most", "to": 200 }] }, "as": "book", "key": "@book.key", "text": "@book.title" } }]
     }
   ]
 }
