@@ -25,11 +25,11 @@ function page(props: Readonly<Record<string, unknown>>, brand?: Readonly<Record<
 }
 
 describe('table settings that fight (#354)', () => {
-  test('IR136: sticky heads or room by side on a grid, and fine room beside padding', () => {
-    expect(page({ stickyheads: true, cellroom: 'fine', paddinginline: 1 })).toEqual([]);
+  test('IR136: sticky heads or room by side on a grid', () => {
+    expect(page({ stickyheads: true, paddinginline: 1, paddingblock: '1-5' })).toEqual([]);
     expect(page({ look: 'grid', stickyheads: true })).toEqual(['IR136']);
     expect(page({ look: 'grid', paddingblock: 1 })).toEqual(['IR136']);
-    expect(page({ padding: 2, cellroom: 'fine' })).toEqual(['IR136']);
+    expect(page({ cellroom: 'fine' })).toEqual(['IR105']);
   });
 });
 

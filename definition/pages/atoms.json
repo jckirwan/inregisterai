@@ -726,7 +726,7 @@
                                       {
                                         "list": {
                                           "leading": "loose",
-                                          "itemgap": "fine",
+                                          "gap": "1-5",
                                           "markertone": "action",
                                           "children": [
                                             { "text": { "text": "@content.samples.item1" } },
@@ -792,7 +792,8 @@
                                           "stickyheads": true,
                                           "rowhover": true,
                                           "rowtones": ["muted", "warning", "danger", "chosen", "none"],
-                                          "cellroom": "fine",
+                                          "paddinginline": 1,
+                                          "paddingblock": "1-5",
                                           "rowheader": true,
                                           "caption": "@content.samples.toneCaption",
                                           "headers": [
@@ -1495,7 +1496,7 @@
                                       },
                                       {
                                         "field-group": {
-                                          "look": "plain",
+                                          "look": "bare",
                                           "legend": "@content.samples.priceTitle",
                                           "children": [
                                             {

@@ -44,7 +44,7 @@ console.log(
     hover: await table({ rowhover: 'true' }, ['muted']),
     sides: await table({ paddinginline: '1' }),
     both: await table({ padding: '4', paddingblock: '1' }),
-    fine: await table({ cellroom: 'fine' }),
+    fine: await table({ paddinginline: '1', paddingblock: '1-5' }),
     padded: await table({ padding: '4' }),
     errors,
   }),

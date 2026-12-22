@@ -237,10 +237,10 @@ Disable a button, with its reason, when a person can do something to make it wor
 
 ## A dense filter panel and a wide table
 
-- A group with a small title and no frame: `field-group` with `look: plain`. The title is the brand's small text size, so a brand with 12px small text draws it at 12px.
+- A group with a small title and no frame: `field-group` with `look: bare`. The title is the brand's small text size, so a brand with 12px small text draws it at 12px.
 - Two short boxes side by side with only their example words: a `row` of `number-field`s with `maxwidth: tiny` (6rem) and a `placeholder`, each named by a `field-label` with `unseen`. A `text-field` takes `labelunseen`. For 32px boxes the brand sets `--field-height: 32px`; give `paddingblock: 1`, and with 14px words a `--field-border-width` of 1px.
 - A button for a chosen value of a set width: a button that opens a box, given `maxwidth`, is that wide. `short` is 11rem (176px); a brand that sets `--max-width-narrow: 13rem` has 208px as `narrow`. On a `popover`, set it as `trigger.maxwidth`.
-- A sorted plain table: `sortcolumn` and `direction` say `aria-sort` on that head. `rowheadercolumn` names the column that heads each row.
+- A sorted plain table: `sortcolumn` and `direction` say `aria-sort` on that head. `rowheader` makes the first column head each row; `rowheadercolumn` names another column.
 - A head that explains itself: a `row` holding the head's words and a `popover` with `trigger.iconframe`, `trigger.icon` and `trigger.emphasis: text`. It opens on a press, so keys and touch reach it. A `title` attribute does not, and a `tooltip` needs a pointer or keyboard focus.
 - A table the page scrolls: `stickyheads` with `pagescroll`. From 48rem of width up, the page scrolls both ways and the heads stop under a sticky `bar`. The bar stays at the top but moves sideways with the page. Under 48rem the table scrolls in its own box, so the page reflows (WCAG 1.4.10). Nothing round the table may clip or scroll.
 

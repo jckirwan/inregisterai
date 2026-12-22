@@ -111,6 +111,10 @@
     "purpose": "Space step 1 of the space scale: the room a block puts between or inside things when a page names step 1. Steps must not shrink as they go up.",
     "default": "4px"
   },
+  "--space-1-5": {
+    "purpose": "Space step 1-5 of the space scale, between steps 1 and 2, for a close layout. A length such as 6px. The default is half way between them.",
+    "default": "calc((var(--space-1) + var(--space-2)) / 2)"
+  },
   "--space-2": {
     "purpose": "Space step 2 of the space scale: the room a block puts between or inside things when a page names step 2. Steps must not shrink as they go up.",
     "default": "8px"
@@ -228,7 +232,7 @@
     "default": "2px"
   },
   "--tick-size": {
-    "purpose": "How wide and tall the box of a checkbox or a radio is. Its box is never under 24px tall, so a shorter track still meets WCAG 2.5.8. The default is 20px.",
+    "purpose": "How wide and tall the box of a checkbox or a radio is. The row it sits in keeps the tap height, so the target stays as large. The default is 20px.",
     "default": "20px"
   },
   "--toggle-padding-inline-compact": {
@@ -1155,21 +1159,9 @@
     "purpose": "How much of the text colour a row of a table takes under a pointer, where the table asks for it. A share from 0% to 100%. The default is 4%.",
     "default": "4%"
   },
-  "--table-fine-padding-inline": {
-    "purpose": "The room at each side of a cell of a table that asks for the fine cell room. The default is the first space step.",
-    "default": "var(--space-1)"
-  },
-  "--table-fine-padding-block": {
-    "purpose": "The room above and below the words in a cell of a table that asks for the fine cell room. The default is half way between the first and second space steps.",
-    "default": "calc((var(--space-1) + var(--space-2)) / 2)"
-  },
   "--placeholder-height": {
     "purpose": "How tall a placeholder of the row shape is, so a page does not move when its rows arrive. A length such as 36px. The default is the row height.",
     "default": "var(--row-height)"
-  },
-  "--list-item-gap": {
-    "purpose": "The room between the items of a list that asks for the fine item gap. A length such as 6px. The default is half way between the first and second space steps.",
-    "default": "calc((var(--space-1) + var(--space-2)) / 2)"
   },
   "--link-underline-offset": {
     "purpose": "How far below its words the line under a link is drawn. A length such as 2px, or auto to leave it to the typeface. The default is the first space step.",

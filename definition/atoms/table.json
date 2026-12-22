@@ -22,17 +22,13 @@
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space",
-    "cellroom?": {
-      "enum": ["fine"],
-      "description": "A finer room in each cell than the space steps give: the brand's table fine padding, the first space step at the sides and half way between the first two above and below, unless the brand sets them. A side step, or a top and bottom step, takes its place on that side."
-    },
     "rowtones?": {
       "type": "array",
       "description": "One item for each row, in the order the rows are drawn: muted, warning, danger, chosen or none, or the row's own record, whose tone is read, so the list the cells are made from can be given here too. Colour is never the only cue: words or a mark in a cell must say what the tint means (WCAG 1.4.1). Inside a strong band no row is tinted."
     },
     "rowheadercolumn?": {
       "type": "number",
-      "description": "The column, counted from 1, whose cell is each row's header, so a screen reader names the row by it. Use rowheader when it is the first."
+      "description": "The column, counted from 1, whose cell is each row's header, so a screen reader names the row by it. It is rowheader for a column other than the first: with rowheader for the first column, this for any other. Give one of the two; the check refuses both."
     },
     "sortcolumn?": {
       "type": "number",
@@ -60,7 +56,7 @@
     },
     "rowheader?": {
       "type": "boolean",
-      "description": "Makes the first cell of every row its header, so a screen reader names the row."
+      "description": "Makes the first cell of every row its header, so a screen reader names the row. For a column other than the first, give rowheadercolumn, the column's number, in its place; the check refuses both."
     },
     "look?": {
       "enum": ["plain", "grid"],
@@ -101,13 +97,7 @@
       "if": "paddingblock",
       "refuses": { "look": "grid" },
       "why": "The grid look takes its row height from the brand's grid settings."
-    },
-    {
-      "if": "cellroom",
-      "refuses": { "look": "grid" },
-      "why": "The grid look takes its room from the brand's grid settings."
-    },
-    { "if": "cellroom", "refuses": "padding", "why": "Both set the room on every side of a cell, so give one." }
+    }
   ],
   "text": {
     "caption": {

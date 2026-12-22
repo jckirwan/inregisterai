@@ -110,8 +110,8 @@ describe('lists (#352)', () => {
     expect(words(seen.listLeading)).not.toContain('ir:leading-[1.6]');
   });
 
-  test('the fine item gap reads the brand setting', () => {
-    expect(words(seen.listFine)).toContain('ir:gap-(--list-item-gap)');
+  test('a half step is a gap like any other', () => {
+    expect(words(seen.listFine)).toContain('ir-gap-1-5');
     expect(words(seen.listFine)).not.toContain('ir:gap-ir-1');
   });
 

@@ -80,7 +80,7 @@ console.log(
     unsafe: rich(told, words('javascript:alert(1)', 'new')),
     list: listed({}),
     listLeading: listed({ leading: 'loose' }),
-    listFine: listed({ itemgap: 'fine' }),
+    listFine: listed({ gap: '1-5' }),
     listMarker: listed({ markertone: 'action' }),
     table: table({}),
     muted: table({ headlook: 'muted' }),

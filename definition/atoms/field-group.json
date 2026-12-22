@@ -16,8 +16,8 @@
   "slots": ["body"],
   "props": {
     "look?": {
-      "enum": ["framed", "plain"],
-      "description": "How the set is drawn. Framed, the default, has a frame and room inside it. Plain has neither, and its title is small and muted, the first space step over its fields, as a group in a filter panel. The words are still the legend of a fieldset."
+      "enum": ["framed", "bare"],
+      "description": "How the set is drawn. Framed, the default, has a frame and room inside it. Bare has neither, and its title is small and muted, the first space step over its fields, as a group in a filter panel. The words are still the legend of a fieldset."
     },
     "gap?": "scale:space",
     "padding?": "scale:space",
