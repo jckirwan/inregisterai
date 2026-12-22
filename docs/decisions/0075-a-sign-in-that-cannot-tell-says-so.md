@@ -25,9 +25,16 @@ The gateway asks a site's adapter whether a session is good. Three things went w
    - **From `layer.run` with a value already worked out,** it cannot be worked out again, so in a site with any visitor slice it fails and asks to try again. With no args it runs. A caller may give `again` to work them out.
 8. **Another tab's sign-in names its visitor.** A tab showing the same one changes nothing. A tab showing anyone else, or told no name, takes them off the page at once, drops answers still on their way, and holds as `unknown` until the gateway names someone. When its own answer names someone other than the message did, it says so once, and no one passes that on again.
 9. **What a tab learns, the others hear.** A tab that finds a new visitor, or finds another one than it showed, says whose. A tab told no one is signed in says so, and a tab still showing a visitor forgets them. A change from one visitor to another takes the first from memory and the cache, leaves what storage holds for the second, and reads that back.
+10. **What a visitor saw leaves with them.** When a visitor who was shown leaves, `ir-page` takes off everything it drew: answers, typed words, local values and open overlays. Typed words are kept aside, and given back only to the same visitor after they are confirmed. A site with no sign-in is not touched.
+11. **What a visitor began stops with them.** A visitor's call on its way is aborted. A chain, the later steps of an event, and an action waiting for its owner stop with a reason. A refusal of a call begun before counts for nothing. While a `check()` of the site's own is unanswered, visitor calls and actions wait for it.
+12. **Signing out forgets first.** The page and the other tabs forget, then the gateway is asked, with a time limit. An ask begun before it settles does not bring that visitor back, and the other tabs are told again. At the gateway, a refresh still on its way is ended too, and no answer sets a cookie for a session that was signed out.
+13. **Coming back asks again.** A page brought back from the back-forward cache holds, then asks. Where there is no `BroadcastChannel`, a tab looked at again asks. A visitor's shared slice names its visitor, and a tab showing anyone else ignores it.
 
 ## Consequences
 
+- With no `BroadcastChannel`, a tab shows what it had until it is looked at, and a call made before then carries the newest cookie.
+- A sign-out the gateway has not answered may still clear a cookie set after it, when the answer arrives.
+- A call already at the API when its visitor leaves may still be carried out there.
 - Kept visitor data from before decision 6 is removed once, at the next sign-in check.
 - Adapters written before this keep working. One that throws for a bad session must answer `undefined` for it instead, or that visitor sees 503 until they sign out.
 - A site with several copies should give `justRenewed`. Without it, a late call on another copy can still show the visitor as signed out until the page asks again, and an adapter whose `refresh` answers `undefined` for a replaced session still has that session ended there.
