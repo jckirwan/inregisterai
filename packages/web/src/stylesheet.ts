@@ -10,7 +10,7 @@
  *   gets the same object: the document adopts it, and so does every shadow-root part. Where constructed sheets are missing, it
  *   falls back to one `<style>` element per root. It returns a disposer; the sheet stays while any root still uses it.
  * - **A second copy is refused in development and in CI, and warned in production.** Each sheet carries its release in a custom
- *   property (`--ir-release: "0.10.0"`, written by the release builder) and the brand stylesheet its own mark (`--ir-brands`).
+ *   property (`--ir-release: "0.11.0"`, written by the release builder) and the brand stylesheet its own mark (`--ir-brands`).
  *   A second copy, a sheet of another release than the runtime, or a second runtime of another release throws a plain message
  *   with the fix in development; in production the message is a console warning, once, naming both releases, the second copy
  *   is switched off and the page keeps drawing.

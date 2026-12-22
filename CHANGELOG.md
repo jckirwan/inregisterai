@@ -4,7 +4,37 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## 0.10.0 - Unreleased
+## 0.11.0 - Unreleased
+
+### Added
+
+- **Wide tables of records** ([0078](docs/decisions/0078-a-long-table-keeps-its-heads-tints-rows-and-gives-cells-room-by-side.md), [0081](docs/decisions/0081-the-page-may-scroll-for-a-wide-table-from-48rem.md), #354, #357). Column heads that stay in view (`stickyheads`), in the table's own box or, with `pagescroll`, as the page scrolls. Tinted rows (`rowtones`), a hover look (`rowhover`), and cell room by side (`paddinginline`, `paddingblock`, `cellroom: "fine"`). A plain table can say its sort (`sortcolumn`, `direction`) and name the column that heads each row (`rowheadercolumn`).
+- **Dense screens** ([0079](docs/decisions/0079-the-looks-of-a-dense-screen.md), #355). Space steps `2-5`, `3-5` and `4-5`, control widths `tiny` and `short`, a gap for each direction (`gapinline`, `gapblock`), a `row` placeholder with `--placeholder-height`, `face` on fields, struck words with a label for a screen reader, and a dashed badge. `read-number` reads a money sign with `currency`.
+- **Compact controls** (#356). A count on a button, menu or popover (`badgecount`, `badgelabel`). Settings for a compact toggle button and a short switch, both still easy to press. A card may be an `article` or a named `status`, and `emphasis: "bare"` takes its frame off.
+- **Plain field groups, unseen text field labels,** and a placeholder and room for number fields (#357).
+- **Words under 12px, by choice** ([0082](docs/decisions/0082-a-site-may-choose-words-under-12px.md), #358). A site names its least size and a reason with `smallWords` in `inregister.json`, and each use is an accessibility warning (IR526). Without it, IR512 is still an error. A scale's own steps may be placed with `before`.
+- **Rich text and lists follow running text** ([0077](docs/decisions/0077-rich-text-lists-and-table-heads-match-running-text.md), #352). Both take `leading`. Rich text links can open a new window, and say so (IR224), and its icons take a size and tone. Lists gain `itemgap: "fine"` and `markertone`, and tables `headlook: "muted"`.
+
+### Changed
+
+- **The atoms' stylesheet no longer slows a large page** ([0076](docs/decisions/0076-the-stylesheet-asks-for-one-mark-above-an-element.md), #351). On a page of 19,000 elements, restyling went from 1,325 ms to 24 ms. `data-ir-no-reset` keeps the reset off another company's content, and a site's own atom no longer loads every atom.
+- **`--text-badge`, `--button-size`, `--menu-row-size` and `--disclosure-size` are held to 12px too** (IR512, #358). A small one used to pass when the setting beside it was larger. A `--heading-size` under 17.2px is a warning, since a rank 4 heading then falls under 12px.
+- **A short value inside a step written long is refused** (IR321, #356). It used to be kept as those letters.
+
+### Fixed
+
+- **A disabled item no longer stops the arrow keys, Home or End** in a menu or another list (#359).
+- `listbox-select` follows a new value from the page, such as a choice changed by the address (#356).
+- A new-window link in rich text no longer changes the height of its line, and bold words use `--weight-bold` (#352).
+
+### Upgrading from 0.10
+
+- Run `generate` again, and ship the runtime and the stylesheet together.
+- A Jest test with atoms of your own imports from `@inregister/release/core`.
+- If IR512 now names a badge, button, menu row or disclosure size, make it 12px or more, or allow small words.
+- If you added your own space or width steps named `2-5`, `3-5`, `4-5`, `tiny` or `short`, rename them.
+
+## 0.10.0 - 2026-12-22
 
 ### Added
 
