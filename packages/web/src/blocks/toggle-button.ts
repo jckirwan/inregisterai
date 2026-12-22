@@ -1,9 +1,9 @@
 import { IrBlock, reflect } from './base.ts';
 import { Hold } from './hold.ts';
-import { drawIcon } from './icons.ts';
+import { drawIcon, stepIcon } from './icons.ts';
 
 /**
- * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `mark`, `density`, `disabled`, `wash`, `outline`, `iconalone`, `icon`. Text slots: `label`, `reason`. Slot: `content` (its children). Children: `stable`.
+ * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `mark`, `density`, `disabled`, `wash`, `outline`, `iconalone`, `icon`, `iconsize`, `icontone`, `pressedtone`, `pressedwash`. Text slots: `label`, `reason`. Slot: `content` (its children). Children: `stable`.
  * Event: `change` with `{ value }`, which is true when it is now pressed.
  *
  * It draws a real `<button>` with `aria-pressed`, so a screen reader says which state it is in.
@@ -12,9 +12,11 @@ import { drawIcon } from './icons.ts';
  * With `iconalone` at the compact density, or with a `tap` step, it is a square of that height with no room round the icon.
  * Pressed is shown by a tick as well as by colour, and always by a heavier edge. With `mark` none the tick is left out.
  * With `icon` and `mark` filled, the pressed state is the symbol's filled form, such as a filled star, and there is no tick.
+ * Then `wash` and an `outline` of none hold pressed or not. `pressedwash` gives the pressed state a fill of its own in place
+ * of the brand's chosen one. `icontone` colours the symbol while not pressed, `pressedtone` while pressed.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'wash', 'outline', 'iconalone', 'icon'] as const;
+  static readonly observedAttributes = ['label', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash'] as const;
 
   declare label: string;
   declare pressed: string;
@@ -74,20 +76,28 @@ export class IrToggleButton extends IrBlock {
       'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-surface ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:aria-pressed:ir-chosen-words';
     this.#button.classList.add(...room.split(' '));
     // A wash or an outline step, such as a variant gives, takes the place of the plain edge and surface. Its classes are outside the layers and so win.
-    this.#button.classList.add(...this.looks(['wash', 'outline']).split(' ').filter(name => name !== ''));
+    // With mark filled the symbol's shape says pressed, so they take the place of the chosen edge and fill too. With a tick they
+    // do not, so a look with no fill at rest keeps its pressed fill; pressedwash says another one.
+    const shape = this.choice('mark', ['tick', 'none', 'filled'] as const, 'tick');
+    const own = pressed ? this.scaleStep('pressedwash', '') : '';
+    const wash = own === '' ? this.scaleStep('wash', '') : own;
+    if (own !== '' || (shape === 'filled' && wash !== '')) this.#button.classList.remove('ir:aria-pressed:bg-ir-chosen-surface', 'ir:aria-pressed:ir-chosen-words');
+    if (shape === 'filled' && this.scaleStep('outline', '') === 'none') this.#button.classList.remove('ir:aria-pressed:ir-frame-pick');
+    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${this.looks(['outline'])}`.split(' ').filter(name => name !== ''));
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     // With iconalone and something after the words, only that shows. The words stay as the name a screen reader says.
     if (alone) words.className = 'ir:sr-only';
     // With mark filled, the pressed state is the symbol's filled form from the brand's set, in place of the tick: a change of
     // shape, never of colour alone.
-    const shape = this.choice('mark', ['tick', 'none', 'filled'] as const, 'tick');
     const swapped = pressed && shape === 'filled' && icon !== '';
     const mark = pressed && shape === 'tick' ? [drawIcon('check')] : [];
     const symbol = icon === '' ? [] : [drawIcon(swapped ? `${icon}-filled` : icon)];
-    // With the fill taken away by a clear wash, the filled symbol takes the brand's colour for a chosen mark, held to 3 to 1.
-    // With a fill it keeps the colour of the words, which are held readable on that fill.
-    if (swapped && this.scaleStep('wash', '') === 'clear' && !this.flag('disabled')) symbol[0]?.classList.add('ir:text-[color:var(--chosen-line,var(--pick-line))]');
+    // The symbol's own tone, or, with the fill taken away by a clear wash, the brand's colour for a chosen mark, both held to
+    // 3 to 1. With a fill it keeps the colour of the words, which are held readable on that fill. A disabled one keeps it too.
+    const tone = this.flag('disabled') ? '' : this.scaleStep(pressed ? 'pressedtone' : 'icontone', '');
+    if (symbol[0] !== undefined) stepIcon(symbol[0], this.scaleStep('iconsize', ''), tone);
+    if (swapped && wash === 'clear' && tone === '' && !this.flag('disabled')) symbol[0]?.classList.add('ir:text-[color:var(--chosen-line,var(--pick-line))]');
     this.#button.replaceChildren(...mark, ...symbol, words, ...this.#extras);
     this.#hold.paint();
   }

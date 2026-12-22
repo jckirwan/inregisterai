@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool made the fill under a pointer as strong as it could, so the words on a toggle button are lost in it.",
+  "brands": {
+    "a": {
+      "--toggle-hover-tint": "20%"
+    }
+  }
+}

@@ -25,6 +25,8 @@
       "--wash-clear": "transparent",
       "--wash-clear-text": "var(--color-text)",
       "--edge-none": "transparent",
+      "--icon-size-tiny": "14px",
+      "--toggle-hover-tint": "0%",
       "--edge-faint": "var(--color-line)",
       "--edge-strong": "var(--color-line-strong)",
       "--tick-radius": "0.25rem",

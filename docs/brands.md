@@ -270,7 +270,9 @@ A near-black chosen button with near-white words and no visible edge:
 --chosen-line: #101418;
 ```
 
-The words must reach 4.5 on the fill, and an edge of your own 3 on the page. A toggle button and a segment have no other look under a pointer or while pressed, so there is nothing else to colour.
+The words must reach 4.5 on the fill, and an edge of your own 3 on the page. A segment has no other look under a pointer or while pressed. A toggle button has one only when the brand sets `--toggle-hover-tint`: that share of its words colour is laid over it under a pointer, such as `8%`. The default, `0%`, draws none. The check holds words and symbols readable on it.
+
+One use of a toggle button can give its pressed state a fill of its own (`pressedwash`) or its symbol a tone (`pressedtone`, `icontone`). See [a small mark that stays pressed](blocks-guide.md#a-small-mark-that-stays-pressed).
 
 With `--chosen-text` set, a picked card draws what it holds as an [inverse panel](#the-settings-by-purpose) does: every word and line in that colour, and every box in the chosen fill. A button keeps its brand's fill and words, and a tick box keeps its own. A tab and the current link of a navigation are not drawn on this fill and do not change. Inside an inverse panel or a band, and on paper, a chosen control takes the colours of the place it is in.
 
