@@ -268,6 +268,24 @@ function follow(target: HTMLElement, drawing: Drawing): void {
 }
 
 /**
+ * Takes a drawn page off its element, with all it held: local values, typed words, open overlays and what was waiting to
+ * happen. The next drawing there starts from nothing.
+ */
+export function forgetPage(target: HTMLElement): void {
+  const held = mounted.get(target);
+  if (held === undefined) return;
+  held.drawing.gone = true;
+  following.get(held.drawing)?.();
+  detachBehaviours(held.drawing.behaving);
+  const within = (node: Node | null): boolean => node !== null && (node === target || within(node.parentNode ?? (node as Partial<ShadowRoot>).host ?? null));
+  // Its overlays leave the stack, so none opens again in the next drawing.
+  held.drawing.overlays?.prune(within);
+  letGo(held.root.nodes());
+  mounted.delete(target);
+  target.replaceChildren();
+}
+
+/**
  * Draws a page from the definition into `target`, and gives a handle to keep it up to date.
  *
  * The page is the top-level composition, drawn through the one live runtime (0053). Drawn again into the same element, as the
