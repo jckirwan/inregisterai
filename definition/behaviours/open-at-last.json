@@ -1,7 +1,7 @@
 {
   "name": "open-at-last",
   "kind": "behaviour",
-  "purpose": "The button that opens a list, as a menu button is. The Down arrow on it opens the list, and the Up arrow opens it at its last item. When the list opens, by a press or an arrow, focus goes to its first item, or to its last after the Up arrow, or to the chosen option of a list that has one, as a select does. It says what the button opens. A button that opens a menu beside it, as a submenu's does, opens it with the arrow toward the end instead, and leaves Down and Up to the list it sits in.",
+  "purpose": "The button that opens a list, as a menu button is. The Down arrow on it opens the list, and the Up arrow opens it at its last item. When the list opens, by a press or an arrow, focus goes to its first item, or to its last after the Up arrow, or to the chosen option of a list that has one, as a select does. It says what the button opens. A button that opens a menu beside it, as a submenu's does, opens it with the arrow toward the end instead, and leaves Down and Up to the list it sits in. On a disabled button the arrows open nothing.",
   "aliases": [
     "menu-button",
     "open-at-end",
