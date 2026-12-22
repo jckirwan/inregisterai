@@ -1021,3 +1021,75 @@ describe('a sign-out while a refresh is on its way', () => {
     expect([...race.live]).toEqual([]);
   });
 });
+
+describe('a sign-out while something is awaited', () => {
+  const gate = (): { wait: Promise<void>; open: () => void } => {
+    let open: () => void = () => undefined;
+    return { wait: new Promise<void>(done => (open = done)), open };
+  };
+  const until = (): Promise<void> => new Promise(done => setTimeout(done, 20));
+  /** One session, one refresh, and a gate at each place something is awaited. */
+  function held(at: 'body' | 'token' | 'first' | 'renewedToken' | 'subject') {
+    const here = gate();
+    const sent: string[] = [];
+    let refreshes = 0;
+    const slow = (): Response => new Response(new ReadableStream({ start: async controller => (await here.wait, controller.enqueue(new TextEncoder().encode('{"name":"Ada"}')), controller.close()) }), { headers: { 'content-type': 'application/json' } });
+    const made = createGateway({
+      ...baseOptions(),
+      adapters: {
+        'stand-in-id': {
+          token: async session => {
+            if ((at === 'token' && session === 'session-old') || (at === 'renewedToken' && session === 'session-new')) await here.wait;
+            return `token-of-${session}`;
+          },
+          refresh: async () => ((refreshes += 1), 'session-new'),
+          signOut: async () => undefined,
+          subject: async () => (at === 'subject' && (await here.wait), 'ada'),
+        },
+      },
+      fetch: async (_url, init) => {
+        const token = (init.headers as Record<string, string>)['authorization'] ?? '';
+        sent.push(token);
+        if (at === 'first') await here.wait;
+        if (at !== 'token' && token === 'Bearer token-of-session-old') return new Response(null, { status: 401 });
+        return at === 'body' ? slow() : Response.json({ name: 'Ada' });
+      },
+    });
+    const signOut = (): Promise<Response> => made.handle(new Request(`${SITE}/ir-gateway/sign-out`, { method: 'POST', headers: cookieFor('session-old') }));
+    return { made, sent, signOut, open: here.open, refreshes: () => refreshes };
+  }
+
+  async function raced(at: 'body' | 'token' | 'first' | 'renewedToken') {
+    const run = held(at);
+    const call = run.made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    await until();
+    await run.signOut();
+    run.open();
+    const late = await call;
+    expect(late.status).toBe(401);
+    expect(late.headers.get('set-cookie')).toBeNull();
+    expect(await late.text()).not.toContain('Ada');
+    return run;
+  }
+
+  test('while the answer\'s body is read, no cookie is set and nothing is given', async () => {
+    await raced('body');
+  });
+  test('while the session is checked, nothing is sent', async () => {
+    expect((await raced('token')).sent).toEqual([]);
+  });
+  test('while the first try is at the API, the session is not renewed', async () => {
+    expect((await raced('first')).refreshes()).toBe(0);
+  });
+  test('while the renewed session is checked, nothing is sent again', async () => {
+    expect((await raced('renewedToken')).sent).toEqual(['Bearer token-of-session-old']);
+  });
+  test('while the subject is asked, the session is not called signed in', async () => {
+    const run = held('subject');
+    const asked = run.made.handle(new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor('session-old') }));
+    await until();
+    await run.signOut();
+    run.open();
+    expect(await (await asked).json()).toEqual({ signedIn: false });
+  });
+});
