@@ -178,7 +178,7 @@ function checkProviders(definition: Definition, out: Problem[]): void {
     const missing = PROVIDER_EXPORTS.filter(fn => !exported.includes(fn));
     const extra = exported.filter(fn => !([...PROVIDER_EXPORTS, ...PROVIDER_OPTIONAL_EXPORTS] as readonly string[]).includes(fn));
     if (missing.length > 0) out.push(error('IR649', `The code of the provider "${name}" does not export ${quoteList(missing)}.`, `${where}: targets.server`, `Export the three functions the gateway calls: ${quoteList(PROVIDER_EXPORTS)}. Each takes the session text and answers a promise.`));
-    if (extra.length > 0) out.push(error('IR649', `The code of the provider "${name}" exports ${quoteList(extra)}, which the fixed shape does not have.`, `${where}: targets.server`, `Export only ${quoteList(PROVIDER_EXPORTS)}, and "subject" if the adapter can say whose a session is. Keep anything else inside the file.`));
+    if (extra.length > 0) out.push(error('IR649', `The code of the provider "${name}" exports ${quoteList(extra)}, which the fixed shape does not have.`, `${where}: targets.server`, `Export only ${quoteList(PROVIDER_EXPORTS)}, plus "subject" (whose a session is) or "justRenewed" (was it just replaced) if the adapter can say. Keep anything else inside the file.`));
   }
 }
 

@@ -1,0 +1,28 @@
+# 0075. A sign-in check that cannot tell says so, and signs no one out
+
+**Status:** Proposed, 2026-12-22. Narrows [0060](0060-the-signed-in-visitor-and-the-gateway.md).
+
+**Box:** State: the gateway and the signed-in visitor.
+
+## Context
+
+The gateway asks a site's adapter whether a session is good. Three things went wrong.
+
+- An adapter that threw was read as "not signed in". A short database fault cleared cookies and signed people out.
+- A sign-out that failed was hidden. The page said signed out while the session lived on.
+- With several copies of a site's server, only the copy that renewed a session knew it had. Another copy refused a late call with the old cookie and told the browser to clear its cookie, which could be the new one.
+
+## Decision
+
+1. **`undefined` means there is no such session. A throw means "cannot tell now".** When `token`, `refresh`, `subject` or `justRenewed` throws, the gateway answers 503, sets no clearing cookie, keeps no answer and ends nothing. The page treats it as no answer (5). If a session was renewed before the fault, the answer still carries the new cookie.
+2. **A failed sign-out is told.** This browser still loses its cookie, and the page still forgets the visitor, because keeping private data on screen is the worse risk. The gateway logs it and answers 502 with `"ended": false`. `layer.visitor.signOut()` then rejects: it resolves only when the session was ended.
+3. **A session the adapter does not know never clears the cookie.** The call gets 401 with no `Set-Cookie`. A dead cookie left in the browser does nothing.
+4. **An adapter may add `justRenewed(session)`.** It says whether a refresh replaced this session a moment ago, on any copy. It answers yes or no, never the new session, and no once the person has signed out. On yes, a call or a session ask gets `409` with `ir-retry: once`, and nothing is refreshed or ended. The theft rule of 0060 still holds: a renewed session shown three times to one copy is ended.
+5. **No answer is not an answer.** A timeout, a network error, or any error from `/session` but 401 leaves a signed-in visitor and their data as they were, and the page asks again, waiting longer each time. At first load, after 5 seconds with no answer the page may show the sign-in step: nothing kept is forgotten or shown, and it keeps asking, so a slow server ends on the right page without a reload. Only a real answer, `signedIn: false` or a 401, signs out and forgets. A late answer never overrides a newer sign-in or sign-out.
+
+## Consequences
+
+- Adapters written before this keep working. One that throws for a bad session must answer `undefined` for it instead, or that visitor sees 503 until they sign out.
+- A site with several copies should give `justRenewed`. Without it, a late call on another copy can still show the visitor as signed out until the page asks again, and an adapter whose `refresh` answers `undefined` for a replaced session still has that session ended there.
+- Theft showings are counted by each copy on its own, so a thief spread over many copies gets more of them. No showing is ever answered with a session.
+- A session that could not be ended must be revoked where it was made. The browser no longer holds it, so it cannot ask again.

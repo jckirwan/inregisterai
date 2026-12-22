@@ -25,8 +25,11 @@ export const VISITOR_SHAPE: StateSlice = {
 };
 
 const VISITOR_SOURCES: readonly string[] = ['visitor-session', 'provider'];
-/** The longest the layer waits for the gateway to say whether anyone is signed in. Nothing waits for ever. */
+/** The longest the layer waits for the gateway to say who is signed in before the sign-in step may show. Nothing waits for ever. */
 export const SESSION_WAIT = 5000;
+/** The first wait before asking again when the gateway cannot tell (0075). It doubles, up to SESSION_RETRY_MOST. */
+export const SESSION_RETRY = 2000;
+export const SESSION_RETRY_MOST = 30_000;
 
 /** What the session needs of the client: the two gateway calls the generated client has. */
 export interface SessionClient {
@@ -43,6 +46,7 @@ export interface VisitorOptions {
   readonly client: SessionClient | undefined;
   readonly keepAs: string;
   readonly wait?: number;
+  readonly retry?: number;
 }
 
 /** The signed-in visitor, as the contract layer offers it. */
@@ -50,9 +54,15 @@ export interface Visitor {
   /** True when some API takes a visitor's session. False, and every other method does nothing, for a public site. */
   readonly used: boolean;
   status(): VisitorStatus;
-  /** Asks the gateway whether anyone is signed in, and sets the status. Call it after the site's own sign-in step. */
+  /**
+   * Asks the gateway whether anyone is signed in, and sets the status. Call it after the site's own sign-in step. No answer
+   * (a timeout, a network error, any error but 401) is not an answer: nothing is forgotten and the ask is made again.
+   */
   check(): Promise<VisitorStatus>;
-  /** Signs out by choice: ends the session at the gateway, then forgets every answer and slice that was the visitor's. */
+  /**
+   * Signs out by choice: ends the session at the gateway, then forgets every answer and slice that was the visitor's. It
+   * rejects when the session could not be ended; this page has forgotten the visitor all the same.
+   */
   signOut(): Promise<void>;
   /** A call the gateway refused after its one refresh: the visitor is signed out, and the page's own work is kept. */
   refused(call: string): void;
@@ -153,30 +163,85 @@ export function createVisitor(options: VisitorOptions): Visitor {
     channel.onmessage = (event: MessageEvent<unknown>) => {
       const kind = typeof event.data === 'object' && event.data !== null ? (event.data as { kind?: unknown }).kind : undefined;
       // Another tab signed out: this tab forgets too. Another tab signed in: this tab asks the gateway, and believes only it.
-      if (kind === 'signed-out' || kind === 'expired') forget(kind, false);
+      if (kind === 'signed-out' || kind === 'expired') {
+        end();
+        forget(kind, false);
+      }
       else if (kind === 'signed-in') void check();
     };
   }
 
+  let again: ReturnType<typeof setTimeout> | undefined;
+  let pause = options.retry ?? SESSION_RETRY;
+  let closed = false;
+  /** Asks begun, and the newest one whose answer was taken: an older answer that comes later is dropped. */
+  let asked = 0;
+  let answered = 0;
+  /** Sign-ins ended since the start: an ask begun before one ended says nothing about now. */
+  let ended = 0;
+  /** At first load, the longest the page stays unknown. */
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  /** The sign-in step is shown, but the gateway has not yet said that no one is signed in. */
+  let unconfirmed = false;
+  const stopWaiting = (): void => {
+    if (deadline !== undefined) clearTimeout(deadline);
+    deadline = undefined;
+  };
+  /** A sign-in ended here or in another tab: what is still on its way is dropped. */
+  const end = (): void => {
+    ended += 1;
+    unconfirmed = false;
+    stopAsking();
+    stopWaiting();
+  };
+  const stopAsking = (): void => {
+    if (again !== undefined) clearTimeout(again);
+    again = undefined;
+  };
+
   const check = async (): Promise<VisitorStatus> => {
+    stopAsking();
     const ask = options.client?.session;
+    const turn = ++asked;
+    const began = ended;
+    const wait = options.wait ?? SESSION_WAIT;
+    if (status() === 'unknown' && deadline === undefined && !closed) {
+      // Nothing waits for ever: the sign-in step may show. Nothing is forgotten, and no visitor slice is shown.
+      deadline = setTimeout(() => {
+        if (status() !== 'unknown') return;
+        unconfirmed = true;
+        setStatus('signed-out');
+      }, wait);
+    }
     let signedIn = false;
     let who: string | undefined;
     if (ask !== undefined) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        const limit = new Promise<{ signedIn: boolean; subject?: string }>(resolve => {
-          timer = setTimeout(() => resolve({ signedIn: false }), options.wait ?? SESSION_WAIT);
+        const limit = new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error('The gateway did not answer in time.')), wait);
         });
         const answer = await Promise.race([ask.call(options.client), limit]);
         signedIn = answer.signedIn === true;
         who = signedIn && typeof answer.subject === 'string' ? answer.subject : undefined;
-      } catch {
-        signedIn = false;
+      } catch (error) {
+        if (!isSignedOut(error)) {
+          // Only the newest ask is made again, and only if nothing ended meanwhile.
+          if (!closed && turn === asked && began === ended) {
+            again = setTimeout(() => void check(), pause);
+            pause = Math.min(pause * 2, SESSION_RETRY_MOST);
+          }
+          return status();
+        }
       } finally {
         if (timer !== undefined) clearTimeout(timer);
       }
     }
+    if (closed || turn < answered || began !== ended) return status();
+    answered = turn;
+    stopAsking();
+    stopWaiting();
+    pause = options.retry ?? SESSION_RETRY;
     const before = status();
     if (signedIn) {
       // Nothing of anyone else may stay, even what a page kept to give back: the slices kept in storage are this visitor's
@@ -195,10 +260,11 @@ export function createVisitor(options: VisitorOptions): Visitor {
     } else if (before === 'signed-in') {
       // The session ended somewhere else. What was the visitor's goes, as at any sign-out.
       forget('expired', true);
-    } else if (before === 'unknown') {
+    } else if (before === 'unknown' || unconfirmed) {
       // No one is signed in: anything of a visitor's left in storage from before is old, and goes.
       forget('signed-out', false);
     }
+    unconfirmed = false;
     return status();
   };
 
@@ -207,16 +273,20 @@ export function createVisitor(options: VisitorOptions): Visitor {
     status,
     check,
     async signOut() {
+      end();
       try {
         await options.client?.signOut?.();
       } finally {
         // Even when the gateway cannot be reached, this page forgets everything that was the visitor's.
+        // An ask made while the sign-out was on its way is the old visitor's too.
+        end();
         forget('signed-out', true);
       }
     },
     refused(call) {
       // The gateway already refreshed once and tried again. The layer never retries, so a refusal can never loop.
       if (!gatewayCalls.includes(call) || status() !== 'signed-in') return;
+      end();
       forget('expired', true);
     },
     isVisitorCall: call => visitorCalls.includes(call),
@@ -233,6 +303,9 @@ export function createVisitor(options: VisitorOptions): Visitor {
     },
     subject: () => subject,
     close() {
+      closed = true;
+      stopAsking();
+      stopWaiting();
       channel?.close();
     },
   };
