@@ -4,6 +4,16 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.12.0 - Unreleased
+
+### Added
+
+- **Pages drawn for a site whose server is not JavaScript** ([0085](docs/decisions/0085-a-site-in-any-language-asks-the-one-renderer-beside-it.md), #342). `inregister draw` runs beside the site and answers a page's HTML, with its data in it, to a server in any language. It is `renderPageToHtml`'s own HTML, so the browser adopts it. It follows the registry, so an accepted change is in the next page with no new build. It answers its own machine only, needs a key, and keeps and logs nothing it is given. The [guide](docs/server-rendering.md) has a client in PHP.
+
+### Fixed
+
+- **A page with a coded atom that asks `CSS.supports` is drawn on a server** (#342). It failed with `CSS is not defined`, so the registry answered 404 for that page at `/pages/<name>`.
+
 ## 0.11.0 - Unreleased
 
 ### Added
