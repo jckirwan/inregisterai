@@ -21,7 +21,7 @@
     "outline?": "scale:edge",
     "iconalone?": {
       "type": "boolean",
-      "description": "With true and an icon placed in it, only the icon shows. The label stays as the name a screen reader says, so it is still required."
+      "description": "With true and an icon placed in it, only the icon shows. The label stays as the name a screen reader says, so it is still required. At the compact density, or with a tap step, the button is then a square of that height with no room round the icon, for a mark in a long list: never under 24px in any brand."
     }
   },
   "together": [

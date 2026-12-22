@@ -4,6 +4,17 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.12.0 - Unreleased
+
+### Added
+
+- **A small toggle button with an icon alone** (#368). With `iconalone` at the compact density, or with a `tap` step, it is a square of that height, down to 24px where the brand asks for it.
+
+### Upgrading from 0.11
+
+- Run `generate` again, and ship the runtime and the stylesheet together.
+- A `toggle-button` with `iconalone` at the compact density, or with a `tap` step, is now square and narrower than before.
+
 ## 0.11.0 - Unreleased
 
 ### Added

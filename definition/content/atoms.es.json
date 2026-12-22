@@ -292,6 +292,7 @@
     }
   },
   "samples": {
+    "star": "Destacar",
     "heading": "Un título",
     "sentence": "Una línea corta de texto.",
     "link": "Volver a cómo funciona",

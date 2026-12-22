@@ -292,6 +292,7 @@
     }
   },
   "samples": {
+    "star": "Star",
     "heading": "A heading",
     "sentence": "A short line of text.",
     "link": "Back to how it works",

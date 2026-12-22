@@ -6,6 +6,7 @@ import { drawIcon } from './icons.ts';
  * Event: `change` with `{ value }`, which is true when it is now pressed.
  *
  * It draws a real `<button>` with `aria-pressed`, so a screen reader says which state it is in.
+ * With `iconalone` at the compact density, or with a `tap` step, it is a square of that height with no room round the icon.
  * Pressed is shown by a tick as well as by colour, and always by a heavier edge. With `mark` none the tick is left out.
  */
 export class IrToggleButton extends IrBlock {
@@ -49,7 +50,12 @@ export class IrToggleButton extends IrBlock {
     const pressed = this.flag('pressed');
     this.#button.setAttribute('aria-pressed', String(pressed));
     // At the compact density the room round the words is the brand's own for a compact toggle button (issue 356).
-    const room = this.scaleStep('density', '') === 'compact' ? 'ir:px-(--toggle-padding-inline-compact) ir:py-(--toggle-padding-block-compact)' : 'ir:px-ir-4 ir:py-ir-2';
+    const compact = this.scaleStep('density', '') === 'compact';
+    // An icon alone at a small size is square, with no room round the icon: the height in force is its width too (issue 368).
+    // The compact height and the tap steps are held to 24px by the check, so it is never smaller than that (WCAG 2.5.8).
+    const alone = this.flag('iconalone') && this.#extras.length > 0;
+    const small = alone && compact ? 'ir:p-0 ir:min-w-(--control-height-compact)' : alone && this.scaleStep('tap', '') !== '' ? 'ir:p-0 ir:min-w-ir-tap' : undefined;
+    const room = small ?? (compact ? 'ir:px-(--toggle-padding-inline-compact) ir:py-(--toggle-padding-block-compact)' : 'ir:px-ir-4 ir:py-ir-2');
     this.#button.className =
       'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-surface ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:aria-pressed:ir-chosen-words';
     this.#button.classList.add(...room.split(' '));
@@ -58,7 +64,7 @@ export class IrToggleButton extends IrBlock {
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     // With iconalone and something after the words, only that shows. The words stay as the name a screen reader says.
-    if (this.flag('iconalone') && this.#extras.length > 0) words.className = 'ir:sr-only';
+    if (alone) words.className = 'ir:sr-only';
     this.#button.replaceChildren(...(pressed && this.choice('mark', ['tick', 'none'] as const, 'tick') === 'tick' ? [drawIcon('check')] : []), words, ...this.#extras);
   }
 }

@@ -98,6 +98,7 @@
         "option-group": { "name": "string", "what": "string" }
       },
       "samples": {
+        "star": "string",
         "heading": "string",
         "sentence": "string",
         "link": "string",
@@ -1147,7 +1148,15 @@
                                     "what": "@content.atoms.toggle-button.what",
                                     "children": [
                                       { "toggle-button": { "pressed": true, "label": "@content.samples.toggle" } },
-                                      { "toggle-button": { "density": "compact", "label": "@content.samples.toggle" } }
+                                      { "toggle-button": { "density": "compact", "label": "@content.samples.toggle" } },
+                                      {
+                                        "toggle-button": {
+                                          "iconalone": true,
+                                          "density": "compact",
+                                          "label": "@content.samples.star",
+                                          "children": [{ "icon": { "name": "star" } }]
+                                        }
+                                      }
                                     ]
                                   }
                                 },
