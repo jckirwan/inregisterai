@@ -292,6 +292,8 @@
     }
   },
   "samples": {
+    "starredBy": "Sam lo ha destacado",
+    "initial": "S",
     "star": "Destacar",
     "heading": "Un título",
     "sentence": "Una línea corta de texto.",

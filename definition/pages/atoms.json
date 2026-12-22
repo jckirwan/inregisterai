@@ -98,6 +98,8 @@
         "option-group": { "name": "string", "what": "string" }
       },
       "samples": {
+        "starredBy": "string",
+        "initial": "string",
         "star": "string",
         "heading": "string",
         "sentence": "string",
@@ -1746,6 +1748,12 @@
                                             },
                                             { "badge": { "dashed": true, "label": "@content.samples.badge" } }
                                           ]
+                                        }
+                                      },
+                                      {
+                                        "badge": {
+                                          "label": "@content.samples.initial",
+                                          "spokenlabel": "@content.samples.starredBy"
                                         }
                                       }
                                     ]

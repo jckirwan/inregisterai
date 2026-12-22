@@ -127,6 +127,16 @@ seen['skipped'] = { unmeasured, empty, measured, stillWatched, watchedAgain, gon
 const linked = (attributes: Readonly<Record<string, string>>) => make('ir-link', { to: '/a', label: 'An address', ...attributes }).querySelector('a')?.className ?? '';
 seen['link'] = { plain: linked({}), tight: linked({ leading: 'tight' }), screens: linked({ leading: 'tight lg:normal' }) };
 
+// Point 6: a badge named apart from its letters.
+const badged = (attributes: Readonly<Record<string, string>>) => {
+  const badge = make('ir-badge', { label: 'S', ...attributes });
+  const span = badge.querySelector('span') as HTMLElement;
+  return { read: [...span.childNodes].filter(node => !(node instanceof HTMLElement && node.getAttribute('aria-hidden') === 'true')).map(node => node.textContent).join(''), shown: span.firstChild?.textContent ?? '', label: span.getAttribute('aria-label') };
+};
+const renamed = make('ir-badge', { label: 'S', spokenlabel: 'Sam starred this' });
+renamed.removeAttribute('spokenlabel');
+seen['badge'] = { named: badged({ spokenlabel: 'Sam starred this' }), plain: badged({}), after: renamed.textContent };
+
 await tick();
 console.log(JSON.stringify({ ...seen, errors }));
 process.exit(0);

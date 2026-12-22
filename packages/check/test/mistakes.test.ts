@@ -202,6 +202,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Only a framed card may be skipped while off screen (#368).
   'bare-card-skipped-off-screen.json': ['IR157'],
   'stack-skipped-off-screen.json': ['IR157'],
+  // A badge of one letter needs words that say what it means (#368).
+  'letter-badge-with-no-name.json': ['IR225'],
   // A control a block draws itself takes its tap step from a setting named for it (#163): a size there, or a step not on the
   // scale, is refused like any tap step, and a tag's tap needs the remove button it sizes.
   // The tag takes no tap at all now (#268), so its tap is IR105 beside the navbar's.

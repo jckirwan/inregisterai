@@ -292,6 +292,8 @@
     }
   },
   "samples": {
+    "starredBy": "Sam starred this",
+    "initial": "S",
     "star": "Star",
     "heading": "A heading",
     "sentence": "A short line of text.",

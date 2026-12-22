@@ -12,6 +12,7 @@ import type { Card } from './walk.ts';
  * IR171 `mark-current` is given both `current` and `last`, or neither: one says which item is current
  * IR172 `fold-when-narrow` folds `within` a container, but no node around it in the same card is marked `container`
  * IR173 an `icon` is given neither a `name` nor a `tone`, so nothing says which symbol it draws
+ * IR225 a `badge` shows one letter and has no `spokenlabel`, so nothing says what the letter means (#368)
  * IR223 an `outside-link` has no `label` and holds no picture with alt text, so nothing names the link (issue 268)
  * IR219 an `outside-link`'s picture slot holds something other than one `image`, or a picture beside `show: icon-only`
  * IR222 a `button` with an `iconframe`, or an `icon-button`, is given neither an `icon` nor a `move`, so nothing says which symbol it shows
@@ -25,6 +26,34 @@ export function checkOneOf(definition: Definition): Problem[] {
   return out;
 }
 
+/** One letter of an alphabet that spells: alone, it is an initial and not a word. */
+const ONE_LETTER = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]\p{M}*$/u;
+
+/** The words a badge shows in one language, where the definition holds them: a shared word, or the page's own content. */
+function shownIn(definition: Definition, card: Card, label: unknown, language: string): string | undefined {
+  if (typeof label === 'string') return label;
+  if (typeof label !== 'object' || label === null) return undefined;
+  const { $word, $bind } = label as { readonly $word?: unknown; readonly $bind?: unknown };
+  if (typeof $word === 'string') {
+    const word = definition.words[language]?.[$word];
+    return typeof word === 'string' ? word : undefined;
+  }
+  if (typeof $bind !== 'string' || !$bind.startsWith('content.') || !('content' in card)) return undefined;
+  const key = (card.content as { readonly key?: string } | undefined)?.key;
+  let value: unknown = key === undefined ? undefined : definition.content[key]?.[language];
+  for (const part of $bind.slice('content.'.length).split('.')) value = typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[part] : undefined;
+  return typeof value === 'string' ? value : undefined;
+}
+
+/** IR225: a badge of one letter is named by words of its own, or a screen reader says only the letter. */
+function lettered(definition: Definition, card: Card, node: CompositionNode, where: string, out: Problem[]): void {
+  if (node.text?.['spokenlabel'] !== undefined) return;
+  const language = definition.manifest.languages.find(one => ONE_LETTER.test(shownIn(definition, card, node.text?.['label'], one)?.trim() ?? ''));
+  if (language === undefined) return;
+  const letter = shownIn(definition, card, node.text?.['label'], language)?.trim() ?? '';
+  out.push(error('IR225', `A "badge" in "${card.name}" shows only "${letter}" in "${language}", so a screen reader says a letter and not what it means.`, `${where}.text.label`, 'Give it a "spokenlabel" in words, such as who or what the letter stands for, or show a word in "label".'));
+}
+
 /** A value given at all: a word, a bind or a literal. A literal `false` counts as left out. */
 const given = (value: unknown): boolean => value !== undefined && value !== false && value !== '';
 
@@ -32,6 +61,7 @@ function walk(definition: Definition, card: Card, nodes: readonly CompositionNod
   nodes.forEach((node, index) => {
     const where = `${at}[${index}]`;
     if (node.use === 'announce') announce(card, node, where, out);
+    if (node.use === 'badge') lettered(definition, card, node, where, out);
     if (node.use === 'outside-link') pictureLink(definition, card, node, where, out);
     if (node.use === 'linked-image' && typeof node.props?.['name'] === 'string' && !named(definition, node.props['name'])) {
       out.push(error('IR223', `A "linked-image" in "${card.name}" shows "${node.props['name']}", which has no alt text, so nothing names the link.`, `${where}.props.name`, `Give the image "${node.props['name']}" alt text in its asset card, or show a picture that has some. A decorative picture is never a link.`));

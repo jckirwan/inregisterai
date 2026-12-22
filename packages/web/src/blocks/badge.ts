@@ -33,9 +33,9 @@ export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badg
     .join(' ');
 }
 
-/** `ir-badge`: a short label that marks a status or a role. Settings: `fill`, `wash`, `outline`, `size`, `face`, `weight`, `round`, `paddinginline`, `paddingblock`, `dashed`. Text slot: `label`. */
+/** `ir-badge`: a short label that marks a status or a role. Settings: `fill`, `wash`, `outline`, `size`, `face`, `weight`, `round`, `paddinginline`, `paddingblock`, `dashed`. Text slots: `label`, and `spokenlabel`, what a screen reader says in place of the letters. */
 export class IrBadge extends IrBlock {
-  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed'] as const;
+  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed', 'spokenlabel'] as const;
 
   declare label: string;
   declare fill: string;
@@ -48,13 +48,27 @@ export class IrBadge extends IrBlock {
   declare paddinginline: string;
   declare paddingblock: string;
   declare dashed: string;
+  declare spokenlabel: string;
 
   protected override update(): void {
     this.paint('ir:inline-block ir:align-middle');
     const badge = this.inner('span');
     const inline = this.scaleStep('paddinginline', '') === '' ? 'ir:px-ir-2' : '';
     badge.className = `${BADGE_LOOK} ${badgeSteps(name => this.scaleStep(name, ''), 'ir:h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:whitespace-nowrap ${inline} ${this.looks(['fill', 'wash', 'outline'])} ${this.flag('dashed') ? 'ir:ir-badge-dashed' : ''}`.replace(/\s+/g, ' ').trim();
-    this.setText(badge, this.getAttribute('label') ?? '');
+    const letters = this.getAttribute('label') ?? '';
+    const spoken = this.getAttribute('spokenlabel') ?? '';
+    if (spoken === '') {
+      this.setText(badge, letters);
+      return;
+    }
+    // A plain span may not be given a name, so the letters are hidden from a screen reader and the words stand beside them.
+    const seen = document.createElement('span');
+    seen.setAttribute('aria-hidden', 'true');
+    seen.textContent = letters;
+    const said = document.createElement('span');
+    said.className = 'ir:sr-only';
+    said.textContent = spoken;
+    this.fillWith(badge, [seen, said]);
   }
 }
 

@@ -17,6 +17,7 @@ interface Seen {
   readonly saving: { readonly button: Saved; readonly toggle: Saved };
   readonly skipped: Readonly<Record<string, unknown>>;
   readonly link: { readonly plain: string; readonly tight: string; readonly screens: string };
+  readonly badge: Readonly<Record<string, unknown>>;
   readonly errors: readonly string[];
 }
 
@@ -94,5 +95,11 @@ describe('the lines of a link (#368)', () => {
   test('stand the brand\'s body leading apart with no step, as text does', () => {
     expect(classes(seen.link.plain)).toContain('ir:leading-(--body-leading,inherit)');
     expect(classes(seen.link.tight)).not.toContain('ir:leading-(--body-leading,inherit)');
+  });
+});
+
+describe('a badge named apart from its letters (#368)', () => {
+  test('shows the letters and is read by its name, with no aria-label on a plain span', () => {
+    expect(seen.badge).toEqual({ named: { read: 'Sam starred this', shown: 'S', label: null }, plain: { read: 'S', shown: 'S', label: null }, after: 'S' });
   });
 });
