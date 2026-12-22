@@ -15,6 +15,9 @@
  * - It makes itself fail first: a page with a deliberately wide update (a listener that redraws its whole page when state
  *   changes) must be caught, or the gate says it cannot see.
  *
+ * Then the list page of 0074 (`list.ts`): 350 records, thirteen filters and twenty columns, where one filter change may touch
+ * only the rows it says, work out only what changed, and take no longer than its budget.
+ *
  * Options: `--wide` runs every step against the wide update, to see what the failures say (it exits 1);
  * `--only <name>` runs the steps with that word in their name; `--json` prints what each step saw.
  * Exits 1 on any failure.
@@ -25,6 +28,8 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import type { Page } from 'playwright';
 import { changedKey } from '../../packages/definition/src/plan.ts';
+import { listCost } from './list.ts';
+import type { ListBudget } from './list.ts';
 import { costDefinition, PARTS } from './page.ts';
 import { judge } from './report.ts';
 import type { Budget, Seen } from './report.ts';
@@ -33,7 +38,8 @@ const args = process.argv.slice(2);
 const wide = args.includes('--wide');
 const json = args.includes('--json');
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
-const budgets = JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as { steps: Record<string, Budget>; firstPaint: Budget };
+const budgets = JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as { steps: Record<string, Budget>; firstPaint: Budget; list: Record<string, ListBudget> };
+const listLines: string[] = [];
 
 // 1. A stand-in registry: the /live protocol of the real one, and a way for the runner to push a value.
 const ROWS = changedKey('rows.list');
@@ -220,6 +226,12 @@ try {
     for (const line of await runStep(page, step, wide)) failures.push(`${step.name}${wide ? ' (wide)' : ''}: ${line}`);
   }
 
+  if (!wide && (only === undefined || STEPS.every(step => !step.name.includes(only)) || only.startsWith('list'))) {
+    const list = await listCost(browser, budgets.list, only);
+    failures.push(...list.failures);
+    listLines.push(...list.lines);
+  }
+
   // The gate must see a wide update: a page that redraws itself from the top when state changes is caught, or it is blind.
   if (!wide && only === undefined) {
     const caught = await runStep(page, STEPS[0] as Step, true);
@@ -232,6 +244,7 @@ try {
   rmSync(out, { recursive: true, force: true });
 }
 
+for (const line of listLines) console.log(line);
 if (json) console.log(JSON.stringify(seenBy, null, 2));
 else {
   for (const [name, seen] of Object.entries(seenBy)) {
