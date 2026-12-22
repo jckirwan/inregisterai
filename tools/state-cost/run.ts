@@ -30,7 +30,7 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
+import { chromium } from '../browser/playwright.ts';
 import type { Page } from 'playwright';
 import { changedKey } from '../../packages/definition/src/plan.ts';
 import { listCost } from './list.ts';

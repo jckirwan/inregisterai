@@ -1,0 +1,48 @@
+{
+  "story": "An AI tool marked a step done and gave no word for it, so it would look done and not be said.",
+  "entries": [
+    {
+      "name": "tasks-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/tasks",
+      "purpose": "Shows a task.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "title": "string",
+          "intro": "string"
+        }
+      },
+      "composition": [
+        {
+          "page-shell": {
+            "main": [
+              {
+                "heading": {
+                  "rank": 1,
+                  "text": "@content.title"
+                }
+              },
+              {
+                "list": {
+                  "kind": "bare",
+                  "look": "steps",
+                  "children": [
+                    {
+                      "button": {
+                        "emphasis": "text",
+                        "done": true,
+                        "label": "@content.title"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

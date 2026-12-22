@@ -21,8 +21,13 @@ describe('the step marker (0087)', () => {
     expect(seen.marker.current).toEqual([null, 'step', null]);
   });
 
+  test('a button with a check is not taken for a done step: done is said outright', () => {
+    expect(seen.guessed).toEqual({ marked: false, words: 'Confirm' });
+  });
+
   test('a done step shows the check and says the done word, and no other does', () => {
-    expect(seen.marker.checks).toEqual(['check', '', '']);
+    expect(seen.marker.marked).toEqual([true, false, false]);
+    expect(seen.marker.checks).toEqual(['check', null, null]);
     expect(seen.marker.words).toEqual(['Plan Done', 'Build', 'Ship']);
   });
 });

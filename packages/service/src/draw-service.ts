@@ -133,6 +133,8 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   const cause = whyNotDrawable(options.definition);
   if (cause !== undefined) throw new Error(`This definition cannot be drawn: ${logLine(cause)}. Give the web/definition.json that generate writes.`);
   if (options.follow !== undefined) checkRegistry(options.follow);
+  // The browser of such a site follows nothing, so a page drawn here from the registry's definition would not be the one it has.
+  if (options.follow !== undefined && options.definition['fixed'] === true) throw new Error('This site is fixed at build time ("fixedAtBuild" in inregister.json, which is experimental), so its pages follow no registry. Take "fixedAtBuild" out and build again to follow one, which is the normal way, or start without --follow.');
   let definition = options.definition as unknown as DrawnDefinition;
   const { body: mostBody = MAX_DRAW_BODY, html: mostHtml = MAX_DRAW_HTML, wait = DRAW_WAIT, waiting: mostWaiting = MAX_DRAW_WAITING, bodyWait = BODY_WAIT } = options.limits ?? {};
   const log = plainLog(options.log ?? ((): void => undefined));

@@ -1,4 +1,4 @@
-import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS } from '@inregister/definition';
+import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkChanging, checkLiteralFormat } from './formats.ts';
@@ -57,6 +57,7 @@ export function nestsTooDeep(where: string): Problem {
  *       `blocks/` folder. Both are read as they are today for this release (a warning); a later release refuses them
  * IR179 two spacers in a row, in one list of a composition (a warning): the room between sections is the brand's rhythm (#296)
  * IR178 a block holds itself, straight or through other blocks, so it could never finish drawing (0066)
+ * IR183 a list with the steps look holds something that is not a button (0087)
  * IR144 a node repeated by `each` has no `key`, or its `key` is not a binding, or a node has a `key` and no `each` (0053). The
  *       page drawer keeps each item by its key, so a list that changes keeps the elements, focus and typing of the items that stay
  *
@@ -314,6 +315,12 @@ function describe(definition: Definition, name: string): string {
 
 function unknownUse(visit: Visit, use: string): Problem {
   const { definition, card, where } = visit;
+  // A block a recipe gives, not registered here yet: name the recipe and how to bring it in.
+  const recipe = definition.fromRecipe !== undefined && Object.hasOwn(definition.fromRecipe, use) ? definition.fromRecipe[use] : undefined;
+  if (recipe !== undefined) {
+    const which = recipe === use ? 'It is a recipe' : `It comes with the recipe "${recipe}"`;
+    return error('IR101', `"${card.name}" uses a block called "${use}", which is not in the shared list. ${which}, not registered here yet.`, where, `Call get "${recipe}", then send every card it gives with register, in this same change.`);
+  }
   // Another name for something that exists: say which block is meant.
   const real = aliasOwner(definition, use);
   if (real !== undefined) {
@@ -361,6 +368,7 @@ function checkNode(visit: Visit, out: Problem[]): void {
   checkProps(visit, used, out);
   checkChanging(visit, used, out);
   checkSlots(visit, used, out);
+  checkSteps(visit, used, out);
   checkEvents(visit, used, out);
   checkEach(visit, out);
   checkWhen(visit, out);
@@ -521,6 +529,22 @@ function article(level: string): string {
 
 function capital(text: string): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
+
+/** IR183: a list with the steps look holds buttons only (0087), written there or asked for by a variant that sets the look. */
+function checkSteps(visit: Visit, used: Card, out: Problem[]): void {
+  const { definition, card, node, where } = visit;
+  if (used.name !== 'list') return;
+  const asked = node.props?.['variant'];
+  const variant = Object.values(definition.variants ?? {}).flatMap(set => (set.block === 'list' ? variantKeys(set).map((key, at) => ({ key, settings: Object.values(set.variants)[at]?.settings })) : [])).find(one => one.key === asked);
+  if ((node.props?.['look'] ?? variant?.settings?.['look']) !== 'steps') return;
+  for (const [slot, items] of Object.entries(node.slots ?? {})) {
+    items.forEach((item, index) => {
+      if (item.use === 'button') return;
+      const what = item.use === undefined ? 'an outlet, which could hold anything' : `a "${item.use}"`;
+      out.push(error('IR183', `"${card.name}" puts ${what} in a list with the steps look. Each step is a button: only a button gets a number, a ring and a done check.`, `${where}.slots.${slot}[${index}]`, 'Place each step as a "button", with "done" and "donelabel" on a done one. For steps that are only read, use a numbered list with no look.'));
+    });
+  }
 }
 
 function checkProps(visit: Visit, used: Card, out: Problem[]): void {

@@ -41,7 +41,7 @@ export interface RecipeFile {
 }
 
 export interface Recipe extends RecipeFile {
-  /** The composition card as written (the shorthand), ready to hand to `register` as a card. */
+  /** The card as written (the shorthand), ready to hand to `register` as a card. */
   readonly card: Record<string, unknown>;
   /** The card's own words about what it does. */
   readonly purpose: string;
@@ -64,6 +64,12 @@ export function loadRecipes(dir: string): Recipe[] {
     for (const name of names) cards.set(name, read(join(blocks, `${name}.json`)));
     own.set(folder, names);
   }
+  // Other names on a variant set are for finding the recipe. The door takes none on a set, so what is handed out leaves them off.
+  const toSend = (card: Record<string, unknown>): Record<string, unknown> => {
+    if (card['kind'] !== 'variants') return card;
+    const { aliases: _aliases, ...rest } = card;
+    return rest;
+  };
   const out: Recipe[] = [];
   for (const name of readdirSync(dir).sort()) {
     const meta = join(dir, name, 'recipe.json');
@@ -72,8 +78,8 @@ export function loadRecipes(dir: string): Recipe[] {
     const file = JSON.parse(readFileSync(meta, 'utf8')) as RecipeFile;
     const written = read(card);
     const others = [...new Set([...(own.get(name) ?? []), ...(file.uses ?? [])])].filter(one => one !== name);
-    const parts: Record<string, unknown>[] = others.flatMap(one => { const held = cards.get(one); return held === undefined ? [] : [held]; });
-    out.push({ ...file, name, card: written, purpose: typeof written['purpose'] === 'string' ? written['purpose'] : '', aliases: Array.isArray(written['aliases']) ? (written['aliases'] as string[]) : [], parts });
+    const parts: Record<string, unknown>[] = others.flatMap(one => { const held = cards.get(one); return held === undefined ? [] : [toSend(held)]; });
+    out.push({ ...file, name, card: toSend(written), purpose: typeof written['purpose'] === 'string' ? written['purpose'] : '', aliases: Array.isArray(written['aliases']) ? (written['aliases'] as string[]) : [], parts });
   }
   return out;
 }
@@ -151,7 +157,7 @@ export function formatRecipe(recipe: Recipe, registered: boolean): string {
     recipe.matches.length === 0 ? 'It matches no shadcn/ui or MUI component.' : 'It matches:',
     ...matches,
     recipe.notes,
-    registered ? 'To bring it up to date, send the card below again with register.' : 'To use it, send the card below with register, as one of "cards". It is made of atoms and behaviours the registry already has.',
+    registered ? 'To bring it up to date, send the card below again with register.' : 'To use it, send the card below with register, as one of "cards". It needs no code of its own.',
     'Card:',
     JSON.stringify(recipe.card, null, 2),
     ...(recipe.parts.length === 0 ? [] : ['It is made with these cards too. Send them in "cards" with it:', ...recipe.parts.map(part => JSON.stringify(part, null, 2))]),

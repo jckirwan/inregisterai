@@ -174,6 +174,18 @@ describe('assets', () => {
     expect(problems.find(problem => problem.code === 'IR803')?.fix).toContain('"search"');
   });
 
+  test('IR803 for a filled form a set lacks asks for that symbol filled, never another symbol', () => {
+    const problems = checkPage([iconNode('search-filled')]);
+    const fixes = problems.filter(problem => problem.code === 'IR803').map(problem => problem.fix);
+    expect(fixes.length).toBeGreaterThan(0);
+    for (const fix of fixes) {
+      expect(fix).toContain('"search-filled"');
+      expect(fix).toContain('the filled form of "search"');
+      expect(fix).toContain('"mark"');
+      expect(fix).not.toContain('star');
+    }
+  });
+
   test('IR803 an old name and a pinned name that exists are fine', () => {
     expect(checkPage([iconNode('add'), iconNode('star'), iconNode('lucide:rocket')])).toEqual([]);
   });

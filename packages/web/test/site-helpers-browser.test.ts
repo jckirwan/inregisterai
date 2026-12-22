@@ -4,7 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Helper } from '@inregister/definition';
-import { chromium, type Browser } from 'playwright';
+import type { Browser } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
 import { runHelper } from '../src/helpers.ts';
 
 const out = mkdtempSync(join(tmpdir(), 'ir-site-helpers-'));

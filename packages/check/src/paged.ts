@@ -5,9 +5,9 @@
 import { isBind, isPage, ownValue, provides, schemaAt, sliceOfPath } from '@inregister/definition';
 import type { Definition, PageCard } from '@inregister/definition';
 import { addressFields } from '@inregister/definition/address';
-import { namesOnPage } from './owners.ts';
 import { error, plainIssues, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { changedBy } from './setters.ts';
 import { allCards } from './walk.ts';
 
 /** One field of a call's input that is filled from shared state. */
@@ -94,11 +94,10 @@ export function checkPaged(definition: Definition, out: Problem[]): void {
         out.push(error('IR667', `The action "${name}" changes "${narrows.path}", which "${page.name}" searches or sorts by, but does not go back to the first page.`, `actions.${name}.sets`, `Add "${paged.path}": 1 to what "${name}" sets.`));
       }
 
-      const run = new Set(namesOnPage(definition, page).filter(name => Object.hasOwn(definition.contract.actions, name)));
-      const changed = new Set([...run].flatMap(name => Object.keys(ownValue(definition.contract.actions, name)?.sets ?? {})));
+      const changed = changedBy(definition, page);
       for (const one of mine) {
+        if (changed.has(`state.${one.path}`)) continue;
         const name = inAddress(one);
-        if (changed.has(one.path) || (name !== undefined && written.includes(`"$bind":"address.${name}"`))) continue;
         out.push(error('IR669', `Nothing on "${page.name}" changes "${one.path}", which its call is asked with.`, `${page.file}: data.${data}.input.${one.field}`, `Run an action that sets "${one.path}" from a control's event${one === paged ? `, or give the page links "to": "@address.${name ?? '<name>'}"` : ''}. A value nobody changes is written in the input as it is.`));
       }
     }

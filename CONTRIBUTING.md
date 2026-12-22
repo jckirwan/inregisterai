@@ -21,6 +21,8 @@ bun run a11y         # the WCAG 2.2 AA gate, for any change a person can see
 bun run live-site    # the site following a local registry over /live: no page error, no blank page
 ```
 
+Some tests and tools open Chromium (`bunx playwright install chromium`). Node, 20 or later, drives it, so `node` must be on the PATH too.
+
 Every pull request runs these checks on GitHub (`.github/workflows/checks.yml`), the a11y gate included. A `setup` job runs the quick ones, then `bun test` runs in six shards and the a11y gate in its groups, each on a machine of its own. A failing shard keeps its output as an artifact of the run, named after the shard. The `checks` job passes only when the setup job and every shard passed.
 
 `bun run test:shards` and `bun run a11y` run their shards side by side on your machine too, at most about half your CPU cores at once (set `SHARD_JOBS` or `--jobs N` to change it, lower on a busy machine). Each shard's output goes to its own file, and the summary names any shard that failed. When test files are added or grow a lot, `bun run test:shards --save-times` times each file again so the shards stay even.

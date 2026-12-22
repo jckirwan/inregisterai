@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import '../../../tools/browser/product-code.ts';
 import { check } from '../../check/src/index.ts';
 import { loadDefinition } from '../../definition/src/index.ts';
 import { libraryFiles } from '../../release/src/library.ts';

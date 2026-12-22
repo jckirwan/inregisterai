@@ -8,7 +8,7 @@
   "items": true,
   "reads": {
     "value": { "type": "string", "description": "The value of the chosen option. Left out or not found, none is chosen." },
-    "by": { "type": "handle", "required": true, "description": "The button that opens the list, as @handle.name. It is heard as the field." },
+    "by": { "type": "handle", "press": true, "required": true, "description": "The button that opens the list, as @handle.name. It is heard as the field." },
     "labelledby": { "type": "handle", "required": true, "description": "The part that names the field, such as its label, as @handle.name. It names the list and the button." }
   },
   "raises": { "choose": { "value": "string", "words": "string" }, "named": { "words": "string" } },

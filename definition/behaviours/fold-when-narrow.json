@@ -5,7 +5,7 @@
   "aliases": ["collapse-on-mobile", "responsive-menu", "hamburger"],
   "targets": { "web": "../../packages/web/src/behaviours/fold-when-narrow.ts" },
   "reads": {
-    "toggle": { "type": "handle", "required": true, "description": "The button that shows the atom while it is folded, as @handle.name." },
+    "toggle": { "type": "handle", "press": true, "required": true, "description": "The button that shows the atom while it is folded, as @handle.name." },
     "open": { "type": "boolean", "required": true, "description": "Whether the folded atom is shown." },
     "within": {
       "type": "string",

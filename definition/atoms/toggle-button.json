@@ -2,7 +2,8 @@
   "name": "toggle-button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A button that stays pressed or not pressed.",
+  "aliases": ["star", "favourite", "favorite", "bookmark", "stays-pressed"],
+  "purpose": "A button that stays pressed or not pressed. It is also a star, favourite or bookmark that stays on.",
   "targets": { "web": "../../packages/web/src/blocks/toggle-button.ts" },
   "control": "button",
   "props": {

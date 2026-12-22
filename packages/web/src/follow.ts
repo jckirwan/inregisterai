@@ -52,7 +52,7 @@ export interface Following {
 export function followRegistry(url: string, options: FollowOptions): Following {
   // A site fixed at build time left out what its pages did not reach, so a change from a registry may not draw (0089).
   if (currentDefinition()?.fixed === true) {
-    console.error('InRegisterAi: this site is fixed at build time ("fixedAtBuild" in inregister.json), so it does not follow a registry live. Take "fixedAtBuild" out and build again to follow one.');
+    console.error('InRegisterAi: this site is fixed at build time ("fixedAtBuild" in inregister.json, which is experimental), so it does not follow a registry live, and no change there reaches it, of a word or a brand either. Following one is the normal way: take "fixedAtBuild" out and build again.');
     return Object.assign(() => undefined, { subscribe: () => undefined, unsubscribe: () => undefined });
   }
   const address = `${url.replace(/^http/, 'ws').replace(/\/+$/, '')}/live`;
