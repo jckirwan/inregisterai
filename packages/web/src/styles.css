@@ -383,6 +383,112 @@
   }
 }
 
+/*
+ * The steps look of a list (0087): each button's number in a ring before its words, filled for the current step and gone for a
+ * done one, which shows the check symbol, and a short line to the next step. One class, since it is one look.
+ */
+@utility ir-steps {
+  counter-reset: ir-step;
+  & > * {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    counter-increment: ir-step;
+  }
+  & > :not(:last-child)::after {
+    content: '';
+    inline-size: var(--space-6);
+    block-size: var(--rule-width);
+    background-color: var(--color-line);
+  }
+  & button::before {
+    content: counter(ir-step);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--badge-height);
+    min-inline-size: var(--badge-height);
+    border: var(--rule-width) solid currentColor;
+    border-radius: calc(infinity * 1px);
+  }
+  & button[aria-current='step']::before {
+    border-color: var(--color-text);
+    background-color: var(--color-text);
+    color: var(--color-surface);
+  }
+  & > [icon='check'] button::before {
+    content: none;
+  }
+}
+
+/*
+ * The days of a month (0086). Each cell is as tall as the least a person can press and shares the width, so seven fit a phone.
+ * An end of the picked range is filled and edged as a chosen control and heavier, the days between are washed, today is
+ * underlined and a refused day is struck through, so nothing rests on colour alone.
+ */
+@utility ir-days {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0 var(--rule-width);
+  inline-size: calc(7 * max(var(--tap-min), var(--field-height)));
+  max-inline-size: 100%;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  & th {
+    padding: 0 0 var(--space-1);
+    font-weight: 400;
+    text-align: center;
+    white-space: nowrap;
+  }
+  & td {
+    block-size: var(--tap-min);
+    padding: 0;
+    vertical-align: middle;
+    border-radius: var(--radius-control);
+  }
+  & td[tabindex] {
+    cursor: pointer;
+  }
+  & td[tabindex]:hover {
+    background-color: var(--highlight-surface);
+  }
+  & td[aria-current='date'] {
+    text-decoration: underline;
+    text-decoration-thickness: calc(var(--rule-width) * 2);
+    text-underline-offset: 0.25em;
+  }
+  & td[data-ir-off='outside'] {
+    color: var(--color-disabled);
+  }
+  & td[data-ir-off='refused'] {
+    color: var(--color-muted);
+    text-decoration: line-through;
+    cursor: not-allowed;
+  }
+  & td[data-ir-pick] {
+    background-color: var(--highlight-surface);
+  }
+  & td[data-ir-pick='between'] {
+    border-radius: 0;
+  }
+  & td:is([data-ir-pick='first'], [data-ir-pick='last'], [data-ir-pick='only']):not([data-ir-off]) {
+    background-color: var(--chosen-surface, var(--pick-surface));
+    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--chosen-line, var(--pick-line));
+    font-weight: 700;
+    @apply ir:ir-chosen-words;
+  }
+  & td:is([data-ir-pick='first'], [data-ir-pick='last'], [data-ir-pick='only']):focus-visible {
+    outline-color: var(--chosen-text, var(--color-text));
+    outline-offset: calc(var(--tier-border-width) * -2 - 2px);
+  }
+  /* Where the person's own colours replace the brand's, a shadow and a wash go, so the picked days take an edge. */
+  @media (forced-colors: active) {
+    & td[aria-selected='true'] {
+      border: 1px solid Highlight;
+    }
+  }
+}
+
 /* The button inside a file field, drawn as a quiet button. The file's name beside it is the muted text of the field. */
 @utility ir-file-button {
   color: var(--color-muted);

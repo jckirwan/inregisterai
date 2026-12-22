@@ -59,7 +59,7 @@ const marker = {
   current: buttons.map(button => button.getAttribute('aria-current')),
   words: buttons.map(button => button.textContent?.trim()),
   checks: [...list.children].map(item => item.getAttribute('icon')),
-  steps: list.className.includes('ir:[counter-reset:ir-step]'),
+  steps: list.className.includes('ir:ir-steps'),
 };
 
 // The carousel.

@@ -122,6 +122,10 @@
       "name": "date-field",
       "what": "Une date. Celle-ci s'arrête au pas de largeur étroit."
     },
+    "day-grid": {
+      "name": "day-grid",
+      "what": "Les jours d'un mois. Les boutons à côté sont des blocs à part ; les recettes calendar et date-range les réunissent."
+    },
     "time-field": {
       "name": "time-field",
       "what": "Une heure."
@@ -302,6 +306,25 @@
     "item1": "L'écrire une fois",
     "item2": "Le vérifier",
     "item3": "L'utiliser partout",
+    "dates": {
+      "stay": "Votre séjour",
+      "arrive": "Arrivée",
+      "leave": "Départ",
+      "pickDates": "Choisir les dates",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "firstMonth": "Premier mois",
+      "lastMonth": "Dernier mois",
+      "pickFirst": "Choisissez le premier jour",
+      "pickLast": "Choisissez le dernier jour",
+      "shut": [
+        {
+          "date": "2026-05-21",
+          "to": "2026-05-23",
+          "reason": "Fermé pour les fêtes"
+        }
+      ]
+    },
     "separator": "·",
     "notSent": "Rien n'a encore été envoyé.",
     "term1": "Prix",
@@ -667,6 +690,14 @@
       "heading": "Pas encore de membres",
       "message": "Invitez quelqu’un pour commencer à travailler ensemble.",
       "action": "Inviter quelqu’un"
+    },
+    "calendar": {
+      "code": "calendar",
+      "body": "Un mois de jours, dont certains fermés, pour en choisir un."
+    },
+    "dateRange": {
+      "code": "date-range",
+      "body": "Un début et une fin dans un formulaire. Saisissez-les ou ouvrez le calendrier."
     },
     "popover": {
       "code": "popover",

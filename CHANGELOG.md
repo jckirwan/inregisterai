@@ -13,6 +13,10 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **A site may be fixed at build time** ([0089](docs/decisions/0089-a-site-may-be-fixed-at-build-time.md), #365). With `fixedAtBuild` in `inregister.json`, `generate` writes the cards and stylesheet rules the site's pages reach. It is off unless asked for, and refused on a site that follows a registry live, which stays the normal way.
 - **A section filled with the action colour** ([0090](docs/decisions/0090-a-section-filled-with-the-action-colour.md), #340). `"wash": "action"` on a `stack`, and what is in it takes the colour that reads on the fill. `--wash-action` and `--wash-action-text` set the pair, and the check holds it at 4.5. A badge, a tag and a button take the step too.
 - **IR528** refuses a button tone that cannot be read on the button's own fill, and a see-through button fill that leaves words unreadable inside an inverse panel.
+- **A calendar and a range of dates** ([0086](docs/decisions/0086-a-calendar-is-one-coded-grid-and-two-recipes.md), #341). Two recipes, `calendar` and `date-range`, over one new atom, `day-grid`. By keyboard, touch and at 320px, in the page's language, with least and greatest dates and days that cannot be picked, each with a reason. A form sends plain dates. For one date, `date-field` is still the first choice, and `find` says so.
+- **`day-refusal`,** a helper that says why a typed day cannot be picked, from the same list the calendar reads.
+- **The format `changing`,** for a setting a person changes by using the block. Typed in, or bound to something no press can change, it is refused (IR181).
+- `date-time` takes `show: "month"`, the month and its year. `focus-restore` takes `to`, the part that takes focus as a panel opens.
 
 ### Changed
 
@@ -23,6 +27,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - **A button with a tone can be read in an inverse panel and in a band** (#350). A second, quiet or text button keeps its own fill there, so its tone is now the page's, not the dark area's light words.
 - **A button's shape is seen in an inverse panel and in a band** (#350). Every button with a fill or an edge is ringed there in the area's words, as thick as `--rule-width`. This changes how those buttons look in dark areas on existing sites. A block of your own that swaps colours sets `--ir-area-ring` to get the same ([guide](docs/brands.md#a-dark-area)).
+- A `date-field` whose value the page holds as it changes keeps the parts still typed when one part is cleared (#341).
 
 ## 0.11.0 - Unreleased
 

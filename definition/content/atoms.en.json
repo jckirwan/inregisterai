@@ -122,6 +122,10 @@
       "name": "date-field",
       "what": "A date. This one stops at the narrow width step."
     },
+    "day-grid": {
+      "name": "day-grid",
+      "what": "The days of a month. The buttons beside it are its own blocks; the calendar and date-range recipes join them."
+    },
     "time-field": {
       "name": "time-field",
       "what": "A time."
@@ -302,6 +306,25 @@
     "item1": "Write it down once",
     "item2": "Check it",
     "item3": "Use it everywhere",
+    "dates": {
+      "stay": "Your stay",
+      "arrive": "Arrive",
+      "leave": "Leave",
+      "pickDates": "Choose dates",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "firstMonth": "First month",
+      "lastMonth": "Last month",
+      "pickFirst": "Pick the first day",
+      "pickLast": "Pick the last day",
+      "shut": [
+        {
+          "date": "2026-05-21",
+          "to": "2026-05-23",
+          "reason": "Closed for the holiday"
+        }
+      ]
+    },
     "separator": "·",
     "notSent": "Nothing sent yet.",
     "term1": "Price",
@@ -667,6 +690,14 @@
       "heading": "No team members yet",
       "message": "Invite someone to start working together.",
       "action": "Invite someone"
+    },
+    "calendar": {
+      "code": "calendar",
+      "body": "A month of days, some of them closed, to pick one."
+    },
+    "dateRange": {
+      "code": "date-range",
+      "body": "A start and an end in a form. Type them, or open the calendar."
     },
     "popover": {
       "code": "popover",

@@ -41,8 +41,7 @@ const PAGES =
  * badge. The ring of the current step is filled. A done step, one whose button shows the `check` symbol, has that symbol in
  * place of its number. The number and the line are drawn by CSS, so nothing is added for a framework to trip on.
  */
-const STEPS =
-  "ir:flex-row ir:flex-wrap ir:items-center ir:gap-ir-2 ir:[counter-reset:ir-step] ir:[&>*]:list-none! ir:[&>*]:flex ir:[&>*]:items-center ir:[&>*]:gap-ir-2 ir:[&>*]:[counter-increment:ir-step] ir:[&>*:not(:last-child)]:after:content-[''] ir:[&>*:not(:last-child)]:after:w-ir-6 ir:[&>*:not(:last-child)]:after:h-(--rule-width) ir:[&>*:not(:last-child)]:after:bg-ir-line ir:[&_button]:before:content-[counter(ir-step)] ir:[&_button]:before:inline-flex ir:[&_button]:before:items-center ir:[&_button]:before:justify-center ir:[&_button]:before:h-(--badge-height) ir:[&_button]:before:min-w-(--badge-height) ir:[&_button]:before:rounded-full ir:[&_button]:before:border-(length:--rule-width) ir:[&_button]:before:border-solid ir:[&_button]:before:border-current ir:[&_button[aria-current=step]]:before:bg-ir-ink ir:[&_button[aria-current=step]]:before:text-ir-surface ir:[&_button[aria-current=step]]:before:border-ir-ink ir:[&>[icon=check]_button]:before:content-none";
+const STEPS = 'ir:flex-row ir:flex-wrap ir:items-center ir:gap-ir-2 ir:[&>*]:list-none! ir:ir-steps';
 
 /** A link whose words are a plain number is a page; any other at an end is previous or next. */
 const NUMBER = /^\d+$/;

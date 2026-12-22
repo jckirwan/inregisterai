@@ -405,7 +405,8 @@ export abstract class IrBlock extends HTMLElement {
   /** Sets an attribute when there is a value for it, and takes it away when there is not. */
   protected pass(target: Element, name: string, value: string | number | null | undefined): void {
     if (value === null || value === undefined || value === '') target.removeAttribute(name);
-    else target.setAttribute(name, String(value));
+    // Not written again when it is the same: Chromium draws a date field anew when its `min` is set, and loses the parts typed so far.
+    else if (target.getAttribute(name) !== String(value)) target.setAttribute(name, String(value));
   }
 
   /**

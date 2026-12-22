@@ -29,7 +29,7 @@ export interface Schema {
 }
 
 /** The things a string setting can be required to name. */
-export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value'] as const;
+export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value', 'changing'] as const;
 export type Format = (typeof FORMATS)[number];
 
 /**
@@ -128,6 +128,7 @@ export const SHIPPED_HELPERS: readonly string[] = [
   'at',
   'compare',
   'count',
+  'day-refusal',
   'dropped',
   'equals',
   'grid-pages',
