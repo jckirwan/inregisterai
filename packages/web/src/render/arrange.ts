@@ -1,11 +1,14 @@
 /** Putting nodes in order with as few moves as can be, for the page drawer and for a block that places what it holds. */
 
+/** Moves a node the container already holds to sit before another, or at the end. */
+export type Move = (node: Node, before: Node | null) => void;
+
 /**
  * Puts the nodes a container should hold in order, moving as few as it can. The longest run of them already in order stays
  * where it is; each other one is put after the one before it. A node moved in the DOM loses focus in a browser, so the fewer
  * the better. Nodes the container holds that are not in the list (a block's own inner parts, a block going out) are left be.
  */
-export function arrange(container: ParentNode, desired: readonly Node[]): void {
+export function arrange(container: ParentNode, desired: readonly Node[], move?: Move): void {
   const rank = new Map<Node, number>();
   const placed = desired.filter(node => node.parentNode !== null);
   if (!placed.every(node => node.parentNode === container)) {
@@ -19,7 +22,8 @@ export function arrange(container: ParentNode, desired: readonly Node[]): void {
   desired.forEach((node, index) => {
     if (keep.has(index)) return;
     const before = desired[index - 1];
-    if (before !== undefined) (before as ChildNode).after(node);
+    if (move !== undefined && node.parentNode === container) move(node, before !== undefined ? before.nextSibling : first >= 0 ? (desired[first] as Node) : null);
+    else if (before !== undefined) (before as ChildNode).after(node);
     else if (first >= 0) (desired[first] as ChildNode).before(node);
     else container.appendChild(node);
   });

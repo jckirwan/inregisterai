@@ -203,7 +203,9 @@ export class IrTable extends IrBlock {
     // Rows that went are taken out first, so the rows that stay are already in order and are not moved.
     const wanted = new Set<Node>(order);
     for (const row of [...body.children]) if (!wanted.has(row)) row.remove();
-    arrange(body, order);
+    // Where the browser can move a node without taking it off the page, a row moved by a sort keeps its blocks as they are, and focus.
+    const moveBefore = (body as { moveBefore?: (node: Node, before: Node | null) => void }).moveBefore;
+    arrange(body, order, moveBefore === undefined ? undefined : (node, before) => moveBefore.call(body, node, before));
 
     const parts = [title, ...(widths.length > 0 ? [this.#group] : []), header, body];
     if (parts.length !== table.children.length || parts.some((part, index) => table.children[index] !== part)) table.replaceChildren(...parts);

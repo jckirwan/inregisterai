@@ -47,6 +47,12 @@ export abstract class IrBlock extends HTMLElement {
     checkStylesheets();
   }
 
+  /**
+   * Called in place of the two above when the block is moved with `moveBefore`, as a table moves a row (0074). Nothing about
+   * the block changed, so nothing is drawn again.
+   */
+  connectedMoveCallback(): void {}
+
   /** Puts back any of the block's own classes that the page's framework took off the block. */
   #restore(): void {
     if (this.#tap !== '' && !this.classList.contains(this.#tap)) this.classList.add(this.#tap);
