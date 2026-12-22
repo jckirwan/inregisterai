@@ -19,7 +19,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. |
 | [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show or switch more than one whole brand. It is never a way to restyle one part: a look for one use is a step on the block's own settings. |
 | [busy](#busy) | atom | Shows that something is loading. |
-| [button](#button) | atom | Starts an action when pressed. While that action runs it shows it is working and ignores further presses, so a page writes nothing for that and never uses disabled for it. |
+| [button](#button) | atom | Starts an action when pressed. |
 | [card](#card) | atom | A framed surface that holds other blocks, named as a group when it has a label. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. |
 | [change-story](#change-story) | atom | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [checkbox](#checkbox) | atom | One yes or no. |
@@ -81,7 +81,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
 | [text-field](#text-field) | atom | One line of typed input. Its label is read aloud by screen readers. |
 | [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. |
-| [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. While the action its change runs is saving, it ignores further presses and says it is unavailable, so a page writes nothing for that and never uses disabled for it. |
+| [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. |
 | [video](#video) | atom | A video, with captions. |
 | [wordmark](#wordmark) | atom | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
 
@@ -221,6 +221,7 @@ A short label that marks a status or a role.
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the badge says. |
+| `spokenlabel` | plain | no | What a screen reader says in place of the badge's letters, such as 'Sam starred this' for a round S. Needed for a badge of one letter (IR225). |
 
 ### band
 
@@ -319,7 +320,7 @@ Shows that something is loading.
 
 ### button
 
-Starts an action when pressed. While that action runs it shows it is working and ignores further presses, so a page writes nothing for that and never uses disabled for it.
+Starts an action when pressed.
 
 - **Level:** atom
 - **Web element:** `<ir-button>`, exported as `IrButton`
@@ -355,7 +356,7 @@ Starts an action when pressed. While that action runs it shows it is working and
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
 | `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default. |
-| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself. |
 | `dashed` | boolean |  | no | Draws a second button's edge dashed, in its edge colour, such as a button that adds another item. Only for the secondary emphasis. |
 | `padded` | boolean |  | no | Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis. |
 | `badgecount` | number |  | no | A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as "Columns, 2 hidden". With 0 nothing is shown. |
@@ -2393,7 +2394,7 @@ A field for a time. It uses the browser's own time control.
 
 ### toggle-button
 
-A button that stays pressed or not pressed. While the action its change runs is saving, it ignores further presses and says it is unavailable, so a page writes nothing for that and never uses disabled for it.
+A button that stays pressed or not pressed.
 
 - **Level:** atom
 - **Web element:** `<ir-toggle-button>`, exported as `IrToggleButton`
@@ -2411,7 +2412,7 @@ A button that stays pressed or not pressed. While the action its change runs is 
 | `mark` | any | `tick`, `none`, `filled` | no | Whether a pressed button shows a tick before its words. Tick is the default, so the state never rests on colour. Filled draws the filled form of icon in place of it while pressed, such as a filled star, with no tick: the icon set must have it as the name with -filled. With wash clear the fill is gone and the filled symbol takes the brand's --chosen-line, or --pick-line, held to 3 to 1. Use none where the pressed state shows another way that is not colour alone, such as the heavier edge a segmented row draws round the pressed segment. |
 | `icon` | string (icon) |  | no | A symbol drawn before the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
-| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |

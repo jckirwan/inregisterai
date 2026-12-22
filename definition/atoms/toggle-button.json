@@ -2,7 +2,7 @@
   "name": "toggle-button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A button that stays pressed or not pressed. While the action its change runs is saving, it ignores further presses and says it is unavailable, so a page writes nothing for that and never uses disabled for it.",
+  "purpose": "A button that stays pressed or not pressed.",
   "targets": { "web": "../../packages/web/src/blocks/toggle-button.ts" },
   "control": "button",
   "props": {
@@ -19,7 +19,7 @@
     "density?": "scale:density",
     "disabled?": {
       "type": "boolean",
-      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself."
     },
     "tap?": "scale:tap",
     "wash?": "scale:wash",
