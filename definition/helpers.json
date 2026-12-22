@@ -1765,6 +1765,10 @@
   "read-number": {
     "purpose": "The number a person typed. It reads digits, commas between groups of three, a full stop for the point, a minus, and k or m at the end for thousand or million, in every language. Words that do not read give nothing, and so does nothing typed. With part unreadable it gives true when something was typed that does not read, so a page can say so. A number given as a number is itself.",
     "takes": {
+      "currency?": {
+        "type": "string",
+        "description": "Also reads a money sign before the number, as people type it. A currency code such as EUR reads that currency's signs as the page's language writes them, and any reads any currency symbol, such as $ or €. A minus may come before the sign or after it, -$5 and $-5 both give -5. Left out, a sign does not read."
+      },
       "part?": {
         "enum": ["number", "unreadable"],
         "description": "What to give: the number, the default, or whether the words do not read."
@@ -1787,6 +1791,22 @@
       { "value": "1,80", "gives": null },
       { "value": "1.8.0", "gives": null },
       { "value": "$5", "gives": null },
+      { "value": "$1,800", "gives": 1800, "args": { "currency": "any" } },
+      { "value": "€ 950k", "gives": 950000, "args": { "currency": "any" } },
+      { "value": "-$5", "gives": -5, "args": { "currency": "any" } },
+      { "value": "$-5", "gives": -5, "args": { "currency": "any" } },
+      { "value": "-$-5", "gives": null, "args": { "currency": "any" } },
+      { "value": "5$", "gives": null, "args": { "currency": "any" } },
+      { "value": "$$5", "gives": null, "args": { "currency": "any" } },
+      { "value": "$", "gives": null, "args": { "currency": "any" } },
+      { "value": "$5", "gives": 5, "args": { "currency": "USD" } },
+      { "value": "US$5", "gives": null, "args": { "currency": "EUR" } },
+      { "value": "€5", "gives": 5, "args": { "currency": "EUR" } },
+      { "value": "$5", "gives": null, "args": { "currency": "EUR" } },
+      { "value": "£5", "gives": 5, "args": { "currency": "GBP" } },
+      { "value": "5", "gives": 5, "args": { "currency": "GBP" } },
+      { "value": "$5", "gives": null, "args": { "currency": "not a code" } },
+      { "value": "$5", "gives": false, "args": { "currency": "any", "part": "unreadable" } },
       { "value": "k", "gives": null },
       { "value": "9e9", "gives": null },
       {
