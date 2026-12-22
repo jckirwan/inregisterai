@@ -3,7 +3,7 @@ import { defaultDefinition } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage } from '../lookup.ts';
 import type { ContractState } from '../contract/store.ts';
-import { drawPage, keepTyped, restoreTyped } from './render-page.ts';
+import { drawPage, forgetPage, keepTyped, restoreTyped } from './render-page.ts';
 import { pageFingerprint } from './uses.ts';
 import type { ActionRequest, DrawnPage, Typed } from './render-page.ts';
 import type { CallStatus } from './bindings.ts';
@@ -73,6 +73,9 @@ export class IrPage extends HTMLElement {
   #typed: { readonly page: string; readonly typed: Typed; readonly subject: string; readonly at: number } | undefined;
   /** The visitor's status the last drawing used. */
   #visitorShown: string | undefined;
+  /** How many visitors had left when the page was last looked at (0075), and whose it last drew. */
+  #left = 0;
+  #who: string | undefined;
   /** True while this element said it is busy, waiting to hear who is signed in. Only then does it take `aria-busy` away. */
   #busy = false;
 
@@ -82,6 +85,7 @@ export class IrPage extends HTMLElement {
 
   set contract(next: ContractLayer | undefined) {
     this.#contract = next;
+    this.#left = next?.visitor.left() ?? 0;
     this.#loaded = undefined;
     this.#follow();
     this.#queue();
@@ -164,14 +168,39 @@ export class IrPage extends HTMLElement {
    */
   #stateChanged(next: ContractState): void {
     // Signing in or out decides what is drawn, so it is a reason to draw again. Nothing else in shared state is.
-    if (visitorStatus(next, this.#contract) !== this.#visitorShown) {
-      this.#queue(false);
+    const status = visitorStatus(next, this.#contract);
+    if (this.#drop(status) || status !== this.#visitorShown) {
+      // A visitor's calls that failed while no one was signed in are asked for now.
+      this.#queue(status === 'signed-in' && this.#readsVisitor());
       return;
     }
     const page = this.#page();
     if (page === undefined || this.#drawn === undefined || this.#drawn.page.name !== page.name) return;
     this.#shown = next;
     this.#drawn.update(next);
+  }
+
+  #readsVisitor(): boolean {
+    return Object.values(this.#page()?.data ?? {}).some(item => this.#contract?.visitor.isVisitorCall(item.call) === true);
+  }
+
+  /**
+   * A visitor who was shown has left: everything drawn goes at once, with its answers, typed words, local values and open
+   * overlays. Typed words are kept aside for the same visitor, unless they signed out.
+   */
+  #drop(status: string): boolean {
+    if (status === 'signed-out') this.#typed = undefined;
+    const left = this.#contract?.visitor.left() ?? 0;
+    if (left === this.#left) return false;
+    this.#left = left;
+    // Kept only for the same visitor (the gateway's opaque subject) and only for a while. With no subject, nothing is kept.
+    const page = this.#drawn?.page.name;
+    if (page !== undefined && status !== 'signed-out' && this.#who !== undefined) this.#typed = { page, typed: keepTyped(this), subject: this.#who, at: Date.now() };
+    forgetPage(this);
+    this.#drawn = undefined;
+    this.#loaded = undefined;
+    this.#before = undefined;
+    return true;
   }
 
   /** Several changes in one tick lead to one drawing. `reload` asks for the page's data again too. */
@@ -240,7 +269,9 @@ export class IrPage extends HTMLElement {
     const page = this.#page();
     if (page === undefined) return;
     const signedIn = visitorStatus(this.#contract?.state.get(), this.#contract);
+    this.#drop(signedIn);
     this.#visitorShown = signedIn;
+    if (signedIn === 'signed-in') this.#who = this.#contract?.visitor.subject();
     // A page that needs a signed-in visitor is not drawn, and asks for none of its data, until one is (0060).
     if (page.needs === 'signed-in' && signedIn !== 'signed-in') {
       this.#holdForSignIn(page, signedIn);
@@ -287,12 +318,6 @@ export class IrPage extends HTMLElement {
    * when they sign in again. While the gateway has not yet said who is signed in, nothing is drawn and the element says it is busy.
    */
   #holdForSignIn(page: WebPageCard, status: string): void {
-    const open = this.#drawn !== undefined && this.#drawn.page.name === page.name;
-    // Kept only for the same visitor (the gateway's opaque subject) and only for a while. With no subject, nothing is kept.
-    const subject = this.#contract?.visitor.subject();
-    if (open && status === 'expired' && subject !== undefined) this.#typed = { page: page.name, typed: keepTyped(this), subject, at: Date.now() };
-    // A sign-out by choice takes everything of the visitor's away, what they typed included.
-    if (status === 'signed-out') this.#typed = undefined;
     this.#drawn = undefined;
     this.#loaded = undefined;
     this.#before = undefined;
@@ -323,7 +348,8 @@ export class IrPage extends HTMLElement {
 
   /** Gives back what the visitor typed before their session ran out, to the same fields, once the page is drawn again. */
   #giveBackTyped(page: string, pending: boolean): void {
-    if (this.#typed?.page !== page) return;
+    // Given back only once someone is confirmed again, so it can be held to who that is.
+    if (this.#typed?.page !== page || visitorStatus(this.#contract?.state.get(), this.#contract) !== 'signed-in') return;
     // Someone else signed in, or it was too long ago: what was typed is dropped, never shown.
     if (this.#typed.subject !== this.#contract?.visitor.subject() || Date.now() - this.#typed.at > TYPED_KEEP) {
       this.#typed = undefined;

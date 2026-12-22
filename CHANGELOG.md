@@ -25,7 +25,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Fixed
 
 - **A sign-in service that fails no longer signs visitors out** (#348). The gateway answers "cannot tell now", the cookie stays and the page asks again. A sign-out that failed is reported, and `signOut()` rejects.
-- **A visitor's kept state** (#349) is not shown before sign-in is confirmed, is not erased by a reload, and cannot reach the next visitor in another tab. A press made while sign-in is being checked waits instead of being lost. When another person signs in from another tab, this tab stops showing the first one at once.
+- **What is on the page belongs to the visitor who is signed in** (#349, 0075). When the visitor changes or signs out, in this tab or another, the page drops what it drew, loaded and was typed for the one before, open dialogs included. A page brought back by the Back button asks again before it shows anything of a visitor's. Kept state is shown only once sign-in is confirmed, and is not erased by a reload. A press made while sign-in is being checked waits, then runs on the kept state.
+- **A sign-out holds** (#348, 0075). From the moment it is asked, the gateway never honours that session again, nor one renewed from it, and the page and the other tabs forget the visitor without waiting for the gateway.
 - **A table keeps the rows that stay** when its list changes, and a long list is worked out again only when what it reads changed (#346).
 
 ### Upgrading from 0.9
@@ -33,6 +34,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **Variant names.** `bun packages/migrate/src/cli.ts upgrade <definition folder> --write` rewrites them, then run `bun run format <definition folder>`.
 - **Helpers.** Copy the release's whole `library/` folder. Take product helpers out of your own `helpers.json`: a copy from an older release may differ and be refused.
 - **Fonts.** A registered font named as one of the device's own (IR811) needs another name.
+- **A sign-in adapter must give a new session at each sign-in.** One that gives the same session again after a sign-out is refused, and the visitor cannot sign back in until that copy restarts.
 - **`layer.visitor.check()`** now takes the visitor off the page when the gateway does not answer, since someone else may have just signed in. A site that only wants to look again calls `check({ routine: true })`.
 - **Your own `OverlayStack` or `ContractLayer`** needs the new method. Run `generate` again so the plan carries `address`.
 

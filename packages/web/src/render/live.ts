@@ -55,6 +55,8 @@ export interface Drawing {
   behaving?: Behaving;
   /** The overlay stack (0053): the one owner of which overlays are open. */
   overlays?: OverlayStack;
+  /** The page was taken off: nothing more of an event begun on it is carried out. */
+  gone?: boolean;
   /** Walks the whole page again, as a change to shared state does. A local value that changes asks for it (0053). */
   refresh?: () => void;
   /** How many elements this drawing has made, in order. A server writes each one's place in the HTML (issue 184). */
@@ -359,7 +361,7 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
     if (rest.length === 0) return run;
-    const after = run.then(() => runSteps(rest, scope, origin, drawing, later));
+    const after = run.then(() => (drawing.gone === true ? undefined : runSteps(rest, scope, origin, drawing, later)));
     // A failed action already says so where it runs; the steps after it are simply not taken.
     after.catch(() => undefined);
     return after;

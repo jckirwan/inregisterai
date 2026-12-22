@@ -60,6 +60,8 @@ export interface ActivationOptions {
   readonly keepAs: string;
   /** May this slice be read from storage, and written to it, now? A visitor's only when the storage says it is theirs. */
   readonly mayKeep?: (name: string) => boolean;
+  /** Whose a visitor's slice is, when it is sent to other tabs. See `Visitor.tag`. */
+  readonly tag?: (name: string) => string | undefined | null;
   /** Each owner's code, loaded when it activates. From the generated `owners.ts`. */
   readonly modules?: Readonly<Record<string, () => Promise<unknown>>>;
   /** Where each owner's code can be fetched from, so it can be warmed. */
@@ -146,7 +148,7 @@ function defaultIdle(then: () => void): void {
 const underTest = (): boolean => typeof process !== 'undefined' && process.env?.['NODE_ENV'] === 'test';
 
 export function createActivation(options: ActivationOptions): Activation {
-  const { slices, store, keepAs, mayKeep = () => true } = options;
+  const { slices, store, keepAs, mayKeep = () => true, tag } = options;
   // The plan can be replaced while the page runs (the registry's live `plan` key). The active set only grows.
   let plan = options.plan;
   const now = options.now ?? Date.now;
@@ -154,7 +156,7 @@ export function createActivation(options: ActivationOptions): Activation {
   const warm = options.warm ?? defaultWarm;
   const idle = options.idle ?? defaultIdle;
   const throwOnDrawing = options.throwOnDrawing ?? underTest();
-  const keeper = createKeeper(store, keepAs, mayKeep);
+  const keeper = createKeeper(store, keepAs, mayKeep, tag);
   const listeners = new Set<(report: Report) => void>();
   const order: string[] = [];
   const activeSet = new Set<string>();
