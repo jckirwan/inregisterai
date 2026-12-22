@@ -52,13 +52,17 @@ export async function tableCost(browser: Browser, budgets: Readonly<Record<strin
   if (!built.success) return { failures: built.logs.map(String), lines };
   const definition = loadDefinition(join(ROOT, 'definition'));
   const sheet = await blocksStylesheet(join(ROOT, 'packages', 'web', 'src'), [...productBlocks(definition).map(card => `ir-${card.name}`), 'ir-page']);
-  const css = `${readFileSync(join(ROOT, 'generated', 'web', 'brands.css'), 'utf8')}\n${sheet}`;
+  // A generate run against a local registry writes its address into the font links, so they are pointed back at these pages.
+  const brands = readFileSync(join(ROOT, 'generated', 'web', 'brands.css'), 'utf8').replace(/url\("https?:\/\/[^/"]+\/assets\//g, 'url("/assets/');
+  const css = `${brands}\n${sheet}`;
   const server = Bun.serve({
     port: 0,
     fetch: request => {
       const path = new URL(request.url).pathname;
       if (path === '/table.js') return new Response(Bun.file(join(out, 'table.js')), { headers: { 'content-type': 'text/javascript' } });
       if (path === '/table.css') return new Response(css, { headers: { 'content-type': 'text/css' } });
+      // The brand's fonts, so both pages lay out with them and nothing is asked for that is not there.
+      if (path.startsWith('/assets/')) return new Response(Bun.file(join(ROOT, 'generated', 'web', path)));
       return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Table cost</title><link rel="stylesheet" href="/table.css"></head><body></body><script type="module" src="/table.js"></script></html>', { headers: { 'content-type': 'text/html' } });
     },
   });
@@ -79,6 +83,7 @@ export async function tableCost(browser: Browser, budgets: Readonly<Record<strin
     const plain = await open();
     pages.push(plain);
     const made = await call<number>(plain, 'plain', copy);
+    for (const page of pages) await page.evaluate(() => document.fonts.ready);
     lines.push(`table: first draw of 300 rows and 20 columns ${Math.round(first)}ms, plain DOM ${Math.round(made)}ms`);
 
     for (const step of steps) {
