@@ -344,6 +344,8 @@
     "city1": "Auckland",
     "city2": "Madrid",
     "city3": "París",
+    "noLonger": "Ya no",
+    "wasPrice": "12 €",
     "badge": "Propietario",
     "tag": "Diseño",
     "removeTag": "Quitar la etiqueta Diseño",

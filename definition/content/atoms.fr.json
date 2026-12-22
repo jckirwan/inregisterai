@@ -344,6 +344,8 @@
     "city1": "Auckland",
     "city2": "Madrid",
     "city3": "Paris",
+    "noLonger": "Plus valable",
+    "wasPrice": "12 €",
     "badge": "Propriétaire",
     "tag": "Design",
     "removeTag": "Retirer le libellé Design",
