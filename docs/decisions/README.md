@@ -80,6 +80,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0075](0075-a-sign-in-that-cannot-tell-says-so.md) | Proposed, narrows 0060: an adapter that throws means "cannot tell now" (503, cookie kept, nothing ended, the page asks again); a failed sign-out is told (502, `signOut()` rejects); an unknown session never clears the cookie; an adapter may add `justRenewed` so several copies answer "retry" | State: the gateway, the signed-in visitor |
 | [0076](0076-the-stylesheet-asks-for-one-mark-above-an-element.md) | Proposed, #351: the atoms mark themselves `data-ir-atom`, so the stylesheet's rules ask for one thing above an element and a host's page is not tried against them; `data-ir-no-reset` keeps the reset off what another company's script draws. Adds to 0045 and 0051 | Components: atoms |
 | [0077](0077-rich-text-lists-and-table-heads-match-running-text.md) | Rich text, lists and table heads can match running text | Proposed |
+| [0078](0078-a-long-table-keeps-its-heads-tints-rows-and-gives-cells-room-by-side.md) | A long table keeps its heads, tints rows and gives cells room by side | Proposed |
 
 ## Adding one
 

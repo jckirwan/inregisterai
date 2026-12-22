@@ -190,6 +190,17 @@
         "newWindow": "string",
         "tableCaption": "string",
         "tableHeads": ["string"],
+        "toneCaption": "string",
+        "toneHeadName": "string",
+        "toneHeadState": "string",
+        "toneOld": "string",
+        "toneArchived": "string",
+        "toneBudget": "string",
+        "toneDue": "string",
+        "toneVisit": "string",
+        "toneLate": "string",
+        "tonePlan": "string",
+        "toneChosen": "string",
         "richRunning": "rich-text",
         "headPlan": "rich-text",
         "headPrice": "rich-text",
@@ -745,6 +756,32 @@
                                     "name": "@content.atoms.table.name",
                                     "what": "@content.atoms.table.what",
                                     "children": [
+                                      {
+                                        "table": {
+                                          "stickyheads": true,
+                                          "rowhover": true,
+                                          "rowtones": ["muted", "warning", "danger", "chosen", "none"],
+                                          "cellroom": "fine",
+                                          "rowheader": true,
+                                          "caption": "@content.samples.toneCaption",
+                                          "headers": [
+                                            { "text": { "text": "@content.samples.toneHeadName" } },
+                                            { "text": { "text": "@content.samples.toneHeadState" } }
+                                          ],
+                                          "cells": [
+                                            { "text": { "text": "@content.samples.toneOld" } },
+                                            { "text": { "text": "@content.samples.toneArchived" } },
+                                            { "text": { "text": "@content.samples.toneBudget" } },
+                                            { "text": { "text": "@content.samples.toneDue" } },
+                                            { "text": { "text": "@content.samples.toneVisit" } },
+                                            { "badge": { "label": "@content.samples.toneLate" } },
+                                            { "link": { "to": "/how-it-works", "label": "@content.samples.tonePlan" } },
+                                            { "text": { "text": "@content.samples.toneChosen" } },
+                                            { "text": { "text": "@content.samples.toneOld" } },
+                                            { "text": { "text": "@content.samples.toneArchived" } }
+                                          ]
+                                        }
+                                      },
                                       {
                                         "table": {
                                           "headlook": "muted",
