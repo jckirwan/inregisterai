@@ -820,7 +820,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `web/owners/<name>.js` | The code of an owner of state that has some, loaded when the owner activates |
 | `web/jsx.d.ts` | Types so every coded block's element, `<ir-button>` and the rest, type-checks in a React app |
 | `web/assets/files/` | The picture and font files the registry holds, named by their hash, so a site that serves a folder as it stands serves them at the same address |
-| `web/release.ts` | Only when the definition is built on a released library: the release re-exported from inside the output folder, so the definition's own code can import it from here |
+| `web/release.ts` | Only when the definition is built on a released library: the release's core, re-exported from inside the output folder, so the definition's own code can import it from here. The core only, so a site's own block loads no atom it does not use |
 | `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
 | `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |
 | `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form. Words with number forms are listed in `PHONES-NOTE.txt` and left out |

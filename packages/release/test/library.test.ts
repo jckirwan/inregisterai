@@ -184,18 +184,16 @@ describe('the release stylesheet', () => {
     const layer = outside[0] as postcss.AtRule;
     // Inside it: the release mark on the scope (0051), the first layer (what was important already), the rule for a page with
     // a sticky bar, and the scope.
-    expect((layer.nodes ?? []).map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type === 'rule' ? node.selector : node.type))).toEqual([
-      ':where(ir-button, ir-page, [data-ir-page])',
-      '@layer first',
-      'html:has(ir-bar)',
-      ':where(ir-button, ir-page, [data-ir-page])',
-    ]);
+    const names = (layer.nodes ?? []).map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type === 'rule' ? node.selector : node.type));
+    expect(names.slice(0, 2)).toEqual([':where([data-ir-atom]), :where([data-ir-page])', '@layer first']);
+    expect(names).toContain('html:has(ir-bar)');
+    expect(names).toContain(':where([data-ir-atom], [data-ir-page])');
     expect((layer.nodes?.[0] as postcss.Rule).toString()).toMatch(new RegExp(`--ir-release:\\s*"${RELEASE_VERSION.replaceAll('.', '\\.')}"`));
     expect(css).not.toContain('--tw-');
     expect(css).not.toMatch(/@keyframes (spin|pulse)\b/);
     // The reset is built in, and kept to the blocks: no bare element selector is left.
-    expect(css).toMatch(/&:is\(button\),\s*& :is\(button\)/);
-    expect(css).toContain('&:not(:where(ir-button, ir-page, [data-ir-page]) *)');
+    expect(css).toContain(':where([data-ir-atom]) button:not(:where([data-ir-no-reset] *))');
+    expect(css).toContain(':where([data-ir-atom]):not(:where([data-ir-atom], [data-ir-page]) *)');
   });
 
   test('scoping keeps each rule to the blocks, makes it important, and keeps pseudo-elements outside :is()', () => {
@@ -206,21 +204,28 @@ describe('the release stylesheet', () => {
     expect(() => assertParses(css)).not.toThrow();
     const flat = css.replace(/\s+/g, ' ');
     expect(flat).toContain('@layer inregister {');
-    expect(flat).toContain(':where(ir-card, [data-ir-page]) {');
-    // Custom properties are never important.
-    expect(flat).toContain('& { --spacing: .25rem; }');
-    expect(flat).toContain('&, & *, &:before, & *:before { --ir-tw-shadow: 0 0 #0000; }');
-    // The reset's page rule goes on the outermost block only; its element rules only inside the blocks.
-    expect(flat).toContain('&:not(:where(ir-card, [data-ir-page]) *) { line-height: 1.5 !important; }');
-    expect(flat).toContain('&:is(button), & :is(button) { background: transparent !important; }');
-    expect(flat).toContain('&:is(.flex), & :is(.flex) { display: flex !important; }');
-    expect(flat).toContain('&:is(.a *)::marker, & :is(.a *)::marker {');
-    expect(flat).toContain('&:is(.\\32 xl\\:b):after, & :is(.\\32 xl\\:b):after {');
-    expect(flat).toContain('@media (hover: hover) { &:is(.c:hover), & :is(.c:hover) { color: red !important; } }');
+    const scopes = ['[data-ir-atom]', '[data-ir-page]'];
+    const off = ':not(:where([data-ir-no-reset] *))';
+    for (const scope of scopes) {
+      // Custom properties are never important.
+      expect(flat).toContain(`:where(${scope})`);
+      expect(flat).toContain(`:where(${scope})${off}:before`);
+      // The reset's page rule goes on the outermost block only; its element rules only inside the blocks.
+      expect(flat).toContain(`:where(${scope}):not(:where([data-ir-atom], [data-ir-page]) *)`);
+      expect(flat).toContain(`button:where(${scope})${off}`);
+      expect(flat).toContain(`:where(${scope}) button${off}`);
+    }
+    expect(flat).toContain('{ --spacing: .25rem; }');
+    expect(flat).toContain('{ --ir-tw-shadow: 0 0 #0000; }');
+    expect(flat).toContain('{ background: transparent !important; }');
+    expect(flat).toContain('.flex:where(&,& *) { display: flex !important; }');
+    expect(flat).toContain('.a *:where(&,& *)::marker {');
+    expect(flat).toContain('.\\32 xl\\:b:where(&,& *):after {');
+    expect(flat).toMatch(/@media \(hover: hover\) \{ \.c:hover:where\(&,& \*\) \{ color: red !important; \}/);
     // A move is left as it is, and transform is set to none, important.
     expect(flat).toContain('rotate: 180deg; transform: none !important;');
     // What was important already goes in the first layer, so it still wins.
-    expect(flat).toMatch(/@layer first \{ :where\(ir-card, \[data-ir-page\]\) \{\s*&:is\(\[hidden\]\), & :is\(\[hidden\]\) \{ display: none !important; \}/);
+    expect(flat).toMatch(/@layer first \{ \[hidden\]:where\(\[data-ir-atom\]\)[^{]*\{ display: none !important; \}/);
     expect(flat).toContain('--animate-spin: ir-tw-spin 1s');
     expect(flat).toContain('@keyframes ir-tw-spin');
     expect(flat).toContain('html:has(ir-bar) { scroll-padding-block-start: var(--ir-bar-top, 0px); }');

@@ -7,6 +7,7 @@ import type { Definition } from '@inregister/definition';
 import { anchorProblems } from '../../generate/src/anchors.ts';
 import { BLOCKS_LAYER, madeImportant } from '../../generate/src/layer.ts';
 import { RELEASE_VERSION } from '../../web/src/release.ts';
+import { ATOM_ATTRIBUTE, NO_RESET_ATTRIBUTE, OWN_ELEMENTS } from '../../web/src/atoms.ts';
 
 /**
  * Takes the cascade layers out of a stylesheet, keeping what is inside them in the same order.
@@ -121,26 +122,100 @@ export function splitPseudoElement(selector: string): [string, string] {
 }
 
 
-/** One selector of the stylesheet, made to match only the scope (`&`) and what is inside it, with the same specificity. */
-function scopedSelector(selector: string, outermost: string): string[] {
+export { NO_RESET_ATTRIBUTE };
+
+const NOT_IN_NO_RESET = `:not(:where([${NO_RESET_ATTRIBUTE}] *))`;
+
+/**
+ * `:is(.a>*):last-child` as `.a>*:last-child`, which matches the same and weighs the same. Tailwind writes a utility for a
+ * block's children this way, and a browser does not look inside `:is()` for the class it could pass over the rule by.
+ * Left alone when the brackets hold a list, or when more than one compound follows.
+ */
+function withoutLoneIs(selector: string): string {
+  if (!selector.startsWith(':is(')) return selector;
+  let depth = 0;
+  for (let index = 0; index < selector.length; index += 1) {
+    const char = selector.charAt(index);
+    if (char === '\\') index += 1;
+    else if (char === '(' || char === '[') depth += 1;
+    else if (char === ')' || char === ']') {
+      depth -= 1;
+      if (depth > 0) continue;
+      const after = selector.slice(index + 1);
+      return after === '' || /^:[^\s>+~]*$/.test(after) ? `${selector.slice(4, index)}${after}` : selector;
+    } else if (char === ',' && depth === 1) return selector;
+  }
+  return selector;
+}
+
+/**
+ * One selector of the stylesheet, made to match only the scope and what is inside it, with the same specificity.
+ *
+ * A browser tries a rule on an element when the rule's rightmost part (a class, an attribute, an element name) could be the
+ * element's, and it can pass over the rule at once when the rule needs one named thing above the element. It can do neither
+ * when what is above is a list. So (record 0076):
+ *
+ * - A rule that names a class or a `data-ir` attribute is tried only on elements the atoms put it on. Such selectors are
+ *   `nested`: they sit inside the one rule for the scopes (`&`), and ask about the scope of those elements alone.
+ * - Every other rule is the reset's or a whole page's, and would be tried on a host's own elements. Each is written out in
+ *   `flat` once for each scope, with that one scope above it (`:where([data-ir-atom]) button`), and once for the scope
+ *   element itself. These rules stay off what is inside `[data-ir-no-reset]`.
+ */
+function scopedSelector(selector: string, scopes: readonly string[]): { nested: string[]; flat: string[] } {
   const trimmed = selector.trim();
+  const each = (write: (scope: string) => string[]): { nested: string[]; flat: string[] } => ({ nested: [], flat: scopes.flatMap(write) });
   // The theme's names (`--spacing`) are set on each scope, not on the page's root, so a site's own names of the same spelling are left alone.
-  if (trimmed === ':root' || trimmed === ':host') return ['&'];
+  if (trimmed === ':root' || trimmed === ':host') return each(scope => [`:where(${scope})`]);
   // The reset's settings for the whole page (font, line height) go on the outermost block instead, so a page's own are not read.
-  if (trimmed === 'html') return [outermost];
+  if (trimmed === 'html') return each(scope => [`:where(${scope}):not(:where(${scopes.join(', ')}) *)`]);
   const [before, pseudo] = splitPseudoElement(trimmed);
-  // `.a ::marker` is the marker of anything inside `.a`. Inside `:is()` that needs a `*` to stand on.
+  // `.a ::marker` is the marker of anything inside `.a`. The scope needs a `*` to stand on.
   const base = /[\s>+~]$/.test(before) ? `${before.trimEnd()} *` : before;
-  if (base === '' || base === '*') return [`&${pseudo}`, `& *${pseudo}`];
-  return [`&:is(${base})${pseudo}`, `& :is(${base})${pseudo}`];
+  if (/\.|\[data-ir/.test(base)) return { nested: [`${withoutLoneIs(base)}:where(&,& *)${pseudo}`], flat: [] };
+  const end = `${NOT_IN_NO_RESET}${pseudo}`;
+  if (base === '' || base === '*') return each(scope => [`:where(${scope})${end}`, `:where(${scope}) *${end}`]);
+  // A pseudo-class only one engine knows stays inside `:is()`, which drops it elsewhere instead of dropping the whole rule.
+  const own = /(?<!:):-(?:moz|webkit)-/.test(base) ? `:is(${base})` : base;
+  return each(scope => [`${own}:where(${scope})${end}`, `:where(${scope}) ${own}${end}`]);
+}
+
+/**
+ * Takes the rules written out for each scope from inside the one rule for the scopes, where they cannot be written. What is
+ * before and after them stays in a rule for the scopes of its own, so every rule keeps its place in the order.
+ */
+function hoisted(scope: postcss.Rule, flat: ReadonlyMap<postcss.Rule, string[]>): postcss.ChildNode[] {
+  const out: postcss.ChildNode[] = [];
+  let nested: postcss.Rule | undefined;
+  const visit = (node: postcss.ChildNode, wrappers: readonly postcss.AtRule[]): void => {
+    if (node.type === 'atrule' && node.nodes !== undefined) {
+      for (const child of [...node.nodes]) visit(child, [...wrappers, node]);
+      return;
+    }
+    const wrap = (inner: postcss.ChildNode): postcss.ChildNode => wrappers.reduceRight<postcss.ChildNode>((held, at) => postcss.atRule({ name: at.name, params: at.params, nodes: [held] }), inner);
+    const spread = node.type === 'rule' ? flat.get(node) : undefined;
+    if (node.type === 'rule' && spread !== undefined) {
+      out.push(wrap(postcss.rule({ selectors: spread, nodes: node.nodes.map(child => child.clone()) })));
+      nested = undefined;
+      if (node.selector === '') return;
+    }
+    if (nested === undefined) {
+      nested = postcss.rule({ selector: scope.selector });
+      out.push(nested);
+    }
+    nested.append(wrap(node.clone()));
+  };
+  for (const node of [...(scope.nodes ?? [])]) visit(node, []);
+  return out;
 }
 
 /**
  * Makes the atoms' stylesheet self-contained: it touches nothing but the blocks, and nothing a page brings can undo it.
  *
- * - **Kept to the blocks.** Every rule is put inside one rule for the blocks' own elements (`ir-button`, `ir-card` and the rest)
- *   and the element a page is drawn into (`[data-ir-page]`), and matches only those and what is inside them. A page's own `.flex`
- *   or `.hidden` is never matched. The scope is written with `:where()`, so each rule keeps the weight it had against the others.
+ * - **Kept to the blocks.** Every rule matches only the atoms' own elements, which carry `data-ir-atom`, the element a page
+ *   is drawn into (`[data-ir-page]`), and what is inside them. A company's own block built into the sheet is named by its
+ *   element. A page's own `.flex` or `.hidden` is never matched. The scope is written with `:where()`, so each rule keeps the
+ *   weight it had against the others.
+ * - **Cheap on a host's page.** The rules are written so a browser tries them only where they can match (`scopedSelector`, 0076).
  * - **Names a site's tools do not know.** Every utility is written with `ir:` in front (`.ir\:flex`), from Tailwind's `prefix(ir)`,
  *   so a site whose Tailwind reads the blocks' code makes no rule of its own for a block's class (record 0045).
  * - **Its own reset.** Tailwind's reset is built in and kept to the blocks too, so a block looks the same on a page with no reset,
@@ -160,9 +235,9 @@ function scopedSelector(selector: string, outermost: string): string[] {
  */
 export function scopedToBlocks(css: string, tags: readonly string[], release: string = RELEASE_VERSION): string {
   const root = postcss.parse(withTailwindNamesRenamed(css));
-  const scopes = [...new Set(tags)].sort().concat('[data-ir-page]');
+  // The product's own atoms mark themselves. Only a company's blocks, built into a registry's sheet, are named one by one.
+  const scopes = [`[${ATOM_ATTRIBUTE}]`, '[data-ir-page]', ...[...new Set(tags)].filter(tag => !OWN_ELEMENTS.has(tag)).sort()];
   const list = scopes.join(', ');
-  const outermost = `&:not(:where(${list}) *)`;
   const scope = postcss.rule({ selector: `:where(${list})` });
   const layer = postcss.atRule({ name: 'layer', params: BLOCKS_LAYER });
   for (const node of [...(root.nodes ?? [])]) {
@@ -178,11 +253,16 @@ export function scopedToBlocks(css: string, tags: readonly string[], release: st
     }
     scope.append(node);
   }
+  const flat = new Map<postcss.Rule, string[]>();
   scope.walkRules(rule => {
     const selectors = rule.selectors.map(selector => selector.trim());
     // `html, :host` is the reset's rule for the whole page. It is for the outermost block only, not for every block inside it.
     const own = selectors.includes('html') ? selectors.filter(selector => selector !== ':host') : selectors;
-    rule.selectors = [...new Set(own.flatMap(selector => scopedSelector(selector, outermost)))];
+    const written = own.map(selector => scopedSelector(selector, scopes));
+    const spread = [...new Set(written.flatMap(one => one.flat))];
+    if (spread.length > 0) flat.set(rule, spread);
+    // postcss cannot hold a rule with no selector for long: an empty one is only ever hoisted, never written.
+    rule.selector = [...new Set(written.flatMap(one => one.nested))].join(',');
   });
   scope.walkAtRules(rule => {
     if (NAMING_RULES.has(rule.name.toLowerCase())) throw new Error(`The atoms stylesheet has @${rule.name} inside another rule. It must be at the top, so it cannot be scoped to the atoms.`);
@@ -190,6 +270,14 @@ export function scopedToBlocks(css: string, tags: readonly string[], release: st
   // What was important already (the reset's `[hidden]`, a `!` utility) must still beat the rest, now that the rest is important
   // too. Important styles in an earlier layer win, so those go in a first layer inside the blocks' own.
   const first = scope.clone();
+  // The clone's rules are new objects: each keeps the selectors written out for its own original.
+  const originals: postcss.Rule[] = [];
+  scope.walkRules(rule => void originals.push(rule));
+  let index = 0;
+  first.walkRules(rule => {
+    const spread = flat.get(originals[index++] as postcss.Rule);
+    if (spread !== undefined) flat.set(rule, spread);
+  });
   first.walkDecls(decl => {
     if (!decl.important) decl.remove();
   });
@@ -217,9 +305,9 @@ export function scopedToBlocks(css: string, tags: readonly string[], release: st
     const transforms = rule.nodes.some(node => node.type === 'decl' && node.prop === 'transform');
     if (moves && !transforms) rule.append({ prop: 'transform', value: 'none', important: true });
   });
-  if ((first.nodes ?? []).length > 0) layer.prepend(postcss.atRule({ name: 'layer', params: 'first', nodes: [first] }));
-  layer.prepend(postcss.rule({ selector: `:where(${list})`, nodes: [postcss.decl({ prop: '--ir-release', value: JSON.stringify(release) })] }));
-  layer.append(scope);
+  if ((first.nodes ?? []).length > 0) layer.prepend(postcss.atRule({ name: 'layer', params: 'first', nodes: hoisted(first, flat) }));
+  layer.prepend(postcss.rule({ selectors: scopes.map(one => `:where(${one})`), nodes: [postcss.decl({ prop: '--ir-release', value: JSON.stringify(release) })] }));
+  layer.append(...hoisted(scope, flat));
   root.append(layer);
   return root.toString();
 }

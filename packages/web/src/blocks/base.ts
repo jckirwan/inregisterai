@@ -2,6 +2,7 @@ import { nextId } from './ids.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
 import { EARLY } from './early.ts';
+import { markAtom } from '../atoms.ts';
 
 /** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
 const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
@@ -32,6 +33,7 @@ export abstract class IrBlock extends HTMLElement {
     const early = this.#early;
     this.#early = false;
     this.#ready = true;
+    markAtom(this);
     if (!early || this.drawsOnConnect || this.#languageMoved()) this.update();
     this.#settle();
     this.#hand();
@@ -55,6 +57,7 @@ export abstract class IrBlock extends HTMLElement {
 
   /** Puts back any of the block's own classes that the page's framework took off the block. */
   #restore(): void {
+    markAtom(this);
     if (this.#tap !== '' && !this.classList.contains(this.#tap)) this.classList.add(this.#tap);
     if (this.#painted.every(name => this.classList.contains(name))) return;
     this.classList.add(...this.#painted);

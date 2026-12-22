@@ -177,6 +177,9 @@ jobs:
       - name: What a state change costs the page, in a real browser (only the parts that read a key change, within budget)
         run: bun run state-cost
 
+      - name: What the atoms' stylesheet costs a large page, as a ratio against the page without it
+        run: bun run sheet-cost
+
   # The site following a registry over /live, in a real browser (tools/live-site/run.ts). Every other job builds the site
   # without INREGISTER_URL, so none of them would see a page go blank when a value from /live is drawn wrongly.
   live-site:

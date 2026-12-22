@@ -637,10 +637,17 @@ export function webOwners(definition: Definition): string {
   return lines.join('\n');
 }
 
-/** For a definition built on a released library: the release, re-exported from inside the output folder, so its code and the generated files reach it the same way. */
-export function releaseReexport(definition: Definition): string | undefined {
+/**
+ * For a definition built on a released library: the release's core, re-exported from inside the output folder, so its code
+ * and the generated files reach it the same way. The core only, never the package's root, which loads every atom: a site
+ * that registers one atom of its own loads that one and the ones its pages use (issue 351). It is the copy `web/blocks.js`
+ * takes the atoms from.
+ */
+export function releaseReexport(definition: Definition, outDir: string): string | undefined {
   if (definition.library === undefined) return undefined;
-  return `// ${GENERATED_NOTE}\n// Where this definition finds the release. Its own code can import from here, so the release need not resolve from the definition folder.\nexport * from '${definition.library.package}';\n`;
+  const copy = releaseCopy(definition, outDir);
+  const from = copy.useName ? `${copy.packageName}/core` : importPath(join(outDir, 'web'), join(copy.root, 'web', 'core.js'));
+  return `// ${GENERATED_NOTE}\n// Where this definition finds the release. Its own code can import from here, so the release need not resolve from the definition folder.\nexport * from '${from}';\n`;
 }
 
 /**
@@ -863,7 +870,7 @@ export function webFiles(definition: Definition, outDir: string, options: { font
       files.push({ path: `web/assets/files/${face.file}.woff2`, content: new Uint8Array(readFileSync(stored.path)) });
     }
   }
-  const release = releaseReexport(definition);
+  const release = releaseReexport(definition, outDir);
   if (release !== undefined) files.push({ path: 'web/release.ts', content: release });
   files.push(...imageFiles(definition));
   const libraryBlocks = libraryBlocksFile(definition, outDir);

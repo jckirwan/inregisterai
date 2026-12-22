@@ -7,6 +7,7 @@ import { drawPage, keepTyped, restoreTyped } from './render-page.ts';
 import { pageFingerprint } from './uses.ts';
 import type { ActionRequest, DrawnPage, Typed } from './render-page.ts';
 import type { CallStatus } from './bindings.ts';
+import { markAtom } from '../atoms.ts';
 
 /** What `ir-page` has of a page's data so far: each answer that came, and where each call is. */
 interface Loaded {
@@ -130,6 +131,7 @@ export class IrPage extends HTMLElement {
   }
 
   connectedCallback(): void {
+    markAtom(this);
     this.#follow();
     this.#queue();
   }
