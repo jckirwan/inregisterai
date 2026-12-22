@@ -295,3 +295,41 @@ describe('named shapes in what a map or a call gives (#133)', () => {
     expect(codes(withArticle({ body: 'richtext' }, 'rich-text'))).toEqual(['IR100']);
   });
 });
+
+describe('fields kept in the address (0073)', () => {
+  type Loose = Record<string, unknown>;
+  const found = (address: unknown, change: (slice: Loose) => void = () => undefined, sets?: Loose): string[] =>
+    codes(
+      checkWith(d => {
+        const slice = d.contract.state['session'] as unknown as Loose;
+        slice['shape'] = { type: 'object', properties: { chosenPlan: { type: 'string' }, on: { type: 'boolean' }, many: { type: 'array', items: { type: 'string' } }, deep: { type: 'object' }, sizes: { type: 'array', items: { type: 'number' } } } };
+        slice['address'] = address;
+        change(slice);
+        if (sets !== undefined) (d.owners['session']?.actions['session.choosePlan'] as unknown as Loose)['sets'] = sets;
+        (d.entries['pricing-page'] as unknown as Loose)['address'] = ['session'];
+      }),
+    );
+
+  test('words, yes or no and lists of words pass', () => {
+    expect(found({ chosenPlan: 'plan', on: { name: 'on', yes: 'y', no: 'n' }, many: 'many' })).toEqual([]);
+  });
+
+  test('IR658 what cannot be written is refused', () => {
+    for (const bad of ['plan', { missing: 'm' }, { deep: 'd' }, { sizes: 's' }, { chosenPlan: 'two words' }, { chosenPlan: { name: 'p', yes: '1' } }, { on: { name: 'on', yes: 'x', no: 'x' } }, { on: { name: 'on', off: '0' } }, { chosenPlan: 7 }]) {
+      expect({ bad, codes: found(bad) }).toEqual({ bad, codes: ['IR658'] });
+    }
+  });
+
+  test('IR659 two fields of one slice with one name are refused', () => {
+    expect(found({ chosenPlan: 'x', on: 'x' })).toEqual(['IR659']);
+  });
+
+  test('IR661 a visitor slice, a secret by its name, and a value from a call never go there', () => {
+    expect(found({ chosenPlan: 'plan' }, slice => void (slice['visitor'] = true))).toContain('IR661');
+    for (const name of ['token', 'userPassword', 'api_key', 'client.secret', 'otp', 'pwd', 'one-time-code']) expect({ name, codes: found({ chosenPlan: name }) }).toEqual({ name, codes: ['IR661'] });
+    for (const name of ['secretary', 'postcode', 'pinned', 'tokenised']) expect({ name, codes: found({ chosenPlan: name }) }).toEqual({ name, codes: [] });
+    expect(found({ chosenPlan: 'plan' }, undefined, { 'session.chosenPlan': { $bind: 'result.id' } })).toContain('IR661');
+    expect(found({ chosenPlan: 'plan' }, undefined, { session: { $bind: 'result.session' } })).toContain('IR661');
+    expect(found({ chosenPlan: 'plan' }, undefined, { 'session.chosenPlan': { $bind: 'args.password' } })).toContain('IR661');
+  });
+});

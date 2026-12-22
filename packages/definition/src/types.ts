@@ -657,6 +657,8 @@ export interface PageCard extends BlockCard {
   readonly data?: Readonly<Record<string, { readonly call: string; readonly input?: Readonly<Record<string, unknown>>; /** A registered map, from `contract/maps.json`, that turns the answer into what the page's blocks draw. */ readonly map?: string }>>;
   /** Names (a slice, a field of one, or an action) whose owners activate when this page is reached. */
   readonly activates?: readonly string[];
+  /** Slices whose `address` fields this page's address holds (0073). Their owners activate with the page. */
+  readonly address?: readonly string[];
   /** Names whose owners' code is downloaded at idle and not run. */
   readonly warms?: readonly string[];
   /** The most owners that may be active right after entering this page. */
@@ -1000,6 +1002,18 @@ export interface StateSlice {
   readonly shareAcrossTabs?: boolean;
   /** The value is this visitor's own (0060): sign-out puts it back to `initial` and takes it out of storage. */
   readonly visitor?: boolean;
+  /**
+   * The fields kept in the page's address (0073), each with its name there. A target with no address ignores it.
+   * A page says which slices its address holds.
+   */
+  readonly address?: Readonly<Record<string, string | AddressName>>;
+}
+
+/** A field's name in the address, and for yes or no the words written: `1` and `0` when left out. */
+export interface AddressName {
+  readonly name: string;
+  readonly yes?: string;
+  readonly no?: string;
 }
 
 /** How long each kind of slice keeps its value. */

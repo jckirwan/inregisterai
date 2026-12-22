@@ -53,8 +53,16 @@ const lightPart = renderPageToHtml({ definition: partBundle as never, page: 'par
 const shadowPart = renderPageToHtml({ definition: partBundle as never, page: 'part-page', content: { title: 'Inside' }, partStylesheets: ['/r/blocks.css', '/r/brands.css'] });
 const template = /<div data-ir-part="" style="display: contents;" data-ir-made="\d+"><template shadowrootmode="open"><link rel="stylesheet" href="\/r\/blocks.css"><link rel="stylesheet" href="\/r\/brands.css"><ir-stack[^]*Inside[^]*<\/ir-stack><\/template><\/div>/;
 
+// A server is given the address (0073): the fields the page keeps there are in the first HTML.
+const filters = { purpose: 'What the list is narrowed by.', shape: { type: 'object', properties: { query: { type: 'string' } } }, initial: { query: '' }, address: { query: 'q' } };
+const listPage = { name: 'list-page', level: 'page', kind: 'composition', route: '/list', purpose: 'Test page.', address: ['list'], composition: [{ use: 'text', text: { text: { $bind: 'state.list.query' } } }] };
+const listBundle = { ...bundle, contract: { ...(bundle['contract'] as Record<string, unknown>), state: { list: filters } }, entries: { ...bundle.entries, [listPage.name]: listPage } };
+const filtered = renderPageToHtml({ definition: listBundle as never, page: 'list-page', address: '?q=sea+view' });
+const unfiltered = renderPageToHtml({ definition: listBundle as never, page: 'list-page' });
+
 console.log(
   JSON.stringify({
+    addressDrawn: filtered.includes('sea view') && !unfiltered.includes('sea view'),
     iconDrawn: iconHtml.includes('<path') && iconHtml.includes('M1 2h3'),
     hasTitle: html.includes('<h1') && html.includes('The wall'),
     words: ['One', 'Two', 'Three'].every(word => html.includes(word)),

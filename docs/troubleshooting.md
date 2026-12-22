@@ -260,6 +260,12 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR655 | `The header "X-Forwarded-Host" is not one a call may send. Only headers about what is asked are sent, never where the request goes, how it is framed, or which method it is.` Also for an API's headers and a session's `header` | Use `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `If-None-Match`, `If-Modified-Since` or `User-Agent`, or a header of the API's own such as `X-Api-Version`. The gateway takes any other away, with a token in it |
 | IR656 | `The call "cms.save" POSTs to "cms", which takes the site's own token. Anyone who can reach the gateway could make it.` | Make it a `GET`, or give the API a visitor's session (`visitor-session` or a provider) so only a signed-in visitor can write |
 | IR657 | `"cms.token" is named at contract/calls.json: cms.entry.takes.properties.key.default, where nothing fills it in.` | Name a setting or a secret only as an API's `base`, its session's `token`, a header's value, or a call's fixed value, as `{ "$setting": "<name>" }` or `{ "$secret": "<name>" }` with an optional `prefix` and nothing else |
+| IR658 | `"list" has no field "sort" to keep in the address.` | Name fields the slice has, each holding words, a number, yes or no, one of a fixed set, or a list of those words or choices, with a plain name in the address. Give `yes` and `no` to a boolean only, and make them differ |
+| IR659 | `On "list-page", "list" and "search" both use the name "q" in the address.` | Give each field on one page its own name |
+| IR660 | `"list-page" keeps "session" in its address, but that is not a slice with "address".` | List only slices that have `address`, or add `address` to the slice |
+| IR661 | `The field "password" of "list" reads as a password, token, secret or one-time code, and an address is kept in history, logs and links people send.` | Take the field out of `address`. A visitor's slice, a secret, and a value an action sets from a call's answer never go there, and no setting allows it |
+| IR662 | `The shared state "list" is both in the address and shared across tabs, so one tab would rewrite another's link.` | Take out `shareAcrossTabs`, or `address` |
+| IR663 | Warning: `The shared state "list" names fields for the address, but no page lists it, so nothing is written.` | Add `"address": ["list"]` to the page, or take `address` out of the slice |
 
 ### The door (IR901)
 

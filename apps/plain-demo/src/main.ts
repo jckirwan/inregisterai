@@ -66,7 +66,11 @@ function apply(): void {
   // Switching brand sets one attribute. Switching language sets one attribute.
   stage.dataset.brand = brandSwitch.value;
   page.setAttribute('lang', languageSwitch.value);
-  history.replaceState(null, '', `${location.pathname}?brand=${brandSwitch.value}&lang=${languageSwitch.value}`);
+  // Only the demo's own names are written: a page may keep fields of its own in the address.
+  const query = new URLSearchParams(location.search);
+  query.set('brand', brandSwitch.value);
+  query.set('lang', languageSwitch.value);
+  history.replaceState(history.state, '', `${location.pathname}?${query}`);
 }
 
 function applyWidth(): void {
@@ -96,7 +100,9 @@ document.addEventListener('click', event => {
   if (route === undefined) return;
   event.preventDefault();
   if (route === page.getAttribute('route')) return;
-  history.pushState(null, '', `${route}${location.search}`);
+  // Brand and language go with the person. What another page kept in its address stays with that page.
+  const query = new URLSearchParams({ brand: brandSwitch.value, lang: languageSwitch.value });
+  history.pushState(null, '', `${route}?${query}`);
   show(route);
   scrollTo(0, 0);
 });

@@ -1,0 +1,36 @@
+{
+  "story": "An AI tool asked for the filters to follow other tabs and to be in the address.",
+  "owners": {
+    "list": {
+      "purpose": "The list.",
+      "slices": {
+        "list": {
+          "purpose": "What the list is narrowed by.",
+          "shape": {
+            "query": "string"
+          },
+          "initial": {
+            "query": ""
+          },
+          "address": {
+            "query": "q"
+          },
+          "shareAcrossTabs": true
+        }
+      }
+    }
+  },
+  "entries": [
+    {
+      "name": "list-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/list",
+      "purpose": "A list that is narrowed.",
+      "address": [
+        "list"
+      ],
+      "composition": []
+    }
+  ]
+}
