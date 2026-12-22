@@ -18,7 +18,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Changed
 
 - **The shipped variant looks are picked within their library's name** (0070): `shadcn.secondary`, `mui.outlined`. See below.
-- **A shipped helper cannot be declared again** (IR319, #345). A site's card with the name of a product helper is refused.
+- **A shipped helper's card must be the product's own** ([0072](docs/decisions/0072-a-shipped-helpers-card-is-the-products-own.md), IR319, #345). A card with the same name that says something else is refused.
 - **More helper args are held to their shape** (#345): `with-field`, `toggled` and `added` (IR311) and `plus` (IR309).
 - Words drawn in a see-through page colour now give IR509, a warning.
 
@@ -31,7 +31,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Upgrading from 0.9
 
 - **Variant names.** `bun packages/migrate/src/cli.ts upgrade <definition folder> --write` rewrites them, then run `bun run format <definition folder>`.
-- **Helpers.** Copy the release's whole `library/` folder. Take any product helper out of your own `helpers.json`, the new `where`, `sorted`, `values` and `read-number` included.
+- **Helpers.** Copy the release's whole `library/` folder. Take product helpers out of your own `helpers.json`: a copy from an older release may differ and be refused.
 - **Fonts.** A registered font named as one of the device's own (IR811) needs another name.
 - **Your own `OverlayStack` or `ContractLayer`** needs the new method. Run `generate` again so the plan carries `address`.
 
