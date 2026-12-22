@@ -10,6 +10,8 @@ import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
 import { BLOCKS_LAYER, inBlocksLayer } from './layer.ts';
 import type { WebImages } from './images.ts';
+import { codeOf, fixedBundle, leftOutByMistake, reach, trimStylesheet } from './fixed.ts';
+import type { Reach } from './fixed.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { jsxTypes } from './jsx.ts';
 import { printStylesheet } from './print.ts';
@@ -657,6 +659,8 @@ export function releaseReexport(definition: Definition, outDir: string): string 
  * (its `madeFrom`). Sorted by name. This is what a site needs to load, and nothing more.
  */
 export function usedBlocks(definition: Definition): string[] {
+  // A site fixed at build time also loads what it keeps by name, and what its own code draws (0089).
+  if (definition.manifest.fixedAtBuild) return [...reach(definition).names].filter(name => definition.entries[name]?.kind === 'coded').sort();
   const seen = new Set<string>();
   const visit = (name: string): void => {
     if (seen.has(name)) return;
@@ -836,12 +840,56 @@ export function sharedList(definition: Definition): SharedList {
   };
 }
 
-export function webFiles(definition: Definition, outDir: string, options: { fontBase?: string } = {}): OutputFile[] {
+/**
+ * The atoms' stylesheet of a site fixed at build time: the release's own, without the rules only left-out atoms ask for.
+ * Undefined for a definition with no released library, whose stylesheet its own build makes.
+ */
+function fixedStylesheet(definition: Definition, outDir: string, reached: Reach): string | undefined {
+  if (definition.library === undefined) return undefined;
+  const web = join(releaseCopy(definition, outDir).root, 'web');
+  const sheet = join(web, 'ir-atoms.css');
+  const core = join(web, 'core.js');
+  const file = (name: string): string => join(web, 'blocks', `${name}.js`);
+  const atoms = [...reached.names].filter(name => definition.locked.includes(name) && definition.entries[name]?.kind === 'coded');
+  const missing = [sheet, core, ...atoms.map(file)].find(path => !existsSync(path));
+  if (missing !== undefined) throw new GenerateRefusal(`"fixedAtBuild" in inregister.json needs the release's built files, and ${missing} is not there. Point "library" at a whole release, or take "fixedAtBuild" out. Nothing was written.`);
+  // The site's own atoms may write the release's class names too.
+  const own = [...reached.names].filter(name => !definition.locked.includes(name)).map(name => definition.sources[name]?.['web'] ?? '');
+  return trimStylesheet(readFileSync(sheet, 'utf8'), [codeOf([core, ...atoms.map(file)]), ...own].join('\n').replaceAll('\\', ''), codeOf([core, ...definition.locked.map(file)]));
+}
+
+/** The files a site fixed at build time gets in place of the whole ones, and what is said about them (0089). */
+function fixedAtBuild(definition: Definition, outDir: string, whole: Record<string, unknown>, say: (line: string) => void): { bundle: Record<string, unknown>; types: Definition; files: OutputFile[] } {
+  const reached = reach(definition);
+  const bundle = fixedBundle(whole, reached);
+  const mistakes = leftOutByMistake(whole, bundle, reached);
+  if (mistakes.length > 0) throw new GenerateRefusal(`Fixed at build time: ${mistakes.join(', ')} would be left out and is still asked for. This is a fault in InRegisterAi. Take "fixedAtBuild" out of inregister.json and report it. Nothing was written.`);
+  const css = fixedStylesheet(definition, outDir, reached);
+  say(`Fixed at build time (fixedAtBuild): web/definition.json holds ${reached.names.size} of ${Object.keys(definition.entries).length} cards, with no text for people and tools. The shared list still holds them all.`);
+  say(
+    css === undefined
+      ? 'No stylesheet was trimmed: this definition has no released library, so its own build makes the stylesheet.'
+      : "Import web/ir-atoms.css from this folder in place of the release's. It leaves out classes only other atoms write.",
+  );
+  say('Kept whole: words, content, icons, images, brands and the runtime (web/core.js), since code and binds can ask for any of them.');
+  for (const why of reached.unknown) say(`Also, ${why}.`);
+  say('An atom you place in code of your own, and on no page, must be named: "fixedAtBuild": { "keep": [...] }.');
+  return {
+    bundle,
+    types: { ...definition, entries: Object.fromEntries(Object.entries(definition.entries).filter(([name]) => reached.names.has(name))) },
+    files: css === undefined ? [] : [{ path: 'web/ir-atoms.css', content: css }],
+  };
+}
+
+export function webFiles(definition: Definition, outDir: string, options: { fontBase?: string; say?: (line: string) => void } = {}): OutputFile[] {
   const { manifest, words } = definition;
-  const bundle = { note: GENERATED_NOTE, ...webBundle(definition, options) };
+  const whole = { note: GENERATED_NOTE, ...webBundle(definition, options) };
+  const fixed = manifest.fixedAtBuild ? fixedAtBuild(definition, outDir, whole, options.say ?? (() => undefined)) : undefined;
   const files: OutputFile[] = [
     { path: 'web/brands.css', content: brandStylesheet(definition, options) },
-    { path: 'web/definition.json', content: `${JSON.stringify(bundle, null, 2)}\n` },
+    // A fixed build is read by the page alone, so it is written with no space in it.
+    { path: 'web/definition.json', content: `${fixed === undefined ? JSON.stringify(whole, null, 2) : JSON.stringify(fixed.bundle)}\n` },
+    ...(fixed?.files ?? []),
     // The same plan the registry serves live as its `plan` key, so a site can start from a file and follow the key.
     { path: 'web/plan.json', content: `${JSON.stringify(planOf(definition), null, 2)}\n` },
     { path: 'tokens/tokens.json', content: `${JSON.stringify({ note: GENERATED_NOTE, brands: resolvedTokens(definition) }, null, 2)}\n` },
@@ -857,7 +905,8 @@ export function webFiles(definition: Definition, outDir: string, options: { font
       return code === undefined ? [] : [{ path: `web${ownerChunkAddress(owner.name)}`, content: code }];
     }),
     // Types so a block's element type-checks in a React app.
-    { path: 'web/jsx.d.ts', content: jsxTypes(definition) },
+    // A site fixed at build time types only what it loads, so an element it left out fails its type check.
+    { path: 'web/jsx.d.ts', content: jsxTypes(fixed?.types ?? definition) },
   ];
   for (const language of manifest.languages) {
     files.push({ path: `web/words.${language}.json`, content: `${JSON.stringify(words[language] ?? {}, null, 2)}\n` });

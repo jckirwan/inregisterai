@@ -10,6 +10,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - **A step marker** ([0087](docs/decisions/0087-a-step-marker-is-a-list-look-and-slides-move-only-when-asked.md), #341). `list` takes `look: "steps"` and a `done` word. The `step-marker` recipe is pressable numbered steps with lines between them, a check for a done step and `aria-current="step"`.
 - **Carousel motion** (#341). A `slides` behaviour and a `carousel` recipe: previous, next, a swipe, a slide between panels, and a timed move that is off until a person presses play. It waits under the pointer and focus, and nothing moves for a person who asked for less motion. A `playing` that nothing can turn off is refused (IR153).
+- **A site may be fixed at build time** ([0089](docs/decisions/0089-a-site-may-be-fixed-at-build-time.md), #365). With `fixedAtBuild` in `inregister.json`, `generate` writes the cards and stylesheet rules the site's pages reach. It is off unless asked for, and refused on a site that follows a registry live, which stays the normal way.
 
 ### Changed
 

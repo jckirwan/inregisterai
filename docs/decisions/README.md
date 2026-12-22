@@ -85,6 +85,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0081](0081-the-page-may-scroll-for-a-wide-table-from-48rem.md) | Proposed: opt-in `pagescroll` lets the page scroll both ways for a table wider than its room, from 48rem up, and keeps the box under that so the page reflows. `sortcolumn` and `direction` say `aria-sort` on a plain table | Components: atoms |
 | [0082](0082-a-site-may-choose-words-under-12px.md) | Proposed: a site may choose words under 12px in `inregister.json`, with a reason, and gets a warning (IR526). With nothing said it is refused as before. A site may add steps under `small` with `before`. Replaces one part of 0030 | UI config and brand: base UI config |
 | [0087](0087-a-step-marker-is-a-list-look-and-slides-move-only-when-asked.md) | Proposed, #341: `look: steps` on a list draws a step marker, and a `slides` behaviour with the `carousel` recipe is still until a person presses play, waits under pointer and focus, takes a swipe beside the buttons and moves nothing for less motion | Components: atoms; behaviours; recipes |
+| [0089](0089-a-site-may-be-fixed-at-build-time.md) | Proposed: a site may say it is fixed at build time (`fixedAtBuild`), and then ships the cards and stylesheet rules its pages reach. Following a registry live stays the normal way, and the two are refused together. The registry, `find` and `get` stay whole | Components: page registry, block registry. Releases |
 
 ## Adding one
 
