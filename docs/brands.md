@@ -332,6 +332,14 @@ A face has a `file`, a `weight` (one number, or a range for a variable font) and
 
 The first family decides. The rest of the stack is yours. A family nobody registered is a system font. It is allowed, but the check warns (IR816), because it looks different on each device.
 
+**The device's own font.** To draw in the font the device uses for its own interface, put CSS's name for it first, without quotes. There is nothing to register and no warning:
+
+```css
+--font-body: system-ui, sans-serif;
+```
+
+`system-ui` or `ui-sans-serif` is the interface font, `ui-serif`, `ui-monospace` and `ui-rounded` are its other forms (not every browser knows the last three, so follow them with `serif`, `monospace` or `sans-serif`). The registry cannot measure it, so it writes no fallback face and checks no weight. The readability floors hold as for any brand. iPhone gets a `Font.Design` in place of a family name, and MAUI an empty family, which is the platform default (for the serif and monospace forms MAUI keeps the stack as written) ([0071](decisions/0071-a-brand-may-ask-for-the-devices-own-font.md)).
+
 **A font the site loads itself.** A site that already loads a font, with its framework's font loader or its own `@font-face`, registers the family with no files:
 
 ```json

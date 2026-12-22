@@ -13,6 +13,28 @@ export function firstFamily(stack: string): string | undefined {
   return first === undefined || first === '' ? undefined : first;
 }
 
+/** CSS's names for the device's own fonts, and the design each one asks for. */
+const DEVICE_FONTS: Readonly<Record<string, DeviceFont>> = {
+  'system-ui': 'default',
+  'ui-sans-serif': 'default',
+  'ui-serif': 'serif',
+  'ui-monospace': 'monospaced',
+  'ui-rounded': 'rounded',
+};
+
+/** The design of a device font: the interface font as it is, or its serif, monospaced or rounded form. */
+export type DeviceFont = 'default' | 'serif' | 'monospaced' | 'rounded';
+
+/**
+ * Whether a font stack asks for the device's own font (0071): its first family is one of CSS's names for it, written
+ * without quotes, since a quoted name is a family somebody installed. Gives the design asked for. There is no file to
+ * register and nothing to measure, so no fallback face, preload or weight check is written for it.
+ */
+export function deviceFont(stack: string): DeviceFont | undefined {
+  const first = (stack.split(',')[0] ?? '').trim().toLowerCase();
+  return Object.hasOwn(DEVICE_FONTS, first) ? DEVICE_FONTS[first] : undefined;
+}
+
 /**
  * The registered font a brand draws one kind of text in: the font whose family comes first in the brand's
  * `--font-<role>` setting (or the shared one). Nothing when that family is not registered, such as a system font.

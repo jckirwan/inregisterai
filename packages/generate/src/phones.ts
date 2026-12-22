@@ -1,4 +1,4 @@
-import { isPrintSetting, parseHex } from '@inregister/definition';
+import { deviceFont, isPrintSetting, parseHex } from '@inregister/definition';
 import type { Definition, PluralForms } from '@inregister/definition';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { resolvedTokens } from './web.ts';
@@ -26,6 +26,11 @@ function xml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/** The design a `--font-*` setting asks the device's own font in, or nothing when it names a font (0071). */
+function deviceDesign(name: string, value: string): ReturnType<typeof deviceFont> {
+  return name.startsWith('--font-') && name !== '--font-synthesis' ? deviceFont(value) : undefined;
+}
+
 function swiftBrand(id: string, tokens: Record<string, string>): string {
   const lines = Object.entries(tokens).map(([name, value]) => {
     const rgb = parseHex(value);
@@ -35,6 +40,9 @@ function swiftBrand(id: string, tokens: Record<string, string>): string {
     }
     const size = pixels(value);
     if (size !== undefined) return `    public static let ${camel(name)}: CGFloat = ${size}`;
+    // SwiftUI draws the system font by design, not by a family name: `Font.system(.body, design: ...)`.
+    const design = deviceDesign(name, value);
+    if (design !== undefined) return `    public static let ${camel(name)}: Font.Design = .${design}`;
     return `    public static let ${camel(name)} = ${swiftString(value)}`;
   });
   return `// ${GENERATED_NOTE}\nimport SwiftUI\n\n/// Brand ${id}.\npublic enum Brand${id.toUpperCase()} {\n${lines.join('\n')}\n}\n`;
@@ -45,7 +53,10 @@ function mauiBrand(id: string, tokens: Record<string, string>): string {
     if (parseHex(value) !== undefined) return `    <Color x:Key="${pascal(name)}">${value.toUpperCase()}</Color>`;
     const size = pixels(value);
     if (size !== undefined) return `    <x:Double x:Key="${pascal(name)}">${size}</x:Double>`;
-    return `    <x:String x:Key="${pascal(name)}">${xml(value)}</x:String>`;
+    // MAUI draws the platform's own font when the family is empty. It has no one name for the device serif or monospace.
+    const design = deviceDesign(name, value);
+    const family = design === 'default' || design === 'rounded' ? '' : value;
+    return `    <x:String x:Key="${pascal(name)}">${xml(family)}</x:String>`;
   });
   return [
     '<?xml version="1.0" encoding="UTF-8" ?>',
