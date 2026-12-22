@@ -471,6 +471,77 @@ export const CASES: readonly Case[] = [
     },
   })),
   {
+    name: 'table with heads that stay: under the bar, never over a focused control, and sideways on a phone (#354)',
+    page: {
+      ...base,
+      name: 'k-long-table',
+      route: '/k-long-table',
+      composition: [
+        { use: 'bar', slots: { body: [{ use: 'text', text: { text: 'Bar' } }] } },
+        {
+          use: 'table',
+          props: { stickyheads: true, rowhover: true, rowtones: ['warning'] },
+          text: { caption: 'Records' },
+          slots: {
+            headers: Array.from({ length: 6 }, (_, column) => ({ use: 'text', props: {}, text: { text: `Column number ${column}` } })),
+            cells: Array.from({ length: 40 * 6 }, (_, at) => (at % 6 === 0 ? { use: 'button', text: { label: `Open ${at / 6}` } } : { use: 'text', text: { text: `Value ${at}` } })),
+          },
+        },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      /** Where the first head is, and whether the focused control is clear of the heads and the bar. */
+      const see = (): Promise<{ head: number; bar: number; control: number; headEnd: number; mode: string; wide: boolean }> =>
+        page.evaluate(() => {
+          const box = document.querySelector<HTMLElement>('ir-table [role=region]') as HTMLElement;
+          const head = (box.querySelector('th') as HTMLElement).getBoundingClientRect();
+          const bar = (document.querySelector('ir-bar') as HTMLElement).getBoundingClientRect();
+          const at = document.activeElement as HTMLElement;
+          return { head: Math.round(head.top), headEnd: Math.round(head.bottom), bar: Math.round(bar.bottom), control: Math.round(at.getBoundingClientRect().top), mode: getComputedStyle(box).overflowX, wide: box.scrollWidth > box.clientWidth };
+        });
+      const walk = async (where: string): Promise<void> => {
+        await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('ir-table tbody button')].at(-1)?.focus());
+        await settle(page);
+        for (let step = 0; step < 30; step += 1) {
+          await page.keyboard.press('Shift+Tab');
+          const now = await see();
+          if (now.control < now.headEnd - 1) {
+            said.push(`${where}: step ${step}, the focused control starts at ${now.control}, under the heads, which end at ${now.headEnd}`);
+            return;
+          }
+        }
+      };
+      await page.setViewportSize({ width: 1200, height: 500 });
+      await page.evaluate(() => window.scrollTo(0, 600));
+      await settle(page);
+      const desk = await see();
+      if (desk.mode !== 'visible') said.push(`a table that fits clips: overflow-x is ${desk.mode}`);
+      if (Math.abs(desk.head - desk.bar) > 1) said.push(`the heads are at ${desk.head}, not under the bar at ${desk.bar}`);
+      await walk('wide screen');
+      await page.setViewportSize({ width: 320, height: 500 });
+      await settle(page);
+      await settle(page);
+      const phone = await see();
+      if (phone.mode !== 'auto' || !phone.wide) said.push(`on a phone the box does not scroll sideways: overflow-x ${phone.mode}, wider ${phone.wide}`);
+      if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) said.push('on a phone the page itself scrolls sideways');
+      await page.evaluate(() => {
+        const box = document.querySelector<HTMLElement>('ir-table [role=region]') as HTMLElement;
+        box.scrollIntoView();
+        box.scrollTop = 400;
+        box.scrollLeft = 100;
+      });
+      await settle(page);
+      const rolled = await page.evaluate(() => {
+        const box = document.querySelector<HTMLElement>('ir-table [role=region]') as HTMLElement;
+        return { head: Math.round((box.querySelector('th') as HTMLElement).getBoundingClientRect().top - box.getBoundingClientRect().top), left: box.scrollLeft };
+      });
+      if (rolled.head !== 0 || rolled.left === 0) said.push(`in the box the heads are ${rolled.head}px from its top, scrolled sideways ${rolled.left}px`);
+      await walk('phone');
+      return said;
+    },
+  },
+  {
     name: 'data grid: one stop for Tab, arrows move cell by cell, a sort keeps focus on its header (#229)',
     page: {
       ...base,

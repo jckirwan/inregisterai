@@ -3,7 +3,7 @@
  *
  * It builds the release's atoms stylesheet, then times a full style recalculation of two pages with and without it
  * (`pages.ts`): a host's own page of about 19,000 plain elements with one small drawn part, and a list of about as many
- * drawn by atoms. What is held is the ratio of the two medians, not milliseconds, so a slow or busy machine changes both
+ * drawn by atoms, and a long table with heads that stay and tinted rows, held to the list's limit. What is held is the ratio of the two medians, not milliseconds, so a slow or busy machine changes both
  * sides alike. The runs with and without the sheet take turns, for the same reason.
  *
  * Options: `--css <file>` measures that stylesheet instead, such as an older release's. Exits 1 over a limit.
@@ -22,7 +22,7 @@ import { PAGES } from './pages.ts';
  * close to 1 (about 1.3). The list is all atoms, so the sheet has real work there: every element is styled by it (about 3).
  * Before the rules were written for their own elements (record 0076), they were about 75 and 60 times.
  */
-export const LIMITS = { host: 3, list: 8 } as const;
+export const LIMITS = { host: 3, list: 8, table: 8 } as const;
 const RUNS = 9;
 
 const ROOT = resolve(import.meta.dir, '..', '..');
@@ -60,7 +60,7 @@ const css = given === -1 ? await releaseSheet() : readFileSync(process.argv[give
 const browser = await chromium.launch();
 let failed = false;
 try {
-  for (const name of ['host', 'list'] as const) {
+  for (const name of ['host', 'list', 'table'] as const) {
     const bare = await open(browser, PAGES[name], '');
     const styled = await open(browser, PAGES[name], css);
     const times: { bare: number[]; styled: number[] } = { bare: [], styled: [] };
