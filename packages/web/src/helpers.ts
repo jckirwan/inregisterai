@@ -1,4 +1,5 @@
 import { isSafeAddress, isSitePath } from './address.ts';
+import { firstRefused, readDay, readUnavailable } from './blocks/dates.ts';
 import { currentDefinition } from './defaults.ts';
 
 /** The most pages a list may say it has. More than this is a mistake, and draws no links. */
@@ -310,6 +311,13 @@ export const HELPERS = {
     const all = Array.isArray(args['all']) ? (args['all'] as unknown[]) : [];
     const held = all.filter(one => list.some(other => same(one, other))).length;
     return held > 0 && held < all.length;
+  },
+  // Why a day, or the days from `from` to it, cannot be picked (0086). A half typed or missing day is not refused here.
+  'day-refusal': (value, args) => {
+    const day = readDay(value);
+    const from = readDay(args['from']);
+    if (day === '' || (from !== '' && from > day)) return '';
+    return firstRefused(from === '' ? day : from, day, readUnavailable(args['in']))?.reason ?? '';
   },
   // Held between page 1 and the last; a page that is not a number is page 1.
   'page-step': (value, args) => {

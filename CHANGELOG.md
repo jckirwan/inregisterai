@@ -4,6 +4,19 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.12.0 - Unreleased
+
+### Added
+
+- **A calendar and a range of dates** ([0086](docs/decisions/0086-a-calendar-is-one-coded-grid-and-two-recipes.md), #341). Two recipes, `calendar` and `date-range`, over one new atom, `day-grid`. By keyboard, touch and at 320px, in the page's language, with least and greatest dates and days that cannot be picked, each with a reason. A form sends plain dates. For one date, `date-field` is still the first choice, and `find` says so.
+- **`day-refusal`,** a helper that says why a typed day cannot be picked, from the same list the calendar reads.
+- **The format `changing`,** for a setting a person changes by using the block. Typed in, or bound to something no press can change, it is refused (IR181).
+- `date-time` takes `show: "month"`, the month and its year. `focus-restore` takes `to`, the part that takes focus as a panel opens.
+
+### Fixed
+
+- A `date-field` whose value the page holds as it changes keeps the parts still typed when one part is cleared (#341).
+
 ## 0.11.0 - Unreleased
 
 ### Added

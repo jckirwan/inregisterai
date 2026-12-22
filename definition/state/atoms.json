@@ -10,7 +10,8 @@
         "noteOpen": "boolean",
         "tab": "string",
         "foldOpen": "boolean",
-        "moved": "string"
+        "moved": "string",
+        "month": "string"
       },
       "initial": {
         "sent": false,
@@ -19,7 +20,8 @@
         "noteOpen": false,
         "tab": "plan",
         "foldOpen": false,
-        "moved": ""
+        "moved": "",
+        "month": "2026-05"
       },
       "address": { "moreOpen": "more" }
     }
@@ -55,6 +57,11 @@
       "purpose": "Remembers which item of the sample list of the reorder behaviour on the atoms page a person asked to move.",
       "takes": { "item": "string" },
       "sets": { "atoms.moved": "@args.item" }
+    },
+    "atoms.showMonth": {
+      "purpose": "Shows another month in the sample days on the atoms page.",
+      "takes": { "month": "string" },
+      "sets": { "atoms.month": "@args.month" }
     }
   }
 }

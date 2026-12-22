@@ -53,6 +53,7 @@
         "radio": { "name": "string", "what": "string" },
         "switch": { "name": "string", "what": "string" },
         "slider": { "name": "string", "what": "string" },
+        "day-grid": { "name": "string", "what": "string" },
         "date-field": { "name": "string", "what": "string" },
         "time-field": { "name": "string", "what": "string" },
         "file-field": { "name": "string", "what": "string" },
@@ -109,6 +110,19 @@
         "item2": "string",
         "item3": "string",
         "separator": "string",
+        "dates": {
+          "stay": "string",
+          "arrive": "string",
+          "leave": "string",
+          "pickDates": "string",
+          "previousMonth": "string",
+          "nextMonth": "string",
+          "firstMonth": "string",
+          "lastMonth": "string",
+          "pickFirst": "string",
+          "pickLast": "string",
+          "shut": [{ "date": "string", "to": "string", "reason": "string" }]
+        },
         "notSent": "string",
         "term1": "string",
         "term2": "string",
@@ -315,6 +329,8 @@
           "message": "string",
           "action": "string"
         },
+        "calendar": { "code": "string", "body": "string" },
+        "dateRange": { "code": "string", "body": "string" },
         "popover": { "code": "string", "body": "string", "open": "string", "note": "string", "action": "string" },
         "menu": {
           "code": "string",
@@ -1388,6 +1404,21 @@
                                           "name": "start-date",
                                           "value": "2026-12-07",
                                           "maxwidth": "narrow"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.day-grid.name",
+                                    "what": "@content.atoms.day-grid.what",
+                                    "children": [
+                                      {
+                                        "day-grid": {
+                                          "month": "@state.atoms.month",
+                                          "start": "2026-05-07",
+                                          "on month": { "atoms.showMonth": { "month": "@event.month" } }
                                         }
                                       }
                                     ]
@@ -2779,6 +2810,51 @@
                                               }
                                             }
                                           ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.calendar.code",
+                                    "what": "@content.molecules.calendar.body",
+                                    "children": [
+                                      {
+                                        "calendar": {
+                                          "start": "2026-05-07",
+                                          "min": "2026-04-01",
+                                          "max": "2026-07-31",
+                                          "unavailable": "@content.samples.dates.shut",
+                                          "previousreason": "@content.samples.dates.firstMonth",
+                                          "nextreason": "@content.samples.dates.lastMonth",
+                                          "previouslabel": "@content.samples.dates.previousMonth",
+                                          "nextlabel": "@content.samples.dates.nextMonth"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.dateRange.code",
+                                    "what": "@content.molecules.dateRange.body",
+                                    "children": [
+                                      {
+                                        "date-range": {
+                                          "startname": "arrive",
+                                          "endname": "leave",
+                                          "start": "2026-05-07",
+                                          "end": "2026-05-11",
+                                          "unavailable": "@content.samples.dates.shut",
+                                          "label": "@content.samples.dates.stay",
+                                          "startlabel": "@content.samples.dates.arrive",
+                                          "endlabel": "@content.samples.dates.leave",
+                                          "open": "@content.samples.dates.pickDates",
+                                          "previouslabel": "@content.samples.dates.previousMonth",
+                                          "nextlabel": "@content.samples.dates.nextMonth",
+                                          "startprompt": "@content.samples.dates.pickFirst",
+                                          "endprompt": "@content.samples.dates.pickLast"
                                         }
                                       }
                                     ]

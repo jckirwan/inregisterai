@@ -1,0 +1,260 @@
+{
+  "name": "date-range",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A start date and an end date in a form, as one group: two date fields a person can type in, and one button that opens a calendar in a panel to pick both. The form sends each as its date alone, such as 2026-12-07, with no time and no time zone. For one date, use date-field. The end cannot be before the start, and a day that cannot be picked shows why, whether it was typed or picked. Register the calendar recipe with it, since the panel holds one. It is made of a field-group, two date-field blocks, a button, a card and a calendar, with the live-value, disclose, dialog-role, anchor-position, dismiss and focus-restore behaviours.",
+  "aliases": ["date-range-picker", "daterange-picker", "range-picker", "start-and-end-date", "check-in-check-out"],
+  "props": {
+    "startname": { "type": "string", "description": "The name the start is sent under." },
+    "endname": { "type": "string", "description": "The name the end is sent under." },
+    "start?": {
+      "type": "string",
+      "description": "The first day, such as 2026-12-07. A person's own is kept until the page gives a new one."
+    },
+    "end?": {
+      "type": "string",
+      "description": "The last day, such as 2026-12-14. A person's own is kept until the page gives a new one."
+    },
+    "min?": { "type": "string", "description": "The first day that can be given." },
+    "max?": { "type": "string", "description": "The last day that can be given." },
+    "unavailable?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string", "description": "The day, such as 2026-12-25." },
+          "to": {
+            "type": "string",
+            "description": "The last day of a run that starts at date. Left out, it is one day."
+          },
+          "reason": { "type": "string", "description": "Why, in the page's language, such as Closed." }
+        },
+        "required": ["date", "reason"]
+      },
+      "description": "Days that cannot be picked, each with why. The range never passes over one. What a form sends must be checked again by the backend, since a day may be taken while the page is open."
+    },
+    "required?": { "type": "boolean", "description": "Both dates must be given before the form is sent." },
+    "tap?": "scale:tap"
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the two dates together, such as \"Your stay\". Read out before each."
+    },
+    "startlabel": { "shape": "plain", "required": true, "purpose": "Names the start, such as \"Arrive\"." },
+    "endlabel": { "shape": "plain", "required": true, "purpose": "Names the end, such as \"Leave\"." },
+    "open": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the button that opens the calendar, such as \"Choose dates\". It also names the panel."
+    },
+    "previouslabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the button for the month before, such as \"Previous month\"."
+    },
+    "nextlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the button for the month after, such as \"Next month\"."
+    },
+    "startprompt": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What to do first in the calendar, such as \"Pick the first day\"."
+    },
+    "endprompt": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What to do next in the calendar, such as \"Pick the last day\"."
+    },
+    "previousreason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Said under the button for the month before while it cannot be pressed. Keep it to a word or two, such as \"First month\". Needed with min."
+    },
+    "nextreason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Said under the button for the month after while it cannot be pressed. Keep it to a word or two, such as \"Last month\". Needed with max."
+    }
+  },
+  "print": "hidden",
+  "events": { "change": { "start": "string", "end": "string" } },
+  "local": {
+    "open": { "shape": "boolean", "start": false, "purpose": "Whether the calendar is shown." },
+    "startday": { "shape": "string", "start": "", "purpose": "The start as it stands: the page's, typed or picked." },
+    "endday": { "shape": "string", "start": "", "purpose": "The end as it stands: the page's, typed or picked." }
+  },
+  "composition": [
+    {
+      "field-group": {
+        "look": "bare",
+        "legend": "@text.label",
+        "children": [
+          {
+            "stack": {
+              "gap": 2,
+              "children": [
+                {
+                  "row": {
+                    "gap": 2,
+                    "align": "end",
+                    "children": [
+                      {
+                        "stack": {
+                          "gap": 1,
+                          "align": "start",
+                          "children": [
+                            { "field-label": { "for": "@handle.start", "text": "@text.startlabel" } },
+                            {
+                              "date-field": {
+                                "field": "@handle.start",
+                                "name": "@props.startname",
+                                "value": "@local.startday",
+                                "min": "@props.min",
+                                "max": "@props.max",
+                                "required": "@props.required",
+                                "tap": "@props.tap",
+                                "handle": "start",
+                                "behaviours": [{ "live-value": { "value": "@props.start" } }],
+                                "on value": { "set": { "local.startday": "@event.value" } },
+                                "on change": {
+                                  "raise": { "change": { "start": "@local.startday", "end": "@local.endday" } }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "stack": {
+                          "gap": 1,
+                          "align": "start",
+                          "children": [
+                            { "field-label": { "for": "@handle.end", "text": "@text.endlabel" } },
+                            {
+                              "date-field": {
+                                "field": "@handle.end",
+                                "name": "@props.endname",
+                                "value": "@local.endday",
+                                "min": { "@local.startday": "or", "else": "@props.min" },
+                                "max": "@props.max",
+                                "required": "@props.required",
+                                "tap": "@props.tap",
+                                "handle": "end",
+                                "behaviours": [{ "live-value": { "value": "@props.end" } }],
+                                "on value": { "set": { "local.endday": "@event.value" } },
+                                "on change": {
+                                  "raise": { "change": { "start": "@local.startday", "end": "@local.endday" } }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "button": {
+                          "iconalone": true,
+                          "icon": "calendar",
+                          "emphasis": "secondary",
+                          "fieldheight": true,
+                          "expands": true,
+                          "arrow": "none",
+                          "tap": "@props.tap",
+                          "label": "@text.open",
+                          "handle": "trigger",
+                          "behaviours": [{ "disclose": { "open": "@local.open", "panel": "@handle.panel" } }],
+                          "on expand": { "set": { "local.open": "@event.open" } }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "field-error": {
+                    "for": "@handle.start",
+                    "text": { "@local.startday": "day-refusal", "in": "@props.unavailable" },
+                    "when": { "@local.startday": "day-refusal", "in": "@props.unavailable" }
+                  }
+                },
+                {
+                  "field-error": {
+                    "for": "@handle.end",
+                    "text": { "@local.endday": "day-refusal", "in": "@props.unavailable", "from": "@local.startday" },
+                    "when": { "@local.endday": "day-refusal", "in": "@props.unavailable", "from": "@local.startday" }
+                  }
+                },
+                {
+                  "card": {
+                    "emphasis": "overlay",
+                    "padding": 3,
+                    "handle": "panel",
+                    "behaviours": [
+                      { "dialog-role": { "by": "@handle.trigger" } },
+                      {
+                        "anchor-position": {
+                          "anchor": "@handle.trigger",
+                          "active": "@local.open",
+                          "align": "end",
+                          "gap": "panel"
+                        }
+                      },
+                      { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
+                      { "focus-restore": { "active": "@local.open", "into": true, "to": "@handle.days" } }
+                    ],
+                    "on dismiss": { "set": { "local.open": false } },
+                    "children": [
+                      {
+                        "calendar": {
+                          "pick": "range",
+                          "start": "@local.startday",
+                          "end": "@local.endday",
+                          "min": "@props.min",
+                          "max": "@props.max",
+                          "unavailable": "@props.unavailable",
+                          "tap": "@props.tap",
+                          "previouslabel": "@text.previouslabel",
+                          "nextlabel": "@text.nextlabel",
+                          "startprompt": "@text.startprompt",
+                          "endprompt": "@text.endprompt",
+                          "previousreason": "@text.previousreason",
+                          "nextreason": "@text.nextreason",
+                          "when": "@local.open",
+                          "handle": "days",
+                          "on change": [
+                            {
+                              "set": {
+                                "local.startday": "@event.start",
+                                "local.endday": "@event.end",
+                                "local.open": false
+                              }
+                            },
+                            { "raise": { "change": { "start": "@event.start", "end": "@event.end" } } }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "together": [
+    {
+      "if": "min",
+      "needs": "previousreason",
+      "why": "With a first day, the button for the month before stops there, and a person must be told why."
+    },
+    {
+      "if": "max",
+      "needs": "nextreason",
+      "why": "With a last day, the button for the month after stops there, and a person must be told why."
+    }
+  ]
+}

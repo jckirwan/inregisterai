@@ -1,0 +1,22 @@
+{
+  "name": "calendar",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Calendar",
+      "importFrom": "@/components/ui/calendar",
+      "parity": null,
+      "reason": "the harness has no page for this component, so there is nothing to measure against"
+    },
+    {
+      "library": "mui-x",
+      "component": "DateCalendar",
+      "importFrom": "@mui/x-date-pickers/DateCalendar",
+      "parity": null,
+      "reason": "the harness has no page for this component, so there is nothing to measure against"
+    }
+  ],
+  "parity": null,
+  "reason": "the harness has no page for the shadcn/ui calendar or the MUI X date calendar, so there is nothing to measure against",
+  "notes": "Not measured in the parity harness yet. One month is shown at a time. Times, week numbers, several separate days and presets such as last week are left out: a preset is a button of the page's own that sets start and end."
+}

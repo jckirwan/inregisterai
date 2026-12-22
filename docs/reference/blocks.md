@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 74 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 75 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -27,8 +27,9 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [colour-field](#colour-field) | atom | Pick a colour. It uses the browser's own colour control. |
 | [columns](#columns) | atom | Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion from a screen size it names, one of which may stay in view while the other scrolls. Its widest and its space may be steps that change with the screen. |
 | [container](#container) | atom | Holds what is inside to a set width, centred: stepping up at Tailwind's breakpoints like Tailwind's container, or to a step of the brand's frame scale, the width a design measures. Its padding may change with the screen. |
-| [date-field](#date-field) | atom | A field for a date. It uses the browser's own date control. |
+| [date-field](#date-field) | atom | A field for one date. It is the first choice for a date in a form: the browser's own control, where a person types the day, the month and the year each in its own part, or opens the picker their device shows. For a start and an end, use the date-range recipe. To pick from days where some are closed, use the calendar recipe. |
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it. |
+| [day-grid](#day-grid) | atom | The days of one month, to pick one day or a first and a last. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field. |
 | [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. |
 | [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. |
 | [drift-picture](#drift-picture) | atom | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
@@ -654,11 +655,11 @@ Holds what is inside to a set width, centred: stepping up at Tailwind's breakpoi
 
 ### date-field
 
-A field for a date. It uses the browser's own date control.
+A field for one date. It is the first choice for a date in a form: the browser's own control, where a person types the day, the month and the year each in its own part, or opens the picker their device shows. For a start and an end, use the date-range recipe. To pick from days where some are closed, use the calendar recipe.
 
 - **Level:** atom
 - **Web element:** `<ir-date-field>`, exported as `IrDateField`
-- **Other names:** `date-picker`, `datepicker`
+- **Other names:** `date-picker`, `datepicker`, `date-input`, `date-of-birth`, `birthday`, `segmented-date`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -706,7 +707,7 @@ A date or time, written the way the page's language writes it.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `value` | string |  | yes | The moment in the standard form, such as 2026-12-07 or 2026-12-07T09:30:00Z. |
-| `show` | any | `date`, `time`, `both` | no |  |
+| `show` | any | `date`, `time`, `both`, `month` | no | What is written: the date, the time or both, or the month and its year, as over a calendar. The default is date. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
@@ -715,6 +716,51 @@ A date or time, written the way the page's language writes it.
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
 | `numbers` | any | `tabular`, `proportional` | no |  |
+
+### day-grid
+
+The days of one month, to pick one day or a first and a last. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field.
+
+- **Level:** atom
+- **Web element:** `<ir-day-grid>`, exported as `IrDayGrid`
+- **Other names:** `month-grid`, `month-view`
+- **Drawn by:** web
+- **Control:** `<table>`, made once and kept
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
+- **Defined in:** `definition/atoms/day-grid.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `month` | string (changing) |  | yes | The month shown, such as 2026-12. Bind it to a value that the buttons beside the grid change, since the grid has none. Empty, it shows the month of the picked day, or of today. |
+| `pick` | any | `one`, `range` | no | What a person picks: one day, the default, or a first and a last day. |
+| `start` | string |  | no | The day picked, or the first day of a range, such as 2026-12-07. |
+| `end` | string |  | no | The last day of a range, such as 2026-12-14. |
+| `min` | string |  | no | The first day that can be picked. The days before it cannot be reached. |
+| `max` | string |  | no | The last day that can be picked. The days after it cannot be reached. |
+| `unavailable` | list of { date: string, to?: string, reason: string } |  | no | Days that cannot be picked, each with why. A person can move to one and is told the reason. A range never passes over one. |
+| `tap` | any | `compact`, `roomy` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `end` needs `pick: range`. Only a range has a last day.
+- `pick: range` needs `startprompt`. A person must be told that the first press is one end of the range.
+- `pick: range` needs `endprompt`. A person must be told that the first day was taken and the other is wanted.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `startprompt` | plain | no | What to do first in a range, such as "Pick the first day". Shown under the days. Needed with pick: range. |
+| `endprompt` | plain | no | What to do next in a range, such as "Pick the last day". Shown under the days and read out after the first press. Needed with pick: range. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `start`: string, `end`: string |
+| `month` | `month`: string, `previous`: string, `next`: string |
 
 ### disclosure
 

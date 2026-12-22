@@ -247,6 +247,7 @@ Puts focus back where it was. When active turns true it notes the control that h
 |---|---|---|---|
 | `active` | boolean | yes | Whether the atom has taken a person somewhere else. |
 | `into` | boolean | no | With true, focus moves into the atom when active turns true, so Tab and Escape start from inside it. Left out, focus stays where it was. |
+| `to` | handle | no | With into, the part inside that takes focus, as @handle.name: the one stop of a grid or a list in it, such as the picked day of a calendar, or the first thing in it to press. Left out, the atom itself or the first thing inside to press. |
 
 **WCAG 2.2**
 

@@ -235,6 +235,27 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 
 Disable a button, with its reason, when a person can do something to make it work, such as "Pick a row first".
 
+## A date, a range of dates, or a calendar
+
+| Need | Use |
+|---|---|
+| One date in a form | `date-field`. The browser's own control: a day, a month and a year typed in their own parts, and the picker the device shows |
+| A start and an end in a form | The `date-range` recipe, with the `calendar` recipe registered beside it |
+| One day from days where some are closed | The `calendar` recipe |
+
+```json
+{ "date-range": {
+  "startname": "arrive", "endname": "leave", "min": "2026-12-01",
+  "unavailable": "@data.stay.closed",
+  "label": "#stay.stay", "startlabel": "#stay.arrive", "endlabel": "#stay.leave", "open": "#stay.pickDates",
+  "previouslabel": "#stay.previousMonth", "nextlabel": "#stay.nextMonth", "previousreason": "#stay.firstMonth",
+  "startprompt": "#stay.pickFirst", "endprompt": "#stay.pickLast",
+  "on change": { "trip.setDates": { "start": "@event.start", "end": "@event.end" } }
+} }
+```
+
+`unavailable` is a list of `{ "date", "to", "reason" }`, where `to` ends a run of days. A date is its day alone, such as `2026-12-07`, with no time zone. The form sends it as it is, and the backend checks again that the days are free. To hold a `date-field` to the same list, show a `field-error` with `{ "@state.trip.day": "day-refusal", "in": "@data.stay.closed" }`. The reasoning is in [0086](decisions/0086-a-calendar-is-one-coded-grid-and-two-recipes.md).
+
 ## A dense filter panel and a wide table
 
 - A group with a small title and no frame: `field-group` with `look: bare`. The title is the brand's small text size, so a brand with 12px small text draws it at 12px.

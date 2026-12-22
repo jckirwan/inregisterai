@@ -122,6 +122,10 @@
       "name": "date-field",
       "what": "Una fecha. Esta se detiene en el paso de ancho estrecho."
     },
+    "day-grid": {
+      "name": "day-grid",
+      "what": "Los días de un mes. Los botones de al lado son bloques aparte; las recetas calendar y date-range los unen."
+    },
     "time-field": {
       "name": "time-field",
       "what": "Una hora."
@@ -302,6 +306,25 @@
     "item1": "Escríbelo una vez",
     "item2": "Compruébalo",
     "item3": "Úsalo en todas partes",
+    "dates": {
+      "stay": "Su estancia",
+      "arrive": "Llegada",
+      "leave": "Salida",
+      "pickDates": "Elegir fechas",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "firstMonth": "Primer mes",
+      "lastMonth": "Último mes",
+      "pickFirst": "Elija el primer día",
+      "pickLast": "Elija el último día",
+      "shut": [
+        {
+          "date": "2026-05-21",
+          "to": "2026-05-23",
+          "reason": "Cerrado por festivo"
+        }
+      ]
+    },
     "separator": "·",
     "notSent": "Aún no se ha enviado nada.",
     "term1": "Precio",
@@ -667,6 +690,14 @@
       "heading": "Aún no hay miembros",
       "message": "Invita a alguien para empezar a trabajar juntos.",
       "action": "Invitar a alguien"
+    },
+    "calendar": {
+      "code": "calendar",
+      "body": "Un mes de días, algunos cerrados, para elegir uno."
+    },
+    "dateRange": {
+      "code": "date-range",
+      "body": "Un inicio y un final en un formulario. Escríbalos o abra el calendario."
     },
     "popover": {
       "code": "popover",
