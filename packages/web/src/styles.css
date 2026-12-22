@@ -1273,6 +1273,17 @@
 }
 
 /*
+ * A card the `skip-offscreen` behaviour has measured is not drawn while it is off screen, and keeps the height it had, then
+ * the height the browser last drew it at (0083). On screen only, so print draws every card.
+ */
+@media screen {
+  [data-ir-skip] {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--ir-skip-height);
+  }
+}
+
+/*
  * A choice of one among a few, drawn as joined segments. The radios inside keep their real inputs, hidden to the eye and
  * not to a screen reader or the Tab key. The chosen segment has a thick inside edge and heavier words, so it does not rest on colour.
  */

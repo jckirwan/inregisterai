@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 28 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 29 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -33,6 +33,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [reorder](#reorder) | Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a press on a move button in an item (an icon-button with move set to up or down) moves it one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes, and the keys in the new order; the page or the composition changes the list. A move button that would move its item off an end goes inert in its place, so nothing shifts. Focus stays on the control that was used, or the other move button of the same item when that one is now at an end, and the item slides into place with the brand's motion, at once for a person who asked for less. |
 | [roving-focus](#roving-focus) | Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. A disabled item is not skipped: it takes focus as any other does, is read as disabled with its reason, and cannot be pressed. |
 | [select-one](#select-one) | Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader. A window that resets its tabs each time it opens asks the tab list with an ir-first event, and the first tab is chosen and raised as choose (0057). A lazy picture in a hidden panel waits until its panel is shown. |
+| [skip-offscreen](#skip-offscreen) | Skips drawing a card while it is off screen, so a long list of cards sorts and filters quickly. The card is drawn once as usual, then keeps the height it had while skipped, so the page's height does not move. Find in page, the Tab key and a screen reader still reach everything in it, and print draws every card. Put it on the cards of a long list, in a column or a grid that gives them their width. Leave it off a short list, and off a card whose contents draw outside its box, such as a badge hung over a corner, which would be cut. |
 | [slides](#slides) | Shows one item of the atom at a time, as the slides of a carousel. A press on previous or next, or a swipe across the items, raises move; the page sets current. The slide that comes in slides from that side, over the brand's --motion-steady. While playing, it moves on after the brand's --notice-time, and waits while the pointer is over the atom or the controls or focus is in them. Nothing moves unless playing is true. A person who asked for less motion gets no timed move and no slide, and the play button is hidden; previous, next and a swipe still change the slide. |
 | [swipe-dismiss](#swipe-dismiss) | Lets a person put away a panel by pulling it back toward the edge it came in from, as a drawer or a sheet is. Once it has gone more than a third of its own size that way, it raises dismiss; letting go sooner puts it back. It follows the pointer while it is pulled. It closes nothing itself: an overlay on the stack is closed by the stack. It is only a second way, so a close button and Escape must do the same. |
 | [timed-dismiss](#timed-dismiss) | Asks to put the atom away after the brand's --notice-time, by raising dismiss with the reason time, while active. The clock stops while the pointer is over the atom or focus is inside it, and goes on with the time that was left when both have gone, so a person reading it, or about to press something in it, is never cut off. It closes nothing itself: the page sets active back to false. The time is a time to read, not motion, so it is the same for a person who asked for less motion. It needs a way to put the atom away by hand beside it, such as a close button. |
@@ -804,6 +805,22 @@ Makes the items of the atom a set of tabs: one is chosen, and its panel is the o
 
 - one `panels` part per item (IR156): A tab with no panel would choose nothing, and a screen reader would point at a part that is not there.
 - the behaviour `roving-focus` on the same atom: Tabs are one stop for the Tab key, and the arrow keys move between them.
+
+## skip-offscreen
+
+Skips drawing a card while it is off screen, so a long list of cards sorts and filters quickly. The card is drawn once as usual, then keeps the height it had while skipped, so the page's height does not move. Find in page, the Tab key and a screen reader still reach everything in it, and print draws every card. Put it on the cards of a long list, in a column or a grid that gives them their width. Leave it off a short list, and off a card whose contents draw outside its box, such as a badge hung over a corner, which would be cut.
+
+- **Other names:** `content-visibility`, `lazy-render`, `virtual-list`, `virtualise`, `off-screen`
+- **Defined in:** `definition/behaviours/skip-offscreen.json`
+- **Focus:** None: it moves no focus. A card that holds focus is always drawn.
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.1 Keyboard | A skipped card stays in the page, so the Tab key reaches what is in it, and it is drawn as focus arrives. |  |
+| 1.3.1 Info and Relationships | A skipped card stays in what a screen reader reads, and find in page finds its words. |  |
+| 2.4.7 Focus Visible | It goes only on a framed card, whose own room keeps the focus ring of what it holds inside its box. |  |
 
 ## slides
 

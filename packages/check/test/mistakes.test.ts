@@ -206,6 +206,16 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tap-step-not-on-scale.json': ['IR105'],
   // One use sets both density and tap, which both set the least height of the control (0038).
   'tap-and-density-on-one-use.json': ['IR136'],
+  // A pressed state never rests on colour alone (#368).
+  'pressed-mark-none-with-a-wash.json': ['IR136'],
+  'filled-mark-without-an-icon.json': ['IR136'],
+  'filled-mark-with-no-filled-symbol.json': ['IR803', 'IR803', 'IR803'],
+  'filled-symbol-drawn-the-same.json': ['IR833'],
+  // Only a framed card may be skipped while off screen (#368).
+  'bare-card-skipped-off-screen.json': ['IR157'],
+  'stack-skipped-off-screen.json': ['IR157'],
+  // A badge of one letter needs words that say what it means (#368).
+  'letter-badge-with-no-name.json': ['IR225'],
   // A control a block draws itself takes its tap step from a setting named for it (#163): a size there, or a step not on the
   // scale, is refused like any tap step, and a tag's tap needs the remove button it sizes.
   // The tag takes no tap at all now (#268), so its tap is IR105 beside the navbar's.

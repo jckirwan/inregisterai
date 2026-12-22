@@ -626,6 +626,8 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--color-action` | `--pick-surface` | 3 | non-text | A ticked checkbox or radio is filled with the action colour and must be visible on its box. | 6.28 | 6.12 | 6.79 |
 | `--pick-line` | `--pick-surface` | 3 | non-text | The outline of a checkbox, radio or switch must be visible against its own box. | 6.28 | 21.00 | 6.79 |
 | `--pick-line` | `--color-surface` | 3 | non-text | The outline of a checkbox, radio or switch must be visible against the page. | 6.28 | 16.57 | 6.79 |
+| `--pick-line` | `--color-raised` | 3 | non-text | The filled symbol of a pressed toggle button with no fill is drawn in this colour, and must be visible on a card and on an overlay. | 6.28 | 16.57 | 6.79 |
+| `--pick-line` | `--color-overlay` | 3 | non-text | The filled symbol of a pressed toggle button with no fill is drawn in this colour, and must be visible on a card and on an overlay. | 6.28 | 16.57 | 6.79 |
 | `--color-text` | `--highlight-surface` | 4.5 | text | Words in a hovered, focused or active row of a menu, list or navigation must be readable on the row's fill. | 15.28 | 21.00 | 10.47 |
 | `--color-text` | `--nav-link-hover-surface` | 4.5 | text | The words of a link in a navigation must be readable on its fill under a pointer. | not measurable | not measurable | not measurable |
 | `--button-border-color` | `--color-surface` | 3 | non-text | A button's edge must be visible on the page, where the edge is what marks the button. | 6.28 | 16.57 | 6.79 |

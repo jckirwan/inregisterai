@@ -296,6 +296,9 @@
     }
   },
   "samples": {
+    "starredBy": "Sam l’a mis en favori",
+    "initial": "S",
+    "star": "Mettre en favori",
     "heading": "Un titre",
     "sentence": "Une courte ligne de texte.",
     "link": "Retour à comment ça marche",

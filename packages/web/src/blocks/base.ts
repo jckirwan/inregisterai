@@ -272,7 +272,8 @@ export abstract class IrBlock extends HTMLElement {
       else control.removeAttribute('aria-describedby');
       control.toggleAttribute('data-ir-disabled', off);
       if (off) control.setAttribute('aria-disabled', 'true');
-      else if (control.hasAttribute('aria-disabled') && !this.hasAttribute('aria-busy')) control.removeAttribute('aria-disabled');
+      // A control held while its action runs (`hold.ts`) marks itself busy, and a redraw leaves what it says alone.
+      else if (control.hasAttribute('aria-disabled') && !control.hasAttribute('aria-busy')) control.removeAttribute('aria-disabled');
       // A text box that cannot be typed in still takes focus and is read out. The browser's `readonly` does that.
       if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement) {
         if (off && !control.readOnly) {

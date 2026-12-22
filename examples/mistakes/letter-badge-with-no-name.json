@@ -1,0 +1,77 @@
+{
+  "story": "An AI tool drew a person as a badge with one letter and no name, so a screen reader says only the letter.",
+  "entries": [
+    {
+      "name": "settings-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/settings",
+      "purpose": "Lets someone change their settings.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "text",
+                "text": {
+                  "text": {
+                    "$bind": "content.intro"
+                  }
+                }
+              },
+              {
+                "use": "badge",
+                "text": {
+                  "label": {
+                    "$word": "marks.initial"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "words": {
+    "en": {
+      "marks.initial": "S"
+    },
+    "es": {
+      "marks.initial": "S"
+    },
+    "fr": {
+      "marks.initial": "S"
+    }
+  }
+}

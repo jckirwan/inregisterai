@@ -1,0 +1,14 @@
+{
+  "name": "skip-offscreen",
+  "kind": "behaviour",
+  "purpose": "Skips drawing a card while it is off screen, so a long list of cards sorts and filters quickly. The card is drawn once as usual, then keeps the height it had while skipped, so the page's height does not move. Find in page, the Tab key and a screen reader still reach everything in it, and print draws every card. Put it on the cards of a long list, in a column or a grid that gives them their width. Leave it off a short list, and off a card whose contents draw outside its box, such as a badge hung over a corner, which would be cut.",
+  "aliases": ["content-visibility", "lazy-render", "virtual-list", "virtualise", "off-screen"],
+  "targets": { "web": "../../packages/web/src/behaviours/skip-offscreen.ts" },
+  "reads": {},
+  "focus": "None: it moves no focus. A card that holds focus is always drawn.",
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "A skipped card stays in the page, so the Tab key reaches what is in it, and it is drawn as focus arrives." },
+    { "criterion": "1.3.1", "name": "Info and Relationships", "how": "A skipped card stays in what a screen reader reads, and find in page finds its words." },
+    { "criterion": "2.4.7", "name": "Focus Visible", "how": "It goes only on a framed card, whose own room keeps the focus ring of what it holds inside its box." }
+  ]
+}

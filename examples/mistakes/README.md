@@ -148,6 +148,13 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `behaviour-value-no-one-reads.json` | disclose is given a speed it does not read, and a composition says it raises an event nothing raises | IR155 |
 | `tabs-without-a-panel-each.json` | Tabs with one panel for all of them instead of one per tab | IR156 |
 | `days-with-no-way-on.json` | A page uses the bare grid of days with its month typed in, so no one can reach the next month | IR181 |
+| `pressed-mark-none-with-a-wash.json` | A toggle button with no tick and no fill, so only the colour would change | IR136 |
+| `filled-mark-without-an-icon.json` | A toggle button asks for a filled symbol and names no symbol | IR136 |
+| `filled-mark-with-no-filled-symbol.json` | A toggle button asks for a filled form no brand's set has | IR803 |
+| `filled-symbol-drawn-the-same.json` | A filled symbol drawn the same as the outlined one | IR833 |
+| `bare-card-skipped-off-screen.json` | A card with no frame asked to be skipped while off screen | IR157 |
+| `stack-skipped-off-screen.json` | A stack asked to be skipped while off screen | IR157 |
+| `letter-badge-with-no-name.json` | A badge of one letter with no words for a screen reader | IR225 |
 
 Example:
 
