@@ -20,6 +20,8 @@
   "props": {
     "size?": "scale:size",
     "leading?": "scale:leading per screen",
+    "iconsize?": "scale:icon",
+    "icontone?": "scale:tone",
     "value": {
       "type": "array",
       "description": "The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. A part with a `link` may take `opens`: `new` opens it in a new window, and needs the `newwindowlabel` words. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw.",

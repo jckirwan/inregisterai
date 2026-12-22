@@ -1,5 +1,6 @@
 import { isSafeAddress } from '../address.ts';
 import { IrBlock } from './base.ts';
+import { stepIcon } from './icons.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 import { contentPicture, followBrand, holdOtherBrands, registeredPictures } from './pictures.ts';
 import type { ContentPicture } from './pictures.ts';
@@ -115,12 +116,13 @@ interface OpenList {
  * `value` is structured data (see `RichText`), handed in as a property, or as JSON in the attribute.
  * Every word is drawn as plain text, so nothing in the content can become markup. A link to an address
  * that is not safe is drawn as plain words, with a warning on the console. A link with `opens: new` follows the rules of
- * `outside-link`: `rel="noopener noreferrer"`, the brand's new window symbol, and the words of the `newwindowlabel` text slot. A picture is a registered image, named, or
+ * `outside-link`: `rel="noopener noreferrer"`, the brand's new window symbol, and the words of the `newwindowlabel` text slot.
+ * `iconsize` and `icontone` are steps of the icon and tone scales for that symbol, as on `outside-link`. A picture is a registered image, named, or
  * a picture from content under the rules of 0031; one that cannot be drawn draws nothing, with a warning. What the source had and rich-text cannot draw is marked
  * `leftOut` in the value, and is said once on the console.
  */
 export class IrRichText extends IrBlock {
-  static readonly observedAttributes = ['value', 'size', 'leading', 'newwindowlabel', 'picturebacking', 'picturepadding', 'pictureround', 'pictureedge'] as const;
+  static readonly observedAttributes = ['value', 'size', 'leading', 'newwindowlabel', 'iconsize', 'icontone', 'picturebacking', 'picturepadding', 'pictureround', 'pictureedge'] as const;
 
   #value: unknown;
   /** Whether the block has been given a value, and drawn it, at least once. */
@@ -293,7 +295,7 @@ export class IrRichText extends IrBlock {
     }
     if (part.bold === true) {
       const bold = document.createElement('strong');
-      bold.className = 'ir:font-bold';
+      bold.className = 'ir:font-(weight:--weight-bold)';
       bold.append(node);
       node = bold;
     }
@@ -309,10 +311,11 @@ export class IrRichText extends IrBlock {
       const fresh = opensNew(this, part.opens);
       markOpens(link, fresh);
       if (fresh) {
-        const arrow = newWindowIcon();
-        // In a line of words the symbol sits beside its link, centred on the small letters, so it reads as part of it.
-        arrow.classList.add('ir:ms-ir-1', 'ir:align-middle');
-        link.append(arrow, newWindowWords(this));
+        // The symbol sits in a box of no height, centred on the small letters, so a line is as high with the link as without.
+        const box = document.createElement('span');
+        box.className = 'ir:ms-ir-1 ir:inline-flex ir:h-0 ir:items-center ir:align-middle';
+        box.append(stepIcon(newWindowIcon(), this.scaleStep('iconsize', ''), this.scaleStep('icontone', '')));
+        link.append(box, newWindowWords(this));
       }
       node = link;
     }

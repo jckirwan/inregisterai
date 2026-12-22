@@ -11,6 +11,8 @@ Rich text and lists could not be drawn like the running text beside them. Their 
 
 - **`leading` on `rich-text` and `list`**, the same steps and the same names as on `text`. Left out, both are drawn as before.
 - **A rich text link takes `opens`.** It is on the part that is the link, `here` or `new`, because one document holds several links. The words are the block's `newwindowlabel`, as on every block with a link. The rules are those of `outside-link`, from the same code: the address must be allowed, the link carries `rel="noopener noreferrer"`, and it draws the brand's new window symbol. With no words it opens here. The check refuses that use where it can read the link (IR224).
+- **The new window symbol takes `iconsize` and `icontone`**, as on `outside-link`, and never changes the height of its line.
+- **Bold words read the brand's `--weight-bold`.**
 - **The named shape `rich-text` gains `opens`** in a part. It may be left out, so content written before still fits.
 - **`itemgap: fine` on `list`** reads the brand setting `--list-item-gap`, half way between the first two space steps unless the brand sets it. A use still types no length, and a brand keeps its space steps.
 - **`markertone` on `list`** is a step of the tone scale.

@@ -9,6 +9,9 @@ interface Rich {
   readonly said: string | null;
   readonly arrow: string | null;
   readonly underline: string | null;
+  readonly arrowBox: string | null;
+  readonly arrowClasses: string | null;
+  readonly boldClasses: string | null;
   readonly text: string;
 }
 interface Table {
@@ -24,6 +27,8 @@ interface Seen {
   readonly untold: Rich;
   readonly here: Rich;
   readonly unsafe: Rich;
+  readonly bold: Rich;
+  readonly stepped: Rich;
   readonly list: string;
   readonly listLeading: string;
   readonly listFine: string;
@@ -72,6 +77,26 @@ describe('a link in rich text that opens a new window (#352)', () => {
   test('an address that is not allowed is plain words, with no arrow', () => {
     expect(seen.unsafe.links).toBe(0);
     expect(seen.unsafe.text).not.toContain('new window');
+  });
+});
+
+describe('the arrow and bold words in running text (#352)', () => {
+  test('the arrow sits in a box of no height, so it never changes a line', () => {
+    expect(words(seen.fresh.arrowBox ?? '')).toEqual(expect.arrayContaining(['ir:h-0', 'ir:align-middle']));
+  });
+
+  test('with nothing set the arrow is the brand icon size in the colour of the words', () => {
+    expect(words(seen.fresh.arrowClasses ?? '')).toContain('ir:size-ir-icon');
+    expect(seen.fresh.arrowClasses).not.toContain('ir-icontone');
+  });
+
+  test('it takes a step of the icon and tone scales', () => {
+    expect(words(seen.stepped.arrowClasses ?? '')).toEqual(expect.arrayContaining(['ir-iconsize-small', 'ir-icontone-muted']));
+    expect(words(seen.stepped.arrowClasses ?? '')).not.toContain('ir:size-ir-icon');
+  });
+
+  test("bold words are the brand's bold weight", () => {
+    expect(seen.bold.boldClasses).toBe('ir:font-(weight:--weight-bold)');
   });
 });
 

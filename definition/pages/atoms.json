@@ -597,6 +597,8 @@
                                         "rich-text": {
                                           "leading": "loose",
                                           "value": "@content.samples.richRunning",
+                                          "iconsize": "small",
+                                          "icontone": "muted",
                                           "newwindowlabel": "@content.samples.newWindow"
                                         }
                                       }
