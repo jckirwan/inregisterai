@@ -25,7 +25,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Fixed
 
 - **A sign-in service that fails no longer signs visitors out** (#348). The gateway answers "cannot tell now", the cookie stays and the page asks again. A sign-out that failed is reported, and `signOut()` rejects.
-- **A visitor's kept state** (#349) is not shown before sign-in is confirmed, is not erased by a reload, and cannot reach the next visitor in another tab. A press made while sign-in is being checked waits instead of being lost.
+- **A visitor's kept state** (#349) is not shown before sign-in is confirmed, is not erased by a reload, and cannot reach the next visitor in another tab. A press made while sign-in is being checked waits instead of being lost. When another person signs in from another tab, this tab stops showing the first one at once.
 - **A table keeps the rows that stay** when its list changes, and a long list is worked out again only when what it reads changed (#346).
 
 ### Upgrading from 0.9
@@ -33,6 +33,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **Variant names.** `bun packages/migrate/src/cli.ts upgrade <definition folder> --write` rewrites them, then run `bun run format <definition folder>`.
 - **Helpers.** Copy the release's whole `library/` folder. Take product helpers out of your own `helpers.json`: a copy from an older release may differ and be refused.
 - **Fonts.** A registered font named as one of the device's own (IR811) needs another name.
+- **`layer.visitor.check()`** now takes the visitor off the page when the gateway does not answer, since someone else may have just signed in. A site that only wants to look again calls `check({ routine: true })`.
 - **Your own `OverlayStack` or `ContractLayer`** needs the new method. Run `generate` again so the plan carries `address`.
 
 ## 0.9.0 - 2026-12-22
