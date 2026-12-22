@@ -28,4 +28,4 @@
 - A slip still fails, because going under takes a second, deliberate change.
 - The change is made in the files. `register` does not write `inregister.json`, so an AI tool at the door cannot allow small words for itself, and a project on a hosted registry cannot allow them yet.
 - Phones and the web write the smaller sizes as any other setting.
-- `--text-badge`, `--button-size`, `--menu-row-size` and `--disclosure-size` have no floor of their own, as before. They are warned about once the site allows small words.
+- **Every setting that can draw words is held on its own,** whichever follows which: `--text-badge`, `--button-size`, `--menu-row-size` and `--disclosure-size` are held to 12px too. A definition that relied on the gap is now refused. `--heading-size` under 17.2px draws a rank 4 heading under 12px, and is a warning only (IR526): a brand with small headings may never use that rank.

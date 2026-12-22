@@ -98,6 +98,40 @@ describe('small words a site chooses', () => {
     expect(codes(errors(problems))).toEqual(['IR510', 'IR510', 'IR510']);
   });
 
+  test('IR512: words under 12px are refused whichever setting falls back to which', () => {
+    const hidden: readonly (readonly [string, Record<string, string>])[] = [
+      // The follower is set higher, so the setting it follows by default was held by nothing.
+      ['--text-badge', { '--text-badge': '10px', '--text-tag': '12px' }],
+      ['--button-size', { '--button-size': '10px', '--button-size-compact': '12px' }],
+      // A follower with no floor, set under its source.
+      ['--menu-row-size', { '--menu-row-size': '10px' }],
+      ['--disclosure-size', { '--disclosure-size': '10px' }],
+    ];
+    for (const [setting, tokens] of hidden) {
+      expect(found(site({ brands: every(tokens) }), 'IR512').filter(where => where.startsWith('brands/a.css'))).toEqual([`brands/a.css: ${setting}`]);
+      const allowed = site({ manifest: allow(), brands: every(tokens) });
+      expect(errors(allowed)).toEqual([]);
+      expect(found(allowed, 'IR526').filter(where => where.startsWith('brands/a.css'))).toEqual([`brands/a.css: ${setting}`]);
+    }
+  });
+
+  test('IR512: one slip is one error, at the setting that was written', () => {
+    expect(found(site({ brands: every({ '--text-badge': '10px' }) }), 'IR512')).toEqual(['brands/a.css: --text-badge', 'brands/b.css: --text-badge', 'brands/c.css: --text-badge']);
+    expect(found(site({ brands: { c: { '--text-small': '11px' } } }), 'IR512')).toEqual(['brands/c.css: --text-small']);
+  });
+
+  test('IR526: a heading size whose lowest rank draws under 12px is warned about, never refused', () => {
+    const sizes = every({ '--text-body': '14px', '--text-lede': '14px', '--text-title': '14px', '--heading-size': '16px' });
+    const warned = site({ brands: sizes });
+    expect(errors(warned)).toEqual([]);
+    expect(found(warned, 'IR526')).toEqual(['brands/a.css: --heading-size', 'brands/b.css: --heading-size', 'brands/c.css: --heading-size']);
+    expect(warned.find(problem => problem.code === 'IR526')?.message).toContain('rank 4');
+    const allowed = site({ manifest: allow(), brands: sizes });
+    expect(errors(allowed)).toEqual([]);
+    expect(found(allowed, 'IR526')).toEqual(['brands/a.css: --heading-size', 'brands/b.css: --heading-size', 'brands/c.css: --heading-size']);
+    expect(site({ brands: every({ '--text-body': '14px', '--text-lede': '14px', '--text-title': '15px', '--heading-size': '18px' }) }).filter(problem => ['IR512', 'IR526'].includes(problem.code))).toEqual([]);
+  });
+
   test('IR527: an allowance without a reason, or with a size that is not under 12px, allows nothing', () => {
     for (const smallWords of [{ least: '10px' }, { least: '10px', reason: '  ' }, { reason: REASON }, { least: '12px', reason: REASON }, { least: '0px', reason: REASON }, { least: '1vw', reason: REASON }, 'yes']) {
       const problems = site({ manifest: { smallWords }, brands: { c: { '--text-small': '11px' } } });
