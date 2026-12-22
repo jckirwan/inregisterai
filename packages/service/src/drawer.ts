@@ -4,6 +4,24 @@ import type { DrawReply, DrawRequest } from './draw-loop.ts';
 
 const DRAW_TIMEOUT = 15_000;
 
+/** A page that took longer than its time to draw. */
+export class DrawTooLong extends Error {
+  constructor() {
+    super('Drawing the page took too long.');
+  }
+}
+
+export interface PageDrawerSettings {
+  /** The most one page may take, in milliseconds. Default 15 seconds. */
+  readonly timeout?: number;
+  /** End the drawing process when a page takes too long, so a page that never ends holds nothing up. The next page starts a new one. */
+  readonly endLate?: boolean;
+  /** Drop what the drawing process prints. A page's problems can quote its content, so a drawer given a visitor's data says nothing. */
+  readonly silent?: boolean;
+  /** Options every page is drawn with, such as the definition. Sent once to each drawing process, not with each page. */
+  readonly held?: Readonly<Record<string, unknown>>;
+}
+
 /**
  * Draws pages to HTML in a process of its own, started when the first page is asked for.
  * If that process dies it is started again for the next page. Whatever it prints goes to standard error.
@@ -11,27 +29,38 @@ const DRAW_TIMEOUT = 15_000;
 export class PageDrawer {
   readonly #file: string;
   readonly #args: readonly string[];
+  readonly #settings: PageDrawerSettings;
+  #held: Readonly<Record<string, unknown>> | undefined;
   #child: ChildProcess | undefined;
   #ready: Promise<void> | undefined;
+  #isReady = false;
   #next = 1;
   readonly #waiting = new Map<number, { resolve: (html: string) => void; reject: (problem: Error) => void; timer: ReturnType<typeof setTimeout> }>();
 
   /** `file` is the drawing process's script. `args` are handed to it. It is run by the same program as the service. */
-  constructor(file: string, args: readonly string[] = []) {
+  constructor(file: string, args: readonly string[] = [], settings: PageDrawerSettings = {}) {
     this.#file = file;
     this.#args = args;
+    this.#settings = settings;
+    this.#held = settings.held;
   }
 
   #start(): Promise<void> {
     if (this.#ready !== undefined) return this.#ready;
     const child = spawn(process.execPath, [this.#file, ...this.#args], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
     this.#child = child;
-    child.stdout?.on('data', (chunk: Buffer) => process.stderr.write(chunk));
-    child.stderr?.on('data', (chunk: Buffer) => process.stderr.write(chunk));
+    const said = (chunk: Buffer): void => void (this.#settings.silent === true || process.stderr.write(chunk));
+    child.stdout?.on('data', said);
+    child.stderr?.on('data', said);
     this.#ready = new Promise<void>((resolve, reject) => {
       child.once('error', reject);
       child.on('message', (reply: DrawReply) => {
-        if (reply.id === 0) return resolve();
+        if (reply.id === 0) {
+          if (this.#child !== child) return;
+          this.#isReady = true;
+          this.#hand(child);
+          return resolve();
+        }
         const waiting = this.#waiting.get(reply.id);
         if (waiting === undefined) return;
         this.#waiting.delete(reply.id);
@@ -44,6 +73,7 @@ export class PageDrawer {
         if (this.#child !== child) return;
         this.#child = undefined;
         this.#ready = undefined;
+        this.#isReady = false;
         const gone = new Error(`The drawing process stopped${code === null ? '' : ` with code ${code}`}.`);
         reject(gone);
         for (const waiting of this.#waiting.values()) {
@@ -56,6 +86,17 @@ export class PageDrawer {
     return this.#ready;
   }
 
+  #hand(child: ChildProcess | undefined): void {
+    if (this.#held !== undefined) child?.send({ id: 0, options: this.#held } satisfies DrawRequest);
+  }
+
+  /** Holds other options for every page asked for from now on, such as a new definition. */
+  hold(held: Readonly<Record<string, unknown>>): void {
+    this.#held = held;
+    // A process still starting is handed them once it is ready.
+    if (this.#isReady) this.#hand(this.#child);
+  }
+
   /** Draws one page. `options` is what the web target's server drawer takes. */
   async draw(options: Readonly<Record<string, unknown>>): Promise<string> {
     await this.#start();
@@ -63,23 +104,25 @@ export class PageDrawer {
     return new Promise<string>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.#waiting.delete(id);
-        reject(new Error('Drawing the page took too long.'));
-      }, DRAW_TIMEOUT);
+        reject(new DrawTooLong());
+        if (this.#settings.endLate === true) this.close('SIGKILL');
+      }, this.#settings.timeout ?? DRAW_TIMEOUT);
       this.#waiting.set(id, { resolve, reject, timer });
       this.#child?.send({ id, options } satisfies DrawRequest);
     });
   }
 
-  close(): void {
+  close(signal: NodeJS.Signals = 'SIGTERM'): void {
     const child = this.#child;
     this.#child = undefined;
     this.#ready = undefined;
+    this.#isReady = false;
     const gone = new Error('The drawing process was closed.');
     for (const waiting of this.#waiting.values()) {
       clearTimeout(waiting.timer);
       waiting.reject(gone);
     }
     this.#waiting.clear();
-    child?.kill();
+    child?.kill(signal);
   }
 }
