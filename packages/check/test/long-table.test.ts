@@ -33,6 +33,15 @@ describe('table settings that fight (#354)', () => {
   });
 });
 
+describe('table settings that go together (#357)', () => {
+  test('IR136: a page that scrolls needs heads that stay, a direction needs its column, and one column heads a row', () => {
+    expect(page({ stickyheads: true, pagescroll: true, sortcolumn: 1, direction: 'ascending', rowheadercolumn: 1 })).toEqual([]);
+    expect(page({ pagescroll: true })).toEqual(['IR136']);
+    expect(page({ direction: 'ascending' })).toEqual(['IR136']);
+    expect(page({ rowheader: true, rowheadercolumn: 1 })).toEqual(['IR136']);
+  });
+});
+
 describe('words on a tinted row are held by floors (#354)', () => {
   // The sample's atoms page tints rows and asks for hover, so the sample itself is held to these.
   test('a tint too strong to read through is refused', () => {

@@ -23,10 +23,16 @@
     },
     "face?": "scale:face",
     "tap?": "scale:tap",
-    "maxwidth?": "scale:maxwidth"
+    "maxwidth?": "scale:maxwidth",
+    "paddingblock?": "scale:space"
   },
   "events": { "change": { "value": "number" } },
   "text": {
+    "placeholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A short example of what to type, shown in the empty field in a quieter colour. It is never the field's name: a field-label is."
+    },
     "reason": {
       "shape": "plain",
       "required": false,

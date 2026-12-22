@@ -684,4 +684,186 @@ export const CASES: readonly Case[] = [
       return said;
     },
   },
+  {
+    name: 'a dense filter panel: two 96px boxes, a plain group and a button with a set width (#357)',
+    page: {
+      ...base,
+      name: 'k-filters',
+      route: '/k-filters',
+      composition: [
+        {
+          use: 'field-group',
+          props: { look: 'plain' },
+          text: { legend: 'Price' },
+          slots: {
+            body: [
+              {
+                use: 'row',
+                props: { gap: '2' },
+                slots: {
+                  items: ['min', 'max'].flatMap(end => [
+                    { use: 'field-label', props: { for: `price-${end}`, unseen: true }, text: { text: `Price ${end}` } },
+                    { use: 'number-field', props: { field: `price-${end}`, name: end, maxwidth: 'tiny', paddingblock: '1' }, text: { placeholder: end === 'min' ? 'Min' : 'Max' } },
+                  ]),
+                },
+              },
+              { use: 'text-field', props: { name: 'word', labelunseen: true, maxwidth: 'tiny', paddingblock: '1' }, text: { label: 'Word', placeholder: 'Word' } },
+            ],
+          },
+        },
+        { use: 'popover', reach: { trigger: { maxwidth: 'short' } }, text: { label: 'Any' }, slots: { body: [{ use: 'text', text: { text: 'Choices' } }] } },
+        { use: 'popover', reach: { trigger: { maxwidth: 'narrow' } }, text: { label: 'Any owner' }, slots: { body: [{ use: 'text', text: { text: 'Choices' } }] } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      // What a brand sets for this panel: 32px fields, 14px words, 12px small words and a narrow step of 13rem (208px).
+      await page.evaluate(() => {
+        const brand = document.querySelector('[data-brand]') as HTMLElement;
+        for (const [name, value] of Object.entries({ '--field-height': '32px', '--field-border-width': '1px', '--text-body': '14px', '--text-small': '12px', '--max-width-narrow': '13rem', '--max-width-short': '11rem', '--max-width-tiny': '6rem' })) brand.style.setProperty(name, value);
+      });
+      await settle(page);
+      const seen = await page.evaluate(() => {
+        const box = (element: Element) => element.getBoundingClientRect();
+        const set = document.querySelector('fieldset') as HTMLFieldSetElement;
+        const legend = set.querySelector('legend') as HTMLElement;
+        const inputs = [...set.querySelectorAll('input')];
+        const triggers = [...document.querySelectorAll('button')];
+        return {
+          frame: getComputedStyle(set).borderTopWidth,
+          padding: getComputedStyle(set).paddingLeft,
+          title: getComputedStyle(legend).fontSize,
+          over: Math.round(box(document.querySelector('ir-row') as Element).top - box(legend).bottom + parseFloat(getComputedStyle(legend).paddingBottom)),
+          fields: inputs.map(input => `${Math.round(box(input).width)}x${Math.round(box(input).height)} ${getComputedStyle(input).fontSize}`),
+          level: Math.round(box(inputs[1] as Element).top - box(inputs[0] as Element).top),
+          // A label that is not drawn sits in a box of one pixel, its own or the block's round it.
+          drawn: [...set.querySelectorAll('label')].filter(label => box(label.closest('[class~="ir:sr-only"]') ?? label).width > 1).length,
+          triggers: triggers.map(button => Math.round(box(button).width)),
+        };
+      });
+      const want = { frame: '0px', padding: '0px', title: '12px', over: 4, fields: ['96x32 14px', '96x32 14px', '96x32 14px'], level: 0, drawn: 0, triggers: [176, 208] };
+      for (const [name, value] of Object.entries(want)) {
+        const got = seen[name as keyof typeof seen];
+        if (JSON.stringify(got) !== JSON.stringify(value)) said.push(`${name} is ${JSON.stringify(got)}, not ${JSON.stringify(value)}`);
+      }
+      for (const name of ['Price min', 'Price max']) if ((await page.getByRole('spinbutton', { name, exact: true }).count()) !== 1) said.push(`no box is named "${name}"`);
+      if ((await page.getByRole('textbox', { name: 'Word', exact: true }).count()) !== 1) said.push('the text field lost its name');
+      if ((await page.getByRole('group', { name: 'Price' }).count()) !== 1) said.push('the group lost its title');
+      return said;
+    },
+  },
+  {
+    name: 'table the page scrolls: heads at the top of the window, sideways with their columns, sorted and explained (#357)',
+    page: {
+      ...base,
+      name: 'k-page-table',
+      route: '/k-page-table',
+      composition: [
+        { use: 'bar', slots: { body: [{ use: 'text', text: { text: 'Bar' } }] } },
+        {
+          use: 'table',
+          props: { stickyheads: true, pagescroll: true, nowrap: true, rowheadercolumn: 3, sortcolumn: 2, direction: 'ascending' },
+          text: { caption: 'Records' },
+          slots: {
+            headers: [
+              { use: 'text', text: { text: 'Ref' } },
+              { use: 'button', props: { emphasis: 'text' }, text: { label: 'Cost' } },
+              { use: 'text', text: { text: 'Name' } },
+              {
+                use: 'row',
+                props: { fit: true, gap: '1', align: 'center' },
+                slots: {
+                  items: [
+                    { use: 'text', text: { text: 'Work' } },
+                    { use: 'popover', reach: { trigger: { iconframe: 'square', icon: 'info', emphasis: 'text' } }, text: { label: 'About Work' }, slots: { body: [{ use: 'text', text: { text: 'The job asked for' } }] } },
+                  ],
+                },
+              },
+              ...Array.from({ length: 6 }, (_, at) => ({ use: 'text', text: { text: `Column ${at + 5} with a long name of its own` } })),
+              { use: 'text', text: { text: 'Do' } },
+            ],
+            cells: Array.from({ length: 40 }, (_, row) => [
+              ...Array.from({ length: 10 }, (_, column) => ({ use: 'text', text: { text: `Cell ${row + 1}.${column + 1}` } })),
+              { use: 'button', text: { label: `Open ${row + 1}` } },
+            ]).flat(),
+          },
+        },
+        ...Array.from({ length: 20 }, (_, at) => ({ use: 'text', text: { text: `Line ${at + 1} after` } })),
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.setViewportSize({ width: 1440, height: 600 });
+      await settle(page);
+      const see = (): Promise<{ page: number; box: string; head: number; headEnd: number; bar: number; drift: number; control: number; clear: boolean; table: number }> =>
+        page.evaluate(() => {
+          const table = document.querySelector('table') as HTMLTableElement;
+          const box = table.parentElement as HTMLElement;
+          const head = table.querySelectorAll('thead th')[3] as HTMLElement;
+          const cell = table.querySelectorAll('tbody tr:first-child > *')[3] as HTMLElement;
+          const at = document.activeElement as HTMLElement;
+          const top = at.getBoundingClientRect();
+          return {
+            page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            box: getComputedStyle(box).overflowX,
+            table: Math.round(table.getBoundingClientRect().width),
+            head: Math.round(head.getBoundingClientRect().top),
+            headEnd: Math.round(head.getBoundingClientRect().bottom),
+            bar: Math.round((document.querySelector('ir-bar') as HTMLElement).getBoundingClientRect().bottom),
+            drift: Math.round(head.getBoundingClientRect().left - cell.getBoundingClientRect().left),
+            control: Math.round(top.top),
+            // What is drawn at the middle of the focused control's top edge is the control itself, not a head or the bar.
+            clear: at === document.body || at.contains(document.elementFromPoint(top.left + top.width / 2, top.top + 2)),
+          };
+        });
+      const wide = await see();
+      if (wide.table < 1600) said.push(`the table is only ${wide.table}px wide`);
+      if (wide.box !== 'visible') said.push(`the box scrolls on a wide screen: ${wide.box}`);
+      if (wide.page <= 0) said.push('the page does not scroll sideways');
+      await page.evaluate(() => window.scrollTo(150, 500));
+      await settle(page);
+      const moved = await see();
+      if (Math.abs(moved.head - moved.bar) > 1) said.push(`the heads are at ${moved.head}, not under the bar at ${moved.bar}`);
+      if (Math.abs(moved.drift) > 1) said.push(`a head is ${moved.drift}px off its column after scrolling sideways`);
+      // Every control, going down and then back up, is clear of the heads and the bar (WCAG 2.4.11).
+      await page.getByRole('button', { name: 'Open 1', exact: true }).focus();
+      for (let step = 0; step < 24; step += 1) {
+        await page.keyboard.press('Tab');
+        const now = await see();
+        if (!now.clear || now.control < now.headEnd - 1) said.push(`Tab ${step + 1}: the control at ${now.control} is under the heads, which end at ${now.headEnd}`);
+      }
+      for (let step = 0; step < 20; step += 1) {
+        await page.keyboard.press('Shift+Tab');
+        const now = await see();
+        if (!now.clear || now.control < now.headEnd - 1) said.push(`Shift+Tab ${step + 1}: the control at ${now.control} is under the heads, which end at ${now.headEnd}`);
+      }
+      // The table is still a table: the head says how it is sorted, the third cell of a row heads it, and Tab goes on in order.
+      if ((await page.getByRole('grid').count()) !== 0) said.push('the table became a grid');
+      if ((await page.getByRole('columnheader', { name: 'Cost' }).getAttribute('aria-sort')) !== 'ascending') said.push('the sorted head does not say ascending');
+      if ((await page.getByRole('rowheader', { name: 'Cell 1.3' }).count()) !== 1) said.push('the third cell does not head its row');
+      // The explanation in a head is reached with the keys and pressed like any button, and by touch.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.getByRole('button', { name: 'Cost' }).focus();
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'Tab from the sort button', /About Work/, said);
+      await page.keyboard.press('Enter');
+      await settle(page);
+      if (!(await page.getByText('The job asked for').isVisible())) said.push('Enter did not show the explanation');
+      await page.keyboard.press('Escape');
+      await settle(page);
+      await page.getByRole('button', { name: 'About Work' }).click();
+      await settle(page);
+      if (!(await page.getByText('The job asked for').isVisible())) said.push('a press did not show the explanation');
+      await page.keyboard.press('Escape');
+      // At 320px, as at 400% zoom, the page does not scroll sideways: the box does.
+      await page.setViewportSize({ width: 320, height: 500 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await settle(page);
+      await page.waitForTimeout(100);
+      const phone = await see();
+      if (phone.page > 0) said.push(`the page scrolls ${phone.page}px sideways at 320px`);
+      if (phone.box !== 'auto') said.push(`the box does not scroll at 320px: ${phone.box}`);
+      return said;
+    },
+  },
 ];

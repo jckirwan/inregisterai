@@ -57,6 +57,10 @@
     "tap?": "scale:tap",
     "face?": "scale:face",
     "maxwidth?": "scale:maxwidth",
+    "labelunseen?": {
+      "type": "boolean",
+      "description": "The label is read aloud and not drawn, so only the field shows, such as the two ends of a range under one title. The label is still required, and still names the field. A placeholder shows what goes in it."
+    },
     "paddingblock?": "scale:space",
     "labelsize?": "scale:size",
     "labelweight?": "scale:weight",
@@ -70,6 +74,14 @@
     }
   },
   "together": [
+    {
+      "if": "labelunseen",
+      "refuses": { "labelplace": "inside" },
+      "why": "A floating label is a drawn label, so one that is not drawn has no place to sit."
+    },
+    { "if": "labelunseen", "refuses": "labelsize", "why": "A label that is not drawn has no size." },
+    { "if": "labelunseen", "refuses": "labelweight", "why": "A label that is not drawn has no weight." },
+    { "if": "labelunseen", "refuses": "labelleading", "why": "A label that is not drawn has no line height." },
     {
       "if": "density",
       "refuses": "tap",
