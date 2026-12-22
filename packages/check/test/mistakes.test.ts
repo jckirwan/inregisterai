@@ -72,6 +72,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'table-widths-typed-in.json': ['IR176'],
   // The bare grid of days with its month typed in: the fix leads to the calendar (0086).
   'days-with-no-way-on.json': ['IR181'],
+  'days-bound-to-a-month-nothing-sets.json': ['IR181'],
   'asks-for-a-hover-card.json': ['IR120'],
   'registered-block-rolls-a-button.json': ['IR706'],
   'atom-rolls-a-button.json': ['IR706'],

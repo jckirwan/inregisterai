@@ -3,6 +3,7 @@ import type { CompositionNode, Definition, Schema } from '@inregister/definition
 import { isSitePath } from '@inregister/definition/address';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { changedBy, changingSettings } from './setters.ts';
 import { closestNames } from './suggest.ts';
 import type { Card, Visit } from './walk.ts';
 
@@ -15,7 +16,7 @@ import type { Card, Visit } from './walk.ts';
  * IR122 a setting with the format "columns" is given a count of columns that cannot be read
  * IR137 a setting with the format "path" is given something that is not a path on this site
  * IR176 a setting with the format "column-steps" has a word that is not a step of the column scale, such as a bare number
- * IR181 a setting with the format "changing" is typed in, or bound to something no press can change
+ * IR181 a setting with the format "changing" is typed in, or bound to a value nothing on its card or page sets
  * IR124 a count of columns follows a named container that no page or composite names
  *
  * The format "field" (IR117) is checked in fields.ts, because it looks at a whole card at once.
@@ -140,22 +141,35 @@ export function checkLiteralFormat(visit: Visit, used: Card, name: string, value
 
 /**
  * A setting a person changes by using the block, such as the month a grid of days shows, must be bound to a value something
- * can set. Typed in, or read from content, the block looks whole and its way to change is missing (0086).
+ * on the card sets. Typed in, read from content, or kept in a value nothing sets, the block looks whole and its way to change
+ * is missing (0086). A composition that takes the value as a setting hands the rule on to whoever gives it.
  */
 export function checkChanging(visit: Visit, used: Card, out: Problem[]): void {
-  for (const [name, setting] of Object.entries(used.props?.properties ?? {})) {
+  for (const name of changingSettings(visit.definition, used)) {
     const value = visit.node.props?.[name];
-    if (setting.format !== 'changing' || value === undefined) continue;
-    if (isBind(value) && /^(?:local|state|props)\./.test(value.$bind)) continue;
+    if (value === undefined) continue;
+    const path = isBind(value) ? value.$bind : '';
+    if (path.startsWith('props.')) continue;
+    const kept = /^(?:local|state)\./.test(path);
+    if (kept && changes(changedBy(visit.definition, visit.card), path)) continue;
+    const set = path.startsWith('state.') ? `Run an action that sets "${path.slice('state.'.length)}"` : `Set "${path}"`;
     out.push(
       error(
         'IR181',
-        `"${visit.card.name}" gives "${used.name}" a "${name}" that nothing on the page can change, so a person with a pointer or a finger is stuck on it.`,
+        `"${visit.card.name}" gives "${used.name}" a "${name}" that nothing on ${isPage(visit.card) ? 'the page' : 'the card'} can change, so a person with a pointer or a finger is stuck on it.`,
         `${visit.where}.props.${name}`,
-        `Use a block that already joins "${used.name}" to its buttons (search for it with find), or bind "${name}" to a local or state value that buttons beside it set.`,
+        kept
+          ? `${set} from the "on" of buttons beside "${used.name}", or use a block that already joins it to its buttons (search for it with find).`
+          : `Use a block that already joins "${used.name}" to its buttons (search for it with find), or bind "${name}" to a local or state value that buttons beside it set.`,
       ),
     );
   }
+}
+
+/** Whether one of the changed paths is this one, or holds it. */
+function changes(changed: ReadonlySet<string>, path: string): boolean {
+  const parts = path.split('.');
+  return parts.some((_, index) => index > 0 && changed.has(parts.slice(0, index + 1).join('.')));
 }
 
 /** Checks that every format on a card's own settings is one the check knows, and sits on a string. */

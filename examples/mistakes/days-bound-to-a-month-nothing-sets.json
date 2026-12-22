@@ -1,0 +1,32 @@
+{
+  "story": "An AI tool bound the days to a month kept in shared state, as the fix asked, and no button or action on the page ever sets it.",
+  "entries": [
+    {
+      "name": "stuck-days-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/stuck-days",
+      "purpose": "Shows the days of a month that nothing changes.",
+      "activates": [
+        "atoms"
+      ],
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "day-grid",
+                "props": {
+                  "month": {
+                    "$bind": "state.atoms.month"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
