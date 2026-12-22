@@ -311,10 +311,13 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
           const written = node.on?.[eventName];
           // A coded block answers only its own event, not one that bubbled up from a block inside it.
           if (written === undefined || (own && event.target !== element)) return;
+          // A page hears what a block or a behaviour raised, never the browser's own event of the same name, such as the
+          // `search` or `change` of a field inside: every raised event is a CustomEvent, and none of the browser's is.
+          if (!(event instanceof CustomEvent)) return;
           // An event a composition raised is heard only by the page that placed that copy of it.
           const raiser = raisedBy.get(event);
           if (raiser !== undefined && (own || raiser !== self?.())) return;
-          const withEvent: Scope = { ...scope, event: event instanceof CustomEvent ? (event.detail as unknown) : undefined };
+          const withEvent: Scope = { ...scope, event: event.detail as unknown };
           const origin = event.target instanceof Element ? event.target : element;
           // An action that runs for a while hands back its run, so a button can show that it is working until it ends.
           // For a press that has to wait (0075): the same event, read against the page as it is by then.

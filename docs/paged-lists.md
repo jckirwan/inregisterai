@@ -68,6 +68,35 @@ layer.prime(asked.books.call, asked.books.input, books);
 
 This works for public calls only. A signed-in visitor's list is asked for in the browser: nothing says who a server's answer was drawn for, and `prime` does not take it.
 
-## Coming back from a record
+## Your site's own routing
 
-The view is in the address, so reload, a shared link and Back give it again. Your site's link handling must keep the query of `link.href` when it changes the address, then call `layer.addressChanged()`.
+The view is the query of the address, so your routing must carry it. `ir-page` draws the links and reads the address. Your site changes the address. It has to do three things.
+
+1. Keep the query when a link is pressed. `clickedRoute` says which page a link goes to. `link.href` has the query too.
+2. Tell the layer the address changed.
+3. Do the same on Back and Forward.
+
+```js
+import { clickedRoute } from '@inregister/web';
+
+const page = document.querySelector('ir-page');
+
+addEventListener('click', event => {
+  const route = clickedRoute(definition, event);
+  if (route === undefined) return;
+  event.preventDefault();
+  const link = event.composedPath().find(one => one instanceof HTMLAnchorElement);
+  history.pushState(null, '', link.href); // with the query, not the route alone
+  page.setAttribute('route', route);
+  layer.addressChanged();
+});
+
+addEventListener('popstate', () => {
+  page.setAttribute('route', location.pathname);
+  layer.addressChanged();
+});
+```
+
+`history.pushState(null, '', route)` loses the search, the sort and the page.
+
+On a server, pass the request's query to `pageInputs` and to `renderPageToHtml` as `address`.

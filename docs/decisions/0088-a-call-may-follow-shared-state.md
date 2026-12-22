@@ -22,6 +22,8 @@ A list its API searches, sorts and pages is on most sites. Everything for it loo
 
 - **What is kept belongs to whoever it was shown to** ([0060](0060-the-signed-in-visitor-and-the-gateway.md), [0075](0075-a-sign-in-that-cannot-tell-says-so.md)). A visitor's rows go at once when that visitor leaves, whatever the newest question is doing. The rule is in the shared follower, not in each adapter. Public rows stay. `prime` never takes a visitor's answer, since nothing says who the server drew it for.
 
+- **A page hears only what a card raised.** A composition may name an event `search`, `change`, `select` or `toggle`, and the browser fires its own by those names from elements inside. Every event a block or behaviour raises is a `CustomEvent` and none of the browser's is, so only those are heard. Refusing the names in the check was the other way: it needs a list that grows with the browsers, and it would break `tabs`, `combobox`, `calendar` and the data grid.
+
 ## Consequences
 
 - A page is known to be paged by a call input named `page`. An API that names it another way, or pages by cursor, gets IR666 as a warning only, and no IR667.
