@@ -1,0 +1,31 @@
+{
+  "name": "mark-busy",
+  "kind": "behaviour",
+  "purpose": "Marks what the atom holds as busy while newer contents are on their way, such as the rows of a list while its next page loads. What is there stays, and a screen reader is told it is about to change.",
+  "aliases": [
+    "aria-busy",
+    "loading-rows",
+    "stale-while-loading"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/mark-busy.ts"
+  },
+  "reads": {
+    "busy": {
+      "type": "boolean",
+      "description": "Whether newer contents are on their way."
+    }
+  },
+  "aria": {
+    "control": [
+      "aria-busy"
+    ]
+  },
+  "wcag": [
+    {
+      "criterion": "4.1.2",
+      "name": "Name, Role, Value",
+      "how": "That the contents are about to change is in the control's state, not shown by its look alone."
+    }
+  ]
+}

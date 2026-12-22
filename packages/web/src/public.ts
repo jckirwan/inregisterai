@@ -43,6 +43,7 @@ export { OVERLAY_OPEN_ATTRIBUTE, createOverlayStack, overlayStack } from './cont
 export type { OpenAnswer, OverlayEntry, OverlayHost, OverlayReport, OverlayStack } from './contract/overlays.ts';
 
 export { clickedRoute, inSiteRoute, routeOf } from './routing.ts';
+export { inputOf, pageInputs } from './contract/input.ts';
 
 export { isSafeAddress, pictureAddressProblem } from './address.ts';
 export type { ContentPicture } from './blocks/image.ts';

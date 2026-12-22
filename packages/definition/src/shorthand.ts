@@ -575,15 +575,23 @@ export function expandCardShapes(card: WrittenCard, problems: string[] = []): Wr
 }
 
 /** The second pass over a card: its placed blocks, read against every card's settings, words and slots. */
-export function expandCardComposition(card: WrittenCard, cards: CardIndex, problems: string[] = []): WrittenCard {
+export function expandCardComposition(written: WrittenCard, cards: CardIndex, problems: string[] = []): WrittenCard {
+  const card = mapDataInputs(written, expandValue);
   if (!Array.isArray(card['composition'])) return card;
   const at = String(card['name'] ?? 'a card');
   return { ...card, composition: card['composition'].map((node, index) => expandNode(node, cards, problems, `${at}: composition[${index}]`)) };
 }
 
+/** What a page's data is asked with is read the way a page reads a value, so `"@state.list.page"` is a bind there too (0088). */
+function mapDataInputs(card: WrittenCard, turn: (value: Json) => Json): WrittenCard {
+  if (!isObject(card['data'])) return card;
+  const data = Object.entries(card['data']).map(([name, item]) => [name, isObject(item) && isObject(item['input']) ? { ...item, input: Object.fromEntries(Object.entries(item['input']).map(([field, value]) => [field, turn(value)])) } : item]);
+  return { ...card, data: Object.fromEntries(data) };
+}
+
 /** Turns a long card into the short form: its shapes and its placed blocks. */
 export function shortenCard(card: WrittenCard, cards: CardIndex): WrittenCard {
-  const result: WrittenCard = { ...card };
+  const result: WrittenCard = { ...mapDataInputs(card, shortenValue) };
   if (isObject(card['props'])) result['props'] = shortenSchema(card['props'] as Schema);
   if (isObject(card['events'])) result['events'] = Object.fromEntries(Object.entries(card['events']).map(([event, shape]) => [event, shortenSchema(shape as Schema)]));
   if (isObject(card['raises'])) result['raises'] = Object.fromEntries(Object.entries(card['raises']).map(([event, shape]) => [event, shortenSchema(shape as Schema)]));

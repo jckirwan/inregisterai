@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 27 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 30 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -20,9 +20,11 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [fold-when-narrow](#fold-when-narrow) | Folds the atom away behind a button when the screen, or the container around it, is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When wide, the atom is always shown and the button is hidden. Folding by a container is drawn by CSS, so a page a server drew is folded before any script runs. |
 | [grid-cells](#grid-cells) | Makes a table a grid a person moves round cell by cell, as a data grid is. The table is one stop for the Tab key. The arrow keys move to the cell beside, Home and End to the first and last cell of the row, and Control with Home or End to the first and last cell of the grid. Left and Right turn round in a language read right to left. A cell that holds a control, such as a header's sort button or a row's box to tick, hands focus to that control. It says which column the rows are sorted by, and which way, on that column's header. |
 | [hold-page](#hold-page) | While active, the page behind the atom does not scroll, as when a modal window is open, as a menu in shadcn/ui or MUI does. The page keeps its place, and the room its scrollbar took stays reserved, so nothing on it shifts when the bar goes. The atom is not made modal: the rest of the page is not put out of reach of the keyboard or a screen reader. Every atom that holds the page names its own brand setting with setting: menu reads --menu-hold-page and select reads --select-hold-page, and the brand turns the hold off for that kind with free. A new kind of box that holds the page adds its word here and its own setting, so a brand can free one kind and keep another, as shadcn/ui and MUI let a menu and a select each choose. The atom must fit the window and scroll inside itself when it is taller, as anchor-position makes the atom it places do, so nothing is out of reach. Several open atoms hold the page once, and it is freed when the last one closes or goes. |
+| [hold-place](#hold-place) | Keeps the atom where it is in the window, once a person has used it, while what is above it changes height, such as page links under a table whose rows change. It lets go when the person scrolls or uses something else. |
 | [hover-tip](#hover-tip) | Makes the atom a short note about another part, shown while that part is pointed at or has keyboard focus. Focus shows it at once; a resting pointer shows it after the brand's --tip-wait, so a pointer passing over does not flash it. Leaving waits as long before it goes, and the pointer may move onto the note meanwhile and keep it. Escape puts it away without moving focus or the pointer. It raises show with the open value it asks for, and the composition sets open. It is not named toggle, because the browser fires its own toggle event on a panel in the top layer. The note is tied to the part's first control, so a screen reader reads it after the control's own name. |
 | [live-region](#live-region) | Makes the atom a live region, so a screen reader says what arrives in it without moving focus. Polite, the default, is said when the reader is free; assertive is said at once and is for what cannot wait. Put it on an atom that is on the page before anything arrives in it, such as the stack a toast appears in. |
 | [live-value](#live-value) | Keeps a field's words and the composition in step. It raises value with the words in the field each time they change, as a person types or picks, so the composition can hold them while they are typed. When the page gives the field new words, they go in the field once, and typing is never overwritten by a value that did not change. |
+| [mark-busy](#mark-busy) | Marks what the atom holds as busy while newer contents are on their way, such as the rows of a list while its next page loads. What is there stays, and a screen reader is told it is about to change. |
 | [mark-current](#mark-current) | Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked. It owns the mark on every item it works over, so a link that would mark itself leaves it to the behaviour. |
 | [menu-role](#menu-role) | Makes the atom a menu of actions and each control in it a menu item, so a screen reader says what they are: a checkbox is an item that ticks, a radio an item picked from several, and the button of a menu placed among the items opens it as a submenu. Words, a divider and a named group are not items: the divider stays a separator and the group stays a group whose blocks are items. The atom is named by the button that opens it. Pressing an action, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; ticking a box or picking a radio keeps it open, and Enter ticks one as Space does. Tab then goes on to wherever it was going. |
 | [menubar-role](#menubar-role) | Makes the atom a bar of menus, as an editor's File, Edit and View. The buttons that open the menus are the bar's items and one stop for the Tab key. Left and Right move between them and wrap round, turning round in a language read right to left; Home and End go to the ends. With a menu open, Left and Right close it and open the next, so the open menu is carried across the bar. Each menu still opens, closes and moves inside itself as a menu does. |
@@ -37,6 +39,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [timed-dismiss](#timed-dismiss) | Asks to put the atom away after the brand's --notice-time, by raising dismiss with the reason time, while active. The clock stops while the pointer is over the atom or focus is inside it, and goes on with the time that was left when both have gone, so a person reading it, or about to press something in it, is never cut off. It closes nothing itself: the page sets active back to false. The time is a time to read, not motion, so it is the same for a person who asked for less motion. It needs a way to put the atom away by hand beside it, such as a close button. |
 | [trap-focus](#trap-focus) | While active, keeps the keyboard inside the atom and puts the rest of the page out of reach. On the browser's own modal window the browser does most of it; Tab and Shift+Tab then go round inside instead of leaving for the browser's own controls. Elsewhere it marks the rest of the page inert and the atom modal. It needs a way out beside it. |
 | [type-ahead](#type-ahead) | Typing a letter while on one of the atom's items moves to the next item whose words start with what has been typed. Letters typed close together add up, so typing "ed" finds "Edit"; the same letter again goes on to the next item that starts with it. |
+| [within-count](#within-count) | Raises past with the last page when the page being shown is past it, such as an old link to page 9 of a list that now has 5, so the composition can go to the last one. |
 
 ## active-descendant
 
@@ -354,6 +357,19 @@ While active, the page behind the atom does not scroll, as when a modal window i
 | 1.4.10 Reflow | The atom fits the window and scrolls inside itself when it is taller, at 400% zoom or 320 pixels wide, so what the held page hides is never needed. | A brand that turns the hold off with --menu-hold-page or --select-hold-page free leaves the page scrollable. |
 | 2.1.1 Keyboard | Escape closes the atom beside it and frees the page; the page was never put out of reach of the keyboard. |  |
 
+## hold-place
+
+Keeps the atom where it is in the window, once a person has used it, while what is above it changes height, such as page links under a table whose rows change. It lets go when the person scrolls or uses something else.
+
+- **Other names:** `scroll-anchor`, `stable-pagination`, `no-layout-jump`
+- **Defined in:** `definition/behaviours/hold-place.json`
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 3.2.3 Consistent Navigation | The links a person is pressing stay where they were, so the next press lands where the last one did. |  |
+
 ## hover-tip
 
 Makes the atom a short note about another part, shown while that part is pointed at or has keyboard focus. Focus shows it at once; a resting pointer shows it after the brand's --tip-wait, so a pointer passing over does not flash it. Leaving waits as long before it goes, and the pointer may move onto the note meanwhile and keep it. Escape puts it away without moving focus or the pointer. It raises show with the open value it asks for, and the composition sets open. It is not named toggle, because the browser fires its own toggle event on a panel in the top layer. The note is tied to the part's first control, so a screen reader reads it after the control's own name.
@@ -442,6 +458,31 @@ Keeps a field's words and the composition in step. It raises value with the word
 |---|---|---|
 | 4.1.2 Name, Role, Value | The words in the field are the field's own value, which a screen reader reads, never a copy drawn beside it. |  |
 | 3.2.2 On Input | Typing only tells the composition what is typed. Nothing moves focus or changes the page around the field. |  |
+
+## mark-busy
+
+Marks what the atom holds as busy while newer contents are on their way, such as the rows of a list while its next page loads. What is there stays, and a screen reader is told it is about to change.
+
+- **Other names:** `aria-busy`, `loading-rows`, `stale-while-loading`
+- **Defined in:** `definition/behaviours/mark-busy.json`
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `busy` | boolean | no | Whether newer contents are on their way. |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| control | `aria-busy` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 4.1.2 Name, Role, Value | That the contents are about to change is in the control's state, not shown by its look alone. |  |
 
 ## mark-current
 
@@ -917,3 +958,30 @@ Typing a letter while on one of the atom's items moves to the next item whose wo
 **Needs beside it**
 
 - the behaviour `roving-focus` on the same atom: Typing only moves between items; the arrow keys, Home and End must reach every one too.
+
+## within-count
+
+Raises past with the last page when the page being shown is past it, such as an old link to page 9 of a list that now has 5, so the composition can go to the last one.
+
+- **Other names:** `last-page`, `clamp-page`, `page-past-end`
+- **Defined in:** `definition/behaviours/within-count.json`
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `current` | number | no | The page being shown, from 1. |
+| `count` | number | no | How many pages there are. |
+| `settled` | boolean | no | False while the count may answer an older question, so nothing is raised. Left out, true. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `past` | { page: integer } |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 3.2.2 On Input | It raises only when the page asked for does not exist, and moves no focus. |  |
