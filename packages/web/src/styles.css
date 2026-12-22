@@ -342,6 +342,12 @@
   border: var(--badge-border-width) solid var(--badge-border-color);
 }
 
+/* A dashed badge (#355): at least the rule width, so a brand with no badge edge still shows the dashes. */
+@utility ir-badge-dashed {
+  border-style: dashed;
+  border-width: max(var(--rule-width), var(--badge-border-width));
+}
+
 /* A floating panel: a popover, a menu or the list of a combobox. Its edge and its shadow are brand settings. */
 @utility ir-frame-overlay {
   border: var(--overlay-border-width) solid var(--color-line);

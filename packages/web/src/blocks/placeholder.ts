@@ -1,11 +1,13 @@
 import { IrBlock, reflect } from './base.ts';
 
-const SHAPES = ['line', 'block', 'circle'] as const;
+const SHAPES = ['line', 'block', 'circle', 'row'] as const;
 
 const SHAPE_CLASSES: Readonly<Record<(typeof SHAPES)[number], string>> = {
   line: 'ir:h-ir-3 ir:w-full ir:rounded-ir-control',
   block: 'ir:h-ir-area ir:w-full ir:rounded-ir-card',
   circle: 'ir:size-ir-avatar ir:rounded-full',
+  // As tall as a row that is to come, so the page does not move when it does (#355).
+  row: 'ir:h-(--placeholder-height) ir:w-full ir:rounded-ir-control',
 };
 
 /**

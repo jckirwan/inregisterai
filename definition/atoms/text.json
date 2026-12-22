@@ -24,6 +24,10 @@
       "description": "Cuts the words at one line, with an ellipsis. The same as clamp 1."
     },
     "numbers?": "tabular | proportional",
+    "struck?": {
+      "type": "boolean",
+      "description": "Draws the words struck through, for words that no longer hold, such as an old price. Give strucklabel with it: a screen reader hears those words first."
+    },
     "measure?": "scale:measure",
     "unseen?": {
       "type": "boolean",
@@ -34,7 +38,20 @@
       "description": "Keeps one line of the text's own line height when its words are empty, such as a change a card has not got, so a row of cards stays even. While it is empty it is hidden from a screen reader. Use it in place of a word of only spaces, which the check refuses (IR218)."
     }
   },
+  "together": [
+    {
+      "if": "struck",
+      "needs": "strucklabel",
+      "why": "A line through words says nothing to a screen reader, so words say what it means."
+    },
+    { "if": "strucklabel", "needs": "struck", "why": "The words are read out only before struck words." }
+  ],
   "text": {
-    "text": { "shape": "with-blanks", "required": true, "purpose": "The words. May have blanks filled from data." }
+    "text": { "shape": "with-blanks", "required": true, "purpose": "The words. May have blanks filled from data." },
+    "strucklabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader hears before struck words, to say what striking them means, such as 'No longer'."
+    }
   }
 }

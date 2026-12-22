@@ -402,9 +402,11 @@ export function scaleRules(definition: Definition): string {
         const own = stepSetting(scale, step);
         // A string is one or more properties that read the step's setting. An object says what each property reads.
         const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', own))}`);
-        rules.push(`.ir-${setting}-${step}{${declarations.join(';')}}`);
+        // One direction of a gap names its class twice, so it beats \`gap\`, whichever rule comes later (#355).
+        const named = setting === 'gapinline' || setting === 'gapblock' ? `ir-${setting}-${step}.ir-${setting}-${step}` : `ir-${setting}-${step}`;
+        rules.push(`.${named}{${declarations.join(';')}}`);
         // A setting some card takes per screen (0040) gets a class for each screen size too: `ir:md:ir-padding-6`, from md up.
-        if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.ir\\:${size}\\:ir-${setting}-${step}{${declarations.join(';')}}`);
+        if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.ir\\:${size}\\:ir-${setting}-${step}${named.slice(`ir-${setting}-${step}`.length).replace('.ir-', `.ir\\:${size}\\:ir-`)}{${declarations.join(';')}}`);
       }
     }
   }

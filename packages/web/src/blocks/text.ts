@@ -7,7 +7,7 @@ const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
 
 /**
  * `ir-text`: a line or paragraph of text. Props: `size`, `weight`, `face`, `tone`, `leading`, `tracking` and `measure` (steps of
- * brand scales; `size` and `leading` may also take a step per screen, such as `"small lg:body"`), `case`, `align`, `clamp`, `truncate`, `numbers` and `reserve`. Text slot: `text`.
+ * brand scales; `size` and `leading` may also take a step per screen, such as `"small lg:body"`), `case`, `align`, `clamp`, `truncate`, `numbers`, `reserve` and `struck`. Text slots: `text` and `strucklabel`, what a screen reader hears before struck words.
  *
  * `measure` is how long a line may run before it wraps. Left out it is the regular step, 70 characters in every sample brand.
  *
@@ -15,7 +15,7 @@ const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
  * nothing to say (issue 294). While it is empty it is hidden from a screen reader. Never give a word of only spaces instead (IR218).
  */
 export class IrText extends IrBlock {
-  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers', 'unseen', 'reserve'] as const;
+  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers', 'unseen', 'reserve', 'struck', 'strucklabel'] as const;
 
   declare text: string;
   declare tone: string;
@@ -32,6 +32,8 @@ export class IrText extends IrBlock {
   declare measure: string;
   declare unseen: string;
   declare reserve: string;
+  declare struck: string;
+  declare strucklabel: string;
 
   protected override update(): void {
     this.paint(this.flag('unseen') ? 'ir:sr-only' : 'ir:block');
@@ -48,7 +50,17 @@ export class IrText extends IrBlock {
     const reserve = this.flag('reserve');
     const words = this.getAttribute('text') ?? '';
     paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks}${reserve ? ' ir:min-h-lh' : ''} ${this.behave()}`;
-    this.setText(paragraph, words);
+    const said = this.getAttribute('strucklabel') ?? '';
+    // A line through words is not read out, so without words to say what it means nothing is struck (#355).
+    if (this.flag('struck') && said !== '' && words !== '') {
+      const label = document.createElement('span');
+      label.dataset['irStruck'] = '';
+      label.className = 'ir:sr-only';
+      label.textContent = `${said}: `;
+      const struck = document.createElement('s');
+      struck.textContent = words;
+      this.fillWith(paragraph, [label, struck]);
+    } else this.setText(paragraph, words);
     // Kept room with nothing in it says nothing: a screen reader passes over it until words arrive.
     if (reserve && words.trim() === '') paragraph.setAttribute('aria-hidden', 'true');
     else paragraph.removeAttribute('aria-hidden');

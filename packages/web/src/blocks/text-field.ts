@@ -1,6 +1,6 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_CLASSES, wireControl } from './field.ts';
+import { FIELD_CLASSES, typedFace, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 
 /** Room at the end of a field that opens a list, so typed words never run under its arrow. */
@@ -48,7 +48,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
 
 /**
  * `ir-text-field`: one line of typed input with a real `<label>` tied to the `<input>`.
- * Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `maxwidth`, `gap`, `size`, `tracking`. Text slots: `label` (required), `placeholder`.
+ * Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `maxwidth`, `gap`, `size`, `tracking`, `face`. Text slots: `label` (required), `placeholder`.
  * Event: `change` with `{ value }`.
  *
  * `value` is what the field holds to start with. It is handed to the input only when the page changes it, so what a person
@@ -70,7 +70,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face'] as const;
 
   declare label: string;
   declare name: string;
@@ -154,6 +154,7 @@ export class IrTextField extends IrBlock {
     const typed = this.looks(['size', 'tracking']);
     this.#input.classList.toggle('ir:text-ir-size-body', this.scaleStep('size', '') === '' && this.perScreen('size') === '');
     for (const name of typed.split(' ')) if (name !== '') this.#input.classList.add(name);
+    typedFace(this.#input, this.scaleStep('face', ''));
     const own = ['size', 'weight', 'leading'].map(name => (this.scaleStep(`label${name}`, '') === '' ? '' : `ir-${name}-${this.scaleStep(`label${name}`, '')}`));
     this.#label.className = `ir:font-ir-body ${own[0] === '' ? 'ir:text-ir-size-small' : ''} ${own[1] === '' ? 'ir:font-medium' : ''} ir:text-ir-ink ${own.join(' ')} ${this.looks(['tracking'])}`.replace(/\s+/g, ' ').trim();
     this.#floating = inside;

@@ -55,6 +55,7 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
+    "face?": "scale:face",
     "maxwidth?": "scale:maxwidth",
     "paddingblock?": "scale:space",
     "labelsize?": "scale:size",
