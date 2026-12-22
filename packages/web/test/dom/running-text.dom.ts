@@ -41,6 +41,9 @@ const rich = (attributes: Readonly<Record<string, string>>, value: unknown) => {
     said: link?.querySelector('[data-ir-newwindow]')?.textContent ?? null,
     arrow: link?.querySelector('[data-ir-newwindow-icon]')?.getAttribute('aria-hidden') ?? null,
     underline: link?.className ?? null,
+    arrowBox: link?.querySelector('[data-ir-newwindow-icon]')?.parentElement?.className ?? null,
+    arrowClasses: link?.querySelector('[data-ir-newwindow-icon]')?.getAttribute('class') ?? null,
+    boldClasses: block.querySelector('strong')?.className ?? null,
     text: block.textContent,
   };
 };
@@ -72,6 +75,8 @@ console.log(
     fresh: rich(told, words('https://example.com/', 'new')),
     untold: rich({}, words('https://example.com/', 'new')),
     here: rich(told, words('https://example.com/', 'here')),
+    bold: rich({}, [{ parts: [{ text: 'Strong', bold: true }] }]),
+    stepped: rich({ ...told, iconsize: 'small', icontone: 'muted' }, words('https://example.com/', 'new')),
     unsafe: rich(told, words('javascript:alert(1)', 'new')),
     list: listed({}),
     listLeading: listed({ leading: 'loose' }),
