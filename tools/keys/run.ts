@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { loadDefinition } from '../../packages/definition/src/index.ts';
 import { blockElementNames, blocksStylesheet } from '../../packages/release/src/css.ts';
-import { chromium, type Page } from 'playwright';
+import type { Page } from 'playwright';
+import { chromium } from '../browser/playwright.ts';
 import { CASES, type Case } from './cases.ts';
 
 const out = mkdtempSync(join(tmpdir(), 'ir-keys-'));

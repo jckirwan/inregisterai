@@ -3,6 +3,7 @@
  * own: a second browser launched in one test process stalls now and then, part way through a page.
  * Arguments: the site's address, the folder to write to, then the routes.
  */
+import '../../../tools/browser/product-code.ts';
 import { runCapture } from '../src/capture/run.ts';
 
 const [url, out, ...routes] = process.argv.slice(2);

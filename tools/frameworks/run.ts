@@ -24,7 +24,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
+import { chromium } from '../browser/playwright.ts';
 import { EXPECTED } from '../../apps/react-demo/test/expected.ts';
 import type { Report } from '../../apps/react-demo/test/scenario.ts';
 import { checkParts, partsScript } from './parts.ts';
