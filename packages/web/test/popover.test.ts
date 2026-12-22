@@ -19,7 +19,7 @@ describe('the popover, a composition of atoms and behaviours (0053)', () => {
     const card = SAMPLE.entries['popover'];
     expect([card?.kind, card?.level, 'passes' in (card ?? {})]).toEqual(['composition', 'block', false]);
     expect(card?.slots).toEqual(['body']);
-    expect(Object.keys(card?.text ?? {})).toEqual(['label']);
+    expect(Object.keys(card?.text ?? {})).toEqual(['label', 'badgelabel']);
   });
 
   test('is a button and a closed panel that is a dialog named by the button (#226); the button takes its own tap step', () => {

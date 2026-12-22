@@ -619,7 +619,8 @@
   /* The box holds the track and the knob. A knob taller than the track makes the box taller and wider by the part that hangs over. */
   --ir-over: max(0px, calc((var(--switch-thumb) - var(--switch-height)) / 2));
   --ir-inset: max(0px, calc((var(--switch-height) - var(--switch-thumb)) / 2));
-  --ir-lift: max(var(--switch-height), var(--switch-thumb));
+  /* Never under 24px, the least a target may be (WCAG 2.2 AA 2.5.8), however short the brand draws the track (issue 356). */
+  --ir-lift: max(var(--switch-height), var(--switch-thumb), 24px);
   --ir-on: color-mix(in srgb, var(--color-action) var(--switch-track-on-mix), transparent);
   inline-size: calc(var(--switch-width) + var(--ir-over) * 2);
   block-size: var(--ir-lift);

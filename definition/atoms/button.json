@@ -69,6 +69,10 @@
       "type": "boolean",
       "description": "Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis."
     },
+    "badgecount?": {
+      "type": "number",
+      "description": "A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as \"Columns, 2 hidden\". With 0 nothing is shown."
+    },
     "tap?": "scale:tap",
     "expands?": {
       "type": "boolean",
@@ -98,6 +102,9 @@
     }
   },
   "together": [
+    { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
+    { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },
+    { "if": "badgecount", "refuses": "iconframe", "why": "A button drawn as its icon alone has no room for a count." },
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
     { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." },
     { "if": "move", "needs": "iconframe", "why": "The move symbol is drawn alone, so it needs a frame to sit in." },
@@ -185,6 +192,11 @@
   ],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What the button says." },
+    "badgelabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader hears after the count, such as 'hidden'."
+    },
     "reason": {
       "shape": "plain",
       "required": false,

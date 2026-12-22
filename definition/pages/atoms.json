@@ -158,6 +158,10 @@
         "progress": "string",
         "working": "string",
         "storage": "string",
+        "columns": "string",
+        "hidden": "string",
+        "record": "string",
+        "loadingRecords": "string",
         "loading": "string",
         "online": "string",
         "away": "string",
@@ -986,6 +990,14 @@
                                           "label": "@content.samples.button"
                                         }
                                       },
+                                      {
+                                        "button": {
+                                          "emphasis": "secondary",
+                                          "badgecount": 2,
+                                          "badgelabel": "@content.samples.hidden",
+                                          "label": "@content.samples.columns"
+                                        }
+                                      },
                                       { "button": { "emphasis": "success", "label": "@content.samples.button" } },
                                       { "button": { "emphasis": "warning", "label": "@content.samples.button" } },
                                       {
@@ -1049,7 +1061,8 @@
                                     "name": "@content.atoms.toggle-button.name",
                                     "what": "@content.atoms.toggle-button.what",
                                     "children": [
-                                      { "toggle-button": { "pressed": true, "label": "@content.samples.toggle" } }
+                                      { "toggle-button": { "pressed": true, "label": "@content.samples.toggle" } },
+                                      { "toggle-button": { "density": "compact", "label": "@content.samples.toggle" } }
                                     ]
                                   }
                                 },
@@ -2152,6 +2165,20 @@
                                     "name": "@content.atoms.card.name",
                                     "what": "@content.atoms.card.what",
                                     "children": [
+                                      {
+                                        "card": {
+                                          "kind": "article",
+                                          "label": "@content.samples.record",
+                                          "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                        }
+                                      },
+                                      {
+                                        "card": {
+                                          "kind": "status",
+                                          "label": "@content.samples.loadingRecords",
+                                          "children": [{ "placeholder": { "shape": "row" } }]
+                                        }
+                                      },
                                       { "card": [{ "text": { "text": "@content.samples.sentence" } }] },
                                       {
                                         "card": {

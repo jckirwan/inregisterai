@@ -13,6 +13,10 @@
     "side?": {
       "enum": ["below", "end"],
       "description": "Where the list opens. Below, under its button, as a menu does. End, beside its button, as a submenu placed among another menu's items does: the arrow toward the end opens it and the arrow toward the start puts it away. The default is below."
+    },
+    "badgecount?": {
+      "type": "number",
+      "description": "A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it."
     }
   },
   "text": {
@@ -20,8 +24,17 @@
       "shape": "plain",
       "required": true,
       "purpose": "What the button that opens the menu says, such as \"Actions\". Required, because the button must have a name."
+    },
+    "badgelabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader hears after the count, such as 'hidden'."
     }
   },
+  "together": [
+    { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
+    { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." }
+  ],
   "slots": ["items"],
   "print": "hidden",
   "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether the list is shown." } },
@@ -30,6 +43,8 @@
       "button": {
         "tap": "@props.tap",
         "expands": true,
+        "badgecount": "@props.badgecount",
+        "badgelabel": "@text.badgelabel",
         "label": "@text.label",
         "handle": "trigger",
         "behaviours": [
