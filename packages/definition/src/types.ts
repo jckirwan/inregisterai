@@ -837,6 +837,11 @@ export interface Floor {
   readonly min: number;
   /** `text` pairs need 4.5 (WCAG 1.4.3). `non-text` pairs, such as an edge, a ring or a fill, need 3 (WCAG 1.4.11). */
   readonly kind?: 'text' | 'non-text';
+  /**
+   * What to measure instead of a setting of the pair that a brand leaves unset (`initial`), as the block draws it then. A pair
+   * with an unset setting that names nothing here is not measured: what it follows has floors of its own.
+   */
+  readonly unset?: Readonly<Record<string, string>>;
   readonly why: string;
 }
 

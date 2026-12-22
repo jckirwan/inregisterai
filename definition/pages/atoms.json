@@ -778,6 +778,19 @@
                                             { "date-time": { "value": "2026-12-07" } }
                                           ]
                                         }
+                                      },
+                                      {
+                                        "term-list": {
+                                          "nameplace": "above",
+                                          "names": [
+                                            { "text": { "text": "@content.samples.term1" } },
+                                            { "text": { "text": "@content.samples.term2" } }
+                                          ],
+                                          "values": [
+                                            { "amount": { "value": 12.5, "kind": "money", "currency": "EUR" } },
+                                            { "date-time": { "value": "2026-12-07" } }
+                                          ]
+                                        }
                                       }
                                     ]
                                   }
@@ -2180,6 +2193,28 @@
                                       },
                                       {
                                         "row": {
+                                          "look": "segments",
+                                          "children": [
+                                            {
+                                              "radio": {
+                                                "name": "chosen-segment",
+                                                "value": "1",
+                                                "checked": true,
+                                                "label": "@content.samples.one"
+                                              }
+                                            },
+                                            {
+                                              "radio": {
+                                                "name": "chosen-segment",
+                                                "value": "2",
+                                                "label": "@content.samples.two"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "row": {
                                           "spread": "center",
                                           "align": "baseline",
                                           "children": [
@@ -2308,6 +2343,18 @@
                                         }
                                       },
                                       { "card": [{ "text": { "text": "@content.samples.sentence" } }] },
+                                      {
+                                        "card": {
+                                          "picked": true,
+                                          "children": [
+                                            { "text": { "text": "@content.samples.sentence" } },
+                                            { "text": { "tone": "muted", "text": "@content.samples.sentence" } },
+                                            {
+                                              "button": { "emphasis": "secondary", "label": "@content.samples.toggle" }
+                                            }
+                                          ]
+                                        }
+                                      },
                                       {
                                         "card": {
                                           "shadow": "low",

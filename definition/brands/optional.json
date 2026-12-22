@@ -455,6 +455,18 @@
     "purpose": "Whether the browser may draw a bold or an italic the font does not have, as a CSS font-synthesis value: none, or any of weight, style, small-caps and position. auto, the default, writes nothing, so the site's own choice stands.",
     "default": "auto"
   },
+  "--chosen-surface": {
+    "purpose": "The fill behind a chosen control: a pressed toggle button, the chosen segment of a row, and a picked card. Left unset, they take --pick-surface, the fill of a tick box. Set it to give the chosen control a fill of its own, such as a near-black one, and leave the tick boxes as they are.",
+    "default": "initial"
+  },
+  "--chosen-text": {
+    "purpose": "The colour of the words and icons on a chosen control: a pressed toggle button, the chosen segment of a row, and a picked card. Left unset, they keep the colours they have. Set, every word in them takes this colour, and a picked card draws what it holds as an inverse panel does. It must reach 4.5 on the chosen fill.",
+    "default": "initial"
+  },
+  "--chosen-line": {
+    "purpose": "The colour of the edge of a chosen control: a pressed toggle button, the chosen segment of a row, and a picked card. Left unset, it takes --pick-line, the outline of a tick box. Set it to draw the edge in the colour of the chosen fill. It must be seen on the page (3).",
+    "default": "initial"
+  },
   "--term-width": {
     "purpose": "How wide the names column of a list of terms is on a wide container, such as 12rem. The definitions take the rest.",
     "default": "12rem"

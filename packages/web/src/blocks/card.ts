@@ -4,7 +4,7 @@ const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay', 'menu', 'tip
 
 const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   normal: 'ir:ir-frame-card ir:bg-ir-raised',
-  picked: 'ir:ir-frame-pick ir:bg-ir-pick-surface',
+  picked: 'ir:ir-frame-pick ir:bg-ir-chosen-surface ir:ir-chosen-card',
   plain: 'ir:ir-frame-tier ir:bg-ir-surface',
   dashed: 'ir:ir-frame-dashed ir:bg-ir-surface',
   // A panel that opens over the page, such as a popover's: the overlay's edge and surface, its motion in the top layer, and the
@@ -47,7 +47,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
  * `paddinginline`, `paddingblock`, `shadow` (a step of the shadow scale, issue 235). Slot: `body` (its children).
  *
  * A picked card is the one a person chose. It is drawn with the brand's own pick settings
- * (`--pick-surface` and `--pick-line`), whatever its emphasis.
+ * (`--pick-surface` and `--pick-line`), or with the brand's chosen colours where it gives them (issue 360), whatever its emphasis.
  *
  * Its padding is the brand's fifth space, or less in a narrow place: a padding percentage is measured against the box
  * the card sits in, so a card squeezed into a small column keeps room for its words instead of pushing them out.

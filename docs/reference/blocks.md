@@ -2197,6 +2197,12 @@ Pairs of a name and its value.
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/term-list.json`
 
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `nameplace` | any | `beside`, `above` | no | Where each name sits. Beside is the default: a column of names on a wide block, and the value under its name on a narrow one. Above puts each name over its value at every width, as for a card on a narrow screen. It is still a list of names and values to a screen reader. |
+
 **Slots:** `names`, `values`
 
 **Children:** `free`: the page may do anything to the children
