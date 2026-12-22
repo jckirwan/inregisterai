@@ -754,6 +754,52 @@
         }
       ]
     },
+    "stepMarker": {
+      "code": "step-marker",
+      "body": "The steps of a task as markers a person can press. A done step shows a check, and the current one is filled and said as the current step.",
+      "done": "Done",
+      "entries": [
+        {
+          "key": "plan",
+          "label": "Plan",
+          "done": true
+        },
+        {
+          "key": "build",
+          "label": "Build"
+        },
+        {
+          "key": "ship",
+          "label": "Ship"
+        }
+      ]
+    },
+    "carousel": {
+      "code": "carousel",
+      "body": "Slides shown one at a time. It is still until a person presses play, and it waits under the pointer and focus. A swipe does what the buttons do.",
+      "label": "Highlights",
+      "previous": "Previous slide",
+      "next": "Next slide",
+      "play": "Play",
+      "pause": "Pause",
+      "entries": [
+        {
+          "key": "first",
+          "title": "Plan",
+          "body": "Set out the week."
+        },
+        {
+          "key": "second",
+          "title": "Build",
+          "body": "Work through it."
+        },
+        {
+          "key": "third",
+          "title": "Ship",
+          "body": "Send it out."
+        }
+      ]
+    },
     "tabs": {
       "code": "tabs",
       "body": "One panel at a time, chosen by a row of tabs. Use the Left and Right keys to move and choose, and Home and End to jump. Each tab has a key, and the blocks placed with that key are its panel.",

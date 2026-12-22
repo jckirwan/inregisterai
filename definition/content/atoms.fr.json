@@ -754,6 +754,52 @@
         }
       ]
     },
+    "stepMarker": {
+      "code": "step-marker",
+      "body": "Les étapes d’une tâche sous forme de repères sur lesquels on peut appuyer. Une étape faite montre une coche, et l’étape en cours est pleine et annoncée comme telle.",
+      "done": "Terminé",
+      "entries": [
+        {
+          "key": "plan",
+          "label": "Préparer",
+          "done": true
+        },
+        {
+          "key": "build",
+          "label": "Construire"
+        },
+        {
+          "key": "ship",
+          "label": "Livrer"
+        }
+      ]
+    },
+    "carousel": {
+      "code": "carousel",
+      "body": "Des diapositives vues une à une. Rien ne bouge avant d’appuyer sur lecture, et il attend sous le pointeur et le focus. Un balayage fait la même chose que les boutons.",
+      "label": "À la une",
+      "previous": "Diapositive précédente",
+      "next": "Diapositive suivante",
+      "play": "Lecture",
+      "pause": "Pause",
+      "entries": [
+        {
+          "key": "first",
+          "title": "Préparer",
+          "body": "Organisez la semaine."
+        },
+        {
+          "key": "second",
+          "title": "Construire",
+          "body": "Avancez pas à pas."
+        },
+        {
+          "key": "third",
+          "title": "Livrer",
+          "body": "Envoyez."
+        }
+      ]
+    },
     "tabs": {
       "code": "tabs",
       "body": "Un panneau à la fois, choisi par une rangée d'onglets. Utilisez les flèches gauche et droite pour vous déplacer et choisir, et Début et Fin pour sauter. Chaque onglet a une clé, et les blocs placés avec cette clé forment son panneau.",

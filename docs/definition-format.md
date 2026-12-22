@@ -547,7 +547,7 @@ A small closed set of helpers works on lists, numbers, groups and yes or no ([00
 
 In the list helpers an item is known by its `key` field, as words, or by itself when it has none. So the same helpers serve a list of keys and a list of rows.
 
-A transfer list moves every ticked row to the other list in three steps. Each step reads the values as the step before left them:
+Draw each side of a transfer list as a `list` of `"kind": "bare"` holding checkboxes, named with `labelledby`: it carries the `list` and `listitem` roles itself. A transfer list moves every ticked row to the other list in three steps. Each step reads the values as the step before left them:
 
 ```json
 "on press": [

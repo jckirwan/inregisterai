@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 50 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 52 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -13,6 +13,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [anchored-note](#anchored-note) | block | A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open. |
 | [atom-example](#atom-example) | block | Shows one atom: its name, what it is for, and a live example of it. |
 | [breadcrumb](#breadcrumb) | block | The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown. |
+| [carousel](#carousel) | block | Slides shown one at a time, with previous and next buttons, a swipe, and a button that starts and pauses a timed move. It is still until a person presses that button. A moving carousel waits while the pointer is over the slides or the previous and next buttons, or focus is in them. A person who asked for less motion gets no timed move, no slide and no button for it. A slide says its title and words, and holds any blocks the page places in panels with that slide's key. It is made of stacks, buttons and the slides behaviour. |
 | [combobox](#combobox) | block | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count. |
 | [confirm-overlay](#confirm-overlay) | block | A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it. |
 | [data-grid](#data-grid) | block | Rows of facts a person sorts, picks and pages through, as a data grid. It is the table atom with the grid look and the grid-cells behaviour: the table is one stop for the Tab key and the arrow keys move cell by cell. Each column's header is a data-grid-head: a button that sorts the rows by it, and pressing it again turns the order round. The sorted column's header shows the way it runs with the brand's up or down arrow, hidden from a screen reader, and says it in aria-sort. With selectable each row starts with a box to tick it, and the header with a box that ticks every row on the page, part ticked when only some are. With pagesize it shows that many rows at a time, with the page it is on and buttons for the page before and after. It keeps its own sort, picks and page, and raises sort, select and page so the page can follow them. Use the table atom for facts a person only reads. |
@@ -51,7 +52,8 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [signup-form](#signup-form) | block | Asks for a name, a company and an email, and starts a sign-up. |
 | [signup-panel](#signup-panel) | block | Invites someone to start a free trial. |
 | [sortable-list](#sortable-list) | block | A list a person can put in order. Give it its entries, each with a key and its words. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way, never the only one. A move button at an end stays in its place but is out of reach, and focus stays on the button used after its item moves. A spoken update says where the item went, such as "Position 2 of 5", from the page's own words. It raises reorder with the item's key, where it came from and went to, counted from 1, and the keys in the new order. A page that gives order owns the order and sets it from reorder; left out, the list keeps its own. Its move buttons are drawn at the compact tap size, or at movetap, a step of the tap scale. A list made of atoms and the reorder behaviour. |
-| [step-list](#step-list) | block | The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour. |
+| [step-list](#step-list) | block | The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour. The steps are only read: use the step-marker recipe when a person presses one. |
+| [step-marker](#step-marker) | block | The steps of a task as markers a person can press: each a number and its words, with a line to the next. A done step shows the brand's check in place of its number, and a screen reader hears the done word after its words. The step a person is at is filled and marked as the current step. Pressing one raises choose; the page sets current. Use step-list when the steps are only read. It is made of buttons in a list with the steps look, and mark-current. |
 | [tab-set](#tab-set) | block | One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. A page that gives selected owns which tab is chosen, and sets it from choose; left out, the set keeps its own choice. A panel says its body words, and holds any blocks the page places in panels with that tab's key. |
 | [tabs](#tabs) | block | A row of tabs that chooses one panel to show out of several. Give it its tabs, each with a key and its words, and place the blocks of each panel in panels with that tab's key. The Left and Right keys move to the next tab and choose it, turning round in a language read right to left, and Home and End go to the first and last. A page that gives selected owns which tab is chosen and sets it from change; left out, the tabs keep their own choice, starting at the first. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. A row with the tabs or pills look, buttons, and the select-one and roving-focus behaviours. Use an accordion when the sections may stay open together. |
 | [team-list](#team-list) | block | Lists the people in a team and lets someone invite another. |
@@ -194,6 +196,48 @@ The way back up from this page to the front of the site: a navigation holding a 
 | `label` | plain | yes | What a screen reader calls the navigation, such as "Breadcrumb". Required, because a page can hold more than one navigation. |
 
 **Slots:** `items`
+
+### carousel
+
+Slides shown one at a time, with previous and next buttons, a swipe, and a button that starts and pauses a timed move. It is still until a person presses that button. A moving carousel waits while the pointer is over the slides or the previous and next buttons, or focus is in them. A person who asked for less motion gets no timed move, no slide and no button for it. A slide says its title and words, and holds any blocks the page places in panels with that slide's key. It is made of stacks, buttons and the slides behaviour.
+
+- **Level:** block
+- **Other names:** `slideshow`, `slider-of-slides`
+- **Drawn by:** web
+- **Made from:** [region](blocks.md#region), [stack](blocks.md#stack), [button](blocks.md#button), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row)
+- **Parts a use can set:** `play` ([button](blocks.md#button)), `stage` ([stack](blocks.md#stack)), `controls` ([row](blocks.md#row)), `previous` ([button](blocks.md#button)), `next` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `play.submits`
+- **Defined in:** `recipes/carousel/blocks/carousel.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `slides` | list of { key: string, title: string, body?: string } |  | yes | The slides in order, each with a key, its title and, if it has any, its words. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | Names the carousel, such as "Highlights". |
+| `previouslabel` | plain | yes | What the button back a slide says. |
+| `nextlabel` | plain | yes | What the button on a slide says. |
+| `playlabel` | plain | yes | What the button says while the slides are still, such as "Play". |
+| `pauselabel` | plain | yes | What it says while they move, such as "Pause". |
+
+**Slots:** `panels`
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `move` | `key`: string, `index`: number, `reason`: string |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `current` | string | `""` | The key of the slide shown. Empty is the first. |
+| `playing` | boolean | `false` | Whether the timed move is on. It starts off, so nothing moves until a person asks (WCAG 2.2.2). |
 
 ### combobox
 
@@ -1352,7 +1396,7 @@ A list a person can put in order. Give it its entries, each with a key and its w
 
 ### step-list
 
-The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour.
+The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour. The steps are only read: use the step-marker recipe when a person presses one.
 
 - **Level:** block
 - **Other names:** none
@@ -1366,6 +1410,35 @@ The steps of a task in order, with the one a person is at marked as current for 
 |---|---|---|---|---|
 | `steps` | list of { key: string, label: string } |  | yes | The steps, each with a key and its words. |
 | `current` | string |  | yes | The key of the step a person is at. |
+
+### step-marker
+
+The steps of a task as markers a person can press: each a number and its words, with a line to the next. A done step shows the brand's check in place of its number, and a screen reader hears the done word after its words. The step a person is at is filled and marked as the current step. Pressing one raises choose; the page sets current. Use step-list when the steps are only read. It is made of buttons in a list with the steps look, and mark-current.
+
+- **Level:** block
+- **Other names:** `progress-steps`, `wizard-steps`
+- **Drawn by:** web
+- **Made from:** [list](blocks.md#list), [button](blocks.md#button)
+- **Defined in:** `recipes/step-marker/blocks/step-marker.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `steps` | list of { key: string, label: string, done?: boolean } |  | yes | The steps in order, each with a key, its words and, once it is done, done. |
+| `current` | string |  | yes | The key of the step a person is at. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `done` | plain | yes | What a screen reader says after the words of a done step, such as "Done". |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `choose` | `key`: string |
 
 ### tab-set
 
@@ -1588,7 +1661,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [badge](blocks.md#badge), [data-grid](#data-grid), [button](blocks.md#button), [popover](#popover), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [toggle-button](blocks.md#toggle-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [removable-tag](#removable-tag), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [linked-image](#linked-image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [section-panel](#section-panel), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [badge](blocks.md#badge), [data-grid](#data-grid), [button](blocks.md#button), [popover](#popover), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [toggle-button](blocks.md#toggle-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [removable-tag](#removable-tag), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [linked-image](#linked-image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [step-marker](#step-marker), [carousel](#carousel), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [section-panel](#section-panel), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`

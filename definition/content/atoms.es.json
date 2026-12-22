@@ -754,6 +754,52 @@
         }
       ]
     },
+    "stepMarker": {
+      "code": "step-marker",
+      "body": "Los pasos de una tarea como marcas que se pueden pulsar. Un paso hecho muestra una marca de verificación, y el actual está relleno y se anuncia como el paso actual.",
+      "done": "Hecho",
+      "entries": [
+        {
+          "key": "plan",
+          "label": "Planificar",
+          "done": true
+        },
+        {
+          "key": "build",
+          "label": "Construir"
+        },
+        {
+          "key": "ship",
+          "label": "Entregar"
+        }
+      ]
+    },
+    "carousel": {
+      "code": "carousel",
+      "body": "Diapositivas que se ven de una en una. No se mueve hasta que se pulsa reproducir, y espera bajo el puntero y el foco. Deslizar hace lo mismo que los botones.",
+      "label": "Destacados",
+      "previous": "Diapositiva anterior",
+      "next": "Diapositiva siguiente",
+      "play": "Reproducir",
+      "pause": "Pausar",
+      "entries": [
+        {
+          "key": "first",
+          "title": "Planificar",
+          "body": "Prepara la semana."
+        },
+        {
+          "key": "second",
+          "title": "Construir",
+          "body": "Avanza paso a paso."
+        },
+        {
+          "key": "third",
+          "title": "Entregar",
+          "body": "Envíalo."
+        }
+      ]
+    },
     "tabs": {
       "code": "tabs",
       "body": "Un panel cada vez, elegido con una fila de pestañas. Usa las flechas izquierda y derecha para moverte y elegir, e Inicio y Fin para saltar. Cada pestaña tiene una clave, y los bloques colocados con esa clave son su panel.",

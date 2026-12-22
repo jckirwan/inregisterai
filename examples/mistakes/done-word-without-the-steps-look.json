@@ -1,0 +1,23 @@
+{
+  "story": "An AI tool gave a plain numbered list a done word, expecting it to draw done steps. Only the steps look draws them, so the word would never be said.",
+  "entries": [
+    {
+      "name": "tasks-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/tasks",
+      "purpose": "Lists the steps of a task.",
+      "content": { "key": "home", "shape": { "title": "string", "intro": "string" } },
+      "composition": [
+        {
+          "page-shell": {
+            "main": [
+              { "heading": { "rank": 1, "text": "@content.title" } },
+              { "list": { "kind": "numbered", "done": "@content.intro", "children": [{ "text": { "text": "@content.title" } }] } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

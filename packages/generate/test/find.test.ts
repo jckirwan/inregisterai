@@ -108,7 +108,7 @@ describe('asking the list a question', () => {
   test('answers for the other left-out names, by name and by another name', () => {
     const asked: readonly (readonly [string, string, readonly string[]])[] = [
       ['hovercard', 'hover-card', ['popover']],
-      ['carousel', 'auto-playing-carousel', ['list']],
+      ['auto-carousel', 'auto-playing-carousel', ['list']],
     ];
     for (const [word, name, use] of asked) {
       const result = find(LIST, word);

@@ -1,0 +1,46 @@
+{
+  "story": "An AI tool drew its own step marker and gave it no done word, so a done step would look done and not be said.",
+  "entries": [
+    {
+      "name": "tasks-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/tasks",
+      "purpose": "Shows a task.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "title": "string",
+          "intro": "string"
+        }
+      },
+      "composition": [
+        {
+          "page-shell": {
+            "main": [
+              {
+                "heading": {
+                  "rank": 1,
+                  "text": "@content.title"
+                }
+              },
+              {
+                "list": {
+                  "kind": "bare",
+                  "look": "steps",
+                  "children": [
+                    {
+                      "button": {
+                        "label": "@content.title"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

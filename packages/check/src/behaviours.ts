@@ -118,7 +118,8 @@ function falseSetters(definition: Definition, card: Card): Set<string> {
   for (const node of nodesOf(card.composition ?? [])) {
     for (const ref of Object.values(node.on ?? {}).flatMap(stepsOf)) {
       if (typeof ref !== 'object' || ref === null) continue;
-      if ('set' in ref) for (const [path, value] of Object.entries(ref.set)) if (value === false) found.add(path);
+      // A value turned over by its own press, as a play and pause button does, is set back to false by it too.
+      if ('set' in ref) for (const [path, value] of Object.entries(ref.set)) if (value === false || (isBind(value) && value.$bind === path && value.via === 'not')) found.add(path);
       if ('close' in ref) found.add(`open.${ref.close}`);
       if (!isActionRef(ref)) continue;
       const action = definition.contract.actions[ref.action];
@@ -271,7 +272,9 @@ function checkNeeds(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour:
           'IR153',
           `"${behaviour.name}" on "${atom.name}" in "${card.name}" holds a person with no way out: nothing sets ${isBind(value) ? `"${value.$bind}"` : JSON.stringify(value)} back to false. ${need.why}`,
           here,
-          `Add { "dismiss": { "active": ${JSON.stringify(isBind(value) ? `@${value.$bind}` : value)} } } to the same atom and answer "on dismiss" (or list "dismiss" in the composition's events), or give a control inside an "on press" whose action sets it to false.`,
+          isBind(value)
+            ? `Add { "dismiss": { "active": ${JSON.stringify(`@${value.$bind}`)} } } to the same atom and answer "on dismiss" (or list "dismiss" in the composition's events), or give a control inside an "on press" whose action sets it to false.`
+            : `Give "${need.wayOut}" a value that can change in place of ${JSON.stringify(value)}, such as "@local.${need.wayOut}" starting false, and a control whose "on press" sets it back to false.`,
         ),
       );
     }
