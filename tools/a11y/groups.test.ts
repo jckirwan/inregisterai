@@ -24,4 +24,13 @@ describe('the a11y groups', () => {
     const listed = workflow.match(/^\s*group: \[([^\]]+)\]/m)?.[1]?.split(',').map(name => name.trim());
     expect(listed?.sort()).toEqual(Object.keys(GROUPS).sort());
   });
+
+  test('CI installs WebKit for the one group whose sections draw in it', () => {
+    const parts = audit.split(/^(?=if \(runs\('[a-z]+'\)\))/m).filter(part => part.includes('webkit.launch('));
+    const using = parts.map(part => part.match(/^if \(runs\('([a-z]+)'\)\)/)?.[1] ?? 'none');
+    const groups = Object.keys(GROUPS).filter(name => GROUPS[name]!.sections.some(section => using.includes(section)));
+    expect(groups).toHaveLength(1);
+    const workflow = readFileSync(join(root, '.github', 'workflows', 'checks.yml'), 'utf8');
+    expect(workflow).toContain(`matrix.group == '${groups[0]}' && 'chromium webkit' || 'chromium'`);
+  });
 });

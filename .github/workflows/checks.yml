@@ -76,7 +76,7 @@ jobs:
       - name: Set up
         uses: ./.github/actions/setup
         with:
-          browser: 'true'
+          browser: chromium
 
       - name: Run the tests in this shard
         run: bun run test:shards --shards 6 --only ${{ matrix.shard }}
@@ -112,7 +112,7 @@ jobs:
       - name: Set up
         uses: ./.github/actions/setup
         with:
-          browser: 'true'
+          browser: ${{ matrix.group == 'checks' && 'chromium webkit' || 'chromium' }} # The layout section draws in WebKit too
 
       # Well under the job's 20 minutes, so a stalled group fails with this step named and its output kept. The audit
       # prints a line for every page it starts, so the log shows where it stopped (#316).
@@ -168,7 +168,7 @@ jobs:
       - name: Set up
         uses: ./.github/actions/setup
         with:
-          browser: 'true'
+          browser: chromium
 
       - name: Blocks under React and Vue, and the stylesheet on four host pages
         run: bun run frameworks
@@ -197,7 +197,7 @@ jobs:
       - name: Set up
         uses: ./.github/actions/setup
         with:
-          browser: 'true'
+          browser: chromium
 
       - name: The site follows a local registry and stays drawn
         run: bun run live-site

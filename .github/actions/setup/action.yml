@@ -1,15 +1,15 @@
 # The steps every job in checks.yml starts with, kept in one place: Bun, the dependencies (from a cache when the lock file
-# has not changed), the generated files, and Chromium when the job needs a browser (its download cached by Playwright's version).
+# has not changed), the generated files, and the browsers a job names (their download cached by Playwright's version).
 name: Set up
-description: Bun, the dependencies, the generated files and, if asked, Chromium.
+description: Bun, the dependencies, the generated files and, if asked, the browsers the job uses.
 
 inputs:
   generate:
     description: Write generated/ (it is not committed, and most checks read it).
     default: 'true'
   browser:
-    description: Install Playwright's Chromium and what it needs from the system.
-    default: 'false'
+    description: The browsers to install with what they need from the system, `chromium` or `chromium webkit`. None when left out.
+    default: ''
 
 runs:
   using: composite
@@ -40,21 +40,25 @@ runs:
 
     - name: Find the Playwright version
       id: playwright
-      if: inputs.browser == 'true'
+      if: inputs.browser != ''
       shell: bash
       run: echo "version=$(bun -e "console.log(require('playwright/package.json').version)")" >> "$GITHUB_OUTPUT"
 
     - name: Cache the browser
-      if: inputs.browser == 'true'
+      if: inputs.browser != ''
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-webkit
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ inputs.browser }}
 
     # With the browser restored from the cache, this only adds what it needs from the system.
+    # WebKit needs well over a hundred system packages, which a slow mirror can take longer than the limit to send. So a job
+    # names it only when it uses it.
     - name: Install the browser
-      if: inputs.browser == 'true'
+      if: inputs.browser != ''
       shell: bash
+      env:
+        BROWSERS: ${{ inputs.browser }}
       run: |
         set -euo pipefail
         # The runner lists Microsoft's package server, which the browsers do not need. When it refuses
@@ -64,4 +68,4 @@ runs:
         # folders, for 4 minutes. A slow mirror that is still sending keeps going. After a stall or a failure it tries
         # once more; both tries share 12 minutes at most, which every job that asks for a browser leaves room for.
         WATCH_DIRS="$HOME/.cache/ms-playwright /var/cache/apt/archives /var/lib/apt/lists" \
-          "$GITHUB_ACTION_PATH/watched.sh" "the browser install" 720 240 -- bunx playwright install --with-deps chromium webkit
+          "$GITHUB_ACTION_PATH/watched.sh" "the browser install" 720 240 -- bunx playwright install --with-deps $BROWSERS
