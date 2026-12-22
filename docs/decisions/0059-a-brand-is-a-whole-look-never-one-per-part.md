@@ -25,11 +25,14 @@ The check cannot know which brands a site lets a person choose: that happens whi
 - **IR240, a warning:** a `brand-section` names a brand that differs from another brand in fewer than one in ten of its settings. It is said once for each such brand, at its first use, naming the nearest brand and how many settings differ. The fix points to the block's own settings and steps, or to recording the gap.
 - **One in ten** is the line because a whole look changes colour, type and shape together. The sample's three brands each differ from the others in more than four in ten of their settings. A brand made to restyle a chip changes two or three.
 - **Which of two near copies is the copy.** The one listed later in `inregister.json`. The default brand is never the copy, since it is the site's own look. So the sample's landing page, which puts parts in brand `a`, is never said because of a copy of `a` made later.
-- A `brand` bound to a value is passed over: what it names is known only while the site runs.
+- A `brand` bound to a value is passed over by IR240: what it names is known only while the site runs.
+- **IR241, a warning (added for #360):** four or more brands are near copies of one brand and bring no colour, typeface, icon set or picture of their own. It reads the list of brands alone, so it does not matter how a page names them, and it is said once for each brand so copied. "Near" is the same one in ten; a copy of a copy counts as a copy of the first. "Of its own" means a colour written out that the other brand does not have, another heading, body or code typeface, another icon set, or a picture drawn for it. A light and dark pair and a customer's brand with its own colour bring something of their own. Four is the line so that a dense, a large and a calm look beside the site's own, which change none of those, still pass.
 
 ## Consequences
 
 - The case in #121 is said by the check, with a fix an AI tool can act on in the same turn.
 - A near copy chosen for a whole site, such as a customer's brand with its own action colour, is not touched.
+- A site with four or more looks that change only sizes or spacing is warned too. It is a warning, so nothing is refused.
+- A brand made per part that brings a new colour, or fewer than four of them named only by a bound value, is not caught.
 - A brand made per part that changes more than one in ten settings is not caught. The docs ([brands](../brands.md), [migrating](../migrating.md)) say plainly that a brand is never per part, and the architecture review holds the rest.
 - Open, for the maintainer: whether IR240 should become an error, and whether the line should be a share of the settings or a fixed number.
