@@ -1,0 +1,196 @@
+{
+  "story": "An AI tool typed the address of a page link, which drops the search.",
+  "owners": {
+    "list": {
+      "purpose": "The list.",
+      "slices": {
+        "list": {
+          "purpose": "What the list is searched and paged by.",
+          "shape": {
+            "q": "string",
+            "page": "integer"
+          },
+          "initial": {
+            "q": "",
+            "page": 1
+          },
+          "address": {
+            "q": "q",
+            "page": "page"
+          }
+        }
+      },
+      "actions": {
+        "list.find": {
+          "purpose": "Searches, from the first page.",
+          "takes": {
+            "q": "string"
+          },
+          "sets": {
+            "list.q": "@args.q",
+            "list.page": 1
+          }
+        },
+        "list.toPage": {
+          "purpose": "Goes to a page.",
+          "takes": {
+            "page": "integer"
+          },
+          "sets": {
+            "list.page": "@args.page"
+          }
+        }
+      }
+    }
+  },
+  "entries": [
+    {
+      "name": "list-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/list",
+      "purpose": "A list its API pages.",
+      "address": [
+        "list"
+      ],
+      "data": {
+        "found": {
+          "call": "list.search",
+          "input": {
+            "q": {
+              "$bind": "state.list.q"
+            },
+            "page": {
+              "$bind": "state.list.page"
+            }
+          }
+        }
+      },
+      "composition": [
+        {
+          "use": "text-field",
+          "props": {
+            "name": "q",
+            "kind": "search",
+            "value": {
+              "$bind": "state.list.q"
+            }
+          },
+          "text": {
+            "label": {
+              "$word": "team.invite.field"
+            }
+          },
+          "on": {
+            "change": {
+              "action": "list.find",
+              "args": {
+                "q": {
+                  "$bind": "event.value"
+                }
+              }
+            }
+          }
+        },
+        {
+          "use": "busy",
+          "text": {
+            "label": {
+              "$word": "team.loading"
+            }
+          },
+          "when": {
+            "$bind": "status.found",
+            "via": "equals",
+            "args": {
+              "to": "pending"
+            }
+          }
+        },
+        {
+          "use": "text-field",
+          "props": {
+            "name": "p",
+            "value": {
+              "$bind": "state.list.q"
+            }
+          },
+          "text": {
+            "label": {
+              "$word": "team.invite.field"
+            }
+          },
+          "on": {
+            "change": {
+              "action": "list.toPage",
+              "args": {
+                "page": 1
+              }
+            }
+          }
+        },
+        {
+          "use": "link",
+          "props": {
+            "to": "/list?page="
+          },
+          "text": {
+            "label": {
+              "$word": "team.invite.button"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "contract": {
+    "calls": {
+      "list.search": {
+        "purpose": "One page of what matches.",
+        "backend": {
+          "method": "GET",
+          "path": "/v2/found"
+        },
+        "takes": {
+          "q": "string",
+          "page": "integer"
+        },
+        "returns": {
+          "pages": "integer"
+        }
+      }
+    },
+    "backend": {
+      "/v2/found": {
+        "get": {
+          "takes": {
+            "type": "object",
+            "properties": {
+              "q": {
+                "type": "string"
+              },
+              "page": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "q",
+              "page"
+            ]
+          },
+          "returns": {
+            "type": "object",
+            "properties": {
+              "pages": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "pages"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
