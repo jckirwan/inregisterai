@@ -4,6 +4,12 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.12.0 - Unreleased
+
+### Added
+
+- **A section filled with the action colour** ([0090](docs/decisions/0090-a-section-filled-with-the-action-colour.md), #340). `"wash": "action"` on a `stack`, and what is in it takes the colour that reads on the fill. `--wash-action` and `--wash-action-text` set the pair, and the check holds it at 4.5. A badge, a tag and a button take the step too.
+
 ## 0.11.0 - Unreleased
 
 ### Added

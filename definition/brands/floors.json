@@ -721,6 +721,13 @@
     "why": "The words on the clear wash must be readable on it."
   },
   {
+    "text": "--wash-action-text",
+    "on": "--wash-action",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A section filled with the action colour holds words."
+  },
+  {
     "text": "--edge-strong",
     "on": "--color-surface",
     "min": 3,

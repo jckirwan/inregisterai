@@ -2097,6 +2097,18 @@
                                             }
                                           ]
                                         }
+                                      },
+                                      {
+                                        "stack": {
+                                          "wash": "action",
+                                          "padding": 4,
+                                          "gap": 2,
+                                          "children": [
+                                            { "text": { "text": "@content.samples.sentence" } },
+                                            { "text": { "tone": "muted", "text": "@content.samples.sentence" } },
+                                            { "button": { "label": "@content.samples.toggle" } }
+                                          ]
+                                        }
                                       }
                                     ]
                                   }

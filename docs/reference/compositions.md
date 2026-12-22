@@ -1019,7 +1019,7 @@ A tag a person can take away, such as a filter that is on. It is the tag atom wi
 |---|---|---|---|---|
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `wash` | any | `muted`, `danger`, `clear` | no |  |
+| `wash` | any | `muted`, `danger`, `clear`, `action` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 
