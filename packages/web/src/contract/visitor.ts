@@ -131,8 +131,11 @@ export function createVisitor(options: VisitorOptions): Visitor {
   let subject: string | undefined;
   let left = 0;
   let epoch = new AbortController();
-  /** Signed out here: an ask begun before the sign-out ended does not bring the same visitor back. */
-  let out: { readonly who: string; upTo: number } | undefined;
+  /**
+   * Signing out, or signed out: an ask begun before the sign-out settled does not bring its visitor back. With no subject
+   * to tell by, it brings no one.
+   */
+  let out: { readonly who: string | undefined; upTo: number; others: boolean } | undefined;
   /**
    * Whose kept slices are in each storage area (0075): the subject, kept beside them in that same area, since one tab's
    * storage can outlive what another tab did. Storage can be read and changed by any script on the site, so this only
@@ -216,6 +219,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
         // Another tab signed in: this tab asks the gateway, and believes only it. The same visitor changes nothing.
         const who = typeof data.subject === 'string' ? data.subject : undefined;
         const same = who !== undefined && who === subject;
+        if (out !== undefined && (who === undefined ? false : who !== out.who)) out.others = true;
         if (status() === 'signed-in') {
           if (same) return;
           hold();
@@ -295,6 +299,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
 
   /** The gateway names a visitor. */
   const someone = (who: string | undefined, told: Told | undefined): void => {
+    if (out !== undefined) out.others = true;
     const before = status();
     // No subject is never the same visitor, even on a page already signed in: a second sign-in cannot be told apart.
     const changed = who === undefined || who !== subject;
@@ -364,7 +369,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
     }
     if (closed || turn < answered || began !== ended) return status();
     // Signed out here since it was asked: the same visitor is not brought back by an old answer.
-    if (signedIn && out !== undefined && who === out.who && turn <= out.upTo) return status();
+    if (signedIn && out !== undefined && turn <= out.upTo && (who === undefined || out.who === undefined || who === out.who)) return status();
     answered = turn;
     // An ask begun before the suspicion says nothing about who may have signed in since.
     if (suspected !== undefined && turn >= suspected) suspected = undefined;
@@ -400,7 +405,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
     async signOut() {
       end();
       // This page and the other tabs forget first, so a gateway that does not answer keeps nothing on screen.
-      const leaving = subject === undefined ? undefined : { who: subject, upTo: Number.POSITIVE_INFINITY };
+      const leaving = { who: subject, upTo: Number.POSITIVE_INFINITY, others: false };
       out = leaving;
       forget('signed-out', true);
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -413,7 +418,10 @@ export function createVisitor(options: VisitorOptions): Visitor {
         ]);
       } finally {
         if (timer !== undefined) clearTimeout(timer);
-        if (leaving !== undefined) leaving.upTo = asked;
+        leaving.upTo = asked;
+        // A tab may have asked, and found the visitor still there, while this was on its way: told again, unless someone
+        // else has signed in since.
+        if (!leaving.others && !closed) channel?.postMessage({ kind: 'signed-out' });
       }
     },
     refused(call) {
