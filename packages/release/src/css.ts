@@ -126,6 +126,9 @@ export { NO_RESET_ATTRIBUTE };
 
 const NOT_IN_NO_RESET = `:not(:where([${NO_RESET_ATTRIBUTE}] *))`;
 
+/** Leaves out what is inside an atom, for a selector that would only reach it a second time. */
+const NOT_IN_AN_ATOM = `:not(:where([${ATOM_ATTRIBUTE}] *))`;
+
 /**
  * `:is(.a>*):last-child` as `.a>*:last-child`, which matches the same and weighs the same. Tailwind writes a utility for a
  * block's children this way, and a browser does not look inside `:is()` for the class it could pass over the rule by.
@@ -156,10 +159,14 @@ function withoutLoneIs(selector: string): string {
  * when what is above is a list. So (record 0076):
  *
  * - A rule that names a class or a `data-ir` attribute is tried only on elements the atoms put it on. Such selectors are
- *   `nested`: they sit inside the one rule for the scopes (`&`), and ask about the scope of those elements alone.
+ *   `nested`: they sit inside the one rule for the scopes other than the atoms' mark (`&`), and ask about the scope of those
+ *   elements alone. The mark is asked about first and by its name: it is nearly always the answer, a step or two up, and a
+ *   browser reads a name faster than `&`.
  * - Every other rule is the reset's or a whole page's, and would be tried on a host's own elements. Each is written out in
  *   `flat` once for each scope, with that one scope above it (`:where([data-ir-atom]) button`), and once for the scope
  *   element itself. These rules stay off what is inside `[data-ir-no-reset]`.
+ * - Nearly every element of a drawn page is inside an atom, and the mark's own selector reaches it a step or two up. The other
+ *   selectors leave it out first, or each would climb from it to the top of the page to match it again (issue 364).
  */
 function scopedSelector(selector: string, scopes: readonly string[]): { nested: string[]; flat: string[] } {
   const trimmed = selector.trim();
@@ -171,12 +178,15 @@ function scopedSelector(selector: string, scopes: readonly string[]): { nested: 
   const [before, pseudo] = splitPseudoElement(trimmed);
   // `.a ::marker` is the marker of anything inside `.a`. The scope needs a `*` to stand on.
   const base = /[\s>+~]$/.test(before) ? `${before.trimEnd()} *` : before;
-  if (/\.|\[data-ir/.test(base)) return { nested: [`${withoutLoneIs(base)}:where(&,& *)${pseudo}`], flat: [] };
+  if (/\.|\[data-ir/.test(base)) return { nested: [`${withoutLoneIs(base)}:where([${ATOM_ATTRIBUTE}],[${ATOM_ATTRIBUTE}] *,&,& *)${pseudo}`], flat: [] };
   const end = `${NOT_IN_NO_RESET}${pseudo}`;
-  if (base === '' || base === '*') return each(scope => [`:where(${scope})${end}`, `:where(${scope}) *${end}`]);
+  const any = base === '' || base === '*';
   // A pseudo-class only one engine knows stays inside `:is()`, which drops it elsewhere instead of dropping the whole rule.
-  const own = /(?<!:):-(?:moz|webkit)-/.test(base) ? `:is(${base})` : base;
-  return each(scope => [`${own}:where(${scope})${end}`, `:where(${scope}) ${own}${end}`]);
+  const own = any ? '' : /(?<!:):-(?:moz|webkit)-/.test(base) ? `:is(${base})` : base;
+  return each(scope => [
+    `${own}:where(${scope})${NOT_IN_AN_ATOM}${end}`,
+    `:where(${scope}) ${any ? '*' : own}${scope === `[${ATOM_ATTRIBUTE}]` ? '' : NOT_IN_AN_ATOM}${end}`,
+  ]);
 }
 
 /**
@@ -237,8 +247,8 @@ export function scopedToBlocks(css: string, tags: readonly string[], release: st
   const root = postcss.parse(withTailwindNamesRenamed(css));
   // The product's own atoms mark themselves. Only a company's blocks, built into a registry's sheet, are named one by one.
   const scopes = [`[${ATOM_ATTRIBUTE}]`, '[data-ir-page]', ...[...new Set(tags)].filter(tag => !OWN_ELEMENTS.has(tag)).sort()];
-  const list = scopes.join(', ');
-  const scope = postcss.rule({ selector: `:where(${list})` });
+  // What `&` is inside the rule for the classes: every scope but the atoms' mark, which each class names itself (`scopedSelector`).
+  const scope = postcss.rule({ selector: `:where(${scopes.slice(1).join(', ')})` });
   const layer = postcss.atRule({ name: 'layer', params: BLOCKS_LAYER });
   for (const node of [...(root.nodes ?? [])]) {
     if (node.type === 'atrule' && NAMING_RULES.has(node.name.toLowerCase())) continue;
@@ -384,9 +394,10 @@ export function tailwindPreset(webSource: string): string {
 /**
  * The most the atoms stylesheet may weigh, in bytes, before the release build fails. Every block's look comes through it, and
  * a page made of parts loads it once, so it is held to a budget rather than left to grow. It is measured as shipped, minified.
- * Raise it on purpose, in review.
+ * Raise it on purpose, in review. It went from 200 to 216 KiB when each class rule began to name the atoms' mark (issue 364):
+ * about 42 KB of one repeated phrase, which is about 1 KB more to download once compressed.
  */
-export const STYLESHEET_BUDGET = 200 * 1024;
+export const STYLESHEET_BUDGET = 216 * 1024;
 
 /**
  * What stops a atoms stylesheet from shipping (record 0051): an `@import` (the sheet is one file, parsed once per page, and a

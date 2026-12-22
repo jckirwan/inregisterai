@@ -34,6 +34,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **A disabled item no longer stops the arrow keys, Home or End** in a menu or another list (#359).
 - `listbox-select` follows a new value from the page, such as a choice changed by the address (#356).
 - A new-window link in rich text no longer changes the height of its line, and bold words use `--weight-bold` (#352).
+- **Sorting a long table spends less time on styles** ([0076](docs/decisions/0076-the-stylesheet-asks-for-one-mark-above-an-element.md), #364). On 300 rows and 20 columns the style work went from 192 to 138 ms, against 1,564 in 0.10.0. The stylesheet reaches what it reached before. It is 42 KB larger, about 1 KB once compressed.
 - **A long table filters and sorts faster** (#362). Rows that go are taken away whole, and each block does less as it is made. On 300 rows and 20 columns, a filter to 60 rows and one typed letter take about a fifth less time.
 
 ### Upgrading from 0.10
