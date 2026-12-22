@@ -1,11 +1,15 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
+type Counts = Readonly<Record<'name' | 'one' | 'two' | 'goneItem' | 'early' | 'late', number>>;
 interface Seen {
-  readonly shown: readonly string[];
-  readonly sameRow: boolean;
-  readonly sameBlock: boolean;
-  readonly goneRow: { readonly connected: boolean; readonly blocks: number };
+  readonly shown: Counts;
+  readonly changed: Counts;
+  readonly signedOut: Counts;
+  readonly rows: { readonly same: boolean; readonly sameBlock: boolean; readonly goneConnected: boolean; readonly goneCells: number };
+  readonly movedStays: boolean;
+  readonly threw: boolean;
+  readonly thrown: Counts;
   readonly errors: readonly string[];
 }
 
@@ -18,14 +22,32 @@ beforeAll(() => {
 }, 120_000);
 
 describe('what goes from a table (#362)', () => {
-  test('a block swapped by `when` leaves only the new one in its cell, and the row that stays keeps its blocks', () => {
-    expect(seen.shown).toEqual(['1:a 1:late', '1:c 1:early']);
-    expect(seen.sameRow).toBe(true);
-    expect(seen.sameBlock).toBe(true);
+  test('everything is there to start with', () => {
+    // The dialog's own copy of the name is the second one in each row.
+    expect(seen.shown).toEqual({ name: 6, one: 1, two: 1, goneItem: 1, early: 3, late: 0 });
     expect(seen.errors).toEqual([]);
   });
 
+  test('a row that stays keeps its blocks, and only what now shows is in it: `when`, a part\'s list, a gone row\'s dialog', () => {
+    expect(seen.changed).toEqual({ name: 4, one: 1, two: 0, goneItem: 0, early: 1, late: 1 });
+    expect([seen.rows.same, seen.rows.sameBlock]).toEqual([true, true]);
+  });
+
   test('a row that goes is taken away whole, not emptied cell by cell', () => {
-    expect(seen.goneRow).toEqual({ connected: false, blocks: 2 });
+    expect(seen.rows.goneConnected).toBe(false);
+    expect(seen.rows.goneCells).toBe(5);
+  });
+
+  test('after a sign-out nothing of the visitor\'s is left, in a part or in a dialog', () => {
+    expect(seen.signedOut.name).toBe(0);
+  });
+
+  test('a block another script moved away is still taken out', () => {
+    expect(seen.movedStays).toBe(false);
+  });
+
+  test('a table that throws half way leaves nothing that should be gone', () => {
+    expect(seen.threw).toBe(true);
+    expect([seen.thrown.name, seen.thrown.two]).toEqual([0, 0]);
   });
 });

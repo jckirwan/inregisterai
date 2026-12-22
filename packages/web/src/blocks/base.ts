@@ -36,11 +36,8 @@ export abstract class IrBlock extends HTMLElement {
     this.#early = false;
     this.#ready = true;
     markAtom(this);
-    // One that is not drawn again was also dressed and handed on off the page, so neither is done twice.
-    if (!early || this.drawsOnConnect || this.#languageMoved()) {
-      this.update();
-      this.#settle();
-    }
+    if (!early || this.drawsOnConnect || this.#languageMoved()) this.update();
+    this.#settle();
     this.#hand();
     // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
     if (!this.#watched && typeof MutationObserver !== 'undefined') {
@@ -181,6 +178,14 @@ export abstract class IrBlock extends HTMLElement {
       this.#hand();
     }
     return true;
+  }
+
+  /**
+   * For a block that `takesHeld`: what it has taken off the page whole since this was last asked, such as a table's rows. The
+   * page drawer leaves what is inside those where it is, and takes out everything else that went (issue 362).
+   */
+  takenWhole(): ReadonlySet<Node> {
+    return new Set();
   }
 
   /**

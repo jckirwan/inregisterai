@@ -250,6 +250,15 @@ export class IrTable extends IrBlock {
 
   protected override readonly takesHeld = true;
 
+  /** The rows taken off the page since the page drawer last asked. */
+  #gone = new Set<Node>();
+
+  override takenWhole(): ReadonlySet<Node> {
+    const gone = this.#gone;
+    this.#gone = new Set();
+    return gone;
+  }
+
   /**
    * The blocks the page put in each slot. From the page drawer, what it holds now, in order, so rows that are sorted or paged
    * are drawn in their new order (issue 229), and an empty list empties them. Otherwise its own children, as a framework or a
@@ -407,7 +416,11 @@ export class IrTable extends IrBlock {
     if (tinted || order.some(row => row.className !== (grid ? GRID_RULE : ''))) this.#tintSoon();
     // Rows that went are taken out first, so the rows that stay are already in order and are not moved.
     const wanted = new Set<Node>(order);
-    for (const row of [...body.children]) if (!wanted.has(row)) row.remove();
+    for (const row of [...body.children]) {
+      if (wanted.has(row)) continue;
+      row.remove();
+      this.#gone.add(row);
+    }
     // Where the browser can move a node without taking it off the page, a row moved by a sort keeps its blocks as they are, and focus.
     const moveBefore = (body as { moveBefore?: (node: Node, before: Node | null) => void }).moveBefore;
     arrange(body, order, moveBefore === undefined ? undefined : (node, before) => moveBefore.call(body, node, before));

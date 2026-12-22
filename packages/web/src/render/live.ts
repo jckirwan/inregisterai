@@ -63,7 +63,7 @@ export interface Drawing {
   made: number;
   /** While the page is first made over HTML a server drew: the server's elements, taken in the order they were made (issue 184). */
   adoption?: Adoption | undefined;
-  /** While a block that places what it holds is brought up to date: the nodes that went, to take out once it has (issue 362). */
+  /** While a block that places what it holds is brought up to date: the nodes that went, taken out once it has (issue 362). */
   leaving?: Node[] | undefined;
 }
 
@@ -464,7 +464,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       now = { node: next, scope: at };
       sync();
       // A block that places what it holds, such as a table, takes a whole row away at once. So what went is taken out after
-      // it has, and only what it left there: not one by one out of every cell of a row that goes anyway (issue 362).
+      // it has, not one by one out of every cell of a row that goes anyway (issue 362).
       const outer = drawing.leaving;
       const leaving: Node[] | undefined = Reflect.get(element, 'takesHeld') === true ? [] : undefined;
       drawing.leaving = leaving;
@@ -473,14 +473,25 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
         if (!handHeld(element, held)) arrange(element, held);
       } finally {
         drawing.leaving = outer;
+        if (leaving !== undefined) takeOut(element, leaving);
       }
-      for (const node of leaving ?? []) if (element.contains(node)) node.parentNode?.removeChild(node);
       hear([element]);
       mark([element], next, false);
       markPrint([element], next.print);
       behave();
     },
   };
+}
+
+/**
+ * Takes out what went while a block placed what it holds. Every node is taken out, wherever it is by now, in a cell, a
+ * part's shadow root or somewhere it was moved to, and even after an error. The one exception is a node inside something the
+ * block says it has just taken off the page whole, such as a table's row.
+ */
+function takeOut(element: Element, nodes: readonly Node[]): void {
+  const taken = (element as { takenWhole?: () => ReadonlySet<Node> }).takenWhole?.call(element);
+  const inTaken = (node: Node | null | undefined): boolean => node !== null && node !== undefined && (taken?.has(node) === true || inTaken(node.parentNode ?? (node as Partial<ShadowRoot>).host));
+  for (const node of nodes) if (!inTaken(node)) node.parentNode?.removeChild(node);
 }
 
 /**
