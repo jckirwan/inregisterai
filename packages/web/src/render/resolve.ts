@@ -2,7 +2,7 @@ import type { Bind, CompositionNode, Formatter, PluralForms, TextValue, WordRef,
 import { handleId } from '../handles.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { runHelper } from '../helpers.ts';
-import { formatValue } from '../format.ts';
+import { formatValue, numberFormat } from '../format.ts';
 
 /** Slot content a parent handed down: the nodes as written, and the parent's scope, where they are drawn and kept up to date. */
 export interface SlotFill {
@@ -227,6 +227,44 @@ export function resolveBind(path: string, scope: Scope): unknown {
   return value;
 }
 
+/** An arg as written: a bind, or a list or group that may hold binds, each read where it sits (0074). */
+function resolveArg(arg: unknown, scope: Scope): unknown {
+  if (isBind(arg)) return resolveValue(arg, scope);
+  if (Array.isArray(arg)) return arg.map(one => resolveArg(one, scope));
+  if (typeof arg === 'object' && arg !== null) return Object.fromEntries(Object.entries(arg).map(([name, one]) => [name, resolveArg(one, scope)]));
+  return arg;
+}
+
+/** What a bind over a list or a group last gave, for each list it was given. */
+const answers = new WeakMap<Bind, WeakMap<object, { readonly args: unknown; readonly language: string | undefined; readonly gave: unknown }>>();
+
+/** The same plain data. A part that is the very same is not looked into, so long lists that did not change cost nothing. */
+function alike(one: unknown, two: unknown): boolean {
+  if (Object.is(one, two)) return true;
+  if (typeof one !== 'object' || typeof two !== 'object' || one === null || two === null || Array.isArray(one) !== Array.isArray(two)) return false;
+  const keys = Object.keys(one);
+  return keys.length === Object.keys(two).length && keys.every(key => Object.hasOwn(two, key) && alike((one as Record<string, unknown>)[key], (two as Record<string, unknown>)[key]));
+}
+
+/**
+ * A helper over a list or a group, worked out again only when something it reads has changed (0074). State, local values and
+ * call answers are replaced, never changed in place, so the same value with the same args gives the same answer. A new list
+ * that holds the very same items in the same order is given back as the old one, so whatever reads it has nothing to do.
+ * A helper over a single value costs less than the looking up, so it is simply run.
+ */
+function workedOut(bind: Bind, name: string, value: unknown, args: Readonly<Record<string, unknown>>, language: string | undefined): unknown {
+  if (typeof value !== 'object' || value === null) return runHelper(name, value, args, language);
+  let byValue = answers.get(bind);
+  if (byValue === undefined) answers.set(bind, (byValue = new WeakMap()));
+  const last = byValue.get(value);
+  if (last !== undefined && last.language === language && alike(last.args, args)) return last.gave;
+  let gave = runHelper(name, value, args, language);
+  const before = last?.gave;
+  if (Array.isArray(gave) && Array.isArray(before) && gave.length === before.length && gave.every((item, index) => item === (before as unknown[])[index])) gave = before;
+  byValue.set(value, { args, language, gave });
+  return gave;
+}
+
 /**
  * A value is a literal, or a `$bind`. A bind with `via` is passed through that named helper. A bind with `as` is written as
  * words by that named formatter, for the page's language and region (0067).
@@ -236,8 +274,8 @@ export function resolveValue(value: unknown, scope: Scope): unknown {
   const found = resolveBind(value.$bind, scope);
   if (value.via === undefined && value.as === undefined) return found;
   const args: Record<string, unknown> = {};
-  for (const [name, arg] of Object.entries(value.args ?? {})) args[name] = resolveValue(arg, scope);
-  if (value.via !== undefined) return runHelper(value.via, found, args);
+  for (const [name, arg] of Object.entries(value.args ?? {})) args[name] = resolveArg(arg, scope);
+  if (value.via !== undefined) return workedOut(value, value.via, found, args, scope.language?.locale ?? scope.language?.id);
   const language = scope.language ?? { id: 'en', words: {} };
   return formatValue(value.as ?? '', language.formatters ?? {}, found, args, { locale: language.locale ?? language.id, words: language.words });
 }
@@ -311,7 +349,7 @@ function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
     sentence = word;
   }
 
-  const numbers = new Intl.NumberFormat(language.locale ?? language.id);
+  const numbers = numberFormat(language.locale ?? language.id);
   return sentence.replace(/\{(\w+)\}/g, (blank, name: string) => {
     const value = values[name];
     if (typeof value === 'number') return numbers.format(value);

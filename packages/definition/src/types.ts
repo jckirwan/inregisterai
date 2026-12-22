@@ -29,7 +29,7 @@ export interface Schema {
 }
 
 /** The things a string setting can be required to name. */
-export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps'] as const;
+export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value'] as const;
 export type Format = (typeof FORMATS)[number];
 
 /**
@@ -148,10 +148,14 @@ export const SHIPPED_HELPERS: readonly string[] = [
   'picture-file',
   'place-of',
   'plus',
+  'read-number',
+  'sorted',
   'taken',
   'toggled',
   'tone-for',
   'total',
+  'values',
+  'where',
   'with-field',
 ];
 
@@ -194,6 +198,8 @@ export interface Formatter {
 export interface HelperCase {
   readonly value: unknown;
   readonly args?: Readonly<Record<string, unknown>>;
+  /** The language the case is read in, for a helper that orders words (0074). Left out, `en`. */
+  readonly language?: string;
   readonly gives: unknown;
 }
 
@@ -212,6 +218,8 @@ export interface Helper {
    * the bind's shape from its value, so a list of rows stays a list of rows. `returns` still holds the worked cases.
    */
   readonly keepsShape?: boolean;
+  /** Its `value` is a list, and it may also be passed a group, whose fields it works on (0074). */
+  readonly orGroup?: boolean;
   readonly returns: Schema;
   readonly cases: readonly HelperCase[];
 }

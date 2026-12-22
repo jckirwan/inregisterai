@@ -272,5 +272,13 @@
       0,
       "A change must not stall the main thread: not one long task (over 50 ms)."
     ]
+  },
+  "list": {
+    "type-bound-takes-rows": { "ms": 200, "why": "350 records, 13 filters and 20 columns: one bound typed filters, sorts and takes about half the rows away. A key press must not be felt." },
+    "type-same-bound": { "ms": 80, "why": "The same bound written another way: the list is walked, and nothing is worked out again or drawn." },
+    "clear-bound-brings-rows": { "ms": 500, "why": "About 170 rows of 20 blocks are made again when a bound is taken away: the cost of making them, and nothing for the rows that stayed." },
+    "mark-one-record": { "ms": 100, "why": "One record hidden: one row goes and the others are left as they are." },
+    "unrelated-field-of-a-slice": { "ms": 80, "why": "A field the list does not read, in a slice it is handed: nothing is worked out or drawn." },
+    "sort": { "ms": 250, "why": "Every row moves and none is made or drawn again. The browser lays the table out once." }
   }
 }
