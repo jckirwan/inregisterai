@@ -65,7 +65,7 @@ export async function tableCost(browser: Browser, budgets: Readonly<Record<strin
   const open = async (): Promise<Page> => {
     const page = await browser.newPage();
     page.on('pageerror', error => failures.push(`table page error: ${error.message}`));
-    page.on('console', message => message.type() === 'error' && failures.push(`table console error: ${message.text()}`));
+    page.on('console', message => message.type() === 'error' && failures.push(`table console error: ${message.text()} ${message.location().url}`));
     await page.goto(`http://localhost:${server.port}/`);
     await page.waitForFunction(() => Reflect.get(window, 'ready') === true, undefined, { timeout: 30_000 });
     return page;

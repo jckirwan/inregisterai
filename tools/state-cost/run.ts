@@ -217,6 +217,13 @@ async function firstPaint(page: Page): Promise<string[]> {
 
 const browser = await chromium.launch();
 try {
+  // The long table (issue 362) goes first: the page below holds calls that time out if it is left open while this runs.
+  if (!wide && (only === undefined || only.startsWith('table'))) {
+    const table = await tableCost(browser, budgets.table, only);
+    failures.push(...table.failures);
+    listLines.push(...table.lines);
+  }
+
   const page = await browser.newPage();
   page.on('pageerror', error => failures.push(`page error: ${error.message}`));
   page.on('console', message => message.type() === 'error' && failures.push(`console error: ${message.text()}`));
@@ -235,12 +242,6 @@ try {
     const list = await listCost(browser, budgets.list, only);
     failures.push(...list.failures);
     listLines.push(...list.lines);
-  }
-
-  if (!wide && (only === undefined || only.startsWith('table'))) {
-    const table = await tableCost(browser, budgets.table, only);
-    failures.push(...table.failures);
-    listLines.push(...table.lines);
   }
 
   // The gate must see a wide update: a page that redraws itself from the top when state changes is caught, or it is blind.
