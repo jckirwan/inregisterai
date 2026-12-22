@@ -91,6 +91,8 @@ A caller that sends its session as `Authorization: Bearer` (with `bearer: true`)
 
 If your site runs several copies, give your adapter `justRenewed(session)`: was this session replaced a moment ago, by any copy? A late call with the old cookie is then told to try again on every copy.
 
+**Give a new session at each sign-in.** A session signed out is never honoured again by the gateway that signed it out, so a sign-in that hands back the same text is refused. A new one also stops session fixation. This holds for your own sign-in and for `endSession` too.
+
 ## When your adapter cannot tell
 
 Answer `undefined` for a session that does not exist. Throw when you cannot tell, such as when your database is down. The gateway then answers 503, keeps the cookie and ends nothing, and the page treats it as no answer ([0075](decisions/0075-a-sign-in-that-cannot-tell-says-so.md)).

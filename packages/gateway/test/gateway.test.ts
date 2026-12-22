@@ -1093,3 +1093,104 @@ describe('a sign-out while something is awaited', () => {
     expect(await (await asked).json()).toEqual({ signedIn: false });
   });
 });
+
+/** Once a sign-out is asked for a session, this copy never honours it, nor any session made from it, again (0075). */
+describe('a signed-out session, asked for before, during or after a refresh, a call or a check', () => {
+  const until = (ms = 20): Promise<void> => new Promise(done => setTimeout(done, ms));
+  type Outcome = 'ends' | 'throws' | 'hangs';
+  type Point = 'a call' | 'a check' | 'a refresh';
+  type When = 'before' | 'during' | 'after';
+
+  for (const outcome of ['ends', 'throws', 'hangs'] as const satisfies readonly Outcome[]) {
+    for (const point of ['a call', 'a check', 'a refresh'] as const satisfies readonly Point[]) {
+      for (const when of ['before', 'during', 'after'] as const satisfies readonly When[]) {
+        test(`${when} ${point}, when signOut ${outcome}`, async () => {
+          let open: () => void = () => undefined;
+          const gate = new Promise<void>(done => (open = done));
+          let holding = when === 'during';
+          const hold = async (): Promise<void> => (holding ? gate : undefined);
+          const asked: string[] = [];
+          const ended: string[] = [];
+          const sent: string[] = [];
+          let renews = point === 'a refresh';
+          const made = createGateway({
+            ...baseOptions(),
+            adapters: {
+              'stand-in-id': {
+                token: async session => {
+                  asked.push(`token ${session}`);
+                  if (point !== 'a refresh') await hold();
+                  return `token-of-${session}`;
+                },
+                refresh: async session => {
+                  asked.push(`refresh ${session}`);
+                  await hold();
+                  return 'session-new';
+                },
+                subject: async session => (asked.push(`subject ${session}`), 'ada'),
+                justRenewed: async session => (asked.push(`justRenewed ${session}`), false),
+                signOut: async session => {
+                  ended.push(session);
+                  if (outcome === 'throws') throw new Error('down');
+                  if (outcome === 'hangs') await new Promise<never>(() => undefined);
+                },
+              },
+            },
+            fetch: async (_url, init) => {
+              const token = (init.headers as Record<string, string>)['authorization'] ?? '';
+              sent.push(token);
+              return renews && token === 'Bearer token-of-session-old' ? new Response(null, { status: 401 }) : Response.json({ name: 'Ada' });
+            },
+          });
+          const call = (session: string): Promise<Response> => made.handle(callRequest('account.me', {}, cookieFor(session)));
+          const check = (session: string): Promise<Response> => made.handle(new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor(session) }));
+          const signOut = (): Promise<Response> => made.handle(new Request(`${SITE}/ir-gateway/sign-out`, { method: 'POST', headers: cookieFor('session-old') }));
+          const ask = (): Promise<Response> => (point === 'a check' ? check('session-old') : call('session-old'));
+
+          let out: Promise<Response>;
+          let early: Promise<Response> | undefined;
+          if (when === 'during') {
+            early = ask();
+            await until();
+            out = signOut();
+          } else if (when === 'after') {
+            early = ask();
+            await early;
+            out = signOut();
+          } else out = signOut();
+          await until();
+          // A refresh let go only after the sign-out has given up waiting for it, when its signOut answers.
+          if (point === 'a refresh' && when === 'during' && outcome !== 'hangs') await until(1100);
+          const before = { asked: asked.length, sent: sent.length };
+          holding = false;
+          open();
+
+          if (when === 'during') {
+            const late = await (early as Promise<Response>);
+            const text = await late.text();
+            expect(late.headers.get('set-cookie') ?? '').not.toContain('session-new');
+            expect(text).not.toContain('Ada');
+            expect(text).not.toContain('"signedIn":true');
+            expect(sent.length).toBe(before.sent);
+          }
+          // Whatever a refresh made is ended too, however late.
+          const renewed = asked.includes('refresh session-old');
+          await until();
+          if (renewed) expect(ended).toContain('session-new');
+          // Asked about again, neither session gets anything, and no adapter is asked.
+          renews = false;
+          const count = { asked: asked.length, sent: sent.length };
+          for (const session of renewed ? ['session-old', 'session-new'] : ['session-old']) {
+            const again = await call(session);
+            expect(again.status).not.toBe(200);
+            expect(again.headers.get('set-cookie')).toBeNull();
+            expect(await (await check(session)).json()).toEqual({ signedIn: false });
+          }
+          expect({ asked: asked.length, sent: sent.length }).toEqual(count);
+          if (outcome !== 'hangs') expect((await out).status).toBe(outcome === 'ends' ? 200 : 502);
+        }, 10_000);
+      }
+    }
+  }
+
+});
