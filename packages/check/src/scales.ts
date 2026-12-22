@@ -272,7 +272,7 @@ function checkWords(id: string, tokens: Readonly<Record<string, string>>, defini
     if (value === undefined) continue;
     const size = leastPixels(value) ?? rampPixels(value);
     const at = `brands/${id}.css: ${setting}`;
-    if (setting === '--heading-size' && size !== undefined && size >= LEAST_WORDS) checkRank(id, value, size, allowed, at, out);
+    if (setting === '--heading-size' && size !== undefined && size >= LEAST_WORDS) checkRank(id, value, size, at, out);
     const held = floored.includes(setting);
     if (under.has(setting) && !held) {
       const least = allowed ?? LEAST_WORDS;
@@ -299,18 +299,16 @@ function checkWords(id: string, tokens: Readonly<Record<string, string>>, defini
   }
 }
 
-/** IR512 or IR526: a heading of rank 4 is drawn at a share of the heading size, which may come to under 12px. */
-function checkRank(id: string, value: string, size: number, allowed: number | undefined, at: string, out: Problem[]): void {
+/**
+ * IR526: a heading of rank 4 is drawn at a share of the heading size, which may come to under 12px. A warning and never an
+ * error: a brand with small headings may never use that rank, and one that passed before is not refused now.
+ */
+function checkRank(id: string, value: string, size: number, at: string, out: Problem[]): void {
   const drawn = Math.round(size * LEAST_RANK_SHARE * 100) / 100;
   if (drawn >= LEAST_WORDS) return;
-  const said = `In brand "${id}", --heading-size (${value}) draws a heading of rank 4 at ${drawn}px`;
-  const needed = Math.ceil(((allowed ?? LEAST_WORDS) / LEAST_RANK_SHARE) * 10) / 10;
-  if (allowed === undefined || drawn < allowed) {
-    const why = allowed === undefined ? `under ${LEAST_WORDS}px, the smallest any text may be (record 0030)` : `under ${allowed}px, the smallest size "smallWords" in inregister.json allows`;
-    out.push(error('IR512', `${said}, ${why}.`, at, `Make --heading-size at least ${needed}px.`));
-    return;
-  }
-  out.push(warning('IR526', `${said}, under ${LEAST_WORDS}px. "smallWords" in inregister.json allows it, but words this small are hard to read for many people.`, at, SMALL_WORDS_ADVICE));
+  const needed = Math.ceil((LEAST_WORDS / LEAST_RANK_SHARE) * 10) / 10;
+  const said = `In brand "${id}", --heading-size (${value}) draws a heading of rank 4 at ${drawn}px, under ${LEAST_WORDS}px, which is hard to read for many people.`;
+  out.push(warning('IR526', said, at, `Make --heading-size at least ${needed}px, or use no heading of rank 4 in this brand.`));
 }
 
 /** IR512 for words under 12px, or under the size `smallWords` allows. */

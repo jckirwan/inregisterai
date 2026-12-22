@@ -120,15 +120,16 @@ describe('small words a site chooses', () => {
     expect(found(site({ brands: { c: { '--text-small': '11px' } } }), 'IR512')).toEqual(['brands/c.css: --text-small']);
   });
 
-  test('IR512: a heading size whose lowest rank draws under 12px', () => {
+  test('IR526: a heading size whose lowest rank draws under 12px is warned about, never refused', () => {
     const sizes = every({ '--text-body': '14px', '--text-lede': '14px', '--text-title': '14px', '--heading-size': '16px' });
-    const refused = site({ brands: sizes });
-    expect(found(refused, 'IR512')).toEqual(['brands/a.css: --heading-size', 'brands/b.css: --heading-size', 'brands/c.css: --heading-size']);
-    expect(refused.find(problem => problem.code === 'IR512')?.message).toContain('rank 4');
+    const warned = site({ brands: sizes });
+    expect(errors(warned)).toEqual([]);
+    expect(found(warned, 'IR526')).toEqual(['brands/a.css: --heading-size', 'brands/b.css: --heading-size', 'brands/c.css: --heading-size']);
+    expect(warned.find(problem => problem.code === 'IR526')?.message).toContain('rank 4');
     const allowed = site({ manifest: allow(), brands: sizes });
     expect(errors(allowed)).toEqual([]);
     expect(found(allowed, 'IR526')).toEqual(['brands/a.css: --heading-size', 'brands/b.css: --heading-size', 'brands/c.css: --heading-size']);
-    expect(site({ brands: every({ '--text-body': '14px', '--text-lede': '14px', '--text-title': '15px', '--heading-size': '18px' }) }).filter(problem => problem.code === 'IR512')).toEqual([]);
+    expect(site({ brands: every({ '--text-body': '14px', '--text-lede': '14px', '--text-title': '15px', '--heading-size': '18px' }) }).filter(problem => ['IR512', 'IR526'].includes(problem.code))).toEqual([]);
   });
 
   test('IR527: an allowance without a reason, or with a size that is not under 12px, allows nothing', () => {
