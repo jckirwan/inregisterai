@@ -809,7 +809,7 @@ export function createGateway(options: GatewayOptions): Gateway {
     } catch (problem) {
       if (problem instanceof GatewayProblem) return json(problem.status, { error: problem.message }, renewedCookie);
       log(`gateway: ${name} failed`);
-      return json(502, { error: `The call "${name}" failed at the gateway.` });
+      return json(502, { error: `The call "${name}" failed at the gateway.` }, renewedCookie);
     }
   };
 

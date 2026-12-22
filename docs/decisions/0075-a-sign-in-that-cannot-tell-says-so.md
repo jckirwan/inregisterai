@@ -14,10 +14,11 @@ The gateway asks a site's adapter whether a session is good. Three things went w
 
 ## Decision
 
-1. **`undefined` means there is no such session. A throw means "cannot tell now".** When `token`, `refresh`, `subject` or `justRenewed` throws, the gateway answers 503, sets no clearing cookie, keeps no answer and ends nothing. The page leaves the visitor's status as it was and asks again, waiting longer each time. If a session was renewed before the fault, the answer still carries the new cookie.
+1. **`undefined` means there is no such session. A throw means "cannot tell now".** When `token`, `refresh`, `subject` or `justRenewed` throws, the gateway answers 503, sets no clearing cookie, keeps no answer and ends nothing. The page treats it as no answer (5). If a session was renewed before the fault, the answer still carries the new cookie.
 2. **A failed sign-out is told.** This browser still loses its cookie, and the page still forgets the visitor, because keeping private data on screen is the worse risk. The gateway logs it and answers 502 with `"ended": false`. `layer.visitor.signOut()` then rejects: it resolves only when the session was ended.
 3. **A session the adapter does not know never clears the cookie.** The call gets 401 with no `Set-Cookie`. A dead cookie left in the browser does nothing.
 4. **An adapter may add `justRenewed(session)`.** It says whether a refresh replaced this session a moment ago, on any copy. It answers yes or no, never the new session, and no once the person has signed out. On yes, a call or a session ask gets `409` with `ir-retry: once`, and nothing is refreshed or ended. The theft rule of 0060 still holds: a renewed session shown three times to one copy is ended.
+5. **No answer is not an answer.** A timeout, a network error, or any error from `/session` but 401 leaves a signed-in visitor and their data as they were, and the page asks again, waiting longer each time. At first load, after 5 seconds with no answer the page may show the sign-in step: nothing kept is forgotten or shown, and it keeps asking, so a slow server ends on the right page without a reload. Only a real answer, `signedIn: false` or a 401, signs out and forgets. A late answer never overrides a newer sign-in or sign-out.
 
 ## Consequences
 

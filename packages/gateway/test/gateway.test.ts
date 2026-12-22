@@ -894,3 +894,16 @@ describe('several copies of the gateway, one adapter store', () => {
     expect(live.size).toBe(0);
   });
 });
+
+describe('the renewed cookie is never lost', () => {
+  test('a failure at the gateway after a refresh still sets it', async () => {
+    const api = standInApi(sent => ((sent.init.headers as Record<string, string>)['authorization'] === 'Bearer backend-token-old' ? new Response(null, { status: 401 }) : Response.json({ name: 'Ada' })));
+    const log = (line: string): void => {
+      if (line.includes('after one refresh')) throw new Error('the log is full');
+    };
+    const { gateway: made } = gateway({ log }, api);
+    const response = await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    expect(response.status).toBe(502);
+    expect(response.headers.get('set-cookie')).toContain('session-new');
+  });
+});

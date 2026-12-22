@@ -93,7 +93,9 @@ If your site runs several copies, give your adapter `justRenewed(session)`: was 
 
 ## When your adapter cannot tell
 
-Answer `undefined` for a session that does not exist. Throw when you cannot tell, such as when your database is down. The gateway then answers 503, keeps the cookie and ends nothing, and the page keeps the visitor as they were and asks again ([0075](decisions/0075-a-sign-in-that-cannot-tell-says-so.md)).
+Answer `undefined` for a session that does not exist. Throw when you cannot tell, such as when your database is down. The gateway then answers 503, keeps the cookie and ends nothing, and the page treats it as no answer ([0075](decisions/0075-a-sign-in-that-cannot-tell-says-so.md)).
+
+No answer is not an answer. A timeout, a network error, or any error from `/session` but 401 leaves a signed-in visitor and their data as they were, and the page asks again, waiting longer each time. At first load, after 5 seconds with no answer the page may show the sign-in step: nothing kept is forgotten or shown, and it keeps asking, so a slow server ends on the right page without a reload. Only a real answer, `signedIn: false` or a 401, signs out and forgets.
 
 ## Sign-out
 
