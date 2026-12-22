@@ -102,6 +102,7 @@
         "starredBy": "string",
         "initial": "string",
         "star": "string",
+        "notUseful": "string",
         "heading": "string",
         "sentence": "string",
         "link": "string",
@@ -1215,6 +1216,66 @@
                                           "mark": "filled",
                                           "pressed": true,
                                           "label": "@content.samples.star"
+                                        }
+                                      },
+                                      {
+                                        "toggle-button": {
+                                          "iconalone": true,
+                                          "tap": "compact",
+                                          "wash": "clear",
+                                          "outline": "none",
+                                          "icon": "star",
+                                          "mark": "filled",
+                                          "icontone": "muted",
+                                          "pressedtone": "data-3",
+                                          "iconsize": "small",
+                                          "pressed": false,
+                                          "label": "@content.samples.star"
+                                        }
+                                      },
+                                      {
+                                        "toggle-button": {
+                                          "iconalone": true,
+                                          "tap": "compact",
+                                          "wash": "clear",
+                                          "outline": "none",
+                                          "icon": "star",
+                                          "mark": "filled",
+                                          "icontone": "muted",
+                                          "pressedtone": "data-3",
+                                          "iconsize": "small",
+                                          "pressed": true,
+                                          "label": "@content.samples.star"
+                                        }
+                                      },
+                                      {
+                                        "toggle-button": {
+                                          "iconalone": true,
+                                          "tap": "compact",
+                                          "wash": "clear",
+                                          "outline": "none",
+                                          "icon": "thumbs-down",
+                                          "mark": "filled",
+                                          "icontone": "muted",
+                                          "pressedwash": "muted",
+                                          "iconsize": "tiny",
+                                          "pressed": false,
+                                          "label": "@content.samples.notUseful"
+                                        }
+                                      },
+                                      {
+                                        "toggle-button": {
+                                          "iconalone": true,
+                                          "tap": "compact",
+                                          "wash": "clear",
+                                          "outline": "none",
+                                          "icon": "thumbs-down",
+                                          "mark": "filled",
+                                          "icontone": "muted",
+                                          "pressedwash": "muted",
+                                          "iconsize": "tiny",
+                                          "pressed": true,
+                                          "label": "@content.samples.notUseful"
                                         }
                                       }
                                     ]

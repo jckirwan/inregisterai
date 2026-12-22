@@ -8,9 +8,9 @@
   "reads": {
     "current": { "type": "string", "description": "The key of the slide shown, as its list gives it. Left empty, the first." },
     "playing": { "type": "boolean", "required": true, "description": "Whether the slides move on by themselves. Start it false." },
-    "previous": { "type": "handle", "required": true, "description": "The button back a slide, as @handle.name. It is the way without a swipe." },
-    "next": { "type": "handle", "required": true, "description": "The button on a slide, as @handle.name." },
-    "play": { "type": "handle", "required": true, "description": "The button that starts and pauses the timed move, as @handle.name." },
+    "previous": { "type": "handle", "press": true, "required": true, "description": "The button back a slide, as @handle.name. It is the way without a swipe." },
+    "next": { "type": "handle", "press": true, "required": true, "description": "The button on a slide, as @handle.name." },
+    "play": { "type": "handle", "press": true, "required": true, "description": "The button that starts and pauses the timed move, as @handle.name." },
     "controls": { "type": "handle", "description": "The part that holds previous and next, as @handle.name. The timed move waits while the pointer or focus is there." }
   },
   "raises": { "move": { "key": "string", "index": "number", "reason": "string" } },

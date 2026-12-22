@@ -56,6 +56,7 @@ function checkCard(definition: Definition, card: BehaviourCard, out: Problem[]):
     if (!(BEHAVIOUR_READ_TYPES as readonly string[]).includes(read?.type)) fail(`"${card.name}" reads "${name}" as ${JSON.stringify(read?.type)}, which is not a kind of value a behaviour reads.`, where, `Use one of ${quoteList(BEHAVIOUR_READ_TYPES)}.`);
     if (!text(read?.description)) fail(`"${card.name}" reads "${name}" but does not say what it is.`, where, 'Give the read a "description".');
     if (read?.enum !== undefined && (read.type !== 'string' || !Array.isArray(read.enum) || !read.enum.every(text))) fail(`"${card.name}" gives "${name}" a list of values, but only a string read takes one.`, where, 'Give "enum" only to a read of type "string", as a list of words.');
+    if (read?.press !== undefined && (read.type !== 'handle' || typeof read.press !== 'boolean')) fail(`"${card.name}" says "${name}" is pressed, but only a handle read says so.`, where, 'Give "press": true only to a read of type "handle".');
   }
   const places = new Set<string>([...BEHAVIOUR_PLACES, ...Object.entries(reads).filter(([, read]) => read?.type === 'handle' || read?.type === 'parts').map(([name]) => name)]);
   for (const [place, attributes] of Object.entries(card.aria ?? {})) {
@@ -224,6 +225,7 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
         out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" "${name}" as ${JSON.stringify(isBind(value) ? `@${value.$bind}` : value)}, but it reads a ${read.type === 'parts' ? 'part repeated by a list' : 'part'} of this composition, by its handle.`, at, `Put "handle" on the part and give "${name}": "@handle.<name>".`));
         continue;
       }
+      if (read.press === true) checkPressed(visit, behaviour, name, handle, at, out);
       // A part one list repeats is pointed at from outside that list on purpose: the behaviour is given every copy of it.
       if (read.type === 'handle') bindShape(scope, value as Parameters<typeof bindShape>[1], at, out);
       continue;
@@ -244,6 +246,19 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
     if (!fits) out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" ${JSON.stringify(value)} as "${name}", which does not fit.`, at, read.enum !== undefined ? `Use one of ${quoteList(read.enum)}.` : `Give a ${read.type}, or bind it.`));
   }
   void node;
+}
+
+/**
+ * IR151: a part a behaviour waits to be pressed is a button: a block that raises `press`, and draws a button when it is coded.
+ * Words or a link would leave the behaviour deaf, and its claim that there is a way without a drag (2.5.1) false.
+ */
+function checkPressed(visit: Visit, behaviour: BehaviourCard, name: string, handle: string, at: string, out: Problem[]): void {
+  const { definition, card } = visit;
+  const part = [...nodesOf(card.composition ?? [])].find(one => one.handle === handle);
+  const used = part === undefined ? undefined : usedBy(definition, part);
+  if (used !== undefined && used.events?.['press'] !== undefined && (used.kind !== 'coded' || used.control === 'button')) return;
+  const what = part?.use === undefined ? 'an outlet' : `a "${part.use}"`;
+  out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" ${what} as "${name}", which a person cannot press.`, at, `Put the handle "${handle}" on a "button". "${behaviour.name}" waits for its press.`));
 }
 
 /** IR153 and IR156: what a behaviour needs beside it. */
@@ -274,7 +289,8 @@ function checkNeeds(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour:
     }
     // IR153: a way out of what the behaviour holds.
     const value = use.with?.[need.wayOut];
-    if (value === undefined) continue;
+    // Typed false never holds anyone, so it needs no way out of it.
+    if (value === undefined || value === false) continue;
     const same = (other: unknown): boolean => JSON.stringify(other) === JSON.stringify(value);
     // An overlay on the overlay stack is closed by the stack when it is dismissed (0053), so a dismiss beside it is a way out.
     const stacked = isOverlayCard(atom) && typeof node.handle === 'string';

@@ -135,6 +135,20 @@ describe('overlay looks as steps (#142, #143, #144, record 0047)', () => {
     expect(withProps('tabs', { gap: '0 md:2' })).toEqual([]);
   });
 
+  test("a toggle button's symbol may take a data colour: a symbol needs 3 to 1, not the 4.5 of words", () => {
+    expect(withProps('toggle-button', { icon: 'star', mark: 'filled', wash: 'clear', pressedtone: 'data-3' })).not.toContain('IR513');
+    expect(withProps('toggle-button', { icon: 'star', wash: 'clear', icontone: 'data-3' })).not.toContain('IR513');
+  });
+
+  test("a toggle button's symbol in a data colour under 3 to 1 is refused (IR513)", () => {
+    const pale = checkWith(definition => {
+      for (const brand of Object.values(definition.brands)) Object.assign(brand, { '--data-3': brand['--color-surface'] ?? '#FFFFFF' });
+      const node = firstUse(entry(definition, 'atoms-page').composition, 'toggle-button');
+      if (node !== undefined) node.props = { ...(node.props ?? {}), icon: 'star', mark: 'filled', wash: 'clear', pressedtone: 'data-3' };
+    });
+    expect(codes(pale)).toContain('IR513');
+  });
+
   test('a data colour that is not readable as words is refused as a number tone or a title tone (IR513)', () => {
     expect(withProps('tabs', { numbertone: 'data-3' })).toContain('IR513');
     expect(withProps('drawer', { titletone: 'data-3' })).toContain('IR513');

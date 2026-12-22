@@ -47,7 +47,7 @@ export function runGenerate(args: readonly string[]): number {
   // A site built with the address of its registry follows it live, and draws what the registry holds then (0089).
   if (definition.manifest.fixedAtBuild && (process.env['INREGISTER_URL'] ?? '').trim() !== '') {
     console.error(
-      'inregister.json has "fixedAtBuild", but INREGISTER_URL is set, so this site follows a registry live. A change there may use what a fixed build leaves out. Take "fixedAtBuild" out to keep following, or build without INREGISTER_URL. Nothing was written.',
+      'inregister.json has "fixedAtBuild", which is experimental and may change or go, but INREGISTER_URL is set, so this site follows a registry live. A change there may use what a fixed build leaves out. Take "fixedAtBuild" out to keep following, or build without INREGISTER_URL. Nothing was written.',
     );
     return 1;
   }

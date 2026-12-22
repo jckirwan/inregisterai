@@ -10,6 +10,7 @@ import { print, printDefault } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 import type { Change, Registry } from './registry.ts';
 import { migrationSteps } from './migrate.ts';
+import { formatPart } from './parts.ts';
 import { formatRecipe, formatRecipes, matchLine } from './recipes.ts';
 
 const text = (said: string, isError = false): { content: { type: 'text'; text: string }[]; isError?: boolean } => ({ content: [{ type: 'text', text: said }], ...(isError ? { isError: true } : {}) });
@@ -141,7 +142,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'get',
     {
       description:
-        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card, to send with register. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
+        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card, to send with register. For a behaviour or a formatter: its card and one use. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
       inputSchema: z.object({
         names: z.array(z.string()).optional(),
         words: z.array(z.string()).optional().describe('Look up words instead: a whole key such as "nav.pricing", or a start such as "nav." or "nav.*". Gives the text and the languages that lack it. Use this in place of opening the words file'),
@@ -168,6 +169,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
           const near = registry.find(name);
           return `There is no ${at === undefined || names.length > 1 ? `entry called "${name}"` : `placed block at "${at}" in "${name}"`}.${near.found.length === 0 ? '' : `\n${formatFound(near)}`}`;
         }
+        if (got.note !== undefined) return formatPart(got, print(got.card));
         const head = `${got.name} (${got.file})${got.locked ? ', from the released library: it can be used, not changed' : registry.outsideRelease(got.name) ? `, registered here, not in release ${version}: a site built on the release cannot draw it` : ''}`;
         // Every use of a block takes print: show, hide or only (0032). The card, or the blocks it is made from, says what a use that says nothing does.
         const note = recipe === undefined ? '' : `\nThis is the ${recipe.name} recipe (0062). It ${matchLine(recipe)}.`;
@@ -177,6 +179,8 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
         if (liveUrl !== undefined && (got.card as { level?: unknown }).level === 'page') purpose.push(`As HTML5: ${liveUrl}/pages/${encodeURIComponent(got.name)}`);
         return [`${head}${paper}${note}`, ...purpose, 'Outline:', got.outline, ...(got.words === undefined ? [] : ['Words it uses:', print(got.words).trimEnd()]), ...(full === true ? [print(got.card).trimEnd()] : [])].join('\n');
       });
+      // A formatter may have the name of a block, as "list" does. Both are given.
+      if (at === undefined) for (const name of names) if (registry.get(name)?.note === undefined) parts.push(...registry.parts(name).map(part => formatPart(part, print(part.card))));
       return text(parts.join('\n\n'), parts.every(part => part.startsWith('There is no ')));
     },
   );

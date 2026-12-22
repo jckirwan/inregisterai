@@ -78,6 +78,7 @@ export const MATERIAL: Readonly<Record<string, string>> = {
   send: 'send',
   bookmark: 'bookmark',
   'thumbs-up': 'thumb_up',
+  'thumbs-down': 'thumb_down',
   play: 'play_arrow',
   pause: 'pause',
   'volume-2': 'volume_up',
@@ -95,4 +96,4 @@ export const FLIP = ['chevron-right', 'chevron-left', 'arrow-right', 'arrow-left
  * Symbols with a filled form too, for a state shown by shape, such as a pressed star (issue 368). Each is added to both sets
  * as `<name>-filled`: Lucide's drawing filled, and Material's own filled symbol.
  */
-export const FILLED: readonly string[] = ['star'];
+export const FILLED: readonly string[] = ['star', 'thumbs-down'];

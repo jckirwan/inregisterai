@@ -38,6 +38,7 @@ const MOVES = ['up', 'down'] as const;
 
 /**
  * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `size`, `weight`, `tone`, `wash`, `outline`, `face`, `tracking`, `leading`, `case`, `icon`, `iconplace`, `iconsize`, `icontone`, `cardhover`, `reach`, `fieldheight`, `arrow`, `submits`, `disabled`. Text slots: `label`, `reason`, `badgelabel`. Event: `press`.
+ * With `done` and `donelabel`, it is a done step or task: the brand's check is its icon and the words are said after the label.
  * With `badgecount` and `badgelabel`, a count stands after the words in a badge, and the button is heard as "Columns, 2 hidden".
  *
  * `size`, `weight`, `tone` and `face` are steps of the brand's size, weight, tone and face scales. Without them the words take the brand's button size, weight and face, and the colour of their emphasis. A `tone` is held readable on the page's surfaces, so it is not drawn on a filled button; it replaces the words' colour in every state, so use it for a button drawn as a field, such as a select's.
@@ -68,7 +69,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel'] as const;
+  static readonly observedAttributes = ['iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'done', 'donelabel'] as const;
 
   declare label: string;
   declare density: string;
@@ -98,6 +99,8 @@ export class IrButton extends IrBlock {
   declare submits: string;
   declare badgecount: string;
   declare badgelabel: string;
+  declare done: string;
+  declare donelabel: string;
 
   #button: HTMLButtonElement | undefined;
   #words: HTMLSpanElement | undefined;
@@ -164,7 +167,9 @@ export class IrButton extends IrBlock {
     said.textContent = this.getAttribute('label') ?? '';
     this.#words = said;
     // An icon beside the words is hidden from a screen reader, which reads the label (0020).
-    const name = this.getAttribute('icon') ?? '';
+    // A done button is told so, and draws the brand's check as its icon.
+    const done = this.flag('done');
+    const name = done ? 'check' : (this.getAttribute('icon') ?? '');
     const filled = ['', 'primary', 'danger', 'success', 'warning'].includes(this.scaleStep('emphasis', ''));
     const icon = name === '' ? undefined : stepIcon(drawIcon(name), this.scaleStep('iconsize', ''), filled ? '' : this.scaleStep('icontone', ''));
     // The icon alone reacts to its card. The distance and timing are the brand's, and it stays still for less motion.
@@ -181,6 +186,14 @@ export class IrButton extends IrBlock {
     const badge = this.#counted(control);
     // A real space between them, so the words read as "Columns 2" and stay part of the name (2.5.3).
     if (badge !== undefined) label.push(document.createTextNode(' '), badge);
+    control.toggleAttribute('data-ir-done', done);
+    // The check is only a picture, so the words for it follow the label, out of sight.
+    if (done) {
+      const spoken = document.createElement('span');
+      spoken.className = 'ir:sr-only';
+      spoken.textContent = this.getAttribute('donelabel') ?? '';
+      label.push(document.createTextNode(' '), spoken);
+    }
     if (opens && !alone && this.choice('arrow', ['show', 'none'] as const, 'show') === 'show') {
       const arrow = drawIcon(this.getAttribute('arrowicon') || 'down');
       // The arrow is drawn at the brand's arrow size, which is the icon size unless the brand sets its own.

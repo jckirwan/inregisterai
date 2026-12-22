@@ -349,12 +349,17 @@ const isAction = (ref: OnRef): ref is ActionRef => typeof (ref as Partial<Action
  * Runs the steps of one event in the order written. Setting a local value, raising the composition's event and asking the
  * overlay stack stay in the page (0053) and happen at once. An action that hands back a run is waited for: the steps after it
  * run once it has worked, and not at all if it fails, so `["team.save", { "close": "edit" }]` closes only what was saved.
- * Each step reads the page as it is when it runs, so a raise after a set carries the new value. The whole run is handed back.
+ * Each step reads the page as it is when it runs, so a raise after a set carries the new value. The whole run is handed back,
+ * with what the page started for each raise (issue 368). An event no one ties to an action has nothing to hand back.
  */
 function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing, later?: () => Scope | undefined): Promise<unknown> | undefined {
+  // A raise does not hold up the steps after it, but the press that asked for it waits for what it started.
+  const raised: Promise<unknown>[] = [];
+  const whole = (run?: Promise<unknown>): Promise<unknown> | undefined => (raised.length === 0 ? run : Promise.allSettled(run === undefined ? raised : [...raised, run]));
   for (const [index, ref] of steps.entries()) {
     if (!isAction(ref)) {
-      answerOwn(ref, scope, drawing.overlays);
+      const run = answerOwn(ref, scope, drawing.overlays);
+      if (run !== undefined) raised.push(run);
       continue;
     }
     const work = (from: Scope): Record<string, unknown> => Object.fromEntries(Object.entries(ref.args ?? {}).map(([name, value]) => [name, resolveValue(value, from)]));
@@ -365,13 +370,13 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
     const run = drawing.onAction?.({ action: ref.action, args: work(scope), origin, ...(again === undefined ? {} : { again }) });
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
-    if (rest.length === 0) return run;
+    if (rest.length === 0) return whole(run);
     const after = run.then(() => (drawing.gone === true ? undefined : runSteps(rest, scope, origin, drawing, later)));
     // A failed action already says so where it runs; the steps after it are simply not taken.
     after.catch(() => undefined);
-    return after;
+    return whole(after);
   }
-  return undefined;
+  return whole();
 }
 
 /** A coded block: one element, made once. Its settings and words are set again when they change, and its slots kept up to date. */

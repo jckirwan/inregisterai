@@ -331,6 +331,9 @@ describe('what someone could try', () => {
     await expect(start({ key: 'short' })).rejects.toThrow('at least 32 characters');
     await expect(start({ definition: {} })).rejects.toThrow('cannot be drawn: the definition has no "manifest"');
     for (const follow of ['http://registry.example', 'ftp://127.0.0.1', 'registry.example', 'http://localhost.evil.example']) await expect(start({ follow })).rejects.toThrow('https://');
+    // A site fixed at build time follows no registry, so the page it is drawn from must be the one the browser has (0089).
+    await expect(start({ definition: { ...definition, fixed: true }, follow: 'https://registry.example' })).rejects.toThrow('"fixedAtBuild"');
+    expect((await ask({ page: 'account-page' }, {}, await start({ definition: { ...definition, fixed: true } }))).status).toBe(200);
     await expect(runDraw(['definition.json', '--port', '0'], { drawerFile: '' })).rejects.toThrow('INREGISTER_DRAW_KEY');
     await expect(runDraw(['definition.json', '--port', '0', '--host', '0.0.0.0'], { drawerFile: '' })).rejects.toThrow('Use:');
   });

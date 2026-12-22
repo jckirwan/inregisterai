@@ -49,7 +49,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. |
 | [layers-picture](#layers-picture) | atom | A picture of how the system fits together: four layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
 | [link](#link) | atom | Goes to another page. |
-| [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size. |
+| [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size. For the steps of a task a person presses, use the step-marker recipe, and for a long list an API pages, the paged-list recipe. |
 | [masonry](#masonry) | atom | Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks. |
 | [meter](#meter) | atom | A reading within a known range, such as storage used. |
 | [mosaic](#mosaic) | atom | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
@@ -82,7 +82,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
 | [text-field](#text-field) | atom | One line of typed input. Its label is read aloud by screen readers. |
 | [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. |
-| [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. |
+| [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. It is also a star, favourite or bookmark that stays on. |
 | [video](#video) | atom | A video, with captions. |
 | [wordmark](#wordmark) | atom | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
 
@@ -311,7 +311,7 @@ Shows that something is loading.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `small`, `regular`, `large`, `huge` | no |  |
+| `size` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 
 **Words**
 
@@ -349,11 +349,12 @@ Starts an action when pressed.
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
+| `done` | boolean |  | no | Marks a step or task that is done: the brand's check symbol takes the place of an icon, and donelabel is said after the words. In a list with the steps look the check stands in place of the step's number. |
 | `iconalone` | boolean |  | no | With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, give it an iconframe. |
 | `iconframe` | any | `square`, `padded` | no | Shows only the icon, in a frame of its own; the label stays as the name a screen reader says, and with no label nothing is drawn. square is at least the tap size each way with the second space step all round, as a close button is; with the text emphasis it is the bare symbol, with no fill and no edge, and under a pointer a wash of its own colour as strong as the brand's --symbol-hover-wash. padded is the tap height with room to the sides, as an icon button in a toolbar is, and less room at the compact density. |
 | `move` | any | `up`, `down` | no | Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. The reorder behaviour listens for it. Give icon or move, not both. |
 | `fieldheight` | boolean |  | no | Draws the button at the brand's field height instead of its button height, so a button drawn as a field, such as the trigger of a select, stands at the height of the text fields beside it. Not for the text emphasis. |
-| `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
 | `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default. |
@@ -405,6 +406,11 @@ Starts an action when pressed.
 - `reach: words` cannot go with `tap`. Both set how large the target is.
 - `paddinginline` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
 - `paddingblock` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
+- `done` needs `donelabel`. The check is only a picture, so a done button needs the words a screen reader says for it.
+- `donelabel` needs `done`. The words are said only for a done button.
+- `done` cannot go with `icon`. A done button draws the check as its icon.
+- `done` cannot go with `iconframe`. A done button draws the check as its icon.
+- `done` cannot go with `move`. A done button draws the check as its icon.
 - `arrowicon` needs `expands`. The arrow is the cue that a button opens a box, so there is no arrow to change without expands.
 - `expands` cannot go with `iconplace: end`. A button that opens a box draws its own arrow after its words, so an icon at its end would draw a second. Use arrowicon to change that arrow.
 
@@ -413,6 +419,7 @@ Starts an action when pressed.
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the button says. |
+| `donelabel` | plain | no | What a screen reader says after the words of a done button, such as "Done". |
 | `badgelabel` | plain | no | What a screen reader hears after the count, such as 'hidden'. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
@@ -1090,7 +1097,7 @@ A small symbol.
 |---|---|---|---|---|
 | `name` | string (icon) |  | no |  |
 | `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Draws the symbol in the colour of a message's tone, a brand setting. With no name it draws the tone's own symbol, so a tone never rests on colour alone. Left out, or none, the symbol is in the colour of the words around it, and a name is needed (IR173). |
-| `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `framed` | boolean |  | no | Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message or an empty page. |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none. |
@@ -1270,11 +1277,11 @@ Goes to another page.
 
 ### list
 
-A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size.
+A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size. For the steps of a task a person presses, use the step-marker recipe, and for a long list an API pages, the paged-list recipe.
 
 - **Level:** atom
 - **Web element:** `<ir-list>`, exported as `IrList`
-- **Other names:** `bullet-list`
+- **Other names:** `bullet-list`, `stepper-list`, `step-marker-list`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/list.json`
@@ -1289,7 +1296,7 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 | `markertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `separatortone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
-| `look` | any | `none`, `trail`, `pages`, `steps` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. With steps it is the steps of a task: one line that wraps with a short line between two steps, each step's button saying its number in a ring before its words, the ring of the current step filled, and the check symbol in place of the number on a button that shows it. Every value is a brand setting. The default is none. |
+| `look` | any | `none`, `trail`, `pages`, `steps` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. With steps it is the steps of a task, and every item is a button: one line that wraps with a short line between two steps, each button saying its number in a ring before its words, the ring of the current step filled, and a button told it is done showing the check in place of its number. Every value is a brand setting. The default is none. |
 | `edges` | any | `words`, `icon-only`, `icon-only-narrow` | no | With the pages look, what a link to the page before or after shows. With icon-only only its symbol is seen, and with icon-only-narrow only below the small screen size. Its words are still required and a screen reader still reads them, so the link keeps its name. Words is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelledby` | string |  | no | A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list. |
@@ -1302,15 +1309,12 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 - `look: pages` cannot go with `separator`. The pages look draws its links apart, each with its own edge, so a separator of words between them would be noise.
 - `separator` needs `kind: inline` or `look: trail`. The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another. It is drawn in an inline list and in a trail.
 - `edges` needs `look: pages`. Previous and next are only drawn by the pages look, so there is nothing to hide the words of in any other list.
-- `done` needs `look: steps`. Only the steps look draws done steps, so the word for one says nothing in any other list.
-- `look: steps` needs `done`. A done step's check is only a picture, so the list needs the word a screen reader says for it.
 - `separatortone` needs `separator`. The separator tone colours the separator between the items, so it does nothing in a list with no separator.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
-| `done` | plain | no | With the steps look, which needs it, what a screen reader says after the words of a done step, one whose button shows the check symbol, such as "Done". |
 | `separator` | plain | no | With kind inline or the trail look, what is shown between two items, such as a middle dot or a slash. With the trail look it takes the place of the brand's next symbol. It is never shown after the last item, and a screen reader does not say it: the list says how many items it has. |
 
 **Slots:** `items`
@@ -1399,7 +1403,7 @@ A field for a number.
 
 - **Level:** atom
 - **Web element:** `<ir-number-field>`, exported as `IrNumberField`
-- **Other names:** `number-input`, `stepper`
+- **Other names:** `number-input`, `numeric-stepper-input`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -1514,7 +1518,7 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 | `underline` | any | `line`, `none` | no | Whether the link look has a line under its words. None is allowed only with a bold or heavy weight, so the link is still marked by more than colour (WCAG 1.4.1). Line is the default. The button look has no line. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
-| `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `show` | any | `words`, `icon-only` | no | With icon-only only the icon is seen. The words are still required, and a screen reader still reads them, so the link keeps its name. The link stays the brand's tap size. Words is the default. |
 | `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
@@ -1808,7 +1812,7 @@ Paragraphs, headings, lists and pictures, with bold, emphasis, links and line br
 |---|---|---|---|---|
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
-| `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
+| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `value` | list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, leftOut?: string } |  | yes | The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. A part with a `link` may take `opens`: `new` opens it in a new window, and needs the `newwindowlabel` words. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. |
 | `picturebacking` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
@@ -2027,7 +2031,7 @@ Places blocks one under another. With wash set to action it is a section filled 
 
 - **Level:** atom
 - **Web element:** `<ir-stack>`, exported as `IrStack`
-- **Other names:** `vstack`, `column`
+- **Other names:** `vstack`, `column`, `filled-section`, `call-to-action`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/stack.json`
@@ -2443,11 +2447,11 @@ A field for a time. It uses the browser's own time control.
 
 ### toggle-button
 
-A button that stays pressed or not pressed.
+A button that stays pressed or not pressed. It is also a star, favourite or bookmark that stays on.
 
 - **Level:** atom
 - **Web element:** `<ir-toggle-button>`, exported as `IrToggleButton`
-- **Other names:** none
+- **Other names:** `star`, `favourite`, `favorite`, `bookmark`, `stays-pressed`
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -2458,8 +2462,12 @@ A button that stays pressed or not pressed.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `pressed` | boolean |  | no | Whether it starts pressed. |
-| `mark` | any | `tick`, `none`, `filled` | no | Whether a pressed button shows a tick before its words. Tick is the default, so the state never rests on colour. Filled draws the filled form of icon in place of it while pressed, such as a filled star, with no tick: the icon set must have it as the name with -filled. With wash clear the fill is gone and the filled symbol takes the brand's --chosen-line, or --pick-line, held to 3 to 1. Use none where the pressed state shows another way that is not colour alone, such as the heavier edge a segmented row draws round the pressed segment. |
+| `mark` | any | `tick`, `none`, `filled` | no | Whether a pressed button shows a tick before its words. Tick is the default, so the state never rests on colour. Filled draws the filled form of icon in place of it while pressed, such as a filled star, with no tick: the icon set must have it as the name with -filled. With filled, wash and outline none hold pressed or not; with wash clear the filled symbol takes pressedtone, or the brand's --chosen-line or --pick-line. A star, amber when pressed with nothing behind it: icon star, mark filled, wash clear, outline none, icontone muted, pressedtone data-3, iconsize small, tap compact, iconalone. A thumbs-down, on a soft square when pressed: icon thumbs-down, mark filled, wash clear, outline none, icontone muted, pressedwash muted, iconsize tiny, tap compact, iconalone. Use none where the pressed state shows another way that is not colour alone, such as the heavier edge a segmented row draws round the pressed segment. |
 | `icon` | string (icon) |  | no | A symbol drawn before the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
+| `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
+| `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `pressedtone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `pressedwash` | any | `muted`, `danger`, `clear`, `action` | no |  |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself. |
 | `tap` | any | `compact`, `roomy` | no |  |
@@ -2472,6 +2480,13 @@ A button that stays pressed or not pressed.
 
 - `mark: filled` needs `icon`. It draws the filled form of the icon, so there must be one.
 - `mark: none` cannot go with `wash`. A wash takes the pressed fill away, so with no mark the states would differ by colour alone (WCAG 1.4.1). Keep the tick, or give an icon with mark filled.
+- `mark: none` cannot go with `pressedwash`. With no mark, a pressed fill would be all that changes, so the states would differ by colour alone (WCAG 1.4.1). Keep the tick, or give an icon with mark filled.
+- `iconsize` needs `icon`. It sizes the symbol, so there must be one.
+- `icontone` needs `icon`. It colours the symbol, so there must be one.
+- `icontone` needs `wash: clear`. A tone is held readable on the page, not on a fill. Set wash to clear. A fill for the pressed state alone is pressedwash.
+- `pressedtone` needs `mark: filled`. It colours the filled symbol, so pressed is never told by colour alone (WCAG 1.4.1).
+- `pressedtone` needs `wash: clear`. A tone is held readable on the page, not on a fill. Set wash to clear.
+- `pressedtone` cannot go with `pressedwash`. A tone is held readable on the page, not on a fill. Leave pressedtone out: the symbol takes the words colour of the wash.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 
 **Words**

@@ -2,20 +2,25 @@
   "name": "toggle-button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A button that stays pressed or not pressed.",
+  "aliases": ["star", "favourite", "favorite", "bookmark", "stays-pressed"],
+  "purpose": "A button that stays pressed or not pressed. It is also a star, favourite or bookmark that stays on.",
   "targets": { "web": "../../packages/web/src/blocks/toggle-button.ts" },
   "control": "button",
   "props": {
     "pressed?": { "type": "boolean", "description": "Whether it starts pressed." },
     "mark?": {
       "enum": ["tick", "none", "filled"],
-      "description": "Whether a pressed button shows a tick before its words. Tick is the default, so the state never rests on colour. Filled draws the filled form of icon in place of it while pressed, such as a filled star, with no tick: the icon set must have it as the name with -filled. With wash clear the fill is gone and the filled symbol takes the brand's --chosen-line, or --pick-line, held to 3 to 1. Use none where the pressed state shows another way that is not colour alone, such as the heavier edge a segmented row draws round the pressed segment."
+      "description": "Whether a pressed button shows a tick before its words. Tick is the default, so the state never rests on colour. Filled draws the filled form of icon in place of it while pressed, such as a filled star, with no tick: the icon set must have it as the name with -filled. With filled, wash and outline none hold pressed or not; with wash clear the filled symbol takes pressedtone, or the brand's --chosen-line or --pick-line. A star, amber when pressed with nothing behind it: icon star, mark filled, wash clear, outline none, icontone muted, pressedtone data-3, iconsize small, tap compact, iconalone. A thumbs-down, on a soft square when pressed: icon thumbs-down, mark filled, wash clear, outline none, icontone muted, pressedwash muted, iconsize tiny, tap compact, iconalone. Use none where the pressed state shows another way that is not colour alone, such as the heavier edge a segmented row draws round the pressed segment."
     },
     "icon?": {
       "type": "string",
       "format": "icon",
       "description": "A symbol drawn before the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label."
     },
+    "iconsize?": "scale:icon",
+    "icontone?": "scale:tone",
+    "pressedtone?": "scale:tone",
+    "pressedwash?": "scale:wash",
     "density?": "scale:density",
     "disabled?": {
       "type": "boolean",
@@ -39,6 +44,33 @@
       "if": { "mark": "none" },
       "refuses": "wash",
       "why": "A wash takes the pressed fill away, so with no mark the states would differ by colour alone (WCAG 1.4.1). Keep the tick, or give an icon with mark filled."
+    },
+    {
+      "if": { "mark": "none" },
+      "refuses": "pressedwash",
+      "why": "With no mark, a pressed fill would be all that changes, so the states would differ by colour alone (WCAG 1.4.1). Keep the tick, or give an icon with mark filled."
+    },
+    { "if": "iconsize", "needs": "icon", "why": "It sizes the symbol, so there must be one." },
+    { "if": "icontone", "needs": "icon", "why": "It colours the symbol, so there must be one." },
+    {
+      "if": "icontone",
+      "needs": { "wash": "clear" },
+      "why": "A tone is held readable on the page, not on a fill. Set wash to clear. A fill for the pressed state alone is pressedwash."
+    },
+    {
+      "if": "pressedtone",
+      "needs": { "mark": "filled" },
+      "why": "It colours the filled symbol, so pressed is never told by colour alone (WCAG 1.4.1)."
+    },
+    {
+      "if": "pressedtone",
+      "needs": { "wash": "clear" },
+      "why": "A tone is held readable on the page, not on a fill. Set wash to clear."
+    },
+    {
+      "if": "pressedtone",
+      "refuses": "pressedwash",
+      "why": "A tone is held readable on the page, not on a fill. Leave pressedtone out: the symbol takes the words colour of the wash."
     },
     {
       "if": "density",

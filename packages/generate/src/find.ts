@@ -92,6 +92,8 @@ export interface FindResult {
   readonly found: readonly Found[];
   /** Names that were asked for and are left out on purpose. */
   readonly leftOut: readonly SharedListLeftOut[];
+  /** Formatters (0067) that fit, which show a value as words. Only a registry adds them: the shared list does not hold them. */
+  readonly formatters?: readonly { readonly name: string; readonly purpose: string }[];
 }
 
 const MAX_FOUND = 8;
@@ -119,6 +121,18 @@ function scoreEntry(wanted: readonly string[], entry: SharedListEntry): { score:
   const byPurpose = (20 * wanted.filter(word => word.length >= 3 && purpose.some(part => part === word || part === `${word}s`)).length) / wanted.length;
   if (byName >= byAlias && byName >= byPurpose) return { score: byName, matched: 'name' };
   return byAlias >= byPurpose ? { score: byAlias, matched: 'alias' } : { score: byPurpose, matched: 'purpose' };
+}
+
+/** The formatters whose name fits a search, or whose purpose has every word of it, best first. */
+export function findFormatters(formatters: Readonly<Record<string, { readonly purpose: string }>>, query: string): { name: string; purpose: string }[] {
+  const wanted = words(query);
+  if (wanted.length === 0) return [];
+  return Object.entries(formatters)
+    .map(([name, { purpose }]) => ({ name, purpose, score: Math.max(scoreName(wanted, wanted.join('-'), name), wanted.every(word => word.length >= 3 && words(purpose).includes(word)) ? 20 : 0) }))
+    .filter(one => one.score > 0)
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+    .slice(0, 4)
+    .map(({ name, purpose }) => ({ name, purpose }));
 }
 
 /** Searches the shared list by name, other name and purpose. Also says when a name was left out on purpose. */
@@ -158,6 +172,8 @@ export function find(list: SharedList, query: string): FindResult {
 
 /** The answer as plain lines for a person to read. */
 export function formatFound(result: FindResult): string {
+  const formatters = result.formatters ?? [];
+  const shown = formatters.length === 0 ? '' : `\n\nFormatters, which show a value as words (use as "@<value> as <name>", read with get):\n${formatters.map(one => `- ${one.name}: ${one.purpose}`).join('\n')}`;
   const lines: string[] = [];
   for (const item of result.leftOut) {
     lines.push(`"${item.name}" is left out on purpose. ${item.reason}`);
@@ -167,7 +183,7 @@ export function formatFound(result: FindResult): string {
   }
   if (result.found.length === 0) {
     lines.push(`Nothing on the shared list matches "${result.query}".`);
-    return lines.join('\n');
+    return `${lines.join('\n')}${shown}`;
   }
   for (const item of result.found) {
     if (item.behaviour !== undefined) {
@@ -194,5 +210,5 @@ export function formatFound(result: FindResult): string {
     if (item.events.length > 0) lines.push(`  events:      ${item.events.join(', ')}`);
     lines.push(`  on paper:    ${item.print === 'hidden' ? 'hidden in print' : 'prints'} (a use may say print: show, hide or only)`);
   }
-  return lines.join('\n');
+  return `${lines.join('\n')}${shown}`;
 }

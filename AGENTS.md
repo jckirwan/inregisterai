@@ -71,6 +71,8 @@ bun run live-site           # the site following a local registry over /live, in
 bun run state-cost          # a state change touches only the parts that read it, within tools/state-cost/budgets.json, in Chromium
 ```
 
+A test or tool that opens a browser imports `chromium` from `tools/browser/playwright.ts`, so that Node drives it: driven from Bun it hangs at random. Node 20 or later must be on the PATH, and `tools/browser/browser.test.ts` holds the rule.
+
 Report the real output of these, not what you expect them to say. The sharded runs take at most about half the CPU cores at once; on a busy machine set `SHARD_JOBS` lower, since a starved browser makes the gate flaky.
 
 ## How changes get in

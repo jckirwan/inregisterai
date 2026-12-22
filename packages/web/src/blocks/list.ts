@@ -38,8 +38,8 @@ const PAGES =
 /**
  * The `steps` look (0087): the steps of a task as markers, as a stepper draws them. One line that wraps, with a short line in
  * the brand's line colour between two steps. Each step's button says its number before its words, in a ring the size of a
- * badge. The ring of the current step is filled. A done step, one whose button shows the `check` symbol, has that symbol in
- * place of its number. The number and the line are drawn by CSS, so nothing is added for a framework to trip on.
+ * badge. The ring of the current step is filled. A button told it is `done` shows its check in place
+ * of its number. The number and the line are drawn by CSS, so nothing is added for a framework to trip on.
  */
 const STEPS = 'ir:flex-row ir:flex-wrap ir:items-center ir:gap-ir-2 ir:[&>*]:list-none! ir:ir-steps';
 
@@ -60,14 +60,14 @@ const SEPARATOR = 'irSeparator';
  * An inline list puts its items in one line and its separator between them, never after the last; the check refuses a
  * separator on a list that is not inline (IR136).
  *
- * With the `steps` look the items are the steps of a task, and the text slot `done` is said after a done step (0087).
+ * With the `steps` look the items are the steps of a task, each a button; a button that is done says so itself (0087).
  *
  * `look` gives a look to what is placed in it, from a closed list (0055). With `trail` the list is a trail of links: in one
  * line, with the brand's `next` symbol after every item but the last. The symbols are the list's own, marked
  * `data-ir-separator` and hidden from a screen reader, and are put right again whenever the page adds, removes or moves an item.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone', 'done'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone'] as const;
 
   declare kind: string;
   declare size: string;
@@ -80,7 +80,6 @@ export class IrList extends IrBlock {
   declare labelledby: string;
   declare leading: string;
   declare markertone: string;
-  declare done: string;
 
   /** The items the page gave, in order: every child but the list's own symbols. */
   #items(): HTMLElement[] {
@@ -172,30 +171,7 @@ export class IrList extends IrBlock {
     }
   }
 
-  /**
-   * With the steps look, the words of `done` after the words of a done step, for a screen reader: its check is only a picture.
-   * A button draws its words again when they change, so this runs again whenever anything inside the list changes.
-   */
-  #sayDone(): void {
-    const words = this.choice('look', LOOKS, 'none') === 'steps' ? (this.getAttribute('done') ?? '') : '';
-    for (const item of this.#items()) {
-      const button = item.querySelector('button');
-      if (button === null) continue;
-      const there = button.querySelector<HTMLElement>(':scope > [data-ir-done]');
-      const wanted = words !== '' && item.getAttribute('icon') === 'check' ? ` ${words}` : '';
-      if (wanted === '') there?.remove();
-      else if (there === null) {
-        const said = document.createElement('span');
-        said.dataset.irDone = '';
-        said.className = 'ir:sr-only';
-        said.textContent = wanted;
-        button.append(said);
-      } else if (there.textContent !== wanted) there.textContent = wanted;
-    }
-  }
-
   #keep(): void {
-    this.#sayDone();
     this.#mirror();
     this.#separate();
     this.#chevrons();
@@ -206,16 +182,15 @@ export class IrList extends IrBlock {
 
   /** A link draws its words again without the list being told, so the pages look watches what is inside its items. */
   #watchInside(): void {
-    const look = this.choice('look', LOOKS, 'none');
-    if (look !== 'pages' && look !== 'steps') {
+    const pages = this.choice('look', LOOKS, 'none') === 'pages';
+    if (!pages) {
       this.#inside?.disconnect();
       this.#inside = undefined;
       return;
     }
     if (this.#inside !== undefined || typeof MutationObserver !== 'function') return;
     this.#inside = new MutationObserver(() => {
-      this.#sayDone();
-      this.#chevrons();
+        this.#chevrons();
       this.#hideWords();
     });
     this.#inside.observe(this, { childList: true, subtree: true });

@@ -390,7 +390,7 @@ A site that follows a registry still loads only the blocks it was built with. A 
 
 ### A site fixed at build time
 
-Following the registry is the normal way, and it needs the whole library: the next change may use any atom. A site that will never follow one may say so, and ship less ([0089](decisions/0089-a-site-may-be-fixed-at-build-time.md)). It is off unless asked for.
+**This is experimental, and may change or go.** Following the registry live is the normal way, and it needs the whole library: the next change may use any atom. A site that will never follow one may say so, and ship less ([0089](decisions/0089-a-site-may-be-fixed-at-build-time.md)). It is off unless asked for. It stops brand and word changes as well, though it leaves both whole: each then needs a new build.
 
 ```json
 { "fixedAtBuild": true }
@@ -410,7 +410,7 @@ Name a block you place in code of your own, and on no page, in `keep`. In plain 
 { "fixedAtBuild": { "keep": ["slider"] } }
 ```
 
-`generate` refuses, and writes nothing, when `INREGISTER_URL` is set. A fixed page that calls `followRegistry` says why on the console and stays as built.
+`generate` refuses, and writes nothing, when `INREGISTER_URL` is set. `inregister draw` does not start with `--follow`. A fixed page that calls `followRegistry` says why on the console and stays as built.
 
 For a sample shop of about twenty atoms on two pages, gzipped:
 

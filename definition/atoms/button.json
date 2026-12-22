@@ -31,6 +31,10 @@
       "enum": ["start", "end"],
       "description": "Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left."
     },
+    "done?": {
+      "type": "boolean",
+      "description": "Marks a step or task that is done: the brand's check symbol takes the place of an icon, and donelabel is said after the words. In a list with the steps look the check stands in place of the step's number."
+    },
     "iconalone?": {
       "type": "boolean",
       "description": "With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, give it an iconframe."
@@ -180,6 +184,15 @@
       "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
     },
     {
+      "if": "done",
+      "needs": "donelabel",
+      "why": "The check is only a picture, so a done button needs the words a screen reader says for it."
+    },
+    { "if": "donelabel", "needs": "done", "why": "The words are said only for a done button." },
+    { "if": "done", "refuses": "icon", "why": "A done button draws the check as its icon." },
+    { "if": "done", "refuses": "iconframe", "why": "A done button draws the check as its icon." },
+    { "if": "done", "refuses": "move", "why": "A done button draws the check as its icon." },
+    {
       "if": "arrowicon",
       "needs": "expands",
       "why": "The arrow is the cue that a button opens a box, so there is no arrow to change without expands."
@@ -192,6 +205,11 @@
   ],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What the button says." },
+    "donelabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says after the words of a done button, such as \"Done\"."
+    },
     "badgelabel": {
       "shape": "plain",
       "required": false,

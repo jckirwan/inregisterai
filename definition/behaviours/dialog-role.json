@@ -5,7 +5,7 @@
   "aliases": ["non-modal-dialog", "popover-dialog", "panel-role"],
   "targets": { "web": "../../packages/web/src/behaviours/dialog-role.ts" },
   "reads": {
-    "by": { "type": "handle", "description": "The part that names the dialog, as @handle.name: the button that opens it." }
+    "by": { "type": "handle", "press": true, "description": "The part that names the dialog, as @handle.name: the button that opens it." }
   },
   "aria": { "control": ["role", "aria-labelledby", "tabindex"] },
   "wcag": [

@@ -16,7 +16,8 @@ import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, 
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, nestsTooDeep, unsafeBrandText } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
-import { find } from '../../generate/src/find.ts';
+import { partsNamed } from './parts.ts';
+import { find, findFormatters } from '../../generate/src/find.ts';
 import type { FindResult } from '../../generate/src/find.ts';
 import { writeGenerated } from '../../generate/src/index.ts';
 import { sharedList } from '../../generate/src/web.ts';
@@ -115,6 +116,8 @@ export interface Got {
   readonly outline?: string;
   /** For a page or a composite: the words it uses, by key, as they read in the default language. */
   readonly words?: Readonly<Record<string, unknown>>;
+  /** For a behaviour, a formatter or a name left out on purpose: what it is, and one use of it. */
+  readonly note?: string;
 }
 
 export interface RegistryEvent {
@@ -311,9 +314,18 @@ export class Registry {
     return this.#checked();
   }
 
+  /** The check, told which recipe gives each block a site may ask for and not hold, so a refusal can name it. */
+  #check(definition: Definition): Problem[] {
+    const fromRecipe: Record<string, string> = {};
+    // A recipe of the block's own name wins over one that is only made with it.
+    for (const recipe of this.recipes) for (const card of recipe.parts) fromRecipe[String(card['name'])] ??= recipe.name;
+    for (const recipe of this.recipes) fromRecipe[recipe.name] = recipe.name;
+    return check({ ...definition, fromRecipe });
+  }
+
   /** The check over the definition as it stands, run once per read of the files. */
   #checked(): Problem[] {
-    this.#problems ??= check(this.#definition);
+    this.#problems ??= this.#check(this.#definition);
     return this.#problems;
   }
 
@@ -350,7 +362,8 @@ export class Registry {
   find(words: string): FindResult {
     this.#catchUp();
     const result = find(sharedList(this.#definition), words);
-    return { ...result, found: result.found.map(item => (this.outsideRelease(item.name) ? { ...item, outsideRelease: true as const } : item)) };
+    const formatters = findFormatters(this.#definition.formatters ?? {}, words);
+    return { ...result, ...(formatters.length === 0 ? {} : { formatters }), found: result.found.map(item => (this.outsideRelease(item.name) ? { ...item, outsideRelease: true as const } : item)) };
   }
 
   /** The variant sets (0063) whose name, block, purpose or variant names have every word of the search, for `find`. */
@@ -388,9 +401,18 @@ export class Registry {
     return [...keys].sort().map(key => ({ key, text: said[key], missing: Object.keys(words).filter(language => words[language]?.[key] === undefined) }));
   }
 
+  /** The behaviours, formatters and names left out on purpose that have this name. `get` gives the first where no block has it. */
+  parts(name: string): readonly Got[] {
+    return partsNamed(this.#definition, this.recipes, name);
+  }
+
   /** One card in the shorthand, or one placed block of it when `at` is given. `undefined` when there is no such thing. */
   get(name: string, at?: string): Got | undefined {
     this.#catchUp();
+    if ((at === undefined || at === '') && !Object.hasOwn(this.#definition.entries, name) && !Object.hasOwn(this.#definition.variants ?? {}, name)) {
+      const [part] = this.parts(name);
+      if (part !== undefined) return part;
+    }
     const entry = Object.hasOwn(this.#definition.entries, name) ? this.#definition.entries[name] : undefined;
     if (entry === undefined) {
       // A variant set (0063) is read by its name like any card. It is never locked here: the door replaces only the ones it wrote.
@@ -680,7 +702,7 @@ export class Registry {
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
 
     // Every page is checked again, so a lock that would break a use that already sets it is refused (IR308).
-    const after = check(candidate);
+    const after = this.#check(candidate);
     const fresh = after.filter(problem => problem.severity === 'error' && !this.#checked().some(old => sameProblem(old, problem)));
     const added = [
       ...shapeProblems.map(problem => refusal(problem, '(the change)')),

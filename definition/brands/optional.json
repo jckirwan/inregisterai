@@ -455,6 +455,14 @@
     "purpose": "Whether the browser may draw a bold or an italic the font does not have, as a CSS font-synthesis value: none, or any of weight, style, small-caps and position. auto, the default, writes nothing, so the site's own choice stands.",
     "default": "auto"
   },
+  "--icon-size-tiny": {
+    "purpose": "How big a symbol is at the tiny step of the icon scale, for a mark in a long list. It may not be larger than the small step.",
+    "default": "14px"
+  },
+  "--toggle-hover-tint": {
+    "purpose": "How much of a toggle button's own words colour fills it while a pointer is on it, such as 8%. 0%, the default, draws none. The words and symbols must stay readable on it.",
+    "default": "0%"
+  },
   "--chosen-surface": {
     "purpose": "The fill behind a chosen control: a pressed toggle button, the chosen segment of a row, and a picked card. Left unset, they take --pick-surface, the fill of a tick box. Set it to give the chosen control a fill of its own, such as a near-black one, and leave the tick boxes as they are.",
     "default": "initial"

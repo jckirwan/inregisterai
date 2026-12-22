@@ -188,11 +188,11 @@ Search the shared list by what you need.
 |---|---|
 | `query` (string) | Words such as `download link`. Matches names, other names and purposes |
 
-The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), each with its settings, words, slots and events (so nobody opens a generated file to learn them), or the reason a name was left out on purpose. A coded block that is registered on this registry and is not in the release is marked `registered here, not in the release`: a site built on the release cannot draw it. It never writes.
+The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), each with its settings, words, slots and events (so nobody opens a generated file to learn them), or the reason a name was left out on purpose. Behaviours, formatters, recipes and variant sets that fit are named too. A coded block that is registered on this registry and is not in the release is marked `registered here, not in the release`: a site built on the release cannot draw it. It never writes.
 
 ### `get`
 
-Read entries by name.
+Read entries by name. Whatever `find` names, `get` gives. A behaviour comes with what it reads and raises, what it needs beside it, and one use taken from a composition. A formatter comes with its cases and one use. A name left out on purpose comes with what to use in its place. Where a formatter has the name of a block, as `list` does, both are given.
 
 | Input | |
 |---|---|

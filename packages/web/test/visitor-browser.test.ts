@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import type { Browser, BrowserContext, Page } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
 import { visitorBundle } from './dom/visitor-def.ts';
 
 const out = mkdtempSync(join(tmpdir(), 'ir-visitor-'));

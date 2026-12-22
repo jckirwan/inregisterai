@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "A field for a number.",
-  "aliases": ["number-input", "stepper"],
+  "aliases": ["number-input", "numeric-stepper-input"],
   "targets": { "web": "../../packages/web/src/blocks/number-field.ts" },
   "control": "input",
   "props": {

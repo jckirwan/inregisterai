@@ -385,6 +385,9 @@ export function buttonStateRules(tones?: Scale): string {
       return `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-outline-tone.ir-tone-${step}{border-color:${colour};--ir-button-hover-border-color:${colour};--ir-button-press-border-color:${colour}}`;
     }),
     ...pageToneRules(tones),
+    // A toggle button under a pointer takes a light fill: the brand's share of its own words colour, so it is light on a dark
+    // area too. 0%, the default, draws nothing.
+    '@media (hover:hover){ir-toggle-button>button:hover:not([aria-disabled="true"]):not(:disabled){background-image:linear-gradient(color-mix(in srgb,currentColor var(--toggle-hover-tint),transparent) 0 0)}}',
     `@media (hover:hover){:is(.ir-frame-button,.ir\\:ir-frame-button):hover:not([aria-disabled="true"]){${read('hover')}}}`,
     `:is(.ir-frame-button,.ir\\:ir-frame-button):active:not([aria-disabled="true"]){${read('press')}}`,
     '',
@@ -889,6 +892,7 @@ function fixedAtBuild(definition: Definition, outDir: string, whole: Record<stri
   if (mistakes.length > 0) throw new GenerateRefusal(`Fixed at build time: ${mistakes.join(', ')} would be left out and is still asked for. This is a fault in InRegisterAi. Take "fixedAtBuild" out of inregister.json and report it. Nothing was written.`);
   const css = fixedStylesheet(definition, outDir, reached);
   say(`Fixed at build time (fixedAtBuild): web/definition.json holds ${reached.names.size} of ${Object.keys(definition.entries).length} cards, with no text for people and tools. The shared list still holds them all.`);
+  say('This is experimental, and may change or go. Following a registry live is the normal way. This site follows none, so a change of a word or a brand needs a new build too.');
   say(
     css === undefined
       ? 'No stylesheet was trimmed: this definition has no released library, so its own build makes the stylesheet.'
