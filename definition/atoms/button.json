@@ -137,7 +137,11 @@
     },
     { "if": "padded", "refuses": "paddinginline", "why": "Both set the room to the sides." },
     { "if": "padded", "refuses": "paddingblock", "why": "Both set the room above and below." },
-    { "if": "padded", "refuses": { "reach": "words" }, "why": "One gives the button room and the other takes all of it away." },
+    {
+      "if": "padded",
+      "refuses": { "reach": "words" },
+      "why": "One gives the button room and the other takes all of it away."
+    },
     { "if": "iconsize", "needs": "icon", "why": "It sizes an icon, so it needs one." },
     { "if": "icontone", "needs": "icon", "why": "It colours an icon, so it needs one." },
     {
