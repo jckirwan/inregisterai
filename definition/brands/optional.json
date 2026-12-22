@@ -811,6 +811,14 @@
     "purpose": "The words on the clear wash. At least 4.5 against --wash-clear.",
     "default": "var(--color-text)"
   },
+  "--wash-action": {
+    "purpose": "The fill of the action wash (a section or a label filled with the brand's colour). Words on it use --wash-action-text, at least 4.5 against it. The default is the action colour.",
+    "default": "var(--color-action)"
+  },
+  "--wash-action-text": {
+    "purpose": "The words on the action wash, and every other colour a stack filled with it draws with. At least 4.5 against --wash-action. The default is the surface colour.",
+    "default": "var(--color-surface)"
+  },
   "--edge-none": {
     "purpose": "The edge colour for the none step of the edge scale. No edge.",
     "default": "transparent"

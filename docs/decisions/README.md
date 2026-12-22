@@ -86,6 +86,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0082](0082-a-site-may-choose-words-under-12px.md) | Proposed: a site may choose words under 12px in `inregister.json`, with a reason, and gets a warning (IR526). With nothing said it is refused as before. A site may add steps under `small` with `before`. Replaces one part of 0030 | UI config and brand: base UI config |
 | [0087](0087-a-step-marker-is-a-list-look-and-slides-move-only-when-asked.md) | Proposed, #341: `look: steps` on a list draws a step marker, and a `slides` behaviour with the `carousel` recipe is still until a person presses play, waits under pointer and focus, takes a swipe beside the buttons and moves nothing for less motion | Components: atoms; behaviours; recipes |
 | [0089](0089-a-site-may-be-fixed-at-build-time.md) | Proposed: a site may say it is fixed at build time (`fixedAtBuild`), and then ships the cards and stylesheet rules its pages reach. Following a registry live stays the normal way, and the two are refused together. The registry, `find` and `get` stay whole | Components: page registry, block registry. Releases |
+| [0090](0090-a-section-filled-with-the-action-colour.md) | Proposed: a section may be filled with the action colour, as the `action` step of the wash scale, with a floor. The other looks of #340 are built already, are a recipe, or are left out | UI config and brand: base UI config; Components: atoms |
 
 ## Adding one
 
