@@ -35,7 +35,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - If IR512 now names a badge, button, menu row or disclosure size, make it 12px or more, or allow small words.
 - If you added your own space or width steps named `1-5`, `2-5`, `3-5`, `4-5`, `tiny` or `short`, rename them.
 - If you registered `listbox-select`, register it again. The old copy keeps a choice that was picked over a new value from the page.
-- A step written long with a value too short for it is now refused (IR321). Write the value the fix names.
+- In a step written long, `{ "action": ..., "args": ... }`, write `{ "$bind": "event.value" }` and not `"@event.value"` (IR321).
 - A `--heading-size` under 17.2px is now a warning. A build that allows no warnings needs it at 17.2px or more.
 - A size the check cannot read on `--text-badge`, `--button-size`, `--menu-row-size` or `--disclosure-size` is now refused. Write it as a length such as 13px.
 
