@@ -4,7 +4,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
+import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -492,7 +492,7 @@ function variantsOf(definition: Definition): Record<string, Record<string, Recor
   const out: Record<string, Record<string, Record<string, unknown>>> = Object.create(null) as Record<string, Record<string, Record<string, unknown>>>;
   for (const set of Object.values(definition.variants ?? {})) {
     const own = (out[set.block] ??= Object.create(null) as Record<string, Record<string, unknown>>);
-    for (const [name, body] of Object.entries(set.variants ?? {})) own[name] = { ...body.settings };
+    for (const [name, body] of Object.entries(set.variants ?? {})) own[variantKey(set, name)] = { ...body.settings };
   }
   return out;
 }

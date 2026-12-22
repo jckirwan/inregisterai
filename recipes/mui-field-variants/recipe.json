@@ -7,7 +7,7 @@
       "importFrom": "@mui/material/TextField",
       "page": "mui-text-field",
       "props": {
-        "variant=outlined": "text-field variant: outlined"
+        "variant=outlined": "text-field variant: mui.outlined"
       },
       "parity": {
         "visual": 51.13,

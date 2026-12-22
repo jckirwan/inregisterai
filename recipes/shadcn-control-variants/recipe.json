@@ -7,7 +7,7 @@
       "importFrom": "@/components/ui/checkbox",
       "page": "shadcn-checkbox",
       "props": {
-        "label (font-medium leading-none)": "checkbox variant: labelled"
+        "label (font-medium leading-none)": "checkbox variant: shadcn.labelled"
       },
       "parity": {
         "visual": 7.69,
@@ -24,7 +24,7 @@
       "importFrom": "@/components/ui/radio-group",
       "page": "shadcn-radio-group",
       "props": {
-        "label": "radio variant: labelled"
+        "label": "radio variant: shadcn.labelled"
       },
       "parity": {
         "visual": 3.16,
@@ -41,7 +41,7 @@
       "importFrom": "@/components/ui/switch",
       "page": "shadcn-switch",
       "props": {
-        "label": "switch variant: labelled"
+        "label": "switch variant: shadcn.labelled"
       },
       "parity": {
         "visual": 26.26,

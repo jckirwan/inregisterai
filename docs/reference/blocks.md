@@ -213,7 +213,7 @@ A short label that marks a status or a role.
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
 | `outline` | any | `none`, `faint`, `strong` | no |  |
-| `variant` | any | `secondary`, `destructive`, `outline` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.secondary`, `shadcn.destructive`, `shadcn.outline` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -366,7 +366,7 @@ Starts an action when pressed.
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `arrowicon` | string (icon) |  | no | The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle. |
-| `variant` | any | `text`, `outlined`, `contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `mui.text`, `mui.outlined`, `mui.contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -432,7 +432,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
-| `variant` | any | `panel` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.panel` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -507,7 +507,7 @@ One yes or no.
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the box shows, as the box that picks a row of a data grid. It still names the box for a screen reader, and the box keeps its tap size. |
-| `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -1636,7 +1636,7 @@ One choice out of a few. Radios with the same name work as a set.
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
-| `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -2034,7 +2034,7 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `track` | any | `none`, `faint`, `strong` | no |  |
-| `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -2114,7 +2114,7 @@ A label. Without anything inside it is a plain filled chip. With a fill it takes
 | `outline` | any | `none`, `faint`, `strong` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
-| `variant` | any | `filled`, `outlined` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `mui.filled`, `mui.outlined` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2253,7 +2253,7 @@ One line of typed input. Its label is read aloud by screen readers.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `labelplace` | any | `above`, `inside` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. |
-| `variant` | any | `tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2335,7 +2335,7 @@ A button that stays pressed or not pressed.
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
 | `outline` | any | `none`, `faint`, `strong` | no |  |
 | `iconalone` | boolean |  | no | With true and an icon placed in it, only the icon shows. The label stays as the name a screen reader says, so it is still required. |
-| `variant` | any | `ghost` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
+| `variant` | any | `shadcn.ghost` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 

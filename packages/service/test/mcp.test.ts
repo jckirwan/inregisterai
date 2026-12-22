@@ -265,4 +265,20 @@ describe('the MCP server over stdio', () => {
     expect((await call('find', { query: 'mcp-probe' })).text).toContain('mcp-probe-variants: for badge, gives calm');
     expect((await call('get', { names: ['mcp-probe-variants'] })).text).toContain('"block": "badge"');
   });
+
+  test('a third set gives default, text and link beside the shipped sets, within its own name (0070, #338)', async () => {
+    const look = (settings: Record<string, string>) => ({ settings });
+    const set = { name: 'antd-button-variants', kind: 'variants', block: 'button', as: 'antd', purpose: 'Third looks for the button.', variants: { default: look({ wash: 'muted' }), text: look({ wash: 'clear' }), link: look({ weight: 'bold' }) } };
+    const unnamed = await call('register', { cards: [{ ...set, as: 'Ant D' }] });
+    expect(unnamed.text).toContain('IR174');
+    const good = await call('register', { cards: [set] });
+    expect(good.isError).toBe(false);
+    expect((await call('find', { query: 'antd-button' })).text).toContain('gives antd.default, antd.text, antd.link');
+    // Sent again it replaces itself, and a set with bare names of its own sits beside it.
+    expect((await call('register', { cards: [set] })).isError).toBe(false);
+    const own = { name: 'site-button-variants', kind: 'variants', block: 'button', purpose: 'The site\'s own looks.', variants: { default: look({ wash: 'muted' }) } };
+    expect((await call('register', { cards: [own] })).isError).toBe(false);
+    const removed = await call('register', { removeCards: ['antd-button-variants', 'site-button-variants'] });
+    expect(removed.isError).toBe(false);
+  });
 });

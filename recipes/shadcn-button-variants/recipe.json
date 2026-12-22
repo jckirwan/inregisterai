@@ -7,12 +7,12 @@
       "importFrom": "@/components/ui/button",
       "page": "shadcn-button",
       "props": {
-        "variant=default": "button variant: default",
-        "variant=outline": "button variant: outline",
-        "variant=secondary": "button variant: secondary",
-        "variant=ghost": "button variant: ghost",
-        "variant=destructive": "button variant: destructive",
-        "variant=link": "button variant: link"
+        "variant=default": "button variant: shadcn.default",
+        "variant=outline": "button variant: shadcn.outline",
+        "variant=secondary": "button variant: shadcn.secondary",
+        "variant=ghost": "button variant: shadcn.ghost",
+        "variant=destructive": "button variant: shadcn.destructive",
+        "variant=link": "button variant: shadcn.link"
       },
       "parity": {
         "visual": 16.35,

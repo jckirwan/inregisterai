@@ -2,6 +2,7 @@
   "name": "mui-button-variants",
   "kind": "variants",
   "block": "button",
+  "as": "mui",
   "purpose": "The MUI button looks as named looks of the button atom: text, outlined and contained, each a step of the brand's button emphasis.",
   "aliases": ["button variants", "mui button"],
   "variants": {

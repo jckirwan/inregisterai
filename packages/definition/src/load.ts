@@ -371,6 +371,16 @@ export function loadDefinition(root: string): Definition {
   };
 }
 
+/** The name a use picks a variant by: `antd.default` where the set says `"as": "antd"`, and the bare name where it does not (0070). */
+export function variantKey(set: Pick<VariantCard, 'as'>, name: string): string {
+  return typeof set.as === 'string' && set.as !== '' ? `${set.as}.${name}` : name;
+}
+
+/** The names a set's looks are picked by, or none for a card whose `variants` is not a group. */
+export function variantKeys(set: VariantCard): string[] {
+  return typeof set.variants === 'object' && set.variants !== null ? Object.keys(set.variants).map(name => variantKey(set, name)) : [];
+}
+
 /**
  * Gives each block that has a variant set (0063) one more setting, `variant`, whose steps are the variants' names, so a use is held
  * to the names as to any step. Changes `entries` in place. A name already there stays, so doing it twice changes nothing.
@@ -380,7 +390,7 @@ export function withVariantSettings(entries: Record<string, BlockCard | PageCard
     const target = entries[card.block];
     if (target === undefined || typeof card.variants !== 'object' || card.variants === null) continue;
     const have = target.props?.properties ?? {};
-    const named = [...new Set([...((have['variant']?.enum ?? []) as readonly string[]), ...Object.keys(card.variants)])];
+    const named = [...new Set([...((have['variant']?.enum ?? []) as readonly string[]), ...variantKeys(card)])];
     entries[card.block] = {
       ...target,
       props: { type: 'object', ...target.props, properties: { ...have, variant: { enum: named, description: 'A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant\'s.' } } },

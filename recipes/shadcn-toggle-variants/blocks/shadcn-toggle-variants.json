@@ -2,6 +2,7 @@
   "name": "shadcn-toggle-variants",
   "kind": "variants",
   "block": "toggle-button",
+  "as": "shadcn",
   "purpose": "The shadcn/ui toggle as a named look of the toggle button: ghost, with no fill and no edge until it is pressed.",
   "aliases": ["toggle variants", "shadcn toggle"],
   "variants": { "ghost": { "purpose": "No fill and no edge.", "settings": { "wash": "clear", "outline": "none" } } }

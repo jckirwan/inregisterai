@@ -3,9 +3,9 @@ import { checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
-const set = (settings: Record<string, unknown>, block = 'badge', variant = 'quiet') => ({
+const set = (settings: Record<string, unknown>, block = 'badge', variant = 'quiet'): { name: string; kind: 'variants'; block: string; as?: string; purpose: string; file: string; variants: Record<string, { settings: Record<string, unknown> }> } => ({
   name: 'test-variants',
-  kind: 'variants' as const,
+  kind: 'variants',
   block,
   purpose: 'A test set.',
   file: 'recipes/test/blocks/test-variants.json',
@@ -19,7 +19,7 @@ const withSet = (card: ReturnType<typeof set>) =>
 
 describe('variants (0063): named looks that point only at brand settings and steps', () => {
   test('the sample passes with the shadcn badge variants registered, and a use may pick one', () => {
-    expect(checkPage([{ use: 'badge', props: { variant: 'secondary' }, text: { label: { $word: 'plans.choose' } } }])).toEqual([]);
+    expect(checkPage([{ use: 'badge', props: { variant: 'shadcn.secondary' }, text: { label: { $word: 'plans.choose' } } }])).toEqual([]);
   });
 
   test('IR105 a use names a variant the block does not have', () => {
@@ -65,11 +65,38 @@ describe('variants (0063): named looks that point only at brand settings and ste
     expect(codes(withSet(set({ wash: 'muted' }, 'badge', 'Quiet Look')))).toEqual(['IR174']);
   });
 
-  test('IR174 two sets that give one block the same variant', () => {
+  test('IR174 two sets that give one block the same name, within the same "as" or with none', () => {
     const problems = checkWith(definition => {
-      const a = set({ wash: 'muted' }, 'badge', 'secondary');
+      const a = { ...set({ wash: 'muted' }, 'badge', 'secondary'), as: 'shadcn' };
       definition.variants = { ...(definition.variants ?? {}), [a.name]: a };
     });
     expect(codes(problems)).toEqual(['IR174']);
+    expect(problems[0]?.message).toContain('"shadcn.secondary"');
+    const bare = checkWith(definition => {
+      const a = set({ wash: 'muted' });
+      const b = { ...set({ wash: 'clear' }), name: 'other-variants' };
+      definition.variants = { ...(definition.variants ?? {}), [a.name]: a, [b.name]: b };
+    });
+    expect(codes(bare)).toEqual(['IR174']);
+    expect(bare[0]?.fix).toContain('"as"');
+  });
+
+  test('two sets may give one name within two "as" names, and beside a bare one (0070)', () => {
+    const problems = checkWith(definition => {
+      const a = { ...set({ wash: 'muted' }, 'badge', 'secondary'), as: 'antd' };
+      const b = { ...set({ wash: 'clear' }, 'badge', 'secondary'), name: 'bare-variants' };
+      definition.variants = { ...(definition.variants ?? {}), [a.name]: a, [b.name]: b };
+    });
+    expect(problems).toEqual([]);
+  });
+
+  test('a set with "as" is picked only within it: the bare name is IR105, and the fix lists the names there are (0070)', () => {
+    const problems = checkPage([{ use: 'badge', props: { variant: 'secondary' }, text: { label: { $word: 'plans.choose' } } }]);
+    expect(codes(problems)).toEqual(['IR105']);
+    expect(`${problems[0]?.message} ${problems[0]?.fix}`).toContain('shadcn.secondary');
+  });
+
+  test('IR174 an "as" that is not a plain name', () => {
+    for (const as of ['Ant Design', 'a.b', '', 3]) expect(codes(withSet({ ...set({ wash: 'muted' }), as: as as string }))).toEqual(['IR174']);
   });
 });

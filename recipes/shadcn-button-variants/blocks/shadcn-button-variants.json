@@ -2,6 +2,7 @@
   "name": "shadcn-button-variants",
   "kind": "variants",
   "block": "button",
+  "as": "shadcn",
   "purpose": "The shadcn/ui button looks as named looks of the button atom: default, outline, secondary, ghost, destructive and link. Each is a step of the brand's button emphasis, wash and leading.",
   "aliases": ["shadcn button", "button variants"],
   "variants": {

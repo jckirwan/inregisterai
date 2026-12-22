@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { upgradeDefinition } from '../src/upgrade.ts';
+import { SHIPPED_LOOKS, upgradeDefinition } from '../src/upgrade.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const CLI = join(ROOT, 'packages', 'migrate', 'src', 'cli.ts');
@@ -202,5 +202,71 @@ describe('the image no longer draws a link (#324)', () => {
     const result = upgradeDefinition(files(root, ['pages/p.json']), text(root));
     expect(result.changed.has('pages/p.json')).toBe(false);
     expect(result.left.filter(l => l.includes('linked-image'))).toHaveLength(3);
+  });
+});
+
+describe("a variant of a library's set is asked for within the set's name (0070, #338)", () => {
+  const registerFrom = ['../recipes/shadcn-badge-variants/blocks', '../recipes/mui-button-variants/blocks'];
+  const page = (composition: unknown[]) => ({ name: 'p', level: 'page', composition });
+  const run = (defn: Record<string, unknown>) => {
+    const root = folder(defn);
+    return upgradeDefinition(files(root, Object.keys(defn)), text(root));
+  };
+
+  test('a use of a shipped look is rewritten, in the shorthand and in the long form, inside other blocks too', () => {
+    const result = run({
+      'inregister.json': { registerFrom },
+      'pages/p.json': page([{ badge: { variant: 'secondary', label: '@content.new' } }, { row: { children: [{ use: 'button', props: { variant: 'outlined' } }] } }]),
+    });
+    const out = JSON.stringify(result.changed.get('pages/p.json'));
+    expect(out).toContain('{"badge":{"variant":"shadcn.secondary","label":"@content.new"}}');
+    expect(out).toContain('{"use":"button","props":{"variant":"mui.outlined"}}');
+    expect(result.left).toEqual([]);
+    expect(result.done.filter(line => line.includes('(0070)'))).toHaveLength(2);
+  });
+
+  test('a second run changes nothing', () => {
+    const result = run({ 'inregister.json': { registerFrom }, 'pages/p.json': page([{ badge: { variant: 'shadcn.secondary' } }]) });
+    expect(result.changed.size).toBe(0);
+    expect(result.left).toEqual([]);
+  });
+
+  test('a name the definition gives itself in a set with no "as" stays bare, and so does a set that is not registered', () => {
+    const own = { name: 'acme-badge-variants', kind: 'variants', block: 'badge', variants: { secondary: { settings: {} } } };
+    const kept = run({ 'inregister.json': { registerFrom }, 'variants/acme-badge-variants.json': own, 'pages/p.json': page([{ badge: { variant: 'secondary' } }]) });
+    expect(kept.changed.size).toBe(0);
+    const unregistered = run({ 'inregister.json': { registerFrom: [] }, 'pages/p.json': page([{ badge: { variant: 'secondary' } }]) });
+    expect(unregistered.changed.size).toBe(0);
+  });
+
+  test("a site's own set that says \"as\" is rewritten from its card", () => {
+    const own = { name: 'acme-badge-variants', kind: 'variants', block: 'badge', as: 'acme', variants: { quiet: { settings: {} } } };
+    const result = run({ 'variants/acme-badge-variants.json': own, 'pages/p.json': page([{ badge: { variant: 'quiet' } }]) });
+    expect(JSON.stringify(result.changed.get('pages/p.json'))).toContain('"variant":"acme.quiet"');
+  });
+
+  test('a variant bound to content, and a name two sets give, are listed for a person', () => {
+    const result = run({
+      'inregister.json': { registerFrom: [...registerFrom, '../recipes/shadcn-button-variants/blocks'] },
+      'variants/acme.json': { name: 'acme', kind: 'variants', block: 'button', as: 'acme', variants: { outlined: { settings: {} } } },
+      'pages/p.json': page([{ badge: { variant: '@content.look' } }, { button: { variant: 'outlined' } }]),
+    });
+    expect(result.changed.size).toBe(0);
+    expect(result.left.filter(line => line.includes('@content.look'))).toHaveLength(1);
+    expect(result.left.filter(line => line.includes('mui.outlined') && line.includes('acme.outlined'))).toHaveLength(1);
+  });
+
+  test('the sets upgrade knows are the shipped cards, each asked for within its library\'s name', () => {
+    const shipped = readdirSync(join(ROOT, 'recipes'), { withFileTypes: true }).flatMap(entry => {
+      const blocks = join(ROOT, 'recipes', entry.name, 'blocks');
+      if (!entry.isDirectory() || !existsSync(blocks)) return [];
+      return readdirSync(blocks).filter(name => name.endsWith('.json'))
+        .map(name => JSON.parse(readFileSync(join(blocks, name), 'utf8')) as { name: string; kind?: string; as?: string; block: string; variants: object })
+        .filter(card => card.kind === 'variants')
+        .map(card => [card.name, { recipe: entry.name, as: card.as, block: card.block, names: Object.keys(card.variants).sort() }] as const);
+    });
+    const known = Object.entries(SHIPPED_LOOKS).map(([name, set]) => [name, { recipe: set.recipe, as: name.split('-')[0], block: set.block, names: [...set.names].sort() }] as const);
+    expect(Object.fromEntries(known)).toEqual(Object.fromEntries(shipped));
+    expect([...new Set(shipped.map(([, set]) => set.as))].sort()).toEqual(['mui', 'shadcn']);
   });
 });
