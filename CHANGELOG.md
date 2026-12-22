@@ -15,6 +15,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **Words under 12px, by choice** ([0082](docs/decisions/0082-a-site-may-choose-words-under-12px.md), #358). A site names its least size and a reason with `smallWords` in `inregister.json`, and each use is an accessibility warning (IR526). Without it, IR512 is still an error. A scale's own steps may be placed with `before`.
 - **Colours of a chosen control** (#360). `--chosen-surface`, `--chosen-text` and `--chosen-line` colour a pressed toggle button, the chosen segment of a row and a picked card. Unset, each draws as before.
 - **`term-list` can put each name above its value** (`nameplace: "above"`, #360).
+- **A named section of a page** (`region` with `kind: "section"`, #361), such as a panel of filters a button opens with `disclose`. It needs a `label` (IR136), since a section with no name is no landmark.
 - **Near copies of one brand are said from the list of brands** (IR241, a warning, #360): four or more with no colour, typeface, icon set or picture of their own.
 - **Rich text and lists follow running text** ([0077](docs/decisions/0077-rich-text-lists-and-table-heads-match-running-text.md), #352). Both take `leading`. Rich text links can open a new window, and say so (IR224), and its icons take a size and tone. Lists gain `markertone`, and tables `headlook: "muted"`.
 

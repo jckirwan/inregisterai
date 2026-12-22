@@ -393,6 +393,31 @@ export const CASES: readonly Case[] = [
     },
   },
   {
+    name: 'a button opens and closes a named section, and says so',
+    page: { ...base, name: 'k-section', route: '/k-section', composition: [{ use: 'section-panel', text: { label: 'Filters', name: 'Filters for the list', body: 'By price.' } }] },
+    async run(page) {
+      const said: string[] = [];
+      const button = page.getByRole('button', { name: 'Filters' });
+      const panel = page.getByRole('region', { name: 'Filters for the list' });
+      const tied = (): Promise<string> =>
+        button.evaluate(one => {
+          const part = document.getElementById(one.getAttribute('aria-controls') ?? '');
+          return `${one.getAttribute('aria-expanded')}|${part?.querySelector('section')?.getAttribute('aria-label')}`;
+        });
+      await page.keyboard.press('Tab');
+      if ((await tied()) !== 'false|Filters for the list') said.push(`closed, the button says ${await tied()}`);
+      if (await panel.isVisible()) said.push('closed, the section shows');
+      await page.keyboard.press('Enter');
+      await settle(page);
+      if ((await tied()) !== 'true|Filters for the list') said.push(`open, the button says ${await tied()}`);
+      if (!(await panel.isVisible())) said.push('open, there is no region by its name');
+      await page.keyboard.press('Enter');
+      await settle(page);
+      if (await panel.isVisible()) said.push('the section did not close');
+      return said;
+    },
+  },
+  {
     name: 'menu: Enter goes in, Tab carries on, Escape gives focus back',
     page: {
       ...base,

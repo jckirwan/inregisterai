@@ -244,7 +244,7 @@
     },
     "region": {
       "name": "region",
-      "what": "A named part of a page: header, navigation, main, side, footer, search."
+      "what": "A named part of a page: header, navigation, main, side, footer, search, section."
     },
     "scroll-box": {
       "name": "scroll-box",
@@ -829,6 +829,13 @@
       "what": "A button that shows and hides a part of the page, and says whether it is open.",
       "label": "Show the details",
       "more": "The details stay on the page while they are hidden, so the button can point at them."
+    },
+    "section": {
+      "name": "region: section",
+      "what": "A button that opens and closes a named section of the page, and says whether it is open.",
+      "label": "Show the filters",
+      "region": "Filters for the list",
+      "body": "Filter by price or by place."
     },
     "note": {
       "name": "anchor-position",

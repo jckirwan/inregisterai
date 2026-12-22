@@ -244,7 +244,7 @@
     },
     "region": {
       "name": "region",
-      "what": "Une partie nommée d'une page : en-tête, navigation, principal, côté, pied de page, recherche."
+      "what": "Une partie nommée d'une page : en-tête, navigation, principal, côté, pied de page, recherche, section."
     },
     "scroll-box": {
       "name": "scroll-box",
@@ -829,6 +829,13 @@
       "what": "Un bouton qui montre et cache une partie de la page, et dit si elle est ouverte.",
       "label": "Voir les détails",
       "more": "Les détails restent sur la page quand ils sont cachés, pour que le bouton puisse les désigner."
+    },
+    "section": {
+      "name": "region: section",
+      "what": "Un bouton qui ouvre et ferme une section de la page avec son propre nom, et dit si elle est ouverte.",
+      "label": "Afficher les filtres",
+      "region": "Filtres de la liste",
+      "body": "Filtrez par prix ou par lieu."
     },
     "note": {
       "name": "anchor-position",

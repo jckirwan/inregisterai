@@ -10,6 +10,13 @@ const outside = (props: Record<string, unknown>): CompositionNode => ({ use: 'ou
 const button = (props: Record<string, unknown>): CompositionNode => ({ use: 'button', props, text: { label: { $word: 'plans.choose' } } }) as CompositionNode;
 
 describe('IR136: settings that go together on one use', () => {
+  test('a region of kind "section" needs a label, since a section with no name is no landmark (issue 361)', () => {
+    const region = (props: Record<string, unknown>, label?: boolean): CompositionNode => ({ use: 'region', props, ...(label === true ? { text: { label: { $word: 'nav.pricing' } } } : {}) }) as CompositionNode;
+    expect(codes(checkPage([region({ kind: 'section' }, true)]))).toEqual([]);
+    expect(codes(checkPage([region({ kind: 'section' })]))).toEqual(['IR136']);
+    expect(codes(checkPage([region({ kind: 'side' })]))).toEqual([]);
+  });
+
   test('a use that keeps every rule passes', () => {
     expect(codes(checkPage([outside({ look: 'button', emphasis: 'secondary', icon: 'next', iconplace: 'end' })]))).toEqual([]);
     expect(codes(checkPage([outside({ icon: 'next', show: 'icon-only', cover: true, cardhover: 'nudge' })]))).toEqual([]);
