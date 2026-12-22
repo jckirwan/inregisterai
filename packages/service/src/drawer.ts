@@ -14,6 +14,9 @@ export class DrawTooLong extends Error {
   }
 }
 
+/** The drawing itself failed: the process answered, and would answer the same again. Any other failure is the process's own. */
+export class DrawFailed extends Error {}
+
 export interface PageDrawerSettings {
   /** The most one page may take, in milliseconds. Default 15 seconds. */
   readonly timeout?: number;
@@ -72,7 +75,7 @@ export class PageDrawer {
         if (waiting === undefined) return;
         this.#waiting.delete(reply.id);
         clearTimeout(waiting.timer);
-        if ('error' in reply) waiting.reject(new Error(reply.error));
+        if ('error' in reply) waiting.reject(new DrawFailed(reply.error));
         else waiting.resolve(reply.html);
       });
       child.once('exit', code => {

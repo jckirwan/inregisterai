@@ -34,7 +34,7 @@ import { whyNotDrawable } from '../../web/src/render/drawable.ts';
 import { readLimited } from './body.ts';
 import { MOST_NESTED, nestsPast } from '@inregister/definition/depth';
 import { logLine, plainLog } from './log-line.ts';
-import { DrawTooLong, PageDrawer } from './drawer.ts';
+import { DrawFailed, DrawTooLong, PageDrawer } from './drawer.ts';
 import { DRAW_USAGE } from './usage.ts';
 
 /** The most a request's body may be, in bytes. */
@@ -51,6 +51,8 @@ export const LEAST_DRAW_KEY = 32;
 export const DRAW_MEMORY = 512;
 /** How many of the pages lately drawn a new definition must still draw before it is taken. */
 const TRIED_PAGES = 8;
+/** What a trial gives when its process died or ran out of time twice, so nothing is known of the definition. */
+const NOT_JUDGED = Symbol('not judged');
 const BODY_WAIT = 10_000;
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -144,16 +146,31 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   /**
    * Draws pages from a new definition in a process of its own, so one that cannot be drawn never takes the place of one that can.
    * Each page lately drawn, that the new definition still has, must draw; with none, one page of it must. They are drawn with no
-   * data, as a page is before its calls answer (0046). Gives why it is not taken, or nothing.
+   * data, as a page is before its calls answer (0046). Gives why it is not taken, or nothing. A process that dies or runs out of
+   * time says nothing about the definition, so the page is tried once more; the second time, `NOT_JUDGED` is given.
    */
-  const whyNotDrawn = async (next: DrawnDefinition): Promise<string | undefined> => {
+  const whyNotDrawn = async (next: DrawnDefinition): Promise<string | typeof NOT_JUDGED | undefined> => {
     const asked = [...drawnLately].filter(name => isPageOf(next, name));
     const names = asked.length > 0 ? asked : Object.keys(next.entries).filter(name => isPageOf(next, name)).slice(0, TRIED_PAGES);
     trial = drawerFor({ definition: next }, wait * 2);
+    const apart = trial;
+    let again = true;
+    const drawn = async (page: string): Promise<boolean | typeof NOT_JUDGED> => {
+      try {
+        await apart.draw({ page });
+        return true;
+      } catch (problem) {
+        if (problem instanceof DrawFailed) return false;
+        if (!again || closed) return NOT_JUDGED;
+        again = false;
+        return drawn(page);
+      }
+    };
     try {
       let failed = 'it has no page';
       for (const name of names) {
-        const drew = await trial.draw({ page: name }).then(() => true, () => false);
+        const drew = await drawn(name);
+        if (drew === NOT_JUDGED) return NOT_JUDGED;
         if (drew && asked.length === 0) return undefined;
         if (!drew) failed = `the page "${name}" could not be drawn from it`;
         if (!drew && asked.length > 0) return failed;
@@ -167,6 +184,8 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
 
   /** Definitions are tried one at a time. One that comes while another is tried waits, and only the newest waits. */
   let arrived: { readonly version: number; readonly value: string } | undefined;
+  /** The last definition that was taken, or shown to be wrong. One whose trial ended by chance is not remembered. */
+  let judged: string | undefined;
   let trying = false;
   let closed = false;
   const tryArrived = async (): Promise<void> => {
@@ -175,9 +194,15 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
     while (arrived !== undefined && !closed) {
       const { version, value } = arrived;
       arrived = undefined;
+      if (value === judged) continue;
       const taken = take(value, whyNotDrawable);
-      const why = 'cause' in taken ? taken.cause : await whyNotDrawn(taken.value as unknown as DrawnDefinition).catch(() => 'it could not be tried');
+      const why = 'cause' in taken ? taken.cause : await whyNotDrawn(taken.value as unknown as DrawnDefinition).catch((): typeof NOT_JUDGED => NOT_JUDGED);
       if (closed) break;
+      if (why === NOT_JUDGED) {
+        log(`draw: the registry's definition ${version} could not be tried, so the last good one stays until it is sent again`);
+        continue;
+      }
+      judged = value;
       if (why !== undefined || 'cause' in taken) {
         log(`draw: the registry's definition ${version} cannot be drawn, so the last good one stays: ${why ?? ''}`);
         continue;
@@ -292,6 +317,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
       ? undefined
       : followRegistry(options.follow, {
           keys: ['definition'],
+          remember: false,
           onState: ({ version, value }) => {
             arrived = { version, value };
             void tryArrived();

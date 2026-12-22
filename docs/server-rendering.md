@@ -137,7 +137,10 @@ def clean(value)
   case value
   when Hash then value.to_h { |name, inner| [name, clean(inner)] }
   when Array then value.map { |inner| clean(inner) }
-  when String then value.encode('UTF-8').scrub
+  when String
+    # Bytes with no named encoding, as a database driver may give them, are read as UTF-8.
+    text = value.encoding == Encoding::BINARY ? value.dup.force_encoding('UTF-8') : value
+    text.encode('UTF-8', invalid: :replace, undef: :replace).scrub
   else value
   end
 end
@@ -151,7 +154,7 @@ def draw_page(options)
   http.max_retries = 0
   answer = http.post(uri.path, JSON.generate(clean(options)), 'Content-Type' => 'application/json', 'Authorization' => "Bearer #{ENV['INREGISTER_DRAW_KEY']}")
   answer.code == '200' ? answer.body.force_encoding('UTF-8') : nil
-rescue SystemCallError, IOError, Timeout::Error, Net::ProtocolError
+rescue SystemCallError, IOError, Timeout::Error, Net::ProtocolError, Net::HTTPBadResponse
   nil
 end
 
@@ -199,7 +202,7 @@ Actions, and calls made after the first view, go through the contract layer as o
 ## When it is down
 
 - **The drawing service.** `draw_page` gives `null` within its time limit, the page goes out with an empty element, and the browser draws it. Never hold a page back for it.
-- **The registry.** The service keeps the last good definition and tries again by itself. A new definition is first tried in a process of its own, with no visitor's data: the pages lately drawn must draw from it, or it is not taken and the log says so. After a restart with no registry it draws from the built file.
+- **The registry.** The service keeps the last good definition and tries again by itself. A new definition is first tried in a process of its own, with no visitor's data: the pages lately drawn must draw from it, or it is not taken and the log says so. A trial that dies or runs out of time is made once more. If that ends the same way, the log says it could not be tried, and it is tried again the next time the registry sends it. After a restart with no registry it draws from the built file.
 
 ## A visitor's data
 

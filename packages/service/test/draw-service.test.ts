@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, request as httpRequest } from 'node:http';
-import { connect } from 'node:net';
+import { connect, createServer as createTcpServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -222,6 +222,41 @@ describe('a definition that only drawing shows to be wrong', () => {
     one.stop();
     // eslint-disable-next-line no-control-regex
     expect(lines.filter(line => /[\u0000-\u001f]/.test(line))).toEqual([]);
+  }, 30_000);
+});
+
+describe('a trial that ends by chance', () => {
+  test('is made once more, and a definition is remembered only once it was judged, so the same one sent again is taken', async () => {
+    const one = await registry();
+    const lines: string[] = [];
+    const [died, tried, ready] = ['died.txt', 'judged.txt', 'ready.txt'].map(name => JSON.stringify(join(folder, name)));
+    const body = `const fs = require('node:fs'); const { mark } = options.definition;
+      if (mark === 'once' && !fs.existsSync(${died})) { fs.writeFileSync(${died}, ''); process.exit(1); }
+      if (mark === 'later' && !fs.existsSync(${ready})) process.exit(1);
+      if (mark === 'wrong') { fs.appendFileSync(${tried}, 'x'); throw new Error('wrong'); }
+      return 'drawn ' + (mark ?? 'first');`;
+    const followed = await start({ ...stand('chance', body), follow: one.url, log: line => lines.push(line) });
+    const draw = async (): Promise<string> => (await ask({ page: 'account-page' }, {}, followed)).text();
+    const marked = (mark: string): string => JSON.stringify({ ...definition, mark });
+    expect(await draw()).toBe('drawn first');
+    one.say(marked('once'));
+    await until(lines, 'following the registry, definition 1');
+    expect(await draw()).toBe('drawn once');
+    // It dies both times, so it was never judged. The good one stays, and the same definition sent again is tried again.
+    one.say(marked('later'));
+    await until(lines, 'definition 2 could not be tried');
+    expect(await draw()).toBe('drawn once');
+    writeFileSync(join(folder, 'ready.txt'), '');
+    one.say(marked('later'));
+    await until(lines, 'following the registry, definition 3');
+    expect(await draw()).toBe('drawn later');
+    // One that was judged is not judged twice, nor is one already taken.
+    one.say(marked('wrong'));
+    await until(lines, 'definition 4 cannot be drawn');
+    one.say(marked('wrong'));
+    await Bun.sleep(400);
+    expect(readFileSync(join(folder, 'judged.txt'), 'utf8')).toBe('x');
+    one.stop();
   }, 30_000);
 });
 
@@ -442,14 +477,21 @@ describe('the client in docs/server-rendering.md', () => {
   test.skipIf(ruby === null)('in Ruby: the same page, a name that is not UTF-8, and nothing when the service is down', async () => {
     const code = /```ruby\n(# draw\.rb\n[^]*?)```/.exec(doc)?.[1] ?? '';
     writeFileSync(join(folder, 'draw.rb'), code);
-    writeFileSync(join(folder, 'try.rb'), `require_relative 'draw'\noptions = { page: 'account-page', language: 'en', data: { me: { name: "</script>&\\u00e9\\xE9" } } }\nputs JSON.generate([draw_page(options), page_json(options)])\n`);
+    writeFileSync(join(folder, 'try.rb'), `require_relative 'draw'\noptions = { page: 'account-page', language: 'en', data: { me: { name: "</script>&\\u00e9\\xE9", old: "Bob \\xE9".b, older: "\\xE9".dup.force_encoding('ISO-8859-1') } } }\nputs JSON.generate([draw_page(options), page_json(options)])\n`);
     const run = async (url: string): Promise<[string | null, string]> =>
       JSON.parse(await new Response(Bun.spawn([ruby ?? 'ruby', join(folder, 'try.rb')], { env: { ...process.env, INREGISTER_DRAW_KEY: KEY, INREGISTER_DRAW_URL: url, http_proxy: 'http://127.0.0.1:9' }, stdout: 'pipe', stderr: 'inherit' }).stdout).text()) as [string | null, string];
-    const options = { page: 'account-page', language: 'en', data: { me: { name: '</script>&\u00e9\ufffd' } } };
+    const options = { page: 'account-page', language: 'en', data: { me: { name: '</script>&\u00e9\ufffd', old: 'Bob \ufffd', older: '\u00e9' } } };
     const [html, json] = await run(`${service.url}/draw`);
     expect(html).toBe(await (await ask(options)).text());
     expect(json).not.toMatch(/[<>&]/);
     expect(JSON.parse(json)).toEqual(options);
     expect((await run('http://127.0.0.1:9/draw'))[0]).toBeNull();
+    const garbage = createTcpServer(socket => {
+      socket.on('error', () => undefined);
+      socket.once('data', () => socket.end('not an answer\r\n\r\n'));
+    });
+    await new Promise<void>(resolve => garbage.listen(0, '127.0.0.1', resolve));
+    expect((await run(`http://127.0.0.1:${(garbage.address() as AddressInfo).port}/draw`))[0]).toBeNull();
+    garbage.close();
   }, 30_000);
 });
