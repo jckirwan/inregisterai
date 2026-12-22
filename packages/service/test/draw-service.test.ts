@@ -3,7 +3,7 @@
  * what someone could try, and that each is refused. Every name, key and value here is made up.
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, request as httpRequest } from 'node:http';
 import { connect } from 'node:net';
 import type { AddressInfo } from 'node:net';
@@ -11,6 +11,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
+import { PageDrawer } from '../src/drawer.ts';
 import { runDraw, startDrawService } from '../src/draw-service.ts';
 import type { DrawService, DrawServiceOptions } from '../src/draw-service.ts';
 
@@ -119,46 +120,47 @@ describe('the drawing service', () => {
   });
 });
 
-describe('following the one service (0004)', () => {
-  /** A registry's /live, which says whatever it is told to, and keeps what it was sent. */
-  const registry = async (): Promise<{ url: string; heard: string[]; say: (value: string) => void; stop: () => void }> => {
-    const heard: string[] = [];
-    let version = 0;
-    let value: string | undefined;
-    const sockets = new Set<WebSocket>();
-    const server = createServer();
-    const live = new WebSocketServer({ server, path: '/live' });
-    const send = (socket: WebSocket): void => void (value !== undefined && socket.send(JSON.stringify({ v: 1, type: 'state', key: 'definition', version, value })));
-    live.on('connection', (socket, request) => {
-      sockets.add(socket);
-      heard.push(JSON.stringify(request.headers));
-      socket.on('message', message => {
-        heard.push(String(message));
-        send(socket);
-      });
+/** A registry's /live, which says whatever it is told to, and keeps what it was sent. */
+const registry = async (): Promise<{ url: string; heard: string[]; say: (value: string) => void; stop: () => void }> => {
+  const heard: string[] = [];
+  let version = 0;
+  let value: string | undefined;
+  const sockets = new Set<WebSocket>();
+  const server = createServer();
+  const live = new WebSocketServer({ server, path: '/live' });
+  const send = (socket: WebSocket): void => void (value !== undefined && socket.send(JSON.stringify({ v: 1, type: 'state', key: 'definition', version, value })));
+  live.on('connection', (socket, request) => {
+    sockets.add(socket);
+    heard.push(JSON.stringify(request.headers));
+    socket.on('message', message => {
+      heard.push(String(message));
+      send(socket);
     });
-    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-    const { port } = server.address() as AddressInfo;
-    return {
-      url: `http://127.0.0.1:${port}`,
-      heard,
-      say: next => {
-        value = next;
-        version += 1;
-        for (const socket of sockets) send(socket);
-      },
-      stop: () => {
-        server.close();
-        for (const socket of sockets) socket.terminate();
-        live.close();
-      },
-    };
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    heard,
+    say: next => {
+      value = next;
+      version += 1;
+      for (const socket of sockets) send(socket);
+    },
+    stop: () => {
+      server.close();
+      for (const socket of sockets) socket.terminate();
+      live.close();
+    },
   };
+};
+const until = async (lines: string[], text: string): Promise<void> => {
+  for (let tries = 0; tries < 200 && !lines.some(line => line.includes(text)); tries += 1) await Bun.sleep(25);
+  expect(lines.join('\n')).toContain(text);
+};
+
+describe('following the one service (0004)', () => {
   const retitled = (words: string): string => JSON.stringify({ ...definition, entries: { ...definition.entries, [account.name]: { ...account, composition: [{ use: 'heading', props: { rank: 2 }, text: { text: words } }] } } });
-  const until = async (lines: string[], text: string): Promise<void> => {
-    for (let tries = 0; tries < 200 && !lines.some(line => line.includes(text)); tries += 1) await Bun.sleep(25);
-    expect(lines.join('\n')).toContain(text);
-  };
 
   test('an accepted change is in the next page, with no restart; a bad definition and a lost registry leave the last good one; no visitor data is sent to it', async () => {
     const one = await registry();
@@ -178,6 +180,20 @@ describe('following the one service (0004)', () => {
     one.say('{');
     await until(lines, 'definition 4 cannot be drawn');
     expect(await draw()).toContain('Second change');
+    // Each of these is JSON with every part there. One ends a walk, the rest fail in the drawing.
+    const deep = `${'{"use":"stack","otherwise":['.repeat(20_000)}${']}'.repeat(20_000)}`;
+    const whole = JSON.stringify(definition);
+    const wrong = [
+      whole.replace('"entries":{', `"entries":{"deep":{"name":"deep","level":"page","composition":[${deep}]},`),
+      JSON.stringify({ ...definition, manifest: {} }),
+      JSON.stringify({ ...definition, contract: {} }),
+      JSON.stringify({ ...definition, entries: { ...definition.entries, none: null } }),
+    ];
+    for (const [index, value] of wrong.entries()) {
+      one.say(value);
+      await until(lines, `definition ${5 + index} cannot be drawn`);
+      expect(await draw()).toContain('Second change');
+    }
     one.stop();
     await until(lines, 'is not answering');
     expect(await draw()).toContain('Second change');
@@ -186,7 +202,81 @@ describe('following the one service (0004)', () => {
   }, 30_000);
 });
 
+describe('a definition that only drawing shows to be wrong', () => {
+  test('is tried in a process of its own first, with nothing of a visitor, so the last good one stays; what it says makes one log line', async () => {
+    const one = await registry();
+    const lines: string[] = [];
+    const said = join(folder, 'tried.txt');
+    const followed = await start({ ...stand('tried', `if (options.definition.wrong) { require('node:fs').appendFileSync(${JSON.stringify(said)}, JSON.stringify({ ...options, definition: 0 })); throw new Error('wrong'); } return 'drawn ' + (options.definition.mark ?? 'first');`), follow: one.url, log: line => lines.push(line) });
+    const draw = async (): Promise<string> => (await ask({ page: 'account-page', data: { me: { name: SECRET } } }, {}, followed)).text();
+    expect(await draw()).toBe('drawn first');
+    one.say(JSON.stringify({ ...definition, wrong: true }));
+    await until(lines, 'definition 1 cannot be drawn');
+    expect(await draw()).toBe('drawn first');
+    expect(readFileSync(said, 'utf8')).toBe('{"page":"account-page","definition":0}');
+    one.say(JSON.stringify({ ...definition, mark: 'second' }));
+    await until(lines, 'following the registry, definition 2');
+    expect(await draw()).toBe('drawn second');
+    one.say(JSON.stringify({ ...definition, entries: { ...definition.entries, 'x\ndraw: forged\u001b[2K': null } }));
+    await until(lines, 'definition 3 cannot be drawn');
+    one.stop();
+    // eslint-disable-next-line no-control-regex
+    expect(lines.filter(line => /[\u0000-\u001f]/.test(line))).toEqual([]);
+  }, 30_000);
+});
+
 describe('what someone could try', () => {
+  test('to send data that nests without end: it is refused, and no page after it is ended by what it left behind', async () => {
+    const deep = `${'['.repeat(20_000)}${']'.repeat(20_000)}`;
+    const one = await start({ ...stand('after', "const end = Date.now() + (options.content === 'slow' ? 700 : 0); while (Date.now() < end) {} return 'drawn';"), limits: { wait: 1000 } });
+    expect((await ask({ page: 'account-page' }, {}, one)).status).toBe(200);
+    expect((await ask(`{"page":"account-page","data":{"me":${deep}}}`, {}, one)).status).toBe(400);
+    await Bun.sleep(600);
+    expect((await ask({ page: 'account-page', content: 'slow' }, {}, one)).status).toBe(200);
+  }, 20_000);
+
+  test('the drawer every service uses leaves nothing behind when a page cannot be sent', async () => {
+    const given = stand('unsent', "return 'drawn';");
+    const drawer = new PageDrawer(given.drawerFile ?? '', [], { timeout: 300, endLate: true });
+    // Under Node, data that nests too deep makes the sending throw. This throws under Bun too.
+    const unsendable = Object.defineProperty({}, 'data', { enumerable: true, get: () => { throw new RangeError('too deep'); } });
+    try {
+      expect(await drawer.draw({})).toBe('drawn');
+      const child = drawer.pid;
+      await expect(drawer.draw({ data: unsendable })).rejects.toThrow();
+      await Bun.sleep(500);
+      expect([await drawer.draw({}), drawer.pid]).toEqual(['drawn', child]);
+    } finally {
+      drawer.close();
+    }
+  }, 20_000);
+
+  test('to end the service in the middle of a page: its drawing process sees it and stops', async () => {
+    const pidFile = join(folder, 'pid.txt');
+    const given = stand('orphan', `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); for (;;) {}`);
+    const file = join(folder, 'service.ts');
+    writeFileSync(file, `import { PageDrawer } from ${JSON.stringify(join(ROOT, 'packages', 'service', 'src', 'drawer.ts'))};\nawait new PageDrawer(${JSON.stringify(given.drawerFile)}, [], { timeout: 60_000 }).draw({});\n`);
+    const parent = Bun.spawn(['bun', file], { stdout: 'ignore', stderr: 'ignore' });
+    for (let tries = 0; tries < 200 && !existsSync(pidFile); tries += 1) await Bun.sleep(25);
+    const pid = Number(readFileSync(pidFile, 'utf8'));
+    const lives = (): boolean => {
+      try {
+        return process.kill(pid, 0);
+      } catch {
+        return false;
+      }
+    };
+    expect(lives()).toBe(true);
+    // Long enough for its watch to have started before the service goes.
+    await Bun.sleep(300);
+    parent.kill('SIGKILL');
+    await parent.exited;
+    for (let tries = 0; tries < 60 && lives(); tries += 1) await Bun.sleep(50);
+    const still = lives();
+    if (still) process.kill(pid, 'SIGKILL');
+    expect(still).toBe(false);
+  }, 20_000);
+
   test('to reach it from another machine: it listens on the loopback address only', async () => {
     const others = Object.values(networkInterfaces()).flat().filter(one => one !== undefined && one.family === 'IPv4' && !one.internal).map(one => one?.address ?? '');
     for (const host of others) {
@@ -326,7 +416,8 @@ describe('the client in docs/server-rendering.md', () => {
     expect(blocks.map(block => block[2])).toEqual(['draw.php', 'account.php']);
     for (const [, code, name] of blocks) writeFileSync(join(site, name ?? ''), code ?? '');
     const name = '</script><script>alert("1")</script> été';
-    writeFileSync(join(site, 'before.php'), `<?php function current_user() { return (object) ['name' => ${JSON.stringify(name)}]; }`);
+    // The name as an old database may hold it: its last byte is no letter in UTF-8, and is sent as the mark for one.
+    writeFileSync(join(site, 'before.php'), `<?php function current_user() { return (object) ['name' => ${JSON.stringify(name)} . "\\xE9"]; }`);
     /** The page as PHP prints it. The proxy in the environment is a dead end, so a client that used one would get nothing. */
     const page = (url: string): Promise<string> =>
       new Response(
@@ -337,13 +428,28 @@ describe('the client in docs/server-rendering.md', () => {
         }).stdout,
       ).text();
     const drawn = await page(`${service.url}/draw`);
-    const own = await (await ask({ page: 'account-page', language: 'en', data: { me: { name } } })).text();
+    const own = await (await ask({ page: 'account-page', language: 'en', data: { me: { name: `${name}\ufffd` } } })).text();
     expect(drawn).toContain(`<div id="page">${own}</div>`);
     const json = /<script type="application\/json" id="options">([^]*?)<\/script>/.exec(drawn)?.[1] ?? '';
-    expect(JSON.parse(json)).toEqual({ page: 'account-page', language: 'en', data: { me: { name } } });
+    expect(JSON.parse(json)).toEqual({ page: 'account-page', language: 'en', data: { me: { name: `${name}\ufffd` } } });
     const down = await page('http://127.0.0.1:9/draw');
     expect(down).toContain('<div id="page"><div></div></div>');
     expect(down).toContain('id="options"');
     expect(doc).toContain("header('Cache-Control: private, no-store')");
+  }, 30_000);
+
+  const ruby = Bun.which('ruby');
+  test.skipIf(ruby === null)('in Ruby: the same page, a name that is not UTF-8, and nothing when the service is down', async () => {
+    const code = /```ruby\n(# draw\.rb\n[^]*?)```/.exec(doc)?.[1] ?? '';
+    writeFileSync(join(folder, 'draw.rb'), code);
+    writeFileSync(join(folder, 'try.rb'), `require_relative 'draw'\noptions = { page: 'account-page', language: 'en', data: { me: { name: "</script>&\\u00e9\\xE9" } } }\nputs JSON.generate([draw_page(options), page_json(options)])\n`);
+    const run = async (url: string): Promise<[string | null, string]> =>
+      JSON.parse(await new Response(Bun.spawn([ruby ?? 'ruby', join(folder, 'try.rb')], { env: { ...process.env, INREGISTER_DRAW_KEY: KEY, INREGISTER_DRAW_URL: url, http_proxy: 'http://127.0.0.1:9' }, stdout: 'pipe', stderr: 'inherit' }).stdout).text()) as [string | null, string];
+    const options = { page: 'account-page', language: 'en', data: { me: { name: '</script>&\u00e9\ufffd' } } };
+    const [html, json] = await run(`${service.url}/draw`);
+    expect(html).toBe(await (await ask(options)).text());
+    expect(json).not.toMatch(/[<>&]/);
+    expect(JSON.parse(json)).toEqual(options);
+    expect((await run('http://127.0.0.1:9/draw'))[0]).toBeNull();
   }, 30_000);
 });

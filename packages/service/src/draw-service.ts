@@ -32,6 +32,8 @@ import { followRegistry } from '../../web/src/follow.ts';
 import { take } from '../../web/src/last-good.ts';
 import { whyNotDrawable } from '../../web/src/render/drawable.ts';
 import { readLimited } from './body.ts';
+import { MOST_NESTED, nestsPast } from '@inregister/definition/depth';
+import { logLine, plainLog } from './log-line.ts';
 import { DrawTooLong, PageDrawer } from './drawer.ts';
 import { DRAW_USAGE } from './usage.ts';
 
@@ -45,6 +47,10 @@ export const DRAW_WAIT = 5_000;
 export const MAX_DRAW_WAITING = 32;
 /** The fewest characters a key may have. */
 export const LEAST_DRAW_KEY = 32;
+/** The most memory the drawing process may fill, in megabytes. */
+export const DRAW_MEMORY = 512;
+/** How many of the pages lately drawn a new definition must still draw before it is taken. */
+const TRIED_PAGES = 8;
 const BODY_WAIT = 10_000;
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -123,12 +129,65 @@ class QuietSocket extends WebSocket {
 export async function startDrawService(options: DrawServiceOptions): Promise<DrawService> {
   if (options.key.length < LEAST_DRAW_KEY) throw new Error(`The key needs at least ${LEAST_DRAW_KEY} characters. Make one with: openssl rand -hex 32`);
   const cause = whyNotDrawable(options.definition);
-  if (cause !== undefined) throw new Error(`This definition cannot be drawn: ${cause}. Give the web/definition.json that generate writes.`);
+  if (cause !== undefined) throw new Error(`This definition cannot be drawn: ${logLine(cause)}. Give the web/definition.json that generate writes.`);
   if (options.follow !== undefined) checkRegistry(options.follow);
   let definition = options.definition as unknown as DrawnDefinition;
   const { body: mostBody = MAX_DRAW_BODY, html: mostHtml = MAX_DRAW_HTML, wait = DRAW_WAIT, waiting: mostWaiting = MAX_DRAW_WAITING, bodyWait = BODY_WAIT } = options.limits ?? {};
-  const log = options.log ?? ((): void => undefined);
-  const drawer = new PageDrawer(options.drawerFile, options.drawerArgs ?? [], { timeout: wait, endLate: true, silent: true, held: { definition: options.definition } });
+  const log = plainLog(options.log ?? ((): void => undefined));
+  const drawerFor = (held: Readonly<Record<string, unknown>>, timeout = wait): PageDrawer => new PageDrawer(options.drawerFile, options.drawerArgs ?? [], { timeout, endLate: true, silent: true, memory: DRAW_MEMORY, held });
+  const drawer = drawerFor({ definition: options.definition });
+  /** The names of the pages last drawn, newest last. Names only: nothing a page was drawn with is kept. */
+  const drawnLately = new Set<string>();
+
+  const isPageOf = (source: DrawnDefinition, name: string): boolean => Object.hasOwn(source.entries, name) && source.entries[name]?.level === 'page';
+  let trial: PageDrawer | undefined;
+  /**
+   * Draws pages from a new definition in a process of its own, so one that cannot be drawn never takes the place of one that can.
+   * Each page lately drawn, that the new definition still has, must draw; with none, one page of it must. They are drawn with no
+   * data, as a page is before its calls answer (0046). Gives why it is not taken, or nothing.
+   */
+  const whyNotDrawn = async (next: DrawnDefinition): Promise<string | undefined> => {
+    const asked = [...drawnLately].filter(name => isPageOf(next, name));
+    const names = asked.length > 0 ? asked : Object.keys(next.entries).filter(name => isPageOf(next, name)).slice(0, TRIED_PAGES);
+    trial = drawerFor({ definition: next }, wait * 2);
+    try {
+      let failed = 'it has no page';
+      for (const name of names) {
+        const drew = await trial.draw({ page: name }).then(() => true, () => false);
+        if (drew && asked.length === 0) return undefined;
+        if (!drew) failed = `the page "${name}" could not be drawn from it`;
+        if (!drew && asked.length > 0) return failed;
+      }
+      return asked.length > 0 ? undefined : failed;
+    } finally {
+      trial.close('SIGKILL');
+      trial = undefined;
+    }
+  };
+
+  /** Definitions are tried one at a time. One that comes while another is tried waits, and only the newest waits. */
+  let arrived: { readonly version: number; readonly value: string } | undefined;
+  let trying = false;
+  let closed = false;
+  const tryArrived = async (): Promise<void> => {
+    if (trying) return;
+    trying = true;
+    while (arrived !== undefined && !closed) {
+      const { version, value } = arrived;
+      arrived = undefined;
+      const taken = take(value, whyNotDrawable);
+      const why = 'cause' in taken ? taken.cause : await whyNotDrawn(taken.value as unknown as DrawnDefinition).catch(() => 'it could not be tried');
+      if (closed) break;
+      if (why !== undefined || 'cause' in taken) {
+        log(`draw: the registry's definition ${version} cannot be drawn, so the last good one stays: ${why ?? ''}`);
+        continue;
+      }
+      definition = taken.value as unknown as DrawnDefinition;
+      drawer.hold({ definition: taken.value });
+      log(`draw: following the registry, definition ${version}`);
+    }
+    trying = false;
+  };
 
   /** One page is drawn at a time, so each has the whole of its time and one that is ended takes no other with it. */
   let last: Promise<unknown> = Promise.resolve();
@@ -185,11 +244,12 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
     } catch {
       return refuse(400, 'The body is not JSON.');
     }
+    if (nestsPast(asked, MOST_NESTED)) return refuse(400, `The body nests more than ${MOST_NESTED} deep.`);
     if (!isObject(asked)) return refuse(400, 'The body must be a JSON object.');
     if (Object.keys(asked).some(name => !Object.hasOwn(OPTIONS, name))) return refuse(400, `Only these may be given: ${Object.keys(OPTIONS).join(', ')}.`);
     for (const [name, [says, fits]] of Object.entries(OPTIONS)) if (Object.hasOwn(asked, name) && !fits(asked[name])) return refuse(400, `"${name}" must be ${says}.`);
     const page = asked['page'];
-    if (typeof page !== 'string' || !Object.hasOwn(definition.entries, page) || definition.entries[page]?.level !== 'page') return refuse(404, 'The definition has no such page.');
+    if (typeof page !== 'string' || !isPageOf(definition, page)) return refuse(404, 'The definition has no such page.');
     const language = asked['language'];
     if (typeof language === 'string' && !Object.hasOwn(definition.words, language)) return refuse(400, 'The definition has no such language.');
 
@@ -199,6 +259,9 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
       if (html === undefined) return { status: 499, page };
       if (Buffer.byteLength(html) > mostHtml) return { ...refuse(500, `The page came to more than ${mostHtml} bytes.`), page };
       answer(response, 200, html, 'text/html; charset=utf-8');
+      drawnLately.delete(page);
+      drawnLately.add(page);
+      for (const oldest of drawnLately) if (drawnLately.size > TRIED_PAGES) drawnLately.delete(oldest);
       return { status: 200, page };
     } catch (problem) {
       // Why a drawing failed can quote what it was given, so it is said nowhere.
@@ -230,11 +293,8 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
       : followRegistry(options.follow, {
           keys: ['definition'],
           onState: ({ version, value }) => {
-            const taken = take(value, whyNotDrawable);
-            if ('cause' in taken) return log(`draw: the registry's definition ${version} cannot be drawn, so the last good one stays: ${taken.cause}`);
-            definition = taken.value as unknown as DrawnDefinition;
-            drawer.hold({ definition: taken.value });
-            log(`draw: following the registry, definition ${version}`);
+            arrived = { version, value };
+            void tryArrived();
           },
           // Said once each time it is lost, not at every try to reach it.
           onConnection: connected => {
@@ -247,7 +307,9 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
     url: `http://127.0.0.1:${port}`,
     close: () =>
       new Promise(resolve => {
+        closed = true;
         stop?.();
+        trial?.close('SIGKILL');
         server.close(() => resolve());
         server.closeAllConnections();
         drawer.close();

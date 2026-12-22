@@ -29,7 +29,7 @@ So the answer has to keep the diagram in [0003](0003-three-layers-each-a-base-pl
 ## Decision
 
 - **One renderer, run beside the site.** The release's tool gets `inregister draw`. It answers `POST /draw` with exactly what `renderPageToHtml` gives, to a server in any language.
-- **It follows the registry.** It starts from the built definition, subscribes to `definition` on `/live`, and draws the next page from each accepted change. A definition that cannot be drawn is not taken, and the last good one stays, by the rule a site's page already has.
+- **It follows the registry.** It starts from the built definition, subscribes to `definition` on `/live`, and draws the next page from each accepted change. A definition that cannot be drawn is not taken, and the last good one stays. That is proved, not assumed: the pages lately drawn are first drawn from the new one in a process of its own, with no visitor's data.
 - **A request names a page. It never brings one.** There is no field for a definition or for markup. What is not registered cannot be drawn, so the door and the check stay the only way in.
 - **The browser takes over with the same definition,** the registry's, and keeps every atom's own element. The atoms that do not adopt their inside yet (issue 184) draw that once more as they wake, as over any server's page. This record changes nothing there.
 - **It is closed, because it takes a visitor's data.** What someone could try, each refused and each held by a test:
@@ -43,13 +43,16 @@ So the answer has to keep the diagram in [0003](0003-three-layers-each-a-base-pl
   | To put markup in a visitor's text | It stays text |
   | To read one visitor's page through another's | Each page is drawn from its own request, and nothing is kept |
   | To find data in a cache or a log | `no-store` on every answer. The log has a page's name, a status and a time. What a drawing prints, or says when it fails, is dropped |
+  | To stop it with a definition or data that nests without end | Data gets 400, and the definition is not taken. The door refuses such a change too (IR182), and the check, `generate` and `format` say so of a file |
+  | To forge a line in its log | Characters that start a line or move the cursor are taken out, here and in the registry's own log |
   | To have it send data out | It connects only to the registry it follows, over TLS, and sends one key name |
-  | To wear it out | Limits on the body, its time, the HTML, the drawing time and the pages waiting. A page that never ends has its process ended, and the next page gets a new one |
+  | To wear it out | Limits on the body, its time, the HTML, the drawing time, the memory and the pages waiting. A page that never ends has its process ended, and the next page gets a new one |
 
 - **Its being down costs speed, not the page.** The client gives up in 2 seconds and the browser draws.
 
 ## Consequences
 
+- What is handed in as data reaches the browser as JSON, shown or not, since the browser needs it to take the page over. So a site sends only what the page shows, and the guide says so first.
 - An AI tool on a PHP site has the same three tools and no page template to write. Nothing is added to a card, so there is nothing new to get wrong.
 - The site's machine needs Node 20. A single file that needs no Node could be built later from the same code.
 - The owner sees less when a drawing fails, on purpose. The same page in a browser names the problem.

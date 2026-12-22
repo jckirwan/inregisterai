@@ -54,7 +54,7 @@ Run it as you run your server, under the same supervisor, so it starts again if 
 | Answer | When |
 |---|---|
 | `200` | The body is the page's HTML |
-| `400`, `404`, `405`, `415` | A field it does not take, a page or language the definition does not have, another method, not JSON |
+| `400`, `404`, `405`, `415` | A field it does not take, data that nests over 100 deep, a page or language the definition does not have, another method, not JSON |
 | `401`, `403` | No key or a wrong one; a browser, or another host name |
 | `408`, `413` | The body took over 10 seconds, or is over 1 MB |
 | `500`, `504` | The page could not be drawn or came to over 8 MB; it took over 5 seconds |
@@ -73,7 +73,7 @@ function draw_page(array $options): ?string
     $request = curl_init(getenv('INREGISTER_DRAW_URL') ?: 'http://127.0.0.1:4180/draw');
     curl_setopt_array($request, [
         CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => json_encode($options, JSON_THROW_ON_ERROR),
+        CURLOPT_POSTFIELDS => json_encode($options, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
         CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . getenv('INREGISTER_DRAW_KEY')],
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT_MS => 200,
@@ -87,7 +87,7 @@ function draw_page(array $options): ?string
 /** JSON that is safe inside a script element, whatever a visitor typed. */
 function page_json(array $options): string
 {
-    return json_encode($options, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP);
+    return json_encode($options, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG | JSON_HEX_AMP);
 }
 ```
 
@@ -121,7 +121,45 @@ header('Cache-Control: private, no-store'); // The page holds a visitor's data, 
 
 `/vendor/inregister`, `/inregister` and `/assets/files` are folders your server serves: see [fonts](using-in-a-site.md#fonts) for the last.
 
-In PHP an empty array is written as a list. Leave `data` out when there is none, or write `(object) []`.
+In PHP an empty array is written as a list. Leave `data` out when there is none, or write `(object) []`. Text that is not valid UTF-8, such as a name from an old database, is sent with a mark in place of each bad letter. Without `JSON_INVALID_UTF8_SUBSTITUTE` that one name would stop the page.
+
+## The same in Ruby
+
+These two functions are run by the tests too. The page around them is as in PHP:
+
+```ruby
+# draw.rb
+require 'json'
+require 'net/http'
+
+# Text as valid UTF-8, with a mark in place of each bad letter, all the way down.
+def clean(value)
+  case value
+  when Hash then value.to_h { |name, inner| [name, clean(inner)] }
+  when Array then value.map { |inner| clean(inner) }
+  when String then value.encode('UTF-8').scrub
+  else value
+  end
+end
+
+# A page's HTML, or nil when it could not be drawn.
+def draw_page(options)
+  uri = URI(ENV.fetch('INREGISTER_DRAW_URL', 'http://127.0.0.1:4180/draw'))
+  http = Net::HTTP.new(uri.host, uri.port, nil) # nil: never through a proxy the environment names.
+  http.open_timeout = 0.2
+  http.read_timeout = 2
+  http.max_retries = 0
+  answer = http.post(uri.path, JSON.generate(clean(options)), 'Content-Type' => 'application/json', 'Authorization' => "Bearer #{ENV['INREGISTER_DRAW_KEY']}")
+  answer.code == '200' ? answer.body.force_encoding('UTF-8') : nil
+rescue SystemCallError, IOError, Timeout::Error, Net::ProtocolError
+  nil
+end
+
+# JSON that is safe inside a script element, whatever a visitor typed.
+def page_json(options)
+  JSON.generate(clean(options)).gsub(/[<>&]/) { |char| format('\\u%04x', char.ord) }
+end
+```
 
 ## The browser takes the page over
 
@@ -161,15 +199,19 @@ Actions, and calls made after the first view, go through the contract layer as o
 ## When it is down
 
 - **The drawing service.** `draw_page` gives `null` within its time limit, the page goes out with an empty element, and the browser draws it. Never hold a page back for it.
-- **The registry.** The service keeps the last good definition and tries again by itself. After a restart with no registry it draws from the built file.
+- **The registry.** The service keeps the last good definition and tries again by itself. A new definition is first tried in a process of its own, with no visitor's data: the pages lately drawn must draw from it, or it is not taken and the log says so. After a restart with no registry it draws from the built file.
 
 ## A visitor's data
+
+**Everything in `data` reaches the browser as JSON, whether the page shows it or not.** The browser needs it to take the page over, and anyone can read it in the page's source. So send only what the page shows: a name, never the whole record it came from. The same is true of `content` and `state`.
 
 The body can hold what only one visitor may see, so the service is closed and nothing opens it:
 
 - It listens on `127.0.0.1` only. Every request needs the key. One from a browser is refused, whatever key it shows.
 - It keeps no page, and every answer says `no-store`.
 - It logs a page's name, a status and a time. It never says why a drawing failed, since the reason can quote the data. To find out, draw the same page in a browser, whose console names each field that does not fit.
+- The process that draws may fill 512 MB of memory. A page that needs more fails with `500`, and the next one gets a new process.
+- If the service itself is ended, the process that draws sees it within about a second and stops.
 - The one thing it connects to is the registry it follows, and it sends that only the key name `definition`.
 
 Your part: keep the key out of the repository, do not put the service behind a public proxy, and send `Cache-Control: private, no-store` with a page that holds a visitor's data. Never send a visitor's data to a registry. A page with none may be kept in your server's own cache for a short time.

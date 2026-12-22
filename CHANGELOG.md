@@ -10,8 +10,15 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - **Pages drawn for a site whose server is not JavaScript** ([0085](docs/decisions/0085-a-site-in-any-language-asks-the-one-renderer-beside-it.md), #342). `inregister draw` runs beside the site and answers a page's HTML, with its data in it, to a server in any language. It is `renderPageToHtml`'s own HTML, so the browser adopts it. It follows the registry, so an accepted change is in the next page with no new build. It answers its own machine only, needs a key, and keeps and logs nothing it is given. The [guide](docs/server-rendering.md) has a client in PHP.
 
+### Changed
+
+- **A card, or any part of a change, that nests over 100 deep is refused** (IR182, #342), at the door, by the check, `generate` and `format`. One deep enough used to stop the service. A site keeps its last good definition when one like it arrives, or one with a part of the wrong kind.
+
 ### Fixed
 
+- **Text the registry was given can no longer start a new line in its log** (#342).
+- **A page that cannot be sent to the drawing process leaves no timer behind** (#342).
+- **The drawing process stops when its service is ended in the middle of a page** (#342).
 - **A page with a coded atom that asks `CSS.supports` is drawn on a server** (#342). It failed with `CSS is not defined`, so the registry answered 404 for that page at `/pages/<name>`.
 
 ## 0.11.0 - Unreleased

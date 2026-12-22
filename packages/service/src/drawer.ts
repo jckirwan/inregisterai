@@ -1,5 +1,8 @@
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import type { Readable } from 'node:stream';
+import { logLine } from './log-line.ts';
 import type { DrawReply, DrawRequest } from './draw-loop.ts';
 
 const DRAW_TIMEOUT = 15_000;
@@ -20,6 +23,8 @@ export interface PageDrawerSettings {
   readonly silent?: boolean;
   /** Options every page is drawn with, such as the definition. Sent once to each drawing process, not with each page. */
   readonly held?: Readonly<Record<string, unknown>>;
+  /** The most memory a drawing process may fill, in megabytes. Past it Node ends the process, and the next page starts a new one. */
+  readonly memory?: number;
 }
 
 /**
@@ -47,13 +52,15 @@ export class PageDrawer {
 
   #start(): Promise<void> {
     if (this.#ready !== undefined) return this.#ready;
-    const child = spawn(process.execPath, [this.#file, ...this.#args], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+    const child = spawn(process.execPath, [...(this.#settings.memory === undefined || process.versions['bun'] !== undefined ? [] : [`--max-old-space-size=${this.#settings.memory}`]), this.#file, ...this.#args], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
     this.#child = child;
-    const said = (chunk: Buffer): void => void (this.#settings.silent === true || process.stderr.write(chunk));
-    child.stdout?.on('data', said);
-    child.stderr?.on('data', said);
+    for (const stream of [child.stdout, child.stderr] as (Readable | null)[]) {
+      if (this.#settings.silent === true) stream?.resume();
+      // What it prints can quote a page's content, so each line is made plain and says where it came from.
+      else if (stream !== null) createInterface({ input: stream }).on('line', line => process.stderr.write(`drawing: ${logLine(line)}\n`));
+    }
     this.#ready = new Promise<void>((resolve, reject) => {
-      child.once('error', reject);
+      child.on('error', reject);
       child.on('message', (reply: DrawReply) => {
         if (reply.id === 0) {
           if (this.#child !== child) return;
@@ -90,6 +97,11 @@ export class PageDrawer {
     if (this.#held !== undefined) child?.send({ id: 0, options: this.#held } satisfies DrawRequest);
   }
 
+  /** The drawing process's id, while one runs. */
+  get pid(): number | undefined {
+    return this.#child?.pid;
+  }
+
   /** Holds other options for every page asked for from now on, such as a new definition. */
   hold(held: Readonly<Record<string, unknown>>): void {
     this.#held = held;
@@ -108,7 +120,14 @@ export class PageDrawer {
         if (this.#settings.endLate === true) this.close('SIGKILL');
       }, this.#settings.timeout ?? DRAW_TIMEOUT);
       this.#waiting.set(id, { resolve, reject, timer });
-      this.#child?.send({ id, options } satisfies DrawRequest);
+      try {
+        this.#child?.send({ id, options } satisfies DrawRequest);
+      } catch (problem) {
+        // Nothing was sent, so nothing is waited for: a timer left behind would end the process under another page.
+        clearTimeout(timer);
+        this.#waiting.delete(id);
+        reject(problem instanceof Error ? problem : new Error(String(problem)));
+      }
     });
   }
 

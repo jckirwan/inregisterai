@@ -38,6 +38,9 @@ test('draws from the release alone, the same HTML as its own server.js, and stop
     expect(direct.length).toBeGreaterThan(1000);
     expect((await drawn.text()) === direct).toBe(true);
     expect((await ask('wrong')).status).toBe(401);
+    // The process that draws may fill only so much memory: one large body took it to 900 MB.
+    const processes = Bun.spawnSync(['ps', '-axo', 'ppid=,args='], { stdout: 'pipe' }).stdout.toString().split('\n');
+    expect(processes.filter(line => line.trim().startsWith(`${running.pid} `)).join('\n')).toContain('--max-old-space-size=512');
   } finally {
     running.kill('SIGTERM');
   }
