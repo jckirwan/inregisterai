@@ -142,6 +142,8 @@ export const RETRY_STATUS = 409;
 export const THEFT_SHOWINGS = 3;
 /** The longest a sign-out's answer waits for a refresh still on its way. What it makes is ended whenever it lands. */
 const END_WAIT = 1000;
+/** A signed-out session shown later than this is not a request that was already on its way. */
+const SHOWN_LATE = 10_000;
 /** The most sessions whose check is kept at once. */
 const MOST_KEPT = 10_000;
 const DEFAULT_BODY_WAIT = 10_000;
@@ -487,7 +489,7 @@ export function createGateway(options: GatewayOptions): Gateway {
    * Sessions signed out here, which this copy never honours again: a new sign-in gives a new session. At most MOST_KEPT,
    * the oldest out first; one pushed out is the adapter's to refuse, as it is on every other copy.
    */
-  const ended = new Set<string>();
+  const ended = new Map<string, { readonly at: number; told: boolean }>();
   /**
    * Sessions a refresh rotated a moment ago, each to the time its mark ends. What replaced one is kept only to end it too:
    * a request that was not waiting on that refresh is never handed what it gave, so an old session someone copied cannot
@@ -539,9 +541,10 @@ export function createGateway(options: GatewayOptions): Gateway {
    */
   const endOnce = (adapter: SessionAdapter, session: string): Promise<boolean> => {
     const key = keyOf(adapter, session);
+    const was = ended.get(key);
     ended.delete(key);
-    ended.add(key);
-    if (ended.size > MOST_KEPT) ended.delete(ended.values().next().value as string);
+    ended.set(key, was ?? { at: Date.now(), told: false });
+    if (ended.size > MOST_KEPT) ended.delete(ended.keys().next().value as string);
     forgetChecks(adapter, session);
     const next = rotated.get(key)?.next;
     rotated.delete(key);
@@ -583,6 +586,18 @@ export function createGateway(options: GatewayOptions): Gateway {
   };
 
   const isEnded = (adapter: SessionAdapter, session: string): boolean => ended.has(keyOf(adapter, session));
+  /**
+   * A signed-out session still shown well after: an adapter that hands the same one out at the next sign-in looks like
+   * this. Said once for each, by the adapter's name and never the session. The mark stays.
+   */
+  const noteShown = (held: Held | undefined): void => {
+    const adapter = held === undefined ? undefined : issuerOf(held);
+    if (held === undefined || adapter === undefined) return;
+    const mark = ended.get(keyOf(adapter, held.text));
+    if (mark === undefined || mark.told || Date.now() - mark.at <= SHOWN_LATE) return;
+    mark.told = true;
+    log(`gateway: a session from ${nameOf(adapter)} was shown again after it was signed out. It stays signed out: the adapter must give a new session at each sign-in.`);
+  };
 
   /** The adapter that knows this session, if it can check it. Keeps no token. */
   const whoKnows = async (held: Held | undefined): Promise<SessionAdapter | undefined> => {
@@ -772,6 +787,7 @@ export function createGateway(options: GatewayOptions): Gateway {
     const fields = input as Readonly<Record<string, unknown>>;
     const api = known.backend.api === undefined ? undefined : contract.apis?.[known.backend.api];
     const held = sessionOf(request);
+    noteShown(held);
     const signOut = held?.fromCookie === true ? { 'set-cookie': clearSessionCookie({ cookie }) } : {};
     /** The session a refresh made for this call, once there is one. */
     let madeAnew: string | undefined;
@@ -926,6 +942,7 @@ export function createGateway(options: GatewayOptions): Gateway {
       if (rest === '/session') {
         if (request.method !== 'GET') return json(405, { error: 'Ask with GET.' }, { allow: 'GET' });
         const held = sessionOf(request);
+        noteShown(held);
         try {
           const adapter = await whoKnows(held);
           if (adapter === undefined || held === undefined) {
