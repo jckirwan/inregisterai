@@ -344,6 +344,7 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
   }
   checkHelperArgs(scope, bind, bind.via, helper.takes, where, out);
   const value = resolved.ok && !isOpen(resolved.schema) ? resolved.schema : undefined;
+  if (value !== undefined) checkKept(scope, bind, value, where, out);
   if (helper.value !== undefined && value !== undefined) {
     const issues = provides(value, helper.value, bind.$bind);
     if (issues.length > 0) {
@@ -357,7 +358,7 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
       );
     }
   }
-  return helperGives(helper, value);
+  return helperGives(scope, bind, helper, value);
 }
 
 /** A shape in a word or two, for a message: "a list", "a number". */
@@ -381,11 +382,79 @@ function shapeWord(schema: Schema): string {
 
 /**
  * The shape a helper gives. One that keeps the shape of its value (0069) gives the shape of what it was passed, so a list
- * of rows with some kept is still a list of rows; when that is not known, nothing is known.
+ * of rows with some kept is still a list of rows; when that is not known, nothing is known. `plus` is the one that keeps it
+ * only when its args cannot take the answer out of that shape.
  */
-function helperGives(helper: { readonly returns: Schema; readonly keepsShape?: boolean }, value: Schema | undefined): Schema | undefined {
-  if (helper.keepsShape === true) return value;
-  return isOpen(helper.returns) ? undefined : helper.returns;
+function helperGives(scope: Scope, bind: Bind, helper: { readonly returns: Schema; readonly keepsShape?: boolean }, value: Schema | undefined): Schema | undefined {
+  if (helper.keepsShape !== true) return isOpen(helper.returns) ? undefined : helper.returns;
+  return bind.via === 'plus' && value !== undefined ? plusGives(scope, bind.args ?? {}, value) : value;
+}
+
+/** True when an arg of `plus` can be a fraction, as far as the definition says: typed as one, or bound to any number. */
+function mayBeFraction(scope: Scope, arg: unknown): boolean {
+  if (!isBind(arg)) return typeof arg === 'number' && !Number.isInteger(arg);
+  const shape = quietShape(scope, arg);
+  if (shape?.enum !== undefined) return shape.enum.some(one => typeof one === 'number' && !Number.isInteger(one));
+  return shape?.type === 'number';
+}
+
+/**
+ * What `plus` gives for a value of this shape. A whole number stays whole only with no fraction among `by`, `least` and
+ * `most`. A fixed set of numbers stays one only when typed bounds hold every answer inside the set.
+ */
+function plusGives(scope: Scope, args: Readonly<Record<string, unknown>>, value: Schema): Schema {
+  const fraction = ['by', 'least', 'most'].some(name => mayBeFraction(scope, args[name]));
+  if (value.enum === undefined) return value.type === 'integer' && fraction ? { type: 'number' } : value;
+  const set = value.enum;
+  const { least, most } = args;
+  const held =
+    !fraction &&
+    set.every(one => Number.isInteger(one)) &&
+    typeof least === 'number' &&
+    typeof most === 'number' &&
+    least <= most &&
+    most - least < set.length &&
+    Array.from({ length: most - least + 1 }, (_, index) => least + index).every(one => set.includes(one));
+  if (held) return value;
+  return { type: !fraction && set.every(one => Number.isInteger(one)) ? 'integer' : 'number' };
+}
+
+/** What is wrong with what a bind hands over for a place of this shape. A shape the definition does not say is let by. */
+function handedIssues(scope: Scope, given: unknown, wanted: Schema, path: string): string[] {
+  if (!isBind(given)) return validate(given, wanted, path);
+  const shape = quietShape(scope, given);
+  if (shape === undefined || isOpen(shape) || (shape.type === 'array' && (shape.items === undefined || isOpen(shape.items)))) return [];
+  return provides(shape, wanted, path);
+}
+
+/**
+ * IR311 for the helpers that keep the shape of their value (0069) and put something new into it: the item `toggled` adds,
+ * the items `added` brings, and the field `with-field` sets. Each must fit the shape it goes into, or the answer would not
+ * have the shape the check goes on to trust.
+ */
+function checkKept(scope: Scope, bind: Bind, value: Schema, where: string, out: Problem[]): void {
+  const args = bind.args ?? {};
+  const refuse = (arg: string, message: string, fix: string): void => {
+    out.push(error('IR311', message, `${where}.args.${arg}`, fix));
+  };
+  const hold = (arg: string, wanted: Schema): void => {
+    if (!(arg in args)) return;
+    const issues = handedIssues(scope, args[arg], wanted, arg);
+    if (issues.length > 0) refuse(arg, `What is handed to the helper "${String(bind.via)}" does not fit "${bind.$bind}": ${plainIssues(issues)}.`, `Hand over a value of the shape "${bind.$bind}" holds.`);
+  };
+  if (bind.via === 'toggled' && value.items !== undefined) hold('item', value.items);
+  if (bind.via === 'added' && value.items !== undefined) hold('with', value);
+  if (bind.via !== 'with-field' || value.type !== 'object' || !('to' in args)) return;
+  const key = args['key'];
+  // A key that may be any words does not say which field is set, so nothing can be held to it.
+  const named = isBind(key) ? (quietShape(scope, key)?.enum ?? []) : [key];
+  for (const one of named) {
+    if (typeof one !== 'string') continue;
+    const fields = value.properties ?? {};
+    const field = Object.hasOwn(fields, one) ? fields[one] : value.values;
+    if (field !== undefined) hold('to', field);
+    else if (value.properties !== undefined) refuse('key', `"${bind.$bind}" has no field "${one}", so "with-field" would give a group of another shape.`, `Set one of ${quoteList(Object.keys(fields))}.`);
+  }
 }
 
 function checkHelperArgs(scope: Scope, bind: Bind, name: string, takes: Schema | undefined, where: string, out: Problem[]): void {
@@ -418,7 +487,7 @@ function quietShape(scope: Scope, bind: Bind): Schema | undefined {
   const value = resolved.ok ? resolved.schema : undefined;
   if (bind.via !== undefined) {
     const helper = scope.definition.helpers[bind.via];
-    return helper === undefined ? undefined : helperGives(helper, isOpen(value) ? undefined : value);
+    return helper === undefined ? undefined : helperGives(scope, bind, helper, isOpen(value) ? undefined : value);
   }
   return value;
 }

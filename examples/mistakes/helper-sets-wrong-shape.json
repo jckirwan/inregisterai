@@ -1,0 +1,21 @@
+{
+  "story": "An AI tool set a person's age with \"with-field\" to the words of a button, where the field holds a whole number.",
+  "entries": [
+    {
+      "name": "age-setter",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Holds a person and changes one field of them.",
+      "local": {
+        "person": { "shape": { "name": "string", "age": "integer" }, "start": { "name": "Ada", "age": 36 } }
+      },
+      "composition": [
+        {
+          "use": "button",
+          "text": { "label": { "$word": "plans.choose" } },
+          "on": { "press": [{ "set": { "local.person": { "$bind": "local.person", "via": "with-field", "args": { "key": "age", "to": "forty" } } } }] }
+        }
+      ]
+    }
+  ]
+}

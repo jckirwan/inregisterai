@@ -235,7 +235,8 @@ describe('named helpers', () => {
     const problems = checkWith(d => {
       helper(d, 'equals').cases = [];
     });
-    expect(codes(problems)).toEqual(['IR312']);
+    // The card is also no longer the product's own (IR319), which a change to any shipped card is.
+    expect(codes(problems)).toEqual(['IR312', 'IR319']);
     expect(problems[0]?.where).toBe('helpers.json: equals');
   });
 
@@ -243,7 +244,7 @@ describe('named helpers', () => {
     const problems = checkWith(d => {
       helper(d, 'equals').cases.push({ value: 'a', args: { to: 'a' }, gives: 'yes' }, { value: 'a', gives: true });
     });
-    expect(codes(problems)).toEqual(['IR313', 'IR313']);
+    expect(codes(problems)).toEqual(['IR313', 'IR313', 'IR319']);
   });
 
   test('a composite takes the chosen value as a prop, as the sample does', () => {

@@ -1,0 +1,11 @@
+{
+  "story": "An AI tool wanted the count as words and rewrote the card of \"count\" in the site's helpers.json. The product's code still gives a number.",
+  "helpers": {
+    "count": {
+      "purpose": "How many items a list holds, as words.",
+      "value": "array",
+      "returns": "string",
+      "cases": [{ "value": ["a"], "gives": "1" }]
+    }
+  }
+}
