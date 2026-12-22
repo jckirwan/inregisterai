@@ -1,5 +1,5 @@
 import { SHIPPED_HELPERS, validate } from '@inregister/definition';
-import type { Definition } from '@inregister/definition';
+import type { Definition, Helper } from '@inregister/definition';
 import { error } from './problem.ts';
 import type { Problem } from './problem.ts';
 
@@ -13,7 +13,11 @@ import type { Problem } from './problem.ts';
  *       helper must take, so it is not held to `value` (0069)
  * IR317 a bind passes a helper a value that does not fit the helper's `value` (raised in walk.ts)
  * IR318 a helper the product does not ship, so no platform has code to run it (0069)
+ * IR319 a helper is asked for a field the items of its list do not have (0074, raised in walk.ts)
  */
+/** A group handed to a helper whose value is a list and that takes a group as well (0074). */
+const isGroupFor = (helper: Helper, value: unknown): boolean => helper.orGroup === true && typeof value === 'object' && !Array.isArray(value);
+
 export function checkHelpers(definition: Definition): Problem[] {
   const out: Problem[] = [];
   for (const [name, helper] of Object.entries(definition.helpers)) {
@@ -45,7 +49,7 @@ export function checkHelpers(definition: Definition): Problem[] {
       const at = `${where}.cases[${index}]`;
       const args = helper.takes === undefined ? [] : validate(example.args ?? {}, helper.takes, 'args');
       const gives = validate(example.gives, helper.returns, 'gives');
-      const value = helper.value === undefined || example.value === null ? [] : validate(example.value, helper.value, 'value');
+      const value = helper.value === undefined || example.value === null || isGroupFor(helper, example.value) ? [] : validate(example.value, helper.value, 'value');
       const issues = [...value, ...args, ...gives];
       if (issues.length === 0) return;
       out.push(error('IR313', `A worked case of the helper "${name}" does not fit the helper's own shapes: ${issues.join('; ')}.`, at, 'Make the case match "value", "takes" and "returns", or correct those shapes.'));

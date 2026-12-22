@@ -227,6 +227,14 @@ export function resolveBind(path: string, scope: Scope): unknown {
   return value;
 }
 
+/** An arg as written: a bind, or a list or group that may hold binds, each read where it sits (0074). */
+function resolveArg(arg: unknown, scope: Scope): unknown {
+  if (isBind(arg)) return resolveValue(arg, scope);
+  if (Array.isArray(arg)) return arg.map(one => resolveArg(one, scope));
+  if (typeof arg === 'object' && arg !== null) return Object.fromEntries(Object.entries(arg).map(([name, one]) => [name, resolveArg(one, scope)]));
+  return arg;
+}
+
 /**
  * A value is a literal, or a `$bind`. A bind with `via` is passed through that named helper. A bind with `as` is written as
  * words by that named formatter, for the page's language and region (0067).
@@ -236,8 +244,8 @@ export function resolveValue(value: unknown, scope: Scope): unknown {
   const found = resolveBind(value.$bind, scope);
   if (value.via === undefined && value.as === undefined) return found;
   const args: Record<string, unknown> = {};
-  for (const [name, arg] of Object.entries(value.args ?? {})) args[name] = resolveValue(arg, scope);
-  if (value.via !== undefined) return runHelper(value.via, found, args);
+  for (const [name, arg] of Object.entries(value.args ?? {})) args[name] = resolveArg(arg, scope);
+  if (value.via !== undefined) return runHelper(value.via, found, args, scope.language?.locale ?? scope.language?.id);
   const language = scope.language ?? { id: 'en', words: {} };
   return formatValue(value.as ?? '', language.formatters ?? {}, found, args, { locale: language.locale ?? language.id, words: language.words });
 }

@@ -627,10 +627,23 @@
     ]
   },
   "count": {
-    "purpose": "How many items a list holds. Anything that is not a list holds none.",
+    "purpose": "How many items a list holds, or how many fields a group has. With filled, only those that hold something: not left out, null, empty words, an empty list or false, such as how many filters are set. Anything else holds none.",
     "value": "array",
+    "orGroup": true,
+    "takes": { "filled?": { "type": "boolean", "description": "Count only the items or fields that hold something." } },
     "returns": "integer",
-    "cases": [{ "value": ["a", "b", "c"], "gives": 3 }, { "value": [], "gives": 0 }, { "value": null, "gives": 0 }]
+    "cases": [
+      { "value": ["a", "b", "c"], "gives": 3 },
+      { "value": [], "gives": 0 },
+      { "value": null, "gives": 0 },
+      { "value": { "min": "", "max": "950k", "areas": [], "garden": false, "words": "sun" }, "gives": 5 },
+      {
+        "value": { "min": "", "max": "950k", "areas": [], "garden": false, "words": "sun" },
+        "args": { "filled": true },
+        "gives": 2
+      },
+      { "value": ["a", "", 0], "args": { "filled": true }, "gives": 2 }
+    ]
   },
   "taken": {
     "purpose": "Part of a list: from one place, counted from 1, for a number of items. Left out, from is 1 and count is every item after it. A place past the end gives an empty list.",
@@ -736,5 +749,783 @@
     "value": "boolean",
     "returns": "boolean",
     "cases": [{ "value": true, "gives": false }, { "value": false, "gives": true }, { "value": null, "gives": true }]
+  },
+  "where": {
+    "purpose": "The items of a list that pass every test, in the list's own order. Each test names a field of the items, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number.",
+    "value": "array",
+    "keepsShape": true,
+    "takes": {
+      "tests": {
+        "type": "array",
+        "description": "The tests an item must pass, every one of them.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "format": "field-of-value",
+              "description": "The name of the field of each item."
+            },
+            "is": {
+              "enum": ["at-least", "at-most", "equals", "one-of", "not-one-of", "has", "contains", "filled"],
+              "description": "How the field stands to the other value."
+            },
+            "to": { "description": "What to compare with." }
+          },
+          "required": ["field", "is"]
+        }
+      }
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "price", "is": "at-least", "to": 500 }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": {
+          "tests": [{ "field": "price", "is": "at-least", "to": 501 }, { "field": "price", "is": "at-most", "to": 900 }]
+        },
+        "gives": [
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "price", "is": "at-most", "to": "" }, { "field": "price", "is": "at-least" }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "price", "is": "at-least", "to": "900" }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "price", "is": "at-most", "to": 500 }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "area", "is": "one-of", "to": ["north", "east"] }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "c", "area": "east", "tags": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "area", "is": "one-of", "to": [] }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "area", "is": "one-of", "to": "south" }] },
+        "gives": [
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "area", "is": "not-one-of", "to": ["north"] }] },
+        "gives": [
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "key", "is": "not-one-of", "to": [] }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "tags", "is": "has", "to": "quiet" }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "tags", "is": "has", "to": ["quiet", "new"] }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "tags", "is": "has", "to": "" }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "tags", "is": "filled", "to": true }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "tags", "is": "filled", "to": false }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "note", "is": "contains", "to": "  école " }] },
+        "gives": [
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "note", "is": "contains", "to": "SUN" }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "price", "is": "contains", "to": 90 }] },
+        "gives": [
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "garden", "is": "equals", "to": true }] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [{ "field": "garden", "is": "equals", "to": false }] },
+        "gives": [
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": {
+          "tests": [
+            { "field": "area", "is": "one-of", "to": ["north", "south"] },
+            { "field": "price", "is": "at-least", "to": 600 },
+            { "field": "tags", "is": "has", "to": "quiet" }
+          ]
+        },
+        "gives": [
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ],
+        "args": { "tests": [] },
+        "gives": [
+          {
+            "key": "a",
+            "price": 500,
+            "area": "north",
+            "tags": ["new", "quiet"],
+            "note": "Sunny corner",
+            "garden": true
+          },
+          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
+          { "key": "c", "area": "east", "tags": [] }
+        ]
+      },
+      { "value": null, "args": { "tests": [{ "field": "price", "is": "at-least", "to": 1 }] }, "gives": [] }
+    ]
+  },
+  "sorted": {
+    "purpose": "The items of a list in order of one field, ascending or descending. Numbers go in order of size, and words in the order of the page's language, with digits inside words read as numbers. An item with no value in the field goes last, both ways, and items that are the same keep their own order. With by empty, or a direction that is neither, the list is as it was.",
+    "value": "array",
+    "keepsShape": true,
+    "takes": {
+      "by": {
+        "type": "string",
+        "format": "field-of-value",
+        "description": "The name of the field to sort by. Empty, the list is as it was."
+      },
+      "direction": { "type": "string", "description": "ascending or descending. Anything else keeps the order." }
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "b", "name": "unit 2", "price": null },
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "d", "price": 80 },
+          { "key": "e", "name": "", "price": 900 }
+        ],
+        "args": { "by": "price", "direction": "ascending" },
+        "gives": [
+          { "key": "d", "price": 80 },
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "e", "name": "", "price": 900 },
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "b", "name": "unit 2", "price": null }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "b", "name": "unit 2", "price": null },
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "d", "price": 80 },
+          { "key": "e", "name": "", "price": 900 }
+        ],
+        "args": { "by": "price", "direction": "descending" },
+        "gives": [
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "e", "name": "", "price": 900 },
+          { "key": "d", "price": 80 },
+          { "key": "b", "name": "unit 2", "price": null }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "b", "name": "unit 2", "price": null },
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "d", "price": 80 },
+          { "key": "e", "name": "", "price": 900 }
+        ],
+        "args": { "by": "name", "direction": "ascending" },
+        "gives": [
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "b", "name": "unit 2", "price": null },
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "d", "price": 80 },
+          { "key": "e", "name": "", "price": 900 }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "b", "name": "unit 2", "price": null },
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "d", "price": 80 },
+          { "key": "e", "name": "", "price": 900 }
+        ],
+        "args": { "by": "name", "direction": "descending" },
+        "gives": [
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "b", "name": "unit 2", "price": null },
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "d", "price": 80 },
+          { "key": "e", "name": "", "price": 900 }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "b", "name": "unit 2", "price": null },
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "d", "price": 80 },
+          { "key": "e", "name": "", "price": 900 }
+        ],
+        "args": { "by": "", "direction": "ascending" },
+        "gives": [
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "b", "name": "unit 2", "price": null },
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "d", "price": 80 },
+          { "key": "e", "name": "", "price": 900 }
+        ]
+      },
+      {
+        "value": [
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "b", "name": "unit 2", "price": null },
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "d", "price": 80 },
+          { "key": "e", "name": "", "price": 900 }
+        ],
+        "args": { "by": "price", "direction": "none" },
+        "gives": [
+          { "key": "a", "name": "Unit 10", "price": 900 },
+          { "key": "b", "name": "unit 2", "price": null },
+          { "key": "c", "name": "Annex", "price": 1000 },
+          { "key": "d", "price": 80 },
+          { "key": "e", "name": "", "price": 900 }
+        ]
+      },
+      {
+        "value": [{ "key": "o", "name": "Öl" }, { "key": "z", "name": "Zebra" }],
+        "args": { "by": "name", "direction": "ascending" },
+        "gives": [{ "key": "o", "name": "Öl" }, { "key": "z", "name": "Zebra" }],
+        "language": "de"
+      },
+      {
+        "value": [{ "key": "o", "name": "Öl" }, { "key": "z", "name": "Zebra" }],
+        "args": { "by": "name", "direction": "ascending" },
+        "gives": [{ "key": "z", "name": "Zebra" }, { "key": "o", "name": "Öl" }],
+        "language": "sv"
+      },
+      { "value": null, "args": { "by": "price", "direction": "ascending" }, "gives": [] }
+    ]
+  },
+  "values": {
+    "purpose": "What a field holds across a list, each once, in order: numbers by size and words in the order of the page's language, such as the choices a filter offers. A field that is a list gives each of its names. An item with no value gives none.",
+    "value": "array",
+    "takes": { "field": { "type": "string", "format": "field-of-value", "description": "The name of the field." } },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          { "area": "south", "tags": ["quiet", "new"], "beds": 3 },
+          { "area": "north", "tags": ["quiet"], "beds": 10 },
+          { "area": "south", "beds": 2 },
+          { "area": "" }
+        ],
+        "args": { "field": "area" },
+        "gives": ["north", "south"]
+      },
+      {
+        "value": [
+          { "area": "south", "tags": ["quiet", "new"], "beds": 3 },
+          { "area": "north", "tags": ["quiet"], "beds": 10 },
+          { "area": "south", "beds": 2 },
+          { "area": "" }
+        ],
+        "args": { "field": "tags" },
+        "gives": ["new", "quiet"]
+      },
+      {
+        "value": [
+          { "area": "south", "tags": ["quiet", "new"], "beds": 3 },
+          { "area": "north", "tags": ["quiet"], "beds": 10 },
+          { "area": "south", "beds": 2 },
+          { "area": "" }
+        ],
+        "args": { "field": "beds" },
+        "gives": [2, 3, 10]
+      },
+      {
+        "value": [
+          { "area": "south", "tags": ["quiet", "new"], "beds": 3 },
+          { "area": "north", "tags": ["quiet"], "beds": 10 },
+          { "area": "south", "beds": 2 },
+          { "area": "" }
+        ],
+        "args": { "field": "none" },
+        "gives": []
+      },
+      { "value": null, "args": { "field": "area" }, "gives": [] }
+    ]
+  },
+  "read-number": {
+    "purpose": "The number a person typed. It reads digits, commas between groups of three, a full stop for the point, a minus, and k or m at the end for thousand or million, in every language. Words that do not read give nothing, and so does nothing typed. With part unreadable it gives true when something was typed that does not read, so a page can say so. A number given as a number is itself.",
+    "takes": {
+      "part?": {
+        "enum": ["number", "unreadable"],
+        "description": "What to give: the number, the default, or whether the words do not read."
+      }
+    },
+    "returns": {},
+    "cases": [
+      { "value": "1,800", "gives": 1800 },
+      { "value": "950k", "gives": 950000 },
+      { "value": "1.2m", "gives": 1200000 },
+      { "value": " 2M ", "gives": 2000000 },
+      { "value": "1.005k", "gives": 1005 },
+      { "value": "-5", "gives": -5 },
+      { "value": ".5", "gives": 0.5 },
+      { "value": "0", "gives": 0 },
+      { "value": 12.5, "gives": 12.5 },
+      { "value": "", "gives": null },
+      { "value": null, "gives": null },
+      { "value": "abc", "gives": null },
+      { "value": "1,80", "gives": null },
+      { "value": "1.8.0", "gives": null },
+      { "value": "$5", "gives": null },
+      { "value": "k", "gives": null },
+      { "value": "9e9", "gives": null },
+      {
+        "value": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+        "gives": null
+      },
+      { "value": "abc", "gives": true, "args": { "part": "unreadable" } },
+      { "value": "", "gives": false, "args": { "part": "unreadable" } },
+      { "value": "  ", "gives": false, "args": { "part": "unreadable" } },
+      { "value": null, "gives": false, "args": { "part": "unreadable" } },
+      { "value": "950k", "gives": false, "args": { "part": "unreadable" } },
+      { "value": "1,80", "gives": true, "args": { "part": "unreadable" } }
+    ]
   }
 }

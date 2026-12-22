@@ -9,8 +9,11 @@ const said = new Set<string>();
 const MOST_SAID = 50;
 import type { HelperName } from '../../../generated/contract/names.ts';
 
-/** The code behind one named helper: the value it is passed, and its args. It must be pure. */
-export type HelperCode = (value: unknown, args: Readonly<Record<string, unknown>>) => unknown;
+/**
+ * The code behind one named helper: the value it is passed, its args, and the page's language, which only the helpers that
+ * order words read (0074). It must be pure.
+ */
+export type HelperCode = (value: unknown, args: Readonly<Record<string, unknown>>, language: string) => unknown;
 
 /** Plain data only: the same text, number or yes/no, or lists and groups that hold the same things. */
 function same(a: unknown, b: unknown): boolean {
@@ -43,6 +46,89 @@ const holdsKey = (list: readonly unknown[], key: unknown): boolean => list.some(
 
 /** A finite number, or nothing. A number written as words is not a number here. */
 const numberOf = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
+
+/** A value a list has nothing to say about: left out, null, empty words, an empty list or not a number (0074). */
+const missing = (value: unknown): boolean => value === undefined || value === null || value === '' || Number.isNaN(value) || (Array.isArray(value) && value.length === 0);
+
+/** A field of an item, by its name: only the item's own, never `constructor` or what every object has. */
+const fieldOf = (item: unknown, name: string): unknown => (typeof item === 'object' && item !== null && Object.hasOwn(item, name) ? (item as Record<string, unknown>)[name] : undefined);
+
+/** One name or a list of names, as a list. */
+const namesOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? (value as unknown[]) : [value]);
+
+/** Words as they are compared when the letter case is not to matter. */
+const folded = (value: unknown): string => words(value).normalize('NFC').toLowerCase();
+
+/** A number typed by a person: digits, commas only between groups of three, a full stop, and k or m at the end. */
+const TYPED_NUMBER = /^(-?)(\d{1,3}(?:,\d{3})+|\d*)(\.\d+)?([km]?)$/i;
+
+function typedNumber(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  const found = typeof value === 'string' ? TYPED_NUMBER.exec(value.trim()) : null;
+  if (found === null) return null;
+  const [, sign = '', whole = '', part = '', suffix = ''] = found;
+  if (whole === '' && part === '') return null;
+  // Read as one number with its power of ten, so 1.005k is 1005 and not 1004.9999.
+  const power = suffix === '' ? '' : suffix.toLowerCase() === 'k' ? 'e3' : 'e6';
+  const number = Number(`${sign}${whole.replaceAll(',', '')}${part}${power}`);
+  return Number.isFinite(number) ? number : null;
+}
+
+/** Whether one item passes one test (0074). A test with nothing to compare with is off, and every item passes it. */
+function passes(item: unknown, field: string, is: unknown, to: unknown): boolean {
+  if (missing(to)) return true;
+  const held = fieldOf(item, field);
+  switch (is) {
+    case 'at-least':
+    case 'at-most': {
+      const bound = numberOf(to);
+      if (bound === undefined) return true;
+      const number = numberOf(held);
+      return number !== undefined && (is === 'at-least' ? number >= bound : number <= bound);
+    }
+    case 'equals':
+      return same(held, to);
+    case 'one-of':
+      return namesOf(to).some(name => same(held, name));
+    case 'not-one-of':
+      return !namesOf(to).some(name => same(held, name));
+    case 'has':
+      return Array.isArray(held) && namesOf(to).every(name => (held as unknown[]).some(one => same(one, name)));
+    case 'contains': {
+      const wanted = folded(to).trim();
+      return wanted === '' || folded(held).includes(wanted);
+    }
+    case 'filled':
+      return to !== true || (!missing(held) && held !== false);
+    default:
+      return false;
+  }
+}
+
+/** The order of words in each language, made once. */
+const collators = new Map<string, Intl.Collator>();
+
+function collatorFor(language: string): Intl.Collator {
+  let collator = collators.get(language);
+  if (collator === undefined) {
+    collator = new Intl.Collator(language, { numeric: true });
+    collators.set(language, collator);
+  }
+  return collator;
+}
+
+/** Numbers by size, then everything else as words in the language's order (0074). */
+function inOrder(language: string): (one: unknown, other: unknown) => number {
+  const collator = collatorFor(language);
+  const size = (value: unknown): number | undefined => (typeof value === 'boolean' ? Number(value) : numberOf(value));
+  return (one, other) => {
+    const left = size(one);
+    const right = size(other);
+    if (left !== undefined && right !== undefined) return left - right;
+    if (left !== undefined || right !== undefined) return left !== undefined ? -1 : 1;
+    return collator.compare(String(one), String(other));
+  };
+}
 
 /** How many items are on a page: a whole number above 0, else 0, which is every item on one page. */
 const pageSize = (size: unknown): number => {
@@ -229,7 +315,43 @@ export const HELPERS = {
     return list;
   },
   keys: value => listOf(value).flatMap(item => (keyOf(item) === undefined ? [] : [keyOf(item) as string])),
-  count: value => listOf(value).length,
+  count: (value, args) => {
+    const items = Array.isArray(value) ? (value as unknown[]) : typeof value === 'object' && value !== null ? Object.values(value) : [];
+    return args['filled'] === true ? items.filter(item => !missing(item) && item !== false).length : items.length;
+  },
+  // The list operations of 0074: they look at a field of each item, by its name.
+  where: (value, args) => {
+    const tests = listOf(args['tests']).map(test => ({ field: String(fieldOf(test, 'field')), is: fieldOf(test, 'is'), to: fieldOf(test, 'to') }));
+    // Tests that are off are left out first, so a long list is not asked about them.
+    const on = tests.filter(test => !missing(test.to));
+    return listOf(value).filter(item => on.every(test => passes(item, test.field, test.is, test.to)));
+  },
+  sorted: (value, args, language) => {
+    const list = listOf(value);
+    const by = String(args['by'] ?? '');
+    const turn = args['direction'] === 'ascending' ? 1 : args['direction'] === 'descending' ? -1 : 0;
+    if (by === '' || turn === 0) return [...list];
+    const compare = inOrder(language);
+    return list
+      .map((item, index) => ({ item, index, field: fieldOf(item, by) }))
+      .sort((one, other) => {
+        const none = Number(missing(one.field)) - Number(missing(other.field));
+        if (none !== 0) return none;
+        return (missing(one.field) ? 0 : turn * compare(one.field, other.field)) || one.index - other.index;
+      })
+      .map(one => one.item);
+  },
+  values: (value, args, language) => {
+    const name = String(args['field']);
+    const found = new Set<unknown>();
+    for (const item of listOf(value)) for (const one of namesOf(fieldOf(item, name))) if (!missing(one)) found.add(one);
+    return [...found].sort(inOrder(language));
+  },
+  'read-number': (value, args) => {
+    const number = typedNumber(value);
+    if (args['part'] !== 'unreadable') return number;
+    return number === null && value !== undefined && value !== null && String(value).trim() !== '';
+  },
   taken: (value, args) => {
     const list = listOf(value);
     const from = args['from'] === undefined ? 1 : Math.trunc(Number(args['from']));
@@ -278,8 +400,8 @@ export const HELPERS = {
 } as const satisfies Readonly<Record<HelperName, HelperCode>>;
 
 /** Passes a value through a named helper. A name with no code is a mistake the check should have caught. */
-export function runHelper(name: string, value: unknown, args: Readonly<Record<string, unknown>>): unknown {
+export function runHelper(name: string, value: unknown, args: Readonly<Record<string, unknown>>, language = 'en'): unknown {
   const code: HelperCode | undefined = Object.hasOwn(HELPERS, name) ? HELPERS[name as HelperName] : undefined;
   if (code === undefined) throw new Error(`There is no helper named "${name}".`);
-  return code(value, args);
+  return code(value, args, language);
 }

@@ -18,7 +18,7 @@ describe('named helpers on the web', () => {
   for (const [name, helper] of Object.entries(SAMPLE.helpers)) {
     helper.cases.forEach((example, index) => {
       test(`${name}, case ${index + 1}: ${JSON.stringify(example.value)} with ${JSON.stringify(example.args ?? {})} gives ${JSON.stringify(example.gives)}`, () => {
-        expect(runHelper(name, example.value, example.args ?? {})).toEqual(example.gives);
+        expect(runHelper(name, example.value, example.args ?? {}, example.language)).toEqual(example.gives);
       });
     });
   }

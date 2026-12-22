@@ -1,6 +1,6 @@
 # 0074. Filter, sort and search a list by named tests
 
-**Status:** Proposed, 2026-12-22. Builds more of the derivations box of [0054](0054-a-fourth-layer-content-language-and-region.md). Widens [0069](0069-a-small-set-of-named-operations-composed-through-args.md). Keeps [0008](0008-pages-are-described.md) (no inline expressions)
+**Status:** Proposed, 2026-12-22, #346. Builds more of the derivations box of [0054](0054-a-fourth-layer-content-language-and-region.md). Widens [0069](0069-a-small-set-of-named-operations-composed-through-args.md). Keeps [0008](0008-pages-are-described.md) (no inline expressions)
 **Box:** State: derivations (named helpers and `via`)
 
 ## Context
@@ -46,7 +46,7 @@ What already worked: a number compare, adding and counting, taking part of a lis
 
 ## Consequences
 
-- A whole list page can be written from the registry: see the sample test in `packages/web/test/list-page.test.ts`.
+- A whole list page can be written from the registry: see the sample page in `tools/state-cost/list-page.ts`.
 - Four helpers are new (`where`, `sorted`, `values`, `read-number`), `count` is wider, and each has code and cases on the web. Other platforms write the same.
 - A site that declares a helper with one of these four names must drop it from its `helpers.json`, since the release now ships it.
 - Numbers typed with a comma for the point, such as `1,5`, do not read. A reading of typed numbers by language is left for later.
