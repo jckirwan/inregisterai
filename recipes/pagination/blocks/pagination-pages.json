@@ -19,6 +19,10 @@
       "enum": ["words", "icon-only", "icon-only-narrow"],
       "description": "What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default."
     },
+    "settled?": {
+      "type": "boolean",
+      "description": "False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true."
+    },
     "keepends?": {
       "type": "boolean",
       "description": "Keep the places of previous and next where they are not there, at the first and the last page, drawn as a dimmed symbol that is not a link. Left out, they are not drawn."
@@ -45,6 +49,7 @@
       "purpose": "What stands where pages are left out, such as an ellipsis. It is words, never a link."
     }
   },
+  "events": { "past": { "page": "integer" } },
   "print": "hidden",
   "composition": [
     {
@@ -59,7 +64,12 @@
               "tap": "@props.tap",
               "size": "@props.size",
               "tracking": "@props.tracking",
-              "behaviours": [{ "mark-current": { "current": "@props.current" } }],
+              "behaviours": [
+                { "mark-current": { "current": "@props.current" } },
+                { "within-count": { "current": "@props.current", "count": "@props.count", "settled": "@props.settled" } },
+                "hold-place"
+              ],
+              "on past": { "raise": { "past": { "page": "@event.page" } } },
               "children": [
                 {
                   "icon": {

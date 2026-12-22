@@ -475,7 +475,8 @@
     background-color: var(--chosen-surface, var(--pick-surface));
     box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--chosen-line, var(--pick-line));
     font-weight: 700;
-    @apply ir:ir-chosen-words;
+    /* A day holds its number and no block, so the colour alone is enough. */
+    color: var(--chosen-text, var(--color-text));
   }
   & td:is([data-ir-pick='first'], [data-ir-pick='last'], [data-ir-pick='only']):focus-visible {
     outline-color: var(--chosen-text, var(--color-text));

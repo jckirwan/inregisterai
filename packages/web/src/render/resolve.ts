@@ -24,6 +24,8 @@ export interface Scope {
   readonly status?: Readonly<Record<string, string>>;
   /** Shared state, by the names in `contract/state.json`. Only set at page level, so a composite cannot read it. */
   readonly state: Readonly<Record<string, unknown>> | undefined;
+  /** For each name in the page's address, a path ready for another value of it (0088). Only set at page level. */
+  readonly address?: Readonly<Record<string, string>>;
   /** Loop variables from `each` / `as`. */
   readonly vars: Readonly<Record<string, unknown>>;
   /** What an event carried. Only set while resolving `on` args. */
@@ -184,6 +186,10 @@ export function resolveBind(path: string, scope: Scope): unknown {
       break;
     case 'state':
       value = scope.state;
+      break;
+    case 'address':
+      // A loop variable of the same name is the writer's own, and wins, as the check reads it.
+      value = Object.hasOwn(scope.vars, 'address') ? scope.vars['address'] : scope.address;
       break;
     case 'event':
       value = scope.event;

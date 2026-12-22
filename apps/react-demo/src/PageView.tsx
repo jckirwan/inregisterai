@@ -1,4 +1,4 @@
-import { clickedRoute, documentTitle, drawPage, findPage, isRightToLeft, pageFingerprint, pageHeading } from '@inregister/web';
+import { clickedRoute, documentTitle, drawPage, findPage, inputOf, isRightToLeft, pageFingerprint, pageHeading } from '@inregister/web';
 import type { CallStatus, DrawnPage, QuerySnapshot } from '@inregister/web';
 import { ContractProvider, useQueries } from '@inregister/web/react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
@@ -47,8 +47,12 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
   const shared = useSyncExternalStore(layer.state.subscribe, layer.state.get);
 
   // The page's data, each from a call, read from the one shared cache. A call an action makes out of date is fetched again.
-  const wanted = Object.entries(findPage(definition, { route })?.data ?? {});
-  const answers = useQueries(wanted.map(([, item]) => ({ call: item.call, ...(item.input === undefined ? {} : { input: item.input }) })));
+  // What a call is asked with may follow shared state (0088). One whose values are not there yet is not asked.
+  const wanted = Object.entries(findPage(definition, { route })?.data ?? {}).flatMap(([name, item]) => {
+    const asked = inputOf(item.input, shared);
+    return asked === undefined ? [] : [[name, { call: item.call, ...(asked.input === undefined ? {} : { input: asked.input }) }] as const];
+  });
+  const answers = useQueries(wanted.map(([, item]) => item));
 
   // What the page has of its data now, and where each call is. It changes when an answer arrives or a call fails, not each
   // time a fetch starts or stops.

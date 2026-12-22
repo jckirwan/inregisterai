@@ -5,6 +5,7 @@ import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 import { checkAddress } from './address-state.ts';
 import { checkOwners } from './owners.ts';
+import { checkPaged } from './paged.ts';
 import { checkSession } from './session.ts';
 import { allCards, follow, walkCard } from './walk.ts';
 
@@ -36,6 +37,7 @@ import { allCards, follow, walkCard } from './walk.ts';
  * IR635 a page's data names a map that does not exist or is not for its call, or a map names a call that does not exist
  * IR640 to IR657 the signed-in visitor and the gateway (session.ts and here, record 0060)
  * IR658 to IR663 fields kept in the page's address (address-state.ts, record 0073)
+ * IR664 to IR669 a page's call that follows shared state (paged.ts, record 0088)
  */
 export function checkContract(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -50,6 +52,7 @@ export function checkContract(definition: Definition): Problem[] {
   checkOwners(definition, out);
   checkCache(definition, out);
   checkSession(definition, out);
+  checkPaged(definition, out);
   for (const card of allCards(definition)) {
     if (isPage(card)) checkPageAgainstBackend(definition, card, out);
   }

@@ -107,6 +107,14 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'answer-runs-into-the-address.json': ['IR661'],
   'address-shared-across-tabs.json': ['IR662'],
   'address-no-page-lists.json': ['IR663'],
+  // A list its API searches and pages (0088), each with one piece left out.
+  'call-asked-with-a-setting-of-the-page.json': ['IR664'],
+  'list-with-no-loading-or-failure.json': ['IR665'],
+  'paged-list-not-in-the-address.json': ['IR666'],
+  'search-that-keeps-the-page.json': ['IR667'],
+  // A typed route with a query is no page's route either (IR114). IR668 says what it drops and what to write.
+  'page-link-that-drops-the-search.json': ['IR114', 'IR668'],
+  'search-field-wired-to-nothing.json': ['IR669'],
   // "@args.planId" in sets is read as a bind, as on a page, so the argument it names must be one the action takes (#137).
   'action-sets-from-a-misspelled-arg.json': ['IR609'],
   'owner-wait-too-short.json': ['IR623'],

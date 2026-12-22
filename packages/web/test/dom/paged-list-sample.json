@@ -1,0 +1,113 @@
+{
+  "page": {
+    "name": "book-page",
+    "level": "page",
+    "kind": "composition",
+    "route": "/books/one",
+    "purpose": "One record, to come back from.",
+    "composition": [
+      {
+        "heading": {
+          "rank": 1,
+          "text": "#books.one"
+        }
+      }
+    ]
+  },
+  "takes": {
+    "q": "string",
+    "sort": "string",
+    "direction": "string",
+    "page": "integer",
+    "size": "string"
+  },
+  "returns": {
+    "rows": [
+      {
+        "key": "string",
+        "cells": [
+          "string"
+        ]
+      }
+    ],
+    "total": "integer",
+    "pages": "integer"
+  },
+  "link": {
+    "link": {
+      "to": "/books/one",
+      "label": "#books.one"
+    }
+  },
+  "word": {
+    "en": "One book",
+    "es": "Un libro",
+    "fr": "Un livre"
+  },
+  "backend": {
+    "takes": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "size": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "q",
+        "sort",
+        "direction",
+        "page",
+        "size"
+      ]
+    },
+    "returns": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "cells": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "key",
+              "cells"
+            ]
+          }
+        },
+        "total": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rows",
+        "total",
+        "pages"
+      ]
+    }
+  }
+}

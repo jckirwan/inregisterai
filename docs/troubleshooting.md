@@ -278,6 +278,12 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR661 | `The field "password" of "list" reads as a password, token, secret or one-time code, and an address is kept in history, logs and links people send.` | Take the field out of `address`, or stop passing the value to the action that sets it. A visitor's value, a secret, what owner code holds, and a value taken from a call's answer never go there by any route, and no setting allows it. For owner code, keep the filters in an owner with no `code` |
 | IR662 | `The shared state "list" is both in the address and shared across tabs, so one tab would rewrite another's link.` | Take out `shareAcrossTabs`, or `address` |
 | IR663 | Warning: `The shared state "list" names fields for the address, but no page lists it, so nothing is written.` | Add `"address": ["list"]` to the page, or take `address` out of the slice |
+| IR664 | `"list-page" asks "list.search" with "content.words", but what a call is asked with may follow only shared state.` Also: a field the call does not take, a required one left out, or a shape that does not fit | Keep the value in a slice, set it with an action, and bind it as `@state.<slice>.<field>` |
+| IR665 | `"list-page" asks "list.search" again as state changes, but never reads "status.found", so nothing says it is loading or that it failed.` | Read `@status.<name>`: a busy part when `pending`, a message and a way to try again when `error` |
+| IR666 | `"list-page" asks its call with "list.page", which is not kept in the page's address, so a reload or a shared link loses it.` A warning when the call takes no `page` | Add `address` to the slice and to the page |
+| IR667 | `The action "list.find" changes "list.q", which "list-page" searches or sorts by, but does not go back to the first page.` | Add `"list.page": 1` to what the action sets |
+| IR668 | `"list-page" links to "/list?page=", which drops "q" from the address.` | Write `"to": "@address.page"`, which keeps the rest |
+| IR669 | `Nothing on "list-page" changes "list.q", which its call is asked with.` | Run an action that sets it from a control's event, or give the page links `@address.<name>`. A value nobody changes is written as it is |
 
 ### The door (IR901)
 
