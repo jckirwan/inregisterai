@@ -47,6 +47,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A button held while its action runs keeps saying `aria-disabled` when it is drawn again in the meantime.
 - A table a server drew is taken over with its rows, so a later change of rows no longer leaves empty ones beside the new.
 - An action that makes a failed call out of date asks it again at once.
+- A page drawn inside React keeps its rows while the next answer loads, with the new `usePageData` hook.
 
 ### Upgrading from 0.11
 

@@ -8,7 +8,7 @@
  *                    record 0066; web/blocks.css, its old name, holds the same bytes for this release
  *   web/manifest.json the script and the stylesheet as a matched pair, each with its hash and a copy named by it
  *   web/tailwind.css the same look as a Tailwind v4 preset, for a site's own coded blocks
- *   web/react.js     the React adapter (`ContractProvider`, `useQuery`, `useQueries`, `useName`), with React left to the site
+ *   web/react.js     the React adapter (`ContractProvider`, `useQuery`, `useQueries`, `usePageData`, `useName`), with React left to the site
  *   web/gateway.js   the gateway a site's own server mounts (0060), for Node only: ES module, CommonJS and types. In no browser entry
  *   cli.mjs          check, generate and find, for plain Node
  *   library/         the cards and settings a definition built on the release reads

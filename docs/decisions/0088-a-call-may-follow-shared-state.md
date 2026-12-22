@@ -23,5 +23,5 @@ A list its API searches, sorts and pages is on most sites. Everything for it loo
 ## Consequences
 
 - A page is known to be paged by a call input named `page`. An API that names it another way, or pages by cursor, gets IR666 as a warning only, and no IR667.
-- The React adapter asks again but does not keep the old rows while it waits.
+- Following a page's data lives in the core (`follow-data.ts`). `ir-page` and React's `usePageData` use it, so a list keeps its rows the same way in each. Vue and Svelte draw through `ir-page`. `useQuery` is one call for a site's own component and keeps nothing of the last question.
 - A link on the page keeps the view on the way back only if the site's own routing keeps the query of `link.href`.

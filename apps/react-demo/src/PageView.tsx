@@ -1,7 +1,7 @@
-import { clickedRoute, documentTitle, drawPage, findPage, inputOf, isRightToLeft, pageFingerprint, pageHeading } from '@inregister/web';
-import type { CallStatus, DrawnPage, QuerySnapshot } from '@inregister/web';
-import { ContractProvider, useQueries } from '@inregister/web/react';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { clickedRoute, documentTitle, drawPage, findPage, isRightToLeft, pageFingerprint, pageHeading } from '@inregister/web';
+import type { DrawnPage } from '@inregister/web';
+import { ContractProvider, usePageData } from '@inregister/web/react';
+import { useEffect, useRef } from 'react';
 import type { MouseEvent } from 'react';
 import type { LanguageId } from '../../../generated/contract/names.ts';
 import { runAction } from './actions.ts';
@@ -43,21 +43,9 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
   const fingerprint = pageFingerprint(definition, { route, language });
   const latestDefinition = useRef(definition);
   latestDefinition.current = definition;
-  // The page follows shared state: the renderer hands it to the page's `state.` binds, and only the page reads it.
-  const shared = useSyncExternalStore(layer.state.subscribe, layer.state.get);
-
-  // The page's data, each from a call, read from the one shared cache. A call an action makes out of date is fetched again.
-  // What a call is asked with may follow shared state (0088). One whose values are not there yet is not asked.
-  const wanted = Object.entries(findPage(definition, { route })?.data ?? {}).flatMap(([name, item]) => {
-    const asked = inputOf(item.input, shared);
-    return asked === undefined ? [] : [[name, { call: item.call, ...(asked.input === undefined ? {} : { input: asked.input }) }] as const];
-  });
-  const answers = useQueries(wanted.map(([, item]) => item));
-
-  // What the page has of its data now, and where each call is. It changes when an answer arrives or a call fails, not each
-  // time a fetch starts or stops.
-  const loaded = loadedFrom(wanted.map(([name]) => name), answers);
-  const arrived = wanted.map(([name], index) => `${name}:${loaded.status[name] ?? ''}:${answers[index]?.at ?? 0}`).join(',');
+  // The page's data, each from a call, followed as `ir-page` follows it: asked again when the shared state its input reads
+  // changes, and kept on screen until the newest answer is in (0088). The state comes with it, for the page's `state.` binds.
+  const loaded = usePageData(findPage(definition, { route }));
   const latestLoaded = useRef(loaded);
   latestLoaded.current = loaded;
 
@@ -91,15 +79,10 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
     // `fingerprint` stands for the parts of the definition that matter here.
   }, [fingerprint, route, language, dispatch]);
 
-  // An answer that arrives, or a call that fails, reaches only the parts of the page that read it (#147).
+  // An answer, a failure or new shared state does not draw the page again. It reaches only the parts that read it (#147).
   useEffect(() => {
-    drawn.current?.loaded(latestLoaded.current.data, latestLoaded.current.status);
-  }, [arrived]);
-
-  // New shared state does not draw the page again. It is handed to the drawn page, which updates in place.
-  useEffect(() => {
-    drawn.current?.update(shared);
-  }, [shared]);
+    drawn.current?.loaded(loaded.data, loaded.status, loaded.state);
+  }, [loaded]);
 
   // The links are real links drawn by the renderer. A plain press on one that leads to a page of this site changes the route here.
   const followLink = (event: MouseEvent<HTMLDivElement>): void => {
@@ -114,18 +97,3 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
 };
 
 PageView.displayName = 'PageView';
-
-/**
- * The page's data by its names, and where each call is: `ready` once an answer is there (an older answer is still shown
- * while a newer fetch is on its way), `error` when the call failed with nothing to show, and `pending` until then.
- */
-function loadedFrom(names: readonly string[], answers: readonly QuerySnapshot[]): { data: Record<string, unknown>; status: Record<string, CallStatus> } {
-  const data: Record<string, unknown> = {};
-  const status: Record<string, CallStatus> = {};
-  names.forEach((name, index) => {
-    const answer = answers[index];
-    if (answer?.value !== undefined) data[name] = answer.value;
-    status[name] = answer?.value !== undefined ? 'ready' : answer?.status === 'failed' ? 'error' : 'pending';
-  });
-  return { data, status };
-}
