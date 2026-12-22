@@ -67,6 +67,8 @@ export interface ContractLayerOptions {
    * on the same address do not mix. Defaults to `inregister`.
    */
   readonly keepAs?: string;
+  /** How long the first ask about the visitor may go unanswered before the sign-in step may show. Default `SESSION_WAIT`. */
+  readonly sessionWait?: number;
   /**
    * What the registry knows before anything loads: the owners, what each provides, the tiers and each page's lists.
    * Left out, every slice and action is one owner that is active from the start, with one warning and a report.
@@ -186,12 +188,13 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }) });
   // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
   // store, nor written over in storage, before the gateway says who is signed in.
-  visitor = createVisitor({ apis: options.apis, calls, slices: options.state, store: state, cache: () => cache, client, keepAs });
+  visitor = createVisitor({ apis: options.apis, calls, slices: options.state, store: state, cache: () => cache, client, keepAs, ...(options.sessionWait === undefined ? {} : { wait: options.sessionWait }) });
   const activation = createActivation({
     plan,
     slices: options.state,
     store: state,
     keepAs,
+    mayKeep: name => visitor?.mayKeep(name) ?? true,
     ...(options.modules === undefined ? {} : { modules: options.modules }),
     ...(options.chunks === undefined ? {} : { chunks: options.chunks }),
     ...(options.gate === undefined ? {} : { gate: options.gate }),
@@ -269,6 +272,12 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     if (activation.refuseWhileDrawing(action)) return tell({ action, status: 'error', reason: 'asked while a page was drawing' });
     const aborted = (): boolean => signal?.aborted === true;
     if (aborted()) return tell(withdrawn(action));
+    // What is the visitor's waits to hear who they are, so a press made while the page loads is not lost (0075).
+    if (visitor !== undefined && (visitor.writes(Object.keys(known.sets ?? {})) || (known.call !== undefined && visitor.isVisitorCall(known.call)))) {
+      if (visitor.status() === 'unknown') await visitor.settled();
+      if (aborted()) return tell(withdrawn(action));
+      if (visitor.status() !== 'signed-in') return tell({ action, status: 'failed', error: new Error(`No visitor is signed in, so "${action}" was not done.`) });
+    }
     // An action whose owner is cold activates it first. The state it sets is the owner's own, so it is there to set.
     if (!activation.isActive(action)) {
       const started = now();

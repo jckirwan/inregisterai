@@ -103,9 +103,9 @@ No answer is not an answer. A timeout, a network error, or any error from `/sess
 
 If your adapter throws, this browser is still signed out, but the session may still be live. `signOut()` rejects and the gateway logs it. Revoke the session where it was made.
 
-A kept slice marked `"visitor": true` is shown after a reload only once the gateway confirms the same visitor. Until then it holds its starting value, and a write to it is refused, so the kept value wins.
+A kept slice marked `"visitor": true` is shown after a reload only once the gateway confirms the same visitor. Until then it holds its starting value. An action that reaches a visitor's slice or call, pressed before then, waits for the answer: it runs on the kept value once a visitor is confirmed, and fails with a reason when none is within 5 seconds.
 
-Slices marked `"visitor": true` and kept in storage carry the subject of the visitor who kept them. When someone else signs in on the same browser, or the gateway gives no subject, they are forgotten before any page reads them.
+Kept slices marked `"visitor": true` have the subject of their visitor beside them, in each storage area: one for `keep: "tab"`, one for `keep: "browser"`. A slice is read, or written, only when its own area names the confirmed visitor. Data kept before there was a marker per area is removed. When someone else signs in on the same browser, or the gateway gives no subject, they are forgotten before any page reads them.
 
 ## An adapter
 

@@ -19,9 +19,12 @@ The gateway asks a site's adapter whether a session is good. Three things went w
 3. **A session the adapter does not know never clears the cookie.** The call gets 401 with no `Set-Cookie`. A dead cookie left in the browser does nothing.
 4. **An adapter may add `justRenewed(session)`.** It says whether a refresh replaced this session a moment ago, on any copy. It answers yes or no, never the new session, and no once the person has signed out. On yes, a call or a session ask gets `409` with `ir-retry: once`, and nothing is refreshed or ended. The theft rule of 0060 still holds: a renewed session shown three times to one copy is ended.
 5. **No answer is not an answer.** A timeout, a network error, or any error from `/session` but 401 leaves a signed-in visitor and their data as they were, and the page asks again, waiting longer each time. At first load, after 5 seconds with no answer the page may show the sign-in step: nothing kept is forgotten or shown, and it keeps asking, so a slow server ends on the right page without a reload. Only a real answer, `signedIn: false` or a 401, signs out and forgets. A late answer never overrides a newer sign-in or sign-out.
+6. **Each storage area says whose its data is.** A tab's storage can outlive what other tabs did, so one shared marker could hand one visitor's data to the next. The subject is kept in `localStorage` and in `sessionStorage`, each beside its own data. A visitor's slice is read or written only when its area names the confirmed visitor; data with no such name is removed.
+7. **A press waits for the answer.** An action that reaches a visitor's slice or call while the status is `unknown` waits. It runs once a visitor is confirmed, and fails with a reason when none is.
 
 ## Consequences
 
+- Kept visitor data from before decision 6 is removed once, at the next sign-in check.
 - Adapters written before this keep working. One that throws for a bad session must answer `undefined` for it instead, or that visitor sees 503 until they sign out.
 - A site with several copies should give `justRenewed`. Without it, a late call on another copy can still show the visitor as signed out until the page asks again, and an adapter whose `refresh` answers `undefined` for a replaced session still has that session ended there.
 - Theft showings are counted by each copy on its own, so a thief spread over many copies gets more of them. No showing is ever answered with a session.
