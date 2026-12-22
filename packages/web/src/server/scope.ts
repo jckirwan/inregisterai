@@ -21,6 +21,7 @@ const NAMES = [
   'Comment',
   'Event',
   'CustomEvent',
+  'CSS',
   'getComputedStyle',
   'matchMedia',
   'requestAnimationFrame',
