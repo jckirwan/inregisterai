@@ -140,12 +140,14 @@
       }
     },
     "emphasis": {
-      "purpose": "How loud a button is: the main action, a second action, a quiet one, one that cannot be undone, or one drawn as words alone with no padding to its sides. Each step has its own fill, words and edge in every brand. Each step also has a fill, words and edge under a pointer and while pressed, held readable the same way.",
+      "purpose": "How loud a button is: the main action, a second action, a quiet one, one that cannot be undone, one that confirms or completes (success), one that goes ahead despite a risk (warning), or one drawn as words alone with no padding to its sides. Each step has its own fill, words and edge in every brand. Each step also has a fill, words and edge under a pointer and while pressed, held readable the same way.",
       "steps": [
         "primary",
         "secondary",
         "quiet",
         "danger",
+        "success",
+        "warning",
         "text"
       ],
       "reads": "--button-{step}",
@@ -166,7 +168,9 @@
           "steps": [
             "primary",
             "secondary",
-            "danger"
+            "danger",
+            "success",
+            "warning"
           ]
         },
         {
@@ -186,7 +190,9 @@
           "steps": [
             "primary",
             "secondary",
-            "danger"
+            "danger",
+            "success",
+            "warning"
           ]
         },
         {
@@ -196,7 +202,9 @@
           "steps": [
             "primary",
             "secondary",
-            "danger"
+            "danger",
+            "success",
+            "warning"
           ]
         }
       ],
@@ -795,11 +803,12 @@
       }
     },
     "edge": {
-      "purpose": "The colour of one block's edge: none (no line), faint (the brand's line colour) or strong (the brand's stronger line). The block draws its own edge width; this only picks the colour, so a variant can mark an outline. A faint edge is a mark, not the only cue: the words and the shape still say what the block is. A switch also takes it as the colour of its off track (the thumb is then the surface colour).",
+      "purpose": "The colour of one block's edge: none (no line), faint (the brand's line colour), strong (the brand's stronger line) or tone (the colour of the block's own words, so a toned button's edge takes its tone). The block draws its own edge width; this only picks the colour, so a variant can mark an outline. A faint edge is a mark, not the only cue: the words and the shape still say what the block is. A switch also takes it as the colour of its off track (the thumb is then the surface colour).",
       "steps": [
         "none",
         "faint",
-        "strong"
+        "strong",
+        "tone"
       ],
       "reads": "--edge-{step}",
       "css": {

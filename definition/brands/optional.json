@@ -824,7 +824,7 @@
     "default": "var(--color-line)"
   },
   "--slider-thumb-surface": {
-    "purpose": "The fill of a slider's thumb. The default is the surface of a tick box. The thumb's edge is the action colour.",
+    "purpose": "The fill of a slider's thumb. The default is the surface of a tick box. Its ring is --slider-thumb-ring.",
     "default": "var(--pick-surface)"
   },
   "--slider-thumb-hover": {
@@ -1218,5 +1218,89 @@
   "--bar-item-weight": {
     "purpose": "How heavy the words of the button of a menu in a bar of menus are, as a font weight. The default is the medium weight.",
     "default": "var(--weight-medium)"
+  },
+  "--button-success-surface": {
+    "purpose": "The fill of a success button (one that confirms or completes). The default is the success colour.",
+    "default": "var(--color-success)"
+  },
+  "--button-success-text": {
+    "purpose": "The words of a success button (one that confirms or completes). They must be readable on its fill (4.5). The default is the page colour, which reads on the success colour as the success colour reads on the page.",
+    "default": "var(--color-surface)"
+  },
+  "--button-success-border-color": {
+    "purpose": "The edge of a success button (one that confirms or completes). It must be seen on the page (3). The default is its fill.",
+    "default": "var(--button-success-surface)"
+  },
+  "--button-success-hover-surface": {
+    "purpose": "The fill of a success button under a pointer. The default is its fill at rest, so nothing changes.",
+    "default": "var(--button-success-surface)"
+  },
+  "--button-success-press-surface": {
+    "purpose": "The fill of a success button while it is pressed. The default is its fill under a pointer.",
+    "default": "var(--button-success-hover-surface)"
+  },
+  "--button-success-hover-text": {
+    "purpose": "The words of a success button under a pointer. They must be readable on its fill under a pointer (4.5). The default is its words at rest.",
+    "default": "var(--button-success-text)"
+  },
+  "--button-success-press-text": {
+    "purpose": "The words of a success button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
+    "default": "var(--button-success-hover-text)"
+  },
+  "--button-success-hover-border-color": {
+    "purpose": "The edge of a success button under a pointer. It must be seen on the page (3). The default is its edge at rest.",
+    "default": "var(--button-success-border-color)"
+  },
+  "--button-success-press-border-color": {
+    "purpose": "The edge of a success button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer.",
+    "default": "var(--button-success-hover-border-color)"
+  },
+  "--button-warning-surface": {
+    "purpose": "The fill of a warning button (one that goes ahead despite a risk). The default is the warning colour.",
+    "default": "var(--color-warning)"
+  },
+  "--button-warning-text": {
+    "purpose": "The words of a warning button (one that goes ahead despite a risk). They must be readable on its fill (4.5). The default is the page colour, which reads on the warning colour as the warning colour reads on the page.",
+    "default": "var(--color-surface)"
+  },
+  "--button-warning-border-color": {
+    "purpose": "The edge of a warning button (one that goes ahead despite a risk). It must be seen on the page (3). The default is its fill.",
+    "default": "var(--button-warning-surface)"
+  },
+  "--button-warning-hover-surface": {
+    "purpose": "The fill of a warning button under a pointer. The default is its fill at rest, so nothing changes.",
+    "default": "var(--button-warning-surface)"
+  },
+  "--button-warning-press-surface": {
+    "purpose": "The fill of a warning button while it is pressed. The default is its fill under a pointer.",
+    "default": "var(--button-warning-hover-surface)"
+  },
+  "--button-warning-hover-text": {
+    "purpose": "The words of a warning button under a pointer. They must be readable on its fill under a pointer (4.5). The default is its words at rest.",
+    "default": "var(--button-warning-text)"
+  },
+  "--button-warning-press-text": {
+    "purpose": "The words of a warning button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
+    "default": "var(--button-warning-hover-text)"
+  },
+  "--button-warning-hover-border-color": {
+    "purpose": "The edge of a warning button under a pointer. It must be seen on the page (3). The default is its edge at rest.",
+    "default": "var(--button-warning-border-color)"
+  },
+  "--button-warning-press-border-color": {
+    "purpose": "The edge of a warning button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer.",
+    "default": "var(--button-warning-hover-border-color)"
+  },
+  "--edge-tone": {
+    "purpose": "The edge at the tone step of the edge scale. The default, currentColor, is the colour of the block's own words. A button that also names a tone draws its edge in that tone in every state.",
+    "default": "currentColor"
+  },
+  "--slider-thumb-ring": {
+    "purpose": "The colour of the ring round a slider's thumb. It must be seen on the page (3). The default is the action colour.",
+    "default": "var(--color-action)"
+  },
+  "--slider-thumb-ring-width": {
+    "purpose": "How thick the ring round a slider's thumb is, inside the thumb, so the thumb keeps its size. It is never drawn under 1px. The default is the brand's tier edge width.",
+    "default": "var(--tier-border-width)"
   }
 }

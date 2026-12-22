@@ -775,5 +775,96 @@
     "min": 4.5,
     "kind": "text",
     "why": "The words of a section of a stack of disclosures must be readable on its surface."
+  },
+  {
+    "text": "--button-success-text",
+    "on": "--button-success-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a success button must be readable on the button."
+  },
+  {
+    "text": "--button-success-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a success button must be visible on the page."
+  },
+  {
+    "text": "--button-success-hover-text",
+    "on": "--button-success-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a success button under a pointer must be readable on the button."
+  },
+  {
+    "text": "--button-success-press-text",
+    "on": "--button-success-press-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a success button while pressed must be readable on the button."
+  },
+  {
+    "text": "--button-success-hover-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a success button under a pointer must be visible on the page."
+  },
+  {
+    "text": "--button-success-press-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a success button while pressed must be visible on the page."
+  },
+  {
+    "text": "--button-warning-text",
+    "on": "--button-warning-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a warning button must be readable on the button."
+  },
+  {
+    "text": "--button-warning-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a warning button must be visible on the page."
+  },
+  {
+    "text": "--button-warning-hover-text",
+    "on": "--button-warning-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a warning button under a pointer must be readable on the button."
+  },
+  {
+    "text": "--button-warning-press-text",
+    "on": "--button-warning-press-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a warning button while pressed must be readable on the button."
+  },
+  {
+    "text": "--button-warning-hover-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a warning button under a pointer must be visible on the page."
+  },
+  {
+    "text": "--button-warning-press-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a warning button while pressed must be visible on the page."
+  },
+  {
+    "text": "--slider-thumb-ring",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The ring round a slider's thumb shows where the value is, so it must be visible on the page."
   }
 ]

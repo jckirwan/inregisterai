@@ -368,7 +368,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--tip-padding-inline` | `var(--space-2)` | The room to each side of a tooltip's words. The default is the second space step. | `8px` | `8px` | `8px` |
 | `--tip-padding-block` | `var(--space-1)` | The room above and below a tooltip's words. The default is the first space step. | `4px` | `4px` | `4px` |
 | `--slider-rail` | `var(--color-line)` | The colour of the part of a slider's track past its thumb. The default is the brand's line colour. A tint of the action colour suits a brand that draws the track in one hue. The thumb carries the contrast, not the track. | `#C5CEE6` | `#000000` | `#635F3A` |
-| `--slider-thumb-surface` | `var(--pick-surface)` | The fill of a slider's thumb. The default is the surface of a tick box. The thumb's edge is the action colour. | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--slider-thumb-surface` | `var(--pick-surface)` | The fill of a slider's thumb. The default is the surface of a tick box. Its ring is --slider-thumb-ring. | `#FFFFFF` | `#FFFFFF` | `#10261E` |
 | `--slider-thumb-hover` | `var(--highlight-surface)` | The fill of a slider's thumb under a pointer. The default is the highlight surface. | `#EEF1FD` | `#FFFFFF` | `#1C3A2E` |
 | `--tip-size` | `var(--text-body)` | The size of the words in a tooltip's note. It may not be under 12px (record 0030). The default is the body size. | `15px` | `15px` | `15px` |
 | `--overlay-border-width` | `var(--rule-width)` | How thick the edge round a panel that opens over the page is: a popover, a menu, a list of choices or a dialog. 0px leaves it to its shadow. The default is the rule width. | `1px` | `3px` | `1px` |
@@ -467,6 +467,27 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--bar-item-padding-inline` | `var(--space-2)` | The room to each side of the words of the button of a menu in a bar of menus. The default is the second space step. | `8px` | `8px` | `8px` |
 | `--bar-item-radius` | `var(--radius-control)` | The corner radius of the button of a menu in a bar of menus. The default is the control radius. | `4px` | `0px` | `0px` |
 | `--bar-item-weight` | `var(--weight-medium)` | How heavy the words of the button of a menu in a bar of menus are, as a font weight. The default is the medium weight. | `500` | `500` | `500` |
+| `--button-success-surface` | `var(--color-success)` | The fill of a success button (one that confirms or completes). The default is the success colour. | `#176B33` | `#145C2C` | `#27B958` |
+| `--button-success-text` | `var(--color-surface)` | The words of a success button (one that confirms or completes). They must be readable on its fill (4.5). The default is the page colour, which reads on the success colour as the success colour reads on the page. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-success-border-color` | `var(--button-success-surface)` | The edge of a success button (one that confirms or completes). It must be seen on the page (3). The default is its fill. | `#176B33` | `#145C2C` | `#27B958` |
+| `--button-success-hover-surface` | `var(--button-success-surface)` | The fill of a success button under a pointer. The default is its fill at rest, so nothing changes. | `#176B33` | `#145C2C` | `#27B958` |
+| `--button-success-press-surface` | `var(--button-success-hover-surface)` | The fill of a success button while it is pressed. The default is its fill under a pointer. | `#176B33` | `#145C2C` | `#27B958` |
+| `--button-success-hover-text` | `var(--button-success-text)` | The words of a success button under a pointer. They must be readable on its fill under a pointer (4.5). The default is its words at rest. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-success-press-text` | `var(--button-success-hover-text)` | The words of a success button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-success-hover-border-color` | `var(--button-success-border-color)` | The edge of a success button under a pointer. It must be seen on the page (3). The default is its edge at rest. | `#176B33` | `#145C2C` | `#27B958` |
+| `--button-success-press-border-color` | `var(--button-success-hover-border-color)` | The edge of a success button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer. | `#176B33` | `#145C2C` | `#27B958` |
+| `--button-warning-surface` | `var(--color-warning)` | The fill of a warning button (one that goes ahead despite a risk). The default is the warning colour. | `#92540C` | `#7D480A` | `#F1A650` |
+| `--button-warning-text` | `var(--color-surface)` | The words of a warning button (one that goes ahead despite a risk). They must be readable on its fill (4.5). The default is the page colour, which reads on the warning colour as the warning colour reads on the page. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-warning-border-color` | `var(--button-warning-surface)` | The edge of a warning button (one that goes ahead despite a risk). It must be seen on the page (3). The default is its fill. | `#92540C` | `#7D480A` | `#F1A650` |
+| `--button-warning-hover-surface` | `var(--button-warning-surface)` | The fill of a warning button under a pointer. The default is its fill at rest, so nothing changes. | `#92540C` | `#7D480A` | `#F1A650` |
+| `--button-warning-press-surface` | `var(--button-warning-hover-surface)` | The fill of a warning button while it is pressed. The default is its fill under a pointer. | `#92540C` | `#7D480A` | `#F1A650` |
+| `--button-warning-hover-text` | `var(--button-warning-text)` | The words of a warning button under a pointer. They must be readable on its fill under a pointer (4.5). The default is its words at rest. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-warning-press-text` | `var(--button-warning-hover-text)` | The words of a warning button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-warning-hover-border-color` | `var(--button-warning-border-color)` | The edge of a warning button under a pointer. It must be seen on the page (3). The default is its edge at rest. | `#92540C` | `#7D480A` | `#F1A650` |
+| `--button-warning-press-border-color` | `var(--button-warning-hover-border-color)` | The edge of a warning button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer. | `#92540C` | `#7D480A` | `#F1A650` |
+| `--edge-tone` | `currentColor` | The edge at the tone step of the edge scale. The default, currentColor, is the colour of the block's own words. A button that also names a tone draws its edge in that tone in every state. | `currentColor` | `currentColor` | `currentColor` |
+| `--slider-thumb-ring` | `var(--color-action)` | The colour of the ring round a slider's thumb. It must be seen on the page (3). The default is the action colour. | `#2447F9` | `#C00066` | `#C9A45C` |
+| `--slider-thumb-ring-width` | `var(--tier-border-width)` | How thick the ring round a slider's thumb is, inside the thumb, so the thumb keeps its size. It is never drawn under 1px. The default is the brand's tier edge width. | `2px` | `3px` | `1px` |
 
 ## Palette
 
@@ -681,3 +702,16 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--color-text` | `--footer-surface` | 4.5 | text | The words of a footer drawn as a bar must be readable on its surface. | 15.28 | 21.00 | 10.47 |
 | `--color-action` | `--footer-surface` | 4.5 | text | A link or an answer in the action colour inside a footer bar must be readable on its surface. | 5.57 | 6.12 | 5.28 |
 | `--color-text` | `--disclosure-surface` | 4.5 | text | The words of a section of a stack of disclosures must be readable on its surface. | not measurable | not measurable | not measurable |
+| `--button-success-text` | `--button-success-surface` | 4.5 | text | The label of a success button must be readable on the button. | 6.59 | 6.38 | 6.20 |
+| `--button-success-border-color` | `--color-surface` | 3 | non-text | The edge of a success button must be visible on the page. | 6.59 | 6.38 | 6.20 |
+| `--button-success-hover-text` | `--button-success-hover-surface` | 4.5 | text | The label of a success button under a pointer must be readable on the button. | 6.59 | 6.38 | 6.20 |
+| `--button-success-press-text` | `--button-success-press-surface` | 4.5 | text | The label of a success button while pressed must be readable on the button. | 6.59 | 6.38 | 6.20 |
+| `--button-success-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a success button under a pointer must be visible on the page. | 6.59 | 6.38 | 6.20 |
+| `--button-success-press-border-color` | `--color-surface` | 3 | non-text | The edge of a success button while pressed must be visible on the page. | 6.59 | 6.38 | 6.20 |
+| `--button-warning-text` | `--button-warning-surface` | 4.5 | text | The label of a warning button must be readable on the button. | 6.01 | 5.91 | 7.82 |
+| `--button-warning-border-color` | `--color-surface` | 3 | non-text | The edge of a warning button must be visible on the page. | 6.01 | 5.91 | 7.82 |
+| `--button-warning-hover-text` | `--button-warning-hover-surface` | 4.5 | text | The label of a warning button under a pointer must be readable on the button. | 6.01 | 5.91 | 7.82 |
+| `--button-warning-press-text` | `--button-warning-press-surface` | 4.5 | text | The label of a warning button while pressed must be readable on the button. | 6.01 | 5.91 | 7.82 |
+| `--button-warning-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a warning button under a pointer must be visible on the page. | 6.01 | 5.91 | 7.82 |
+| `--button-warning-press-border-color` | `--color-surface` | 3 | non-text | The edge of a warning button while pressed must be visible on the page. | 6.01 | 5.91 | 7.82 |
+| `--slider-thumb-ring` | `--color-surface` | 3 | non-text | The ring round a slider's thumb shows where the value is, so it must be visible on the page. | 6.28 | 4.83 | 6.79 |

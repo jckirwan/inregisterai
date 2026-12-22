@@ -428,7 +428,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `resettabs` | boolean |  | no | With true, every set of tabs inside goes back to its first tab each time the dialog opens. Without it the dialog opens on the tab that was chosen last. |
 | `footerbar` | boolean |  | no | With true the footer is a bar of its own: the brand's --footer-surface under a thin line, with the room all round it. Without it the footer has the surface of the window. |
 | `closetap` | any | `compact`, `roomy` | no |  |
-| `closeemphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
+| `closeemphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
 | `closebutton` | any | `show`, `none` | no | Whether it draws its close button. With none, Escape and the buttons the page puts in its footer still close it, and a press outside does too unless it is an alert. The default is show. |
 | `alert` | boolean |  | no | With true it is an alert window (role alertdialog), for a question the person must answer, such as whether to delete something. A press outside does not close it; Escape and its own buttons do. |
 | `firstfocus` | any | `start`, `body`, `footer`, `window` | no | Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start. |
@@ -662,10 +662,10 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the button are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
@@ -1006,7 +1006,7 @@ A tag a person can take away, such as a filter that is on. It is the tag atom wi
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
-| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 
 **Words**
