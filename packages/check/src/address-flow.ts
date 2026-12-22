@@ -2,10 +2,12 @@ import { addressFields, isActionRef, isBind, isPage, stepsOf } from '@inregister
 import type { BlockCard, CompositionNode, Definition, PageCard } from '@inregister/definition';
 
 /**
- * Where every value can travel, to say what can reach a field kept in the page's address (record 0073, IR661).
+ * Where every value can travel, to say what can reach a field kept in the page's address (record 0073, IR661), and which
+ * slices can be given a visitor's value (record 0092, IR670).
  *
  * Each place that holds a value (a state path, what an action takes, a local value, a setting, what an event carries) collects
- * marks: a call's answer, the visitor's own, a secret, or written by owner code. Marks are only added, so following every
+ * marks: a call's answer, the visitor's own (their call, their slice, or a call asked with either), a secret, or written by
+ * owner code. Marks are only added, so following every
  * route again until nothing is added ends, circles included. A place is read with everything above and below it, so a whole
  * answer or slice passed on keeps the marks of its fields.
  */
@@ -116,8 +118,13 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     const source = api === undefined ? undefined : definition.contract.apis?.[api]?.session?.source;
     return call?.visitor === true || source === 'visitor-session' || source === 'provider';
   };
-  const answerOf = (call: string | undefined, why: string): Marks =>
-    union(marked('answer', why), call !== undefined && isVisitorCall(call) ? marked('visitor', `the visitor's own answer of "${call}"`) : NONE);
+  /** A call asked with a visitor's value answers about them, though anyone may make it. */
+  const answerOf = (call: string | undefined, why: string, asked: Marks = NONE): Marks =>
+    union(
+      marked('answer', why),
+      call !== undefined && isVisitorCall(call) ? marked('visitor', `the visitor's own answer of "${call}"`) : NONE,
+      asked.has('visitor') ? marked('visitor', `what "${call ?? ''}" answered when asked with a visitor's value`) : NONE,
+    );
 
   /** The marks of a value as written: every bind in it, at any depth, a helper's args and a word's blanks included. */
   const valueOf = (value: unknown, env: Env): Marks => {
@@ -137,7 +144,12 @@ export function traceValues(definition: Definition): (path: string) => Marks {
       if (head === 'result' && env.action !== undefined) return env.action.answer;
       if (head === 'data' && env.data !== undefined) {
         const names = rest[0] === undefined ? Object.keys(env.data) : [rest[0]];
-        return union(...names.map(name => (env.data?.[name] === undefined ? NONE : answerOf(env.data[name].call, `what "${env.data[name].call}" answered`))));
+        return union(
+          ...names.map(name => {
+            const item = env.data?.[name];
+            return item === undefined ? NONE : answerOf(item.call, `what "${item.call}" answered`, valueOf(item.input, { vars: {} }));
+          }),
+        );
       }
       if (head === 'event' && env.event !== undefined) return env.event(inside);
       if (head === 'local' && env.instance !== undefined) return places.read(`local ${env.instance}`, inside);
@@ -236,6 +248,8 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     for (const handle of linked) scope.links.write('link', handle, holds);
     holds = union(holds, ...[...linked, ...(node.handle === undefined ? [] : [node.handle])].map(handle => scope.links.read('link', handle)));
     if (!isComposition) holds = tie(settings, holds, scope.ties);
+    // A call a page's action makes is sent every named field around the press, whatever its args say (`collectFields`).
+    if (Object.hasOwn(settings, 'name') && holds.has('visitor')) scope.ties.write('fields', '', marked('visitor', 'a field that holds a visitor\'s value'));
 
     for (const [name, steps] of Object.entries(node.on ?? {})) {
       const native = chosen(union(holds, ...Object.values(env.vars)));
@@ -243,7 +257,10 @@ export function traceValues(definition: Definition): (path: string) => Marks {
         union(native, child === undefined ? NONE : places.read(`raised ${child} ${name}`, path), readsAsSecret(path) ? marked('secret', `"@event.${path}", which reads as a secret`) : NONE);
       const heard: Env = { ...env, event };
       for (const step of stepsOf(steps)) {
-        if (isActionRef(step)) for (const [arg, value] of Object.entries(step.args ?? {})) places.write(`args ${step.action}`, arg, valueOf(value, heard));
+        if (isActionRef(step)) {
+          for (const [arg, value] of Object.entries(step.args ?? {})) places.write(`args ${step.action}`, arg, valueOf(value, heard));
+          places.write(`asked ${step.action}`, '', scope.ties.read('fields', ''));
+        }
         else if ('set' in step) for (const [local, value] of Object.entries(step.set)) places.write(`local ${env.instance}`, local.replace(/^local\./, ''), valueOf(value, heard));
         else if ('raise' in step) for (const [arg, value] of Object.entries(step.args ?? {})) places.write(`raised ${env.instance} ${step.raise}`, arg, valueOf(value, heard));
       }
@@ -287,7 +304,8 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     places.changed = false;
     for (const found of links.values()) found.changed = false;
     for (const [name, action] of Object.entries(definition.contract.actions)) {
-      const answer = answerOf(action.call, action.call === undefined ? 'what a call answered' : `what "${action.call}" answered`);
+      const asked = union(places.read(`args ${name}`, ''), places.read(`asked ${name}`, ''));
+      const answer = answerOf(action.call, action.call === undefined ? 'what a call answered' : `what "${action.call}" answered`, asked);
       const env: Env = { vars: {}, action: { name, answer } };
       for (const [path, value] of Object.entries(action.sets ?? {})) places.write('state', path, valueOf(value, env), `${fileOf(name)}: ${name}.sets.${path}`);
       for (const run of action.runs ?? []) for (const [arg, value] of Object.entries(run.with ?? {})) places.write(`args ${run.action}`, arg, valueOf(value, env));

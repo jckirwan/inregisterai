@@ -1,0 +1,69 @@
+{
+  "story": "An AI tool kept the area of the person's profile in shared state everyone who uses the browser would read.",
+  "owners": {
+    "nearby": {
+      "purpose": "What is looked for near the person.",
+      "slices": {
+        "nearby": {
+          "purpose": "The area to look in.",
+          "shape": {
+            "area": "string"
+          },
+          "initial": {
+            "area": ""
+          },
+          "keep": "browser"
+        }
+      },
+      "actions": {
+        "nearby.load": {
+          "purpose": "Saves the profile and keeps the area it gives back.",
+          "call": "profile.save",
+          "sets": {
+            "nearby.area": "@result.area"
+          }
+        }
+      }
+    }
+  },
+  "contract": {
+    "calls": {
+      "profile.save": {
+        "purpose": "Saves the person's profile.",
+        "backend": {
+          "method": "POST",
+          "path": "/profile"
+        },
+        "returns": {
+          "type": "object",
+          "properties": {
+            "area": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "area"
+          ]
+        },
+        "visitor": true
+      }
+    },
+    "backend": {
+      "/profile": {
+        "post": {
+          "returns": {
+            "type": "object",
+            "properties": {
+              "area": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "area"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

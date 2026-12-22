@@ -38,6 +38,7 @@ import { allCards, follow, walkCard } from './walk.ts';
  * IR640 to IR657 the signed-in visitor and the gateway (session.ts and here, record 0060)
  * IR658 to IR663 fields kept in the page's address (address-state.ts, record 0073)
  * IR664 to IR669 a page's call that follows shared state (paged.ts, record 0088)
+ * IR670 a visitor's value reaches a slice not marked as theirs (session.ts, record 0092)
  */
 export function checkContract(definition: Definition): Problem[] {
   const out: Problem[] = [];

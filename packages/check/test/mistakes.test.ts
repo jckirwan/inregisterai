@@ -105,6 +105,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'page-address-of-a-slice-without-one.json': ['IR660'],
   'password-in-the-address.json': ['IR661'],
   'answer-runs-into-the-address.json': ['IR661'],
+  'visitor-value-in-a-plain-slice.json': ['IR670'],
   'address-shared-across-tabs.json': ['IR662'],
   'address-no-page-lists.json': ['IR663'],
   // A list its API searches and pages (0088), each with one piece left out.
