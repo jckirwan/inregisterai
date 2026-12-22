@@ -6,36 +6,36 @@
 import { expandItems, expandNode, expandSchema } from '../../packages/definition/src/shorthand.ts';
 import type { CardIndex } from '../../packages/definition/src/shorthand.ts';
 
-const AREAS = ['North', 'South', 'East', 'West', 'Central', 'Harbour'];
-const KINDS = ['House', 'Flat', 'Studio', 'Townhouse'];
-const FEATURES = ['Balcony', 'Garage', 'Fireplace', 'Solar'];
+const GENRES = ['Poetry', 'History', 'Science', 'Travel', 'Drama', 'Essays'];
+const FORMATS = ['Hardback', 'Paperback', 'Audio', 'Ebook'];
+const AWARDS = ['Shortlist', 'Medal', 'Prize', 'Honour'];
 
-/** The thirty fields of a record: those the filters read, and the rest of the twenty columns and more. */
-const NUMBERS = ['price', 'size', 'year', 'beds', 'baths', 'floors', 'parking', 'rates', 'fee', 'distance', 'rating', 'views'] as const;
-const WORDS = ['key', 'name', 'area', 'kind', 'street', 'agent', 'status', 'heating', 'aspect', 'title', 'zone', 'school', 'listed', 'updated', 'code'] as const;
-const EXTRAS = { garden: 'boolean', features: ['string'], photos: ['string'] } as const;
+/** The thirty fields of a book: those the filters read, and the rest of the twenty columns and more. */
+const WORDS = ['key', 'title', 'author', 'genre', 'format', 'publisher', 'language', 'series', 'shelf', 'condition', 'binding', 'translator', 'added', 'subject', 'isbn'] as const;
+const NUMBERS = ['pages', 'published', 'cost', 'score', 'copies', 'loans', 'weight', 'reviews', 'height', 'volume', 'holds', 'reprints'] as const;
+const EXTRAS = { signed: 'boolean', awards: ['string'], samples: ['string'] } as const;
 
-export const COLUMNS = ['name', 'price', 'size', 'year', 'beds', 'baths', 'area', 'kind', 'street', 'agent', 'status', 'heating', 'aspect', 'floors', 'parking', 'rates', 'fee', 'distance', 'rating', 'listed'] as const;
+export const COLUMNS = ['title', 'author', 'genre', 'pages', 'published', 'format', 'publisher', 'language', 'cost', 'score', 'copies', 'loans', 'series', 'shelf', 'condition', 'binding', 'weight', 'reviews', 'translator', 'added'] as const;
 
-/** The same records every time: nothing random. */
+/** The same books every time: nothing random. */
 export function records(count = 350): Record<string, unknown>[] {
   return Array.from({ length: count }, (_, index) => {
     const at = (list: readonly string[], step: number): string => list[(index * step) % list.length] as string;
-    const made: Record<string, unknown> = { key: `r${index}` };
-    for (const name of WORDS.slice(1)) made[name] = `${name} ${(index * 7) % 97}`;
-    for (const [place, name] of NUMBERS.entries()) made[name] = (index * (place + 3)) % 50;
+    const made: Record<string, unknown> = { key: `b${index}` };
+    for (const name of WORDS.slice(1)) made[name] = `${name} ${(index * 11) % 83}`;
+    for (const [place, name] of NUMBERS.entries()) made[name] = (index * (place + 2)) % 37;
     return {
       ...made,
-      name: `${at(['Kowhai', 'Rimu', 'Totara', 'Manuka', 'Nikau'], 1)} ${index + 1}`,
-      // Every eleventh record has no price, so a bound drops it and the sort puts it last.
-      ...(index % 11 === 10 ? { price: undefined } : { price: 300_000 + ((index * 7919) % 900) * 1000 }),
-      size: 40 + ((index * 31) % 260),
-      year: 1920 + ((index * 13) % 105),
-      area: at(AREAS, 1),
-      kind: at(KINDS, 3),
-      garden: index % 3 === 0,
-      features: FEATURES.filter((_, bit) => ((index >> bit) & 1) === 1),
-      photos: index % 9 === 0 ? [] : ['front'],
+      title: `${at(['Quiet', 'Paper', 'Salt', 'Glass', 'Winter'], 1)} ${index + 1}`,
+      // Every eleventh book has no page count, so a bound drops it and the sort puts it last.
+      ...(index % 11 === 10 ? { pages: undefined } : { pages: 600 + ((index * 7919) % 900) }),
+      published: 1801 + ((index * 13) % 220),
+      cost: 5 + ((index * 31) % 90),
+      genre: at(GENRES, 1),
+      format: at(FORMATS, 3),
+      signed: index % 3 === 0,
+      awards: AWARDS.filter((_, bit) => ((index >> bit) & 1) === 1),
+      samples: index % 9 === 0 ? [] : ['first'],
     };
   });
 }
@@ -43,10 +43,10 @@ export function records(count = 350): Record<string, unknown>[] {
 const record = Object.fromEntries([...WORDS.map(name => [name === 'key' ? name : `${name}?`, 'string']), ...NUMBERS.map(name => [`${name}?`, 'number']), ...Object.entries(EXTRAS).map(([name, shape]) => [`${name}?`, shape])]);
 
 /** The filters that are typed: their name in the search group. */
-const TYPED = ['priceMin', 'priceMax', 'sizeMin', 'sizeMax', 'yearMin', 'yearMax', 'words'] as const;
+const TYPED = ['pagesMin', 'pagesMax', 'yearMin', 'yearMax', 'costMin', 'costMax', 'words'] as const;
 
-const searchShape = { ...Object.fromEntries(TYPED.map(name => [name, 'string'])), area: 'string', kinds: ['string'], features: ['string'], garden: 'boolean', photos: 'boolean' };
-const searchStart = { ...Object.fromEntries(TYPED.map(name => [name, ''])), area: '', kinds: [], features: [], garden: false, photos: false };
+const searchShape = { ...Object.fromEntries(TYPED.map(name => [name, 'string'])), genre: 'string', formats: ['string'], awards: ['string'], signed: 'boolean', samples: 'boolean' };
+const searchStart = { ...Object.fromEntries(TYPED.map(name => [name, ''])), genre: '', formats: [], awards: [], signed: false, samples: false };
 
 /** Sets one field of the search group a composition holds. */
 const keep = (field: string, to: unknown): unknown => ({ set: { 'local.search': { '@local.search': 'with-field', key: field, to } } });
@@ -57,7 +57,7 @@ const typed = (name: (typeof TYPED)[number]): unknown[] => {
   return [field, { text: { text: '#list.unreadable', when: { [`@local.search.${name}`]: 'read-number', part: 'unreadable' } } }];
 };
 
-const ticks = (name: 'kinds' | 'features', source: string, field: string): unknown => ({
+const ticks = (name: 'formats' | 'awards', source: string, field: string): unknown => ({
   checkbox: {
     name,
     each: { [`@${source}`]: 'values', field },
@@ -73,18 +73,18 @@ const bound = (field: string, is: 'at-least' | 'at-most', name: string): unknown
 
 /** The thirteen tests, all of which apply at once. */
 const TESTS = [
-  bound('price', 'at-least', 'priceMin'),
-  bound('price', 'at-most', 'priceMax'),
-  bound('size', 'at-least', 'sizeMin'),
-  bound('size', 'at-most', 'sizeMax'),
-  bound('year', 'at-least', 'yearMin'),
-  bound('year', 'at-most', 'yearMax'),
-  { field: 'area', is: 'one-of', to: '@local.search.area' },
-  { field: 'kind', is: 'one-of', to: '@local.search.kinds' },
-  { field: 'features', is: 'has', to: '@local.search.features' },
-  { field: 'name', is: 'contains', to: '@local.search.words' },
-  { field: 'garden', is: 'equals', to: { '@local.search.garden': 'match', to: true, then: true, else: '' } },
-  { field: 'photos', is: 'filled', to: '@local.search.photos' },
+  bound('pages', 'at-least', 'pagesMin'),
+  bound('pages', 'at-most', 'pagesMax'),
+  bound('published', 'at-least', 'yearMin'),
+  bound('published', 'at-most', 'yearMax'),
+  bound('cost', 'at-least', 'costMin'),
+  bound('cost', 'at-most', 'costMax'),
+  { field: 'genre', is: 'one-of', to: '@local.search.genre' },
+  { field: 'format', is: 'one-of', to: '@local.search.formats' },
+  { field: 'awards', is: 'has', to: '@local.search.awards' },
+  { field: 'title', is: 'contains', to: '@local.search.words' },
+  { field: 'signed', is: 'equals', to: { '@local.search.signed': 'match', to: true, then: true, else: '' } },
+  { field: 'samples', is: 'filled', to: '@local.search.samples' },
   { field: 'key', is: 'not-one-of', to: { '@local.showMarked': 'match', to: true, then: [], else: '@props.list.marked' } },
 ];
 
@@ -148,22 +148,22 @@ const CARDS: readonly Written[] = [
           gap: 2,
           children: [
             { columns: { min: 'regular', gap: 2, children: TYPED.flatMap(typed) } },
-            { 'field-label': { for: 'area', text: '#list.area' } },
+            { 'field-label': { for: 'genre', text: '#list.genre' } },
             {
               select: {
-                field: 'area',
-                name: 'area',
-                'on change': keep('area', '@event.value'),
+                field: 'genre',
+                name: 'genre',
+                'on change': keep('genre', '@event.value'),
                 options: [
                   { option: { value: '', label: '#list.any' } },
-                  { option: { each: { '@props.records': 'values', field: 'area' }, as: 'area', key: '@area', value: '@area', label: '@area' } },
+                  { option: { each: { '@props.records': 'values', field: 'genre' }, as: 'genre', key: '@genre', value: '@genre', label: '@genre' } },
                 ],
               },
             },
-            ticks('kinds', 'props.records', 'kind'),
-            ticks('features', 'props.records', 'features'),
-            { switch: { name: 'garden', label: '#list.garden', 'on change': keep('garden', '@event.value') } },
-            { switch: { name: 'photos', label: '#list.photos', 'on change': keep('photos', '@event.value') } },
+            ticks('formats', 'props.records', 'format'),
+            ticks('awards', 'props.records', 'awards'),
+            { switch: { name: 'signed', label: '#list.signed', 'on change': keep('signed', '@event.value') } },
+            { switch: { name: 'samples', label: '#list.samples', 'on change': keep('samples', '@event.value') } },
             { switch: { name: 'marked', label: '#list.marked', 'on change': { set: { 'local.showMarked': '@event.value' } } } },
             { 'field-label': { for: 'by', text: '#list.sort' } },
             {
@@ -171,7 +171,7 @@ const CARDS: readonly Written[] = [
                 field: 'by',
                 name: 'by',
                 'on change': { set: { 'local.by': '@event.value' } },
-                options: [{ option: { value: '', label: '#list.any' } }, ...['price', 'name', 'size'].map(name => ({ option: { value: name, label: `#list.column.${name}` } }))],
+                options: [{ option: { value: '', label: '#list.any' } }, ...['pages', 'title', 'published'].map(name => ({ option: { value: name, label: `#list.column.${name}` } }))],
               },
             },
             { switch: { name: 'descending', label: '#list.descending', 'on change': { set: { 'local.direction': { '@event.value': 'match', to: true, then: 'descending', else: 'ascending' } } } } },
@@ -193,10 +193,10 @@ const CARDS: readonly Written[] = [
 export const WORDS_OF_PAGE: Readonly<Record<string, string>> = Object.fromEntries([
   ['list.caption', 'Records'],
   ['list.any', 'Any'],
-  ['list.area', 'Area'],
+  ['list.genre', 'Genre'],
   ['list.sort', 'Sort by'],
-  ['list.garden', 'Has a garden'],
-  ['list.photos', 'Has photos'],
+  ['list.signed', 'Signed copy'],
+  ['list.samples', 'Has a sample'],
   ['list.marked', 'Show marked'],
   ['list.descending', 'Largest first'],
   ['list.unreadable', 'That is not a number we can read'],

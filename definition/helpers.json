@@ -636,9 +636,9 @@
       { "value": ["a", "b", "c"], "gives": 3 },
       { "value": [], "gives": 0 },
       { "value": null, "gives": 0 },
-      { "value": { "min": "", "max": "950k", "areas": [], "garden": false, "words": "sun" }, "gives": 5 },
+      { "value": { "min": "", "max": "950k", "genres": [], "signed": false, "words": "sea" }, "gives": 5 },
       {
-        "value": { "min": "", "max": "950k", "areas": [], "garden": false, "words": "sun" },
+        "value": { "min": "", "max": "950k", "genres": [], "signed": false, "words": "sea" },
         "args": { "filled": true },
         "gives": 2
       },
@@ -782,124 +782,39 @@
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
-        "args": { "tests": [{ "field": "price", "is": "at-least", "to": 500 }] },
+        "args": { "tests": [{ "field": "pages", "is": "at-least", "to": 120 }] },
         "gives": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
-        ]
-      },
-      {
-        "value": [
           {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
-          },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
-        ],
-        "args": {
-          "tests": [{ "field": "price", "is": "at-least", "to": 501 }, { "field": "price", "is": "at-most", "to": 900 }]
-        },
-        "gives": [
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
-        ]
-      },
-      {
-        "value": [
-          {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
-          },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
-        ],
-        "args": { "tests": [{ "field": "price", "is": "at-most", "to": "" }, { "field": "price", "is": "at-least" }] },
-        "gives": [
-          {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
-          },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
-        ]
-      },
-      {
-        "value": [
-          {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
-          },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
-        ],
-        "args": { "tests": [{ "field": "price", "is": "at-least", "to": "900" }] },
-        "gives": [
-          {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
-          },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
-        ]
-      },
-      {
-        "value": [
-          {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
-          },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
-        ],
-        "args": { "tests": [{ "field": "price", "is": "at-most", "to": 500 }] },
-        "gives": [
-          {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
           }
         ]
       },
@@ -907,167 +822,367 @@
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
-        "args": { "tests": [{ "field": "area", "is": "one-of", "to": ["north", "east"] }] },
+        "args": {
+          "tests": [{ "field": "pages", "is": "at-least", "to": 121 }, { "field": "pages", "is": "at-most", "to": 340 }]
+        },
         "gives": [
           {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
-          },
-          { "key": "c", "area": "east", "tags": [] }
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
         ]
       },
       {
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
-        "args": { "tests": [{ "field": "area", "is": "one-of", "to": [] }] },
+        "args": { "tests": [{ "field": "pages", "is": "at-most", "to": "" }, { "field": "pages", "is": "at-least" }] },
         "gives": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ]
       },
       {
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
-        "args": { "tests": [{ "field": "area", "is": "one-of", "to": "south" }] },
+        "args": { "tests": [{ "field": "pages", "is": "at-least", "to": "340" }] },
         "gives": [
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ]
       },
       {
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
-        "args": { "tests": [{ "field": "area", "is": "not-one-of", "to": ["north"] }] },
+        "args": { "tests": [{ "field": "pages", "is": "at-most", "to": 120 }] },
         "gives": [
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          }
         ]
       },
       {
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "genre", "is": "one-of", "to": ["poetry", "drama"] }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "genre", "is": "one-of", "to": [] }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "genre", "is": "one-of", "to": "history" }] },
+        "gives": [
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "genre", "is": "not-one-of", "to": ["poetry"] }] },
+        "gives": [
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
         "args": { "tests": [{ "field": "key", "is": "not-one-of", "to": [] }] },
         "gives": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ]
       },
       {
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
-        "args": { "tests": [{ "field": "tags", "is": "has", "to": "quiet" }] },
+        "args": { "tests": [{ "field": "themes", "is": "has", "to": "classic" }] },
         "gives": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
-        ]
-      },
-      {
-        "value": [
           {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
-          },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
-        ],
-        "args": { "tests": [{ "field": "tags", "is": "has", "to": ["quiet", "new"] }] },
-        "gives": [
-          {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
           }
         ]
       },
@@ -1075,122 +1190,185 @@
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
-        "args": { "tests": [{ "field": "tags", "is": "has", "to": "" }] },
+        "args": { "tests": [{ "field": "themes", "is": "has", "to": ["classic", "new"] }] },
         "gives": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
-          },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          }
         ]
       },
       {
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
-        "args": { "tests": [{ "field": "tags", "is": "filled", "to": true }] },
+        "args": { "tests": [{ "field": "themes", "is": "has", "to": "" }] },
         "gives": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ]
       },
       {
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
-        "args": { "tests": [{ "field": "tags", "is": "filled", "to": false }] },
+        "args": { "tests": [{ "field": "themes", "is": "filled", "to": true }] },
         "gives": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
         ]
       },
       {
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "themes", "is": "filled", "to": false }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
         "args": { "tests": [{ "field": "note", "is": "contains", "to": "  école " }] },
         "gives": [
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
-        ]
-      },
-      {
-        "value": [
           {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
-          },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
-        ],
-        "args": { "tests": [{ "field": "note", "is": "contains", "to": "SUN" }] },
-        "gives": [
-          {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
           }
         ]
       },
@@ -1198,42 +1376,31 @@
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
-        ],
-        "args": { "tests": [{ "field": "price", "is": "contains", "to": 90 }] },
-        "gives": [
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
-        ]
-      },
-      {
-        "value": [
           {
-            "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
-        "args": { "tests": [{ "field": "garden", "is": "equals", "to": true }] },
+        "args": { "tests": [{ "field": "note", "is": "contains", "to": "BLUE" }] },
         "gives": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           }
         ]
       },
@@ -1241,72 +1408,178 @@
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
-        "args": { "tests": [{ "field": "garden", "is": "equals", "to": false }] },
+        "args": { "tests": [{ "field": "pages", "is": "contains", "to": 34 }] },
         "gives": [
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
         ]
       },
       {
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "signed", "is": "equals", "to": true }] },
+        "gives": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
+        ],
+        "args": { "tests": [{ "field": "signed", "is": "equals", "to": false }] },
+        "gives": [
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
+        ]
+      },
+      {
+        "value": [
+          {
+            "key": "a",
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
+          },
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
         "args": {
           "tests": [
-            { "field": "area", "is": "one-of", "to": ["north", "south"] },
-            { "field": "price", "is": "at-least", "to": 600 },
-            { "field": "tags", "is": "has", "to": "quiet" }
+            { "field": "genre", "is": "one-of", "to": ["poetry", "history"] },
+            { "field": "pages", "is": "at-least", "to": 200 },
+            { "field": "themes", "is": "has", "to": "classic" }
           ]
         },
         "gives": [
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          }
         ]
       },
       {
         "value": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ],
         "args": { "tests": [] },
         "gives": [
           {
             "key": "a",
-            "price": 500,
-            "area": "north",
-            "tags": ["new", "quiet"],
-            "note": "Sunny corner",
-            "garden": true
+            "pages": 120,
+            "genre": "poetry",
+            "themes": ["new", "classic"],
+            "note": "Blue cover",
+            "signed": true
           },
-          { "key": "b", "price": 900, "area": "south", "tags": ["quiet"], "note": "Near the ÉCOLE", "garden": false },
-          { "key": "c", "area": "east", "tags": [] }
+          {
+            "key": "b",
+            "pages": 340,
+            "genre": "history",
+            "themes": ["classic"],
+            "note": "A gift from the ÉCOLE",
+            "signed": false
+          },
+          { "key": "c", "genre": "drama", "themes": [] }
         ]
       },
-      { "value": null, "args": { "tests": [{ "field": "price", "is": "at-least", "to": 1 }] }, "gives": [] }
+      { "value": null, "args": { "tests": [{ "field": "pages", "is": "at-least", "to": 1 }] }, "gives": [] }
     ]
   },
   "sorted": {
@@ -1325,119 +1598,119 @@
     "cases": [
       {
         "value": [
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "b", "name": "unit 2", "price": null },
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "d", "price": 80 },
-          { "key": "e", "name": "", "price": 900 }
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
         ],
-        "args": { "by": "price", "direction": "ascending" },
+        "args": { "by": "pages", "direction": "ascending" },
         "gives": [
-          { "key": "d", "price": 80 },
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "e", "name": "", "price": 900 },
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "b", "name": "unit 2", "price": null }
+          { "key": "d", "pages": 60 },
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "e", "title": "", "pages": 320 },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "b", "title": "volume 2", "pages": null }
         ]
       },
       {
         "value": [
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "b", "name": "unit 2", "price": null },
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "d", "price": 80 },
-          { "key": "e", "name": "", "price": 900 }
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
         ],
-        "args": { "by": "price", "direction": "descending" },
+        "args": { "by": "pages", "direction": "descending" },
         "gives": [
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "e", "name": "", "price": 900 },
-          { "key": "d", "price": 80 },
-          { "key": "b", "name": "unit 2", "price": null }
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "e", "title": "", "pages": 320 },
+          { "key": "d", "pages": 60 },
+          { "key": "b", "title": "volume 2", "pages": null }
         ]
       },
       {
         "value": [
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "b", "name": "unit 2", "price": null },
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "d", "price": 80 },
-          { "key": "e", "name": "", "price": 900 }
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
         ],
-        "args": { "by": "name", "direction": "ascending" },
+        "args": { "by": "title", "direction": "ascending" },
         "gives": [
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "b", "name": "unit 2", "price": null },
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "d", "price": 80 },
-          { "key": "e", "name": "", "price": 900 }
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
         ]
       },
       {
         "value": [
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "b", "name": "unit 2", "price": null },
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "d", "price": 80 },
-          { "key": "e", "name": "", "price": 900 }
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
         ],
-        "args": { "by": "name", "direction": "descending" },
+        "args": { "by": "title", "direction": "descending" },
         "gives": [
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "b", "name": "unit 2", "price": null },
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "d", "price": 80 },
-          { "key": "e", "name": "", "price": 900 }
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
         ]
       },
       {
         "value": [
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "b", "name": "unit 2", "price": null },
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "d", "price": 80 },
-          { "key": "e", "name": "", "price": 900 }
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
         ],
         "args": { "by": "", "direction": "ascending" },
         "gives": [
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "b", "name": "unit 2", "price": null },
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "d", "price": 80 },
-          { "key": "e", "name": "", "price": 900 }
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
         ]
       },
       {
         "value": [
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "b", "name": "unit 2", "price": null },
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "d", "price": 80 },
-          { "key": "e", "name": "", "price": 900 }
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
         ],
-        "args": { "by": "price", "direction": "none" },
+        "args": { "by": "pages", "direction": "none" },
         "gives": [
-          { "key": "a", "name": "Unit 10", "price": 900 },
-          { "key": "b", "name": "unit 2", "price": null },
-          { "key": "c", "name": "Annex", "price": 1000 },
-          { "key": "d", "price": 80 },
-          { "key": "e", "name": "", "price": 900 }
+          { "key": "a", "title": "Volume 10", "pages": 320 },
+          { "key": "b", "title": "volume 2", "pages": null },
+          { "key": "c", "title": "Atlas", "pages": 450 },
+          { "key": "d", "pages": 60 },
+          { "key": "e", "title": "", "pages": 320 }
         ]
       },
       {
-        "value": [{ "key": "o", "name": "Öl" }, { "key": "z", "name": "Zebra" }],
-        "args": { "by": "name", "direction": "ascending" },
-        "gives": [{ "key": "o", "name": "Öl" }, { "key": "z", "name": "Zebra" }],
+        "value": [{ "key": "o", "title": "Öl" }, { "key": "z", "title": "Zebra" }],
+        "args": { "by": "title", "direction": "ascending" },
+        "gives": [{ "key": "o", "title": "Öl" }, { "key": "z", "title": "Zebra" }],
         "language": "de"
       },
       {
-        "value": [{ "key": "o", "name": "Öl" }, { "key": "z", "name": "Zebra" }],
-        "args": { "by": "name", "direction": "ascending" },
-        "gives": [{ "key": "z", "name": "Zebra" }, { "key": "o", "name": "Öl" }],
+        "value": [{ "key": "o", "title": "Öl" }, { "key": "z", "title": "Zebra" }],
+        "args": { "by": "title", "direction": "ascending" },
+        "gives": [{ "key": "z", "title": "Zebra" }, { "key": "o", "title": "Öl" }],
         "language": "sv"
       },
-      { "value": null, "args": { "by": "price", "direction": "ascending" }, "gives": [] }
+      { "value": null, "args": { "by": "pages", "direction": "ascending" }, "gives": [] }
     ]
   },
   "values": {
@@ -1448,45 +1721,45 @@
     "cases": [
       {
         "value": [
-          { "area": "south", "tags": ["quiet", "new"], "beds": 3 },
-          { "area": "north", "tags": ["quiet"], "beds": 10 },
-          { "area": "south", "beds": 2 },
-          { "area": "" }
+          { "genre": "history", "themes": ["classic", "new"], "copies": 4 },
+          { "genre": "poetry", "themes": ["classic"], "copies": 12 },
+          { "genre": "history", "copies": 2 },
+          { "genre": "" }
         ],
-        "args": { "field": "area" },
-        "gives": ["north", "south"]
+        "args": { "field": "genre" },
+        "gives": ["history", "poetry"]
       },
       {
         "value": [
-          { "area": "south", "tags": ["quiet", "new"], "beds": 3 },
-          { "area": "north", "tags": ["quiet"], "beds": 10 },
-          { "area": "south", "beds": 2 },
-          { "area": "" }
+          { "genre": "history", "themes": ["classic", "new"], "copies": 4 },
+          { "genre": "poetry", "themes": ["classic"], "copies": 12 },
+          { "genre": "history", "copies": 2 },
+          { "genre": "" }
         ],
-        "args": { "field": "tags" },
-        "gives": ["new", "quiet"]
+        "args": { "field": "themes" },
+        "gives": ["classic", "new"]
       },
       {
         "value": [
-          { "area": "south", "tags": ["quiet", "new"], "beds": 3 },
-          { "area": "north", "tags": ["quiet"], "beds": 10 },
-          { "area": "south", "beds": 2 },
-          { "area": "" }
+          { "genre": "history", "themes": ["classic", "new"], "copies": 4 },
+          { "genre": "poetry", "themes": ["classic"], "copies": 12 },
+          { "genre": "history", "copies": 2 },
+          { "genre": "" }
         ],
-        "args": { "field": "beds" },
-        "gives": [2, 3, 10]
+        "args": { "field": "copies" },
+        "gives": [2, 4, 12]
       },
       {
         "value": [
-          { "area": "south", "tags": ["quiet", "new"], "beds": 3 },
-          { "area": "north", "tags": ["quiet"], "beds": 10 },
-          { "area": "south", "beds": 2 },
-          { "area": "" }
+          { "genre": "history", "themes": ["classic", "new"], "copies": 4 },
+          { "genre": "poetry", "themes": ["classic"], "copies": 12 },
+          { "genre": "history", "copies": 2 },
+          { "genre": "" }
         ],
         "args": { "field": "none" },
         "gives": []
       },
-      { "value": null, "args": { "field": "area" }, "gives": [] }
+      { "value": null, "args": { "field": "genre" }, "gives": [] }
     ]
   },
   "read-number": {

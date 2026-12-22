@@ -37,8 +37,8 @@ What already worked: a number compare, adding and counting, taking part of a lis
 
 ### Rejected
 
-- **One helper for each filter** (`price-between`, `in-areas`): one-off helpers, and a site cannot add the next one.
-- **A filter written as a formula** (`"price >= min && area in areas"`): a parser on every platform, and 0008 rules it out.
+- **One helper for each filter** (`pages-between`, `in-genres`): one-off helpers, and a site cannot add the next one.
+- **A filter written as a formula** (`"pages >= min && genre in genres"`): a parser on every platform, and 0008 rules it out.
 - **One test for each call, chained**: thirteen filters would nest thirteen deep, or need a new kind of bind.
 - **A bind whose value is another bind** (a pipe): a second way to compose. A composition's setting already names a step.
 - **`kept` by keys worked out per item**: there is nothing that works out keys from fields, so this needs the same new operation.

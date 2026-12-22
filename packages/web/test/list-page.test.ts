@@ -20,8 +20,8 @@ describe('a whole list page written only in the definition (0074)', () => {
 
   test('a typed bound filters as it is typed, keeps focus in its field, and counts what shows and how many filters are set', () => {
     const after = seen['afterBound'];
-    expect([after.rows, after.counts, after.set, after.sameField, after.focused, after.value]).toEqual([20, ['20', '40'], '1', true, true, '700k']);
-    expect(after.least).toBeGreaterThanOrEqual(700_000);
+    expect([after.rows, after.counts, after.set, after.sameField, after.focused, after.value]).toEqual([20, ['20', '40'], '1', true, true, '1k']);
+    expect(after.least).toBeGreaterThanOrEqual(1_000);
   });
 
   test('words that do not read set no bound, and the page says so', () => {
@@ -29,9 +29,9 @@ describe('a whole list page written only in the definition (0074)', () => {
   });
 
   test('every filter applies: chosen names, ticked names, a yes or no, words in any case, and what was marked', () => {
-    expect(seen['area']).toEqual({ rows: 7, areas: ['North'] });
-    expect(seen['kind']).toEqual({ choices: 4, kinds: ['Flat'], sameBoxes: true });
-    expect([seen['garden'], seen['gardenOff']]).toEqual([14, 40]);
+    expect(seen['genre']).toEqual({ rows: 7, genres: ['Poetry'] });
+    expect(seen['format']).toEqual({ choices: 4, formats: ['Audio'], sameBoxes: true });
+    expect([seen['signed'], seen['signedOff']]).toEqual([14, 40]);
     expect(seen['words']).toEqual({ rows: 8, all: true });
     expect([seen['marked'].rows, seen['shown']]).toEqual([38, 40]);
   });

@@ -89,21 +89,21 @@ async function watched(change: () => Promise<void>): Promise<{ added: number; re
   return { added: [...after].filter(row => !before.has(row)).length, removed: [...before].filter(row => !after.has(row)).length, inside };
 }
 
-/** Whether the prices shown only go one way. A missing price is written as words and is left out here. */
-const ordered = (prices: readonly string[], turn: 1 | -1): boolean => prices.map(words => Number(words.replaceAll(',', ''))).filter(Number.isFinite).every((price, at, all) => at === 0 || turn * (price - (all[at - 1] as number)) >= 0);
+/** Whether the counts shown only go one way. A missing page count is written as words and is left out here. */
+const ordered = (counts: readonly string[], turn: 1 | -1): boolean => counts.map(words => Number(words.replaceAll(',', ''))).filter(Number.isFinite).every((count, at, all) => at === 0 || turn * (count - (all[at - 1] as number)) >= 0);
 
 const seen: Record<string, unknown> = {};
 seen['start'] = { rows: rows().length, counts: counts(), set: setCount(), columns: rows()[0]?.children.length, unreadable: unreadable() };
 
-const min = (): HTMLInputElement => named<HTMLInputElement>('priceMin')[0] as HTMLInputElement;
+const min = (): HTMLInputElement => named<HTMLInputElement>('pagesMin')[0] as HTMLInputElement;
 const field = min();
-seen['bounded'] = await watched(() => type('priceMin', '700k'));
-seen['afterBound'] = { rows: rows().length, counts: counts(), set: setCount(), sameField: min() === field, focused: document.activeElement === field, value: field.value, least: Math.min(...column(1).map(words => Number(words.replaceAll(',', '')))) };
+seen['bounded'] = await watched(() => type('pagesMin', '1k'));
+seen['afterBound'] = { rows: rows().length, counts: counts(), set: setCount(), sameField: min() === field, focused: document.activeElement === field, value: field.value, least: Math.min(...column(3).map(words => Number(words.replaceAll(',', '')))) };
 // The same bound written another way filters the same rows: nothing in the table is touched.
-seen['rewritten'] = await watched(() => type('priceMin', '700,000'));
-await type('priceMin', 'lots');
+seen['rewritten'] = await watched(() => type('pagesMin', '1,000'));
+await type('pagesMin', 'lots');
 seen['unreadable'] = { rows: rows().length, messages: unreadable(), focused: document.activeElement === field };
-await type('priceMin', '');
+await type('pagesMin', '');
 
 // A note in the same slice as what was marked: the list is handed the whole slice, and nothing is drawn again.
 const slice = await watched(async () => {
@@ -115,7 +115,7 @@ const slice = await watched(async () => {
 seen['slice'] = { ...slice, focused: document.activeElement === field, sameField: min() === field };
 
 const marked = await watched(async () => {
-  state = { list: { marked: ['r0', 'r1'], note: 'seen' } };
+  state = { list: { marked: ['b0', 'b1'], note: 'seen' } };
   drawn.update(state);
   await tick();
 });
@@ -123,36 +123,36 @@ seen['marked'] = { ...marked, rows: rows().length };
 await press(named<HTMLInputElement>('marked')[0] as HTMLInputElement);
 seen['shown'] = rows().length;
 
-await choose('area', 'North');
-seen['area'] = { rows: rows().length, areas: [...new Set(column(6))] };
-await choose('area', '');
-const kind = named<HTMLInputElement>('kinds');
-await press(kind[0] as HTMLInputElement);
-seen['kind'] = { choices: kind.length, kinds: [...new Set(column(7))], sameBoxes: named('kinds')[0] === kind[0] };
-await press(kind[0] as HTMLInputElement);
-await press(named<HTMLInputElement>('garden')[0] as HTMLInputElement);
-seen['garden'] = rows().length;
-await press(named<HTMLInputElement>('garden')[0] as HTMLInputElement);
-seen['gardenOff'] = rows().length;
-await type('words', 'KOW');
-seen['words'] = { rows: rows().length, all: column(0).every(name => name.startsWith('Kowhai')) };
+await choose('genre', 'Poetry');
+seen['genre'] = { rows: rows().length, genres: [...new Set(column(2))] };
+await choose('genre', '');
+const format = named<HTMLInputElement>('formats');
+await press(format[0] as HTMLInputElement);
+seen['format'] = { choices: format.length, formats: [...new Set(column(5))], sameBoxes: named('formats')[0] === format[0] };
+await press(format[0] as HTMLInputElement);
+await press(named<HTMLInputElement>('signed')[0] as HTMLInputElement);
+seen['signed'] = rows().length;
+await press(named<HTMLInputElement>('signed')[0] as HTMLInputElement);
+seen['signedOff'] = rows().length;
+await type('words', 'QUI');
+seen['words'] = { rows: rows().length, all: column(0).every(name => name.startsWith('Quiet')) };
 await type('words', '');
 
-await choose('by', 'price');
-const ascending = column(1);
+await choose('by', 'pages');
+const ascending = column(3);
 seen['ascending'] = { first: ascending[0], last: ascending[ascending.length - 1], ordered: ordered(ascending, 1) };
 await press(named<HTMLInputElement>('descending')[0] as HTMLInputElement);
-const descending = column(1);
+const descending = column(3);
 seen['descending'] = { last: descending[descending.length - 1], ordered: ordered(descending, -1) };
 
 // A record that changes reaches its own row, and no other row is touched.
 const next = records(40);
-next[3] = { ...next[3], street: 'Changed Street' };
+next[3] = { ...next[3], publisher: 'Changed Publisher' };
 const one = await watched(async () => {
   drawn.loaded({ records: next }, { records: 'ready' });
   await tick();
 });
-seen['oneRecord'] = { ...one, shows: column(8).includes('Changed Street') };
+seen['oneRecord'] = { ...one, shows: column(6).includes('Changed Publisher') };
 
 console.log(JSON.stringify({ ...seen, errors }));
 process.exit(0);
