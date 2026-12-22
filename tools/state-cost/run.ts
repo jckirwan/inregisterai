@@ -19,10 +19,12 @@
  * only the rows it says, work out only what changed, and take no longer than its budget.
  *
  * Then the long table of issue 362 (`table.ts`): 300 rows and 20 columns of mixed cells, where filtering, sorting and a typed
- * letter are held to a number of times plain DOM making the same change.
+ * letter are held to a number of times plain DOM making the same change, and the style work of a sort to a number of times
+ * what the brand settings alone take (issue 364).
  *
  * Options: `--wide` runs every step against the wide update, to see what the failures say (it exits 1);
- * `--only <name>` runs the steps with that word in their name; `--json` prints what each step saw.
+ * `--only <name>` runs the steps with that word in their name; `--json` prints what each step saw;
+ * `--css <file>` gives the long table that stylesheet instead, such as an older release's.
  * Exits 1 on any failure.
  */
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -43,6 +45,7 @@ const args = process.argv.slice(2);
 const wide = args.includes('--wide');
 const json = args.includes('--json');
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
+const css = args.includes('--css') ? readFileSync(args[args.indexOf('--css') + 1] as string, 'utf8') : undefined;
 const budgets = JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as { steps: Record<string, Budget>; firstPaint: Budget; list: Record<string, ListBudget>; table: Record<string, TableBudget> };
 const listLines: string[] = [];
 
@@ -219,7 +222,7 @@ const browser = await chromium.launch();
 try {
   // The long table (issue 362) goes first: the page below holds calls that time out if it is left open while this runs.
   if (!wide && (only === undefined || only.startsWith('table'))) {
-    const table = await tableCost(browser, budgets.table, only);
+    const table = await tableCost(browser, budgets.table, only, css);
     failures.push(...table.failures);
     listLines.push(...table.lines);
   }
