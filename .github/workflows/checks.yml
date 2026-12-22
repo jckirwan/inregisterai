@@ -118,6 +118,8 @@ jobs:
       # prints a line for every page it starts, so the log shows where it stopped (#316).
       - name: Run this group of the gate
         timeout-minutes: 14
+        env:
+          A11Y_LIVE_PAGES: 3 # The live sections try every setting; three pages at once keep them well under the limit
         run: bun run a11y --group ${{ matrix.group }}
 
       - name: Keep this group's output and reports
