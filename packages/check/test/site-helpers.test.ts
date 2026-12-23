@@ -187,7 +187,7 @@ function toTheAddress(read: Card, helpers: Record<string, Card>): string[] {
     (definition.owners as Card)['picked'] = { name: 'picked', file: 'state/picked.json', purpose: 'Test.', slices: { picked: slice }, actions: { 'picked.set': action }, extra: [] };
     definition.entries['try-block'] = {
       name: 'try-block', level: 'block', kind: 'composition', file: 'compositions/try-block.json', purpose: 'A try.',
-      local: { held: { shape: { type: 'object', properties: { token: { type: 'string' }, name: { type: 'string' } } }, start: { token: '', name: '' } } },
+      local: { held: { shape: { type: 'object', properties: { token: { type: 'string' }, name: { type: 'string' } } }, start: { token: '', name: '' } }, other: { shape: { type: 'object', properties: { token: { type: 'string' }, name: { type: 'string' } } }, start: { token: '', name: '' } } },
       composition: [{ use: 'button', text: { label: { $word: 'plans.choose' } }, on: { press: { action: 'picked.set', args: { word: read } } } }],
     } as never;
     const page = definition.entries['pricing-page'] as unknown as { composition: unknown[]; address: string[] };
@@ -244,6 +244,28 @@ describe('IR661 a private value cannot reach the address by way of a helper', ()
     for (const key of ['token', bind('value.name')]) {
       expect(toTheAddress(bind('local.held', 'pick.one'), { 'pick.one': card({ made: bind('value', 'with-field', { key, to: 'a' }), is: bind('value', 'equals', { to: bind('steps.made') }), one: bind('steps.is', 'match', { to: true, then: 'a', else: 'b' }) }) })).toContain('IR661');
     }
+  });
+
+  test('a field named in what a helper gives, compared on the page or in another helper', () => {
+    const O = { type: 'object', properties: { token: { type: 'string' }, name: { type: 'string' } } };
+    const made = { purpose: 'A guess.', value: O, returns: O, steps: { n: bind('value.name', 'or', { else: 'g' }) }, gives: { token: 'guess', name: bind('steps.n') }, cases: [{ value: { token: 'a', name: 'b' }, gives: { token: 'guess', name: 'b' } }] };
+    expect(toTheAddress(bind('local.held', 'match', { to: bind('local.held', 'x.made'), then: 'yes', else: 'no' }), { 'x.made': made })).toContain('IR661');
+    const ask = card({ g: bind('value', 'x.made'), q: bind('value', 'equals', { to: bind('steps.g') }), one: bind('steps.q', 'match', { to: true, then: 'yes', else: 'no' }) });
+    expect(toTheAddress(bind('local.held', 'pick.one'), { 'x.made': made, 'pick.one': ask })).toContain('IR661');
+  });
+
+  test('a private group compared whole with another group, on the page and inside a helper', () => {
+    expect(toTheAddress(bind('local.held', 'match', { to: bind('local.other'), then: 'yes', else: 'no' }), {})).toEqual(['IR661']);
+    expect(toTheAddress(bind('local.other', 'match', { to: bind('local.held'), then: 'yes', else: 'no' }), {})).toEqual(['IR661']);
+    const any = { purpose: 'The same.', takes: { type: 'object', properties: { o: {} } }, returns: { type: 'string' }, steps: { q: bind('value', 'equals', { to: bind('args.o') }), one: bind('steps.q', 'match', { to: true, then: 'yes', else: 'no' }) }, gives: bind('steps.one'), cases: [{ value: 1, args: { o: 1 }, gives: 'yes' }] };
+    expect(toTheAddress(bind('local.held', 'pick.one', { o: bind('local.other') }), { 'pick.one': any })).toContain('IR661');
+  });
+
+  test('one plain field of it compared with another may go', () => {
+    expect(toTheAddress(bind('local.held.name', 'match', { to: bind('local.other.name'), then: 'yes', else: 'no' }), {})).toEqual([]);
+    expect(toTheAddress(bind('local.held', 'match', { to: '', then: 'yes', else: 'no' }), {})).toEqual([]);
+    const F = { type: 'object', properties: { f: { type: 'string' } } };
+    expect(toTheAddress(bind('local.held', 'pick.one', { f: 'a' }), { 'pick.one': card({ q: bind('value.name', 'equals', { to: bind('args.f') }), one: bind('steps.q', 'match', { to: bind('steps.q'), then: 'a', else: 'b' }) }, undefined, F) })).not.toContain('IR661');
   });
 
   test('a yes or no about a whole group, told by a group typed in', () => {

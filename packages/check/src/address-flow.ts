@@ -1,5 +1,6 @@
 import { SHIPPED_HELPERS, stepsProblem, addressFields, isActionRef, isBind, isPage, stepsOf, ownValue } from '@inregister/definition';
-import type { Bind, BlockCard, CompositionNode, Definition, PageCard } from '@inregister/definition';
+import { schemaAt } from '@inregister/definition';
+import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } from '@inregister/definition';
 
 /**
  * Where every value can travel, to say what can reach a field kept in the page's address (record 0073, IR661).
@@ -99,6 +100,8 @@ interface Env {
   /** One drawn copy of a composition, or a page: where its settings, local values and raised events are held. */
   readonly instance?: string;
   readonly text?: Marks;
+  /** The composition being drawn, for the shapes of its settings and local values. */
+  readonly card?: BlockCard;
   /** What each setting of the composition being drawn can be. */
   readonly settings?: Settings;
   /** What an event carried, by the path inside it. */
@@ -128,6 +131,40 @@ function namesTyped(value: unknown): string[] {
   return Object.entries(value).flatMap(([name, one]) => [name, ...namesTyped(one)]);
 }
 
+/** The arg of each operation that is compared whole with the value, or with the items of it. */
+const COMPARES: Readonly<Record<string, string>> = { equals: 'to', match: 'to', holds: 'item', toggled: 'item', 'holds-all': 'all', 'holds-part': 'all', kept: 'keys', dropped: 'keys', added: 'with', at: 'key', where: 'tests' };
+
+/** Whether a value may be a group, or hold one, with a field that reads as a secret. */
+type MayHold = 'yes' | 'no' | 'unknown';
+
+function secretIn(shape: Schema | undefined): MayHold {
+  if (shape === undefined) return 'unknown';
+  if (shape.enum !== undefined) return 'no';
+  if (shape.type === 'array') return secretIn(shape.items);
+  if (shape.type !== 'object') return shape.type === undefined ? 'unknown' : 'no';
+  const fields = Object.entries(shape.properties ?? {});
+  const inside = [...fields.map(([name, one]): MayHold => (readsAsSecret(name) ? 'yes' : secretIn(one))), ...(fields.length === 0 || shape.values !== undefined ? [secretIn(shape.values)] : [])];
+  return inside.includes('yes') ? 'yes' : inside.includes('unknown') ? 'unknown' : 'no';
+}
+
+/** Every path a value as written reads, whatever helper it goes through. */
+function pathsIn(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(pathsIn);
+  if (!isObject(value)) return [];
+  return isBind(value) ? [value.$bind, ...pathsIn(value.args)] : Object.values(value).flatMap(pathsIn);
+}
+
+/** Two groups compared whole, one with a secret in it: a yes or no about them tells whether the secret was guessed. */
+function comparedWhole(bind: Bind, holds: (path: string) => MayHold): Marks {
+  const arg = bind.via === undefined ? undefined : ownValue(COMPARES, bind.via);
+  if (arg === undefined) return NONE;
+  // `where` compares a field of each item, and which shape that has is not worked out here.
+  const one = bind.via === 'where' ? 'unknown' : holds(bind.$bind);
+  if (one === 'no') return NONE;
+  const other = pathsIn(bind.args?.[arg]).find(path => holds(path) === 'yes' || (one === 'yes' && holds(path) !== 'no'));
+  return other === undefined ? NONE : marked('secret', `"@${bind.$bind}" compared whole with "@${other}", where a field may read as a secret`);
+}
+
 /** Follows every route a value can take. Gives the marks that reach a state path. */
 export function traceValues(definition: Definition): (path: string) => Marks {
   const slices = definition.contract.state;
@@ -147,7 +184,17 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     if (Array.isArray(value)) return union(...value.map(one => valueOf(one, env)));
     if (!isObject(value)) return NONE;
     if (!isBind(value)) return union(...Object.values(value).map(one => valueOf(one, env)));
-    return union(bound(value.$bind, env), valueOf(value['args' as keyof typeof value], env), insideHelper(value));
+    return union(bound(value.$bind, env), valueOf(value['args' as keyof typeof value], env), insideHelper(value), comparedWhole(value, path => secretIn(shapeHere(path, env))));
+  };
+
+  /** The shape of what a bind reads, where a card or a slice says it. */
+  const shapeHere = (path: string, env: Env): Schema | undefined => {
+    const [head = '', name = '', ...rest] = path.split('.');
+    if (head === 'state') return schemaAt(ownValue(slices, name)?.shape, rest);
+    if (head === 'local') return schemaAt(ownValue(env.card?.local, name)?.shape, rest);
+    if (head === 'props') return schemaAt(ownValue(env.card?.props?.properties, name), rest);
+    if (head === 'args' && env.action !== undefined) return schemaAt(ownValue(definition.contract.actions, env.action.name)?.takes, [name, ...rest]);
+    return undefined;
   };
 
   /**
@@ -177,9 +224,19 @@ export function traceValues(definition: Definition): (path: string) => Marks {
       const [head = '', ...rest] = value.$bind.split('.');
       // After `steps` comes the step's own name, which reads nothing.
       const read = readsAsSecret((head === 'steps' ? rest.slice(1) : rest).join('.')) ? marked('secret', `"@${value.$bind}" in the helper "${via}", which reads as a secret`) : NONE;
-      return union(read, look(value.args), insideHelper(value));
+      return union(read, look(value.args), insideHelper(value), comparedWhole(value, inCard));
     };
-    const found = union(look(card.steps), look(card.gives));
+    // A page may hand over more fields than the card says, so any group here may hold a secret, and so may what is not said.
+    const inCard = (path: string): MayHold => {
+      const [head = '', name = '', ...rest] = path.split('.');
+      const step = head === 'steps' ? ownValue(card.steps, name) : undefined;
+      const from = head === 'value' ? card.value : head === 'args' ? card.takes : step?.via === undefined ? undefined : ownValue(definition.helpers, step.via)?.returns;
+      const shape = schemaAt(from, head === 'steps' ? rest : path.split('.').slice(1));
+      return secretIn(shape) === 'no' && !JSON.stringify(shape).includes('"object"') ? 'no' : 'yes';
+    };
+    // What it gives may be compared where it is used, so the fields typed there are read as those in an arg are.
+    const typed = namesTyped(card.gives).find(readsAsSecret);
+    const found = union(look(card.steps), look(card.gives), typed === undefined ? NONE : marked('secret', `"${typed}", which reads as a secret, in what the helper "${via}" gives`));
     cardsRead.set(via, found);
     return found;
   };
@@ -321,7 +378,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     const defaults = Object.fromEntries(
       Object.entries(isObject(card.props) && isObject(card.props['properties']) ? card.props['properties'] : {}).flatMap(([name, shape]) => (isObject(shape) && typeof shape['default'] === 'string' ? [[name, [shape['default']]]] : [])),
     );
-    const inner: Env = { vars: {}, instance: child, text: valueOf(node.text, env), settings: { ...defaults, ...settings } };
+    const inner: Env = { vars: {}, instance: child, card, text: valueOf(node.text, env), settings: { ...defaults, ...settings } };
     for (const [name, local] of Object.entries(card.local ?? {})) places.write(`local ${child}`, name, valueOf(local.start, inner));
     const drawn: Drawn = { slots, reach, ties: scope.ties, links: scope.linksFor(child), linksFor: scope.linksFor, open: [...scope.open, card.name] };
     return walk(card.composition ?? [], inner, child, drawn);

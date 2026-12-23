@@ -595,7 +595,7 @@ A page uses it as it uses any other: `{ "@item.left": "stock.tone", "few": 5 }`.
 - The registry runs every case, and refuses a wrong answer (IR325). Cover each kind of answer.
 - It may not reach itself (IR323), and has limits so it cannot slow a page or fill its memory (IR324): 6 steps, 12 with the helpers inside written out, an answer that holds an input at most 4 times, 12 small cases and 4,096 characters. It may use another of your own, and that one uses only the product's. A site may have 50.
 - It has a `purpose` in words (IR184), and a case may name only a language your definition has (IR313).
-- One draw of a page may do only so much work, counted as it runs. Past that every helper gives nothing, the rest of the page draws, and the console says so once. No ordinary page comes near it: sorting 5,000 names is under a twentieth.
+- Each value that goes through it may do only so much work, counted as it runs. Past that the one value is empty, the rest of the page draws, and the console names the helper and the page. No ordinary value comes near it: sorting 5,000 names is under a twentieth.
 - A field to read, such as the `key` of `at`, is typed in the step. One made while the page runs is treated as a secret on its way to an address (IR661).
 - It gives a name such as `warning`, never words to show (IR201). For words, pick a shared word by it: `{ "$word": "stock", "select": { "$bind": "item.left", "via": "stock.tone", "args": { "few": 5 } } }`, with `stock.warning` and `stock.success` in every language.
 

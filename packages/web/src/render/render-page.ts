@@ -243,7 +243,7 @@ function refresh(target: HTMLElement, held: Mounted): void {
   drawingWith(held.drawing.source, () => {
     held.root.update(held.composition ?? [], pageScope(held));
     arrange(target, held.root.nodes());
-  });
+  }, held.page);
   // Behaviours run once the page is in place, so each one sees its atom, its items and its parts as they are now (0053).
   settleBehaviours(held.drawing.behaving);
   markWaiting(target, held.live.status);
@@ -346,7 +346,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
       const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt };
       follow(target, drawing);
       const fresh: Mounted = { page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
-      const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing)) };
+      const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
       drawing.adoption = undefined;
       return made;
     };

@@ -147,7 +147,7 @@ A page uses it like any other: `{ "@item.left": "stock.tone", "few": 5 }`.
 | Site helpers in one definition | 50 |
 | Work the cases of one helper may do | 20,000 |
 | One bind on a page, with every helper inside it written out | 24 operations, holding an input 16 times |
-| Work in one draw of a page | 20 million |
+| Work for one value on a page that goes through a site's helper | 20 million |
 
 **A helper is for a tone, a label or a count**, so these are small. Of the 72 binds through a helper in this repository's definition and recipes, 60 are one operation, 11 are two, and the largest is four, three deep. The first limits were 16 steps, 64 operations, 50 cases, 8,192 characters and 100 helpers. A security review held the door for 45 seconds inside them, so they were cut.
 
@@ -156,7 +156,8 @@ The fourth limit stops the doubling above. Each operation has a line saying what
 **Work is counted, not timed.** A card within its limits can still meet a long list, and a page can put a helper inside itself. So the operations count what they do: an item looked at, two things compared, a letter put together. A clock would make the answer depend on the machine, and a rule for each shape would miss one.
 
 - **At the door**, the cases of each helper share 20,000. Past that they are stopped and the helper is refused (IR324). With 50 helpers, a whole registration can ask for 1 million at most.
-- **On a page**, one draw shares 20 million, with the words it fills in counted too. Past that every helper and filled word gives nothing, the rest of the page draws, and the console says so once. The next draw starts again.
+- **On a page**, each value that goes through a site's own helper has 20 million of its own, with whatever is nested in it. Past that the one value is empty, the rest of the page draws, and the console names the helper and the page, never the value. One limit for the whole page was tried first: one very long post then emptied every helper after it.
+- **The product's own helpers, used straight on a page, have no limit.** They are made quick instead: a group's fields are read once however often it is compared, and long words are sought without reading any letter over and over.
 
 What they cost, on one laptop:
 
@@ -164,12 +165,12 @@ What they cost, on one laptop:
 |---|---|
 | 50 helpers at the edge of the limits, tried six ways: sorting, comparing groups, looking for words, money signs | Up to 29 ms on top of the check |
 | One unit of the dearest operation found (`added`) | 71 billionths of a second, so 1 million is about 71 ms |
-| A draw that spends all 20 million | 0.03 to 0.55 s |
+| One value that spends all 20 million | 0.03 to 0.55 s |
 | Sorting 5,000 names, then filtering them by two tests | Under 2 million |
 
 So helpers add under 100 ms to a registration. **The registration itself takes longer than that:** the check of this repository's definition is about 0.4 to 1 second, with or without a helper, and it holds the process while it runs. That was so before this record.
 
-The page's limit is not only for a site's own helpers. On `main`, 24 compositions that each hand on their setting joined to itself, or a word with a blank in it twice, drew 268 million letters from seven. The door accepts such cards, and now the draw stops.
+A page can still ask for a great deal with no helper of its own: 24 compositions that each hand on their setting joined to itself, or a word with a blank in it twice, draw 268 million letters from seven. That was so before this record, and is not changed by it.
 
 ### Who may register one
 
@@ -180,7 +181,7 @@ The page's limit is not only for a site's own helpers. On `main`, 24 composition
 1. The shapes: each step is held to the rules a bind is held to today (IR310, IR311, IR317, IR320), from `value` and `takes` to `returns`.
 2. The limits, and that nothing reaches itself.
 3. **Every case is run**, by the same runner a page uses, with the product's operations. A wrong answer refuses the whole change, naming the case, what it gave and what the card says. A helper is run again when it, or one it uses, changes.
-4. The uses. The rules that follow a value look inside the steps, at the place of use: words typed in a card do not reach a text slot (IR201), an icon's name comes from the list in `returns`, and a private value or a secret on its way to an address (IR661). Following only what goes in is not enough, because a step may read `@value.token`, or tell `at` to read the field `token`. The name of a field may also be made while the page runs, from an arg or a `match`. The check cannot say which field that is, so it counts as a secret.
+4. The uses. The rules that follow a value look inside the steps, at the place of use: words typed in a card do not reach a text slot (IR201), an icon's name comes from the list in `returns`, and a private value or a secret on its way to an address (IR661). Following only what goes in is not enough, because a step may read `@value.token`, or tell `at` to read the field `token`. The name of a field may also be made while the page runs, from an arg or a `match`. The check cannot say which field that is, so it counts as a secret. Two groups compared whole are read by their shapes, for a yes or no can tell whether a secret was guessed.
 
 | Code | Refuses |
 |---|---|

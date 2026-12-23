@@ -3,8 +3,8 @@ import { runSteps, StepsRefused } from '@inregister/definition/steps';
 import type { Operate } from '@inregister/definition/steps';
 import { isSafeAddress, isSitePath } from './address.ts';
 import { firstRefused, readDay, readUnavailable } from './blocks/dates.ts';
-import { currentDefinition } from './defaults.ts';
-import { inOneDraw, sayStopped, spend, TooMuchWork } from './work.ts';
+import { currentDefinition, currentPage } from './defaults.ts';
+import { BIND_WORK, isCounting, spend, TooMuchWork, withWork } from './work.ts';
 
 /** The most pages a list may say it has. More than this is a mistake, and draws no links. */
 const MOST_PAGES = 1_000_000;
@@ -34,17 +34,28 @@ const nameOf = (value: unknown): string => (typeof value === 'object' && value !
 /** A value as a number, or not one. A list or a group is not one, for the same reason. */
 const asNumber = (value: unknown): number => (typeof value === 'object' && value !== null ? Number.NaN : Number(value));
 
+/** The names of the fields of each group compared in one operation, read once: a wide group is slow to read. */
+let fields = new WeakMap<object, readonly string[]>();
+function fieldsOf(group: object): readonly string[] {
+  let names = fields.get(group);
+  if (names === undefined) {
+    names = Object.keys(group);
+    spend(names.length);
+    fields.set(group, names);
+  }
+  return names;
+}
+
 /** Plain data only: the same text, number or yes/no, or lists and groups that hold the same things. */
 function same(a: unknown, b: unknown): boolean {
   spend(typeof a === 'string' ? 1 + (a.length >> 6) : 1);
   if (a === b) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((one, at) => same(one, (b as unknown[])[at]));
   const left = a as Readonly<Record<string, unknown>>;
   const right = b as Readonly<Record<string, unknown>>;
-  const keys = Object.keys(left);
-  spend(keys.length);
-  return keys.length === Object.keys(right).length && keys.every(key => Object.hasOwn(right, key) && same(left[key], right[key]));
+  const keys = fieldsOf(left);
+  return keys.length === fieldsOf(right).length && keys.every(key => Object.hasOwn(right, key) && same(left[key], right[key]));
 }
 
 /** Words that are read letter by letter. */
@@ -165,6 +176,30 @@ function moneySigns(currency: unknown, language: string): ((sign: string) => boo
   }
 }
 
+/** The longest words sought in the plain way, which looks at every letter of them again at each place. */
+const PLAIN_SEARCH = 64;
+
+/** Whether words hold `sought`. For long ones each letter of either is read about twice (Knuth, Morris and Pratt), never one times the other. */
+function finder(sought: string): (text: string) => boolean {
+  if (sought.length <= PLAIN_SEARCH) return text => text.includes(sought);
+  spend(sought.length);
+  // How much of the start is matched again when the letter after it does not match.
+  const back = new Uint32Array(sought.length);
+  for (let at = 1, same = 0; at < sought.length; at += 1) {
+    while (same > 0 && sought.charCodeAt(at) !== sought.charCodeAt(same)) same = back[same - 1] as number;
+    if (sought.charCodeAt(at) === sought.charCodeAt(same)) same += 1;
+    back[at] = same;
+  }
+  return text => {
+    for (let at = 0, same = 0; at < text.length; at += 1) {
+      while (same > 0 && text.charCodeAt(at) !== sought.charCodeAt(same)) same = back[same - 1] as number;
+      if (text.charCodeAt(at) === sought.charCodeAt(same)) same += 1;
+      if (same === sought.length) return true;
+    }
+    return false;
+  };
+}
+
 /** One test of `where` (0074), made ready once for a whole list. One with nothing to compare with is off, and is not made. */
 function testOf(is: unknown, to: unknown): (held: unknown) => boolean {
   switch (is) {
@@ -191,7 +226,8 @@ function testOf(is: unknown, to: unknown): (held: unknown) => boolean {
     }
     case 'contains': {
       const wanted = folded(to).trim();
-      return held => wanted === '' || folded(held).includes(wanted);
+      const holds = finder(wanted);
+      return held => wanted === '' || holds(folded(held));
     }
     case 'filled':
       return held => to !== true || (!missing(held) && held !== false);
@@ -199,7 +235,6 @@ function testOf(is: unknown, to: unknown): (held: unknown) => boolean {
       return () => false;
   }
 }
-
 
 /** Numbers by size, then everything else as words in the language's order (0074). */
 function inOrder(language: string): (one: unknown, other: unknown) => number {
@@ -506,27 +541,48 @@ export const HELPERS = {
   not: value => value !== true,
 } as const satisfies Readonly<Record<ShippedHelper, HelperCode>>;
 
+/** Whether a name is one of the site's own helpers (0084). A shipped name is always the product's. */
+export const isOwn = (name: string, cards: Readonly<Record<string, Helper>> = {}): boolean => !Object.hasOwn(HELPERS, name) && Object.hasOwn(cards, name) && cards[name]?.steps !== undefined;
+
 /**
- * Passes a value through a named helper: the product's by its code, or one of the site's own `cards` by its steps (0084).
- * One of the site's that cannot run gives nothing, and the rest of the page draws. So does any helper once the draw has done
- * all the work it may. Each is said once, and never with the value. A name with neither code nor steps is a mistake the check
- * should have caught.
+ * Works out one value that goes through a site's own helper, with a limit on the work in it. Past that it gives nothing, and
+ * the rest of the page draws. A value inside it shares the limit, or nesting would have none.
  */
-export function runHelper(name: string, value: unknown, args: Readonly<Record<string, unknown>>, language = 'en', cards: Readonly<Record<string, Helper>> = {}): unknown {
-  const code: HelperCode | undefined = Object.hasOwn(HELPERS, name) ? HELPERS[name as ShippedHelper] : undefined;
-  if (code === undefined && (!Object.hasOwn(cards, name) || cards[name]?.steps === undefined)) throw new Error(`There is no helper named "${name}".`);
+export function oneValue(name: string, work: () => unknown): unknown {
+  if (isCounting()) return work();
   try {
-    return inOneDraw(() => (code !== undefined ? operate(name, value, args, language) : runSteps(name, value, args, language, cards, operate, spend)));
+    return withWork(BIND_WORK, work);
   } catch (problem) {
-    if (problem instanceof TooMuchWork) sayStopped(`the helper "${name}"`);
-    else if (code !== undefined) throw problem;
-    else sayOnce(`the helper "${name}" could not run, so it gives nothing: ${problem instanceof StepsRefused ? problem.message : 'one of its steps failed on what it was handed'}.`);
+    if (!(problem instanceof TooMuchWork)) throw problem;
+    const page = currentPage();
+    sayOnce(`the helper "${name}"${page === undefined ? '' : ` on the page "${page}"`} was handed more than it may work through, so it gives nothing there. Hand it shorter lists and words, or ask a backend, with a call, for the answer.`);
     return null;
   }
 }
 
-/** One of the product's operations, counted. */
+/**
+ * Passes a value through a named helper: the product's by its code, or one of the site's own `cards` by its steps (0084).
+ * One of the site's that cannot run, or that does more work than it may, gives nothing, and the rest of the page draws. That is
+ * said once, and never with the value. A name with neither code nor steps is a mistake the check should have caught.
+ */
+export function runHelper(name: string, value: unknown, args: Readonly<Record<string, unknown>>, language = 'en', cards: Readonly<Record<string, Helper>> = {}): unknown {
+  if (Object.hasOwn(HELPERS, name)) return operate(name, value, args, language);
+  if (!isOwn(name, cards)) throw new Error(`There is no helper named "${name}".`);
+  return oneValue(name, () => {
+    try {
+      return runSteps(name, value, args, language, cards, operate, spend);
+    } catch (problem) {
+      if (problem instanceof TooMuchWork) throw problem;
+      sayOnce(`the helper "${name}" could not run, so it gives nothing: ${problem instanceof StepsRefused ? problem.message : 'one of its steps failed on what it was handed'}.`);
+      return null;
+    }
+  });
+}
+
+/** One of the product's operations. What it does is counted where a limit is set. */
 export const operate: Operate = (name, value, args, language) => {
   spend(1);
+  // What was read of a group holds for this operation: a page may change its data before the next.
+  fields = new WeakMap();
   return (HELPERS as Readonly<Record<string, HelperCode>>)[name]?.(value, args, language);
 };

@@ -2,8 +2,7 @@ import { ownValue } from '../own.ts';
 import type { Bind, CompositionNode, Formatter, Helper, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
 import { handleId } from '../handles.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
-import { runHelper } from '../helpers.ts';
-import { inOneDraw, isSpent, sayStopped, spend, TooMuchWork } from '../work.ts';
+import { isOwn, oneValue, runHelper } from '../helpers.ts';
 import { formatValue, numberFormat } from '../format.ts';
 
 /** Slot content a parent handed down: the nodes as written, and the parent's scope, where they are drawn and kept up to date. */
@@ -269,8 +268,6 @@ function workedOut(bind: Bind, name: string, value: unknown, args: Readonly<Reco
   let gave = runHelper(name, value, args, language, cards);
   const before = last?.gave;
   if (Array.isArray(gave) && Array.isArray(before) && gave.length === before.length && gave.every((item, index) => item === (before as unknown[])[index])) gave = before;
-  // Nothing given because the draw ran out of work is not the answer: the next draw works it out.
-  if (isSpent()) return gave;
   byValue.set(value, { args, language, cards, gave });
   return gave;
 }
@@ -283,9 +280,19 @@ export function resolveValue(value: unknown, scope: Scope): unknown {
   if (!isBind(value)) return value;
   const found = resolveBind(value.$bind, scope);
   if (value.via === undefined && value.as === undefined) return found;
-  const args: Record<string, unknown> = {};
-  for (const [name, arg] of Object.entries(value.args ?? {})) args[name] = resolveArg(arg, scope);
-  if (value.via !== undefined) return workedOut(value, value.via, found, args, scope.language?.locale ?? scope.language?.id, scope.language?.helpers);
+  const { via } = value;
+  const helpers = scope.language?.helpers;
+  const work = (): unknown => {
+    const args: Record<string, unknown> = {};
+    for (const [name, arg] of Object.entries(value.args ?? {})) args[name] = resolveArg(arg, scope);
+    return via === undefined ? shownAs(value, found, args, scope) : workedOut(value, via, found, args, scope.language?.locale ?? scope.language?.id, helpers);
+  };
+  // What is handed to a site's own helper is worked out within its limit too: that is where one is nested in another.
+  return via !== undefined && isOwn(via, helpers) ? oneValue(via, work) : work();
+}
+
+/** A value as words, by the named formatter. */
+function shownAs(value: Bind, found: unknown, args: Readonly<Record<string, unknown>>, scope: Scope): unknown {
   const language = scope.language ?? { id: 'en', words: {} };
   return formatValue(value.as ?? '', language.formatters ?? {}, found, args, { locale: language.locale ?? language.id, words: language.words });
 }
@@ -362,21 +369,11 @@ function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
   }
 
   const numbers = numberFormat(language.locale ?? language.id);
-  // Counted as `join` is: a word with a blank in it twice, handed on through many blocks, doubles at each one.
-  const fill = (): string =>
-    sentence.replace(/\{(\w+)\}/g, (blank, name: string) => {
-      const value = ownValue(values, name);
-      const shown = typeof value === 'number' ? numbers.format(value) : value === undefined ? blank : asText(value);
-      spend(8 * shown.length);
-      return shown;
-    });
-  try {
-    return inOneDraw(fill);
-  } catch (problem) {
-    if (!(problem instanceof TooMuchWork)) throw problem;
-    sayStopped(`the word "${key}"`);
-    return '';
-  }
+  return sentence.replace(/\{(\w+)\}/g, (blank, name: string) => {
+    const value = ownValue(values, name);
+    if (typeof value === 'number') return numbers.format(value);
+    return value === undefined ? blank : asText(value);
+  });
 }
 
 /** Turns a text value into the words to show, in the current language. */

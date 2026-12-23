@@ -31,22 +31,20 @@ afterAll(async () => {
   rmSync(out, { recursive: true, force: true });
 });
 
-test('compositions that each double what they are handed stop where the draw runs out of work, and the page still draws', () => {
+test("compositions that each double what they are handed, through a site's helper, stop at one empty value, and the rest draws", () => {
   const draw = (levels: number) => {
     const ran = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'growth.dom.ts'), String(levels)], { stdout: 'pipe', stderr: 'pipe' });
     if (ran.exitCode !== 0) throw new Error(ran.stderr.toString());
-    return JSON.parse(ran.stdout.toString().trim().split('\n').at(-1) ?? '{}') as { seen: Record<'join' | 'word', { letters: number; heading: boolean }>; said: string[] };
+    return JSON.parse(ran.stdout.toString().trim().split('\n').at(-1) ?? '{}') as { letters: number; after: boolean; said: string[] };
   };
   const few = draw(8);
-  expect(few.said).toEqual([]);
-  expect(few.seen.join.letters).toBeGreaterThan(256 * 8);
-  expect(few.seen.word.letters).toBe(few.seen.join.letters);
+  expect(few).toMatchObject({ after: true, said: [] });
+  expect(few.letters).toBeGreaterThan(256 * 8);
   const many = draw(26);
-  for (const way of ['join', 'word'] as const) {
-    expect(many.seen[way].heading).toBe(true);
-    expect(many.seen[way].letters).toBeLessThan(10_000);
-  }
+  expect(many.after).toBe(true);
+  expect(many.letters).toBeLessThan(10_000);
   expect(many.said).toHaveLength(1);
+  expect(many.said[0]).toContain('"grow.twice" on the page "grow-page"');
   expect(many.said[0]).not.toContain('private');
 }, 60_000);
 

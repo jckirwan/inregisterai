@@ -6,7 +6,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { HELPER_LIMITS, SHIPPED_HELPERS, stepsProblem } from '@inregister/definition';
 import type { Bind, Helper } from '@inregister/definition';
 import { runHelper } from '../src/helpers.ts';
-import { DRAW_WORK, inOneDraw, spend, TooMuchWork, withWork } from '../src/work.ts';
+import { BIND_WORK, withWork } from '../src/work.ts';
 import { resolveValue } from '../src/render/resolve.ts';
 import { SAMPLE_HELPERS } from './sample-helpers.ts';
 
@@ -93,51 +93,89 @@ describe('what the runner refuses by itself', () => {
   });
 });
 
-describe('one draw may do only so much work', () => {
+describe('each value that goes through a site\'s helper may do only so much work', () => {
   const rows = (count: number): unknown[] => Array.from({ length: count }, (_, at) => ({ f: { at } }));
   const tests = Array.from({ length: HELPER_LIMITS.holds }, () => ({ field: 'f', is: 'not-one-of', to: bind('value') }));
-  const slow = { 'x.slow': card({ one: bind('value', 'where', { tests }) }, bind('steps.one'), { type: 'array' }) };
+  const slow = card({ one: bind('value', 'where', { tests }) }, bind('steps.one'), { type: 'array' });
+  const read = (use: unknown, item: unknown, helpers: Record<string, Helper> = {}): unknown => resolveValue(use, { vars: { item }, language: { id: 'en', words: {}, helpers } } as never);
 
   test('rows by tests by the length of a list: a long one is stopped, and gives nothing', () => {
-    expect(runHelper('x.slow', rows(20), {}, 'en', slow)).toHaveLength(20);
+    expect(runHelper('x.slow', rows(20), {}, 'en', { 'x.slow': slow })).toHaveLength(20);
     const started = performance.now();
-    expect(runHelper('x.slow', rows(20_000), {}, 'en', slow)).toBeNull();
+    expect(runHelper('x.slow', rows(20_000), {}, 'en', { 'x.slow': slow })).toBeNull();
     expect(performance.now() - started).toBeLessThan(5000);
   });
 
-  test('the whole page shares it, and the next draw starts again', () => {
-    const draw = (): unknown[] =>
-      inOneDraw(() => {
-        const first = runHelper('count', rows(3), {});
-        expect(() => { for (;;) spend(DRAW_WORK / 4); }).toThrow(TooMuchWork);
-        return [first, runHelper('count', rows(3), {}), runHelper('stock.tone', 1, { few: 5 }, 'en', { 'stock.tone': tone })];
-      });
-    expect(draw()).toEqual([3, null, null]);
-    expect(draw()).toEqual([3, null, null]);
-    expect(runHelper('count', rows(3), {})).toBe(3);
+  test('one that runs out takes nothing from the values after it, and is said once, by its name and never its value', () => {
+    const helpers = { 'x.tired': slow, 'stock.tone': tone };
+    const list = { list: rows(20_000), left: 3 };
+    for (let draw = 0; draw < 2; draw += 1) {
+      expect(read(bind('item.list', 'x.tired'), list, helpers)).toBeNull();
+      expect(read(bind('item.left', 'stock.tone', { few: 5 }), list, helpers)).toBe('warning');
+      expect(read(bind('item.list', 'count'), list, helpers)).toBe(20_000);
+    }
+    expect(said.mock.calls).toHaveLength(1);
+    expect(String(said.mock.calls[0]?.[0])).toContain('"x.tired"');
   });
 
-  test('nothing given for want of work is not kept as the answer', () => {
-    const list = rows(30);
-    const read = (): unknown => resolveValue(bind('item.list', 'count'), { vars: { item: { list } }, language: { id: 'en', words: {}, helpers: {} } } as never);
-    expect(withWork(0, read)).toBeNull();
-    expect(read()).toBe(30);
+  test('3,500 rows, each with a sensible helper, all draw', () => {
+    const picked = Array.from({ length: 3500 }, (_, at) => `id-${at}`);
+    const helpers = { 'row.mark': card({ is: bind('args.picked', 'holds', { item: bind('value') }), mark: bind('steps.is', 'match', { to: true, then: 'on', else: 'off' }) }, bind('steps.mark'), { type: 'string' }) };
+    const use = bind('item.id', 'row.mark', { picked: bind('item.picked') });
+    const drawn = picked.map((id, at) => read(use, { id: at % 2 === 0 ? id : `no-${at}`, picked }, helpers));
+    expect(drawn.filter(mark => mark === 'on')).toHaveLength(1750);
+    expect(drawn.filter(mark => mark === 'off')).toHaveLength(1750);
   });
 
-  test('a helper nested in itself on a page cannot grow without end', () => {
+  test("the product's own helpers have no such limit, however long the words", () => {
+    const post = 'm'.repeat(3_000_000);
+    expect(read(bind('item.post', 'join', { with: 'read' }), { post })).toBe(`${post} read`);
+    expect(read(bind('item.none', 'or', { else: 'words' }), {})).toBe('words');
+  });
+
+  test('a helper nested in itself, or in one of the product\'s, cannot grow without end', () => {
     const big = { 'x.big': card({ one: bind('args.a', 'join', { with: bind('args.a') }), two: bind('steps.one', 'join', { with: bind('steps.one') }) }, bind('steps.two')) };
     let nested = bind('item.w');
-    for (let depth = 0; depth < 14; depth += 1) nested = bind('item.w', 'x.big', { a: nested });
-    const gave = inOneDraw(() => resolveValue(nested, { vars: { item: { w: 'x' } }, language: { id: 'en', words: {}, helpers: big } } as never));
-    expect(letters(gave)).toBeLessThan(DRAW_WORK / 8);
+    for (let depth = 0; depth < 14; depth += 1) nested = depth % 3 === 2 ? bind('item.none', 'or', { else: nested }) : bind('item.w', 'x.big', { a: nested });
+    expect(letters(read(nested, { w: 'x' }, big))).toBeLessThan(BIND_WORK / 8);
   });
 
   test('large lists a real page has are nowhere near it', () => {
     const many = Array.from({ length: 5000 }, (_, at) => ({ key: `k${at}`, name: `Name ${(at * 7919) % 5000}`, n: at }));
-    withWork(DRAW_WORK / 10, () => {
+    withWork(BIND_WORK / 10, () => {
       expect(runHelper('sorted', many, { by: 'name', direction: 'ascending' })).toHaveLength(5000);
       expect(runHelper('where', many, { tests: [{ field: 'n', is: 'at-least', to: 2500 }, { field: 'name', is: 'contains', to: 'name' }] })).toHaveLength(2500);
     });
+  });
+});
+
+describe("the product's helpers are quick by themselves", () => {
+  const quick = (run: () => unknown, gives: unknown): void => {
+    const started = performance.now();
+    expect(run()).toEqual(gives);
+    expect(performance.now() - started).toBeLessThan(1000);
+  };
+  const wide = Object.fromEntries(Array.from({ length: 100_000 }, (_, at) => [`k${at}`, 1]));
+  const small = Array.from({ length: 10_000 }, () => ({ k0: 1 }));
+
+  test('10,000 small groups against one of 100,000 fields, either way round and one level in', () => {
+    quick(() => runHelper('holds', small, { item: wide }), false);
+    quick(() => runHelper('kept', small, { keys: [wide] }), []);
+    quick(() => runHelper('holds', small.map(one => ({ in: one })), { item: { in: wide } }), false);
+  });
+
+  test('a long run of letters sought in a longer one', () => {
+    const a = (count: number): string => 'a'.repeat(count);
+    const list = [...Array.from({ length: 20 }, () => ({ f: a(80_000) })), { f: `${a(30_000)}b${a(30_000)}` }];
+    quick(() => (runHelper('where', list, { tests: [{ field: 'f', is: 'contains', to: `${a(20_000)}b${a(20_000)}` }] }) as unknown[]).length, 1);
+  });
+
+  test('a long search finds what a plain one does', () => {
+    for (let seed = 1; seed < 400; seed += 1) {
+      const pick = (count: number, by: number): string => Array.from({ length: count }, (_, at) => ((at * by * seed) % 7 < 3 ? 'a' : 'b')).join('');
+      const [text, sought] = [pick(300, 3) + pick(200, 5), seed % 2 === 0 ? pick(70 + (seed % 9), 3) : pick(70, 5)];
+      expect((runHelper('where', [{ f: text }], { tests: [{ field: 'f', is: 'contains', to: sought }] }) as unknown[]).length === 1).toBe(text.includes(sought));
+    }
   });
 });
 
