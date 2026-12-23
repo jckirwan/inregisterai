@@ -133,7 +133,7 @@ What `IrBlock` gives a block:
 | `choice`, `flag`, `count` | Read an attribute that is one of a few values, yes or no, or a number |
 | `pass(target, name, value)` | Copy an attribute to an inner element, or remove it |
 | `raise(name, detail)` | Raise one of the card's events, bubbling |
-| `raiseAndWait(name, detail)` | The same, and returns a promise for the whole run of the action the page tied to it. A button uses this to ignore a second press and show a spinner |
+| `raiseAndWait(name, detail)` | The same, and returns a promise for the whole run of the action the page tied to it. A button uses this to ignore a second press and show a spinner. Buttons under `hold-together` are held with it ([0093](decisions/0093-buttons-that-share-a-save-are-held-together.md)) |
 | `language()` | The language of the page around the block, for `Intl` formatting |
 
 The registration needs no code: `generate` writes `generated/web/registered.ts`, which exports `registerOwnBlocks()`, one `register` call for each coded card. The web target calls it and nothing else. There is no second way in. It is a call, not an import for its side effect, so a bundler cannot drop it as unused, even in a package marked `"sideEffects": false`. Imports in the file have no extension, so keep the code out of a folder that holds a file of the same name (IR713).

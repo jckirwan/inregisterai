@@ -113,7 +113,12 @@ export class IrButton extends IrBlock {
     this.#hold.start(run);
   }
 
-  /** Whether an action started by this button, or by its form, is still running. */
+  /** Holds the button while another button of its group works (0093). Hands back the way to let go. */
+  holdShared(): () => void {
+    return this.#hold.share();
+  }
+
+  /** Whether an action started by this button, its form or its group is still running. */
   get working(): boolean {
     return this.#hold.active;
   }

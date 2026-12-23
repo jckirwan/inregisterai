@@ -30,6 +30,11 @@ export class IrToggleButton extends IrBlock {
   // While the action a press started is running, further presses are ignored, as on a button. No spinner: the state shows the press.
   readonly #hold = new Hold(this, () => ({ button: this.#button, hide: [], spinner: false }));
 
+  /** Holds the button while another button of its group works (0093). Hands back the way to let go. */
+  holdShared(): () => void {
+    return this.#hold.share();
+  }
+
   /** What the page put inside the block, taken once: more blocks shown after the words. */
   #extras: ChildNode[] | undefined;
 

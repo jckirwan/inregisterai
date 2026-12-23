@@ -236,6 +236,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Only a framed card may be skipped while off screen (#368).
   'bare-card-skipped-off-screen.json': ['IR157'],
   'stack-skipped-off-screen.json': ['IR157'],
+  // Buttons held together are the buttons of one item, two or more, and nothing else that saves (0093).
+  'held-together-one-button.json': ['IR158'],
+  'held-together-round-a-list.json': ['IR158'],
+  'held-together-with-a-checkbox.json': ['IR158'],
   // A badge of one letter needs words that say what it means (#368).
   'letter-badge-with-no-name.json': ['IR225'],
   // A control a block draws itself takes its tap step from a setting named for it (#163): a size there, or a step not on the

@@ -19,6 +19,8 @@ import { closestIn } from './lookup.ts';
  *       made again under it
  * IR155 a behaviour is given a value its card does not read, or a composition says it raises an event nothing in it raises
  * IR157 `skip-offscreen` is on anything but a framed card, which would cut what it draws outside itself
+ * IR158 `hold-together` holds fewer than two buttons, holds the buttons of more than one row of a list, or has inside it a
+ *       control that saves and cannot be held
  * IR156 a behaviour needs something beside it that is missing: another behaviour on the same atom, or one part per item, such
  *       as tabs without one panel per tab
  *
@@ -178,6 +180,7 @@ function checkUses(visit: Visit, registry: Readonly<Record<string, BehaviourCard
     }
     checkFit(visit, atom, use, behaviour, here, out);
     if (behaviour.name === 'skip-offscreen') checkSkipped(visit, atom, here, out);
+    if (behaviour.name === 'hold-together') checkHeldTogether(visit, atom, here, out);
     // IR152: one owner per key and per ARIA attribute, on one atom.
     for (const key of behaviour.keys ?? []) {
       const earlier = keys.get(key);
@@ -215,6 +218,74 @@ function checkSkipped(visit: Visit, atom: BlockCard, here: string, out: Problem[
   if (atom.name === 'card' && (emphasis === undefined || (typeof emphasis === 'string' && !NEVER_SKIPPED.includes(emphasis)))) return;
   const what = atom.name !== 'card' ? `a "${atom.name}"` : isBind(emphasis) ? 'a card whose "emphasis" is bound' : `a "${String(emphasis)}" card`;
   out.push(error('IR157', `"skip-offscreen" sits on ${what} in "${card.name}". A box skipped while off screen cuts what is drawn outside it, such as a focus ring.`, here, 'Put "skip-offscreen" on a "card" with no "emphasis", or with "normal", "picked", "plain" or "dashed".'));
+}
+
+/** The atoms that can be held while a save is out (0083). */
+const CAN_BE_HELD: readonly string[] = ['button', 'toggle-button'];
+
+/** What a node draws that can be held: how many, and whether an outlet or an unknown block hides some from the check. */
+interface Held {
+  readonly count: number;
+  readonly hidden: boolean;
+}
+
+/** What nodes draw that can be held, through every composition they use. A list that repeats one button counts as two: many. */
+function heldBy(definition: Definition, nodes: readonly CompositionNode[], within: readonly string[] = []): Held {
+  let count = 0;
+  let hidden = false;
+  for (const node of nodes) {
+    const one = heldByNode(definition, node, within);
+    count += node.each !== undefined && one.count > 0 ? Math.max(2, one.count) : one.count;
+    hidden ||= one.hidden;
+  }
+  return { count, hidden };
+}
+
+/** One node alone, as if it were drawn once. Of a node and its `otherwise`, only one is shown, so the larger counts. */
+function heldByNode(definition: Definition, node: CompositionNode, within: readonly string[] = []): Held {
+  const used = usedBy(definition, node);
+  let count = used !== undefined && CAN_BE_HELD.includes(used.name) ? 1 : 0;
+  let hidden = node.outlet !== undefined || (node.use !== undefined && used === undefined);
+  if (used?.kind === 'composition' && !within.includes(used.name)) {
+    const inner = heldBy(definition, used.composition ?? [], [...within, used.name]);
+    count += inner.count;
+    // An outlet of its own is filled by the slots counted below.
+    hidden ||= inner.hidden && Object.keys(node.slots ?? {}).length === 0;
+  }
+  let instead: Held = { count: 0, hidden: false };
+  for (const [name, children] of childLists(node)) {
+    const inner = heldBy(definition, children, within);
+    if (name === 'otherwise') instead = inner;
+    else count += inner.count;
+    hidden ||= inner.hidden;
+  }
+  return { count: Math.max(count, instead.count), hidden };
+}
+
+/**
+ * IR158: `hold-together` goes round the buttons of one item (0093). With fewer than two buttons there is nothing to hold.
+ * Round a list whose item has buttons of its own, one press would hold every row. A control that saves and cannot be held,
+ * such as a select, would still work while the others wait, so it is not left there in silence.
+ */
+function checkHeldTogether(visit: Visit, atom: BlockCard, here: string, out: Problem[]): void {
+  const { definition, card, node } = visit;
+  const inside = childLists(node).flatMap(([name, children]) => (name === 'otherwise' ? [] : [...children]));
+  const held = heldBy(definition, inside);
+  if (held.count < 2 && !held.hidden) {
+    out.push(error('IR158', `"hold-together" on "${atom.name}" in "${card.name}" has ${held.count === 0 ? 'no button' : 'one button'} inside it, so there is nothing to hold together.`, here, 'Put it on the "row" or "stack" round the buttons that share one save. A button alone already holds itself, so then take "hold-together" off.'));
+  }
+  for (const one of nodesOf(inside)) {
+    if (one.each !== undefined && heldByNode(definition, one).count > 1) {
+      out.push(error('IR158', `"hold-together" on "${atom.name}" in "${card.name}" is round a list whose every item has buttons of its own, so one press would hold them all.`, here, 'Put "hold-together" inside the list, on the "row" or "stack" round the buttons of one item.'));
+    }
+    const used = usedBy(definition, one);
+    if (used === undefined || used.name === 'form') continue;
+    const saves = Object.values(one.on ?? {}).flatMap(stepsOf).find(ref => typeof ref === 'object' && ref !== null && isActionRef(ref) && ownValue(definition.contract.actions, ref.action)?.call !== undefined);
+    const own = heldByNode(definition, { ...one, slots: {}, otherwise: [] } as CompositionNode);
+    if (saves !== undefined && own.count === 0 && !own.hidden) {
+      out.push(error('IR158', `"hold-together" in "${card.name}" has a "${used.name}" inside it that saves with "${isActionRef(saves) ? saves.action : ''}", which it cannot hold. Only a button or a toggle button is held.`, here, `Move the "${used.name}" out of the "${atom.name}" that has "hold-together", or save from a "button" or a "toggle-button".`));
+    }
+  }
 }
 
 /** IR151 and IR155: what a use gives a behaviour, against what its card reads. */

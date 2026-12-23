@@ -1,6 +1,17 @@
 /** The spinner a working button shows. It has the look of the `busy` block's ring, drawn in the button's own text colour. */
 const RING = 'ir:ir-ring-current ir:pointer-events-none ir:absolute ir:inset-0 ir:m-auto ir:block ir:size-ir-icon ir:motion-safe:animate-spin';
 
+/**
+ * What a block raises on itself as it starts to wait for its own run. It is not an event of any card: only the
+ * `hold-together` behaviour hears it, to hold the other buttons of its group until the same run ends (0093).
+ */
+export const HOLD_STARTED = 'ir-hold';
+
+/** What `HOLD_STARTED` carries. */
+export interface HoldStarted {
+  readonly run: Promise<unknown>;
+}
+
 /** What the brand's wait looks like when it is not set, in milliseconds. */
 const FALLBACK_WAIT = 150;
 
@@ -28,11 +39,17 @@ export interface HoldParts {
  * From the moment an action starts, further presses are ignored. After the brand's short wait (`--motion-wait`) the
  * button also shows a spinner in place of its words, keeps its width, and says `aria-busy` and `aria-disabled`. An action
  * that ends at once never shows the spinner. When the last run ends, whether it worked or failed, the button is as it was.
+ *
+ * A button can also be held for a run another button of its group started (`share`, 0093). It is held the same way, with no
+ * spinner: the spinner stays on the button that was pressed.
  */
 export class Hold {
   readonly #host: HTMLElement;
   readonly #parts: () => HoldParts;
+  /** Every run it is held for, its own and those of its group. */
   #runs = 0;
+  /** The runs it started itself. Only these draw the spinner. */
+  #own = 0;
   #showing = false;
   #timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -48,20 +65,43 @@ export class Hold {
 
   /** Starts holding until the run ends. Several runs at once hold until the last one ends. */
   start(run: Promise<unknown>): void {
+    this.#own += 1;
+    this.#take();
+    // A block already held for its group shows its own spinner from now.
+    if (this.#showing) this.paint();
+    const end = (): void => {
+      this.#own -= 1;
+      this.#end();
+    };
+    run.then(end, end);
+    this.#host.dispatchEvent(new CustomEvent<HoldStarted>(HOLD_STARTED, { bubbles: true, composed: true, detail: { run } }));
+  }
+
+  /** Holds for a run another button of the group started. Hands back the way to let go, which works once. */
+  share(): () => void {
+    this.#take();
+    let over = false;
+    return () => {
+      if (over) return;
+      over = true;
+      this.#end();
+    };
+  }
+
+  #take(): void {
     this.#runs += 1;
     if (this.#runs === 1) this.#timer = setTimeout(() => this.#show(), this.#wait());
-    const end = (): void => this.#end();
-    run.then(end, end);
   }
 
   /** Draws the working state again. A block calls this after it has redrawn its content. */
   paint(): void {
     const { button, hide, spinner = true } = this.#parts();
     if (button === undefined) return;
-    for (const part of hide) part.classList.toggle('ir:opacity-0', this.#showing);
+    const spinning = this.#showing && spinner && this.#own > 0;
+    for (const part of hide) part.classList.toggle('ir:opacity-0', this.#showing && this.#own > 0);
     const ring = button.querySelector('[data-ir-ring]');
+    if (!spinning) ring?.remove();
     if (!this.#showing) {
-      ring?.remove();
       button.removeAttribute('aria-busy');
       // A button disabled while the run was under way still says so.
       if (this.#host.getAttribute('disabled') !== 'true') button.removeAttribute('aria-disabled');
@@ -69,7 +109,7 @@ export class Hold {
     }
     button.setAttribute('aria-busy', 'true');
     button.setAttribute('aria-disabled', 'true');
-    if (ring === null && spinner) {
+    if (ring === null && spinning) {
       const made = button.ownerDocument.createElement('span');
       made.setAttribute('aria-hidden', 'true');
       made.dataset.irRing = '';
@@ -93,7 +133,11 @@ export class Hold {
 
   #end(): void {
     this.#runs = Math.max(0, this.#runs - 1);
-    if (this.#runs > 0) return;
+    if (this.#runs > 0) {
+      // Its own run may be over while its group's is not: the spinner goes, the hold stays.
+      if (this.#showing) this.paint();
+      return;
+    }
     if (this.#timer !== undefined) clearTimeout(this.#timer);
     this.#timer = undefined;
     this.#showing = false;

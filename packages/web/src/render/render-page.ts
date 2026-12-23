@@ -55,7 +55,10 @@ export interface RenderPageOptions {
    * slices keep there are read into the state before anything is drawn. In a browser the contract layer does this.
    */
   readonly address?: string;
-  /** Called when a block raises an event that the page ties to a named action. */
+  /**
+   * Called when a block raises an event that the page ties to a named action. Hand back what `layer.run(request)` answers: the
+   * button waits for it, and the steps after the action run only when it worked (0093).
+   */
   readonly onAction?: (request: ActionRequest) => void | Promise<unknown>;
   /** Defaults to the definition set with `useDefinition`. */
   readonly definition?: WebDefinition;

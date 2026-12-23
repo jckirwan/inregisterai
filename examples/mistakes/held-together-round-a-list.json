@@ -1,0 +1,116 @@
+{
+  "story": "An AI tool put the hold round the whole list, so a star on one row would hold the buttons of every row.",
+  "entries": [
+    {
+      "name": "people-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/people",
+      "purpose": "Lists people, each with the marks a person can give them.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "text",
+                "text": {
+                  "text": {
+                    "$bind": "content.intro"
+                  }
+                }
+              },
+              {
+                "use": "stack",
+                "behaviours": [
+                  "hold-together"
+                ],
+                "slots": {
+                  "items": [
+                    {
+                      "use": "row",
+                      "each": {
+                        "$bind": "data.team"
+                      },
+                      "as": "person",
+                      "key": {
+                        "$bind": "person.id"
+                      },
+                      "slots": {
+                        "items": [
+                          {
+                            "use": "toggle-button",
+                            "text": {
+                              "label": {
+                                "$word": "plans.choose"
+                              }
+                            },
+                            "on": {
+                              "change": {
+                                "action": "team.invite"
+                              }
+                            }
+                          },
+                          {
+                            "use": "button",
+                            "text": {
+                              "label": {
+                                "$word": "plans.choose"
+                              }
+                            },
+                            "on": {
+                              "press": {
+                                "action": "team.invite"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "activates": [
+        "team.invite"
+      ],
+      "data": {
+        "team": {
+          "call": "team.list"
+        }
+      }
+    }
+  ]
+}

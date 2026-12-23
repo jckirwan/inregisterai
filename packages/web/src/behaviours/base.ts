@@ -13,6 +13,7 @@ import { behaviour as focusRestore } from './focus-restore.ts';
 import { behaviour as foldWhenNarrow } from './fold-when-narrow.ts';
 import { behaviour as gridCells } from './grid-cells.ts';
 import { behaviour as holdPage } from './hold-page.ts';
+import { behaviour as holdTogether } from './hold-together.ts';
 import { behaviour as hoverTip } from './hover-tip.ts';
 import { behaviour as liveRegion } from './live-region.ts';
 import { behaviour as liveValue } from './live-value.ts';
@@ -36,7 +37,7 @@ import { behaviour as timedDismiss } from './timed-dismiss.ts';
 import { behaviour as trapFocus } from './trap-focus.ts';
 import { behaviour as typeAhead } from './type-ahead.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, dialogRole, disclose, dismiss, filter, focusRestore, foldWhenNarrow, gridCells, holdPage, holdPlace, hoverTip, liveRegion, liveValue, markBusy, markCurrent, menubarRole, menuRole, openAtLast, pickOne, pickOption, pressOne, reorder, rovingFocus, selectOne, skipOffscreen, slides, swipeDismiss, timedDismiss, trapFocus, typeAhead, withinCount];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, dialogRole, disclose, dismiss, filter, focusRestore, foldWhenNarrow, gridCells, holdPage, holdPlace, holdTogether, hoverTip, liveRegion, liveValue, markBusy, markCurrent, menubarRole, menuRole, openAtLast, pickOne, pickOption, pressOne, reorder, rovingFocus, selectOne, skipOffscreen, slides, swipeDismiss, timedDismiss, trapFocus, typeAhead, withinCount];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {
