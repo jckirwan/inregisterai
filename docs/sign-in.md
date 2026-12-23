@@ -132,6 +132,17 @@ A provider is a card, `providers/company-id.json`, and its code beside it, regis
 
 The code exports exactly `token(session)`, `refresh(session)` and `signOut(session)`, each answering a promise, and may export `subject(session)` and `justRenewed(session)` (IR649).
 
+## Sign-in recipes
+
+A site keeps its own sign-in provider. Two [recipes](recipes.md#api-and-sign-in-recipes) are server code a site copies and owns:
+
+| Recipe | For |
+|---|---|
+| [`sign-in-oidc`](../recipes/sign-in-oidc/README.md) | OpenID Connect: Microsoft 365 (Entra ID), Google, Okta, Auth0, Keycloak |
+| [`sign-in-saml`](../recipes/sign-in-saml/README.md) | SAML 2.0, such as Shibboleth |
+
+Both are tested against stand-in providers, not real ones. Try yours before you rely on it. Give each sign-in route a limit with `limitCallers`, which the gateway exports.
+
 ## No server: the registry's gateway
 
 A static site can still read an API with its own key. Name `site-token` on that API, then set the token on the registry:

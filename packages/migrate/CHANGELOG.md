@@ -6,6 +6,10 @@ It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
 
 ### Added
 
+- **`migrate` with no command**: a plan, one question, the changes, a second scan and a to-do list in `drift-scan/left-to-do.md`. The recipes come in the package.
+- Swap rules for one-part and many-part shadcn/ui and MUI components, such as cards, accordions and form fields, with their names, state and handlers. A component is swapped only when it is certain, and the rest are listed with the reason.
+- The draft names the API or sign-in recipe for each way the site reaches its backend, and drafts the calls it can read with certainty. A part of an address that looks like a key is written as `...`.
+- `--no-install` adds nothing to the site. `--release-package <tarball>` installs a release you packed. An install runs no install scripts.
 - The run adds the runtime to a site that has none, after the same yes: the release with the site's own package manager, a `src/inregister/` folder, and the import in the app's entry when it is certain.
 - `draft` writes a whole brand: the site's settings, and a starter's for the rest, marked, with the readability floors held.
 - A repository cannot choose what the run writes or runs: no write goes through a link or outside the site, programs are found outside the site's folders, and `git status` runs no monitor, hook or filter the repository sets.

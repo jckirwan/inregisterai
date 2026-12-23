@@ -3,8 +3,8 @@
   "intro": "L'analyseur lit n'importe quelle app React et liste ce qui a été fait à la main. Chaque type de constat a une place dans InRegisterAi. Cette page dit laquelle.",
   "run": {
     "title": "Lancez-le dans votre app.",
-    "body": "Lancez-le depuis le dossier principal de votre app, avec Node 22 ou plus récent. Rien à installer, et rien ne quitte votre machine. Il affiche un résumé et écrit trois fichiers dans drift-scan/. Ouvrez index.html, le rapport, dans un navigateur. findings.md liste chaque constat par fichier, pour vous ou un outil d'IA, et findings.json contient la même chose pour les scripts.",
-    "code": "npx @inregisterai/scan src"
+    "body": "Deux commandes, depuis le dossier principal de votre app, avec Node 22 ou plus récent. La première, scan, ne demande aucune installation, et rien ne quitte votre machine. Elle affiche un résumé, nomme les façons dont votre app atteint son backend et écrit trois fichiers dans drift-scan/. Ouvrez index.html, le rapport, dans un navigateur. findings.md liste chaque constat par fichier, pour vous ou un outil d'IA, et findings.json contient la même chose pour les scripts. La seconde, migrate, montre un plan et demande une fois avant de modifier votre code. Elle ne fait que les changements dont elle est sûre. Sur un vrai site, la plupart des composants de bibliothèque restent à vous ou à un outil d'IA, dans la liste drift-scan/left-to-do.md.",
+    "code": "npx @inregisterai/scan src\nnpx @inregisterai/migrate"
   },
   "settings": {
     "title": "Dites-lui ce qui est partagé.",
@@ -34,7 +34,7 @@
       },
       "calls": {
         "name": "Appels au backend écrits à la main",
-        "home": "Le contrat. Chaque appel est nommé une fois, et une page le demande par son nom."
+        "home": "Le contrat. Chaque appel est nommé une fois, et une page le demande par son nom. Vous gardez votre outil d'API et votre fournisseur de connexion. Des recettes relient les plus courants. Les recettes de connexion sont testées avec des fournisseurs simulés, pas des vrais."
       },
       "copies": {
         "name": "Copies probables",

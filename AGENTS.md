@@ -47,11 +47,11 @@ Task skills live in `.claude/skills/`: `add-an-atom`, `add-a-check-rule`, `chang
 | `packages/web` | The web target: blocks as custom elements, the page drawer, the contract layer, `followRegistry` |
 | `packages/service` | The registry: the door, MCP, HTTP, `/live`, sign-in, storage, its gateway for site tokens |
 | `packages/gateway` | The gateway a site mounts: calls by name, every token held on the server (0060) |
-| `packages/release` | A release a site can use without this source |
+| `packages/release` | A release a site can use without this source, also built as `@inregisterai/release` on npm (publish it before `migrate`) |
 | `packages/scan` | The drift scanner, independent of the rest |
 | `packages/migrate` | Drafts a definition from a scan and applies certain codemods, reading only `findings.json`; `capture` reads a running site in a browser, in its own module |
 | `apps/` | Demo apps, and `messy-app`, drifted code for the scanner |
-| `recipes/` | Every composition, and variant sets ([0063](docs/decisions/0063-a-variant-is-a-named-look-for-one-block.md), [guide](docs/variants.md)), as a recipe a site registers: the card, `recipe.json` (what it matches in shadcn/ui and MUI, parity), pictures ([0062](docs/decisions/0062-the-product-ships-atoms-and-recipes.md)) |
+| `recipes/` | Every composition, and variant sets ([0063](docs/decisions/0063-a-variant-is-a-named-look-for-one-block.md), [guide](docs/variants.md)), as a recipe a site registers: the card, `recipe.json` (what it matches in shadcn/ui and MUI, parity), pictures ([0062](docs/decisions/0062-the-product-ships-atoms-and-recipes.md)). Also API and sign-in recipes (`api-*`, `sign-in-*`): code a site adds, which the registry never runs ([0096](docs/decisions/0096-ways-to-call-an-api-are-recipes-that-register-into-the-contract.md)) |
 | `docs/` | Guides, reference (generated), decision records |
 
 ## Commands

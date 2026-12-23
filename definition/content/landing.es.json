@@ -41,7 +41,7 @@
         "kind": "contract",
         "name": "Deriva de contrato.",
         "what": "Cada pantalla inventa su propia llamada al backend. Luego el backend renombra un campo y nadie sabe qué pantallas se rompieron.",
-        "stops": "Cada frontend llega al backend por una sola entrada que el frontend controla. Cuando el backend cambia algo que una pantalla necesita, la revisión nombra las páginas que se romperán. El token de un visitante nunca llega a la página: una pasarela lo guarda en el servidor.",
+        "stops": "Cada frontend llega al backend por una sola entrada que el frontend controla. Cuando el backend cambia algo que una pantalla necesita, la revisión nombra las páginas que se romperán. El token de un visitante nunca llega a la página: una pasarela lo guarda en el servidor. Tu sitio conserva su herramienta de API y su proveedor de inicio de sesión: unas recetas conectan los más habituales.",
         "says": "The backend does not return what the call \"plans.list\" promises: \"features\" (in each item) is needed, but is not there. \"how-it-works-page\", \"landing-page\" and \"pricing-page\" depend on this call.",
         "picture": "Una página pide tres campos al backend. El backend ha renombrado uno y el enlace se rompe. Con una sola entrada, la rotura se detecta y los tres enlaces aguantan.",
         "before": "renombrado, y nadie lo supo",
