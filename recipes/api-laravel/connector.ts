@@ -1,7 +1,8 @@
 /**
  * Sends the contract's calls to a Laravel app: the site's own code, from the `api-laravel` recipe. It asks for JSON, carries
  * Sanctum's CSRF token on writes, writes a query the way PHP reads it, and throws each refusal with its status and, for
- * validation, the message of each field. It keeps no answer. Register it only for your own Laravel: it sends your token.
+ * validation, the message of each field. It keeps no answer. It sends only to the page's own origin, or the one `origin` names,
+ * and follows no redirect, so your token and cookies go nowhere else.
  */
 
 /** One call, as the contract hands it over. The same shape as the contract's `ConnectorRequest`. */
@@ -20,6 +21,8 @@ export interface LaravelOptions {
   readonly fetch?: typeof fetch;
   /** The cookies page code can read. Default `document.cookie`. */
   readonly cookies?: () => string;
+  /** The one other origin to send to, exactly as `https://api.example.com`. The page's own is always taken. */
+  readonly origin?: string;
   /** Sanctum's cookie route. Default `/sanctum/csrf-cookie` on the same address as the call. */
   readonly csrfCookie?: string;
   /** `include` when Laravel is on another subdomain than the page. Default `same-origin`. */
@@ -105,11 +108,24 @@ export function laravelConnector(options: LaravelOptions = {}): (request: Larave
   /** One ask for the cookie per address, shared by every write waiting for it. */
   const asked = new Map<string, Promise<void>>();
 
-  const cookieRoute = (url: string): string => options.csrfCookie ?? (/^https?:/i.test(url) ? new URL('/sanctum/csrf-cookie', url).href : '/sanctum/csrf-cookie');
+  /** The address as `fetch` would read it, refused unless it is the page's origin or the named one. What is checked is what is sent. */
+  const trusted = (address: string, call: string): string => {
+    const page = (globalThis as { readonly location?: { readonly href: string; readonly origin: string } }).location;
+    let target: URL | undefined;
+    try {
+      target = new URL(address, page?.href);
+    } catch {
+      target = undefined;
+    }
+    if (target === undefined || !/^https?:$/.test(target.protocol) || (target.origin !== page?.origin && target.origin !== options.origin)) {
+      throw new Error(`The call "${call}" was not sent: its origin is neither the page's nor the one "origin" names.`);
+    }
+    return target.href;
+  };
 
   const ask = (route: string): Promise<void> => {
     const asking = (async (): Promise<void> => {
-      const response = await send(route, { credentials, headers: { accept: 'application/json' }, signal: AbortSignal.timeout(options.wait ?? 10_000) });
+      const response = await send(route, { credentials, redirect: 'error', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(options.wait ?? 10_000) });
       if (!response.ok) throw await refused('csrf-cookie', response);
     })();
     asked.set(route, asking);
@@ -122,23 +138,32 @@ export function laravelConnector(options: LaravelOptions = {}): (request: Larave
 
   const token = (): string | undefined => {
     const found = /(?:^|;\s*)XSRF-TOKEN=([^;]*)/.exec(cookies())?.[1];
-    return found === undefined ? undefined : decodeURIComponent(found);
+    if (found === undefined) return undefined;
+    try {
+      return decodeURIComponent(found);
+    } catch {
+      // A cookie that cannot be read is no token: Laravel answers 419 and a new one is asked for.
+      return undefined;
+    }
   };
 
   return async request => {
     const writes = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
-    const url = address(request);
+    const url = trusted(address(request), request.name);
+    // Both addresses are checked before anything goes out.
+    const route = trusted(options.csrfCookie ?? new URL('/sanctum/csrf-cookie', url).href, request.name);
     const once = (): Promise<Response> => {
       const csrf = writes ? token() : undefined;
       return send(url, {
         method: request.method,
         headers: { ...request.headers, accept: 'application/json', ...(csrf === undefined ? {} : { 'x-xsrf-token': csrf }) },
         credentials,
+        // A redirect would take the token, and on a 307 the body, to wherever it points.
+        redirect: 'error',
         ...(request.body === undefined ? {} : { body: request.body }),
         ...(request.signal === undefined ? {} : { signal: request.signal }),
       });
     };
-    const route = cookieRoute(url);
     let had: Promise<void> | undefined;
     if (writes) {
       had = asked.get(route) ?? ask(route);

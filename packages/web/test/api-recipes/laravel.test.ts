@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { laravelConnector, fieldErrors, LaravelError } from '../../../../recipes/api-laravel/connector.ts';
+import type { LaravelOptions } from '../../../../recipes/api-laravel/connector.ts';
 import { pagedRows } from '../../../../recipes/api-laravel/maps.ts';
 import { check } from '../../../check/src/index.ts';
 import { applyOverlay } from '../../../check/src/index.ts';
@@ -82,6 +83,7 @@ beforeEach(() => {
 function browser() {
   let cookies = '';
   return {
+    origin: base,
     cookies: (): string => cookies,
     fetch: (async (url: string, init?: RequestInit) => {
       const response = await fetch(url, init);
@@ -236,6 +238,97 @@ describe('the api-laravel connector', () => {
 
   test('a network failure rejects', async () => {
     await expect(laravelConnector(browser())(request('', { url: 'http://localhost:1/api' }))).rejects.toThrow();
+  });
+});
+
+describe('the token and cookies stay with Laravel', () => {
+  const PAGE = 'https://app.example.com';
+  /** A page at PAGE, and a fetch that only notes what it is asked. */
+  async function onPage(options: LaravelOptions, asked: ConnectorRequest) {
+    const sent: { url: string; init: RequestInit | undefined }[] = [];
+    const before = Reflect.getOwnPropertyDescriptor(globalThis, 'location');
+    Reflect.defineProperty(globalThis, 'location', { configurable: true, value: { href: `${PAGE}/books/one`, origin: PAGE } });
+    try {
+      const note = (async (url: string, init?: RequestInit) => (sent.push({ url, init }), Response.json({}))) as typeof fetch;
+      const error = await laravelConnector({ fetch: note, cookies: () => 'XSRF-TOKEN=example', ...options })(asked).then(
+        () => undefined,
+        (thrown: unknown) => thrown as Error,
+      );
+      return { sent, error };
+    } finally {
+      if (before === undefined) Reflect.deleteProperty(globalThis, 'location');
+      else Reflect.defineProperty(globalThis, 'location', before);
+    }
+  }
+  const write = (url: string): ConnectorRequest => post('', { url });
+
+  test.each([
+    ['another origin', 'https://other.example.net/api'],
+    ['a look-alike host', 'https://app.example.com.other.net/api'],
+    ['a host before an at sign', 'https://app.example.com@other.net/api'],
+    ['a protocol-relative address', '//other.example.net/api'],
+    ['backslashes', '\\\\other.example.net/api'],
+    ['a subdomain not named', 'https://api.app.example.com/api'],
+    ['the same host over http', 'http://app.example.com/api'],
+    ['another port', 'https://app.example.com:8443/api'],
+  ])('%s is refused before anything is sent', async (_what, url) => {
+    for (const asked of [write(url), request('', { url })]) {
+      const { sent, error } = await onPage({}, asked);
+      expect(sent).toEqual([]);
+      expect(error?.message).toContain('origin');
+    }
+  });
+
+  test('the page\'s own origin is taken, written out or not', async () => {
+    for (const url of ['/api/books', `${PAGE}/api/books`]) {
+      const { sent, error } = await onPage({}, write(url));
+      expect(error).toBeUndefined();
+      expect(sent.map(one => one.url)).toEqual([`${PAGE}/sanctum/csrf-cookie`, `${PAGE}/api/books`]);
+      expect(sent.map(one => one.init?.redirect)).toEqual(['error', 'error']);
+    }
+  });
+
+  test('a subdomain the site names is taken, exactly', async () => {
+    const origin = 'https://api.example.com';
+    const named = await onPage({ origin }, write(`${origin}/api/books`));
+    expect(named.sent.map(one => one.url)).toEqual([`${origin}/sanctum/csrf-cookie`, `${origin}/api/books`]);
+    expect((await onPage({ origin }, write('https://v2.api.example.com/api'))).sent).toEqual([]);
+    expect((await onPage({ origin: 'api.example.com' }, write(`${origin}/api`))).sent).toEqual([]);
+  });
+
+  test('a csrfCookie elsewhere is refused before anything is sent', async () => {
+    for (const csrfCookie of ['https://other.example.net/sanctum/csrf-cookie', '//other.example.net/c']) {
+      const { sent, error } = await onPage({ csrfCookie }, write('/api/books'));
+      expect(sent).toEqual([]);
+      expect(error?.message).toContain('origin');
+    }
+  });
+
+  test('with no page and no origin named, nothing is sent', async () => {
+    await expect(laravelConnector({ cookies: () => '' })(request('/api/books'))).rejects.toThrow('origin');
+    expect(seen).toEqual([]);
+  });
+
+  test('a redirect is not followed, so the token goes nowhere else', async () => {
+    const reached: string[] = [];
+    const other = Bun.serve({ port: 0, fetch: incoming => (reached.push(incoming.headers.get('x-xsrf-token') ?? ''), Response.json({})) });
+    const away = Bun.serve({ port: 0, fetch: incoming => (incoming.url.endsWith('/sanctum/csrf-cookie') ? new Response(null, { status: 204 }) : new Response(null, { status: 307, headers: { location: `http://localhost:${other.port}/took` } })) });
+    const origin = `http://localhost:${away.port}`;
+    try {
+      const connector = laravelConnector({ origin, cookies: () => 'XSRF-TOKEN=example' });
+      await expect(connector(request('', { url: `${origin}/api` }))).rejects.toThrow();
+      await expect(connector(post('', { url: `${origin}/api` }))).rejects.toThrow();
+      expect(reached).toEqual([]);
+    } finally {
+      other.stop(true);
+      away.stop(true);
+    }
+  });
+
+  test('a malformed token cookie does not throw: it is left out', async () => {
+    const { sent, error } = await onPage({ cookies: () => 'XSRF-TOKEN=%E0%A4%A' }, write('/api/books'));
+    expect(error).toBeUndefined();
+    expect(new Headers(sent.at(-1)?.init?.headers).has('x-xsrf-token')).toBe(false);
   });
 });
 
