@@ -389,20 +389,26 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   }
 
   let now = held;
+  /** How many visitors had left when this handle was made, or last drew again: what it is told is about those since. */
+  let mine = held.left;
   /** What a later drawing is made with: never what was handed to this one, which a handle would otherwise hold on to. */
   const { address: _address, data: _data, status: _status, state: _state, content: _content, ...again } = options;
   const ownContent = options.content === undefined ? {} : { content: options.content };
   /** Only a drawing that is on the page is brought up to date: the current one of the same page, or none. */
   const drawnNow = (): boolean => {
     const there = mounted.get(target);
-    if (there !== undefined && there.page === page.name) now = there;
-    return there === now;
+    if (there !== undefined && there.page === page.name && there.left === mine) now = there;
+    return there === now && now.left === mine;
   };
   /** Drawn from nothing when the visitor who was shown has left, with what is given now. */
   const redrawn = (next: ContractState, nextData: Readonly<Record<string, unknown>>, status: Readonly<Record<string, CallStatus>>): boolean => {
-    if (departuresIn(next) === now.left) return false;
+    const departures = departuresIn(next);
+    if (departures === now.left) return false;
+    // A state from before a visitor left, handed in late: nothing is taken from it.
+    if (departures < now.left) return true;
     drawPage(target, { ...again, ...ownContent, state: next, data: nextData, status });
     now = mounted.get(target) ?? now;
+    mine = now.left;
     return true;
   };
   return {

@@ -27,7 +27,7 @@ The page tried to work this out for itself, by following copies from one slice t
 | Place | What holds it |
 |---|---|
 | Drawn on the page | `ir-page` and `drawPage` start the page again when a visitor leaves, with its typed words, local values and open overlays. A marked slice is emptied first |
-| A drawing that was replaced | Its handle keeps no state, data or content, and draws nothing: it moves to the current drawing of the same page, or does nothing |
+| A drawing that was replaced | Its handle keeps no state, data or content. It moves only to a drawing of the same page made under the same count of departures, and otherwise does nothing. A state from before a visitor left is ignored |
 | Kept in the browser | A marked slice is taken out at sign-out, and read back only for the visitor it was kept for (0075). An unmarked one can hold nothing private (IR670). A marked one inside another is left out of it |
 | Shared between tabs | Sent with whose it is, and ignored by a tab with anyone else. The rest as above |
 | Sent with a call or an action | A visitor's call is made only while they are signed in. A marked slice is empty after sign-out. An action begun for one visitor is dropped for the next |
@@ -35,6 +35,8 @@ The page tried to work this out for itself, by following copies from one slice t
 | In the query cache | Every answer of a visitor's call, and every answer asked with any input, is forgotten. An entry the cache let go holds no answer, whoever still has its handle |
 | Kept aside for the same visitor | Typed words, when a session runs out: in memory, for the same visitor only, for 15 minutes (0075) |
 | Answers carried into the next drawing | Each goes with whose it was, and is dropped once they have left |
+| Answers still on their way to whoever asked | A page load begun for one visitor is not given once they have left |
+| Stored before the slice was marked | A marked slice found inside what was kept for the slice around it is not read back |
 | HTML a server drew | **Not held.** A site's server that draws a visitor's data into a page sends it as private and not to be stored. The browser shows it until the page's script has asked who is signed in |
 | A site's own code, and the browser's own memory of forms | **Not held** |
 
