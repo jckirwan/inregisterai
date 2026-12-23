@@ -150,6 +150,28 @@ drawPage(host, { ...given, data: {}, status: { books: 'pending' }, state: third.
 first.update({ ...third.state.get() });
 await settle();
 report['movedOn'] = /ana row 9/.test(host.textContent ?? '');
+// What was the first visitor's, handed in late, after the second has signed in.
+forgetPage(host);
+who = 'ana';
+await third.visitor.check();
+const hers = third.state.get();
+const hersRows = { ...given, state: hers };
+const early = drawPage(host, hersRows);
+await third.visitor.signOut();
+who = 'ben';
+await third.visitor.check();
+const his = drawPage(host, { ...given, data: {}, status: { books: 'pending' }, state: third.state.get() });
+await settle();
+early.loaded(data, { books: 'ready' });
+early.loaded(data, { books: 'ready' }, third.state.get());
+await settle();
+report['lateData'] = /ana row 9/.test(host.textContent ?? '');
+early.update(hers);
+await settle();
+his.loaded(data, { books: 'ready' }, hers);
+his.update(hers);
+await settle();
+report['olderState'] = /ana row 9/.test(host.textContent ?? '');
 report['errors'] = [...new Set(errors)];
 console.log(JSON.stringify(report));
 process.exit(0);

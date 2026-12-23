@@ -65,8 +65,10 @@ export function readKept(slices: Readonly<Record<string, StateSlice>>, starting:
     const raw = storage?.getItem(`${prefix}:${name}`);
     if (raw === undefined || raw === null) continue;
     try {
-      const value: unknown = JSON.parse(raw);
-      if (fits(slice, value)) state = withStateAt(state, name, beside(value, stateAt(state, name), inside(name)));
+      // What was stored earlier may hold theirs, written before their slice was marked: it is left there.
+      const theirs = inside(name);
+      const value = apart(JSON.parse(raw) as unknown, theirs);
+      if (fits(slice, value)) state = withStateAt(state, name, beside(value, stateAt(state, name), theirs));
       else console.warn(`InRegisterAi: the kept value of the shared state "${name}" no longer fits its shape. The starting value is used.`);
     } catch {
       console.warn(`InRegisterAi: the kept value of the shared state "${name}" could not be read. The starting value is used.`);

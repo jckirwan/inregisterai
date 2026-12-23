@@ -462,7 +462,10 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
           // The cache gives up on a call after its `wait`, so no part of a page waits for ever.
           const asked = inputOf(item.input, state.get());
           if (asked === undefined) throw new Error(`The page "${page.name}" asks for "${item.call}" with state that is not there.`);
+          const since = signIn.left();
           const answer = await cache.read(item.call, asked.input);
+          // An answer to hand, or on its way, when its visitor left is not given to whoever reads it after.
+          if (signIn.used && signIn.theirs(item) && signIn.left() !== since) throw new Error(`The visitor changed, so the answer of "${item.call}" is not given.`);
           return item.map === undefined ? answer : map(item.map, answer);
         })(),
       ]),
