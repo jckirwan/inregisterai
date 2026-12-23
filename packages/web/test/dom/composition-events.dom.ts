@@ -34,8 +34,10 @@ const finder = {
   composition: [{ use: 'text-field', props: { name: 'q', kind: 'search' }, text: { label: { $bind: 'text.label' } }, on: { change: [{ raise: 'search', args: { value: { $bind: 'event.value' } } }] } }],
 };
 const action = (heard: string): unknown => ({ action: heard, args: { value: { $bind: 'event.value' } } });
-const page = { name: 'find-page', level: 'page', kind: 'composition', route: '/find', purpose: 'x', composition: [{ use: 'finder', text: { label: 'Search' }, on: { search: action('searched'), change: action('changed') } }] };
-const definition = { ...bundle, entries: { ...bundle.entries, finder, 'find-page': page } } as never;
+/** Raises `change` from the field's own `change`: the field's bubbles up beside it, and only the composition's is heard. */
+const renamer = { ...finder, name: 'renamer', events: { change: words }, composition: [{ use: 'text-field', props: { name: 'r' }, text: { label: { $bind: 'text.label' } }, on: { change: [{ raise: 'change', args: { value: 'raised' } }] } }] };
+const page = { name: 'find-page', level: 'page', kind: 'composition', route: '/find', purpose: 'x', composition: [{ use: 'finder', text: { label: 'Search' }, on: { search: action('searched'), change: action('changed') } }, { use: 'renamer', text: { label: 'Name' }, on: { change: action('renamed') } }] };
+const definition = { ...bundle, entries: { ...bundle.entries, finder, renamer, 'find-page': page } } as never;
 
 const heard: { action: string; args: unknown }[] = [];
 const host = document.createElement('div');
@@ -53,5 +55,11 @@ const browsers = heard.splice(0);
 input.dispatchEvent(new Event('change', { bubbles: true }));
 await settle();
 
-console.log(JSON.stringify({ browsers, typed: heard, errors }));
+const typed = heard.splice(0);
+const other = host.querySelector('input[name=r]') as HTMLInputElement;
+other.value = 'ben';
+other.dispatchEvent(new Event('change', { bubbles: true }));
+await settle();
+
+console.log(JSON.stringify({ browsers, typed, renamed: heard, errors }));
 process.exit(0);
