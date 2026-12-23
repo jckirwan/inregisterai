@@ -211,7 +211,7 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
 /** The lines that say what mounting the runtime will do. */
 function mountSummary(mount: Mount): string[] {
   const lines = [''];
-  if (mount.install !== undefined) lines.push(`Would add ${mount.install.spec} with ${mount.install.manager}, to ${mount.install.files.join(' and ')}.`);
+  if (mount.install !== undefined) lines.push(`Would add ${mount.install.spec} with ${mount.install.manager}, to ${mount.install.files.join(' and ')}. It uses this site's own ${mount.install.manager} settings, and runs no install scripts.`);
   lines.push(`Would write ${mount.folder}/: it imports and defines ${mount.atoms.map(a => `ir-${a}`).join(', ')}, and holds the brand's stylesheet.`);
   if (mount.entry !== undefined) lines.push(`Would add to ${mount.entry.file}:`, ...mount.entry.added.map(line => `  ${line}`));
   if (mount.byHand.length > 0) lines.push('Your entry is not certain. Add this yourself, or the new elements are empty boxes:', ...mount.byHand.map(line => `  ${line}`));

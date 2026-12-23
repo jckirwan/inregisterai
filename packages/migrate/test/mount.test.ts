@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { packageManager, planMount } from '../src/mount.ts';
+import { installArgs, packageManager, planMount } from '../src/mount.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const made: string[] = [];
@@ -47,6 +47,20 @@ describe('working out a mount', () => {
     const workspace = temp();
     put(workspace, { 'pnpm-lock.yaml': '', 'apps/web/package.json': '{}' });
     expect(packageManager(join(workspace, 'apps', 'web'), {})).toEqual({ manager: 'pnpm' });
+  });
+
+  // Each line was tried with the real tool: pnpm refuses `--exact`, and Yarn 2 and later refuse `--ignore-scripts`.
+  test('every package manager is given flags it knows, one exact version and no install scripts', () => {
+    const args = (manager: 'npm' | 'pnpm' | 'yarn' | 'bun', files: Record<string, string> = {}, inside = ''): string => {
+      const root = temp();
+      put(root, files);
+      return installArgs(join(root, inside), { manager, spec: 'x@1.0.0', files: [] }).join(' ');
+    };
+    expect(args('npm')).toBe('install --save-exact --ignore-scripts x@1.0.0');
+    expect(args('pnpm')).toBe('add --save-exact --ignore-scripts x@1.0.0');
+    expect(args('bun')).toBe('add --exact --ignore-scripts x@1.0.0');
+    expect(args('yarn', { 'yarn.lock': '# yarn lockfile v1\n' })).toBe('add --exact --ignore-scripts x@1.0.0');
+    expect(args('yarn', { 'yarn.lock': '__metadata:\n  version: 8\n', 'apps/web/package.json': '{}' }, 'apps/web')).toBe('add --exact --mode=skip-build x@1.0.0');
   });
 
   test('a Vite entry gets one line, under the comments it opens with, and the exact version', () => {

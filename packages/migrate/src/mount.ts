@@ -190,11 +190,34 @@ export function mountFiles(mount: Mount): Map<string, string> {
   ]);
 }
 
+/** Yarn 2 and later write `__metadata:` in their lockfile, and take other flags than Yarn 1. */
+function newerYarn(root: string): boolean {
+  for (let folder = resolve(root); ; folder = dirname(folder)) {
+    const lock = join(folder, 'yarn.lock');
+    if (existsSync(join(folder, '.yarnrc.yml')) || (existsSync(lock) && readFileSync(lock, 'utf8').includes('__metadata:'))) return true;
+    if (existsSync(lock) || existsSync(join(folder, '.git')) || dirname(folder) === folder) return false;
+  }
+}
+
+/** One exact version, and no install script of any package: the release has none, and this run does not start the others. */
+export function installArgs(root: string, install: NonNullable<Mount['install']>): string[] {
+  switch (install.manager) {
+    case 'npm':
+      return ['install', '--save-exact', '--ignore-scripts', install.spec];
+    case 'pnpm':
+      return ['add', '--save-exact', '--ignore-scripts', install.spec];
+    case 'bun':
+      return ['add', '--exact', '--ignore-scripts', install.spec];
+    case 'yarn':
+      return ['add', '--exact', newerYarn(root) ? '--mode=skip-build' : '--ignore-scripts', install.spec];
+  }
+}
+
 /** Adds the release with the site's own package manager. Every part is one argument; there is no shell. */
 export function installRelease(root: string, install: NonNullable<Mount['install']>): void {
   // The package manager writes these itself, so they are checked first as every other write is.
   for (const file of install.files) canWrite(root, join(root, file));
-  const args = install.manager === 'npm' ? ['install', '--save-exact', install.spec] : ['add', '--exact', install.spec];
+  const args = installArgs(root, install);
   const script = install.manager === 'npm' ? npmScript(root) : undefined;
   const program = script === undefined ? findProgram(install.manager, root) : process.execPath;
   if (program === undefined) throw new ProjectError(`${install.manager} was not found outside this folder.`);
