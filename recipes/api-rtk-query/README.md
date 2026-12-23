@@ -39,8 +39,7 @@ const { value } = useQuery('books.list');
 
 ```ts
 const marks = [{ when: shopApi.endpoints.renameBook.matchFulfilled, calls: ['books.list'] }];
-// in configureStore
-middleware: get => get().concat(shopApi.middleware, markOld(marks, calls => layer.invalidate(calls)));
+const store = configureStore({ reducer, middleware: get => get().concat(shopApi.middleware, markOld(marks, calls => layer.invalidate(calls))) });
 ```
 
 ## What to know

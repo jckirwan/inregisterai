@@ -36,6 +36,9 @@ export const useBooks = defineStore('books', {
   state: () => ({ q: '', rows: [], loading: false }),
   actions: { async load() { this.rows = await api('/books', { query: { q: this.q } }); } },
 });
+```
+
+```ts
 // After: the store holds what the person chose. The contract holds what the backend said.
 export const useBooks = defineStore('books', { state: () => ({ q: '' }) });
 // In a component:
