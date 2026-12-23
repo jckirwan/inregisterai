@@ -4,6 +4,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSyn
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { filesUnder, findReleases, isCss, isInside, isSource, ProjectError } from './project.ts';
 import { parseFindings } from './findings.ts';
+import { inMountFolder } from './mount.ts';
 import { findProgram, npmScript, programEnv } from './safe.ts';
 import type { FindingsFile } from './findings.ts';
 
@@ -37,7 +38,7 @@ export function readSite(root: string): Site {
   const at = statSync(file).mtimeMs;
   const newer = filesUnder(folder, name => isSource(name) || isCss(name)).find(path => statSync(path).mtimeMs > at);
   if (newer !== undefined) throw new ProjectError(`The scan is older than the source: ${slashes(relative(root, newer))} changed after it. Run the scan again, then this:\n\n  npx @inregisterai/scan ${scanned === '' ? '.' : scanned}`);
-  const findings = read.findings.map(one => ({ ...one, file: scanned === '' ? one.file : `${scanned}/${one.file}` }));
+  const findings = read.findings.map(one => ({ ...one, file: scanned === '' ? one.file : `${scanned}/${one.file}` })).filter(one => !inMountFolder(root, one.file));
   return { root, scanned, findings: { folder: read.folder, findings } };
 }
 

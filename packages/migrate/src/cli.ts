@@ -18,7 +18,7 @@ import { bundledRecipes } from './recipes-folder.ts';
 
 const USAGE = [
   'Usage:',
-  '  migrate [--yes] [--allow-dirty] [--swap] [--out <folder>] [--recipes <folder>]    after npx @inregisterai/scan src',
+  '  migrate [--yes] [--allow-dirty] [--swap] [--no-install] [--release-package <tarball>] [--out <folder>] [--recipes <folder>]    after npx @inregisterai/scan src',
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate swap <project folder> [--recipes <folder>] [--brand <css>] [--write]',
@@ -78,7 +78,7 @@ if (command === 'capture') {
   await capture.captureCommand(rest, fail);
   process.exit();
 }
-const { positional, values, on } = flags(rest, ['--write', '--yes', '--allow-dirty', '--swap', '--help', '-h']);
+const { positional, values, on } = flags(rest, ['--write', '--yes', '--allow-dirty', '--swap', '--no-install', '--help', '-h']);
 const one = (name: string): string | undefined => values.get(name)?.[0];
 const spread = <K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } => (value === undefined ? {} : ({ [key]: value } as { [P in K]?: V }));
 
@@ -191,7 +191,7 @@ async function runAll(): Promise<void> {
     console.log(USAGE);
     return;
   }
-  const unknown = [...positional, ...[...values.keys()].filter(name => name !== '--out' && name !== '--recipes')];
+  const unknown = [...positional, ...[...values.keys()].filter(name => name !== '--out' && name !== '--recipes' && name !== '--release-package')];
   if (unknown.length > 0) fail(`Unknown option ${unknown[0]}.\n${USAGE}`);
   const recipes = one('--recipes') ?? bundledRecipes();
   if (recipes === undefined) fail('No recipes were found with this package. Give them with --recipes.');
@@ -211,6 +211,8 @@ async function runAll(): Promise<void> {
     yes: on.has('--yes'),
     allowDirty: on.has('--allow-dirty'),
     swapAnyway: on.has('--swap'),
+    noInstall: on.has('--no-install'),
+    ...spread('releasePackage', one('--release-package')),
     ...(terminal ? { ask } : {}),
   });
 }

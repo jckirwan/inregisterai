@@ -1,0 +1,163 @@
+/** A site with no runtime: the run adds it with the site's own package manager, mounts it, and only then moves the uses. */
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { packageManager, planMount } from '../src/mount.ts';
+
+const ROOT = resolve(import.meta.dir, '..', '..', '..');
+const made: string[] = [];
+const temp = (): string => {
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), 'mount ')));
+  made.push(folder);
+  return folder;
+};
+afterAll(() => {
+  for (const folder of made) rmSync(folder, { recursive: true, force: true });
+});
+function put(root: string, files: Record<string, string>): void {
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), text);
+  }
+}
+const read = (root: string, file: string): string => readFileSync(join(root, file), 'utf8');
+
+const VITE = {
+  'package.json': '{ "name": "my-shop", "private": true, "type": "module", "devDependencies": { "vite": "^7.0.0" } }\n',
+  'index.html': '<!doctype html>\n<div id="root"></div>\n<script type="module" src="/src/main.tsx"></script>\n',
+  'tsconfig.json': '{}\n',
+  'src/main.tsx': "// The app.\nimport './index.css';\n",
+  'src/index.css': ':root {\n  --primary: #1d4ed8;\n}\n',
+  'src/App.tsx': "import { Button } from '@/components/ui/button';\n\nexport const App = () => <main style={{ color: '#1d4ed8' }}><Button variant=\"outline\">Create account</Button></main>;\n",
+};
+
+describe('working out a mount', () => {
+  test('the package manager is the one whose lockfile the site has, and two are not certain', () => {
+    for (const [lock, manager] of [['package-lock.json', 'npm'], ['pnpm-lock.yaml', 'pnpm'], ['yarn.lock', 'yarn'], ['bun.lock', 'bun']] as const) {
+      const root = temp();
+      put(root, { [lock]: '' });
+      expect(packageManager(root, {})).toEqual({ manager, lock });
+    }
+    const both = temp();
+    put(both, { 'yarn.lock': '', 'package-lock.json': '' });
+    expect(packageManager(both, {})).toHaveProperty('why');
+    expect(packageManager(both, { packageManager: 'yarn@4.0.0' })).toEqual({ manager: 'yarn', lock: 'yarn.lock' });
+    const workspace = temp();
+    put(workspace, { 'pnpm-lock.yaml': '', 'apps/web/package.json': '{}' });
+    expect(packageManager(join(workspace, 'apps', 'web'), {})).toEqual({ manager: 'pnpm' });
+  });
+
+  test('a Vite entry gets one line, under the comments it opens with, and the exact version', () => {
+    const root = temp();
+    put(root, VITE);
+    const { mount } = planMount(root, ['button']);
+    expect(mount?.entry?.after).toBe("// The app.\nimport './inregister/mount';\nimport './index.css';\n");
+    expect(mount?.install?.spec).toMatch(/^@inregister\/release@npm:@inregisterai\/release@\d+\.\d+\.\d+$/);
+    expect(mount?.byHand).toEqual([]);
+  });
+
+  test('Create React App and the Next app router have certain entries too', () => {
+    const cra = temp();
+    put(cra, { 'package.json': '{ "dependencies": { "react-scripts": "5" } }', 'src/index.js': "import React from 'react';\n" });
+    expect(planMount(cra, ['button']).mount?.entry).toMatchObject({ file: 'src/index.js', after: "import './inregister/mount';\nimport React from 'react';\n" });
+    const next = temp();
+    put(next, { 'package.json': '{ "dependencies": { "next": "16" } }', 'tsconfig.json': '{}', 'app/layout.tsx': "import './globals.css';\n\nexport default function L({ children }) {\n  return (\n    <html>\n      <body>{children}\n      </body>\n    </html>\n  );\n}\n" });
+    const mount = planMount(next, ['button']).mount!;
+    expect(mount.entry?.after).toStartWith("import InRegisterAiMount from '../inregister/mount';\nimport './globals.css';");
+    expect(mount.entry?.after).toContain('  <InRegisterAiMount />\n      </body>');
+  });
+
+  test('an entry that is not certain is left to the person, with the line to add', () => {
+    const root = temp();
+    put(root, { 'package.json': '{ "devDependencies": { "vite": "7" } }', 'index.html': '<script type="module" src="/src/a.ts"></script><script type="module" src="/src/b.ts"></script>', 'src/a.ts': '', 'src/b.ts': '' });
+    const mount = planMount(root, ['button']).mount!;
+    expect(mount.entry).toBeUndefined();
+    expect(mount.byHand[0]).toContain("import './inregister/mount';");
+  });
+
+  test('a site that mounts the release itself, or has its own inregister folder, is left as it is', () => {
+    const own = temp();
+    put(own, { ...VITE, 'src/mount.ts': "import '@inregister/release';\n" });
+    expect(planMount(own, ['button']).mount).toBeUndefined();
+    const folder = temp();
+    put(folder, { ...VITE, 'src/inregister/mine.ts': '' });
+    expect(planMount(folder, ['button'])).toHaveProperty('why');
+  });
+});
+
+let packages = '';
+let tarball = '';
+beforeAll(() => {
+  packages = temp();
+  for (const name of ['scan', 'migrate', 'release']) execFileSync(process.execPath, [join(ROOT, 'packages', name, 'build.ts'), join(packages, name)], { stdio: 'ignore' });
+  const packed = execFileSync('npm', ['pack', '--json', '--pack-destination', packages], { cwd: join(packages, 'release'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  tarball = join(packages, (JSON.parse(packed) as { filename: string }[])[0]!.filename);
+}, 300_000);
+
+const git = (root: string, ...args: string[]): void => void execFileSync('git', ['-c', 'user.name=a', '-c', 'user.email=a@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: root, stdio: 'ignore' });
+const scan = (root: string): void => void execFileSync('node', [join(packages, 'scan', 'dist', 'cli.js'), 'src'], { cwd: root, stdio: 'ignore' });
+const migrate = (root: string, ...args: string[]) => {
+  const done = spawnSync('node', [join(packages, 'migrate', 'dist', 'cli.js'), ...args], { cwd: root, encoding: 'utf8' });
+  return { code: done.status, out: `${done.stdout}${done.stderr}` };
+};
+function site(files: Record<string, string>): string {
+  const root = join(temp(), 'my shop');
+  put(root, { '.gitignore': 'node_modules\ndrift-scan\n', ...files });
+  const installed = join(root, 'node_modules', '@inregisterai', 'scan');
+  mkdirSync(installed, { recursive: true });
+  execFileSync('cp', ['-R', join(packages, 'scan', 'dist'), join(packages, 'scan', 'package.json'), installed]);
+  git(root, 'init', '-q');
+  git(root, 'add', '-A');
+  git(root, 'commit', '-qm', 'start');
+  scan(root);
+  return root;
+}
+
+describe('the run with the built packages', () => {
+  test('says what it will add, changes nothing without a yes', () => {
+    const root = site(VITE);
+    const run = migrate(root, '--release-package', tarball);
+    expect(run.out).toContain('with npm, to package.json');
+    expect(run.out).toContain("import './inregister/mount';");
+    expect(run.out).toContain('Uses that move: 1 (1 to ir-button)');
+    expect(run.out.trim().split('\n').length).toBeLessThan(40);
+    expect(read(root, 'package.json')).toBe(VITE['package.json']);
+    expect(existsSync(join(root, 'src', 'inregister'))).toBe(false);
+  });
+
+  test('with a yes it installs, mounts, writes the brand and moves the use, and a second run changes nothing', () => {
+    const root = site(VITE);
+    const run = migrate(root, '--yes', '--release-package', tarball);
+    expect(run.out).toContain('1 of 1 fixes confirmed');
+    expect(run.code).toBe(0);
+    expect(run.out).not.toContain('more than before');
+    expect(read(root, 'package.json')).toMatch(/"@inregister\/release":\s*"file:/);
+    expect(read(root, 'src/App.tsx')).toContain('<ir-button emphasis="secondary"');
+    expect(read(root, 'src/main.tsx')).toContain("import './inregister/mount';");
+    expect(read(root, 'src/inregister/mount.ts')).toContain("import '@inregister/release/blocks/button';");
+    const brand = read(root, 'src/inregister/brands.css');
+    expect(brand).toContain('@layer inregister {\n:root, :host {');
+    expect(brand).toContain('--button-surface');
+    expect(read(root, 'src/inregister/elements.d.ts')).toContain('"ir-button"');
+    expect(read(root, 'drift-scan/left-to-do.md')).not.toContain('Held back');
+    const check = spawnSync('node', [join(root, 'node_modules', '@inregister', 'release', 'cli.mjs'), 'check', `${root}-inregister`], { encoding: 'utf8' });
+    expect(check.stdout).toContain('0 errors');
+
+    git(root, 'add', '-A');
+    git(root, 'commit', '-qm', 'moved');
+    const again = migrate(root, '--yes', '--release-package', tarball);
+    expect(again.out).toContain('Nothing to change.');
+  }, 120_000);
+
+  test('when the install fails, the swaps are held back and the other fixes are made', () => {
+    const root = site(VITE);
+    const run = migrate(root, '--yes', '--release-package', join(packages, 'not-there.tgz'));
+    expect(run.out).toContain('The release could not be added');
+    expect(read(root, 'src/App.tsx')).toContain('<Button variant="outline">');
+    expect(existsSync(join(root, 'src', 'inregister'))).toBe(false);
+    expect(read(root, 'src/main.tsx')).toBe(VITE['src/main.tsx']);
+    expect(read(root, 'drift-scan/left-to-do.md')).toContain('Held back until then: 1 to `ir-button`');
+  }, 120_000);
+});
