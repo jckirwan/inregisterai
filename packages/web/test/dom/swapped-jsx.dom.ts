@@ -39,7 +39,7 @@ const App = () => {
       <Accordion type="multiple">
         {items.map(item => (
           <AccordionItem key={item} value={item}>
-            <AccordionTrigger>{item}</AccordionTrigger>
+            <AccordionTrigger>{String(item)}</AccordionTrigger>
             <AccordionContent><span>{'body ' + count}</span></AccordionContent>
           </AccordionItem>
         ))}

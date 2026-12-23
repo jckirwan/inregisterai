@@ -49,6 +49,15 @@
           "defaultPressed": {
             "to": "pressed",
             "flag": true
+          },
+          "pressed": {
+            "to": "pressed",
+            "flag": true,
+            "state": "onPressedChange"
+          },
+          "onPressedChange": {
+            "to": "onchange",
+            "handler": "value"
           }
         }
       }

@@ -19,9 +19,6 @@
       "screenshots": {
         "reference": "shots/mui-checkbox-reference.webp",
         "inregisterai": "shots/mui-checkbox-inregisterai.webp"
-      },
-      "swap": {
-        "leave": "The checkbox atom draws nothing without its label, and the words here sit in another element or prop the recipe cannot read, so it stays."
       }
     },
     {
@@ -62,9 +59,6 @@
       "screenshots": {
         "reference": "shots/mui-switch-reference.webp",
         "inregisterai": "shots/mui-switch-inregisterai.webp"
-      },
-      "swap": {
-        "leave": "The switch atom draws nothing without its label, and the words here sit in another element or prop the recipe cannot read, so it stays."
       }
     },
     {

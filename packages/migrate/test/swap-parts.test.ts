@@ -93,8 +93,8 @@ describe('shadcn Card and its parts', () => {
     ['a spread on a part', '<Card><CardContent {...rest}>a</CardContent></Card>', 'could not be read'],
     ['asChild on a part', '<Card><CardTitle asChild><h2>a</h2></CardTitle></Card>', 'asChild'],
     ['a title holding an element', '<Card><CardHeader><CardTitle><Icon /> Plan</CardTitle></CardHeader></Card>', 'more than words'],
-    ['a title that is the children', '<Card><CardTitle>{children}</CardTitle></Card>', 'not one plain expression'],
-    ['a title with a condition', '<Card><CardTitle>{on && name}</CardTitle></Card>', 'not one plain expression'],
+    ['a title that is the children', '<Card><CardTitle>{children}</CardTitle></Card>', 'certainly a string'],
+    ['a title with a condition', '<Card><CardTitle>{on && name}</CardTitle></Card>', 'certainly a string'],
     ['an entity in the words', '<Card><CardTitle>Terms &amp; more</CardTitle></Card>', 'entity'],
     ['asChild around the card', '<Slot asChild><Card><CardContent>a</CardContent></Card></Slot>', 'asChild'],
   ])('%s leaves the whole card', (_what, jsx, why) => {
@@ -133,9 +133,9 @@ describe('MUI Card', () => {
   const IMPORT = "import { Card, CardActions, CardContent, CardHeader, CardMedia } from '@mui/material';";
 
   test('a header given as props becomes words inside, and the body and actions move', () => {
-    const { after, plan } = run(IMPORT, 'export const A = ({ n, go }) => (', '  <Card variant="outlined">', '    <CardHeader subheader={n} title="Plan" />', '    <CardContent>a</CardContent>', '    <CardActions><button onClick={go}>Go</button></CardActions>', '  </Card>', ');');
+    const { after, plan } = run(IMPORT, 'export const A = ({ n, go }) => (', '  <Card variant="outlined">', '    <CardHeader subheader={String(n)} title="Plan" />', '    <CardContent>a</CardContent>', '    <CardActions><button onClick={go}>Go</button></CardActions>', '  </Card>', ');');
     expect(plan.leftUses).toEqual([]);
-    expect(flat(after)).toContain('<div><ir-text weight="semibold" text={"Plan"} /><ir-text tone="muted" size="small" text={n} /></div>\n<div>a</div>\n<ir-row align="center" gap="2"><button onClick={go}>Go</button></ir-row>');
+    expect(flat(after)).toContain('<div><ir-text weight="semibold" text={"Plan"} /><ir-text tone="muted" size="small" text={String(n)} /></div>\n<div>a</div>\n<ir-row align="center" gap="2"><button onClick={go}>Go</button></ir-row>');
     expect(after).toContain("import { CardMedia } from '@mui/material';");
   });
 
@@ -161,7 +161,7 @@ describe('shadcn Accordion', () => {
       '  <Accordion type="multiple">',
       '    {faqs.map(f => (',
       '      <AccordionItem key={f.id} value={f.id}>',
-      '        <AccordionTrigger>{f.question}</AccordionTrigger>',
+      '        <AccordionTrigger>{String(f.question)}</AccordionTrigger>',
       '        <AccordionContent>{f.answer}</AccordionContent>',
       '      </AccordionItem>',
       '    ))}',
@@ -172,7 +172,7 @@ describe('shadcn Accordion', () => {
     expect(flat(after)).toBe(flat(`export const A = ({ faqs }) => (
   <div>
     {faqs.map(f => (
-      <ir-disclosure key={f.id} summary={f.question}>
+      <ir-disclosure key={f.id} summary={String(f.question)}>
         <div>{f.answer}</div>
       </ir-disclosure>
     ))}
@@ -268,15 +268,87 @@ describe('a flag is written as a word', () => {
     ['disabled', 'disabled="true"'],
     ['disabled={true}', 'disabled="true"'],
     ['disabled={false}', 'disabled="false"'],
-    ['disabled={!form.ready}', 'disabled={String(!form.ready)}'],
-    ['disabled={count > 3}', 'disabled={String(count > 3)}'],
-    ["disabled={state === 'busy'}", "disabled={String(state === 'busy')}"],
+    ['disabled={busy}', "disabled={busy ? 'true' : 'false'}"],
+    ['disabled={a && b}', "disabled={(a && b) ? 'true' : 'false'}"],
+    ['disabled={!form.ready}', "disabled={!form.ready ? 'true' : 'false'}"],
+    ['disabled={count > 3}', "disabled={(count > 3) ? 'true' : 'false'}"],
+    ["disabled={state === 'busy'}", "disabled={(state === 'busy') ? 'true' : 'false'}"],
   ])('%s', (from, to) => {
     expect(run(IMPORT, `export const A = () => <Button ${from}>Go</Button>;`).after).toContain(to);
   });
-  test.each(['disabled={busy}', 'disabled={a && b}', 'disabled={!a && b}', 'disabled={a === b || c}', 'disabled={isBusy()}', 'disabled="false"'])('%s is left alone', from => {
+  test.each(['disabled="false"', 'disabled={<b />}'])('%s is left alone', from => {
     const { kept, reasons } = run(IMPORT, `export const A = () => <Button ${from}>Go</Button>;`);
     expect(kept()).toBe(true);
     expect(reasons[0]).toContain('disabled');
+  });
+});
+
+describe('fields: names, state and handlers', () => {
+  const INPUT = "import { Input } from '@/components/ui/input';\nimport { Label } from '@/components/ui/label';";
+  const STATE = "const [v, setV] = useState('');";
+
+  test.each([
+    ['<Input />', 'label'],
+    ['<Input aria-label="A" value={v} />', 'value is a value the site holds'],
+    ['<Input aria-label="A" value={v} onChange={e => other(e.target.value)} />', 'value is a value the site holds'],
+    ['<Input aria-label="A" value={form.v} onChange={e => setV(e.target.value)} />', 'value is a value the site holds'],
+    ['<Input aria-label="A" onChange={e => { setV(e.target.value); }} />', 'onChange handler'],
+    ['<Input aria-label="A" onChange={handle} />', 'onChange handler'],
+    ['<Input aria-label="A" onBlur={save} />', 'onBlur'],
+    ['<Input aria-label="A" defaultValue={start} />', 'defaultValue is not certainly a string'],
+    ['<Input aria-label={label} />', 'aria-label is not certainly a string'],
+    ['<Input aria-label="A" type="number" />', 'type'],
+  ])('%s is left alone', (jsx, why) => {
+    const { kept, reasons } = run(INPUT, STATE, `export const A = () => ${jsx};`);
+    expect(kept()).toBe(true);
+    expect(reasons[0]).toContain(why);
+  });
+
+  test('a Label elsewhere in the tree is not merged: it names the field with for, and the input stays', () => {
+    const { after, reasons } = run(INPUT, 'export const A = () => <div><header><Label htmlFor="a">Name</Label></header><Input id="a" /></div>;');
+    expect(after).toContain('<ir-field-label for="a" text={"Name"} /></header><Input id="a" />');
+    expect(reasons).toEqual([expect.stringContaining('label')]);
+  });
+
+  test('a Label under a condition is not merged', () => {
+    const { after } = run(INPUT, 'export const A = () => <div>{on && <Label htmlFor="a">Name</Label>}<Input id="a" /></div>;');
+    expect(after).toContain('<Input id="a" />');
+  });
+
+  test('a file that is not TypeScript gets no cast', () => {
+    const project = mkdtempSync(join(tmpdir(), 'migrate-jsx-'));
+    made.push(project);
+    mkdirSync(join(project, 'src'));
+    writeFileSync(join(project, 'src/A.jsx'), "import { Input } from '@/components/ui/input';\nexport const A = () => <Input aria-label=\"A\" onChange={e => go(e.target.value)} />;\n");
+    writeFixes(project, planSwaps(project, matches));
+    expect(readFileSync(join(project, 'src/A.jsx'), 'utf8')).toContain('onInput={e => go(e.target.value)}');
+  });
+
+  test('MUI: a TextField, and a Checkbox with its (e, value) handler', () => {
+    const { after, plan } = run(
+      "import TextField from '@mui/material/TextField';",
+      "import Checkbox from '@mui/material/Checkbox';",
+      'export const A = () => {',
+      "  const [on, setOn] = useState(false);",
+      '  return <><TextField label="Name" name="n" variant="outlined" fullWidth /><Checkbox aria-label="Agree" checked={on} onChange={(e, v) => setOn(v)} /></>;',
+      '};',
+    );
+    expect(plan.leftUses).toEqual([]);
+    expect(after).toContain('<ir-text-field label="Name" name="n" />');
+    expect(after).toContain("<ir-checkbox label=\"Agree\" labelunseen=\"true\" checked={on ? 'true' : 'false'} onchange={e => setOn(e.detail.value)} name=\"\" />");
+    expect(after).not.toContain('@mui/material');
+  });
+});
+
+describe('small things that were wrong', () => {
+  test('a default import goes once every use has moved', () => {
+    const { after } = run("import Typography from '@mui/material/Typography';", 'export const A = () => <Typography color="text.secondary">Hello</Typography>;');
+    expect(after).toContain('<ir-text tone="muted" text={"Hello"} />');
+    expect(after).not.toContain('@mui/material');
+  });
+  test('a badge of children stays, and variant="default" writes nothing', () => {
+    const IMPORT = "import { Badge } from '@/components/ui/badge';";
+    expect(run(IMPORT, 'export const A = ({ children }) => <Badge>{children}</Badge>;').reasons[0]).toContain('certainly a string');
+    expect(run(IMPORT, 'export const A = () => <Badge variant="default">New</Badge>;').after).toContain('<ir-badge label={"New"} />');
   });
 });

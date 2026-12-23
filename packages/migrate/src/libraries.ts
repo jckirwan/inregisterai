@@ -17,6 +17,8 @@ export interface RecipeMatch {
   readonly measured: boolean;
   /** How the component is rewritten as the recipe's atom, when the recipe says. Read only when every part of it is plain. */
   readonly swap?: SwapRule;
+  /** Whether the recipe has a card a site can register. One with none only says how the swap goes. */
+  readonly card?: boolean;
 }
 
 /** What a recipe says about rewriting one library component as an atom. Data in `recipe.json`; a new recipe adds a rule with no change in code. */
@@ -42,8 +44,16 @@ export interface SwapRule {
   readonly parts?: Readonly<Record<string, SwapRule>>;
   /** The element's children must be exactly these parts, in this order, with nothing else between them. */
   readonly only?: readonly string[];
-  /** For a part listed in `only`: its words become this attribute of the element around it, and the part itself goes. */
-  readonly lift?: string;
+  /** For a part listed in `only`: what it says goes onto the element around it, and the part itself goes. Its words become the attribute named; `true` moves only its props. */
+  readonly lift?: string | true;
+  /** For a part listed in `only`: it may be left out. */
+  readonly optional?: boolean;
+  /** Attributes without which the atom draws nothing, such as `label`. A use that would not write one is left alone. */
+  readonly requires?: readonly string[];
+  /** Attributes the atom's types ask for that draw the same when empty, such as `name`. Written as `""` when nothing else writes them. */
+  readonly fill?: readonly string[];
+  /** A sibling that names this element by its `id`, such as shadcn's `Label`: its words become the attribute, and it goes. */
+  readonly labelledBy?: { readonly component: string; readonly to: string };
   /** A wrapper with no props, such as `Typography`, that may stand around the words and is taken off. */
   readonly unwrap?: readonly string[];
 }
@@ -65,6 +75,18 @@ export interface SwapAttribute {
   readonly whenAbsent?: string;
   /** The prop goes and nothing is written: any value of it, or only the values listed, as written in the source. */
   readonly drop?: 'any' | readonly string[];
+  /** A string, copied: a literal, or an expression that can only be a string. */
+  readonly copy?: boolean;
+  /** A number: written as one, or held in state that starts as one. */
+  readonly number?: boolean;
+  /** Attributes written together with this one, such as `labelunseen` beside a label taken from `aria-label`. */
+  readonly also?: Readonly<Record<string, string>>;
+  /** Source values that are accepted and write nothing, such as `variant="default"`. */
+  readonly nothing?: readonly string[];
+  /** A value the site holds in `useState`, given together with the handler named here, which must set that same state. */
+  readonly state?: string;
+  /** An event handler: `input` is `e => set(e.target.value)`, `value` is a function handed the new value, `second` is `(e, v) => set(v)`. */
+  readonly handler?: 'input' | 'value' | 'second';
   /** The prop's words become an element inside, such as a header's `title`. */
   readonly child?: { readonly tag: string; readonly set: Readonly<Record<string, string>> };
 }
@@ -72,7 +94,9 @@ export interface SwapAttribute {
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/;
 const ATTR = /^[a-z][\w-]*$/;
 const VALUE = /^(?!__proto__$)[\w-]+$/;
-const PROP = /^[A-Za-z][\w]*$/;
+const PROP = /^[A-Za-z][\w-]*$/;
+/** A value as the source writes it, which may hold dots, such as `text.secondary`. */
+const SOURCE = /^(?!__proto__$)[\w.-]+$/;
 const PART = /^[A-Z][A-Za-z0-9]*$/;
 /** The element a rule writes: a block, or a plain `div` for a part that only holds others. */
 const isTag = (tag: unknown): tag is string => typeof tag === 'string' && (tag === 'div' || NAME.test(tag));
@@ -138,6 +162,12 @@ export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undef
       attributes[prop] = { to: '', drop: one.drop as 'any' | string[] };
       continue;
     }
+    const extra = one as { copy?: unknown; number?: unknown; also?: unknown; nothing?: unknown; state?: unknown; handler?: unknown };
+    const also = fixedOf(extra.also);
+    if (also === undefined) return undefined;
+    if (extra.nothing !== undefined && !(Array.isArray(extra.nothing) && extra.nothing.every(v => typeof v === 'string'))) return undefined;
+    if (extra.state !== undefined && (typeof extra.state !== 'string' || !PROP.test(extra.state))) return undefined;
+    if (extra.handler !== undefined && extra.handler !== 'input' && extra.handler !== 'value' && extra.handler !== 'second') return undefined;
     let child: SwapAttribute['child'];
     if (one.child !== undefined) {
       const c = one.child as { tag?: unknown; set?: unknown };
@@ -151,14 +181,14 @@ export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undef
     if (one.values !== undefined) {
       if (typeof one.values !== 'object' || one.values === null) return undefined;
       for (const [from, to] of Object.entries(one.values)) {
-        if (!VALUE.test(from) || typeof to !== 'string' || !VALUE.test(to)) return undefined;
+        if (!SOURCE.test(from) || typeof to !== 'string' || !VALUE.test(to)) return undefined;
         values[from] = to;
       }
     }
     if (one.whenAbsent !== undefined && (typeof one.whenAbsent !== 'string' || !VALUE.test(one.whenAbsent))) return undefined;
     const looks = one.variant === true ? looksOf(variants, [...Object.values(values), ...(typeof one.whenAbsent === 'string' ? [one.whenAbsent] : [])]) : undefined;
     if (one.variant === true && looks === undefined) return undefined;
-    attributes[prop] = { to: one.to, ...(child === undefined ? {} : { child }), ...(looks === undefined ? {} : { variant: true, looks }), ...(one.scale === 'spacing' ? { scale: 'spacing' as const } : {}), ...(one.values === undefined ? {} : { values }), ...(one.flag === true ? { flag: true } : {}), ...(typeof one.whenAbsent === 'string' ? { whenAbsent: one.whenAbsent } : {}) };
+    attributes[prop] = { to: one.to, ...(child === undefined ? {} : { child }), ...(extra.copy === true ? { copy: true } : {}), ...(extra.number === true ? { number: true } : {}), ...(Object.keys(also).length === 0 ? {} : { also }), ...(extra.nothing === undefined ? {} : { nothing: extra.nothing as string[] }), ...(typeof extra.state === 'string' ? { state: extra.state } : {}), ...(extra.handler === undefined ? {} : { handler: extra.handler as 'input' | 'value' | 'second' }), ...(looks === undefined ? {} : { variant: true, looks }), ...(one.scale === 'spacing' ? { scale: 'spacing' as const } : {}), ...(one.values === undefined ? {} : { values }), ...(one.flag === true ? { flag: true } : {}), ...(typeof one.whenAbsent === 'string' ? { whenAbsent: one.whenAbsent } : {}) };
   }
   const set = fixedOf(r.set);
   if (set === undefined) return undefined;
@@ -175,8 +205,18 @@ export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undef
   const names = (list: unknown): list is string[] => Array.isArray(list) && list.every(n => typeof n === 'string' && PART.test(n));
   if (r.only !== undefined && (!names(r.only) || !r.only.every(n => parts !== undefined && Object.hasOwn(parts, n)))) return undefined;
   if (r.unwrap !== undefined && !names(r.unwrap)) return undefined;
-  if (r.lift !== undefined && (typeof r.lift !== 'string' || !ATTR.test(r.lift) || r.lift !== r.text)) return undefined;
-  return { tag: r.tag, ...(Object.keys(set).length === 0 ? {} : { set }), ...(parts === undefined ? {} : { parts }), ...(r.only === undefined ? {} : { only: r.only as string[] }), ...(typeof r.lift === 'string' ? { lift: r.lift } : {}), ...(r.unwrap === undefined ? {} : { unwrap: r.unwrap as string[] }), ...(typeof r.text === 'string' ? { text: r.text } : {}), ...(r.keep === true ? { keep: true } : {}), ...(choose === undefined ? {} : { choose }), attributes };
+  if (r.lift !== undefined && r.lift !== true && (typeof r.lift !== 'string' || !ATTR.test(r.lift) || r.lift !== r.text)) return undefined;
+  const more = r as { optional?: unknown; requires?: unknown; fill?: unknown; labelledBy?: unknown };
+  const attrNames = (list: unknown): list is string[] => Array.isArray(list) && list.every(n => typeof n === 'string' && ATTR.test(n));
+  if (more.requires !== undefined && !attrNames(more.requires)) return undefined;
+  if (more.fill !== undefined && !attrNames(more.fill)) return undefined;
+  let labelledBy: SwapRule['labelledBy'];
+  if (more.labelledBy !== undefined) {
+    const l = more.labelledBy as { component?: unknown; to?: unknown };
+    if (typeof l.component !== 'string' || !PART.test(l.component) || typeof l.to !== 'string' || !ATTR.test(l.to)) return undefined;
+    labelledBy = { component: l.component, to: l.to };
+  }
+  return { tag: r.tag, ...(Object.keys(set).length === 0 ? {} : { set }), ...(parts === undefined ? {} : { parts }), ...(r.only === undefined ? {} : { only: r.only as string[] }), ...(typeof r.lift === 'string' || r.lift === true ? { lift: r.lift } : {}), ...(more.optional === true ? { optional: true } : {}), ...(more.requires === undefined ? {} : { requires: more.requires as string[] }), ...(more.fill === undefined ? {} : { fill: more.fill as string[] }), ...(labelledBy === undefined ? {} : { labelledBy }), ...(r.unwrap === undefined ? {} : { unwrap: r.unwrap as string[] }), ...(typeof r.text === 'string' ? { text: r.text } : {}), ...(r.keep === true ? { keep: true } : {}), ...(choose === undefined ? {} : { choose }), attributes };
 }
 
 /** Every match of every recipe in a recipes folder. A recipe with no `matches` adds nothing. */
@@ -200,7 +240,8 @@ export function readMatches(recipes: string): RecipeMatch[] {
     }
     for (const match of data.matches ?? []) {
       if ((match.library !== 'shadcn' && match.library !== 'mui') || typeof match.component !== 'string' || typeof match.importFrom !== 'string') continue;
-      out.push({ recipe: typeof data.name === 'string' ? data.name : entry.name, library: match.library, component: match.component, importFrom: match.importFrom, measured: match.parity !== null && match.parity !== undefined, ...(readSwapRule(match.swap, variants) === undefined ? {} : { swap: readSwapRule(match.swap, variants) as SwapRule }) });
+      const card = existsSync(join(recipes, entry.name, 'blocks', `${entry.name}.json`));
+      out.push({ card, recipe: typeof data.name === 'string' ? data.name : entry.name, library: match.library, component: match.component, importFrom: match.importFrom, measured: match.parity !== null && match.parity !== undefined, ...(readSwapRule(match.swap, variants) === undefined ? {} : { swap: readSwapRule(match.swap, variants) as SwapRule }) });
     }
   }
   return out;
@@ -249,6 +290,21 @@ export interface SwapEntry {
   readonly measured?: boolean;
   /** How this use is rewritten, when its match carries a rule and the use is the component itself (not a part of it). */
   readonly swap?: SwapRule;
+  /** A part of a component its recipe's rule rewrites with the whole, so it has no rule of its own. */
+  readonly part?: boolean;
+  /** Whether the recipe has a card a site can register. */
+  readonly card?: boolean;
+}
+
+/** Every part a rule names, at any depth, also inside a choice. */
+export function partsOf(rule: SwapRule | undefined, out: Set<string> = new Set()): Set<string> {
+  if (rule === undefined) return out;
+  for (const [name, part] of Object.entries(rule.parts ?? {})) {
+    out.add(name);
+    partsOf(part, out);
+  }
+  for (const body of Object.values(rule.choose?.values ?? {})) partsOf(body, out);
+  return out;
 }
 
 /**
@@ -261,48 +317,57 @@ export function matchUses(uses: readonly LibraryUse[], matches: readonly RecipeM
     const byModule = use.library === 'shadcn' ? same.filter(m => shadcnFile(m.importFrom) === shadcnFile(use.module)) : [];
     const byName = same.filter(m => m.component === use.name);
     const byPart = same.filter(m => use.name.startsWith(m.component) && use.name !== m.component);
-    const found = [byModule, byName, byPart].find(list => list.length > 0)?.[0];
+    // Two recipes may name one component: a set of looks, and the rule that rewrites it. The one with the rule is used.
+    const first = [byModule, byName, byPart].find(list => list.length > 0);
+    const found = first?.find(m => m.swap !== undefined) ?? first?.[0];
     if (found === undefined) return { use };
-    const exact = byModule[0] ?? byName[0];
-    return { use, recipe: found.recipe, measured: found.measured, ...(exact !== undefined && exact.component === use.name && exact.swap !== undefined ? { swap: exact.swap } : {}) };
+    const whole = byModule.length > 0 ? byModule.filter(m => m.component === use.name) : byName;
+    const exact = whole.find(m => m.swap !== undefined) ?? whole[0];
+    const part = exact === undefined && partsOf(found.swap).has(use.name);
+    return { use, recipe: found.recipe, measured: found.measured, ...(found.card === true ? { card: true } : {}), ...(part ? { part: true } : {}), ...(exact !== undefined && exact.component === use.name && exact.swap !== undefined ? { swap: exact.swap } : {}) };
   });
 }
 
 /** The code of a to-do item that is a library component to swap for a recipe or atom. */
 export const SWAP = 'swap';
 
-/** To-do items: one for each recipe with uses to swap, and one for the uses no recipe covers yet. Most uses first. */
+/** Whether a rule rewrites anything, or only says why the component stays. */
+const rewrites = (rule: SwapRule | undefined): boolean => rule !== undefined && rule.leave === undefined;
+
+/**
+ * To-do items: one for each recipe with uses to swap, and one for the uses no recipe covers. Most uses first. A recipe covers a use
+ * when it has a card to register, or a rule that rewrites it. One that only says why a component stays covers nothing.
+ */
 export function swapTodo(entries: readonly SwapEntry[]): TodoItem[] {
   const by = new Map<string, SwapEntry[]>();
-  for (const entry of entries) by.set(entry.recipe ?? '', [...(by.get(entry.recipe ?? '') ?? []), entry]);
+  for (const entry of entries) {
+    const covered = entry.recipe !== undefined && (entry.card === true || rewrites(entry.swap) || entry.part === true);
+    const key = covered ? (entry.recipe as string) : '';
+    by.set(key, [...(by.get(key) ?? []), entry]);
+  }
   const items: TodoItem[] = [];
   for (const [recipe, list] of by) {
     const names = [...new Set(list.map(e => `${e.use.name} (${e.use.library === 'shadcn' ? 'shadcn/ui' : 'MUI'})`))].join(', ');
     const where = [...new Set(list.map(e => e.use.file))];
-    // A component the recipe will not rewrite in JSX says why, and the to-do says it too.
+    // A component a recipe will not rewrite in JSX says why, and the to-do says it too.
     const stays = [...new Set(list.map(e => e.swap?.leave).filter((r): r is string => r !== undefined))];
+    const why = stays.length === 0 ? '' : ` Not rewritten by the swap: ${stays.join(' ')}`;
     const place = list.slice(0, 5).map(e => ({ file: e.use.file, line: 1, what: `Imports ${e.use.name} from ${e.use.module}.` }));
-    items.push(
+    const card = list.some(e => e.card === true);
+    const many = list.length === 1;
+    const message =
       recipe === ''
-        ? {
-            code: SWAP,
-            severity: 'warning',
-            message: `${names} ${list.length === 1 ? 'has' : 'have'} no recipe yet.`,
-            fix: 'Find the job each does with find. Use a shared block if one does it, or add a recipe for it.',
-            where,
-            clears: list.length,
-            findings: place,
-          }
-        : {
-            code: SWAP,
-            severity: 'warning',
-            message: `${names} can be swapped for the recipe "${recipe}".${list.some(e => e.measured === true) ? '' : ' Its likeness was not measured yet.'}`,
-            fix: `Register the recipe "${recipe}" (recipes/${recipe}) and use it where these components are used. Their settings are in the recipe's recipe.json. Classes or sx written straight on a use stay as findings.${stays.length === 0 ? '' : ` Not rewritten by the swap: ${stays.join(' ')}`}`,
-            where,
-            clears: list.length,
-            findings: place,
-          },
-    );
+        ? `${names} ${many ? 'has' : 'have'} no recipe yet.`
+        : card
+          ? `${names} can be swapped for the recipe "${recipe}".${list.some(e => e.measured === true) ? '' : ' Its likeness was not measured yet.'}`
+          : `${names} can be rewritten as atoms by migrate swap.`;
+    const fix =
+      recipe === ''
+        ? `Find the job each does with find. Use a shared block if one does it, or add a recipe for it.${why}`
+        : card
+          ? `Register the recipe "${recipe}" (recipes/${recipe}) and use it where these components are used. Their settings are in the recipe's recipe.json. Classes or sx written straight on a use stay as findings.${why}`
+          : `Run migrate swap. There is nothing to register. A use it leaves alone says why.${why}`;
+    items.push({ code: SWAP, severity: 'warning', message, fix, where, clears: list.length, findings: place });
   }
   return items.sort((a, b) => b.clears - a.clears || a.message.localeCompare(b.message));
 }

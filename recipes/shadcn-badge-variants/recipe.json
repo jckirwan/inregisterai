@@ -34,7 +34,10 @@
               "destructive": "destructive",
               "outline": "outline"
             },
-            "variant": true
+            "variant": true,
+            "nothing": [
+              "default"
+            ]
           }
         }
       }

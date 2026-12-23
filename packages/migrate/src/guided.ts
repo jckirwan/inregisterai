@@ -158,7 +158,7 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
     .sort((a, b) => a.file.localeCompare(b.file));
   const at = (file: string): string => (site.scanned === '' ? file : `${site.scanned}/${file}`);
   const noRule = matchUses(filesUnder(source, isSource).flatMap(path => libraryUsesIn(at(relative(source, path).split('\\').join('/')), readFileSync(path, 'utf8'))), matches)
-    .filter(entry => entry.swap === undefined)
+    .filter(entry => entry.swap === undefined && entry.part !== true)
     .map(entry => ({ file: entry.use.file, name: entry.use.name, ...(entry.recipe === undefined ? {} : { recipe: entry.recipe }) }));
   return { draft: { ...draft, out }, changed, fix, moved, held, swapLeft: everything.leftUses.map(l => ({ ...l, file: at(l.file) })), noRule };
 }
