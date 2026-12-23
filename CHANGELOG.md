@@ -4,6 +4,12 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.13.1 - Unreleased
+
+### Fixed
+
+- **A card that draws nothing no longer clips what it holds** (#373). With `padding: 0`, a card clipped to `--radius-card` even where nobody could see its corners, so a large radius cut the first letters of words at its edge. Now a `bare` card clips nothing, and nor does a `plain` card in a brand with no tier edge (`--tier-border-width: 0px`, or `--color-line: transparent`). A `shadow` step, `react: "lift"`, a tone or `picked` keeps the clip, as every other card does. **What you may see:** a picture flush in such a card keeps its own corners. Give it `round` if it was leaning on the card's. A browser that does not read CSS style queries still clips the plain card, as before.
+
 ## 0.13.0 - Unreleased
 
 ### Changed: what an existing site will see

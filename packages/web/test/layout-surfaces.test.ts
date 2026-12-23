@@ -17,6 +17,7 @@ function utility(name: string): string {
 type Classes = string[];
 interface Seen {
   card: { plain: Classes; lift: Classes; odd: Classes; cover: Classes; arrow: Classes };
+  flushCards: Record<string, Classes>;
   divider: { plain: Classes; plainLine: Classes; short: Classes; shortLine: Classes };
   rows: Record<string, Classes>;
   columns: { split: Classes; template: string; stickTop: string; fill: Classes; stepped: Classes };
@@ -58,6 +59,36 @@ describe('cards react to hover, focus and a press (#65)', () => {
     expect(seen.card.cover).toContain('ir:ir-cover');
     expect(utility('ir-cover')).toContain('inset: 0');
     expect(utility('ir-group')).toContain(':not(.ir-cover, .ir\\:ir-cover)');
+  });
+});
+
+describe('a card that draws nothing does not clip what it holds (#373)', () => {
+  const overflow = (name: string): string[] => (seen.flushCards[name] ?? []).filter(one => one === 'ir:overflow-hidden' || one === 'ir:ir-clip-tier');
+
+  test('a bare card with no room of its own clips nothing, and still shrinks as it did', () => {
+    for (const name of ['bare', 'bareNoShadow']) {
+      expect(overflow(name)).toEqual([]);
+      expect(seen.flushCards[name]).toContain('ir:min-w-0');
+    }
+  });
+
+  test('a bare card that draws something still keeps to its corners: a shadow, a lift, a pick or a tone', () => {
+    for (const name of ['bareShadow', 'bareLift', 'barePicked', 'bareTone', 'pickedLater']) expect(overflow(name)).toEqual(['ir:overflow-hidden']);
+  });
+
+  test("a plain card leaves it to the brand, since only the brand's settings take its edge away", () => {
+    expect(overflow('plain')).toEqual(['ir:ir-clip-tier']);
+    expect(seen.flushCards['plain']).toContain('ir:min-w-0');
+    for (const name of ['plainShadow', 'plainLift', 'plainPicked']) expect(overflow(name)).toEqual(['ir:overflow-hidden']);
+    const clip = utility('ir-clip-tier');
+    expect(clip).toContain('overflow: hidden');
+    expect(clip).toContain('@container style(--tier-border-width: 0px) or style(--tier-border-width: 0) or style(--color-line: transparent)');
+    expect(clip).toContain('overflow: visible');
+  });
+
+  test('every other card keeps to its corners, and a card with room of its own never clipped', () => {
+    for (const name of ['normal', 'dashed', 'overlay', 'menu', 'tip', 'raised']) expect(overflow(name)).toEqual(['ir:overflow-hidden']);
+    expect(overflow('roomy')).toEqual([]);
   });
 });
 
