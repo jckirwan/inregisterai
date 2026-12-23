@@ -229,6 +229,29 @@ describe('the gateway in a release', () => {
     expect(ran.stdout.toString()).toContain("'only' does not exist");
   });
 
+  test('gives a site the types of a connector, for the page and for the gateway (0096)', () => {
+    const site = installedSite('connector');
+    writeFileSync(
+      join(site, 'connector.ts'),
+      [
+        "import type { Connector, ConnectorRequest } from '@inregister/release/core';",
+        "import { createGateway } from '@inregister/release/gateway';",
+        "import type { GatewayConnector } from '@inregister/release/gateway';",
+        'const ask = (send: typeof fetch): Connector => async ({ url, body, signal }: ConnectorRequest) => (await send(url, { method: "POST", body: body ?? null, signal: signal ?? null })).json();',
+        'export const inThePage: Connector = ask(fetch);',
+        'export const onTheServer: GatewayConnector = send => ask(send);',
+        "export const gateway = createGateway({ contract: { calls: { 'shop.books': { purpose: 'Books.', backend: { api: 'shop', reads: true }, returns: { type: 'object' } } }, apis: {} }, clientOf: () => 'a', connectors: { shop: onTheServer } });",
+        '// @ts-expect-error a connector answers with a promise',
+        'export const wrong: Connector = () => 1;',
+        '',
+      ].join('\n'),
+    );
+    writeFileSync(join(site, 'tsconfig.json'), JSON.stringify({ compilerOptions: { noEmit: true, strict: true, exactOptionalPropertyTypes: true, types: [], target: 'es2022', lib: ['es2022', 'dom'], module: 'esnext', moduleResolution: 'bundler' }, files: ['connector.ts'] }));
+    const ran = run([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(site, 'tsconfig.json')]);
+    expect(ran.stdout.toString()).toBe('');
+    expect(ran.success).toBe(true);
+  });
+
   test('refuses an empty secret when it is made, naming it and never a value', () => {
     const site = installedSite('empty');
     const result = node<{ threw: string }>(
