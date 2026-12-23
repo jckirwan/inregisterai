@@ -1,5 +1,6 @@
 import type { Api, Call, StateSlice } from '@inregister/definition';
 import type { Cache } from './cache.ts';
+import { addressFields } from '@inregister/definition/address';
 import { forgetKept, readKept } from './keep.ts';
 import { stateAt, withStateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
@@ -189,6 +190,16 @@ export function createVisitor(options: VisitorOptions): Visitor {
       }
     }
   };
+  /**
+   * A visitor's slice as it is while nothing of anyone's may be in it: its starting value. With `link`, the fields kept in
+   * the address stay as `value` has them: they are what the link says, pressed or typed and never their data (0092).
+   */
+  const empty = (name: string, value: unknown, link: boolean): unknown => {
+    const initial = slices[name]?.initial;
+    const fields = link ? addressFields(slices[name]?.address) : [];
+    if (fields.length === 0 || typeof value !== 'object' || value === null) return initial;
+    return { ...(initial as object), ...Object.fromEntries(fields.flatMap(({ field }) => (Object.hasOwn(value, field) ? [[field, (value as Record<string, unknown>)[field]]] : []))) };
+  };
   /** Every answer and slice that was the visitor's is forgotten: the cache, the store and storage. Public content stays. */
   const forget = (next: 'signed-out' | 'expired' | 'unknown', tell: boolean): void => {
     forgotten += 1;
@@ -206,8 +217,10 @@ export function createVisitor(options: VisitorOptions): Visitor {
     // One who was shown is leaving: what anyone asked with an input may have held their value, so it goes too (0092).
     options.cache().forget(visitorCalls, status() === 'signed-in');
     let state = store.get();
+    // One who was shown takes the view with them, the address included. Otherwise a link just opened keeps what it says.
+    const link = status() !== 'signed-in';
     for (const name of visitorSlices) {
-      if (stateAt(state, name) !== undefined) state = withStateAt(state, name, slices[name]?.initial);
+      if (stateAt(state, name) !== undefined) state = withStateAt(state, name, empty(name, stateAt(state, name), link));
     }
     state = withStateAt(state, VISITOR_SLICE, { status: next });
     store.set(state);
@@ -337,7 +350,12 @@ export function createVisitor(options: VisitorOptions): Visitor {
       // the status. A slice that joins later reads its own.
       const next = withStateAt(store.get(), VISITOR_SLICE, { status: 'signed-in' });
       const here = Object.fromEntries(visitorSlices.filter(name => stateAt(next, name) !== undefined).map(name => [name, slices[name] as StateSlice]));
-      store.set(readKept(here, next, keepAs));
+      let kept = readKept(here, next, keepAs);
+      // A field in the address is never taken from storage (0073): what the link says stands.
+      for (const name of Object.keys(here)) {
+        for (const { field } of addressFields(here[name]?.address)) kept = withStateAt(kept, `${name}.${field}`, stateAt(next, `${name}.${field}`));
+      }
+      store.set(kept);
     }
     // Other tabs are told of a new visitor. What one of them said is passed on only when the answer differs, and once.
     if (told === undefined) {
@@ -461,8 +479,10 @@ export function createVisitor(options: VisitorOptions): Visitor {
       if (stateAt(next, `${VISITOR_SLICE}.status`) === 'signed-in') return next;
       let state = next;
       for (const name of visitorSlices) {
-        const initial = slices[name]?.initial;
-        if (stateAt(state, name) !== undefined && JSON.stringify(stateAt(state, name)) !== JSON.stringify(initial)) state = withStateAt(state, name, initial);
+        const value = stateAt(state, name);
+        if (value === undefined) continue;
+        const held = empty(name, value, true);
+        if (JSON.stringify(value) !== JSON.stringify(held)) state = withStateAt(state, name, held);
       }
       return state;
     },

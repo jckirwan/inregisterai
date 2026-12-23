@@ -24,7 +24,8 @@ import { allCards } from './walk.ts';
  * IR652 a page needs a signed-in visitor, and no API has a visitor's session, so nothing can tell who is signed in
  * IR655 a session puts its token in a header that is not on the allowlist (headers of APIs and calls: contract.ts)
  * IR656 a call to a site-token API does more than read: anyone who can reach the gateway could make it with the site's token
- * IR670 a slice can be given a visitor's value and is not marked `visitor`, so it would outlive their sign-out (0092)
+ * IR670 a slice can be given a visitor's value, or a visitor's call is asked with it, and it is not marked `visitor`, so it
+ *       would outlive their sign-out (0092)
  */
 export function checkSession(definition: Definition, out: Problem[]): void {
   const apis = definition.contract.apis ?? {};
@@ -37,6 +38,24 @@ export function checkSession(definition: Definition, out: Problem[]): void {
   checkVisitorValues(definition, out);
 }
 
+/** The slices a page's visitor calls are asked with, each with the first such call. */
+function askedOfTheirs(definition: Definition): ReadonlyMap<string, string> {
+  const found = new Map<string, string>();
+  const names = Object.keys(definition.contract.state);
+  const read = (value: unknown, call: string): void => {
+    if (typeof value !== 'object' || value === null) return;
+    const bound = (value as { $bind?: unknown }).$bind;
+    if (typeof bound !== 'string') return void Object.values(value).forEach(one => read(one, call));
+    const name = names.find(one => bound === `state.${one}` || bound.startsWith(`state.${one}.`));
+    if (name !== undefined && !found.has(name)) found.set(name, call);
+  };
+  for (const card of allCards(definition)) {
+    if (!isPage(card)) continue;
+    for (const item of Object.values(card.data ?? {})) if (isVisitorCall(definition, definition.contract.calls[item.call])) read(item.input, item.call);
+  }
+  return found;
+}
+
 /**
  * The mark is what the page goes by: a marked slice is kept for one visitor, emptied when they leave and never put in an
  * address. So every slice a visitor's value can reach carries it, however the value travels there (0092).
@@ -45,15 +64,20 @@ function checkVisitorValues(definition: Definition, out: Problem[]): void {
   const slices = definition.contract.state;
   if (!Object.values(slices).some(slice => slice.visitor === true) && !Object.values(definition.contract.calls).some(call => isVisitorCall(definition, call))) return;
   const trace = traceValues(definition);
+  const asked = askedOfTheirs(definition);
   for (const [name, slice] of Object.entries(slices)) {
     if (slice.visitor === true) continue;
     const from = trace(name).get('visitor');
+    const file = Object.values(definition.owners).find(owner => name in owner.slices)?.file ?? 'contract/state.json';
+    const fix = `Add "visitor": true to "${name}" in ${file}.`;
+    const call = asked.get(name);
+    if (from === undefined && call !== undefined) {
+      out.push(error('IR670', `The shared state "${name}" is what "${call}", the visitor's own call, is asked with, and is not marked as theirs. What one visitor searched and turned to would still be there for the next person.`, `${file}: ${name}`, fix));
+      continue;
+    }
     // Where it reaches a field kept in the address, IR661 says so already, and a mark would only move the refusal.
     if (from === undefined || addressFields(slice.address).some(field => trace(`${name}.${field.field}`).has('visitor'))) continue;
-    const file = Object.values(definition.owners).find(owner => name in owner.slices)?.file ?? 'contract/state.json';
-    out.push(
-      error('IR670', `The shared state "${name}" can be given a visitor's value (${from.why}), and is not marked as theirs. It would stay after they sign out, and be there for the next person.`, from.at ?? `${file}: ${name}`, `Add "visitor": true to "${name}" in ${file}.`),
-    );
+    out.push(error('IR670', `The shared state "${name}" can be given a visitor's value (${from.why}), and is not marked as theirs. It would stay after they sign out, and be there for the next person.`, from.at ?? `${file}: ${name}`, fix));
   }
 }
 

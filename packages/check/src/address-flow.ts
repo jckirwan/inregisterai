@@ -1,4 +1,4 @@
-import { addressFields, isActionRef, isBind, isPage, stepsOf } from '@inregister/definition';
+import { addressFields, isActionRef, isBind, isPage, raisedIn, stepsOf } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, PageCard } from '@inregister/definition';
 
 /**
@@ -251,10 +251,19 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     // A call a page's action makes is sent every named field around the press, whatever its args say (`collectFields`).
     if (Object.hasOwn(settings, 'name') && holds.has('visitor')) scope.ties.write('fields', '', marked('visitor', 'a field that holds a visitor\'s value'));
 
+    // A name a composition raises carries what the raise hands over and nothing else: the page hears no other (`raisedIn`).
+    const raises = composition === undefined ? undefined : raisedIn(composition.composition);
     for (const [name, steps] of Object.entries(node.on ?? {})) {
-      const native = chosen(union(holds, ...Object.values(env.vars)));
+      const native = raises?.has(name) === true ? NONE : chosen(union(holds, ...Object.values(env.vars)));
+      // `within-count` raises the number of the last page, to go to when the one asked for is past it: a position among the
+      // pages, as a press on the last page link writes it, so it is not the visitor's data (0092).
+      const position = name === 'past' && (node.behaviours ?? []).some(use => use.use === 'within-count');
       const event = (path: string): Marks =>
-        union(native, child === undefined ? NONE : places.read(`raised ${child} ${name}`, path), readsAsSecret(path) ? marked('secret', `"@event.${path}", which reads as a secret`) : NONE);
+        union(
+          position && path === 'page' ? new Map([...native].filter(([mark]) => mark !== 'visitor')) : native,
+          child === undefined ? NONE : places.read(`raised ${child} ${name}`, path),
+          readsAsSecret(path) ? marked('secret', `"@event.${path}", which reads as a secret`) : NONE,
+        );
       const heard: Env = { ...env, event };
       for (const step of stepsOf(steps)) {
         if (isActionRef(step)) {
@@ -290,7 +299,15 @@ export function traceValues(definition: Definition): (path: string) => Marks {
   };
 
   // Where values start: the visitor's own slices, and everything an owner with code can write, which the door cannot read.
-  for (const [name, slice] of Object.entries(slices)) if (slice.visitor === true) places.write('state', name, marked('visitor', `the visitor's own "${name}"`));
+  // A field of their slice kept in the address holds only what was pressed or typed, which IR661 holds it to, so it starts
+  // as nobody's. Whatever is written there still carries its own marks.
+  for (const [name, slice] of Object.entries(slices)) {
+    if (slice.visitor !== true) continue;
+    const own = marked('visitor', `the visitor's own "${name}"`);
+    const addressed = addressFields(slice.address).map(field => field.field);
+    if (addressed.length === 0) places.write('state', name, own);
+    else for (const field of Object.keys({ ...(isObject(slice.initial) ? slice.initial : {}), ...slice.shape.properties })) if (!addressed.includes(field)) places.write('state', `${name}.${field}`, own);
+  }
   for (const owner of Object.values(definition.owners)) {
     if (owner.code === undefined || Object.keys(owner.code).length === 0) continue;
     const code = marked('code', `the code of the owner "${owner.name}", which the check cannot read`);
@@ -351,7 +368,7 @@ function handlesRead(value: unknown): string[] {
 /** The words of a setting as a browser reads them: any case, and several apart by spaces, as in `section-a one-time-code`. */
 const tokensOf = (word: string): string[] => word.toLowerCase().trim().split(/\s+/);
 
-/** The state paths of the fields kept in the address, of every slice but a visitor's, which is refused whole. */
+/** The state paths of the fields kept in the address, of every slice. */
 export function addressedPaths(definition: Definition): { readonly slice: string; readonly field: string }[] {
-  return Object.entries(definition.contract.state).flatMap(([slice, card]) => (card.visitor === true ? [] : addressFields(card.address).map(field => ({ slice, field: field.field }))));
+  return Object.entries(definition.contract.state).flatMap(([slice, card]) => addressFields(card.address).map(field => ({ slice, field: field.field })));
 }

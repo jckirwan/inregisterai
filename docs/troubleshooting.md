@@ -285,7 +285,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR667 | `The action "list.find" changes "list.q", which "list-page" searches or sorts by, but does not go back to the first page.` | Add `"list.page": 1` to what the action sets |
 | IR668 | `"list-page" links to "/list?page=", which drops "q" from the address.` | Write `"to": "@address.page"`, which keeps the rest |
 | IR669 | `Nothing on "list-page" changes "list.q", which its call is asked with.` | Run an action that sets it from a control's event, or give the page links `@address.<name>`. A value nobody changes is written as it is |
-| IR670 | `The shared state "nearby" can be given a visitor's value (the visitor's own answer of "profile.get"), and is not marked as theirs.` | Add `"visitor": true` to the slice. It is then kept for that visitor only, emptied when they sign out or another signs in, and may not have an `address`. To keep a slice public, stop passing it their value. The value is followed through `sets`, `runs`, event args, local values, raises, and the answer of a call asked with it |
+| IR670 | `The shared state "nearby" can be given a visitor's value (the visitor's own answer of "profile.get"), and is not marked as theirs.` | Add `"visitor": true` to the slice. It is then kept for that visitor only and emptied when they sign out or another signs in. To keep a slice public, stop passing it their value. The value is followed through `sets`, `runs`, event args, local values, raises, and the answer of a call asked with it. The same code is said when an unmarked slice is what a visitor's own call is asked with |
 
 ### The door (IR901)
 

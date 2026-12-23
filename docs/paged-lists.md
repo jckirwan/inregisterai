@@ -68,6 +68,24 @@ layer.prime(asked.books.call, asked.books.input, books);
 
 This works for public calls only. A signed-in visitor's list is asked for in the browser: nothing says who a server's answer was drawn for, and `prime` does not take it.
 
+## A signed-in person's own list
+
+Orders, customers, messages. Use the recipe as it is, and say two things about it.
+
+```json
+"books.search": { "visitor": true, "backend": { "method": "GET", "path": "/v2/books", "api": "account" } }
+```
+
+```json
+"slices": { "books": { "visitor": true, "shape": { … }, "address": { … } } }
+```
+
+Mark the call `visitor`, or give it an API with a visitor's session. Then mark the slice it is asked with. Without that mark the check refuses it (IR670): the next person would get this one's search words and page. Add `"needs": "signed-in"` to the page.
+
+The address keeps what was pressed or typed: the search words, the order, the page and the size. It never holds a row or anything taken from one (IR661). So a link or a reload gives the same view, to whoever is signed in, with their own rows. When the visitor leaves, the slice goes back to its start and the address is written again without them.
+
+One number comes from their data. A link to page 9 of a list that now has 5 pages goes to page 5, so the address shows how many pages there are, as the last page link does.
+
 ## Your site's own routing
 
 The view is the query of the address, so your routing must carry it. `ir-page` draws the links and reads the address. Your site changes the address. It has to do three things.

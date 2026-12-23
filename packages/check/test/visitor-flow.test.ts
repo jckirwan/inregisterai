@@ -137,3 +137,51 @@ describe('IR670 a visitor\'s value reaches only a slice marked as theirs', () =>
     expect(refused({ nodes: [{ use: 'heading', props: { rank: 1 }, text: { text: fromMine } }, button({ action: 'plain.keep', args: { x: 'all' } })] })).toEqual([]);
   });
 });
+
+/** What the visitor pressed or typed may stand in the address; what was taken from their data may not (0092). */
+describe('a marked slice may keep what was pressed or typed in the address', () => {
+  const address = (given: Given): string[] => {
+    const codes = checkWith(definition => {
+      const d = definition as unknown as Loose;
+      const more: Loose = { purpose: 'Test.', shape: object({ q: words }), initial: { q: '' }, visitor: true, address: { q: 'q' } };
+      const actions: Loose = { 'list.find': { purpose: 'Searches.', takes: object({ q: words }), sets: { 'list.q': bind('args.q') } } };
+      Object.assign(d['contract'].state, { list: more });
+      Object.assign(d['contract'].actions, actions);
+      d['owners'].list = { name: 'list', file: 'state/list.json', purpose: 'Test.', slices: { list: more }, actions, extra: [] };
+      const returns = object({ x: words });
+      d['contract'].calls['me.mine'] = { purpose: 'Test.', backend: { method: 'GET', path: '/mine' }, returns, takes: object({ q: words }), visitor: true, changes: { by: [] } };
+      d['contract'].backend.paths['/mine'] = { get: { returns } };
+      for (const card of given.cards ?? []) d['entries'][card['name']] = card;
+      d['entries']['list-page'] = {
+        name: 'list-page', level: 'page', kind: 'composition', route: '/list-test', purpose: 'Test.', file: 'pages/list.json', address: ['list'],
+        content: (SAMPLE.entries['pricing-page'] as unknown as Loose)['content'],
+        data: { mine: { call: 'me.mine', input: { q: bind('state.list.q') } } }, composition: given.nodes ?? [],
+      };
+    });
+    return codes.filter(problem => problem.code === 'IR661' || problem.code === 'IR670').map(problem => problem.code);
+  };
+  const finds = (value: unknown): Loose => button({ action: 'list.find', args: { q: value } });
+  /** A composition given their data, which raises only what was typed in its own field. */
+  const box = (raised: Loose): Loose => ({
+    name: 'box', level: 'molecule', kind: 'composition', purpose: 'Test.', file: 'compositions/box.json',
+    props: object({ shown: words }),
+    text: { go: { shape: 'plain', required: true, purpose: 'Words.' } },
+    events: { find: object({ q: words }) },
+    composition: [{ use: 'text-field', props: { name: 'word' }, text: { label: bind('text.go') }, on: { change: { raise: 'find', args: { q: raised } } } }, { use: 'text', text: { text: bind('props.shown') } }],
+  });
+  const placed = [{ use: 'box', props: { shown: fromMine }, text: { go: bind('content.title') }, on: { find: { action: 'list.find', args: { q: bind('event.q') } } } }];
+
+  test('words typed, and a choice written in the definition', () => {
+    expect(address({ nodes: [label, field({ ...changes('list.find'), on: { change: { action: 'list.find', args: { q: bind('event.value') } } } }), finds('title')] })).toEqual([]);
+  });
+
+  test('what a composition raises carries what the raise hands over, not all it was given', () => {
+    expect(address({ cards: [box(bind('event.value'))], nodes: placed })).toEqual([]);
+    expect(address({ cards: [box(bind('props.shown'))], nodes: placed })).toEqual(['IR661']);
+  });
+
+  test('their data never, pressed, typed over or set from a slice of theirs that holds it', () => {
+    expect(address({ nodes: [finds(fromMine)] })).toEqual(['IR661']);
+    expect(address({ nodes: [label, field({ props: { name: 'word', value: fromMine }, on: { change: { action: 'list.find', args: { q: bind('event.value') } } } })] })).toEqual(['IR661']);
+  });
+});

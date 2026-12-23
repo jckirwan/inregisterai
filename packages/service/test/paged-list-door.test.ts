@@ -68,4 +68,21 @@ describe('the paged list at the door', () => {
     const problem = answer.problems.find(one => one.code === code);
     expect(problem?.fix).toBeString();
   });
+
+  // A signed-in person's own list: their rows, searched, sorted and paged by their API.
+  test('the same over a signed-in visitor\'s call asks for the slice to be marked, and is then accepted as it is', () => {
+    const theirs = (wiring: Wiring): void => void ((wiring['calls'] as Record<string, { visitor?: boolean }>)['books.search']!.visitor = true);
+    const unmarked = fresh();
+    const refused = unmarked.register(change(unmarked, theirs));
+    expect(refused.problems.filter(one => one.severity === 'error').map(one => [one.code, one.fix])).toEqual([['IR670', expect.stringContaining('Add "visitor": true to "books"')]]);
+    const registry = fresh();
+    const answer = registry.register(
+      change(registry, wiring => {
+        theirs(wiring);
+        (wiring.owners.books.slices.books as { visitor?: boolean }).visitor = true;
+      }),
+    );
+    expect(answer.problems.filter(one => one.severity === 'error')).toEqual([]);
+    expect(answer.accepted).toBe(true);
+  });
 });

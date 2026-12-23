@@ -46,3 +46,18 @@ export function pagedDefinition(): Definition {
   };
   return applyOverlay(loadDefinition(join(ROOT, 'definition')), overlay, join(ROOT, 'recipes', 'paged-list', 'recipe.json'));
 }
+
+/** The same, as a signed-in visitor's own list: the call marked `visitor`, on an API with their session, and the slice marked. */
+export function visitorPaged(): Definition {
+  const definition = structuredClone(pagedDefinition()) as unknown as {
+    manifest: Record<string, unknown>;
+    contract: { apis?: Record<string, unknown>; state: Record<string, Record<string, unknown>>; calls: Record<string, { visitor?: boolean; backend: Record<string, unknown> }> };
+    owners: Record<string, { slices: Record<string, Record<string, unknown>> }>;
+  };
+  definition.contract.apis = { account: { purpose: 'Accounts.', base: { $setting: 'account.url' }, session: { source: 'visitor-session' } } };
+  const call = definition.contract.calls['books.search'] as { visitor?: boolean; backend: Record<string, unknown> };
+  call.visitor = true;
+  call.backend['api'] = 'account';
+  for (const slice of [definition.contract.state['books'], definition.owners['books']?.slices['books']]) if (slice !== undefined) slice['visitor'] = true;
+  return definition as unknown as Definition;
+}

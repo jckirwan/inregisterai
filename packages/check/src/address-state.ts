@@ -48,7 +48,6 @@ function checkSlice(name: string, slice: StateSlice, where: string, out: Problem
   const address: unknown = slice.address;
   const at = `${where}.address`;
   const unwritable = (message: string, place: string, fix: string): void => void out.push(error('IR658', message, place, fix));
-  if (slice.visitor === true) out.push(error('IR661', `The shared state "${name}" is the visitor's own, and an address is kept in history, logs and links people send.`, at, 'Take "address" out. A visitor\'s value never goes in an address.'));
   if (slice.shareAcrossTabs === true) out.push(error('IR662', `The shared state "${name}" is both in the address and shared across tabs, so one tab would rewrite another's link.`, at, 'Take out "shareAcrossTabs", or "address".'));
   if (!isObject(address)) return unwritable(`"address" of "${name}" is not an object of field names.`, at, 'Write "address": { "<field>": "<name in the address>" }.');
   if (!isObject(slice.initial) || (slice.shape.properties === undefined && slice.shape.values === undefined)) {
