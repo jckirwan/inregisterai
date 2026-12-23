@@ -186,7 +186,10 @@ describe("the registry's gateway", () => {
 
   test("an input cannot leave the API's own address", async () => {
     await setUp();
-    for (const slug of ['../../admin', '//evil.example', '@evil.example']) expect((await call('a', 'cms.entry', { slug })).status).toBe(200);
+    for (const slug of ['a/b', '//evil.example', '@evil.example']) expect((await call('a', 'cms.entry', { slug })).status).toBe(200);
+    const before = sent.length;
+    expect((await call('a', 'cms.entry', { slug: '../../admin' })).status).toBe(400);
+    expect(sent).toHaveLength(before);
     for (const one of sent.filter(item => item.project === 'a')) expect(new URL(one.url).origin).toBe('https://cms.example');
   });
 

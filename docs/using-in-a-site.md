@@ -386,7 +386,7 @@ createGateway({
 });
 ```
 
-- `send` adds the token, so the connector never holds one. It goes only to the API's own address, with the call's own method (`GET` or `POST` for a call that names only its API), and it stops working when the call ends. For a `site-token` API it sends only `GET`, so a GraphQL service must answer reads by `GET`. The connector is made anew for each call, so make the tool's client inside it.
+- `send` adds the token, so the connector never holds one. It sends nothing more once the visitor has signed out. It goes only to the API's own address, with the call's own method (`GET` or `POST` for a call that names only its API), and it stops working when the call ends. For a `site-token` API it sends only `GET`, so a GraphQL service must answer reads by `GET`. The connector is made anew for each call, so make the tool's client inside it.
 - The registry's own gateway takes no connectors. Mount your own for these calls.
 
 ## Following a registry live

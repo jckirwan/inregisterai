@@ -16,10 +16,10 @@
 5. **A call may name only its API and whether it reads:** `"backend": { "api": "shop", "reads": true }`. It is for a call whose method and path say nothing, such as a GraphQL one, where a read is sent by POST too. `reads` stands where `GET` stands for a REST call: only a call that reads may have `changes`, be named in `invalidates`, or use a site's own token. A call has a method and a path, or `reads`, never both (IR673). The GraphQL document stays in the site's connector, found by the call's name.
 6. **A token still lives only in the gateway.** An API with a session source takes no connector in the browser. Its connector is given to the site's own gateway, and what 0060 promises is held by the gateway and not left to the connector:
    - The connector is handed a `send` in place of `fetch`. The gateway adds the token and the secret headers inside `send`, so the connector never sees them, and nothing sent another way carries them.
-   - `send` goes only under the API's own address, follows no redirect, sends only allowed headers, and uses only the card's method. A call with no method may use `GET` or `POST`.
+   - `send` goes only under the API's own address, to no path with a `.` or `..` step once it is decoded, follows no redirect, sends only allowed headers, and uses only the card's method. A call with no method may use `GET` or `POST`.
    - A `site-token` call sends only `GET`, whatever the card says. GraphQL over HTTP allows no mutation by `GET`, so 0060's "only reads" still holds on the wire.
    - A connector is made anew for each call, so a tool's own cache cannot give one visitor another's answer.
-   - The call ends at its `wait`, and `send` works no longer. Only a refusal's status is read from an error, and its words go nowhere. A 401 is refreshed once, as before.
+   - The call ends at its `wait`, and `send` works no longer. Nor does it once the visitor has signed out, also when their session was renewed meanwhile. Only a refusal's status is read from an error, and its words go nowhere. A 401 is refreshed once, as before.
    - **The registry's own gateway takes no connectors.** It runs no code of a site, and a call that names only its API gets the same 404 as one that is not there.
 7. **A success with no body is `{}`,** in the client and in the gateway, and is held to what the call `returns`. An action that promised more than that fails and sets nothing.
 
