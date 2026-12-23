@@ -10,12 +10,12 @@ Put `connector.ts` in your own code, then give it to the client when you make it
 const client = createClient({
   baseUrl: '',                                  // the instance already knows its base address
   connector: axiosConnector(api),               // the app's own backend
-  connectors: { shop: axiosConnector(shopApi) } // another API, by its name
+  connectors: { shop: axiosConnector(shopApi, { api: 'shop' }) } // another API, by its name
 });
 ```
 
 - `baseUrl` is `''` or the same text as the instance's `baseURL`. Either way the base is added once. A different relative text would be added on top of it.
-- A whole address (another API's) is sent as it is. The instance still adds its own headers, so use one instance per backend: a token meant for one must not reach another.
+- A whole address (another API's) is sent as it is. The instance still adds its own headers, so use one instance per backend: a token meant for one must not reach another. An instance refuses a call to an API other than the one named in `api`.
 - If a response interceptor already returns `response.data`, pass `{ unwrapped: true }`.
 - If you set `paramsSerializer`, the query is handed to it as values. If not, the address is sent as the contract wrote it.
 - Turn off any caching adapter on this instance. The contract's cache is the only one.

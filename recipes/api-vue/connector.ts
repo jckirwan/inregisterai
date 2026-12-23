@@ -27,9 +27,11 @@ export interface VueConnectorOptions {
   readonly calls?: Readonly<Record<string, Ask>>;
   /** Sends every call that `calls` does not name, to the address the contract gives. */
   readonly fetcher?: Fetcher;
+  /** The API `fetcher` is for, by its name in the contract. Left out, it is your own backend, and a call to any other API is refused. */
+  readonly api?: string;
 }
 
-export function vueConnector({ calls = {}, fetcher }: VueConnectorOptions): (request: Request) => Promise<unknown> {
+export function vueConnector({ calls = {}, fetcher, api }: VueConnectorOptions): (request: Request) => Promise<unknown> {
   return async request => {
     const { signal } = request;
     signal?.throwIfAborted();
@@ -37,6 +39,8 @@ export function vueConnector({ calls = {}, fetcher }: VueConnectorOptions): (req
     let send: () => Promise<unknown>;
     if (own !== undefined) send = () => own(request.input, { signal, request });
     else if (fetcher !== undefined) {
+      // An instance may add your token to everything it sends, so it is never used for an API it was not given for.
+      if (request.api !== api) throw new Error(`The call "${request.name}" was not sent: it goes to ${request.api === undefined ? 'your own backend' : `the API "${request.api}"`}, and this "fetcher" is for ${api === undefined ? 'your own backend' : `"${api}"`}.`);
       send = () =>
         fetcher(request.url, {
           method: request.method,

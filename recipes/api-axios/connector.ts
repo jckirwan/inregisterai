@@ -6,6 +6,8 @@ import type { AxiosInstance, AxiosRequestConfig } from 'axios';
 
 /** What the connector reads of a request the contract client hands it. */
 export interface ContractRequest {
+  readonly name?: string;
+  readonly api?: string;
   readonly method: string;
   /** The whole address, with the query string. */
   readonly url: string;
@@ -18,6 +20,8 @@ export interface ContractRequest {
 export interface AxiosConnectorOptions {
   /** Say true when a response interceptor of the instance already resolves with the data, not the response. */
   readonly unwrapped?: boolean;
+  /** The API this instance is for, by its name in the contract. Left out, it is your own backend, and a call to any other API is refused. */
+  readonly api?: string;
 }
 
 /** The address as the instance should be given it, so its base address is in it exactly once. */
@@ -55,6 +59,8 @@ const succeeded = (status: number): boolean => status >= 200 && status < 300;
 
 export function axiosConnector(api: AxiosInstance, options: AxiosConnectorOptions = {}): (request: ContractRequest) => Promise<unknown> {
   return async request => {
+    // The instance adds your headers and tokens to everything it sends, so it is never used for an API it was not given for.
+    if (request.api !== options.api) throw new Error(`The call "${request.name ?? request.url}" was not sent: it goes to ${request.api === undefined ? 'your own backend' : `the API "${request.api}"`}, and this axios instance is for ${options.api === undefined ? 'your own backend' : `"${options.api}"`}.`);
     const to = address(request.url, api.defaults.baseURL);
     // Only a site with its own serializer has the address taken apart. Without one it is sent exactly as it was written.
     const split = api.defaults.paramsSerializer === undefined ? { url: to.url } : query(to.url, request.input);

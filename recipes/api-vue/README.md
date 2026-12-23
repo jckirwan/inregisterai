@@ -23,6 +23,7 @@ createApp(App).use(createPinia()).provide(contractKey, layer).mount('#app');
 
 - A call named in `calls` goes to your function. The rest go through `fetcher`.
 - Your function must pass `signal` to its request, throw on a refusal, and always ask the backend.
+- `fetcher` sends only to your own backend. For another API make a second connector with `api: 'shop'` and its own instance, and give it as `connectors: { shop: ... }`. Your headers then never reach the wrong one.
 - With `fetcher`, retries are off and the instance's `baseURL` is not used: the address is already whole.
 - ofetch drops its own `timeout` when it is given a signal. Set `wait` on the call in the contract.
 - A call to an API with a session source goes through the gateway, never through this.
