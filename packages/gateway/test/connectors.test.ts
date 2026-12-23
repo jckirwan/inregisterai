@@ -63,7 +63,8 @@ function start(connectors: Readonly<Record<string, GatewayConnector>> = {}, answ
     ...more,
   });
   const ask = (name: string, input: unknown = {}, session = 'good'): Promise<Response> => made.handle(new Request(`${SITE}/ir-gateway/call/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: `__Host-ir-session=${session}` }, body: JSON.stringify({ input }) }));
-  return { ask, sent, logged };
+  const signOut = (session = 'good'): Promise<Response> => made.handle(new Request(`${SITE}/ir-gateway/sign-out`, { method: 'POST', headers: { cookie: `__Host-ir-session=${session}` } }));
+  return { ask, sent, logged, signOut, made };
 }
 
 describe('a call with a connector on the server', () => {
@@ -144,10 +145,16 @@ describe('a call with a connector on the server', () => {
 describe('what a connector may send', () => {
   const sends = (go: (send: GatewaySend) => Promise<unknown>) => ({ shop: (send: GatewaySend) => async () => (await go(send), {}) });
 
-  test.each(['https://elsewhere.example/graphql', 'https://shop.example/admin', 'https://shop.example/graphql/../admin', 'https://shop.example/graphqlx', 'http://shop.example/graphql', 'https://shop.example:444/graphql'])('never to %s', async url => {
+  test.each(['https://elsewhere.example/graphql', 'https://shop.example/admin', 'https://shop.example/graphql/../admin', 'https://shop.example/graphql/..%2fadmin', 'https://shop.example/graphql/%2e%2e%2Fadmin', 'https://shop.example/graphql/a%5C..%5C..%5Cadmin', 'https://shop.example/graphql/.%2fa', 'https://shop.example/graphqlx', 'http://shop.example/graphql', 'https://shop.example:444/graphql'])('never to %s', async url => {
     const { ask, sent } = start(sends(send => send(url)));
     expect((await ask('shop.orders')).status).toBe(502);
     expect(sent).toEqual([]);
+  });
+
+  test('a slash inside one part of the address is the API\'s own to read', async () => {
+    const { ask, sent } = start(sends(send => send('https://shop.example/graphql/a%2Fb..c')));
+    expect((await ask('shop.orders')).status).toBe(200);
+    expect(sent[0]?.url).toBe('https://shop.example/graphql/a%2Fb..c');
   });
 
   test('only headers that are allowed, and never over the token', async () => {
@@ -204,4 +211,84 @@ test('an empty success from an API is an empty answer', async () => {
   const response = await ask('shop.rest', { id: '1' });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({});
+});
+
+describe('a connector still at work when its visitor signs out', () => {
+  /** Sends once, waits to be let on, and sends again. */
+  function twice() {
+    let first = (): void => undefined;
+    let on = (): void => undefined;
+    const sentOnce = new Promise<void>(done => (first = done));
+    const letOn = new Promise<void>(done => (on = done));
+    let second: unknown;
+    const connector: GatewayConnector = send => async () => {
+      await send('https://shop.example/graphql', { method: 'POST', body: 'first' });
+      first();
+      await letOn;
+      second = await send('https://shop.example/graphql', { method: 'POST', body: 'second' }).then(() => 'sent', (problem: unknown) => String(problem));
+      return {};
+    };
+    return { connector, sentOnce, letOn: () => on(), second: () => second };
+  }
+
+  test('sends nothing more, and its answer is given to no one', async () => {
+    const work = twice();
+    const { ask, sent, signOut } = start({ shop: work.connector });
+    const going = ask('shop.pay');
+    await work.sentOnce;
+    await signOut();
+    work.letOn();
+    expect((await going).status).toBe(401);
+    expect(work.second()).toContain('signed out');
+    expect(sent.map(one => one.body)).toEqual(['first']);
+  });
+
+  test('the same when the session was renewed by another call meanwhile, and the new one is signed out', async () => {
+    const work = twice();
+    let asked = 0;
+    const { ask, sent, signOut } = start({ shop: send => (asked++ === 0 ? work.connector(send) : graphql(send)) }, ({ body, headers }) => (body === 'first' || headers['authorization'] === 'Bearer example-token-new' ? Response.json({ data: {} }) : Response.json({ errors: [{ message: '', extensions: { code: 401 } }] })));
+    const going = ask('shop.pay', {}, 'old');
+    await work.sentOnce;
+    expect((await ask('shop.orders', {}, 'old')).headers.get('set-cookie')).toContain('=new');
+    const before = sent.length;
+    await signOut('new');
+    work.letOn();
+    expect((await going).status).toBe(401);
+    expect(work.second()).toContain('signed out');
+    expect(sent).toHaveLength(before);
+  });
+
+  test('the same when the site says the session was revoked, and not when only another visitor signs out', async () => {
+    const revoked = twice();
+    const one = start({ shop: revoked.connector });
+    const going = one.ask('shop.pay');
+    await revoked.sentOnce;
+    one.made.forget('good');
+    revoked.letOn();
+    expect((await going).status).toBe(401);
+    expect(one.sent).toHaveLength(1);
+
+    const kept = twice();
+    const two = start({ shop: kept.connector });
+    const still = two.ask('shop.pay');
+    await kept.sentOnce;
+    await two.signOut('other');
+    kept.letOn();
+    expect((await still).status).toBe(200);
+    expect(two.sent).toHaveLength(2);
+  });
+
+  test('a body still being read when the visitor signs out is not sent', async () => {
+    let close = (): void => undefined;
+    let reading = (): void => undefined;
+    const begun = new Promise<void>(done => (reading = done));
+    const body = new ReadableStream({ start(controller) { close = () => { controller.enqueue(new TextEncoder().encode('{}')); controller.close(); }; } });
+    const { ask, sent, signOut } = start({ shop: send => async () => { const going = send('https://shop.example/graphql', { method: 'POST', body, duplex: 'half' } as RequestInit); reading(); await going; return {}; } });
+    const going = ask('shop.pay');
+    await begun;
+    await signOut();
+    close();
+    expect((await going).status).toBe(401);
+    expect(sent).toEqual([]);
+  });
 });

@@ -10,10 +10,10 @@ For Microsoft Entra ID (Microsoft 365), Google, Okta, Auth0, Keycloak and any ot
 4. Set `SITE_ORIGIN`, `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` in your server's environment.
 5. With the provider, register a web app with exactly `<SITE_ORIGIN>/sign-in/callback` as its redirect address, and `<SITE_ORIGIN>/` as its sign-out address.
 6. Write a store over your own database: the three functions in `server/store.ts`. The one there is for development only.
-7. Mount both:
+7. Write `clientOf` in `sign-in.ts`, so each caller is limited, and mount both:
 
 ```ts
-const gateway = createGateway({ ...yours, adapters: { 'company-id': companyId }, maxAge });
+const gateway = createGateway({ ...yours, clientOf, adapters: { 'company-id': companyId }, maxAge });
 
 if (gateway.owns(request.url)) return gateway.handle(request);
 if (signIn.owns(request.url)) return signIn.handle(request);
@@ -65,6 +65,6 @@ Set these in `sign-in.ts`. A provider not named here needs only its issuer addre
 - A refresh token that is dropped is revoked too: after a new sign-in in the same browser, a person `allow` refuses, or a fault. If that fails it is logged, and stops no one.
 - A sign-in that runs out is only forgotten. Set the provider's refresh tokens to last no longer than `lasts`.
 - `/leave` puts no ID token in the address, so some providers ask the person to confirm.
-- `/sign-in/start` is open to anyone and writes to your store. Give `over` the limit your other public routes have.
+- `/sign-in/start` is open to anyone and writes to your store. `over` limits each caller, in `sign-in.ts` to as many a minute as the gateway takes.
 
 A person's subject is the issuer and the provider's `sub` together. If you change the provider, everyone is someone new.

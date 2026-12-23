@@ -7,7 +7,7 @@
  * keep: it must SET each header on that address, replacing what the visitor sent (see README.md).
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { goTo, placeOnSite, plain, reasonOf, siteOrigin } from './sessions.ts';
+import { endReplaced, goTo, placeOnSite, plain, reasonOf, sessionIn, siteOrigin, tooMany } from './sessions.ts';
 import type { Cookies, Sessions } from './sessions.ts';
 
 export interface BehindProxyOptions {
@@ -25,6 +25,10 @@ export interface BehindProxyOptions {
   readonly failedPage: string;
   /** The one address the proxy protects. Default `/sign-in/proxy`. */
   readonly path?: string;
+  /** Give `session => gateway.forget(session)`, so the gateway drops what it knew of a session a new sign-in replaces. */
+  readonly onEnd?: (session: string) => void;
+  /** True refuses the request with 429. Give the limit your other public routes have. */
+  readonly over?: (request: Request) => boolean;
   readonly log?: (line: string) => void;
 }
 
@@ -33,6 +37,7 @@ const digest = (text: string): Buffer => createHash('sha256').update(text).diges
 
 export function createBehindProxy(options: BehindProxyOptions): { owns(url: string): boolean; handle(request: Request): Promise<Response> } {
   const origin = siteOrigin(options.site);
+  const log = options.log ?? ((): void => undefined);
   const path = options.path ?? '/sign-in/proxy';
   const failedPage = placeOnSite(origin, options.failedPage);
   if (failedPage === undefined) throw new Error('failedPage must be a path on this site, such as "/".');
@@ -47,6 +52,7 @@ export function createBehindProxy(options: BehindProxyOptions): { owns(url: stri
   return {
     owns: url => new URL(url, origin).pathname === path,
     async handle(request) {
+      if (options.over?.(request) === true) return tooMany();
       if (!this.owns(request.url)) return plain(404, 'Nothing is served at this address.');
       if (request.method !== 'GET') return plain(405, 'Sign in with GET.');
       try {
@@ -59,9 +65,11 @@ export function createBehindProxy(options: BehindProxyOptions): { owns(url: stri
         if (id.length > 1000 || /[,;\s]/.test(id)) throw new Error('the proxy gave more than one id: it must set the header, not add to it');
         const attributes = Object.fromEntries(Object.entries(options.attributeHeaders ?? {}).map(([name, header]) => [name, read(request, header).split(';').filter(one => one !== '')]));
         const { session, maxAge } = await options.sessions.begin({ issuer: options.issuer, id, attributes });
+        const old = sessionIn(request, options.cookies);
+        if (old !== undefined) await endReplaced(options.sessions, old, options.onEnd, log);
         return goTo(placeOnSite(origin, new URL(request.url).searchParams.get('returnTo')) ?? `${origin}/`, [options.cookies.set(session, maxAge)]);
       } catch (problem) {
-        options.log?.(`sign-in: refused (${reasonOf(problem)})`);
+        log(`sign-in: refused (${reasonOf(problem)})`);
         return goTo(failedPage);
       }
     },

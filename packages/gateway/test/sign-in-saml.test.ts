@@ -5,7 +5,7 @@ import { createServiceProvider } from '../../../recipes/sign-in-saml/service-pro
 import type { ServiceProviderOptions } from '../../../recipes/sign-in-saml/service-provider.ts';
 import { createSessions, developmentStore, placeOnSite } from '../../../recipes/sign-in-saml/sessions.ts';
 import type { Cookies, ForBackend, Store } from '../../../recipes/sign-in-saml/sessions.ts';
-import { clearSessionCookie, createGateway, sessionCookie } from '../src/index.ts';
+import { clearSessionCookie, createGateway, limitCallers, sessionCookie } from '../src/index.ts';
 import type { GatewayContract } from '../src/index.ts';
 import { ANSWER, Browser, ENTITY, IDP, IDP_LOGOUT, IDP_SIGN_IN, SITE, asQuery, assertion, base64, encrypt, logoutRequest, logoutResponse, makeKeys, readMessage, response, sign } from './saml-identity-provider.ts';
 import type { Says } from './saml-identity-provider.ts';
@@ -152,11 +152,11 @@ describe('signing in, with the site as the service provider', () => {
   test('an encrypted assertion is read with the site key, and its signature still counts', async () => {
     const one = site({ provider: { decryption: { privateKey: siteKeys.privateKey, certificate: siteKeys.certificate } } });
     const id = await begin(one.browser);
-    const good = response(id, await encrypt(sign(assertion(id), 'Assertion', idpKeys), siteKeys.certificate));
+    const good = sign(response(id, await encrypt(sign(assertion(id), 'Assertion', idpKeys), siteKeys.certificate)), 'Response', idpKeys);
     expect((await one.browser.post('/sign-in/answer', { SAMLResponse: base64(good) })).headers.get('location')).toBe(`${SITE}/orders?month=5`);
     const two = site({ provider: { decryption: { privateKey: siteKeys.privateKey, certificate: siteKeys.certificate } } });
     const other = await begin(two.browser);
-    const unsigned = response(other, await encrypt(assertion(other), siteKeys.certificate));
+    const unsigned = sign(response(other, await encrypt(assertion(other), siteKeys.certificate)), 'Response', idpKeys);
     await expectRefused(two, await two.browser.post('/sign-in/answer', { SAMLResponse: base64(unsigned) }), /signature/i);
   });
 
@@ -251,6 +251,146 @@ describe('answers that are refused', () => {
     await expectRefused(one, await one.browser.send('/sign-in/answer', { ...form, headers: { 'content-type': 'application/json' }, body: '{}' }), /not a form/);
     await expectRefused(one, await one.browser.send('/sign-in/answer', { ...form, body: `SAMLResponse=${'A'.repeat(600 * 1024)}` }), /too large/);
   });
+});
+
+describe('a message costs little to refuse', () => {
+  const decryption = { privateKey: siteKeys.privateKey, certificate: siteKeys.certificate };
+  const timed = async (go: () => Promise<Response>): Promise<{ readonly answer: Response; readonly took: number }> => {
+    const began = performance.now();
+    const answer = await go();
+    return { answer, took: performance.now() - began };
+  };
+  const many = (id: string, count: number): string => response(id, '<b/>'.repeat(count));
+  /** The most a stranger may send: a signature to work through, and as much round it as the limits allow. */
+  const forged = (uri: string): string => `<Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><Reference URI="#${uri}"><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><DigestValue>AA==</DigestValue></Reference></SignedInfo><SignatureValue>AAAA</SignatureValue></Signature>`;
+
+  test('one with too many parts is refused before it is read, and does not use up the request', async () => {
+    const one = site();
+    const id = await begin(one.browser);
+    const { answer, took } = await timed(() => one.browser.post('/sign-in/answer', { SAMLResponse: base64(many(id, 12_000)) }));
+    await expectRefused(one, answer, /too many parts/);
+    expect(took).toBeLessThan(500);
+    expect((await one.browser.post('/sign-in/answer', { SAMLResponse: base64(signedAnswer(id)) })).headers.get('location')).toBe(`${SITE}/orders?month=5`);
+  });
+
+  test('the most that is let through is refused in under a second', async () => {
+    const one = site({ idp: { certificates: [idpKeys.certificate, nextKeys.certificate] } });
+    const id = await begin(one.browser);
+    const parts = 1900;
+    const names = (count: number, of: (index: number) => string): string => Array.from({ length: count }, (_, index) => of(index)).join('');
+    const attributes = names(5, index => ` a${index}=""`);
+    for (const inside of [`<b${attributes}/>`.repeat(parts), `<b>${'x'.repeat(20)}`.repeat(parts / 2) + '</b>'.repeat(parts / 2), names(3000, index => ` xmlns:n${index}="u"`).replace(/^/, '<b') + '>' + '<b xmlns:z="u"/>'.repeat(parts - 2) + '</b>']) {
+      const xml = `<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" ID="x" InResponseTo="${id}">${forged('x')}<saml:Assertion xmlns:saml="u" ID="y">${forged('y')}${inside}</saml:Assertion></samlp:Response>`;
+      const { answer, took } = await timed(() => one.browser.post('/sign-in/answer', { SAMLResponse: base64(xml) }));
+      await expectRefused(one, answer, /signature/i);
+      expect(took).toBeLessThan(1000);
+    }
+  });
+
+  test('a large real answer is taken: sixty attributes and three hundred groups, in the open and encrypted', async () => {
+    const attributes = { ...Object.fromEntries(Array.from({ length: 60 }, (_, index) => [`urn:oid:1.3.6.1.4.1.5923.1.1.1.${index}`, [`value ${index}`]])), member: Array.from({ length: 300 }, (_, index) => `urn:mace:example.edu:groups:department-${index}:members-of-a-long-name`) };
+    const one = site({ provider: { decryption } });
+    for (const wrap of [async (xml: string) => xml, (xml: string) => encrypt(xml, siteKeys.certificate)]) {
+      const id = await begin(one.browser);
+      const whole = sign(response(id, await wrap(sign(assertion(id, { attributes }), 'Assertion', idpKeys))), 'Response', idpKeys);
+      expect((await one.browser.post('/sign-in/answer', { SAMLResponse: base64(whole) })).headers.get('location')).toBe(`${SITE}/orders?month=5`);
+    }
+  });
+
+  test('with a decryption key, nothing is decrypted that the identity provider did not sign', async () => {
+    const one = site({ provider: { decryption } });
+    const id = await begin(one.browser);
+    const hidden = await encrypt(many(id, 14_000).replaceAll('samlp:Response', 'saml:Assertion'), siteKeys.certificate);
+    const { answer, took } = await timed(() => one.browser.post('/sign-in/answer', { SAMLResponse: base64(response(id, hidden)) }));
+    await expectRefused(one, answer, /Invalid document signature/);
+    expect(took).toBeLessThan(500);
+    expect(() => site({ provider: { decryption, requireSignedAnswer: false } })).toThrow('requireSignedAnswer');
+  });
+
+  test('a logout message is held to the same, by either way in, and to a size once it is unpacked', async () => {
+    const one = site({ idp: { logoutUrl: IDP_LOGOUT }, provider: { signing: { privateKey: siteKeys.privateKey, certificates: [siteKeys.certificate] } } });
+    const flat = `<samlp:LogoutRequest xmlns:samlp="p" ID="x">${'<b/>'.repeat(12_000)}</samlp:LogoutRequest>`;
+    const wide = `<samlp:LogoutRequest xmlns:samlp="p" ID="x">${'x'.repeat(8_000_000)}</samlp:LogoutRequest>`;
+    for (const name of ['SAMLRequest', 'SAMLResponse'] as const) {
+      const posted = await timed(() => one.browser.post('/sign-in/logout', { [name]: base64(flat) }));
+      expect(posted.took).toBeLessThan(500);
+      expect(one.log.at(-1)).toMatch(/too many parts/);
+      for (const [xml, why] of [[flat, /too many parts/], [wide, /too large/]] as const) {
+        const got = await timed(() => one.browser.send(`/sign-in/logout?${asQuery(name, xml, strangerKeys)}`));
+        expect(got.took).toBeLessThan(500);
+        expect(one.log.at(-1)).toMatch(why);
+      }
+    }
+    const good = asQuery('SAMLRequest', logoutRequest('person-one', idpKeys), idpKeys);
+    for (const query of [`${good}&SAMLRequest=AAAA`, good.replace('SAMLRequest=', 'SAMLRequest=%zz'), 'SAMLRequest=not%20packed', 'x=1']) expect((await one.browser.send(`/sign-in/logout?${query}`)).headers.get('location')?.startsWith(IDP_LOGOUT) ?? false).toBe(false);
+    expect((await one.browser.send(`/sign-in/logout?${good}`)).status).toBe(303);
+  });
+});
+
+describe('a new sign-in in the same browser', () => {
+  const sessionIn = (browser: Browser): string => browser.cookies.get(SESSION)?.value.split(/~|%7E/i).at(-1) ?? '';
+
+  test('ends the session that was there, and the gateway is told', async () => {
+    const ended: string[] = [];
+    const one = site({ provider: { onEnd: session => void ended.push(session) } });
+    await signIn(one.browser);
+    const first = sessionIn(one.browser);
+    await signIn(one.browser, { nameId: 'person-two' });
+    expect(await one.sessions.read(first)).toBeUndefined();
+    expect(ended).toEqual([first]);
+    expect(await one.sessions.read(sessionIn(one.browser))).toMatchObject({ id: 'person-two' });
+  });
+
+  test('ends the one before it when two were begun at once, and leaves other browsers alone', async () => {
+    const one = site();
+    const other = new Browser(one.serve);
+    await signIn(other);
+    const ids = [await begin(one.browser), await begin(one.browser)];
+    const made: string[] = [];
+    for (const id of ids) {
+      await one.browser.post('/sign-in/answer', { SAMLResponse: base64(signedAnswer(id)) });
+      made.push(sessionIn(one.browser));
+    }
+    expect(await one.sessions.read(made[0] ?? '')).toBeUndefined();
+    expect(await one.sessions.read(made[1] ?? '')).toBeDefined();
+    expect(await isSignedIn(other)).toBe(true);
+  });
+
+  test('a session that waits to be ended is not readable in the store', async () => {
+    const inner = developmentStore();
+    const values: string[] = [];
+    const one = site({ store: { ...inner, set: async (key, value, until) => (values.push(key, value), inner.set(key, value, until)) } });
+    await signIn(one.browser);
+    const first = sessionIn(one.browser);
+    await signIn(one.browser);
+    expect(first).toHaveLength(64);
+    expect(values.join()).not.toContain(first);
+  });
+
+  test('is kept when the old one cannot be ended, and that is logged', async () => {
+    const one = site({ provider: { onEnd: () => { throw new Error('down'); } } });
+    await signIn(one.browser);
+    expect((await signIn(one.browser, { nameId: 'person-two' })).headers.get('location')).toBe(`${SITE}/orders?month=5`);
+    expect(await one.sessions.read(sessionIn(one.browser))).toMatchObject({ id: 'person-two' });
+    expect(one.log.at(-1)).toContain('could not be ended');
+  });
+});
+
+test('a caller over the limit is refused on every address of the sign-in', async () => {
+  const one = site({ provider: { over: request => request.headers.get('x-test') === 'over' } });
+  for (const [method, path] of [['GET', 'start'], ['POST', 'answer'], ['GET', 'metadata'], ['POST', 'logout'], ['POST', 'sign-out']] as const) {
+    const answer = await one.browser.send(`/sign-in/${path}`, { method, headers: { 'x-test': 'over' } });
+    expect(answer.status).toBe(429);
+    expect(answer.headers.get('retry-after')).toBe('30');
+  }
+  expect((await one.browser.send('/sign-in/start')).status).toBe(303);
+});
+
+test('limitCallers counts each caller apart, and a home as one', () => {
+  const over = limitCallers(request => request.headers.get('x-test') ?? '', 2);
+  const from = (address: string): boolean => over(new Request(SITE, { headers: { 'x-test': address } }));
+  expect([from('192.0.2.1'), from('192.0.2.1'), from('192.0.2.1'), from('192.0.2.2')]).toEqual([false, false, true, false]);
+  expect([from('2001:db8::1'), from('2001:db8::2'), from('2001:db8::3')]).toEqual([false, false, true]);
 });
 
 describe('where a person goes next stays on the site', () => {
@@ -437,7 +577,7 @@ describe('signing out', () => {
 describe('behind a web server that is the service provider', () => {
   const secret = 'example-secret-example-secret-example-secret';
   const next = 'example-secret-next-example-secret-next';
-  function behind(proxySecrets: readonly string[] = [secret]) {
+  function behind(proxySecrets: readonly string[] = [secret], more: Partial<Parameters<typeof createBehindProxy>[0]> = {}) {
     const log: string[] = [];
     const sessions = createSessions({ store: developmentStore(), forBackend: { makeToken: async person => `stand-in-token-for-${person.id}-${person.attributes['affiliation']?.join('+') ?? ''}` } });
     const sent: (string | null)[] = [];
@@ -448,9 +588,9 @@ describe('behind a web server that is the service provider', () => {
       clientOf: () => 'test-caller',
       fetch: async (_url, init) => (sent.push(new Headers(init.headers).get('authorization')), Response.json({ name: 'Ada' })),
     });
-    const proxy = createBehindProxy({ site: SITE, issuer: IDP, proxySecrets, attributeHeaders: { affiliation: 'x-sign-in-affiliation' }, sessions, cookies: { set: (session, maxAge) => sessionCookie(session, { adapter: 'single-sign-on', maxAge }), clear: () => clearSessionCookie() }, failedPage: '/sign-in-failed', log: line => log.push(line) });
+    const proxy = createBehindProxy({ site: SITE, issuer: IDP, proxySecrets, attributeHeaders: { affiliation: 'x-sign-in-affiliation' }, sessions, cookies: { set: (session, maxAge) => sessionCookie(session, { adapter: 'single-sign-on', maxAge }), clear: () => clearSessionCookie() }, failedPage: '/sign-in-failed', log: line => log.push(line), ...more });
     const browser = new Browser(async request => (gateway.owns(request.url) ? gateway.handle(request) : proxy.owns(request.url) ? proxy.handle(request) : new Response('a page')));
-    return { browser, log, sent };
+    return { browser, log, sent, sessions };
   }
   const from = (headers: Record<string, string>): RequestInit => ({ headers });
 
@@ -460,6 +600,19 @@ describe('behind a web server that is the service provider', () => {
     expect(landed.headers.get('location')).toBe(`${SITE}/orders`);
     expect((await callOrders(one.browser)).status).toBe(200);
     expect(one.sent).toEqual(['Bearer stand-in-token-for-abc@example.edu-staff+member']);
+  });
+
+  test('a new sign-in ends the session this browser had, is kept when that fails, and a caller over the limit is refused', async () => {
+    const ended: string[] = [];
+    const one = behind([secret], { onEnd: session => { ended.push(session); throw new Error('down'); }, over: request => request.headers.has('x-test-over') });
+    const headers = { 'x-sign-in-proof': secret, 'x-sign-in-id': 'person-one' };
+    await one.browser.send('/sign-in/proxy', from(headers));
+    const first = one.browser.cookies.get(SESSION)?.value.split(/~|%7E/i).at(-1) ?? '';
+    await one.browser.send('/sign-in/proxy', from({ ...headers, 'x-sign-in-id': 'person-two' }));
+    expect(await one.sessions.read(first)).toBeUndefined();
+    expect(ended).toEqual([first]);
+    expect(await isSignedIn(one.browser)).toBe(true);
+    expect((await one.browser.send('/sign-in/proxy', from({ ...headers, 'x-test-over': '1' }))).status).toBe(429);
   });
 
   test('headers a visitor sends are refused, there and on every other address', async () => {

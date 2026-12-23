@@ -97,12 +97,13 @@ describe('the generated client', () => {
   test('a path blank refuses a value that would change which address is called', async () => {
     const { fetch: send, seen } = fake();
     const api = client.createClient({ baseUrl: 'https://api', fetch: send });
-    for (const id of ['..', '.', '']) {
+    for (const id of ['..', '.', '', '../../admin', 'a/../b', './a', 'a/..', '..\\admin']) {
       await expect(api.call('member.remove' as never, { id } as never)).rejects.toThrow('would change which address');
     }
     await expect(api.call('member.remove' as never, { id: { x: 1 } } as never)).rejects.toThrow('string or a number');
     await api.call('member.find' as never, { id: '..a' } as never);
-    expect(seen).toEqual([{ url: 'https://api/v2/team/members/..a', method: 'GET' }]);
+    await api.call('member.find' as never, { id: 'a/b..c' } as never);
+    expect(seen).toEqual([{ url: 'https://api/v2/team/members/..a', method: 'GET' }, { url: 'https://api/v2/team/members/a%2Fb..c', method: 'GET' }]);
   });
 
   test('a missing path blank is said by name', async () => {

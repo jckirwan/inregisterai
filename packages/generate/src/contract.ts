@@ -238,6 +238,8 @@ export function contractFiles(definition: Definition): OutputFile[] {
     '    delete rest[field];',
     '    return encodeURIComponent(text);',
     '  });',
+    '  // A server may decode the path before it reads its steps, and may take a backslash for a slash.',
+    '  if (path.replace(/%2e/gi, ".").replace(/%2f/gi, "/").replace(/%5c/gi, "/").split(/[\\\\/]/).some(step => step === "." || step === "..")) throw new Error(`The call "${call}" cannot put a "." or ".." step in its path: it would change which address is called.`);',
     '  const left = Object.entries(rest).filter(([, value]) => value !== undefined);',
     '  if (left.length === 0) return { url: `${base}${path}`, method: target.method, headers };',
     '  if (!IN_THE_ADDRESS.has(target.method)) return { url: `${base}${path}`, method: target.method, headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(left)) };',
