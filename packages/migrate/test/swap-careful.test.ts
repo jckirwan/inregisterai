@@ -57,7 +57,6 @@ describe('a MUI Divider is a list item inside a list, and nothing says where an 
     '<StyledMenu><Divider /></StyledMenu>',
     '[<Divider key="a" />]',
     '<Divider />',
-    '<Stack divider={<Divider />}>x</Stack>',
   ])('%s stays', jsx => {
     stays(`import { Box, Divider, List, Menu, Stack } from '@mui/material';\nexport const A = () => ${jsx};\n`, 'list');
   });
@@ -72,7 +71,6 @@ describe('MUI Typography takes the colour around it, and the atom does not', () 
   test.each([
     '<Typography>Hi</Typography>',
     '<Button><Typography>Hi</Typography></Button>',
-    '<Tooltip title={<Typography>Hi</Typography>}>x</Tooltip>',
     '<div className="hero"><Typography>Hi</Typography></div>',
     '<div style={{ color: "white" }}><Typography variant="h2">Hi</Typography></div>',
     '<Box sx={{ bgcolor: "primary.main" }}><Typography>Hi</Typography></Box>',
@@ -98,6 +96,9 @@ describe('the parent passes its own props to the element', () => {
     '<Slot onClick={go}><Button type="button">Go</Button></Slot>',
   ])('%s stays', jsx => {
     stays(shadcn('Button', jsx), 'parent passes');
+  });
+  test.each(['<Stack divider={<Divider />}>x</Stack>', '<Tooltip title={<Typography>Hi</Typography>}>x</Tooltip>'])('%s, handed over as a prop, stays', jsx => {
+    stays(`import { Divider, Stack, Tooltip, Typography } from '@mui/material';\nexport const A = () => ${jsx};\n`, 'parent passes');
   });
   test.each(['<Confirm trigger={<Button type="button">Go</Button>} />', '<MenuTrigger><Button type="button">Go</Button></MenuTrigger>', '<SheetClose><Button type="button">Go</Button></SheetClose>'])('%s stays', jsx => {
     stays(shadcn('Button', jsx), 'parent passes');
