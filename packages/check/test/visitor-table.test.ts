@@ -221,6 +221,8 @@ test('compositions nested in each other\'s slots are followed in good time', () 
 
 // What a change may cost the check: each shape here doubled the trace for every level, or grew with the square of its length.
 describe('the trace ends in good time, and says so when it cannot', () => {
+  /** Well over what a slow machine takes (about a second). Without the limit on the work these take minutes, or never end. */
+  const ENDS = 5000;
   const use = (name: string, more: Loose = {}): Loose => ({ use: name, ...more });
   const molecule = (name: string, composition: Loose[]): Loose => ({ name, level: 'molecule', kind: 'composition', composition });
   const held = (...body: Loose[]): Loose => use('card', { slots: { body } });
@@ -257,7 +259,7 @@ describe('the trace ends in good time, and says so when it cannot', () => {
   ])('%s is followed', (_name, shape) => {
     const { ms, over } = timed(shape());
     expect(over).toBe(false);
-    expect(ms).toBeLessThan(1000);
+    expect(ms).toBeLessThan(ENDS);
   });
 
   test('400 chained actions carry the mark to the end', () => {
@@ -270,6 +272,6 @@ describe('the trace ends in good time, and says so when it cannot', () => {
   ])('%s: refused when there is too much to follow', (_name, shape) => {
     const { ms, over } = timed(shape());
     expect(over).toBe(true);
-    expect(ms).toBeLessThan(1000);
+    expect(ms).toBeLessThan(ENDS);
   });
 });

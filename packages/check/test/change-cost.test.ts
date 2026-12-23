@@ -178,7 +178,7 @@ test('the closest names are the ones a full comparison gives', () => {
   }
 });
 
-describe('the work grows with the change', () => {
+describe('a large change costs a few checks of the sample, not hundreds', () => {
   /** The least of three runs, so another program on the machine does not decide. */
   const cost = (definition: Definition): number => Math.min(...[1, 2, 3].map(() => {
     const from = performance.now();
@@ -187,7 +187,8 @@ describe('the work grows with the change', () => {
   }));
   const page = (count: number, node: (index: number) => CompositionNode, more = {}): Definition => withCards([{ ...composite('wide', [{ use: 'stack', slots: { children: Array.from({ length: count }, (_, index) => node(index)) } }]), ...more } as Card]);
 
-  // Eight times the size may take eight times as long and some more, never the 64 times of a search inside a loop.
+  // Told against the check of the sample on the same machine, so a slow one is not a failure. A change of this size takes about
+  // three times that. When every card was held against every other it took hundreds of times.
   const shapes: Readonly<Record<string, (count: number) => Definition>> = {
     'many cards, each arranged its own way': count => withCards(Array.from({ length: count }, (_, index) => composite(`own-${index}`, [{ use: 'stack', slots: { children: [...index.toString(2).padStart(12, '0')].map(bit => ({ use: bit === '0' ? 'text' : 'button' })) } }, ...Array.from({ length: index % 40 }, () => ({ use: 'image' }))]))),
     'many blocks that do not exist': count => page(count * 4, index => ({ use: `nothing${index}` })),
@@ -196,8 +197,7 @@ describe('the work grows with the change', () => {
   for (const [name, make] of Object.entries(shapes)) {
     test(name, () => {
       const base = cost(SAMPLE);
-      const [small, large] = [cost(make(100)) - base, cost(make(800)) - base];
-      expect(large).toBeLessThan(Math.max(small, 20) * 16 + base);
+      expect(cost(make(800)) - base).toBeLessThan(base * 12);
     });
   }
 });
