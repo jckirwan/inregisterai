@@ -57,7 +57,7 @@ mkdirSync(join(project, 'src/components/ui'), { recursive: true });
 writeFileSync(join(project, 'src/App.tsx'), SOURCE);
 // The site's own card file: its title is plain words and not a heading, which the swap reads before it moves one.
 writeFileSync(join(project, 'src/components/ui/card.tsx'), "const CardTitle = (props: React.ComponentProps<'div'>) => <div data-slot=\"card-title\" {...props} />;\nexport { CardTitle };\n");
-const plan = planSwaps(project, readMatches(join(ROOT, 'recipes')));
+const plan = planSwaps(project, readMatches(join(ROOT, 'recipes')), { react: 19 });
 writeFixes(project, plan);
 const swapped = readFileSync(join(project, 'src/App.tsx'), 'utf8');
 rmSync(project, { recursive: true, force: true });

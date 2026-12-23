@@ -68,7 +68,7 @@ const App = () => {
 const project = mkdtempSync(join(tmpdir(), 'swapped-fields-'));
 mkdirSync(join(project, 'src'));
 writeFileSync(join(project, 'src/App.tsx'), SOURCE);
-const plan = planSwaps(project, readMatches(join(ROOT, 'recipes')));
+const plan = planSwaps(project, readMatches(join(ROOT, 'recipes')), { react: 19 });
 writeFixes(project, plan);
 const swapped = readFileSync(join(project, 'src/App.tsx'), 'utf8');
 rmSync(project, { recursive: true, force: true });
