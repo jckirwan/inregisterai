@@ -2,6 +2,8 @@ import { ALLOWED_HEADERS, isAllowedHeader, isBind, isPage, isShaped, provides, s
 import type { Action, Bind, Call, Definition, PageCard, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { traceValues } from './address-flow.ts';
+import type { Trace } from './address-flow.ts';
 import { checkAddress } from './address-state.ts';
 import { checkOwners } from './owners.ts';
 import { checkPaged } from './paged.ts';
@@ -49,10 +51,13 @@ export function checkContract(definition: Definition): Problem[] {
   checkNames(definition, out);
   checkSets(definition, out);
   checkSlices(definition, out);
-  checkAddress(definition, out);
+  // The trace of where values go is worked out once, and both rules that need it read it.
+  let traced: Trace | undefined;
+  const trace = (): Trace => (traced ??= traceValues(definition));
+  checkAddress(definition, out, trace);
   checkOwners(definition, out);
   checkCache(definition, out);
-  checkSession(definition, out);
+  checkSession(definition, out, trace);
   checkPaged(definition, out);
   for (const card of allCards(definition)) {
     if (isPage(card)) checkPageAgainstBackend(definition, card, out);

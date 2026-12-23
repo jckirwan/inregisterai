@@ -182,3 +182,57 @@ test('compositions nested in each other\'s slots are followed in good time', () 
   traceValues(definition as never);
   expect(performance.now() - from).toBeLessThan(2000);
 });
+
+// What a change may cost the check: each shape here doubled the trace for every level, or grew with the square of its length.
+describe('the trace ends in good time, and says so when it cannot', () => {
+  const use = (name: string, more: Loose = {}): Loose => ({ use: name, ...more });
+  const molecule = (name: string, composition: Loose[]): Loose => ({ name, level: 'molecule', kind: 'composition', composition });
+  const held = (...body: Loose[]): Loose => use('card', { slots: { body } });
+  const made = (entries: Loose, composition: Loose[], actions: Loose = {}, state: Loose = {}): never =>
+    ({ contract: { state, calls: {}, apis: {}, actions }, owners: {}, entries: { ...entries, page: { name: 'page', level: 'page', kind: 'composition', composition } } }) as never;
+  const twice = (levels: number, around: (one: Loose) => Loose): never => {
+    const entries: Loose = { c0: molecule('c0', [use('text')]) };
+    for (let i = 1; i <= levels; i += 1) entries[`c${i}`] = molecule(`c${i}`, [around(use(`c${i - 1}`)), around(use(`c${i - 1}`))]);
+    return made(entries, [use(`c${levels}`)]);
+  };
+  const outlets = (levels: number, around: (one: Loose) => Loose): never => {
+    let node = use('text');
+    for (let i = 0; i < levels; i += 1) node = use('two', { slots: { body: [node] } });
+    return made({ two: molecule('two', [around({ outlet: 'body' }), around({ outlet: 'body' })]) }, [node]);
+  };
+  const chain = (length: number): never => {
+    const actions: Loose = {};
+    const state: Loose = {};
+    for (let i = length - 1; i >= 0; i -= 1) actions[`a${i}`] = { takes: {}, sets: { [`s${i}.x`]: bind(i === 0 ? 'args.password' : `state.s${i - 1}.x`) } };
+    for (let i = 0; i < length; i += 1) state[`s${i}`] = {};
+    return made({}, [use('text')], actions, state);
+  };
+  const timed = (definition: never): { ms: number; over: boolean; marks: (path: string) => ReadonlyMap<string, unknown> } => {
+    const from = performance.now();
+    const trace = traceValues(definition);
+    return { ms: performance.now() - from, over: trace.over, marks: trace };
+  };
+
+  test.each([
+    ['a composition that places the last one twice', () => twice(16, one => one)],
+    ['two outlets', () => outlets(14, one => one)],
+    ['400 chained actions', () => chain(400)],
+  ])('%s is followed', (_name, shape) => {
+    const { ms, over } = timed(shape());
+    expect(over).toBe(false);
+    expect(ms).toBeLessThan(1000);
+  });
+
+  test('400 chained actions carry the mark to the end', () => {
+    expect(timed(chain(400)).marks('s399.x').has('secret')).toBe(true);
+  });
+
+  test.each([
+    ['cards that each place the last one twice', () => twice(16, one => held(one))],
+    ['outlets in cards', () => outlets(20, one => held(one))],
+  ])('%s: refused when there is too much to follow', (_name, shape) => {
+    const { ms, over } = timed(shape());
+    expect(over).toBe(true);
+    expect(ms).toBeLessThan(1000);
+  });
+});

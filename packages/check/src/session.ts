@@ -1,6 +1,6 @@
 import { PAGE_NEEDS, PROVIDER_EXPORTS, addressFields, isAllowedHeader, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage, ownValue } from '@inregister/definition';
 import type { Api, Call, Definition, PageCard } from '@inregister/definition';
-import { traceValues } from './address-flow.ts';
+import type { Trace } from './address-flow.ts';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
@@ -28,7 +28,7 @@ import { allCards } from './walk.ts';
  *       words typed on a signed-in page or for their call, or a marked slice kept inside it (0092)
  * IR671 something is marked `visitor` and no API has a visitor's session, so no one ever signs out and nothing is cleared
  */
-export function checkSession(definition: Definition, out: Problem[]): void {
+export function checkSession(definition: Definition, out: Problem[], trace: () => Trace): void {
   const apis = definition.contract.apis ?? {};
   for (const [name, api] of Object.entries(apis)) checkApiSession(definition, name, api, out);
   checkTypedTokens(definition, out);
@@ -36,7 +36,7 @@ export function checkSession(definition: Definition, out: Problem[]): void {
   checkMarks(definition, out);
   checkPages(definition, out);
   checkSiteTokenReads(definition, out);
-  checkVisitorValues(definition, out);
+  checkVisitorValues(definition, out, trace);
 }
 
 /** The slices the pages' visitor calls are asked with. */
@@ -65,7 +65,7 @@ export const SPLIT_A_PRIVATE_LIST = 'For a list of the signed-in visitor\'s own,
  * The mark is what the page goes by: a marked slice is kept for one visitor, emptied when they leave and never put in an
  * address. So every slice a visitor's value can reach carries it, however the value travels there (0092).
  */
-function checkVisitorValues(definition: Definition, out: Problem[]): void {
+function checkVisitorValues(definition: Definition, out: Problem[], traced: () => Trace): void {
   const slices = definition.contract.state;
   const marks = Object.values(slices).some(slice => slice.visitor === true) || Object.values(definition.contract.calls).some(call => call.visitor === true);
   const sessions = Object.values(definition.contract.apis ?? {}).some(api => VISITOR_SOURCES.includes(api.session?.source ?? 'none'));
@@ -73,7 +73,7 @@ function checkVisitorValues(definition: Definition, out: Problem[]): void {
   if (!sessions) {
     out.push(error('IR671', 'Something is marked "visitor", and no API takes a visitor\'s session. No one can sign out, so what is marked is never cleared.', 'contract/apis.json', 'Give the API that knows the visitor "session": { "source": "visitor-session" }, or "provider" with a registered adapter, or take the "visitor" marks out.'));
   }
-  const trace = traceValues(definition);
+  const trace = traced();
   const asked = askedOfTheirs(definition);
   const fileOf = (name: string): string => Object.values(definition.owners).find(owner => name in owner.slices)?.file ?? 'contract/state.json';
   for (const [name, slice] of Object.entries(slices)) {

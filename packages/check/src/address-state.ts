@@ -1,6 +1,7 @@
 import { addressFields, isPage, ownValue } from '@inregister/definition';
 import type { Definition, PageCard, Schema, StateSlice } from '@inregister/definition';
-import { addressedPaths, readsAsSecret, traceValues } from './address-flow.ts';
+import { addressedPaths, readsAsSecret } from './address-flow.ts';
+import type { Trace } from './address-flow.ts';
 import { SPLIT_A_PRIVATE_LIST } from './session.ts';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -29,12 +30,12 @@ function writable(shape: Schema): boolean {
   return shape.type === 'array' && (shape.items?.type === 'string' || shape.items?.enum !== undefined);
 }
 
-export function checkAddress(definition: Definition, out: Problem[]): void {
+export function checkAddress(definition: Definition, out: Problem[], trace: () => Trace): void {
   const slices = definition.contract.state;
   const addressed = Object.keys(slices).filter(name => ownValue(slices, name)?.address !== undefined);
 
   for (const name of addressed) checkSlice(name, ownValue(slices, name) as StateSlice, `${fileOf(definition, name)}: ${name}`, out);
-  checkRoutes(definition, out);
+  checkRoutes(definition, out, trace());
 
   const listed = new Set<string>();
   for (const card of allCards(definition)) {
@@ -93,9 +94,12 @@ function checkSlice(name: string, slice: StateSlice, where: string, out: Problem
 }
 
 /** What can travel into a field that is kept in the address, by any route. */
-function checkRoutes(definition: Definition, out: Problem[]): void {
+function checkRoutes(definition: Definition, out: Problem[], reaching: Trace): void {
   const fields = addressedPaths(definition);
-  const reaching = traceValues(definition);
+  // A change that cannot be followed is never passed: nobody can say where its values go.
+  if (reaching.over) {
+    out.push(error('IR672', 'There is too much here to follow every route a value can take, so the check cannot say where a visitor\'s value or a secret goes.', 'definition', 'Repeat a part over a list with "each" in place of placing blocks inside blocks many times over, or split the page. A large definition of ordinary pages is far under this.'));
+  }
   for (const [at, why] of reaching.links) {
     out.push(error('IR661', `A link or address here is made from ${why}, and an address is kept in history, logs and links people send.`, at, 'Keep the value out of the link. A link holds only fixed words, ids and what was chosen in public.'));
   }

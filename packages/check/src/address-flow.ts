@@ -73,8 +73,12 @@ function declared(card: BlockCard | PageCard | undefined, name: string): Possibl
 
 /** Places that hold values, by a root (which action, which drawn card) and a dotted path inside it. `''` is the whole of it. */
 class Places {
+  private static made = 0;
+  readonly id = (Places.made += 1);
   changed = false;
   private readonly held = new Map<string, Map<string, Marks>>();
+  /** What is at or under each path, so a read costs the depth of its path and not the number of paths. */
+  private readonly below = new Map<string, Map<string, Marks>>();
 
   /** Every path of one root that holds something, with what it holds. */
   entries(root: string): readonly (readonly [string, Marks])[] {
@@ -85,6 +89,12 @@ class Places {
   read(root: string, path: string, without: readonly string[] = []): Marks {
     const under = (at: string, one: string): boolean => at === one || at.startsWith(`${one}.`);
     const out = without.filter(one => !under(path, one));
+    if (out.length === 0) {
+      const paths = this.held.get(root);
+      if (path === '') return this.below.get(root)?.get('') ?? NONE;
+      const above = prefixes(path).slice(0, -1).map(one => paths?.get(one) ?? NONE);
+      return union(this.below.get(root)?.get(path) ?? NONE, ...above);
+    }
     const found: Marks[] = [];
     for (const [at, marks] of this.held.get(root) ?? []) {
       if (out.some(one => under(at, one))) continue;
@@ -101,9 +111,22 @@ class Places {
     if ([...marks.keys()].every(mark => before.has(mark))) return;
     const put = site === undefined ? marks : new Map([...marks].map(([mark, from]) => [mark, { why: from.why, at: site }]));
     paths.set(path, union(before, put));
+    let under = this.below.get(root);
+    if (under === undefined) this.below.set(root, (under = new Map()));
+    for (const one of prefixes(path)) under.set(one, union(under.get(one) ?? NONE, put));
     this.changed = true;
   }
 }
+
+/** A dotted path and every path around it, the whole of the root first. */
+const prefixes = (path: string): readonly string[] => (path === '' ? [''] : ['', ...path.split('.').map((_, at, parts) => parts.slice(0, at + 1).join('.'))]);
+
+/**
+ * The most work one trace does before the change is refused (IR672). A drawn node counts for four and an action for one, so
+ * this is some 100,000 nodes: fifteen times what the sample definition asks.
+ */
+const MOST_WORK = 400_000;
+const TOO_MUCH = Symbol('too much to follow');
 
 /** What a bind can start from where a value is written. */
 interface Env {
@@ -238,6 +261,8 @@ export interface Trace {
   (path: string): Marks;
   /** The links and addresses made from a visitor's value or from words typed privately: where, and from what. */
   readonly links: ReadonlyMap<string, string>;
+  /** There was too much to follow, so the marks are not all of them: the change is refused. */
+  readonly over: boolean;
 }
 
 /** Follows every route a value can take. */
@@ -245,6 +270,15 @@ export function traceValues(definition: Definition): Trace {
   const slices = definition.contract.state;
   const calls = definition.contract.calls;
   const places = new Places();
+  let work = 0;
+  const spend = (units: number): void => {
+    if ((work += units) > MOST_WORK) throw TOO_MUCH;
+  };
+  /**
+   * What each composition gave this time round, by everything it was drawn with. The same composition drawn with the same
+   * marks is one copy, so one that places another twice costs no more at each level.
+   */
+  const drawnAlike = new Map<string, { readonly child: string; holds?: Marks }>();
   const isVisitorCall = (name: string): boolean => {
     const call = ownValue(calls, name);
     const api = call?.backend.api;
@@ -445,6 +479,7 @@ export function traceValues(definition: Definition): Trace {
   const walk = (nodes: readonly CompositionNode[], env: Env, at: string, scope: Drawn): Marks => union(...nodes.map((node, index) => visit(node, env, `${at}.${index}`, scope)));
 
   const visit = (node: CompositionNode, outer: Env, at: string, scope: Drawn): Marks => {
+    spend(4);
     const items = node.each === undefined ? NONE : valueOf(node.each, outer);
     const env: Env = node.each === undefined ? { ...outer, at } : { ...outer, at, vars: { ...outer.vars, [node.as ?? 'item']: items }, items: { ...outer.items, [node.as ?? 'item']: itemShape(node.each, outer) } };
     const otherwise = walk(node.otherwise ?? [], outer, `${at}.otherwise`, scope);
@@ -477,8 +512,19 @@ export function traceValues(definition: Definition): Trace {
     const slots = Object.fromEntries(drawings.map(({ name, draw }) => [name, draw]));
 
     const composition = card !== undefined && !isPage(card) && card.kind === 'composition' && !scope.open.includes(card.name) ? card : undefined;
-    const child = composition === undefined ? undefined : `${at}:${composition.name}`;
-    const inside = composition === undefined || child === undefined ? NONE : open(composition, node, env, child, slots, reached, settings, given, boxed);
+    // What a use puts in a slot is read from where the use stands, so a use with slots is a copy of its own.
+    const alike =
+      composition === undefined || node.slots !== undefined
+        ? undefined
+        : JSON.stringify([composition.name, env.private === true, boxed.boxes, boxed.ties.id, scope.open, markNames(valueOf(node.text, env)), Object.entries(node.props ?? {}).map(([name, value]) => [name, markNames(valueOf(value, env))]), markNames(given?.marks ?? NONE), Object.entries(reached).map(([handle, one]) => [handle, markNames(one.marks), one.settings]), settings]);
+    let same = alike === undefined ? undefined : drawnAlike.get(alike);
+    if (alike !== undefined && same === undefined) drawnAlike.set(alike, (same = { child: `${at}:${composition?.name}` }));
+    const child = composition === undefined ? undefined : (same?.child ?? `${at}:${composition.name}`);
+    let inside = same?.holds ?? NONE;
+    if (composition !== undefined && child !== undefined && same?.holds === undefined) {
+      inside = open(composition, node, env, child, slots, reached, settings, given, boxed);
+      if (same !== undefined) same.holds = inside;
+    }
     // What no outlet drew, such as an atom's own slots, is walked here.
     const drawnSlots = drawings.map(({ draw, done }) => (done.size > 0 ? union(...done.values()) : draw(boxed.boxes)));
     holds = union(holds, ...drawnSlots, inside);
@@ -572,27 +618,38 @@ export function traceValues(definition: Definition): Trace {
 
   const fileOf = (name: string): string => ownerOf(definition, 'actions', name)?.file ?? 'contract/actions.json';
   let linksChanged = true;
-  while (places.changed || linksChanged) {
-    places.changed = false;
-    for (const found of links.values()) found.changed = false;
-    for (const [name, action] of Object.entries(definition.contract.actions)) {
-      const asked = union(places.read(`args ${name}`, ''), places.read(`asked ${name}`, ''));
-      const answer = answerOf(action.call, action.call === undefined ? 'what a call answered' : `what "${action.call}" answered`, asked);
-      const env: Env = { vars: {}, action: { name, answer } };
-      for (const [path, value] of Object.entries(action.sets ?? {})) places.write('state', path, valueOf(value, env), `${fileOf(name)}: ${name}.sets.${path}`);
-      for (const run of action.runs ?? []) for (const [arg, value] of Object.entries(run.with ?? {})) places.write(`args ${run.action}`, arg, valueOf(value, env));
+  let over = false;
+  const follow = (): void => {
+    while (places.changed || linksChanged) {
+      drawnAlike.clear();
+      places.changed = false;
+      for (const found of links.values()) found.changed = false;
+      for (const [name, action] of Object.entries(definition.contract.actions)) {
+        spend(1);
+        const asked = union(places.read(`args ${name}`, ''), places.read(`asked ${name}`, ''));
+        const answer = answerOf(action.call, action.call === undefined ? 'what a call answered' : `what "${action.call}" answered`, asked);
+        const env: Env = { vars: {}, action: { name, answer } };
+        for (const [path, value] of Object.entries(action.sets ?? {})) places.write('state', path, valueOf(value, env), `${fileOf(name)}: ${name}.sets.${path}`);
+        for (const run of action.runs ?? []) for (const [arg, value] of Object.entries(run.with ?? {})) places.write(`args ${run.action}`, arg, valueOf(value, env));
+      }
+      for (const card of Object.values(definition.entries)) {
+        if (!isPage(card)) continue;
+        const instance = card.name;
+        walk(card.composition ?? [], { vars: {}, instance, data: card.data, private: card.needs === 'signed-in' }, instance, { slots: {}, reach: {}, boxes: [''], ties: linksFor(`${instance} names`), links: linksFor(instance), linksFor, open: [] });
+      }
+      linksChanged = [...links.values()].some(found => found.changed);
     }
-    for (const card of Object.values(definition.entries)) {
-      if (!isPage(card)) continue;
-      const instance = card.name;
-      walk(card.composition ?? [], { vars: {}, instance, data: card.data, private: card.needs === 'signed-in' }, instance, { slots: {}, reach: {}, boxes: [''], ties: linksFor(`${instance} names`), links: linksFor(instance), linksFor, open: [] });
-    }
-    linksChanged = [...links.values()].some(found => found.changed);
+  };
+  try {
+    follow();
+  } catch (stopped) {
+    if (stopped !== TOO_MUCH) throw stopped;
+    over = true;
   }
 
   // A slice named inside another is declared on its own, and carries its own marks only.
   const names = Object.keys(slices);
-  return Object.assign((path: string) => places.read('state', path, names.filter(name => name.startsWith(`${path}.`))), { links: addressLinks });
+  return Object.assign((path: string) => places.read('state', path, names.filter(name => name.startsWith(`${path}.`))), { links: addressLinks, over });
 }
 
 /** What a use set on a handled part of the composition it uses: what the values carry, and what each setting can be. */
@@ -600,6 +657,9 @@ interface Reached {
   readonly marks: Marks;
   readonly settings: Settings;
 }
+
+/** The names of the marks on a value: what two uses must share to be drawn as one. */
+const markNames = (marks: Marks): string => [...marks.keys()].sort().join(' ');
 
 /** What the card being walked was drawn with. */
 interface Drawn {

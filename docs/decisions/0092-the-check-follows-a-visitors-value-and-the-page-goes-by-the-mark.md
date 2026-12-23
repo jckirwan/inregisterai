@@ -20,6 +20,9 @@ The page tried to work this out for itself, by following copies from one slice t
 - **A marked slice named inside a kept or shared, unmarked one is refused** (IR670), since such a slice is written and sent whole. The keeper also leaves the marked one out of what it writes, sends and reads back, so it holds for a definition nobody checked.
 - **A mark needs a visitor's session** (IR671). With none, no one signs out and nothing is cleared.
 - **A page drawn from state, with no layer, goes by the same count.** The visitor's slice carries how many have left, and `drawPage` starts again when it moves, so a host cannot forget to.
+- **A host that loads its own data says when it asked.** It passes the state from then, `loaded(data, status, state)`, and an answer asked before a visitor left is dropped. A bare `loaded(data)` is the one exception: on a handle already drawn again for the next person, it cannot be told apart from theirs.
+- **A switch or a pick is not held by the rule on typed words.** One that says something private belongs in a marked slice.
+- **The check does a bounded amount of work** (IR672). A composition drawn twice with the same marks is followed once. A change with more to follow than that is refused, never passed unread.
 - **A composition's event carries what its raise hands over.** A name the composition raises is heard from that raise only, never also from a block inside that names an event the same, so the check follows nothing else. A name it lists and never raises is the block's own event, passed on as before.
 
 ## Where a slice's value goes, and what holds it
