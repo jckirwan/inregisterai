@@ -19,6 +19,9 @@
       "screenshots": {
         "reference": "shots/mui-text-field-reference.webp",
         "inregisterai": "shots/mui-text-field-inregisterai.webp"
+      },
+      "swap": {
+        "leave": "A TextField holds its label and value as free text, which a recipe rule cannot carry yet, and the text-field atom draws nothing without its label, so it stays."
       }
     }
   ],

@@ -21,6 +21,36 @@
       "screenshots": {
         "reference": "shots/shadcn-toggle-reference.webp",
         "inregisterai": "shots/shadcn-toggle-inregisterai.webp"
+      },
+      "swap": {
+        "tag": "ir-toggle-button",
+        "text": "label",
+        "attributes": {
+          "variant": {
+            "to": "variant",
+            "values": {
+              "default": "ghost"
+            },
+            "whenAbsent": "ghost",
+            "variant": true
+          },
+          "size": {
+            "to": "density",
+            "values": {
+              "sm": "compact",
+              "default": "regular",
+              "lg": "roomy"
+            }
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "defaultPressed": {
+            "to": "pressed",
+            "flag": true
+          }
+        }
       }
     }
   ],
