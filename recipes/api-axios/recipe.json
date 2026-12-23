@@ -1,0 +1,10 @@
+{
+  "name": "api-axios",
+  "kind": "api",
+  "purpose": "Sends the contract's calls through the site's own axios instance.",
+  "matches": [{ "library": "axios", "importFrom": "axios" }],
+  "parity": null,
+  "reason": "It sends calls and draws nothing, so there is nothing to measure.",
+  "files": ["connector.ts"],
+  "notes": "Give axiosConnector the instance the site already has. Its interceptors, base address, params serializer, XSRF settings and refresh logic still run. Make the contract client with baseUrl \"\" or the same text as the instance's baseURL. Say unwrapped: true when a response interceptor already returns the data."
+}
