@@ -81,6 +81,18 @@ export interface Mapped {
   readonly value: string;
 }
 
+/**
+ * A site with shadcn's names (`--muted-foreground` beside `--muted`) means a fill by `--muted`, `--accent` and `--secondary`,
+ * and its Tailwind theme passes each on as `--color-muted` and so on. A brand means the colour of words by those, so the alias
+ * is not the site setting the brand's setting.
+ */
+export function withoutFills(tokens: ReadonlyMap<string, string>): Map<string, string> {
+  const out = new Map(tokens);
+  if (!tokens.has('--muted-foreground')) return out;
+  for (const name of ['muted', 'accent', 'secondary']) if (new RegExp(`^var\\(\\s*--${name}\\s*\\)$`).test(out.get(`--color-${name}`)?.trim() ?? '')) out.delete(`--color-${name}`);
+  return out;
+}
+
 /** The brand settings the site names by a common name, so the check can read them. Each is listed, so a person can undo it. */
 export function mapCommonNames(tokens: ReadonlyMap<string, string>): Mapped[] {
   const out: Mapped[] = [];

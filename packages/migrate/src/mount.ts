@@ -229,7 +229,8 @@ export function brandStylesheet(root: string, brandCss: string, scratch: string)
   }
   const css = readFileSync(join(out, 'web', 'brands.css'), 'utf8').replace(/^:root, :host \{\n[\s\S]*?\n\}$/m, block => `@layer inregister {\n${block}\n}`);
   const types = join(out, 'web', 'jsx.d.ts');
-  writeFileSync(join(scratch, 'elements.d.ts'), existsSync(types) ? readFileSync(types, 'utf8') : '');
+  // A yes or no setting is typed as the attribute's words. In JSX a bare `disabled` is `true`, which the element takes too.
+  writeFileSync(join(scratch, 'elements.d.ts'), existsSync(types) ? readFileSync(types, 'utf8').replaceAll("?: 'true' | 'false';", "?: boolean | 'true' | 'false';") : '');
   return css;
 }
 

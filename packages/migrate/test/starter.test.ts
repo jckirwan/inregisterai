@@ -44,6 +44,7 @@ describe('the starter brand', () => {
     expect(one.result.starter?.id).toBe('a');
     expect(one.css).toContain('Starter: not from your site.');
     expect(one.css).not.toContain('--palette-');
+    expect(one.value('--button-secondary-border-width')).toBe('1px');
     expect(one.value('--font-body')).toBe('system-ui, sans-serif');
   });
 
@@ -55,6 +56,15 @@ describe('the starter brand', () => {
     expect(site).toContain('--color-action: oklch(0.488 0.243 264.376);');
     expect(starter).not.toMatch(/^--color-action:/m);
     expect(one.ratio('--button-text', '--button-surface')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test("shadcn's fills of the same name as a setting are not taken for the setting", () => {
+    const one = draft(':root {\n  --muted: oklch(0.96 0.01 265);\n  --muted-foreground: oklch(0.5 0.03 265);\n  --accent: #f1f5f9;\n  --secondary: #f1f5f9;\n}\n@theme inline {\n  --color-muted: var(--muted);\n  --color-accent: var(--accent);\n  --color-secondary: var(--secondary);\n}\n');
+    expect(one.errors).toEqual([]);
+    expect(one.value('--color-muted')).toBe('oklch(0.5 0.03 265)');
+    expect(one.value('--color-accent')).not.toBe('#f1f5f9');
+    expect(one.value('--color-secondary')).not.toBe('#f1f5f9');
+    expect(one.result.moved.filter(move => move.site)).toEqual([]);
   });
 
   test('a pale action colour keeps its hue on the button, and the words on it change', () => {

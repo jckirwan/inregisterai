@@ -5,7 +5,7 @@ import { loadDefinition, resolveToken } from '../../definition/src/index.ts';
 import { sharedList } from '../../generate/src/web.ts';
 import type { SharedList } from '../../generate/src/find.ts';
 import type { Mapped } from './brand.ts';
-import { draftBrand, mapCommonNames, readTokenFiles, typedColours } from './brand.ts';
+import { draftBrand, mapCommonNames, readTokenFiles, typedColours, withoutFills } from './brand.ts';
 import { librarySharedList, matchCards, readLibrary } from './cards.ts';
 import type { CardDraft } from './cards.ts';
 import { composeTodo, draftCompositions } from './compose.ts';
@@ -95,7 +95,8 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
 
   // Brand: the project's own token settings.
   const tokenPaths = tokenFiles(project, options.tokens ?? [], config);
-  const read = readTokenFiles(tokenPaths);
+  const files = readTokenFiles(tokenPaths);
+  const read = { ...files, tokens: withoutFills(files.tokens) };
   const mapped = mapCommonNames(read.tokens);
   // MUI's createTheme, read from the site's own source. A setting the token files or a common name already gave is the site's CSS word, and stays.
   const themes = filesUnder(project, isSource).flatMap(path => {

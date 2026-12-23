@@ -79,6 +79,9 @@ export function starterBrand(definition: Definition, id: string, required: reado
     });
     return `${name}: ${value};`;
   });
+  // A second button keeps an edge of its own, even where the sample's main button has none: a site's outline button is moved
+  // to it, and without the edge it would read as plain words.
+  if (!required.includes('--button-secondary-border-width')) lines.push('--button-secondary-border-width: 1px;');
   return `/* A starter brand, from InRegisterAi's sample brand "${id}". Change any of it. */\n${lines.join('\n')}\n`;
 }
 

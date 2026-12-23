@@ -141,6 +141,8 @@ describe('the run with the built packages', () => {
     expect(brand).toContain('@layer inregister {\n:root, :host {');
     expect(brand).toContain('--button-surface');
     expect(read(root, 'src/inregister/elements.d.ts')).toContain('"ir-button"');
+    // React writes a flag as `disabled`, which is `true`: the types of a yes or no setting must take it, or the site's type check fails.
+    expect(read(root, 'src/inregister/elements.d.ts')).toContain("disabled?: boolean | 'true' | 'false';");
     expect(read(root, 'drift-scan/left-to-do.md')).not.toContain('Held back');
     const check = spawnSync('node', [join(root, 'node_modules', '@inregister', 'release', 'cli.mjs'), 'check', `${root}-inregister`], { encoding: 'utf8' });
     expect(check.stdout).toContain('0 errors');
