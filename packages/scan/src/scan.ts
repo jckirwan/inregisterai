@@ -6,7 +6,7 @@ import type { ColourHit, Rgba } from './colour.ts';
 import { findCopies, unitsOf } from './copies.ts';
 import { folderOf } from './folders.ts';
 import type { Unit } from './copies.ts';
-import { apiToolsIn, inOrder } from './api-tools.ts';
+import { apiToolsIn, inOrder, requiresLaravel } from './api-tools.ts';
 import { isAllowedCall, isApiLayer, matchCall, readRtkEndpoints, redactAddress } from './contract.ts';
 import { matchesAny } from './glob.ts';
 import { blankComments, walkMarkup } from './markup.ts';
@@ -503,7 +503,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
   // Read every file first, so a call written by hand can be matched to an endpoint in a file read after it.
   const files: { path: string; original: string; apiLayer: boolean }[] = [];
   const calls: KnownCall[] = [...config.contract.calls];
-  const apiTools = new Set<string>();
+  const apiTools = new Set<string>(requiresLaravel(folder) ? ['Laravel'] : []);
   const listed = listFiles(folder, config.include, config.exclude);
   const readByEcosystem = new Map<string, number>();
   const lowConfidence: CoverageNote[] = [];

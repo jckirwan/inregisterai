@@ -257,6 +257,7 @@ Two settings make that kind steadier for a ratchet. `copies.minWords` is the sma
 | `fromSharedList` | Of the controls and sections on screen, the share that come from the shared list, from 0 to 1 |
 | `colours` | `distinct` colours typed in, and `nearIdenticalGroups` of near-identical ones |
 | `allowedOverrides[]` | Host rules the settings file keeps on purpose: `file`, `line`, `selector` and `reason`. Left out when there are none |
+| `apiTools[]` | The tools seen reaching a backend, such as `axios` or `RTK Query`. Left out when none is seen |
 
 See also [accessibility](accessibility.md) for the gate that measures the blocks themselves.
 
@@ -284,6 +285,14 @@ A file ending the scanner has no reader for (Pug, Haml and Slim, FreeMarker and 
 ### Coverage
 
 `findings.json` has a `coverage` object, `findings.md` has a "What was read" section, and the report and the text output say the same. It lists the files read by ecosystem, the files read with low confidence (a tag that could not be read, template syntax that was never closed, markup with no readable tag), and the files not read at all, each with a reason. A count of zero in a listed file is not a clean result.
+
+## How the code reaches its backend
+
+The report has one line, such as `Ways of reaching a backend seen: axios, TanStack Query.` It comes from imports and a few plain uses: RTK Query, Redux thunks, Apollo Client, urql, graphql-request, axios, TanStack Query, SWR, ofetch, Pinia stores that fetch, Inertia, Laravel, the Sanctum cookie call, the WordPress REST API and sign-in libraries. For Laravel, a `composer.json` in the scanned folder or the one above is read, and only the names under its `require`. The line adds no finding and changes no count.
+
+Vue files are read whole, so a `fetch` or `axios` call in `<script>` is reported like any other.
+
+A name and password in an address, and the value of a query field named like a key or a token, are never written into a finding.
 
 ## Scan a codebase that is not InRegisterAi
 

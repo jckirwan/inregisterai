@@ -41,7 +41,7 @@ export function readProjectConfig(project: string): ProjectConfig {
 }
 
 /** The `paths` a project's tsconfig or jsconfig gives for module aliases, as `[prefix, folders]`, with the folder the paths are from. */
-function pathAliases(project: string): { prefix: string; folders: string[] }[] {
+export function pathAliases(project: string): { prefix: string; folders: string[] }[] {
   for (const name of ['tsconfig.json', 'tsconfig.app.json', 'jsconfig.json']) {
     const file = join(project, name);
     if (!existsSync(file)) continue;
@@ -107,6 +107,24 @@ export function filesUnder(root: string, matches: (name: string) => boolean): st
 }
 
 export const isSource = (name: string): boolean => SOURCE.test(name) && !/\.(test|spec|stories)\./.test(name);
+/** A file that may call a backend or hold a GraphQL operation: source, Vue and Svelte files, and GraphQL documents. */
+export const isApiSource = (name: string): boolean => /\.(tsx|ts|jsx|js|mts|mjs|vue|svelte|graphql|gql)$/.test(name) && !/\.(test|spec|stories)\./.test(name);
+
+/**
+ * The `composer.json` that requires Laravel, in the project's folder or the one above, by its path from the project.
+ * Only the names under `require` are read, and nothing else in the file goes anywhere.
+ */
+export function laravelComposer(project: string): string | undefined {
+  return ['composer.json', '../composer.json'].find(name => {
+    try {
+      const data = JSON.parse(readFileSync(join(project, name), 'utf8')) as { require?: unknown } | null;
+      return typeof data?.require === 'object' && data.require !== null && Object.keys(data.require).includes('laravel/framework');
+    } catch {
+      return false;
+    }
+  });
+}
+
 export const isCss = (name: string): boolean => name.endsWith('.css');
 
 /** The token CSS files: those named, or those the config names, relative to the project. Plain paths or folders. */

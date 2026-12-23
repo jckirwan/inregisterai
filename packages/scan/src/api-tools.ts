@@ -2,6 +2,8 @@
  * Which tools a codebase reaches its backend with, seen from its imports and a few tell-tale uses.
  * It adds no finding and changes no count: it is one line in the report.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { blankComments } from './markup.ts';
 
 interface Sign {
@@ -31,6 +33,8 @@ const SIGNS: readonly Sign[] = [
   { tool: 'ofetch', module: /^ofetch$/, use: /(?<![\w$.])\$fetch\s*(?:<[^<>()]*>)?\(/ },
   { tool: 'Pinia', module: /^pinia$/, also: CALLS },
   { tool: 'Inertia', module: /^@inertiajs\/.+$/ },
+  // Laravel is a composer package, so its Vite plugin and its composer.json are what show it.
+  { tool: 'Laravel', module: /^laravel-vite-plugin(?:\/.*)?$/ },
   { tool: 'Laravel Sanctum', use: /['"`][^'"`\n]*\/sanctum\/csrf-cookie/ },
   { tool: 'the WordPress REST API', module: /^(?:@wordpress\/api-fetch|wpapi)$/, use: /['"`][^'"`\n]*(?:\/wp-json\/|[?&]rest_route=)/ },
   { tool: 'MSAL', module: /^@azure\/msal-.+$/ },
@@ -56,7 +60,7 @@ function scriptOf(file: string, source: string): string {
 }
 
 /** Cheap words one of which every sign needs, so most files are not looked at twice. */
-const WORTH_A_LOOK = /reduxjs|redux-thunk|apollo|urql|graphql-request|axios|[-/]query\b|['"]swr\b|fetch['"]|\$fetch|pinia|inertiajs|sanctum|wordpress|wpapi|wp-json|rest_route|msal|auth|saml|oidc|openid|keycloak/;
+const WORTH_A_LOOK = /reduxjs|redux-thunk|apollo|urql|graphql-request|axios|[-/]query\b|['"]swr\b|fetch['"]|\$fetch|pinia|inertiajs|laravel-vite|sanctum|wordpress|wpapi|wp-json|rest_route|msal|auth|saml|oidc|openid|keycloak/;
 
 /** The tools one file shows, in the order of the table. */
 export function apiToolsIn(file: string, source: string): string[] {
@@ -75,6 +79,21 @@ export function apiToolsIn(file: string, source: string): string[] {
     return (imported || (sign.use !== undefined && sign.use.test(code))) && (sign.also === undefined || sign.also.test(code));
   });
   return [...new Set(found.map(sign => sign.tool))];
+}
+
+/**
+ * Whether a `composer.json` in the scanned folder or the one above requires Laravel. Only the names under `require`
+ * are read, and nothing from the file is written anywhere.
+ */
+export function requiresLaravel(folder: string): boolean {
+  return ['composer.json', '../composer.json'].some(name => {
+    try {
+      const data = JSON.parse(readFileSync(join(folder, name), 'utf8')) as { require?: unknown } | null;
+      return typeof data?.require === 'object' && data.require !== null && Object.keys(data.require).includes('laravel/framework');
+    } catch {
+      return false;
+    }
+  });
 }
 
 /** The order tools are listed in, however the files are read. */

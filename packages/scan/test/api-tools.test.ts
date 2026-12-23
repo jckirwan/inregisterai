@@ -32,6 +32,7 @@ describe('the tools a site reaches its backend with', () => {
     ["const x = await $fetch('/api/a');", 'ofetch'],
     ["import { defineStore } from 'pinia';\nconst s = () => fetch('/a');", 'Pinia'],
     ["import { router } from '@inertiajs/react';", 'Inertia'],
+    ["import laravel from 'laravel-vite-plugin';", 'Laravel'],
     ["await fetch('/sanctum/csrf-cookie');", 'Laravel Sanctum'],
     ["import apiFetch from '@wordpress/api-fetch';", 'the WordPress REST API'],
     ["fetch('https://example.com/wp-json/wp/v2/posts');", 'the WordPress REST API'],
@@ -61,6 +62,12 @@ describe('the tools a site reaches its backend with', () => {
     expect(run.stdout.toString()).toContain('Ways of reaching a backend seen: axios.');
     const json = Bun.spawnSync(['bun', CLI, dir, '--json']);
     expect(JSON.parse(json.stdout.toString()).apiTools).toEqual(['axios']);
+  });
+  test('Laravel is seen by composer.json in the folder or above, by its require names alone', () => {
+    const composer = JSON.stringify({ require: { 'laravel/framework': '^12.0' } });
+    expect(scan(project({ 'composer.json': composer }), []).apiTools).toEqual(['Laravel']);
+    expect(scan(join(project({ 'composer.json': composer, 'resources/a.js': '' }), 'resources'), []).apiTools).toEqual(['Laravel']);
+    expect(scan(project({ 'composer.json': '{ "require-dev": { "laravel/framework": "1" } }' }), []).apiTools).toBeUndefined();
   });
   test('a Vue file has its calls read', () => {
     const dir = project({ 'a.vue': "<script setup>\nconst a = await fetch('/v2/a');\n</script>\n<template><div /></template>\n" });
