@@ -50,6 +50,7 @@
     "graphql": "^17.1.0",
     "lucide-static": "^1.90.0",
     "modern-normalize": "^3.0.1",
+    "ofetch": "^1.5.1",
     "openid-client": "^6.9.1",
     "pinia": "^4.1.1",
     "playwright": "^1.65.2",

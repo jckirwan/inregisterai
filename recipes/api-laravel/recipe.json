@@ -1,0 +1,10 @@
+{
+  "name": "api-laravel",
+  "kind": "api",
+  "purpose": "Sends the contract's calls to a Laravel backend, with Sanctum's CSRF token, PHP's way of writing a query and validation messages, and turns paginate() into rows for the paged list.",
+  "matches": [],
+  "parity": null,
+  "reason": "It sends calls and draws nothing, so there is nothing to measure.",
+  "files": ["connector.ts", "maps.ts"],
+  "notes": "Put connector.ts in your own code and register laravelConnector() when you make the client. maps.ts is for a list: register pagedRows as a map and use paginate(). Laravel is matched by its composer.json, not by an npm package, so matches is empty. A call whose API names a session source goes through the gateway and never to this connector."
+}
