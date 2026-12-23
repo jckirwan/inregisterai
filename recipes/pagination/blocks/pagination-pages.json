@@ -66,7 +66,9 @@
               "tracking": "@props.tracking",
               "behaviours": [
                 { "mark-current": { "current": "@props.current" } },
-                { "within-count": { "current": "@props.current", "count": "@props.count", "settled": "@props.settled" } },
+                {
+                  "within-count": { "current": "@props.current", "count": "@props.count", "settled": "@props.settled" }
+                },
                 "hold-place"
               ],
               "on past": { "raise": { "past": { "page": "@event.page" } } },
