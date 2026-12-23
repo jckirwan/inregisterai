@@ -259,7 +259,9 @@ A thumbs-down: a muted outline, filled in the text colour on a soft square when 
 | `iconsize` | The symbol's size: `tiny` is 14px, `small` 16px, unless the brand says otherwise |
 | `wash`, `outline: "none"` | With `mark: "filled"` they hold pressed or not. With a tick, `wash` is the fill at rest and the chosen fill stays |
 
-The brand sets the looks: `--color-muted` (the grey symbol), `--data-3` (the amber, 3 to 1 on the page), `--wash-muted` (the soft square) and `--wash-muted-text` (the symbol on it), `--tap-compact: 24px` (the square; 24px is the least allowed), and `--toggle-hover-tint: 8%` for the light fill under a pointer.
+The brand sets the looks: `--color-muted` (the grey symbol), `--data-3` (the amber, 3 to 1 on the page), `--wash-muted` (the soft square) and `--wash-muted-text` (the symbol on it), `--tap-compact: 24px` (the square; 24px is the least allowed), and `--toggle-hover-tint`, such as `8%`, for the light fill under a pointer. The check refuses a share that would lose the words or a symbol, on the page or in a dark area (IR505).
+
+In a dark area (an inverse panel, a band, a stack filled with the action colour) a toggle button with `wash: "clear"` draws its words, and a symbol in a data or disabled tone, in the area's words colour. The filled shape still says pressed.
 
 Two buttons that share one save, such as a star and a pass on one row, cannot both be held yet. What is missing is a step that runs when a raised or called action ends, whether it worked or failed.
 

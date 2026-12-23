@@ -385,6 +385,7 @@ export function buttonStateRules(tones?: Scale): string {
       return `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-outline-tone.ir-tone-${step}{border-color:${colour};--ir-button-hover-border-color:${colour};--ir-button-press-border-color:${colour}}`;
     }),
     ...pageToneRules(tones),
+    ...areaToggleRules(tones),
     // A toggle button under a pointer takes a light fill: the brand's share of its own words colour, so it is light on a dark
     // area too. 0%, the default, draws nothing.
     '@media (hover:hover){ir-toggle-button>button:hover:not([aria-disabled="true"]):not(:disabled){background-image:linear-gradient(color-mix(in srgb,currentColor var(--toggle-hover-tint),transparent) 0 0)}}',
@@ -392,6 +393,20 @@ export function buttonStateRules(tones?: Scale): string {
     `:is(.ir-frame-button,.ir\\:ir-frame-button):active:not([aria-disabled="true"]){${read('press')}}`,
     '',
   ].join('\n');
+}
+
+/**
+ * A toggle button with no fill of its own stands on whatever is behind it, so in a dark area its words, and a symbol in a
+ * tone no area swaps (a data colour, or disabled), take the area's words (0091), as success and warning words do. The filled
+ * shape still says pressed. On the page nothing names an area's words, so each keeps its own colour.
+ */
+function areaToggleRules(tones: Scale | undefined): string[] {
+  const clear = 'ir-toggle-button>button.ir-wash-clear';
+  const kept = (tones?.steps.map(String) ?? []).filter(step => /^(disabled|data-\d+)$/.test(step));
+  return [
+    `${clear}{color:var(--ir-area-words,var(--wash-clear-text))}`,
+    ...kept.map(step => `${clear} .ir-icontone-${step}{color:var(--ir-area-words,var(${webSettingName(stepSetting(tones as Scale, step))}))}`),
+  ];
 }
 
 /** The emphasis steps whose fill no dark area swaps, so the tones the check lets them take are read on their own fill. */
