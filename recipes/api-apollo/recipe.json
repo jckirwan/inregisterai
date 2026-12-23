@@ -1,0 +1,10 @@
+{
+  "name": "api-apollo",
+  "kind": "api",
+  "purpose": "Sends contract calls through a site's own Apollo Client 4, with its link chain, and keeps nothing in Apollo's cache.",
+  "matches": [{ "library": "@apollo/client", "importFrom": "@apollo/client" }],
+  "parity": null,
+  "reason": "It sends calls and draws nothing, so there is nothing to measure.",
+  "files": ["connector.ts"],
+  "notes": "Every query and mutation is no-cache with query deduplication off. Put statusLink first in the link chain. Subscriptions are not covered. Tested with Apollo Client 4; not with urql."
+}
