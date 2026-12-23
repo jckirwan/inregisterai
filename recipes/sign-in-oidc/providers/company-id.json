@@ -1,0 +1,1 @@
+{ "name": "company-id", "kind": "provider", "purpose": "Signs a visitor in with the company's OpenID Connect provider.", "targets": { "server": "company-id.ts" } }
