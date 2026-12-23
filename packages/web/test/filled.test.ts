@@ -76,6 +76,20 @@ describe('a section filled with the action colour', () => {
       await page.close();
     });
   }
+
+  test('a fill taken away takes its colours with it, and one given later brings them', async () => {
+    const page = await open('b');
+    const swapped = (): Promise<string[]> => page.$eval('#filled', element => [...(element as HTMLElement).style].filter(name => name.startsWith('--')));
+    const given = await swapped();
+    expect(given).toContain('--color-text');
+    await page.$eval('#filled', element => element.removeAttribute('wash'));
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('#filled')?.style.getPropertyValue('--ir-area-ring') === '');
+    expect(await swapped()).toEqual([]);
+    await page.$eval('#filled', element => element.setAttribute('wash', 'action'));
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('#filled')?.style.getPropertyValue('--ir-area-ring') !== '');
+    expect(await swapped()).toEqual(given);
+    await page.close();
+  });
 });
 
 describe('a label filled with the action colour', () => {
