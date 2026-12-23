@@ -1,0 +1,93 @@
+{
+  "name": "shadcn-atoms",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Textarea",
+      "importFrom": "@/components/ui/textarea",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "props": {
+        "disabled": "disabled",
+        "required": "required"
+      },
+      "swap": {
+        "tag": "ir-text-area",
+        "attributes": {
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "required": {
+            "to": "required",
+            "flag": true
+          }
+        }
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Separator",
+      "importFrom": "@/components/ui/separator",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "props": {
+        "orientation=horizontal": "line: solid"
+      },
+      "swap": {
+        "tag": "ir-divider",
+        "attributes": {
+          "orientation": {
+            "to": "line",
+            "values": {
+              "horizontal": "solid"
+            }
+          }
+        }
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Label",
+      "importFrom": "@/components/ui/label",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "leave": "The field-label atom names a field through its for setting, and a Label names it with htmlFor or by wrapping it, which the recipe cannot carry yet, so it stays."
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Skeleton",
+      "importFrom": "@/components/ui/skeleton",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "leave": "A Skeleton takes its size and shape from classes, and the placeholder atom takes a named shape, so it stays."
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Avatar",
+      "importFrom": "@/components/ui/avatar",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "leave": "An Avatar keeps its picture, name and initials in child elements, which the recipe cannot read, so it stays."
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Progress",
+      "importFrom": "@/components/ui/progress",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "leave": "The progress atom draws nothing without a label, and a Progress has no label prop, so it stays."
+      }
+    }
+  ],
+  "parity": null,
+  "reason": "Rules for migrate swap only. There is nothing to draw side by side.",
+  "notes": "Only the rules for migrate swap, for one-part shadcn/ui components. There is no card, so there is nothing to register."
+}
