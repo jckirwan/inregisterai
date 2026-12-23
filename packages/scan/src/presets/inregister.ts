@@ -3,7 +3,6 @@
  * so InRegisterAi apps are scanned exactly as before the scanner learned config and presets.
  * This is the only place, with the command line, that knows about InRegisterAi.
  */
-import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { EMPTY_CONFIG, registerPreset } from '../config.ts';
@@ -362,8 +361,7 @@ export function readParts(definition: string | null, cwd: string): Record<string
 
 /**
  * The shared list read straight from a definition folder: every card in its blocks, compositions and pages,
- * in the library its manifest names, and in the folders it registers from. Used when no generated list exists
- * and nothing can write one.
+ * in the library its manifest names, and in the folders it registers from. Used when no generated list exists.
  */
 function listFromDefinition(definition: string, cwd: string): SharedEntry[] | null {
   const folders = cardFolders(definition, cwd);
@@ -381,19 +379,10 @@ function listFromDefinition(definition: string, cwd: string): SharedEntry[] | nu
 
 /**
  * Reads the shared list. It looks for the generated file in the current folder and beside the definition,
- * then runs generate when that is to hand, and last reads the definition's own cards.
+ * and then reads the definition's own cards. A scan reads files and runs nothing from the project.
  */
 export function readSharedList(definition: string | null, cwd: string): SharedEntry[] {
-  let listFile = findGenerated(SHARED_LIST, definition, cwd);
-  if (listFile === null) {
-    const generate = resolve(cwd, 'packages', 'generate', 'src', 'cli.ts');
-    const source = definition ?? 'definition';
-    if (existsSync(generate) && existsSync(resolve(cwd, source))) {
-      console.error(`${SHARED_LIST} is missing. Running generate first.`);
-      spawnSync('bun', [generate, source, 'generated'], { cwd, stdio: ['ignore', 'ignore', 'inherit'] });
-    }
-    listFile = findGenerated(SHARED_LIST, definition, cwd);
-  }
+  const listFile = findGenerated(SHARED_LIST, definition, cwd);
   if (listFile === null) {
     const built = definition === null ? null : listFromDefinition(definition, cwd);
     if (built !== null) return built;

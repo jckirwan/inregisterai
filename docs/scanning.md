@@ -28,7 +28,7 @@ bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [
 | `--config <file>` | The settings file. Without it, the scanner looks for `drift-scan.config.json` in the folder, then in the current folder |
 | `--preset <name>` | `inregister`, `generic-react`, or the path of a preset JSON file. It wins over the preset the settings file names |
 | `--copy-threshold <0-1>` | How alike two pieces of code must be to count as a likely copy. The default is 0.35 |
-| `--definition <dir>` | The definition to check the app against. It makes the advice exact: the closest brand setting for a colour, the contract call for a hand-written request. It also runs the definition's own check and prints the result |
+| `--definition <dir>` | The definition to check the app against. It makes the advice exact: the closest brand setting for a colour, the contract call for a hand-written request. Run from the InRegisterAi repository, it also runs the definition's own check and prints the result |
 | `--report <file.html>` | Write only the health report, to this file. Without it, a plain scan writes `drift-scan/index.html`, `drift-scan/findings.md` and `drift-scan/findings.json` in the current folder |
 | `--no-report` | Write no files. Not with `--report` |
 | `--json` | Print the whole result as JSON instead of text. No report is written unless `--report` is given. See [The JSON output](#the-json-output) |
@@ -43,7 +43,7 @@ bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [
 Which preset is used:
 
 1. With a settings file, or `--preset`, the preset it names. A settings file that names none uses `generic-react`.
-2. Otherwise, with `--definition`, or when `generated/registry/shared-list.json` exists in the current folder, the `inregister` preset. It needs the shared list. It looks in the current folder and beside the definition, runs `generate` if that is to hand, and otherwise reads the cards of the definition folder (its blocks, compositions, pages, library and `registerFrom` folders), so `--definition` alone is enough.
+2. Otherwise, with `--definition`, or when `generated/registry/shared-list.json` exists in the current folder, the `inregister` preset. It needs the shared list. It looks in the current folder and beside the definition, and otherwise reads the cards of the definition folder (its blocks, compositions, pages, library and `registerFrom` folders), so `--definition` alone is enough.
 3. Otherwise `generic-react`, with nothing set as shared. The scan says so on its first line.
 
 Try it on the made-up app in `apps/messy-app`:
@@ -292,7 +292,9 @@ The report has one line, such as `Ways of reaching a backend seen: axios, TanSta
 
 Vue files are read whole, so a `fetch` or `axios` call in `<script>` is reported like any other.
 
-A name and password in an address, the value of a query field named like a key or a token, and a part of a path that looks like a key (a long mix of letters and numbers that is not a slug) are never written into a finding. The part is written as `...`.
+A finding never holds a name and password in an address, a value in its query or after its `#`, or a part of a path that looks like a key (a long mix of letters and numbers that is not a slug). Each is written as `...`, and the names stay.
+
+A scan reads files. It runs nothing from the project it reads.
 
 ## Scan a codebase that is not InRegisterAi
 
