@@ -2,6 +2,27 @@
 
 You have scanned an app and want to try InRegisterAi. Two tools in `packages/migrate` use the scan's `findings.json` to get you started. They are separate from the scanner on purpose ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)). A third, `capture`, reads the running site instead of the scan: see [Start from the rendered site](#start-from-the-rendered-site).
 
+## Two steps
+
+In your site's own folder, with Node 22 or later. You need no copy of this repository to run them.
+
+```sh
+npx @inregisterai/scan src
+npx @inregisterai/migrate
+```
+
+The second command finds `drift-scan/findings.json`. It says what to run if it is missing or older than your source. Then it works on a copy of your files, so you see everything before anything changes:
+
+1. **Draft.** A definition made from your scan and your token files, written beside your site as `<site>-inregister`. It is never written over.
+2. **Fix.** Findings with one right answer, such as a typed colour that one of your settings holds. A colour in a file that calls `createTheme` is left alone, since MUI computes with it.
+3. **Swap.** shadcn/ui and MUI components whose every prop maps to a recipe's atom.
+
+It prints a plan of under 40 lines and writes the whole diff to `drift-scan/plan.diff`. In a terminal it asks once. With no terminal it changes nothing unless you add `--yes`. It will not write over uncommitted work, or in a folder that is not in git, unless you add `--allow-dirty`. After writing, it scans again, checks that the fixed findings are gone, and writes `drift-scan/left-to-do.md`: what is left, by file, ready for an AI tool with the `migrate-finding` prompt.
+
+**Drawing the new elements.** An `ir-` element with nothing registered is an empty box. So a swap is made only when your site has the release, imports and defines the blocks, and loads `ir-atoms.css` and `brands.css`. Otherwise the plan counts the uses as held back, and `left-to-do.md` lists the steps. The release is not on npm yet: see [using it in a site](using-in-a-site.md). `--swap` makes the change before the site is ready.
+
+The rest of this page is each step on its own. It runs from a copy of this repository, or as `npx @inregisterai/migrate <command>`.
+
 Scan first, with finding keys:
 
 ```sh
@@ -123,8 +144,8 @@ Everything else is listed as left alone, with the reason, and stays in the repor
 ### Swap a library component for its atom
 
 ```sh
-bun packages/migrate/src/cli.ts swap <project> --recipes recipes          # a dry run
-bun packages/migrate/src/cli.ts swap <project> --recipes recipes --write
+bun packages/migrate/src/cli.ts swap <project>          # a dry run
+bun packages/migrate/src/cli.ts swap <project> --write
 ```
 
 A use of a shadcn/ui or MUI component becomes the recipe's atom when every prop on it maps. The mapping is data: the `swap` rule of a match in `recipes/*/recipe.json` (see [recipes](recipes.md#the-swap-rule)), so a new recipe adds one with no change in code. Today a button's `variant`, `size` and `disabled` map, and its words become `label`. MUI's `Stack` becomes `ir-stack`, or `ir-row` when `direction="row"`: `alignItems` becomes `align`, `justifyContent` becomes `spread` (a row only), and `spacing={n}` becomes `gap`. The gap is read from the site's own theme: the `spacing` it gives `createTheme`, times n, then the brand space step of that size (`--space-N` in the files given with `--brand`). A site that sets no spacing, or a size no step measures (a Stack with no `spacing` is a gap of 0px, which the atom must be given as a step), is left alone, and MUI's default of 8px is never assumed. `Box` and `Grid` are named in the recipes only so they are left alone with a reason. A use with a class (`className`, `cn()`), `sx`, `style`, a spread, a parent with `asChild` (it hands the element props the recipe does not know), a handler such as `onClick`, or a value the recipe does not name is left alone, and the command says why. Those stay as findings for the scan. A word typed into a child is written as a JSON string, never raw, and a library import nothing else uses is taken out.
