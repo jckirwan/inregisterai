@@ -32,6 +32,7 @@ function withCms(base = 'cms.url'): Definition {
         ...sample.contract.calls,
         'cms.entry': { purpose: 'One entry.', backend: { method: 'GET', path: '/entries/{slug}', api: 'cms' }, takes: { type: 'object', properties: { slug: { type: 'string' } }, required: ['slug'] }, returns: { type: 'object' } },
         'cms.write': { purpose: 'Writes.', backend: { method: 'POST', path: '/entries', api: 'cms' }, returns: { type: 'object' } },
+        'cms.named': { purpose: 'Names only its API, so only a site\'s connector can send it.', backend: { api: 'cms', reads: true }, returns: { type: 'object' } },
         'account.me': { purpose: 'Me.', backend: { method: 'GET', path: '/me', api: 'account' }, returns: { type: 'object' } },
       },
     },
@@ -178,7 +179,7 @@ describe("the registry's gateway", () => {
     const before = sent.length;
     const unknown = without(await call('a', 'cms.secrets'));
     expect((unknown as { status: number }).status).toBe(404);
-    for (const name of ['cms.write', 'account.me', 'plans.list']) expect([name, without(await call('a', name))]).toEqual([name, unknown]);
+    for (const name of ['cms.write', 'cms.named', 'account.me', 'plans.list']) expect([name, without(await call('a', name))]).toEqual([name, unknown]);
     expect(without(await send('/a/gateway/call/cms.entry', { method: 'GET' }))).toEqual(unknown);
     expect(sent.length).toBe(before);
   });

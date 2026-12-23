@@ -23,6 +23,8 @@ function definition(): Definition {
       calls: {
         ...SAMPLE.contract.calls,
         'shop.books': { purpose: 'Books.', backend: { method: 'GET', path: '/{shelf}/books', api: 'shop' }, fixed: { order: 'title' }, takes: { type: 'object', properties: { shelf: { type: 'string' }, page: { type: 'integer' } }, required: ['shelf'] }, returns },
+        'shop.find': { purpose: 'Finds books, with GraphQL.', backend: { api: 'shop', reads: true }, takes: { type: 'object', properties: { words: { type: 'string' } } }, returns },
+        'account.find': { purpose: 'My books, with GraphQL.', backend: { api: 'account', reads: true }, returns },
         'account.me': { purpose: 'Me.', backend: { method: 'GET', path: '/me', api: 'account' }, returns },
       },
     },
@@ -80,9 +82,13 @@ describe('a connector', () => {
 
   test('that throws a status gives an ApiError; anything else is passed on as it is', async () => {
     const failing = (problem: unknown) => client.createClient({ baseUrl: '', connector: () => Promise.reject(problem) }).call('plans.list').catch((caught: unknown) => caught);
-    const refused = await failing({ status: 404, secret: 'not carried on' });
+    // What was thrown is kept as the cause, so the site can read the rest of a refusal.
+    const thrown = { status: 422, errors: { email: ['taken'] } };
+    const refused = (await failing(thrown)) as Error;
+    expect(refused.cause).toBe(thrown);
+    expect(refused.message).toBe('The call "plans.list" failed with status 422.');
     expect(refused).toBeInstanceOf(client.ApiError);
-    expect(refused).toMatchObject({ call: 'plans.list', status: 404 });
+    expect(refused).toMatchObject({ call: 'plans.list', status: 422 });
     const network = new Error('no network');
     expect(await failing(network)).toBe(network);
   });
@@ -106,6 +112,43 @@ describe('a connector', () => {
     await client.createClient({ baseUrl: '', gateway: '/ir-gateway', fetch: send, connector }).call('account.me');
     expect(sent).toEqual(['/ir-gateway/call/account.me']);
     expect(seen).toEqual([]);
+  });
+});
+
+describe('a call that names only its API', () => {
+  test("is given to the connector as its whole input, for the API's address", async () => {
+    const { connector, seen } = recorder();
+    await client.createClient({ baseUrl: '', fetch: noFetch, connectors: { shop: connector }, ...given }).call('shop.find', { words: 'sea' });
+    expect(seen).toEqual([{ name: 'shop.find', api: 'shop', method: 'POST', url: 'https://shop.example', headers: { 'X-Key': 'example-secret', 'content-type': 'application/json' }, body: '{"words":"sea"}', input: { words: 'sea' } } as Request]);
+  });
+
+  test('is never guessed at: with no connector it is refused by name, and nothing is sent', async () => {
+    await expect(client.createClient({ baseUrl: '', fetch: noFetch, ...given }).call('shop.find', {})).rejects.toThrow('The call "shop.find" has no method and path, so it needs a connector for the API "shop"');
+  });
+
+  test('goes to the gateway by its name when its token is there', async () => {
+    const sent: string[] = [];
+    const send = (async (url: string) => (sent.push(url), Response.json({}))) as unknown as typeof fetch;
+    await client.createClient({ baseUrl: '', gateway: '/ir-gateway', fetch: send }).call('account.find');
+    expect(sent).toEqual(['/ir-gateway/call/account.find']);
+  });
+});
+
+describe('a success with no body', () => {
+  test.each([
+    ['a 204', () => new Response(null, { status: 204 })],
+    ['a 200 with nothing in it', () => new Response('')],
+  ])('%s is an empty answer', async (_name, make) => {
+    const send = (async () => make()) as unknown as typeof fetch;
+    const api = client.createClient({ baseUrl: '', gateway: '/ir-gateway', fetch: send });
+    expect(await api.call('plans.list')).toEqual({});
+    expect(await api.call('account.me')).toEqual({});
+  });
+  test('from a connector is one too, and a null is still a null', async () => {
+    for (const [value, answer] of [[undefined, {}], [null, null]]) expect(await client.createClient({ baseUrl: '', connector: async () => value }).call('plans.list')).toEqual(answer as never);
+  });
+  test('a body that is not JSON is still an error', async () => {
+    await expect(client.createClient({ baseUrl: '', fetch: (async () => new Response('<p>')) as unknown as typeof fetch }).call('plans.list')).rejects.toThrow();
   });
 });
 

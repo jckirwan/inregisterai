@@ -691,6 +691,7 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 - `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it.
 - A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest.
 - A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
+- A success with no body, such as a 204, is an empty answer, `{}`. It is held to `returns` like any other, so give such a call `"returns": { "type": "object" }`.
 - `headers` names the headers a call sends. Each is filled from what the site gives when it makes the client, never typed into the definition: `{ "$secret": "cms.token", "prefix": "Bearer " }` for a token, `{ "$setting": "cms.locale" }` for anything anyone may see. A header typed in is refused (IR632).
 - `fixed` names values a call always sends, such as a content type or an order: `"fixed": { "content_type": "post", "order": "-sys.createdAt" }`. A fixed value is plain, or a setting (`{ "$setting": "cms.space" }`). It may fill a `{blank}` in the path. A secret is never a fixed value, because it would go in the address or the body, and a field is either fixed or taken, not both (IR634).
 
@@ -708,6 +709,19 @@ A call may go to an API that is not the app's own backend and has no backend des
 
 - `base` is a setting: where the API is. The API's `headers` go with every call to it, and a call's own `headers` add to them.
 - A call to another API is not compared with `contract/backend.json` (no IR601, IR602, IR603 or IR607). What it takes and gives is still checked against every page and action that uses it, and each answer is checked against `returns` when it arrives. A call to an API that is not declared, or an API whose `base` is not a setting, is refused (IR633).
+
+### A call with no method and path
+
+A method and a path say nothing about some calls. A GraphQL read and a GraphQL write are both a POST to one address. Such a call names its API and says whether it only reads:
+
+```json
+{ "shop.books": { "purpose": "The books on a shelf.", "backend": { "api": "shop", "reads": true }, "takes": { "shelf": "string" }, "returns": { "items": [{ "title": "string" }] } } }
+```
+
+- The site's [connector](using-in-a-site.md#your-own-way-of-calling-a-backend) for that API knows how to send it, by the call's name. The GraphQL document lives there, not in the definition.
+- `reads` stands where `GET` stands for a call with a method. Only a call that reads may have `changes`, be named in an action's `invalidates`, or go to a `site-token` API. Say `false` for a call that changes something.
+- `api` is always named. Declare a GraphQL backend of your own in `contract/apis.json` too.
+- A call has a method and a path, or `reads`, never both (IR673).
 
 ### Maps
 

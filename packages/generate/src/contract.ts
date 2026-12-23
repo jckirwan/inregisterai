@@ -1,4 +1,4 @@
-import { toTypeScript } from '@inregister/definition';
+import { sentAs, toTypeScript } from '@inregister/definition';
 import type { Api, Definition, PageCard } from '@inregister/definition';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 
@@ -57,6 +57,7 @@ const CONNECTOR_TYPES: readonly string[] = [
   '  readonly name: string;',
   "  /** The API it goes to, or left out for the app's own backend. */",
   '  readonly api?: string;',
+  "  /** For a call that names only its API, such as a GraphQL one, this is `POST`, `url` is the API's address, and `body` is the whole input. */",
   '  readonly method: string;',
   '  /** The whole address, with the query string. */',
   '  readonly url: string;',
@@ -116,13 +117,12 @@ export function contractFiles(definition: Definition): OutputFile[] {
   const callTable = callNames.map(name => {
     const call = contract.calls[name];
     const target = {
-      method: call?.backend.method,
-      path: call?.backend.path,
+      ...(call === undefined ? {} : sentAs(call)),
       ...(call?.backend.api === undefined ? {} : { api: call.backend.api }),
       ...(call?.headers === undefined ? {} : { headers: call.headers }),
       ...(call?.fixed === undefined ? {} : { fixed: call.fixed }),
       // A call whose token a gateway adds is sent to the gateway by name. Nothing else about it is needed in the browser.
-      ...(call?.backend.api !== undefined && viaGateway(apis[call.backend.api]) ? { via: 'gateway' } : {}),
+      ...(call?.backend.api !== undefined && viaGateway(apis[call.backend.api]) ? { via: 'gateway' } : call !== undefined && call.backend.method === undefined ? { via: 'connector' } : {}),
     };
     return `  ${JSON.stringify(name)}: ${JSON.stringify(target)},`;
   });
@@ -156,8 +156,8 @@ export function contractFiles(definition: Definition): OutputFile[] {
     '  readonly api?: string;',
     '  readonly headers?: Readonly<Record<string, Provided>>;',
     '  readonly fixed?: Readonly<Record<string, unknown>>;',
-    "  /** `gateway`: the call is sent to the site's gateway by name, which adds the token on the server (0060). */",
-    "  readonly via?: 'gateway';",
+    "  /** `gateway`: the call is sent to the site's gateway by name, which adds the token on the server (0060). `connector`: only the site's connector knows how to send it. */",
+    "  readonly via?: 'gateway' | 'connector';",
     '}',
     '',
     '/** Where each call goes on the backend. Screens never see this. They only know the name. */',
@@ -180,8 +180,9 @@ export function contractFiles(definition: Definition): OutputFile[] {
     'export class ApiError extends Error {',
     '  readonly call: string;',
     '  readonly status: number;',
-    '  constructor(call: string, status: number) {',
-    '    super(`The call "${call}" failed with status ${status}.`);',
+    '  /** `options.cause` is what a connector threw, so the site can read more of a refusal than its status. */',
+    '  constructor(call: string, status: number, options?: ErrorOptions) {',
+    '    super(`The call "${call}" failed with status ${status}.`, options);',
     "    this.name = 'ApiError';",
     '    this.call = call;',
     '    this.status = status;',
@@ -269,14 +270,21 @@ export function contractFiles(definition: Definition): OutputFile[] {
     '  readonly connectors?: Readonly<Partial<Record<ConnectorApiName, Connector>>>;',
     '}',
     '',
+    '/** The answer as JSON. A success with no body, such as a 204, is an empty answer. */',
+    'async function answerIn(response: Response): Promise<unknown> {',
+    '  const text = await response.text();',
+    '  return text === "" ? {} : (JSON.parse(text) as unknown);',
+    '}',
+    '',
     '/** Sends a call with the connector the site gave. A refusal becomes the same ApiError the plain client throws. Anything else is passed on as it is. */',
     'async function connect(connector: Connector, request: ConnectorRequest): Promise<unknown> {',
     '  request.signal?.throwIfAborted();',
     '  try {',
-    '    return await connector(request);',
+    '    const answer = await connector(request);',
+    '    return answer === undefined ? {} : answer;',
     '  } catch (problem) {',
     '    const status = typeof problem === "object" && problem !== null ? (problem as { status?: unknown }).status : undefined;',
-    '    if (typeof status === "number") throw new ApiError(request.name, status);',
+    '    if (typeof status === "number") throw new ApiError(request.name, status, { cause: problem });',
     '    throw problem;',
     '  }',
     '}',
@@ -310,11 +318,12 @@ export function contractFiles(definition: Definition): OutputFile[] {
     "        // The visitor's session was renewed a moment ago by another call: send it once more, with the cookie that call set. Only once.",
     '        if (response.status === 409 && response.headers.get("ir-retry") === "once") response = await once();',
     '        if (!response.ok) throw new ApiError(String(name), response.status);',
-    '        return (await response.json()) as Calls[K]["returns"];',
+    '        return (await answerIn(response)) as Calls[K]["returns"];',
     '      }',
     '      const request = buildRequest(name, input, options);',
     '      const own = target.api === undefined;',
     '      const connector = target.api === undefined ? options.connector : Object.hasOwn(connectors, target.api) ? connectors[target.api] : undefined;',
+    '      if (connector === undefined && target.via === "connector") throw new Error(`The call "${String(name)}" has no method and path, so it needs a connector for the API "${target.api ?? ""}". Give it in "connectors" when the site makes the client.`);',
     '      if (connector !== undefined) {',
     '        const answer = await connect(connector, {',
     '          name: String(name),',
@@ -335,7 +344,7 @@ export function contractFiles(definition: Definition): OutputFile[] {
     '        ...(init?.signal === undefined ? {} : { signal: init.signal }),',
     '      });',
     '      if (!response.ok) throw new ApiError(String(name), response.status);',
-    '      return (await response.json()) as Calls[K]["returns"];',
+    '      return (await answerIn(response)) as Calls[K]["returns"];',
     '    },',
     '    /** Asks the gateway whether a visitor is signed in, and an opaque subject that is the same for one visitor. Nothing else about them. */',
     '    async session(): Promise<{ signedIn: boolean; subject?: string }> {',

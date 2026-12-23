@@ -31,7 +31,7 @@ const PARTS = {
   behaviours: { aliases: ALIASES },
   variants: { purpose: PURPOSE },
   helpers: { purpose: PURPOSE, value: SHAPE, takes: SHAPE, returns: { ...SHAPE, fits: isGroup }, cases: { fits: optional(value => Array.isArray(value) && value.every(isGroup)), is: 'a list of { "value", "args", "gives" }', stops: true } },
-  calls: { backend: { fits: value => isGroup(value) && isText(value['method']) && isText(value['path']), is: '{ "method": "GET", "path": "/plans" }', stops: true } },
+  calls: { backend: { fits: value => isGroup(value) && ((isText(value['method']) && isText(value['path'])) || (typeof value['reads'] === 'boolean' && value['method'] === undefined && value['path'] === undefined)), is: '{ "method": "GET", "path": "/plans" }, or { "api": "shop", "reads": true } for a call the site sends with a connector', stops: true } },
 } as const satisfies Record<string, Readonly<Record<string, Part>>>;
 
 /** What is wrong with the form of the cards, and the definition without the ones the other rules could not read. */

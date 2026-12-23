@@ -23,7 +23,7 @@ import type { Connector } from '../../src/contract/connector.ts';
 export const CALLS = {
   /** Gives `{ items: [{ id, title }], page }`, made from the input. */
   'books.list': { method: 'GET', path: '/books', takes: { search: 'string', page: 'integer' } },
-  /** Gives `{ id, title }`. Some ids are special: `refuse-<status>`, `drop` and `wait`. */
+  /** Gives `{ id, title }`. Some ids are special: `refuse-<status>`, `empty` (a 204), `drop` and `wait`. */
   'books.get': { method: 'GET', path: '/books/{id}', takes: { id: 'string' } },
   /** Gives `{ id, title }`, and counts as a write. */
   'books.add': { method: 'POST', path: '/shelves/{shelf}/books', takes: { shelf: 'string', title: 'string', copies: 'integer' } },
@@ -149,6 +149,7 @@ export function proveConnector(title: string, proof: Proof): void {
     if (got === undefined) return say({ status: 404, body: { error: 'no such call' } });
     asked.push(got);
     const id = String(got.input['id'] ?? '');
+    if (id === 'empty') return new Response(null, { status: 204 });
     if (id === 'drop') for (const socket of open) socket.destroy();
     if (id === 'wait') {
       return new Promise(done => {
@@ -227,8 +228,15 @@ export function proveConnector(title: string, proof: Proof): void {
       asked = [];
       const problem = await caught(tested.call('books.get', { id: `refuse-${status}` }));
       expect(problem).toMatchObject({ name: 'ApiError', call: 'books.get', status });
+      // What the connector threw is kept, so a site can read more of it, such as which fields were wrong.
+      expect((problem as Error).cause).toMatchObject({ status });
       // A refusal is told once. Asking again is the cache's to decide.
       expect(asked).toHaveLength(1);
+    });
+
+    // Only for a tool that speaks REST: with a wire of its own, what an empty success looks like is the tool's to say.
+    test.if(proof.wire === undefined)('a success with no body is an empty answer', async () => {
+      expect(await tested.call('books.get', { id: 'empty' })).toEqual({});
     });
 
     test('a connection that fails is an error, not an answer', async () => {

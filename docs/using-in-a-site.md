@@ -344,6 +344,7 @@ const layer = createContractLayer({
 - `createContractLayer` options: `client` (leave it out for an app with no backend calls), `state`, `actions`, `calls`, `plan`, `modules`, `chunks` and `keepAs`, the start of the names kept state is stored under, so two sites on one address do not mix. It defaults to `inregister`.
 - The layer has `state` (a store), `load(page)` to fetch the data a page lists, `run(request)` to carry out a named action, `onOutcome(listener)` to hear what became of each action, and `close()`.
 - The client fills `{blanks}` in a call's path, sends the rest of a GET, HEAD or DELETE as a query string, and throws an `ApiError` with `.status` when the backend says no. With no calls at all, the generated client still type-checks.
+- A success with no body, such as a 204, is an empty answer, `{}`.
 - Settings and secrets are given to `createClient`, by the names the contract uses: `createClient({ baseUrl: '', settings: { 'cms.url': '...', 'cms.space': '...' }, secrets: { 'cms.token': process.env.CMS_TOKEN } })`. `SettingName` and `SecretName` in `client.ts` list them. A secret goes only in a header and is never written in the definition or sent to the registry. A missing one fails the call, naming it and never its value. A secret given to a client that runs in the browser is seen by every visitor, so give the browser only a token meant to be public (a read-only delivery token), and keep the others for drawing on the server.
 - A map's code is given to the layer by name: `createContractLayer({ ..., maps: definition.contract.maps, mappers: { 'posts.cards': toCards } })`, or `layer.registerMap('posts.cards', toCards)` later. `load(page)` turns each answer with its page's map, and `layer.map(name, answer)` does it by hand. What a map gives is checked against its `shape`, and the same answer gives the same object back. Registering a name again keeps the first code.
 - An owner's code is its own file. `generate` writes each owner's web code, as plain JavaScript with nothing bundled in, to `web/owners/<name>.js`, and `web/owners.ts` names that address in `chunks` (`/owners/<name>.js`) and imports the same address when the owner activates. A site serves the folder at `/owners/` (the demos copy it into their build), and the registry serves `GET /owners/<name>.js` for anyone, with CORS. An owner's code file must import nothing relative, because it stands alone at its address (the check refuses it, IR631). A page that lists an owner in `warms` gets a `<link rel="modulepreload">` for it from the server (`ownerHeadTags`, in `web/server.js`), and in the browser the layer adds the same link at idle if the server did not. A modulepreload downloads the file and runs nothing, so the owner is still not active. Activating it later imports the same address, which the browser already has.
@@ -354,6 +355,39 @@ const layer = createContractLayer({
 - Shared state can be kept as long as the page (the default), the tab, or the browser, and can be shared across tabs. That is set per slice in `contract/state.json`.
 
 The check compares the contract with the backend's own description in `contract/backend.json`, so a renamed backend field is found before it ships.
+
+### Your own way of calling a backend
+
+A site that already calls its backend with Redux Toolkit, GraphQL or its own functions can keep doing so. It registers that way as a **connector**: a function that is given one call and gives back the parsed answer.
+
+```ts
+import type { Connector } from '@inregister/release/core';
+
+const viaOurFunctions: Connector = async ({ method, url, headers, body, signal }) => ourRequest(url, { method, headers, body, signal });
+
+createClient({
+  baseUrl: '',
+  connector: viaOurFunctions, // the app's own backend
+  connectors: { shop: shopConnector }, // other APIs, by their name in contract/apis.json
+  settings: { 'shop.url': 'https://shop.example/graphql' },
+});
+```
+
+- Give either, both or neither. A call whose API has no connector is sent with `fetch`, as before, so a site can move over one API at a time.
+- A connector is also given the call's `name` and its whole `input`, so a GraphQL one picks its document by the name and sends the input as variables.
+- It keeps no answer. The contract layer has the one cache, so turn the tool's own cache off.
+- It throws a refusal as an error with a numeric `status`, and stops its request when `signal` is aborted. The client turns the refusal into the same `ApiError`, with what was thrown as `.cause`, so `onOutcome` can read the rest of it, such as which fields were wrong.
+- An API whose token the gateway adds takes no connector here. Its connector goes to your own gateway, which hands it a `send` to use in place of `fetch`:
+
+```ts
+createGateway({
+  ...options,
+  connectors: { shop: send => async ({ name, input, signal }) => askGraphql(send, name, input, signal) },
+});
+```
+
+- `send` adds the token, so the connector never holds one. It goes only to the API's own address, with the call's own method (`GET` or `POST` for a call that names only its API), and it stops working when the call ends. For a `site-token` API it sends only `GET`, so a GraphQL service must answer reads by `GET`. The connector is made anew for each call, so make the tool's client inside it.
+- The registry's own gateway takes no connectors. Mount your own for these calls.
 
 ## Following a registry live
 

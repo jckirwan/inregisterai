@@ -11,7 +11,7 @@ const plain: Connector = async request => {
     ...(request.signal === undefined ? {} : { signal: request.signal }),
   });
   if (!response.ok) throw Object.assign(new Error('refused'), { status: response.status });
-  return response.json();
+  return response.status === 204 ? undefined : response.json();
 };
 proveConnector('plain fetch', { make: () => plain });
 
