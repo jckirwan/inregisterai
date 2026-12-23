@@ -30,7 +30,11 @@
                     "primary": "action",
                     "error": "danger",
                     "textPrimary": "text",
-                    "textSecondary": "muted"
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
                   }
                 },
                 "align": {
@@ -59,7 +63,11 @@
                     "primary": "action",
                     "error": "danger",
                     "textPrimary": "text",
-                    "textSecondary": "muted"
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
                   }
                 },
                 "align": {
@@ -88,7 +96,11 @@
                     "primary": "action",
                     "error": "danger",
                     "textPrimary": "text",
-                    "textSecondary": "muted"
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
                   }
                 },
                 "align": {
@@ -113,7 +125,11 @@
                     "primary": "action",
                     "error": "danger",
                     "textPrimary": "text",
-                    "textSecondary": "muted"
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
                   }
                 },
                 "align": {
@@ -138,7 +154,11 @@
                     "primary": "action",
                     "error": "danger",
                     "textPrimary": "text",
-                    "textSecondary": "muted"
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
                   }
                 },
                 "align": {
@@ -163,7 +183,11 @@
                     "primary": "action",
                     "error": "danger",
                     "textPrimary": "text",
-                    "textSecondary": "muted"
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
                   }
                 },
                 "align": {
@@ -213,7 +237,21 @@
       "parity": null,
       "reason": "Only a rule for migrate swap. It was not measured in the harness.",
       "swap": {
-        "leave": "The avatar atom draws nothing without a name, and a recipe rule cannot carry the alt and src of an Avatar yet, so it stays."
+        "tag": "ir-avatar",
+        "text": "initials",
+        "requires": [
+          "name"
+        ],
+        "attributes": {
+          "alt": {
+            "to": "name",
+            "copy": true
+          },
+          "src": {
+            "to": "src",
+            "copy": true
+          }
+        }
       }
     },
     {
@@ -223,7 +261,45 @@
       "parity": null,
       "reason": "Only a rule for migrate swap. It was not measured in the harness.",
       "swap": {
-        "leave": "The progress atom draws nothing without a label, and a recipe rule cannot carry the name of a LinearProgress yet, so it stays."
+        "tag": "ir-progress",
+        "attributes": {},
+        "choose": {
+          "prop": "variant",
+          "whenAbsent": "indeterminate",
+          "values": {
+            "determinate": {
+              "tag": "ir-progress",
+              "requires": [
+                "label"
+              ],
+              "set": {
+                "max": "100"
+              },
+              "attributes": {
+                "value": {
+                  "to": "value",
+                  "number": true
+                },
+                "aria-label": {
+                  "to": "label",
+                  "copy": true
+                }
+              }
+            },
+            "indeterminate": {
+              "tag": "ir-progress",
+              "requires": [
+                "label"
+              ],
+              "attributes": {
+                "aria-label": {
+                  "to": "label",
+                  "copy": true
+                }
+              }
+            }
+          }
+        }
       }
     },
     {
@@ -254,6 +330,213 @@
       "reason": "Only a rule for migrate swap. It was not measured in the harness.",
       "swap": {
         "leave": "A Paper is a surface with a shadow and no room or layout of its own, and the card atom lays out its children with a gap, so it stays."
+      }
+    },
+    {
+      "library": "mui",
+      "component": "TextField",
+      "importFrom": "@mui/material/TextField",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-text-field",
+        "requires": [
+          "label"
+        ],
+        "fill": [
+          "name"
+        ],
+        "attributes": {
+          "id": {
+            "to": "field",
+            "copy": true
+          },
+          "name": {
+            "to": "name",
+            "copy": true
+          },
+          "required": {
+            "to": "required",
+            "flag": true
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "type": {
+            "to": "kind",
+            "values": {
+              "text": "text",
+              "email": "email",
+              "search": "search",
+              "tel": "tel",
+              "url": "url",
+              "password": "password"
+            }
+          },
+          "autoComplete": {
+            "to": "autocomplete",
+            "values": {
+              "name": "name",
+              "given-name": "given-name",
+              "family-name": "family-name",
+              "organization": "organization",
+              "organization-title": "organization-title",
+              "email": "email",
+              "tel": "tel",
+              "url": "url",
+              "username": "username",
+              "new-password": "new-password",
+              "current-password": "current-password",
+              "street-address": "street-address",
+              "postal-code": "postal-code",
+              "country-name": "country-name",
+              "off": "off"
+            }
+          },
+          "placeholder": {
+            "to": "placeholder",
+            "copy": true
+          },
+          "label": {
+            "to": "label",
+            "copy": true
+          },
+          "aria-label": {
+            "to": "label",
+            "copy": true,
+            "also": {
+              "labelunseen": "true"
+            }
+          },
+          "variant": {
+            "to": "",
+            "drop": [
+              "outlined",
+              "filled",
+              "standard"
+            ]
+          },
+          "fullWidth": {
+            "to": "",
+            "drop": [
+              "true"
+            ]
+          },
+          "defaultValue": {
+            "to": "value",
+            "copy": true
+          },
+          "value": {
+            "to": "value",
+            "state": "onChange"
+          },
+          "onChange": {
+            "to": "onInput",
+            "handler": "input"
+          }
+        }
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Checkbox",
+      "importFrom": "@mui/material/Checkbox",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-checkbox",
+        "requires": [
+          "label"
+        ],
+        "fill": [
+          "name"
+        ],
+        "attributes": {
+          "id": {
+            "to": "field",
+            "copy": true
+          },
+          "name": {
+            "to": "name",
+            "copy": true
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "defaultChecked": {
+            "to": "checked",
+            "flag": true
+          },
+          "checked": {
+            "to": "checked",
+            "flag": true,
+            "state": "onChange"
+          },
+          "onChange": {
+            "to": "onchange",
+            "handler": "second"
+          },
+          "value": {
+            "to": "value",
+            "copy": true
+          },
+          "required": {
+            "to": "required",
+            "flag": true
+          },
+          "aria-label": {
+            "to": "label",
+            "copy": true,
+            "also": {
+              "labelunseen": "true"
+            }
+          }
+        }
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Switch",
+      "importFrom": "@mui/material/Switch",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-switch",
+        "requires": [
+          "label"
+        ],
+        "fill": [
+          "name"
+        ],
+        "attributes": {
+          "id": {
+            "to": "field",
+            "copy": true
+          },
+          "name": {
+            "to": "name",
+            "copy": true
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "defaultChecked": {
+            "to": "checked",
+            "flag": true
+          },
+          "checked": {
+            "to": "checked",
+            "flag": true,
+            "state": "onChange"
+          },
+          "onChange": {
+            "to": "onchange",
+            "handler": "second"
+          }
+        }
       }
     }
   ],

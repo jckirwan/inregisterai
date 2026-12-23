@@ -21,6 +21,108 @@
       "screenshots": {
         "reference": "shots/shadcn-card-reference.webp",
         "inregisterai": "shots/shadcn-card-inregisterai.webp"
+      },
+      "swap": {
+        "tag": "ir-card",
+        "keep": true,
+        "attributes": {},
+        "parts": {
+          "CardHeader": {
+            "tag": "div",
+            "keep": true,
+            "attributes": {}
+          },
+          "CardTitle": {
+            "tag": "ir-text",
+            "text": "text",
+            "set": {
+              "weight": "semibold"
+            },
+            "attributes": {}
+          },
+          "CardDescription": {
+            "tag": "ir-text",
+            "text": "text",
+            "set": {
+              "tone": "muted",
+              "size": "small"
+            },
+            "attributes": {}
+          },
+          "CardContent": {
+            "tag": "div",
+            "keep": true,
+            "attributes": {}
+          },
+          "CardFooter": {
+            "tag": "ir-row",
+            "keep": true,
+            "set": {
+              "align": "center",
+              "gap": "0"
+            },
+            "attributes": {}
+          }
+        }
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Card",
+      "importFrom": "@mui/material",
+      "parity": null,
+      "reason": "There is no harness page for it yet. The match is here for the swap rule.",
+      "swap": {
+        "tag": "ir-card",
+        "keep": true,
+        "attributes": {
+          "variant": {
+            "drop": [
+              "outlined",
+              "elevation"
+            ]
+          }
+        },
+        "parts": {
+          "CardContent": {
+            "tag": "div",
+            "keep": true,
+            "attributes": {}
+          },
+          "CardActions": {
+            "tag": "ir-row",
+            "keep": true,
+            "set": {
+              "align": "center",
+              "gap": "2"
+            },
+            "attributes": {}
+          },
+          "CardHeader": {
+            "tag": "div",
+            "attributes": {
+              "title": {
+                "to": "text",
+                "child": {
+                  "tag": "ir-text",
+                  "set": {
+                    "weight": "semibold"
+                  }
+                }
+              },
+              "subheader": {
+                "to": "text",
+                "child": {
+                  "tag": "ir-text",
+                  "set": {
+                    "tone": "muted",
+                    "size": "small"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   ],

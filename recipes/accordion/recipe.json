@@ -35,6 +35,50 @@
       "screenshots": {
         "reference": "shots/shadcn-accordion-reference.webp",
         "inregisterai": "shots/shadcn-accordion-inregisterai.webp"
+      },
+      "swap": {
+        "tag": "div",
+        "attributes": {},
+        "choose": {
+          "prop": "type",
+          "values": {
+            "multiple": {
+              "tag": "div",
+              "keep": true,
+              "attributes": {},
+              "parts": {
+                "AccordionItem": {
+                  "tag": "ir-disclosure",
+                  "attributes": {
+                    "value": {
+                      "drop": "any"
+                    }
+                  },
+                  "only": [
+                    "AccordionTrigger",
+                    "AccordionContent"
+                  ],
+                  "parts": {
+                    "AccordionTrigger": {
+                      "tag": "div",
+                      "text": "summary",
+                      "lift": "summary",
+                      "attributes": {}
+                    },
+                    "AccordionContent": {
+                      "tag": "div",
+                      "keep": true,
+                      "attributes": {}
+                    }
+                  }
+                }
+              }
+            },
+            "single": {
+              "leave": "One item open at a time needs a group name of its own for each copy on a page, which the swap cannot make. Register the recipe accordion and draw it from the definition."
+            }
+          }
+        }
       }
     },
     {
@@ -67,6 +111,42 @@
       "screenshots": {
         "reference": "shots/mui-accordion-reference.webp",
         "inregisterai": "shots/mui-accordion-inregisterai.webp"
+      },
+      "swap": {
+        "tag": "ir-disclosure",
+        "attributes": {
+          "defaultExpanded": {
+            "to": "open",
+            "flag": true
+          }
+        },
+        "only": [
+          "AccordionSummary",
+          "AccordionDetails"
+        ],
+        "parts": {
+          "AccordionSummary": {
+            "tag": "div",
+            "text": "summary",
+            "lift": "summary",
+            "unwrap": [
+              "Typography"
+            ],
+            "attributes": {
+              "expandIcon": {
+                "drop": [
+                  "{<ExpandMoreIcon />}",
+                  "{<ExpandMore />}"
+                ]
+              }
+            }
+          },
+          "AccordionDetails": {
+            "tag": "div",
+            "keep": true,
+            "attributes": {}
+          }
+        }
       }
     }
   ],

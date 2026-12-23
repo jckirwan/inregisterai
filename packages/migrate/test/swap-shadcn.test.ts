@@ -27,20 +27,18 @@ const STAYS: readonly (readonly [string, string, string])[] = [
   ['Badge', '<Badge asChild><a href="/x">New</a></Badge>', 'asChild'],
   ['Badge', '<Badge><CheckIcon /> Done</Badge>', 'more than words'],
   ['Toggle', '<Toggle variant="outline">Bold</Toggle>', 'variant'],
-  ['Toggle', '<Toggle pressed={on} onPressedChange={setOn}>Bold</Toggle>', 'pressed'],
   ['Toggle', '<Toggle aria-label="Bold"><BoldIcon /></Toggle>', 'aria-label'],
-  ['Textarea', '<Textarea value={text} onChange={e => setText(e.target.value)} />', 'value'],
-  ['Textarea', '<Textarea id="bio" />', 'id'],
+  ['Textarea', '<Textarea value={text} onChange={e => setText(e.target.value)} />', 'useState'],
   ['Textarea', '<Textarea placeholder="About you" />', 'placeholder'],
   ['Textarea', '<Textarea {...field} />', 'spread'],
   ['Separator', '<Separator orientation="vertical" />', 'orientation'],
   ['Separator', '<Separator className="my-4" />', 'className'],
   ['Input', '<Input type="email" />', 'label'],
-  ['Checkbox', '<Checkbox checked={on} onCheckedChange={setOn} />', 'label'],
+  ['Checkbox', '<Checkbox checked={on} onCheckedChange={setOn} />', 'useState'],
   ['Switch', '<Switch defaultChecked />', 'label'],
-  ['Label', '<Label htmlFor="name">Name</Label>', 'htmlFor'],
+  ['Label', '<Label>Name</Label>', 'for'],
   ['Skeleton', '<Skeleton className="h-4 w-48" />', 'classes'],
-  ['Avatar', '<Avatar><AvatarImage src="/s.png" alt="Sam" /></Avatar>', 'child elements'],
+  ['Avatar', '<Avatar><AvatarImage src="/s.png" alt="Sam" /></Avatar>', 'exactly'],
   ['Progress', '<Progress value={40} />', 'label'],
   ['Alert', '<Alert><AlertTitle>Saved</AlertTitle></Alert>', 'headline'],
 ];
@@ -95,13 +93,23 @@ describe('shadcn/ui uses that stay', () => {
 
 describe('every swap rule of every recipe is true to its atom', () => {
   const ATOMS = resolve(import.meta.dir, '..', '..', '..', 'definition', 'atoms');
-  const rules = (rule: SwapRule): SwapRule[] => (rule.leave !== undefined ? [] : rule.choose === undefined ? [rule] : Object.values(rule.choose.values));
+  /** Every rule that writes a block: each choice, and each part that stays an element of its own. A lifted part writes onto its parent. */
+  const rules = (rule: SwapRule): SwapRule[] => {
+    if (rule.leave !== undefined) return [];
+    if (rule.choose !== undefined) return Object.values(rule.choose.values).flatMap(rules);
+    const parts = Object.values(rule.parts ?? {});
+    const lifted = parts.filter(part => part.lift !== undefined);
+    const merged: SwapRule = lifted.length === 0 ? rule : { ...rule, attributes: Object.assign({}, ...lifted.map(part => part.attributes), rule.attributes) as SwapRule['attributes'] };
+    return [...(rule.tag === 'div' ? [] : [merged]), ...parts.filter(part => part.lift === undefined).flatMap(rules)];
+  };
   test('each attribute written, and each step named, is one the atom has', () => {
     for (const match of matches) {
       for (const rule of match.swap === undefined ? [] : rules(match.swap)) {
         const atom = JSON.parse(readFileSync(join(ATOMS, `${rule.tag.slice(3)}.json`), 'utf8')) as { props?: Record<string, unknown>; text?: Record<string, unknown> };
         const has = [...Object.keys(atom.props ?? {}), ...Object.keys(atom.text ?? {})].map(name => name.replace('?', ''));
-        const written = Object.values(rule.attributes).flatMap(a => (a.looks === undefined ? [a.to] : Object.values(a.looks).flatMap(look => Object.keys(look))));
+        // A dropped prop writes nothing, a handler is checked against the atom's events, and a child writes onto an element of its own.
+        const kept = Object.values(rule.attributes).filter(a => a.drop === undefined && a.handler === undefined && a.child === undefined);
+        const written = [...kept.flatMap(a => [...(a.looks === undefined ? [a.to] : Object.values(a.looks).flatMap(look => Object.keys(look))), ...Object.keys(a.also ?? {})]), ...Object.keys(rule.set ?? {}), ...(rule.fill ?? []), ...(rule.requires ?? [])];
         for (const name of [...written, ...(rule.text === undefined ? [] : [rule.text])]) expect({ tag: rule.tag, name, has: has.includes(name) }).toEqual({ tag: rule.tag, name, has: true });
       }
     }

@@ -39,6 +39,10 @@ describe('library uses', () => {
     'mui-chip-variants/recipe.json': JSON.stringify({ name: 'mui-chip-variants', matches: [{ library: 'mui', component: 'Chip', importFrom: '@mui/material/Chip', parity: { visual: 1 } }] }),
     'none/recipe.json': JSON.stringify({ name: 'none' }),
   });
+  for (const name of ['dialog', 'tabs', 'alert', 'mui-chip-variants']) {
+    mkdirSync(join(recipes, name, 'blocks'), { recursive: true });
+    writeFileSync(join(recipes, name, 'blocks', `${name}.json`), '{}');
+  }
   const uses = libraryUsesIn('src/App.tsx', SOURCE);
   const swaps = matchUses(uses, readMatches(recipes));
   test('reads the matches of every recipe, and skips a recipe with none', () => {
@@ -62,6 +66,15 @@ describe('library uses', () => {
     expect(items[0]?.message).toMatch(/can be swapped for the recipe "dialog"/);
     expect(items.find(i => i.message.includes('no recipe yet'))?.message).toMatch(/Button \(shadcn\/ui\)/);
     expect(items.every(i => i.code === 'swap')).toBe(true);
+  });
+  test('a match with no card and no rule that rewrites is a use no recipe covers', () => {
+    const real = readMatches(join(ROOT, 'recipes'));
+    const of = (module: string, name: string) => swapTodo(matchUses(libraryUsesIn('a.tsx', `import { ${name} } from '${module}';`), real))[0];
+    const skeleton = of('@/components/ui/skeleton', 'Skeleton');
+    expect(skeleton?.message).toContain('no recipe yet');
+    expect(skeleton?.fix).toContain('Not rewritten by the swap');
+    expect(of('@/components/ui/textarea', 'Textarea')?.fix).toContain('Run migrate swap');
+    expect(of('@/components/ui/dialog', 'Dialog')?.message).toContain('the recipe "dialog"');
   });
   test('draft puts them on the to-do list when given the recipes', () => {
     const project = put({ 'src/App.tsx': SOURCE });

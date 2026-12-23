@@ -19,9 +19,6 @@
       "screenshots": {
         "reference": "shots/shadcn-input-reference.webp",
         "inregisterai": "shots/shadcn-input-inregisterai.webp"
-      },
-      "swap": {
-        "leave": "The text-field atom draws nothing without its label, and an Input takes its name from a Label or an attribute the recipe cannot read, so it stays."
       }
     }
   ],
