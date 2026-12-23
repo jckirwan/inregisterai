@@ -28,10 +28,12 @@ export interface SignInOptions {
   /** More to send with the sign-in request, where your provider needs it, such as an audience. */
   readonly parameters?: Readonly<Record<string, string>>;
   /**
-   * May this person use the site? Asked once, at sign-in, with the checked claims. Left out, everyone the provider signs in
-   * may. A provider address that serves many organisations does not start a sign-in without it.
+   * Who may enter. Asked once, at sign-in, with the checked claims, and only `true` lets the person in. Trust the claim your
+   * provider makes for this, such as `hd` or `tid`, and never the end of an email address. `'everyone'` lets in everyone the
+   * provider signs in, which for a public provider is anyone at all. An issuer that serves many organisations refuses
+   * `'everyone'`, because anyone can make an organisation there.
    */
-  readonly allow?: (claims: client.IDToken) => boolean | Promise<boolean>;
+  readonly allow: ((claims: client.IDToken) => boolean | Promise<boolean>) | 'everyone';
   /** How long a sign-in lasts at most, in seconds, however often it is refreshed. Default 12 hours. Give the cookie and the gateway the same `maxAge`. */
   readonly lasts?: number;
   /** Where these addresses are. Default `/sign-in`. */
@@ -44,6 +46,12 @@ export interface SignInOptions {
   readonly leaveProvider?: boolean;
   /** Revoke the refresh token at sign-out, when the provider can. Default true. */
   readonly revoke?: boolean;
+  /**
+   * Also revoke the refresh token of a session that a new sign-in in the same browser replaces. Default true. Set false for a
+   * provider that ends the new sign-in with the old token, because both belong to one session or grant there. The token of
+   * another person is revoked either way.
+   */
+  readonly revokeReplaced?: boolean;
   /** True refuses the request with 429. Use the limit your other public routes have: each start is kept for ten minutes. */
   readonly over?: (request: Request) => boolean;
   /** Told what failed, by step and error code. Never a token, a code, a session or an address. */
@@ -96,6 +104,8 @@ const PROVIDER_WAIT = 10;
 /** Longer than a refresh can take, so a lock is only left to run out when its server stopped. */
 const LOCK_LASTS = 60;
 const OTHER_WAIT = 15_000;
+/** How long a person waits for the revocation of a token that is dropped. It goes on after that. */
+const REVOKE_WAIT = 2_000;
 /** As long as the gateway remembers that it renewed a session. */
 const JUST_RENEWED = 10_000;
 /** What `openid-client` makes for a random value. */
@@ -127,6 +137,8 @@ export function createSignIn(options: SignInOptions): SignIn {
   const here = site.hostname === 'localhost' || site.hostname === '127.0.0.1';
   if (site.origin !== options.site || (site.protocol !== 'https:' && !here)) throw new Error('"site" must be your site\'s https origin with nothing after it, such as https://www.example.com.');
   if (options.clientId === '' || options.clientSecret === '') throw new Error('The client id or secret is empty. Give both, so a missing one stops the server when it starts.');
+  if (typeof options.allow !== 'function' && options.allow !== 'everyone') throw new Error('Say who may enter: give "allow" a function of the claims, or \'everyone\' to let in everyone the provider signs in.');
+  const allow = options.allow;
   const scope = options.scope ?? 'openid offline_access';
   if (!scope.split(' ').includes('openid')) throw new Error('"scope" must include openid.');
   const sessionCookieName = options.sessionCookie('name').split('=', 1)[0] ?? '';
@@ -145,9 +157,9 @@ export function createSignIn(options: SignInOptions): SignIn {
         execute: [client.enableNonRepudiationChecks],
         ...(options.fetch === undefined ? {} : { [client.customFetch]: options.fetch }),
       });
-      if (config.serverMetadata().issuer.includes('{') && options.allow === undefined) {
-        log('sign-in: this issuer serves many organisations, so anyone in any of them could sign in. Give "allow", or use the address of your own organisation.');
-        throw new Error('This issuer needs "allow".');
+      if (config.serverMetadata().issuer.includes('{') && allow === 'everyone') {
+        log('sign-in: this issuer serves many organisations, and anyone can make one, so "everyone" is refused. Give "allow" a function that checks the organisation, or use the address of your own.');
+        throw new Error('This issuer needs a function as "allow".');
       }
       return config;
     })());
@@ -234,23 +246,46 @@ export function createSignIn(options: SignInOptions): SignIn {
       log(`sign-in: the provider's answer was refused (${codeOf(problem)})`);
       return failed(problem instanceof client.AuthorizationResponseError && problem.error === 'access_denied' ? 'cancelled' : 'failed');
     }
-    const claims = tokens.claims();
-    if (claims === undefined) return failed('failed');
-    if (options.allow !== undefined && (await options.allow(claims)) !== true) return failed('refused');
-    // Always a new session, so one planted before the sign-in is worth nothing. The one this browser had is ended.
-    const old = SESSION.exec(heldBy(request))?.[1];
-    if (old !== undefined) await store.take(signInKey(old));
-    const family = client.randomState();
-    const kept: Kept = {
-      session: `${family}.${client.randomState()}`,
-      accessToken: tokens.access_token,
-      ...(tokens.refresh_token === undefined ? {} : { refreshToken: tokens.refresh_token }),
-      issuer: claims.iss,
-      subject: claims.sub,
-      endsAt: Date.now() + lasts * 1000,
-    };
-    await store.set(signInKey(family), JSON.stringify(kept), lasts);
+    let kept: Kept;
+    try {
+      const claims = tokens.claims();
+      if (claims === undefined || (allow !== 'everyone' && (await allow(claims)) !== true)) {
+        log('sign-in: "allow" did not let this person in');
+        await drop(tokens.refresh_token);
+        return failed('refused');
+      }
+      // Always a new session, so one planted before the sign-in is worth nothing.
+      const family = client.randomState();
+      kept = {
+        session: `${family}.${client.randomState()}`,
+        accessToken: tokens.access_token,
+        ...(tokens.refresh_token === undefined ? {} : { refreshToken: tokens.refresh_token }),
+        issuer: claims.iss,
+        subject: claims.sub,
+        endsAt: Date.now() + lasts * 1000,
+      };
+      await store.set(signInKey(family), JSON.stringify(kept), lasts);
+    } catch (problem) {
+      await drop(tokens.refresh_token);
+      throw problem;
+    }
+    await endReplaced(heldBy(request), kept);
     return go(attempt.to, [options.sessionCookie(kept.session), attemptCookie('', 0)]);
+  };
+
+  /** Ends the session this browser had before a new sign-in. The new one is kept already, so nothing here may stop it. */
+  const endReplaced = async (session: string, by: Kept): Promise<void> => {
+    const family = SESSION.exec(session)?.[1];
+    if (family === undefined) return;
+    try {
+      const text = await store.take(signInKey(family));
+      if (text === undefined) return;
+      const old = JSON.parse(text) as Kept;
+      const samePerson = old.issuer === by.issuer && old.subject === by.subject;
+      if (options.revokeReplaced !== false || !samePerson) await drop(old.refreshToken);
+    } catch (problem) {
+      log(`sign-in: the session before this one could not be ended (${codeOf(problem)})`);
+    }
   };
 
   const leave = async (request: Request): Promise<Response> => {
@@ -298,19 +333,30 @@ export function createSignIn(options: SignInOptions): SignIn {
           // A fault is not a refusal: thrown, the gateway answers 503 and signs no one out.
           if (!(problem instanceof client.ResponseBodyError) || !SIGN_IN_AGAIN.has(problem.error)) throw problem;
           await store.take(signInKey(family));
+          // Any refusal but this one can leave the token good at the provider.
+          if (problem.error !== 'invalid_grant') await drop(kept.refreshToken);
           return undefined;
         }
         const claims = tokens.claims();
         if (claims !== undefined && (claims.sub !== kept.subject || claims.iss !== kept.issuer)) {
           log('sign-in: a refresh answered for someone else, so the sign-in was ended');
           await store.take(signInKey(family));
+          await Promise.all([...new Set([tokens.refresh_token, kept.refreshToken])].map(drop));
           return undefined;
         }
         // A provider that rotates gives a new refresh token. One that does not gives none, and the old one stays good.
         const refreshToken = tokens.refresh_token ?? kept.refreshToken;
         const next: Kept = { ...kept, session: `${family}.${client.randomState()}`, accessToken: tokens.access_token, refreshToken, replaced: { session, at: Date.now() } };
         // Written only over a sign-in that is still there, so a sign-out made meanwhile holds.
-        if (await store.set(signInKey(family), JSON.stringify(next), secondsLeft(kept), 'present')) return next.session;
+        let written: boolean;
+        try {
+          written = await store.set(signInKey(family), JSON.stringify(next), secondsLeft(kept), 'present');
+        } catch (problem) {
+          // The store still holds the old token. When that is the one in hand, it is still in use.
+          if (refreshToken !== kept.refreshToken) await drop(refreshToken);
+          throw problem;
+        }
+        if (written) return next.session;
         await revoke(refreshToken);
         return undefined;
       } finally {
@@ -341,6 +387,14 @@ export function createSignIn(options: SignInOptions): SignIn {
     if (refreshToken === undefined || options.revoke === false) return;
     const config = await provider();
     if (config.serverMetadata().revocation_endpoint !== undefined) await client.tokenRevocation(config, refreshToken, { token_type_hint: 'refresh_token' });
+  };
+
+  /** Revokes a token that is about to be forgotten. A failure is logged and stops nothing, and no one waits long for it. */
+  const drop = async (refreshToken: string | undefined): Promise<void> => {
+    const revoking = revoke(refreshToken).catch((problem: unknown) => log(`sign-in: a token that was dropped could not be revoked (${codeOf(problem)})`));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([revoking, new Promise<void>(done => (timer = setTimeout(done, REVOKE_WAIT)))]);
+    clearTimeout(timer);
   };
 
   const routes: Readonly<Record<string, (request: Request) => Promise<Response>>> = { '/start': start, '/callback': finish, '/leave': leave };

@@ -43,6 +43,8 @@ function localProvider() {
     metadata: {} as Record<string, unknown>,
     /** Answers the next token requests in place of the provider. */
     fault: undefined as (() => Response) | undefined,
+    /** Answers revocations in place of the provider. */
+    revokeFault: undefined as (() => Response | Promise<Response>) | undefined,
     beforeRefresh: async (): Promise<void> => undefined,
     refreshSubject: undefined as string | undefined,
     refreshTokens,
@@ -82,6 +84,7 @@ function localProvider() {
       if (body.get('client_id') !== CLIENT || body.get('client_secret') !== CLIENT_SECRET) return Response.json({ error: 'invalid_client' }, { status: 401 });
       if (pathname === '/revoke') {
         provider.asked.push(`revoke ${body.get('token') ?? ''}`);
+        if (provider.revokeFault !== undefined) return provider.revokeFault();
         refreshTokens.set(body.get('token') ?? '', false);
         return new Response(null, { status: 200 });
       }
@@ -124,7 +127,7 @@ let seen: string[];
 /** One copy of the site's server: the sign-in and the gateway, as the README mounts them. */
 function server(extra: Partial<SignInOptions> = {}): { readonly signIn: SignIn; readonly gateway: Gateway; handle(request: Request): Promise<Response> } {
   const log = (line: string): void => void logged.push(line);
-  const signIn = createSignIn({ site: SITE, issuer: ISSUER, clientId: CLIENT, clientSecret: CLIENT_SECRET, store, sessionCookie: session => sessionCookie(session, { adapter: 'company-id' }), fetch: provider.fetch, log, ...extra });
+  const signIn = createSignIn({ site: SITE, issuer: ISSUER, clientId: CLIENT, clientSecret: CLIENT_SECRET, store, sessionCookie: session => sessionCookie(session, { adapter: 'company-id' }), allow: 'everyone', fetch: provider.fetch, log, ...extra });
   const gateway = createGateway({
     contract: { calls: { 'orders.list': list }, apis: { orders }, providers: ['company-id'], pages: { 'orders-page': { needs: 'signed-in', data: { orders: { call: 'orders.list' } } } } },
     settings: { 'orders.url': 'https://orders.example' },
@@ -311,12 +314,19 @@ describe('sign-in', () => {
     expect(locationOf(await browser(site).signIn())).toBe(`${SITE}/orders`);
   });
 
-  test('an issuer that serves many organisations needs "allow"', async () => {
+  test('it does not start until the site says who may enter', () => {
+    const { allow: _allow, ...without } = { allow: 'everyone' as const, site: SITE, issuer: ISSUER, clientId: CLIENT, clientSecret: CLIENT_SECRET, store, sessionCookie: (session: string) => sessionCookie(session) };
+    for (const allow of [undefined, true, 'anyone', '']) {
+      expect(() => createSignIn({ ...without, allow } as unknown as SignInOptions)).toThrow('who may enter');
+    }
+  });
+
+  test('an issuer that serves many organisations needs a check of its own, and "everyone" is refused', async () => {
     const many = 'https://login.microsoftonline.com/organizations/v2.0';
     const metadata = async (): Promise<Response> => Response.json({ issuer: 'https://login.microsoftonline.com/{tenantid}/v2.0', authorization_endpoint: `${ISSUER}/authorize`, token_endpoint: `${ISSUER}/token`, jwks_uri: `${ISSUER}/keys` });
-    expect(locationOf(await browser(server({ issuer: many, fetch: metadata })).go('/sign-in/start'))).toBe(`${SITE}/?sign-in=unavailable`);
-    expect(logged.join('\n')).toContain('Give "allow"');
-    expect(locationOf(await browser(server({ issuer: many, fetch: metadata, allow: () => true })).go('/sign-in/start'))).toStartWith(`${ISSUER}/authorize`);
+    expect(locationOf(await browser(server({ issuer: many, fetch: metadata, allow: 'everyone' })).go('/sign-in/start'))).toBe(`${SITE}/?sign-in=unavailable`);
+    expect(logged.join('\n')).toContain('many organisations');
+    expect(locationOf(await browser(server({ issuer: many, fetch: metadata, allow: claims => claims['tid'] === 'example-tenant' })).go('/sign-in/start'))).toStartWith(`${ISSUER}/authorize`);
   });
 
   test('each sign-in has a new session, the old one of this browser is ended, and the subject stays', async () => {
@@ -354,6 +364,113 @@ describe('sign-in', () => {
       if (was === undefined) delete process.env['NODE_ENV'];
       else process.env['NODE_ENV'] = was;
     }
+  });
+});
+
+describe('a token that is dropped is revoked', () => {
+  const live = (): string[] => [...provider.refreshTokens].filter(([, good]) => good).map(([token]) => token);
+  const revoked = (): number => provider.asked.filter(text => text.startsWith('revoke refresh-')).length;
+
+  test('when a new sign-in replaces the one this browser had', async () => {
+    const one = browser(server());
+    await one.signIn();
+    const [old = ''] = live();
+    await one.signIn();
+    expect(provider.asked).toContain(`revoke ${old}`);
+    expect(live()).toHaveLength(1);
+    expect((await one.call()).status).toBe(200);
+  });
+
+  test('and a revocation that fails, or never answers, does not stop the sign-in', async () => {
+    const one = browser(server());
+    await one.signIn();
+    for (const fault of [() => new Response(null, { status: 503 }), (): Response => { throw new Error('no network'); }, () => new Promise<Response>(() => undefined)]) {
+      provider.revokeFault = fault;
+      const before = one.jar.get(SESSION_COOKIE);
+      expect(locationOf(await one.signIn())).toBe(`${SITE}/orders`);
+      expect(one.jar.get(SESSION_COOKIE)).not.toBe(before);
+      expect((await one.call()).status).toBe(200);
+    }
+    expect(logged.join('\n')).toContain('could not be revoked');
+    expectNoSecrets();
+  });
+
+  test("with revokeReplaced: false the same person's old token is left, and another person's is still revoked", async () => {
+    const one = browser(server({ revokeReplaced: false }));
+    await one.signIn();
+    await one.signIn();
+    expect(revoked()).toBe(0);
+    provider.subject = 'person-2';
+    await one.signIn();
+    expect(revoked()).toBe(1);
+  });
+
+  test('when "allow" refuses the person, or fails', async () => {
+    expect(locationOf(await browser(server({ allow: () => false })).signIn())).toBe(`${SITE}/?sign-in=refused`);
+    expect(live()).toEqual([]);
+    expect(locationOf(await browser(server({ allow: () => { throw new Error('cannot tell'); } })).signIn())).toBe(`${SITE}/?sign-in=unavailable`);
+    expect(live()).toEqual([]);
+    expect(revoked()).toBe(2);
+  });
+
+  test('when the store cannot keep a new sign-in, and the one before stays', async () => {
+    const one = browser(server());
+    await one.signIn();
+    const [before] = live();
+    const good = store;
+    store = { ...good, set: async (key, ...rest) => { if (key.startsWith('sign-in:')) throw new Error('store down'); return good.set(key, ...rest); } };
+    const broken = server();
+    const other = browser(broken);
+    for (const [name, value] of one.jar) other.jar.set(name, value);
+    expect(locationOf(await other.signIn())).toBe(`${SITE}/?sign-in=unavailable`);
+    expect(live()).toEqual([before ?? '']);
+    expect((await one.call()).status).toBe(200);
+  });
+
+  test('when the store cannot end the old session, the new sign-in still holds', async () => {
+    const one = browser(server());
+    await one.signIn();
+    const good = store;
+    store = { ...good, take: async key => { if (key.startsWith('sign-in:')) throw new Error('store down'); return good.take(key); } };
+    const other = browser(server());
+    for (const [name, value] of one.jar) other.jar.set(name, value);
+    expect(locationOf(await other.signIn())).toBe(`${SITE}/orders`);
+    expect((await other.call()).status).toBe(200);
+    expect(logged.join('\n')).toContain('could not be ended');
+  });
+
+  test('when a refresh answers for someone else: the new token and the old', async () => {
+    const one = browser(server());
+    await one.signIn();
+    provider.expire();
+    provider.refreshSubject = 'person-2';
+    expect((await one.call()).status).toBe(401);
+    expect(live()).toEqual([]);
+    expect(revoked()).toBe(2);
+  });
+
+  test('when the store cannot keep what a refresh gave, unless it already holds that token', async () => {
+    const one = browser(server());
+    await one.signIn();
+    const session = (one.jar.get(SESSION_COOKIE) ?? '').replace('company-id~', '');
+    const good = store;
+    store = { ...good, set: async (key, ...rest) => { if (key.startsWith('sign-in:')) throw new Error('store down'); return good.set(key, ...rest); } };
+    await expect(server().signIn.adapter.refresh(session)).rejects.toThrow('store down');
+    expect(live()).toEqual([]);
+    expect(revoked()).toBe(1);
+    // A provider that does not rotate gives no new token: the one kept is still good, and is left alone.
+    provider.fault = () => Response.json({ access_token: 'access-again', token_type: 'bearer' });
+    await expect(server().signIn.adapter.refresh(session)).rejects.toThrow('store down');
+    expect(revoked()).toBe(1);
+  });
+
+  test('when the provider asks the person to sign in again', async () => {
+    const one = browser(server());
+    await one.signIn();
+    provider.expire();
+    provider.fault = () => Response.json({ error: 'interaction_required' }, { status: 400 });
+    expect((await one.call()).status).toBe(401);
+    expect(live()).toEqual([]);
   });
 });
 
