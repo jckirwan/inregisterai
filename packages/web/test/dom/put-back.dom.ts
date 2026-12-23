@@ -1,0 +1,203 @@
+/**
+ * What a control shows when the save its press asked for did not work (0093): what the page's data says, not what was
+ * pressed. Drawn by `drawPage` with a contract layer, in a fake DOM (happy-dom). Run by `put-back.test.ts`. Prints one JSON line.
+ */
+import { join } from 'node:path';
+import { Window } from 'happy-dom';
+
+const window = new Window({ url: 'http://localhost/', width: 1024, height: 768 });
+const names = ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'Text', 'Comment', 'CustomEvent', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent', 'PointerEvent', 'SubmitEvent', 'MutationObserver', 'customElements', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'HTMLDetailsElement', 'HTMLDialogElement', 'HTMLFormElement', 'HTMLButtonElement', 'SVGElement', 'DocumentFragment', 'matchMedia'] as const;
+for (const name of names) Reflect.set(globalThis, name, name === 'window' ? window : Reflect.get(window, name));
+
+const errors: string[] = [];
+console.warn = (...said: unknown[]) => void errors.push(said.map(String).join(' '));
+console.error = console.warn;
+
+const ROOT = join(import.meta.dir, '..', '..', '..', '..');
+((await import(join(ROOT, 'generated', 'web', 'registered.ts'))) as { registerOwnBlocks: () => void }).registerOwnBlocks();
+(await import('../../src/index.ts')).defineBlocks();
+const { drawPage } = await import('../../src/render/render-page.ts');
+const { createContractLayer } = await import('../../src/contract/layer.ts');
+const { generate } = await import('../../../generate/src/index.ts');
+const { loadDefinition } = await import('@inregister/definition');
+
+const sample = loadDefinition(join(ROOT, 'definition'));
+const bundle = JSON.parse((generate(sample).find(file => file.path === 'web/definition.json')?.content as string) ?? '{}') as Record<string, unknown> & { entries: Record<string, unknown> };
+
+const bind = (path: string): unknown => ({ $bind: path });
+const save = { action: 'rows.save' };
+const label = { label: 'Mark' };
+/** Each control, with the setting that says whether it is on. */
+const CONTROLS = { 'toggle-button': 'pressed', switch: 'checked', checkbox: 'checked' } as const;
+type Control = keyof typeof CONTROLS;
+const control = (use: Control, on: unknown, answer?: unknown) => ({ use, ...(on === undefined ? {} : { props: { [CONTROLS[use]]: on, name: 'mark' } }), text: label, ...(answer === undefined ? {} : { on: { change: answer } }) });
+const composition = (name: string, nodes: readonly unknown[], raises = true) => ({
+  name,
+  level: 'block',
+  kind: 'composition',
+  purpose: 'Test part.',
+  text: {},
+  props: { on: { type: 'boolean' } },
+  local: { on: { shape: { type: 'boolean' }, start: false } },
+  ...(raises ? { events: { saved: { type: 'object', properties: {} } } } : {}),
+  composition: [{ use: 'stack', slots: { items: nodes } }],
+});
+const raise = { raise: 'saved' };
+const parts = (Object.keys(CONTROLS) as Control[]).flatMap(use => [
+  composition(`one-${use}`, [control(use, bind('props.on'), raise)]),
+  composition(`two-${use}`, [{ use: `one-${use}`, props: { on: bind('props.on') }, on: { saved: raise } }]),
+  composition(`local-${use}`, [control(use, bind('local.on'), raise)]),
+]);
+const pageOf = (name: string, node: unknown) => ({ name, level: 'page', kind: 'composition', route: `/${name}`, purpose: 'Test page.', frame: 'plain', data: { row: { call: 'rows.list' } }, composition: [node] });
+const placed = (use: string) => ({ use, props: { on: bind('data.row.on') }, on: { saved: save } });
+const pages = (Object.keys(CONTROLS) as Control[]).flatMap(use => [
+  pageOf(`straight-${use}`, control(use, bind('data.row.on'), save)),
+  pageOf(`raised-${use}`, placed(`two-${use}`)),
+  pageOf(`held-${use}`, placed(`local-${use}`)),
+  pageOf(`unbound-${use}`, control(use, undefined, save)),
+  pageOf(`quiet-${use}`, control(use, bind('data.row.on'))),
+]);
+pages.push(
+  pageOf('typed-text', { use: 'text-field', props: { name: 'words', value: bind('data.row.words') }, text: label, on: { change: save } }),
+  pageOf('mixed-box', { use: 'checkbox', props: { name: 'all', checked: bind('data.row.on'), mixed: bind('data.row.on') }, text: label, on: { change: save } }),
+  pageOf('pair', { use: 'row', behaviours: [{ use: 'hold-together' }], slots: { items: [control('toggle-button', bind('data.row.on'), save), { use: 'button', text: { label: 'Pass' } }] } }),
+);
+
+const calls: { settle(fails: boolean): void }[] = [];
+const client = {
+  call: (_name: string, _input: unknown, init?: { signal?: AbortSignal }): Promise<unknown> =>
+    new Promise((resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('Stopped.')));
+      calls.push({ settle: fails => (fails ? reject(new Error('The API failed.')) : resolve({})) });
+    }),
+};
+const layer = createContractLayer({ client: client as never, state: {}, actions: { 'rows.save': { purpose: 'Saves.', call: 'rows.save' } } as never, calls: { 'rows.save': {} } as never });
+const definition = { ...bundle, entries: { ...bundle.entries, ...Object.fromEntries([...parts, ...pages].map(one => [one.name, one])) } } as never;
+
+const wait = (ms = 0): Promise<void> => new Promise(done => setTimeout(done, ms));
+/** One page, drawn with a row that counts each time its data is read, so a walk of the page is seen. */
+function draw(page: string, on: boolean, signal?: AbortSignal) {
+  const target = document.createElement('div');
+  document.body.append(target);
+  let reads = 0;
+  const row = (value: boolean) => ({
+    get on() {
+      reads += 1;
+      return value;
+    },
+    words: 'start',
+  });
+  const drawn = drawPage(target, { definition, page, data: { row: row(on) }, onAction: request => layer.run({ ...request, ...(signal === undefined ? {} : { signal }) }) });
+  const press = (): HTMLElement => target.querySelector('button, input') as HTMLElement;
+  return {
+    press,
+    // What a screen reader is told: the pressed state of a button, or the real tick of a box.
+    shows: (): boolean => (press().localName === 'button' ? press().getAttribute('aria-pressed') === 'true' : (press() as HTMLInputElement).checked),
+    data: (value: boolean): void => drawn.loaded({ row: row(value) }, { row: 'ready' }),
+    reads: () => reads,
+    target,
+  };
+}
+const end = async (index: number, fails: boolean): Promise<void> => {
+  calls[index]?.settle(fails);
+  await wait(10);
+};
+
+const seen: Record<string, unknown> = {};
+for (const use of Object.keys(CONTROLS) as Control[]) {
+  const out: Record<string, unknown> = {};
+  for (const kind of ['straight', 'raised', 'held', 'unbound']) {
+    for (const fails of [true, false]) {
+      const one = draw(`${kind}-${use}`, false);
+      await wait(5);
+      const { length } = calls;
+      const element = one.press();
+      element.focus();
+      element.click();
+      const before = one.reads();
+      const pressed = one.shows();
+      await wait(5);
+      await end(length, fails);
+      out[`${kind} ${fails ? 'fails' : 'works'}`] = [pressed, one.shows()];
+      if (kind === 'straight' && fails) out['same'] = { focus: document.activeElement === one.press() && one.press() === element, reads: one.reads() - before };
+    }
+  }
+  // Pressed off from on, and it fails.
+  const off = draw(`straight-${use}`, true);
+  off.press().click();
+  await wait(5);
+  const offPressed = off.shows();
+  await end(calls.length - 1, true);
+  out['off'] = [offPressed, off.shows()];
+  // The data changed to what was pressed while the save was out, and then the save failed.
+  const moved = draw(`raised-${use}`, false);
+  moved.press().click();
+  await wait(5);
+  moved.data(true);
+  await end(calls.length - 1, true);
+  out['data wins'] = moved.shows();
+  moved.data(false);
+  out['data after'] = moved.shows();
+  const quiet = draw(`quiet-${use}`, false);
+  quiet.press().click();
+  await wait(10);
+  out['quiet'] = quiet.shows();
+  seen[use] = out;
+}
+
+// A switch is not held while it saves. An older press that fails does not undo a newer one; the newest press decides.
+const fast = draw('straight-switch', false);
+const first = calls.length;
+fast.press().click();
+await wait(5);
+fast.press().click();
+await wait(5);
+fast.press().click();
+await wait(5);
+await end(first, true);
+const older = fast.shows();
+await end(first + 2, true);
+const newest = fast.shows();
+await end(first + 1, false);
+// With no data to go by, it goes to the last press that worked, whichever ends first.
+const loose = draw('unbound-switch', false);
+const from = calls.length;
+loose.press().click();
+await wait(5);
+loose.press().click();
+await wait(5);
+await end(from + 1, true);
+const early = loose.shows();
+await end(from, false);
+seen['many'] = { older, newest, early, late: loose.shows() };
+
+const typed = draw('typed-text', false);
+const field = typed.target.querySelector('input') as HTMLInputElement;
+field.value = 'half a word';
+field.dispatchEvent(new Event('change', { bubbles: true }));
+await wait(5);
+await end(calls.length - 1, true);
+seen['typed'] = field.value;
+
+const mixed = draw('mixed-box', true);
+const box = mixed.press() as HTMLInputElement;
+box.click();
+const settled = box.indeterminate;
+await wait(5);
+await end(calls.length - 1, true);
+seen['mixed'] = [settled, box.indeterminate, box.checked];
+
+// A run that is cancelled lets go of the whole group, and the star goes back.
+const stop = new AbortController();
+const pair = draw('pair', false, stop.signal);
+await wait(5);
+pair.press().click();
+await wait(250);
+const busy = (): boolean[] => [...pair.target.querySelectorAll('button')].map(one => one.getAttribute('aria-busy') === 'true');
+const held = busy();
+stop.abort();
+await wait(10);
+seen['cancelled'] = { held, after: busy(), shows: pair.shows() };
+
+console.log(JSON.stringify({ ...seen, errors }));
+process.exit(0);

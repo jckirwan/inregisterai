@@ -32,6 +32,7 @@ import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
 import { livePaths } from './bindings.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
+import { followPress, followSaid } from './put-back.ts';
 import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf, withVariant } from './resolve.ts';
 import type { Language, LocalFrame, Scope, SlotFill } from './resolve.ts';
 
@@ -334,7 +335,10 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
             return { ...fresh.scope, event: withEvent.event, ...(scope.local === undefined ? {} : { local: scope.local }) };
           };
           const run = runSteps(stepsOf(written), withEvent, origin, drawing, later);
-          if (run !== undefined) trackRun(event, run);
+          if (run === undefined) return;
+          // First, so a control shows the right state before it stops being held.
+          if (raiser === undefined) followPress(event, run, () => drawing.gone === true);
+          trackRun(event, run);
         });
       }
     }
@@ -355,12 +359,13 @@ const isAction = (ref: OnRef): ref is ActionRef => typeof (ref as Partial<Action
  * run once it has worked, and not at all if it did not, so `["team.save", { "close": "edit" }]` closes only what was saved.
  * The contract layer answers a failure and does not throw it, so what the run came to is read (`worked`, 0093).
  * Each step reads the page as it is when it runs, so a raise after a set carries the new value. The whole run is handed back,
- * with what the page started for each raise (issue 368). An event no one ties to an action has nothing to hand back.
+ * with what the page started for each raise (issue 368), and says whether every action in it worked. An event no one ties to
+ * an action has nothing to hand back.
  */
-function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing, later?: () => Scope | undefined): Promise<unknown> | undefined {
+function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing, later?: () => Scope | undefined): Promise<boolean> | undefined {
   // A raise does not hold up the steps after it, but the press that asked for it waits for what it started.
-  const raised: Promise<unknown>[] = [];
-  const whole = (run?: Promise<unknown>): Promise<unknown> | undefined => (raised.length === 0 ? run : Promise.allSettled(run === undefined ? raised : [...raised, run]));
+  const raised: Promise<boolean>[] = [];
+  const whole = (run?: Promise<boolean>): Promise<boolean> | undefined => (raised.length === 0 ? run : Promise.all(run === undefined ? raised : [...raised, run]).then(ends => ends.every(Boolean)));
   for (const [index, ref] of steps.entries()) {
     if (!isAction(ref)) {
       const run = answerOwn(ref, scope, drawing.overlays);
@@ -375,11 +380,8 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
     const run = drawing.onAction?.({ action: ref.action, args: work(scope), origin, ...(again === undefined ? {} : { again }) });
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
-    if (rest.length === 0) return whole(run);
-    const after = run.then(outcome => (drawing.gone === true || !worked(outcome) ? undefined : runSteps(rest, scope, origin, drawing, later)));
     // A failed action already says so where it runs; the steps after it are simply not taken.
-    after.catch(() => undefined);
-    return whole(after);
+    return whole(run.then(outcome => worked(outcome) && (rest.length === 0 || (drawing.gone !== true && (runSteps(rest, scope, origin, drawing, later) ?? true)))).catch(() => false));
   }
   return whole();
 }
@@ -446,6 +448,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       return nodes;
     });
   };
+  followSaid(element, setting => ({ written: ownValue(now.node.props, setting), value: settings.get(setting) }));
   const hear = hearer(() => now, drawing, true);
   /** What the atom's slots hold now, for a behaviour that works over its items. */
   let held: readonly Node[] = [];

@@ -234,7 +234,7 @@ const drawn = drawPage(element, { definition, route, language, data, state, onAc
 drawn.update(nextState);
 ```
 
-`onAction` hands back what `layer.run(request)` answers. The button waits for it, and the steps after the action run only when the answer says `done`. If your own function wraps `layer.run`, return its answer: with nothing returned, the page cannot tell that a save failed. A promise that throws also stops the steps. `ir-page` does this for you, so a Vue or Svelte site that draws with it needs nothing.
+`onAction` hands back what `layer.run(request)` answers. The button waits for it, and the steps after the action run only when the answer says `done`. If your own function wraps `layer.run`, return its answer: with nothing returned, the page cannot tell that a save failed, and a star stays pressed. A promise that throws also stops the steps. `ir-page` does this for you, so a Vue or Svelte site that draws with it needs nothing.
 
 A host that loads its own data gives the handle each answer with the state from when it asked, `drawn.loaded(data, status, state)`. An answer asked before the signed-in visitor left is then dropped, not shown to the next person.
 

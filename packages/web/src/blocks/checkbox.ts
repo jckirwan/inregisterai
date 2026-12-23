@@ -25,6 +25,14 @@ export class IrCheckbox extends IrTick {
   #applied: string | null = null;
   #on: HTMLInputElement | undefined;
 
+  /** The setting that says whether it is on, and the way the page drawer shows it again after a save that did not work (0093). */
+  readonly turns = 'checked';
+
+  putBack(on: boolean): void {
+    this.show(on);
+    if (this.#on !== undefined) this.#on.indeterminate = this.#applied === 'true';
+  }
+
   protected override read(input: HTMLInputElement): unknown {
     return input.checked;
   }

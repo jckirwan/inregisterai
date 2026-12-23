@@ -498,7 +498,7 @@ export abstract class IrBlock extends HTMLElement {
     const event = new CustomEvent(name, { bubbles: true, composed: true, detail });
     openRuns(event);
     this.dispatchEvent(event);
-    return whenSettled(event);
+    return whenSettled(event)?.then(() => undefined);
   }
 }
 
