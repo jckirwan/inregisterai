@@ -99,6 +99,9 @@ describe('the parent passes its own props to the element', () => {
   ])('%s stays', jsx => {
     stays(shadcn('Button', jsx), 'parent passes');
   });
+  test.each(['<Confirm trigger={<Button type="button">Go</Button>} />', '<MenuTrigger><Button type="button">Go</Button></MenuTrigger>', '<SheetClose><Button type="button">Go</Button></SheetClose>'])('%s stays', jsx => {
+    stays(shadcn('Button', jsx), 'parent passes');
+  });
   test('a MUI tooltip names the element it wraps', () => {
     stays("import { Button, Tooltip } from '@mui/material';\nexport const A = () => <Tooltip title=\"Save it\"><Button>Save</Button></Tooltip>;\n", 'parent passes');
   });

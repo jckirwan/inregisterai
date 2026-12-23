@@ -166,7 +166,9 @@ const standsPlain = (file: File, at: number): boolean => {
 function handedOn(file: File, at: number): boolean {
   const all = around(file.text, at);
   const parent = all[all.length - 1];
-  if (parent === undefined || parent.inAttribute) return false;
+  if (parent === undefined) return false;
+  // An element handed over as a prop may be cloned with more, and a trigger hands its press and state to what it wraps.
+  if (parent.inAttribute || /(?:Trigger|Close|Anchor)$/.test(parent.name)) return true;
   if (/(?:^|\s)asChild(?!\s*=\s*\{\s*false)(?=[\s=]|$)/.test(parent.attrs)) return true;
   return HANDS_ON.has(file.imported.get(parent.name) ?? (parent.name === 'Slot' || parent.name === 'FormControl' ? parent.name : ''));
 }
