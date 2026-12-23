@@ -1,0 +1,15 @@
+{
+  "name": "api-vue",
+  "kind": "api",
+  "purpose": "Sends the contract's calls from a Vue 3 site through the functions it already has or its ofetch instance, and reads the one cache with useQuery and useName.",
+  "matches": [
+    { "library": "pinia", "importFrom": "pinia" },
+    { "library": "ofetch", "importFrom": "ofetch" },
+    { "library": "@tanstack/vue-query", "importFrom": "@tanstack/vue-query" },
+    { "library": "nuxt", "importFrom": "#app" }
+  ],
+  "parity": null,
+  "reason": "It sends calls and draws nothing, so there is nothing to measure.",
+  "files": ["connector.ts", "use-contract.ts"],
+  "notes": "Map a call to the request under a store action or a queryFn, not to the action or the query, so no second copy of the answer is kept. UI state stays in Pinia."
+}
