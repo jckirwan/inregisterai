@@ -1,0 +1,18 @@
+{
+  "name": "sign-in-saml",
+  "kind": "sign-in",
+  "purpose": "Signs a visitor in with SAML 2.0, such as Shibboleth or a company's single sign-on, and gives the gateway an adapter for the session.",
+  "matches": [
+    {
+      "library": "@node-saml/node-saml",
+      "component": "SAML",
+      "importFrom": "@node-saml/node-saml",
+      "parity": null,
+      "reason": "It is server code and draws nothing, so there is no picture to compare."
+    }
+  ],
+  "parity": null,
+  "reason": "It is server code and draws nothing, so there is no picture to compare.",
+  "files": ["sessions.ts", "service-provider.ts", "behind-proxy.ts"],
+  "notes": "Server code the site copies and owns, for Node or Bun. Use service-provider.ts when your own server talks to the identity provider, or behind-proxy.ts when Shibboleth SP or mod_auth_mellon in front of the app does. Both use sessions.ts. Tested with @node-saml/node-saml 5.2 and the real gateway in packages/gateway/test/sign-in-saml.test.ts. Read README.md first: SAML gives no access token, a session cannot be renewed silently, and headers from a proxy are safe only when the proxy sets them itself."
+}
