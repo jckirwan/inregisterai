@@ -5,7 +5,7 @@
  * makes a session of its own for them. The cookie holds a random text and nothing else. What the identity provider said
  * is kept in the store, on the server, and is never sent to the browser.
  */
-import { createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 
 /** Who signed in, as the identity provider said. Kept in the store. */
 export interface Person {
@@ -158,6 +158,35 @@ export interface Cookies {
   readonly name?: string;
 }
 
+/** The session a request's cookie holds. The gateway's cookie may name its adapter before it: `<adapter>~<session>`. */
+export function sessionIn(request: Request, cookies: Cookies): string | undefined {
+  const cookie = readCookie(request, cookies.name ?? '__Host-ir-session');
+  return cookie === undefined ? undefined : cookie.slice(cookie.indexOf('~') + 1);
+}
+
+/** Ends the session a new sign-in in the same browser replaces. A failure is logged and stops no one. */
+export async function endReplaced(sessions: Sessions, old: string, onEnd: ((session: string) => void) | undefined, log: (line: string) => void): Promise<void> {
+  try {
+    await sessions.end(old);
+    onEnd?.(old);
+  } catch (problem) {
+    log(`sign-in: the session this browser had before could not be ended (${reasonOf(problem)})`);
+  }
+}
+
+/** Text only the holder of `key` can read back, so what is kept in the store is no use without the browser's cookie. */
+export function seal(text: string, key: string): string {
+  const start = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', createHash('sha256').update(`seal:${key}`).digest(), start);
+  return Buffer.concat([start, cipher.update(text, 'utf8'), cipher.final(), cipher.getAuthTag()]).toString('base64');
+}
+export function unseal(sealed: string, key: string): string {
+  const bytes = Buffer.from(sealed, 'base64');
+  const cipher = createDecipheriv('aes-256-gcm', createHash('sha256').update(`seal:${key}`).digest(), bytes.subarray(0, 12), { authTagLength: 16 });
+  cipher.setAuthTag(bytes.subarray(-16));
+  return Buffer.concat([cipher.update(bytes.subarray(12, -16)), cipher.final()]).toString('utf8');
+}
+
 /** Your site's own origin, from what you configured and never from a request: behind a proxy a request may say another. */
 export function siteOrigin(site: string): string {
   const url = new URL(site);
@@ -185,6 +214,8 @@ export function goTo(address: string, cookies: readonly string[] = []): Response
   for (const cookie of cookies) headers.append('set-cookie', cookie);
   return new Response(null, { status: 303, headers });
 }
+
+export const tooMany = (): Response => new Response(null, { status: 429, headers: { 'retry-after': '30' } });
 
 export const plain = (status: number, text: string): Response => new Response(text, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 

@@ -10,9 +10,11 @@
  * - `POST <path>/sign-out`                   signs out here, and at the identity provider when `logoutUrl` is set
  * - `GET or POST <path>/logout`              single logout messages from the identity provider
  */
+import { promisify } from 'node:util';
+import { inflateRaw } from 'node:zlib';
 import { SAML, ValidateInResponseTo } from '@node-saml/node-saml';
 import type { CacheProvider, Profile, SamlConfig } from '@node-saml/node-saml';
-import { goTo, hash, placeOnSite, plain, randomText, readCookie, reasonOf, siteOrigin } from './sessions.ts';
+import { endReplaced, goTo, hash, placeOnSite, plain, randomText, readCookie, reasonOf, seal, sessionIn, siteOrigin, tooMany, unseal } from './sessions.ts';
 import type { Cookies, Person, Sessions, Store } from './sessions.ts';
 
 export interface ServiceProviderOptions {
@@ -39,7 +41,10 @@ export interface ServiceProviderOptions {
   readonly idAttribute?: string;
   /** Attributes to keep for your backend, by the names the identity provider sends. Every other one is dropped. */
   readonly keepAttributes?: readonly string[];
-  /** Also require the whole answer to be signed. The assertion must be signed either way. */
+  /**
+   * Also require the whole answer to be signed. The assertion must be signed either way. Always on with `decryption`, since
+   * anyone can encrypt for your certificate: nothing is decrypted that the identity provider did not sign.
+   */
   readonly requireSignedAnswer?: boolean;
   /** How far apart the two clocks may be. Default 30 seconds, at most 120. */
   readonly clockSkewSeconds?: number;
@@ -52,6 +57,8 @@ export interface ServiceProviderOptions {
   readonly path?: string;
   /** Give `session => gateway.forget(session)`, so the gateway drops what it knew of a session at once. */
   readonly onEnd?: (session: string) => void;
+  /** True refuses the request with 429. Give the limit your other public routes have: anyone may ask, and each start is kept for 15 minutes. */
+  readonly over?: (request: Request) => boolean;
   /** Told what was refused and why. Never an answer, a session or an attribute. */
   readonly log?: (line: string) => void;
 }
@@ -64,7 +71,16 @@ const NOT_LASTING = /mail|upn|principal.?name|eppn|^urn:oid:(0\.9\.2342\.1920030
 const ASKED_FOR = 15 * 60_000;
 /** The oldest an assertion may be when it arrives, whatever it says of itself. */
 const OLDEST_ASSERTION = 5 * 60_000;
-const MOST_BODY = 512 * 1024;
+/** The largest form taken. A real answer with 60 attributes and 300 groups is about 60 KB, and 80 KB encrypted. */
+const MOST_BODY = 128 * 1024;
+/** The largest logout message in an address, once it is unpacked. A real one is about 1 KB. */
+const MOST_UNPACKED = 64 * 1024;
+/**
+ * The most `<` a message may hold. A real answer with 60 attributes and 300 groups has about 900. Reading XML takes time
+ * that grows with the square of its parts, and a stranger's message is read before its signature is checked.
+ */
+const MOST_PARTS = 2000;
+const inflate = promisify(inflateRaw) as (packed: Buffer, options: { maxOutputLength: number }) => Promise<Buffer>;
 /**
  * Marks the browser that began a sign-in. The answer comes back as a POST from another site, and a browser sends no
  * SameSite=Lax cookie with that. So this one is SameSite=None. It is not a session: it only proves that the answer came
@@ -101,6 +117,34 @@ const only = (form: URLSearchParams, name: string): string | undefined => {
   return all[0];
 };
 
+function countParts(xml: string): void {
+  let parts = 0;
+  for (let at = xml.indexOf('<'); at !== -1; at = xml.indexOf('<', at + 1)) if (++parts > MOST_PARTS) throw new Error('the message has too many parts');
+}
+
+/** A message from a form, once it is known to be small enough to read. */
+function messageIn(form: URLSearchParams, name: string): string {
+  const message = only(form, name);
+  if (message === undefined) throw new Error(`no ${name}`);
+  countParts(Buffer.from(message, 'base64').toString('utf8'));
+  return message;
+}
+
+/** The same for a message in an address, which arrives packed. Every escape must be whole, so the library reads what was checked here. */
+async function checkQuery(query: string): Promise<void> {
+  if (/%(?![0-9a-f]{2})/i.test(query)) throw new Error('the address is not well formed');
+  const all = new URLSearchParams(query);
+  const messages = [...all.getAll('SAMLRequest'), ...all.getAll('SAMLResponse')];
+  if (messages.length !== 1) throw new Error('the address must hold one message');
+  let xml: Buffer;
+  try {
+    xml = await inflate(Buffer.from(messages[0] ?? '', 'base64'), { maxOutputLength: MOST_UNPACKED });
+  } catch {
+    throw new Error('the message is too large or not packed as it should be');
+  }
+  countParts(xml.toString('utf8'));
+}
+
 export function createServiceProvider(options: ServiceProviderOptions): { owns(url: string): boolean; handle(request: Request): Promise<Response> } {
   const { store, sessions, cookies, identityProvider: idp, signing, decryption } = options;
   const origin = siteOrigin(options.site);
@@ -120,6 +164,7 @@ export function createServiceProvider(options: ServiceProviderOptions): { owns(u
   if (!(skew >= 0 && skew <= 120)) throw new Error('clockSkewSeconds must be from 0 to 120. Set the clock instead of allowing more.');
   if (idp.certificates.length === 0) throw new Error('Give at least one certificate of the identity provider.');
   if (options.idAttribute !== undefined && NOT_LASTING.test(options.idAttribute)) throw new Error(`"${options.idAttribute}" is an email or a sign-in name, which can be given to someone else later. Use a persistent id.`);
+  if (decryption !== undefined && options.requireSignedAnswer === false) throw new Error('requireSignedAnswer cannot be off with "decryption": anyone can encrypt for your certificate.');
   if (singleLogout && signing === undefined) throw new Error('Single logout needs "signing": an identity provider must be able to tell that a logout request is yours.');
 
   /** The library's own memory, in the shared store: requests asked and not yet answered, and assertions already used. */
@@ -141,7 +186,7 @@ export function createServiceProvider(options: ServiceProviderOptions): { owns(u
     idpCert: [...idp.certificates],
     idpIssuer: idp.entityId,
     wantAssertionsSigned: true,
-    wantAuthnResponseSigned: options.requireSignedAnswer ?? false,
+    wantAuthnResponseSigned: options.requireSignedAnswer ?? decryption !== undefined,
     validateInResponseTo: ValidateInResponseTo.always,
     requestIdExpirationPeriodMs: ASKED_FOR,
     rejectReplayedAssertions: true,
@@ -161,12 +206,31 @@ export function createServiceProvider(options: ServiceProviderOptions): { owns(u
   const saml = new SAML(config);
   const metadata = saml.generateServiceProviderMetadata(decryption?.certificate ?? null, signing === undefined ? null : [...signing.certificates]);
 
+  const beforeKey = (browser: string): string => `before:${hash(browser)}`;
+  /** Ends the session this browser had, and notes the new one, so of two sign-ins begun at once only the last one lives. */
+  const replace = async (request: Request, browser: string, session: string): Promise<void> => {
+    const old = new Set<string>();
+    const sent = sessionIn(request, cookies);
+    if (sent !== undefined) old.add(sent);
+    try {
+      const kept = await store.take(beforeKey(browser));
+      if (kept !== undefined) old.add(unseal(kept, browser));
+      await store.set(beforeKey(browser), seal(session, browser), Date.now() + ASKED_FOR);
+    } catch (problem) {
+      log(`sign-in: the session this browser had before could not be found (${reasonOf(problem)})`);
+    }
+    for (const one of old) await endReplaced(sessions, one, options.onEnd, log);
+  };
+
   const start = async (request: Request): Promise<Response> => {
     const returnTo = placeOnSite(origin, new URL(request.url).searchParams.get('returnTo')) ?? `${origin}/`;
     const held = readCookie(request, ASKED_COOKIE);
     // Kept when there is one, so signing in from two tabs works in both.
     const browser = held !== undefined && /^[0-9a-f]{64}$/.test(held) ? held : randomText();
     const id = `_${randomText()}`;
+    // The answer comes without the session cookie, so what this browser holds now is kept for it, sealed with the browser's mark.
+    const now = sessionIn(request, cookies);
+    if (now !== undefined) await store.set(beforeKey(browser), seal(now, browser), Date.now() + ASKED_FOR);
     await store.set(`asked:${id}`, JSON.stringify({ returnTo, browser: hash(browser) }), Date.now() + ASKED_FOR);
     // Where to go next stays on the server, under the request's id. No RelayState is sent, and none that comes back is read.
     const address = await new SAML({ ...config, generateUniqueId: () => id }).getAuthorizeUrlAsync('', {});
@@ -222,8 +286,7 @@ export function createServiceProvider(options: ServiceProviderOptions): { owns(u
 
   const answer = async (request: Request): Promise<Response> => {
     try {
-      const SAMLResponse = only(await readForm(request), 'SAMLResponse');
-      if (SAMLResponse === undefined) throw new Error('no SAMLResponse');
+      const SAMLResponse = messageIn(await readForm(request), 'SAMLResponse');
       const { profile } = await saml.validatePostResponseAsync({ SAMLResponse });
       const requestId = profile?.['inResponseTo'];
       if (profile === null || typeof requestId !== 'string') throw new Error('nobody was signed in');
@@ -234,6 +297,7 @@ export function createServiceProvider(options: ServiceProviderOptions): { owns(u
       const held = readCookie(request, ASKED_COOKIE);
       if (held === undefined || hash(held) !== browser) throw new Error('the answer came back to another browser than the one that asked');
       const { session, maxAge } = await sessions.begin(personOf(profile), endsBy);
+      await replace(request, held, session);
       return goTo(returnTo, [cookies.set(session, maxAge)]);
     } catch (problem) {
       log(`sign-in: refused an answer (${reasonOf(problem)})`);
@@ -244,9 +308,7 @@ export function createServiceProvider(options: ServiceProviderOptions): { owns(u
   const signOut = async (request: Request): Promise<Response> => {
     // A browser says where a POST comes from. Another site may not sign people out of this one.
     if (request.headers.get('origin') !== origin) return plain(403, 'Sign out from this site only.');
-    const cookie = readCookie(request, cookies.name ?? '__Host-ir-session') ?? '';
-    // The gateway's cookie may name its adapter before the session: `<adapter>~<session>`.
-    const session = cookie.slice(cookie.indexOf('~') + 1);
+    const session = sessionIn(request, cookies) ?? '';
     const person = await sessions.end(session);
     options.onEnd?.(session);
     const nameId = person?.nameId;
@@ -265,14 +327,16 @@ export function createServiceProvider(options: ServiceProviderOptions): { owns(u
       if (!asks) {
         // The answer to our own logout request. This site signed the person out before it asked, so only the log can differ.
         try {
-          const { loggedOut } = form === undefined ? await saml.validateRedirectAsync(query) : await saml.validatePostResponseAsync({ SAMLResponse: only(form, 'SAMLResponse') ?? '' });
+          if (form === undefined) await checkQuery(query);
+          const { loggedOut } = form === undefined ? await saml.validateRedirectAsync(query) : await saml.validatePostResponseAsync({ SAMLResponse: messageIn(form, 'SAMLResponse') });
           if (!loggedOut) throw new Error('not a logout answer');
         } catch (problem) {
           log(`sign-in: signed out here, but the identity provider did not confirm it did too (${reasonOf(problem)})`);
         }
         return goTo(signedOutPage);
       }
-      const { profile, relayState } = form === undefined ? await saml.validateRedirectAsync(query) : { ...(await saml.validatePostRequestAsync({ SAMLRequest: only(form, 'SAMLRequest') ?? '' })), relayState: only(form, 'RelayState') };
+      if (form === undefined) await checkQuery(query);
+      const { profile, relayState } = form === undefined ? await saml.validateRedirectAsync(query) : { ...(await saml.validatePostRequestAsync({ SAMLRequest: messageIn(form, 'SAMLRequest') })), relayState: only(form, 'RelayState') };
       if (profile === null || typeof profile.ID !== 'string') throw new Error('not a logout request');
       // Used once, so a copy of an old one cannot sign the person out again later.
       if (!(await store.add(`logout:${hash(profile.ID)}`, '1', Date.now() + 24 * 60 * 60_000))) throw new Error('this logout request was used before');
@@ -296,6 +360,7 @@ export function createServiceProvider(options: ServiceProviderOptions): { owns(u
   return {
     owns: url => new URL(url, origin).pathname.startsWith(`${path}/`),
     async handle(request) {
+      if (options.over?.(request) === true) return tooMany();
       const name = new URL(request.url).pathname.slice(path.length);
       const route = `${request.method} ${name}`;
       return Object.hasOwn(routes, route) && this.owns(request.url) ? (routes[route] as (request: Request) => Promise<Response>)(request) : plain(404, 'Nothing is served at this address.');

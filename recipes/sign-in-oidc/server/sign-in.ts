@@ -1,9 +1,15 @@
 /** Your site's settings. Everything secret comes from the environment, and a missing value stops the server when it starts. */
-import { sessionCookie } from '@inregister/release/gateway';
+import { limitCallers, sessionCookie } from '@inregister/release/gateway';
 import { createSignIn } from './oidc.ts';
 import { developmentStore } from './store.ts';
 
 const need = (name: string): string => process.env[name] || (() => { throw new Error(`${name} is not set.`); })();
+
+/**
+ * The address your server's socket saw, for the limit on each caller. Give the gateway this same function. Write yours, such
+ * as `server.requestIP(request).address` in Bun. Until you do, every sign-in is refused. Never read a header a visitor can send.
+ */
+export const clientOf = (_request: Request): string => { throw new Error('Write clientOf in sign-in.ts: the address your server\'s socket saw.'); };
 
 /** Twelve hours, in seconds. Give the gateway the same `maxAge`. */
 export const maxAge = 12 * 60 * 60;
@@ -19,5 +25,7 @@ export const signIn = createSignIn({
   store: developmentStore(),
   sessionCookie: session => sessionCookie(session, { adapter: 'company-id', maxAge }),
   lasts: maxAge,
+  // Anyone may ask for `/sign-in/start`, and each one is written to your store.
+  over: limitCallers(clientOf),
   log: line => console.warn(line),
 });

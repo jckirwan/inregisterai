@@ -17,12 +17,13 @@ const cookies = { set: (session, maxAge) => sessionCookie(session, { adapter: 's
 export const signIn = createServiceProvider({
   site: 'https://www.example.edu', entityId: 'https://www.example.edu/saml', store, sessions, cookies,
   identityProvider: { entityId: need('IDP_ENTITY_ID'), signInUrl: need('IDP_SIGN_IN_URL'), certificates: [need('IDP_CERTIFICATE')] },
+  over: limitCallers(clientOf), // `clientOf` as you give the gateway. `limitCallers` comes from the gateway too
   failedPage: '/sign-in-failed', signedOutPage: '/', onEnd: session => gateway.forget(session), log: console.warn,
 });
 // In your server: if (signIn.owns(request.url)) return signIn.handle(request);
 ```
 
-The provider's code (`providers/single-sign-on.ts`, beside its card) is one line for each function: `export const token = sessions.adapter.token;`, and the same for `refresh`, `signOut` and `subject`. Your sign-in page links to `/sign-in/start?returnTo=/orders`. Give the identity provider's people `/sign-in/metadata`. Limit how often one caller may ask for `/sign-in/`, as for any page that writes to your store.
+The provider's code (`providers/single-sign-on.ts`, beside its card) is one line for each function: `export const token = sessions.adapter.token;`, and the same for `refresh`, `signOut` and `subject`. Your sign-in page links to `/sign-in/start?returnTo=/orders`. Give the identity provider's people `/sign-in/metadata`. Keep `over`: anyone may ask for these addresses, and each start is written to your store.
 
 `developmentStore()` is for development only and does not start in production. Give a store all copies of your server share, with `add` and `take` done in one step (Redis `SET NX PXAT` and `GETDEL`).
 
@@ -41,6 +42,9 @@ SAML gives no access token. Choose one:
 - It answers a request this site made, from this same browser, and is used once. A sign-in begun at the identity provider's own portal is refused: link the portal to `/sign-in/start`.
 - The answer is a POST from another site, so a `SameSite=Lax` cookie is not sent with it. A second cookie, `SameSite=None`, marks the browser that asked. It is not a session.
 - Where to go next is kept on the server. `RelayState` is neither sent nor read, so it cannot send anyone away.
+- A message is at most 128 KB with 2,000 parts, which is over twice a real answer with 60 attributes and 300 groups. More is refused before it is read. If you are sent very many groups, ask for fewer.
+- With `decryption`, the whole answer must be signed too, and not only the assertion. Ask the identity provider for both.
+- A new sign-in ends the session this browser had.
 - The person's id is a persistent NameID, or `idAttribute` such as `urn:oasis:names:tc:SAML:attribute:pairwise-id`. A NameID in email form, or an email attribute as `idAttribute`, is refused: an email can be given to someone else.
 
 **When a certificate changes.** Theirs: give the old and new in `certificates`, then take the old one out. Yours: add the next one second in `signing.certificates`, wait until they have read your metadata, then swap both key and order. A `decryption` key has no overlap: agree a time.
@@ -51,7 +55,7 @@ SAML gives no access token. Choose one:
 
 ## Way 2: headers from the web server
 
-A header is only text. If a visitor can send `x-sign-in-id` themselves, they can be anyone. So `createBehindProxy({ site, issuer, proxySecrets: [need('SIGN_IN_PROXY_SECRET')], sessions, cookies, failedPage })` reads headers on one address, `/sign-in/proxy`, and only with a secret of at least 32 bytes that the proxy adds. Every other address ignores them. The proxy must do its part:
+A header is only text. If a visitor can send `x-sign-in-id` themselves, they can be anyone. So `createBehindProxy({ site, issuer, proxySecrets: [need('SIGN_IN_PROXY_SECRET')], sessions, cookies, over: limitCallers(clientOf), failedPage })` reads headers on one address, `/sign-in/proxy`, and only with a secret of at least 32 bytes that the proxy adds. Every other address ignores them. The proxy must do its part:
 
 ```apache
 RequestHeader unset X-Sign-In-Proof early
