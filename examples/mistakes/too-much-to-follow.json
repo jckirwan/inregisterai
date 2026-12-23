@@ -1,0 +1,476 @@
+{
+  "story": "An AI tool built a block by placing the last one twice, sixteen times over. The page holds more than the check can follow, so it cannot say where anything a visitor gives it would go.",
+  "entries": [
+    {
+      "name": "echo-0",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A line.",
+      "composition": [
+        {
+          "use": "divider"
+        }
+      ]
+    },
+    {
+      "name": "echo-1",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-0"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-2",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-1"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-3",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-2"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-2"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-4",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-3"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-3"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-5",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-4"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-4"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-6",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-5"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-5"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-7",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-6"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-6"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-8",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-7"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-7"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-9",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-8"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-8"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-10",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-9"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-9"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-11",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-10"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-10"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-12",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-11"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-11"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-13",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-12"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-12"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-14",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-13"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-13"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-15",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-14"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-14"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-16",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "The one before, twice.",
+      "composition": [
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-15"
+              }
+            ]
+          }
+        },
+        {
+          "use": "card",
+          "slots": {
+            "body": [
+              {
+                "use": "echo-15"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "echo-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/echo",
+      "purpose": "One block that holds far too much.",
+      "composition": [
+        {
+          "use": "echo-16"
+        }
+      ]
+    }
+  ]
+}

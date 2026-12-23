@@ -6,7 +6,7 @@
   "aliases": ["audio-player"],
   "targets": { "web": "../../packages/web/src/blocks/audio.ts" },
   "control": "audio",
-  "props": { "src": { "type": "string", "description": "The address of the recording." } },
+  "props": { "src": { "type": "string", "format": "address", "description": "The address of the recording." } },
   "text": {
     "label": {
       "shape": "plain",

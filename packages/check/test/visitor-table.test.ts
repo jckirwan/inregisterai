@@ -34,6 +34,9 @@ const header: Loose = {
 };
 const themed: Loose = { use: 'site-top', props: { who: theirName }, text: { go: title }, on: { theme: { action: 'theme.set', args: { x: bind('event.to') } } } };
 
+/** A composition whose link a use may set by its handle. */
+const inside: Loose = { name: 'inside', level: 'block', kind: 'composition', purpose: 'Test.', file: 'compositions/inside.json', composition: [{ use: 'link', handle: 'go', props: { to: '/' }, text: { label: title } }] };
+
 interface Row {
   readonly nodes?: Loose[];
   /** More slices, each owned by the first part of its name. */
@@ -44,11 +47,13 @@ interface Row {
   readonly asked?: Loose;
   /** No API takes a visitor's session. */
   readonly noSession?: boolean;
+  /** More compositions. */
+  readonly entries?: Loose;
   /** A site's own helper, `shout` (0084). */
   readonly helper?: boolean;
 }
 
-function codes({ nodes = [], slices: extra = {}, signedIn = false, asked, noSession = false, helper = false }: Row): string[] {
+function codes({ nodes = [], slices: extra = {}, signedIn = false, asked, noSession = false, helper = false, entries = {} }: Row): string[] {
   const problems = checkWith(definition => {
     const d = definition as unknown as Loose;
     const slices: Loose = { plain: slice(), theme: slice({ keep: 'browser' }), pages: { purpose: 'Test.', shape: object({ at: number }), initial: { at: 1 }, address: { at: 'at' } }, ...extra };
@@ -79,6 +84,7 @@ function codes({ nodes = [], slices: extra = {}, signedIn = false, asked, noSess
     call('public.find', 'POST', '/find', { takes: object({ word: words }) });
     call('public.list', 'GET', '/public');
     d['entries']['site-top'] = header;
+    Object.assign(d['entries'], entries);
     d['entries']['list-page'] = {
       name: 'list-page', level: 'page', kind: 'composition', route: '/list-test', purpose: 'Test.', file: 'pages/list.json',
       content: (SAMPLE.entries['pricing-page'] as unknown as Loose)['content'],
@@ -126,6 +132,9 @@ const unsafe: [string, string, Row][] = [
   ['words typed on a signed-in page, joined to a typed path', 'IR661', { signedIn: true, slices: { mine: theirs() }, nodes: [field({ on: { change: { action: 'mine.set', args: { x: bind('event.value') } } } }), link(bind('state.mine.x', { via: 'join', args: { before: '/list?x=' } }))] }],
   ['words typed on a signed-in page, linked to as they are', 'IR661', { signedIn: true, slices: { mine: theirs() }, nodes: [field({ on: { change: { action: 'mine.set', args: { x: bind('event.value') } } } }), link(bind('state.mine.x'))] }],
   ['their name joined to the query of a typed path', 'IR661', { nodes: [link(bind('data.mine.x', { via: 'join', args: { before: '/list?x=' } }))] }],
+  ['a token joined to a typed path', 'IR661', { nodes: [link(bind('data.mine.token', { via: 'join', args: { before: '/reset/' } }))] }],
+  ['a token linked to as it is', 'IR661', { nodes: [link(bind('data.mine.token'))] }],
+  ['words typed on a signed-in page, set on a link inside a composition', 'IR661', { signedIn: true, slices: { mine: theirs() }, entries: { inside }, nodes: [field({ on: { change: { action: 'mine.set', args: { x: bind('event.value') } } } }), { use: 'inside', reach: { go: { to: bind('state.mine.x') } } }] }],
   ['orders: one marked slice for the whole list, in the address', 'IR661', { slices: { plain: theirs({ address: { x: 'x' } }) } }],
   ['orders: a number of theirs raised into the address', 'IR661', { nodes: [button('pages.turn', { at: bind('data.mine.count') })] }],
   ['a link that joins their value to the address', 'IR661', { slices: addressed, nodes: [joined(theirName)] }],
@@ -172,6 +181,26 @@ describe('what is typed reaches the slice, whichever event carries it', () => {
   });
 });
 
+// Which settings a browser takes as an address is said by each card, so a new one is covered as it is marked.
+describe('a secret in a setting that holds an address is refused, on every atom', () => {
+  const holdsAddress = (shape: Loose): boolean => shape['format'] === 'route' || shape['format'] === 'address' || Object.values((shape['properties'] ?? {}) as Loose).some(holdsAddress);
+  const settings = Object.values(SAMPLE.entries as unknown as Loose)
+    .filter(one => one.kind !== 'composition')
+    .flatMap(atom => Object.entries((atom.props?.properties ?? {}) as Loose).map(([name, shape]) => [atom.name as string, name, shape as Loose] as const));
+  const addresses = settings.filter(([, , shape]) => holdsAddress(shape));
+
+  test('every setting said to be an address is marked as one', () => {
+    expect(addresses.map(([atom, name]) => `${atom}.${name}`)).toEqual(expect.arrayContaining(['link.to', 'outside-link.href', 'video.src', 'video.poster', 'video.captions', 'audio.src', 'avatar.src', 'image.picture', 'skip-link.to']));
+    const unmarked = settings.filter(([, name, shape]) => !holdsAddress(shape) && (['href', 'src', 'poster', 'captions'].includes(name) || /^The (address|route)/.test(String(shape['description'] ?? ''))));
+    expect(unmarked.map(([atom, name]) => `${atom}.${name}`)).toEqual([]);
+  });
+
+  test.each(addresses)('%s.%s', (use, name) => {
+    const definition = { contract: { state: { kept: {} }, calls: {}, apis: {}, actions: {} }, owners: {}, entries: { ...SAMPLE.entries, page: { name: 'page', level: 'page', kind: 'composition', composition: [{ use, props: { [name]: bind('state.kept.token') } }] } } };
+    expect(traceValues(definition as never).links.size).toBe(1);
+  });
+});
+
 // Slot content is walked once where it is drawn: walked twice at each level, 30 levels would never end.
 test('compositions nested in each other\'s slots are followed in good time', () => {
   const panel = { name: 'panel', level: 'molecule', kind: 'composition', composition: [{ use: 'card', slots: { body: [{ outlet: 'body' }] } }] };
@@ -181,4 +210,59 @@ test('compositions nested in each other\'s slots are followed in good time', () 
   const from = performance.now();
   traceValues(definition as never);
   expect(performance.now() - from).toBeLessThan(2000);
+});
+
+// What a change may cost the check: each shape here doubled the trace for every level, or grew with the square of its length.
+describe('the trace ends in good time, and says so when it cannot', () => {
+  const use = (name: string, more: Loose = {}): Loose => ({ use: name, ...more });
+  const molecule = (name: string, composition: Loose[]): Loose => ({ name, level: 'molecule', kind: 'composition', composition });
+  const held = (...body: Loose[]): Loose => use('card', { slots: { body } });
+  const made = (entries: Loose, composition: Loose[], actions: Loose = {}, state: Loose = {}): never =>
+    ({ contract: { state, calls: {}, apis: {}, actions }, owners: {}, entries: { ...entries, page: { name: 'page', level: 'page', kind: 'composition', composition } } }) as never;
+  const twice = (levels: number, around: (one: Loose) => Loose): never => {
+    const entries: Loose = { c0: molecule('c0', [use('text')]) };
+    for (let i = 1; i <= levels; i += 1) entries[`c${i}`] = molecule(`c${i}`, [around(use(`c${i - 1}`)), around(use(`c${i - 1}`))]);
+    return made(entries, [use(`c${levels}`)]);
+  };
+  const outlets = (levels: number, around: (one: Loose) => Loose): never => {
+    let node = use('text');
+    for (let i = 0; i < levels; i += 1) node = use('two', { slots: { body: [node] } });
+    return made({ two: molecule('two', [around({ outlet: 'body' }), around({ outlet: 'body' })]) }, [node]);
+  };
+  const chain = (length: number): never => {
+    const actions: Loose = {};
+    const state: Loose = {};
+    for (let i = length - 1; i >= 0; i -= 1) actions[`a${i}`] = { takes: {}, sets: { [`s${i}.x`]: bind(i === 0 ? 'args.password' : `state.s${i - 1}.x`) } };
+    for (let i = 0; i < length; i += 1) state[`s${i}`] = {};
+    return made({}, [use('text')], actions, state);
+  };
+  const timed = (definition: never): { ms: number; over: boolean; marks: (path: string) => ReadonlyMap<string, unknown> } => {
+    const from = performance.now();
+    const trace = traceValues(definition);
+    return { ms: performance.now() - from, over: trace.over, marks: trace };
+  };
+
+  test.each([
+    ['a composition that places the last one twice', () => twice(16, one => one)],
+    ['the same at 40 levels', () => twice(40, one => one)],
+    ['two outlets', () => outlets(14, one => one)],
+    ['400 chained actions', () => chain(400)],
+  ])('%s is followed', (_name, shape) => {
+    const { ms, over } = timed(shape());
+    expect(over).toBe(false);
+    expect(ms).toBeLessThan(1000);
+  });
+
+  test('400 chained actions carry the mark to the end', () => {
+    expect(timed(chain(400)).marks('s399.x').has('secret')).toBe(true);
+  });
+
+  test.each([
+    ['cards that each place the last one twice', () => twice(16, one => held(one))],
+    ['outlets in cards', () => outlets(20, one => held(one))],
+  ])('%s: refused when there is too much to follow', (_name, shape) => {
+    const { ms, over } = timed(shape());
+    expect(over).toBe(true);
+    expect(ms).toBeLessThan(1000);
+  });
 });

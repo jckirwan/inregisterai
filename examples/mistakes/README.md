@@ -109,6 +109,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `slice-named-visitor.json` | A feature takes the name `visitor`, which the product keeps for the signed-in visitor | IR650 |
 | `provider-named-visitor.json` | A sign-in adapter is named `visitor`, the site's own adapter's name in a cookie | IR650 |
 | `visitor-mark-with-no-session.json` | A slice is marked as the visitor's, and no API has a visitor's session, so nothing would ever clear it | IR671 |
+| `too-much-to-follow.json` | Sixteen blocks each place the one before twice, more than the check can follow | IR672 |
 | `call-sends-secret-in-address.json` | A call sends a secret as a fixed value, which would put it in the address | IR634 |
 | `map-for-unknown-call.json` | A map turns the answer of a call that does not exist | IR635 |
 | `map-shape-name-misspelled.json` | A map says it gives `"rich-txt"`, a named shape the product does not have | IR100 |

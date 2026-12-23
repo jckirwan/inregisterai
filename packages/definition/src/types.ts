@@ -29,7 +29,7 @@ export interface Schema {
 }
 
 /** The things a string setting can be required to name. */
-export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value', 'changing'] as const;
+export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value', 'changing', 'address'] as const;
 export type Format = (typeof FORMATS)[number];
 
 /**

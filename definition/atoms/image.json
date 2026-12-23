@@ -12,7 +12,7 @@
       "type": "object",
       "description": "A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048). Its address must be https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both.",
       "properties": {
-        "src": { "type": "string" },
+        "src": { "type": "string", "format": "address" },
         "alt": { "type": "string" },
         "width": { "type": "number" },
         "height": { "type": "number" }

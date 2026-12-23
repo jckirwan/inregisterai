@@ -234,6 +234,8 @@ const drawn = drawPage(element, { definition, route, language, data, state, onAc
 drawn.update(nextState);
 ```
 
+A host that loads its own data gives the handle each answer with the state from when it asked, `drawn.loaded(data, status, state)`. An answer asked before the signed-in visitor left is then dropped, not shown to the next person.
+
 Links between pages are real `<a href>` elements, so addresses, reloads and the back button work. `clickedRoute(definition, event)` tells you, for a click, which route to change to without a full reload.
 
 ## Pages made of parts
@@ -435,6 +437,8 @@ const html = server.renderPageToHtml({ definition, page: 'home-page', language: 
 ```
 
 It takes the same options as `renderPage`, without `onAction`. The result is the page's own element with everything inside it, plus a small stylesheet for the column layouts that only a browser can measure. Once the runtime is in the browser, call `drawPage` on that element with the same options: it adopts every atom's own element and draws none of them again. Some atoms, such as links, buttons and text fields, still draw their own inside once more as they wake.
+
+A server that draws a visitor's data into the page sends it with `Cache-Control: private, no-store`, so no shared cache gives one person's page to another and the browser does not keep it.
 
 A server in another language, such as PHP or .NET, asks the release's drawing service for the same HTML: see [drawing pages on a server that is not JavaScript](server-rendering.md).
 
