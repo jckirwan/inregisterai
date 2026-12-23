@@ -93,8 +93,11 @@ export class IrTextField extends IrBlock {
     return this.#input?.value ?? '';
   }
 
-  set value(next: string) {
-    if (this.#input !== undefined) this.#input.value = next;
+  set value(next: string | null | undefined) {
+    if (this.#input !== undefined) this.#input.value = next ?? '';
+    // Set before the input is made, as React does on the first draw, it is the value to start with.
+    else if (next === null || next === undefined) this.removeAttribute('value');
+    else this.setAttribute('value', next);
   }
 
   /** A floating label rests in the field and lifts onto its border while the field has focus or words. A label above the field does not move. */
