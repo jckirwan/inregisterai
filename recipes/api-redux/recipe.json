@@ -1,0 +1,15 @@
+{
+  "name": "api-redux",
+  "kind": "api",
+  "purpose": "Sends contract calls through the API functions a plain Redux site already has, called by its thunks or sagas today.",
+  "matches": [
+    { "library": "redux", "importFrom": "redux" },
+    { "library": "@reduxjs/toolkit", "importFrom": "@reduxjs/toolkit" },
+    { "library": "redux-thunk", "importFrom": "redux-thunk" },
+    { "library": "redux-saga", "importFrom": "redux-saga/effects" }
+  ],
+  "parity": null,
+  "reason": "It sends calls and draws nothing, so there is nothing to measure.",
+  "files": ["connector.ts", "mark-old.ts"],
+  "notes": "Register the site's API functions, not its thunks or sagas. Then delete the reducers that only held server answers. mark-old.ts is only needed while old thunks or sagas still change data, and needs Redux Toolkit's Middleware type."
+}
