@@ -17,6 +17,7 @@ export function swapped(source: string): { after: string; reasons: string[] } {
   const project = mkdtempSync(join(tmpdir(), 'migrate-simple-'));
   try {
     mkdirSync(join(project, 'src'));
+    writeFileSync(join(project, 'package.json'), '{"dependencies":{"react":"^19.0.0"}}');
     writeFileSync(join(project, 'src', 'A.tsx'), source);
     const plan = planSwaps(project, matches);
     writeFixes(project, plan);

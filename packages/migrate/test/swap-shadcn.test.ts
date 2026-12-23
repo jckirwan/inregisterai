@@ -16,8 +16,8 @@ const MOVES = {
   toggleOn: ui('Toggle', '<Toggle variant="default" size="sm" defaultPressed disabled>Bold</Toggle>'),
   textarea: ui('Textarea', '<label>Notes<Textarea required /></label>'),
   textareaOff: ui('Textarea', '<label>Notes<Textarea disabled /></label>'),
-  separator: ui('Separator', '<Separator />'),
-  separatorFlat: ui('Separator', '<Separator orientation="horizontal" />'),
+  separator: ui('Separator', '<Separator decorative={false} />'),
+  separatorFlat: ui('Separator', '<Separator decorative={false} orientation="horizontal" />'),
 };
 
 /** Each use that must stay as it is, with a word of the reason given. */
@@ -31,8 +31,8 @@ const STAYS: readonly (readonly [string, string, string])[] = [
   ['Textarea', '<Textarea value={text} onChange={e => setText(e.target.value)} />', 'useState'],
   ['Textarea', '<Textarea placeholder="About you" />', 'placeholder'],
   ['Textarea', '<Textarea {...field} />', 'spread'],
-  ['Separator', '<Separator orientation="vertical" />', 'orientation'],
-  ['Separator', '<Separator className="my-4" />', 'className'],
+  ['Separator', '<Separator decorative={false} orientation="vertical" />', 'orientation'],
+  ['Separator', '<Separator decorative={false} className="my-4" />', 'className'],
   ['Input', '<Input type="email" />', 'label'],
   ['Checkbox', '<Checkbox checked={on} onCheckedChange={setOn} />', 'useState'],
   ['Switch', '<Switch defaultChecked />', 'label'],

@@ -54,6 +54,14 @@ export interface SwapRule {
   readonly fill?: readonly string[];
   /** A sibling that names this element by its `id`, such as shadcn's `Label`: its words become the attribute, and it goes. */
   readonly labelledBy?: { readonly component: string; readonly to: string };
+  /** A prop the use must write with exactly this value, such as `decorative={false}`, and why it stays without it. */
+  readonly needs?: { readonly prop: string; readonly value: string; readonly why: string };
+  /** The library's component takes the colour around it and the atom does not, so it moves only with its own colour or among plain elements. */
+  readonly inherits?: boolean;
+  /** The atom is not a list item, so it moves only where its own file shows it stands in no list. */
+  readonly outsideLists?: boolean;
+  /** A part that moves only when the site's own file is read and draws it as no heading. */
+  readonly notHeading?: boolean;
   /** A wrapper with no props, such as `Typography`, that may stand around the words and is taken off. */
   readonly unwrap?: readonly string[];
 }
@@ -85,8 +93,9 @@ export interface SwapAttribute {
   readonly nothing?: readonly string[];
   /** A value the site holds in `useState`, given together with the handler named here, which must set that same state. */
   readonly state?: string;
-  /** An event handler: `input` is `e => set(e.target.value)`, `value` is a function handed the new value, `second` is `(e, v) => set(v)`. */
-  readonly handler?: 'input' | 'value' | 'second';
+  /** An event handler: `input` is `e => set(e.target.value)`, `value` is a function handed the new value, `second` is `(e, v) => set(v)`,
+   * `press` is an arrow that takes nothing. All but `input` are heard only by React 19. */
+  readonly handler?: 'input' | 'value' | 'second' | 'press';
   /** The prop's words become an element inside, such as a header's `title`. */
   readonly child?: { readonly tag: string; readonly set: Readonly<Record<string, string>> };
 }
@@ -132,11 +141,14 @@ function looksOf(variants: unknown, names: readonly string[]): Record<string, Re
   return out;
 }
 
+/** A reason as a recipe may give it: short plain words, with nothing that could be read as code. */
+const plainWords = (text: unknown): text is string => typeof text === 'string' && text.length <= 300 && /^[^<>`\x00-\x1f\x7f]+$/.test(text) && !/\$\{/.test(text);
+
 /** A swap rule read from a recipe, or undefined when any part of it is not a plain name. Nothing odd is ever written into code. */
 export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const r = raw as { tag?: unknown; text?: unknown; attributes?: unknown; leave?: unknown; keep?: unknown; choose?: unknown; set?: unknown; parts?: unknown; only?: unknown; lift?: unknown; unwrap?: unknown };
-  if (r.leave !== undefined) return typeof r.leave === 'string' && r.leave.length <= 300 && /^[^<>{}`\x00-\x1f\x7f]+$/.test(r.leave) ? { tag: '', attributes: {}, leave: r.leave } : undefined;
+  if (r.leave !== undefined) return plainWords(r.leave) ? { tag: '', attributes: {}, leave: r.leave } : undefined;
   let choose: SwapRule['choose'];
   if (r.choose !== undefined) {
     const c = r.choose as { prop?: unknown; values?: unknown; whenAbsent?: unknown };
@@ -167,7 +179,7 @@ export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undef
     if (also === undefined) return undefined;
     if (extra.nothing !== undefined && !(Array.isArray(extra.nothing) && extra.nothing.every(v => typeof v === 'string'))) return undefined;
     if (extra.state !== undefined && (typeof extra.state !== 'string' || !PROP.test(extra.state))) return undefined;
-    if (extra.handler !== undefined && extra.handler !== 'input' && extra.handler !== 'value' && extra.handler !== 'second') return undefined;
+    if (extra.handler !== undefined && extra.handler !== 'input' && extra.handler !== 'value' && extra.handler !== 'second' && extra.handler !== 'press') return undefined;
     let child: SwapAttribute['child'];
     if (one.child !== undefined) {
       const c = one.child as { tag?: unknown; set?: unknown };
@@ -188,7 +200,7 @@ export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undef
     if (one.whenAbsent !== undefined && (typeof one.whenAbsent !== 'string' || !VALUE.test(one.whenAbsent))) return undefined;
     const looks = one.variant === true ? looksOf(variants, [...Object.values(values), ...(typeof one.whenAbsent === 'string' ? [one.whenAbsent] : [])]) : undefined;
     if (one.variant === true && looks === undefined) return undefined;
-    attributes[prop] = { to: one.to, ...(child === undefined ? {} : { child }), ...(extra.copy === true ? { copy: true } : {}), ...(extra.number === true ? { number: true } : {}), ...(Object.keys(also).length === 0 ? {} : { also }), ...(extra.nothing === undefined ? {} : { nothing: extra.nothing as string[] }), ...(typeof extra.state === 'string' ? { state: extra.state } : {}), ...(extra.handler === undefined ? {} : { handler: extra.handler as 'input' | 'value' | 'second' }), ...(looks === undefined ? {} : { variant: true, looks }), ...(one.scale === 'spacing' ? { scale: 'spacing' as const } : {}), ...(one.values === undefined ? {} : { values }), ...(one.flag === true ? { flag: true } : {}), ...(typeof one.whenAbsent === 'string' ? { whenAbsent: one.whenAbsent } : {}) };
+    attributes[prop] = { to: one.to, ...(child === undefined ? {} : { child }), ...(extra.copy === true ? { copy: true } : {}), ...(extra.number === true ? { number: true } : {}), ...(Object.keys(also).length === 0 ? {} : { also }), ...(extra.nothing === undefined ? {} : { nothing: extra.nothing as string[] }), ...(typeof extra.state === 'string' ? { state: extra.state } : {}), ...(extra.handler === undefined ? {} : { handler: extra.handler as 'input' | 'value' | 'second' | 'press' }), ...(looks === undefined ? {} : { variant: true, looks }), ...(one.scale === 'spacing' ? { scale: 'spacing' as const } : {}), ...(one.values === undefined ? {} : { values }), ...(one.flag === true ? { flag: true } : {}), ...(typeof one.whenAbsent === 'string' ? { whenAbsent: one.whenAbsent } : {}) };
   }
   const set = fixedOf(r.set);
   if (set === undefined) return undefined;
@@ -216,7 +228,14 @@ export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undef
     if (typeof l.component !== 'string' || !PART.test(l.component) || typeof l.to !== 'string' || !ATTR.test(l.to)) return undefined;
     labelledBy = { component: l.component, to: l.to };
   }
-  return { tag: r.tag, ...(Object.keys(set).length === 0 ? {} : { set }), ...(parts === undefined ? {} : { parts }), ...(r.only === undefined ? {} : { only: r.only as string[] }), ...(typeof r.lift === 'string' || r.lift === true ? { lift: r.lift } : {}), ...(more.optional === true ? { optional: true } : {}), ...(more.requires === undefined ? {} : { requires: more.requires as string[] }), ...(more.fill === undefined ? {} : { fill: more.fill as string[] }), ...(labelledBy === undefined ? {} : { labelledBy }), ...(r.unwrap === undefined ? {} : { unwrap: r.unwrap as string[] }), ...(typeof r.text === 'string' ? { text: r.text } : {}), ...(r.keep === true ? { keep: true } : {}), ...(choose === undefined ? {} : { choose }), attributes };
+  const careful = r as { needs?: unknown; inherits?: unknown; outsideLists?: unknown; notHeading?: unknown };
+  let needs: SwapRule['needs'];
+  if (careful.needs !== undefined) {
+    const n = careful.needs as { prop?: unknown; value?: unknown; why?: unknown };
+    if (typeof n.prop !== 'string' || !PROP.test(n.prop) || typeof n.value !== 'string' || !plainWords(n.why)) return undefined;
+    needs = { prop: n.prop, value: n.value, why: n.why };
+  }
+  return { tag: r.tag, ...(needs === undefined ? {} : { needs }), ...(careful.inherits === true ? { inherits: true } : {}), ...(careful.outsideLists === true ? { outsideLists: true } : {}), ...(careful.notHeading === true ? { notHeading: true } : {}), ...(Object.keys(set).length === 0 ? {} : { set }), ...(parts === undefined ? {} : { parts }), ...(r.only === undefined ? {} : { only: r.only as string[] }), ...(typeof r.lift === 'string' || r.lift === true ? { lift: r.lift } : {}), ...(more.optional === true ? { optional: true } : {}), ...(more.requires === undefined ? {} : { requires: more.requires as string[] }), ...(more.fill === undefined ? {} : { fill: more.fill as string[] }), ...(labelledBy === undefined ? {} : { labelledBy }), ...(r.unwrap === undefined ? {} : { unwrap: r.unwrap as string[] }), ...(typeof r.text === 'string' ? { text: r.text } : {}), ...(r.keep === true ? { keep: true } : {}), ...(choose === undefined ? {} : { choose }), attributes };
 }
 
 /** Every match of every recipe in a recipes folder. A recipe with no `matches` adds nothing. */

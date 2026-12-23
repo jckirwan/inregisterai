@@ -18,7 +18,7 @@ import { filesUnder, findReleases, importSourceFolders, isCss, isInside, isSourc
 import type { ProjectConfig } from './project.ts';
 import { drawable, findTokenFiles, holdsFiles, readSite, rescan, uncommitted } from './site.ts';
 import type { Site } from './site.ts';
-import { planSwaps } from './swap.ts';
+import { planSwaps, reactMajor } from './swap.ts';
 import type { SwapLeft } from './swap.ts';
 
 export interface GuidedOptions {
@@ -138,8 +138,11 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   const ready = matches.map(match => (options.swapAnyway === true || tagsOf(match).every(can) ? match : (({ swap: _, ...rest }) => rest)(match)));
   const source = join(copy, site.scanned);
   const spaces = [...tokenCopies, ...filesUnder(source, isCss)];
-  const everything = planSwaps(source, matches, { brand: spaces });
-  const swaps = planSwaps(source, ready, { brand: spaces });
+  // The copy has no package.json, so the React version is read from the site.
+  const react = reactMajor(resolve(root, site.scanned));
+  const context = { brand: spaces, ...(react === undefined ? {} : { react }) };
+  const everything = planSwaps(source, matches, context);
+  const swaps = planSwaps(source, ready, context);
   const moved = new Map<string, number>();
   const held = new Map<string, number>();
   const fixed = read();

@@ -34,6 +34,7 @@
           },
           "CardTitle": {
             "tag": "ir-text",
+            "notHeading": true,
             "text": "text",
             "set": {
               "weight": "semibold"
