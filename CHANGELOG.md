@@ -4,12 +4,12 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## 0.14.0 - Unreleased
+## 0.14.0 - 2026-12-24
 
 ### Upgrading from 0.13
 
 - Run `generate` again, so the client and the gateway's contract are the new ones.
-- A call's path takes no `.` or `..` step. An id that would make one is refused.
+- A call's path takes no `.` or `..` step, encoded or with a `;` parameter. An id that would make one is refused.
 - A success with no body is now `{}`. An action whose call `returns` more than that fails and sets nothing.
 
 ### Added
@@ -25,6 +25,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Changed
 
 - **A read is stopped when nobody can use its answer**: past its `wait`, when the visitor changes, or when the cache lets it go. A listener leaving stops nothing, since the answer is shared.
+- A call on its way ends with its session: once the visitor signs out, the gateway sends nothing more for it.
 
 ### Fixed
 
