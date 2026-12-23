@@ -33,8 +33,8 @@ export class IrToggleButton extends IrBlock {
   /** The setting that says whether it is on, and the way the page drawer shows it again after a save that did not work (0093). */
   readonly turns = 'pressed';
 
-  putBack(on: boolean): void {
-    this.setAttribute('pressed', String(on));
+  putBack(on: unknown): void {
+    this.setAttribute('pressed', String(String(on) === 'true'));
   }
 
   /** Holds the button while another button of its group works (0093). Hands back the way to let go. */

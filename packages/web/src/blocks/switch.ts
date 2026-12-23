@@ -25,8 +25,8 @@ export class IrSwitch extends IrTick {
   /** The setting that says whether it is on, and the way the page drawer shows it again after a save that did not work (0093). */
   readonly turns = 'checked';
 
-  putBack(on: boolean): void {
-    this.show(on);
+  putBack(on: unknown): void {
+    this.show(String(on) === 'true');
   }
 
   protected override read(input: HTMLInputElement): unknown {

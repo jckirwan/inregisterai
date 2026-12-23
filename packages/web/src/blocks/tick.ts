@@ -22,6 +22,9 @@ export abstract class IrTick extends IrBlock {
   #words: HTMLSpanElement | undefined;
   #applied: string | null = null;
   #label: HTMLElement | undefined;
+  /** When it last went on, as a count, so a set of radios knows which was on before the one just chosen. */
+  protected since = 0;
+  static #count = 0;
   /** What the page put inside the block, taken once: more blocks shown after the words. */
   #extras: ChildNode[] | undefined;
 
@@ -36,7 +39,19 @@ export abstract class IrTick extends IrBlock {
 
   /** Shows on or off without telling the page, as when a save did not work (0093). */
   protected show(on: boolean): void {
-    if (this.#input !== undefined) this.#input.checked = on;
+    if (this.#input === undefined) return;
+    this.#input.checked = on;
+    this.marked(on);
+  }
+
+  /** Remembers that it went on now, or is off. */
+  protected marked(on: boolean): void {
+    this.since = on ? (IrTick.#count += 1) : 0;
+  }
+
+  /** Called when a person changes it, before the page is told. */
+  protected chosen(input: HTMLInputElement): void {
+    this.marked(input.checked);
   }
 
   /** Lets a block add to the real input, such as a role. */
@@ -62,6 +77,7 @@ export abstract class IrTick extends IrBlock {
       input.addEventListener('change', event => {
         // The browser's own change event carries no value. Stop it here and raise the declared one.
         event.stopPropagation();
+        this.chosen(input);
         this.raise('change', { value: this.read(input) });
       });
       const words = document.createElement('span');
@@ -93,6 +109,7 @@ export abstract class IrTick extends IrBlock {
     if (checked !== this.#applied) {
       this.#applied = checked;
       input.checked = checked === 'true';
+      this.marked(input.checked);
     }
     this.#words.textContent = text;
     // A box in a grid's row is named by its words for a screen reader, and shows only the box (issue 229).

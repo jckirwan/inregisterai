@@ -21,6 +21,14 @@ export class IrSlider extends IrInputField {
 
   #bound: HTMLInputElement | undefined;
 
+  /** The setting that says where it stands, and the way the page drawer shows it again after a save that did not work (0093). */
+  readonly turns = 'value';
+
+  putBack(value: unknown): void {
+    this.show(value);
+    if (this.#bound !== undefined) this.#fill(this.#bound);
+  }
+
   /** Tells the style how far along the track the thumb is, so the part up to it can be drawn in the action colour. */
   #fill(input: HTMLInputElement): void {
     const min = input.min === '' ? 0 : Number(input.min);

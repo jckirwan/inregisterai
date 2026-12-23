@@ -61,6 +61,21 @@ test('in a group where one is pressed, the one that was unpressed is pressed aga
   });
 });
 
+test.each(['select', 'slider', 'radio', 'listbox'])('a choice in a %s whose save did not work goes back (0093)', use => {
+  const three = use === 'slider' ? '30' : 'c';
+  expect((seen['choices'] as Record<string, unknown>)[use]).toEqual({
+    'bound fails': [true, true],
+    'bound works': true,
+    'bound data wins': three,
+    'raised fails': [true, true],
+    'raised works': true,
+    'raised data wins': three,
+    'unbound fails': true,
+    'unbound goes to the last that worked': true,
+    two: [true, true],
+  });
+});
+
 test('a run that is cancelled lets go of its group, and the star goes back', () => {
   expect(seen['cancelled']).toEqual({ held: [true, true], after: [false, false], shows: false });
 });

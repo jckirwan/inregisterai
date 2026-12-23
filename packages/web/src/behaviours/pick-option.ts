@@ -16,7 +16,7 @@ const wordsOf = (item: Item): string => (item.element.getAttribute('label') ?? i
  *
  * The chosen option is the one whose value is `value`. Enter, Space or a press on an option raises `choose` with its value and
  * words, and is the chosen one from then on; the composition closes the list and says it changed. When the page gives a new `value`, that is chosen instead. Moving between options is roving-focus's and typing a
- * letter type-ahead's, on the same atom. Whenever the chosen option's words are known or change, as when the language changes, it
+ * letter type-ahead's, on the same atom. When the save a pick asked for did not work, the list shows the page's value again (0093). Whenever the chosen option's words are known or change, as when the language changes, it
  * raises `named` with them, so the button can show them; nothing is chosen for the page by this.
  */
 export const behaviour: Behaviour = {
@@ -28,12 +28,32 @@ export const behaviour: Behaviour = {
     let page: string | undefined;
     let last: Readonly<Record<string, unknown>> = {};
     let named: string | undefined;
+    /** Picks whose save is still out, the newest of them, and the last value that was not one. */
+    let out = 0;
+    let newest = 0;
+    let good = '';
+    let failed: number | undefined;
+    let gone = false;
     let told: readonly HTMLElement[] = [];
     const itemOf = (target: EventTarget | null): Item | undefined => context.items().find(item => target instanceof Node && item.element.contains(target));
     const choose = (item: Item): void => {
-      value = valueOf(item);
+      if (out === 0) good = value;
+      const picked = valueOf(item);
+      const mine = (newest += 1);
+      value = picked;
       draw(last);
-      context.raise('choose', { value, words: wordsOf(item) });
+      const run = context.raise('choose', { value, words: wordsOf(item) });
+      if (run === undefined) return;
+      out += 1;
+      void run.then(done => {
+        out -= 1;
+        if (done) good = picked;
+        else if (mine === newest) failed = mine;
+        // The page's value wins. With none, the list shows the last pick that worked (0093).
+        if (gone || failed !== newest) return;
+        value = page !== undefined && page !== '' ? page : good;
+        draw(last);
+      });
     };
     const onKey = (event: KeyboardEvent): void => {
       if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ')) return;
@@ -91,6 +111,7 @@ export const behaviour: Behaviour = {
         draw(reads);
       },
       detach() {
+        gone = true;
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('click', onClick);
         for (const one of told) for (const mark of MARKS) setAttr(one, mark, undefined);

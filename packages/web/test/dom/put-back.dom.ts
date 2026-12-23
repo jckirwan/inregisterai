@@ -70,6 +70,28 @@ pages.push(
   pageOf('group-unbound', group([toggle(undefined, undefined, true), toggle(undefined)], { choose: save })),
 );
 
+// A choice: a select, a slider, three radios that share a name, and a dropdown the page draws from parts.
+const CHOICES = { select: ['a', 'b', 'c'], slider: ['10', '20', '30'], radio: ['a', 'b', 'c'], listbox: ['a', 'b', 'c'] } as const;
+type Choice = keyof typeof CHOICES;
+const choice = (use: Choice, from: string | undefined, answer: unknown): unknown => {
+  const value = from === undefined ? {} : { value: bind(from) };
+  const options = CHOICES.select.map(one => ({ use: 'option', props: { value: one }, text: { label: one } }));
+  const on = { change: answer };
+  if (use === 'select') return { use, props: { field: 'pick', name: 'pick', ...value }, slots: { options }, on };
+  if (use === 'slider') return { use, props: { field: 'pick', name: 'pick', min: 0, max: 100, step: 10, ...value }, on };
+  if (use === 'listbox') return { use: 'listbox-select', props: value, text: { label: 'Pick', placeholder: 'None' }, slots: { options }, on };
+  return { use: 'stack', slots: { items: CHOICES.radio.map(one => ({ use, props: { name: 'pick', value: one, ...(from === undefined ? { checked: one === 'a' } : { checked: { $bind: from, via: 'equals', args: { to: one } } }) }, text: { label: one }, on })) } };
+};
+const choiceParts = (Object.keys(CHOICES) as Choice[]).map(use => ({
+  ...composition(`raised-${use}-part`, [choice(use, 'props.value', raise)]),
+  props: { value: { type: use === 'slider' ? 'number' : 'string' } },
+}));
+const choicePages = (Object.keys(CHOICES) as Choice[]).flatMap(use => [
+  pageOf(`choice-bound-${use}`, choice(use, 'data.row.pick', save)),
+  pageOf(`choice-raised-${use}`, { use: `raised-${use}-part`, props: { value: bind('data.row.pick') }, on: { saved: save } }),
+  pageOf(`choice-unbound-${use}`, choice(use, undefined, save)),
+]);
+
 const calls: { settle(fails: boolean): void }[] = [];
 const client = {
   call: (_name: string, _input: unknown, init?: { signal?: AbortSignal }): Promise<unknown> =>
@@ -79,7 +101,7 @@ const client = {
     }),
 };
 const layer = createContractLayer({ client: client as never, state: {}, actions: { 'rows.save': { purpose: 'Saves.', call: 'rows.save' } } as never, calls: { 'rows.save': {} } as never });
-const definition = { ...bundle, entries: { ...bundle.entries, ...Object.fromEntries([...parts, ...pages].map(one => [one.name, one])) } } as never;
+const definition = { ...bundle, entries: { ...bundle.entries, ...Object.fromEntries([...parts, ...pages, ...choiceParts, ...choicePages].map(one => [one.name, one])) } } as never;
 
 const wait = (ms = 0): Promise<void> => new Promise(done => setTimeout(done, ms));
 /** One page, drawn with a row that counts each time its data is read, so a walk of the page is seen. */
@@ -236,6 +258,75 @@ const middle = [...sides].map(one => one.getAttribute('aria-pressed') === 'true'
 await end(start + 1, true);
 groups['two'] = [middle, [...sides].map(one => one.getAttribute('aria-pressed') === 'true')];
 seen['groups'] = groups;
+
+// What a person sees of a choice, and what a screen reader is told.
+const choices: Record<string, unknown> = {};
+for (const use of Object.keys(CHOICES) as Choice[]) {
+  const [one, two, three] = CHOICES[use];
+  const open = async (kind: string, start?: string) => {
+    const target = document.createElement('div');
+    // One page at a time, as in a browser: a part's id is the same on each.
+    document.body.replaceChildren(target);
+    const row = (pick: string | undefined) => ({ row: { pick: use === 'slider' && pick !== undefined ? Number(pick) : pick } });
+    const drawn = drawPage(target, { definition, page: `choice-${kind}-${use}`, data: row(start), onAction: request => layer.run(request) });
+    await wait(5);
+    const pick = async (value: string): Promise<void> => {
+      if (use === 'radio') (target.querySelector(`input[value="${value}"]`) as HTMLElement).click();
+      else if (use === 'listbox') (target.querySelector(`ir-option[value="${value}"]`) as HTMLElement).click();
+      else {
+        const field = target.querySelector('select, input') as HTMLInputElement;
+        field.value = value;
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      await wait(5);
+    };
+    const shows = (): string => {
+      if (use === 'radio') return [...target.querySelectorAll('input')].filter(input => input.checked).map(input => input.value).join();
+      if (use === 'listbox') return `${[...target.querySelectorAll('ir-option')].filter(option => option.querySelector('[aria-selected="true"]') !== null || option.getAttribute('aria-selected') === 'true').map(option => option.getAttribute('value')).join()}|${target.querySelector('[role=combobox]')?.textContent?.trim()}`;
+      const field = target.querySelector('select, input') as HTMLInputElement;
+      return use === 'slider' ? `${field.value}|${field.style.getPropertyValue('--ir-fill')}` : field.value;
+    };
+    return { pick, shows, data: (value: string) => drawn.loaded(row(value), { row: 'ready' }) };
+  };
+  const out: Record<string, unknown> = {};
+  for (const kind of ['bound', 'raised']) {
+    const it = await open(kind, one);
+    const start = it.shows();
+    await it.pick(two);
+    const picked = it.shows();
+    await end(calls.length - 1, true);
+    out[`${kind} fails`] = [start !== picked, it.shows() === start];
+    await it.pick(two);
+    await end(calls.length - 1, false);
+    out[`${kind} works`] = it.shows() === picked;
+    // The data moved to a third while the next save was out, and then that save failed.
+    await it.pick(one);
+    it.data(three);
+    await end(calls.length - 1, true);
+    out[`${kind} data wins`] = it.shows().split('|')[0];
+  }
+  const loose = await open('unbound');
+  const start = loose.shows();
+  await loose.pick(two);
+  await end(calls.length - 1, true);
+  // A browser starts an unset slider in the middle. happy-dom starts it with no value, so the middle is written here.
+  out['unbound fails'] = loose.shows() === (use === 'slider' ? '50|50%' : start);
+  await loose.pick(two);
+  await end(calls.length - 1, false);
+  await loose.pick(three);
+  await end(calls.length - 1, true);
+  out['unbound goes to the last that worked'] = loose.shows().split('|')[0] === two;
+  // Two picks out at once: the older one failing does not undo the newer one.
+  const at = calls.length;
+  await loose.pick(one);
+  await loose.pick(three);
+  await end(at, true);
+  const older = loose.shows().split('|')[0];
+  await end(at + 1, true);
+  out['two'] = [older === three, loose.shows().split('|')[0] === two];
+  choices[use] = out;
+}
+seen['choices'] = choices;
 
 console.log(JSON.stringify({ ...seen, errors }));
 process.exit(0);
