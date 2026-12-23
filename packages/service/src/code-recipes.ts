@@ -186,7 +186,7 @@ export function formatCodeRecipe(recipe: CodeRecipe): string {
           'Register it where your site makes its client. The README shows how to make the connector from your own store, client or functions.',
           "For your app's own backend: createClient({ baseUrl, connector })",
           'For another API, by its name in the contract: createClient({ baseUrl, connectors: { <api name>: connector } })',
-          "A call whose API has a session source goes through your gateway, never through a connector. No token goes in page code.",
+          "A call whose API has a session source goes through your gateway, never through a connector in the page: give your gateway its connector, in connectors. No token goes in page code.",
         ]
       : ["This code runs on your site's server, never in page code. It is not a connector, so nothing goes on createClient. The README says how your server uses it."];
   return [
