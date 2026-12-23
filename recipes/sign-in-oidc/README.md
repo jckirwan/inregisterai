@@ -30,9 +30,17 @@ try { await layer.visitor.signOut(); } finally { location.assign('/sign-in/leave
 
 - When a sign-in fails, the page named in `failed` opens with `?sign-in=` and one of `cancelled`, `refused`, `expired`, `failed` or `unavailable`.
 
-## Who may sign in
+## Who may enter
 
-By default, everyone your provider signs in. With Google, that is anyone with a Google account. Give `allow` to say who: `allow: claims => claims['hd'] === 'example.com'`. It is asked at sign-in only.
+You must say. The sign-in does not start without `allow`, and the one in `sign-in.ts` lets no one in until you change it.
+
+```ts
+allow: claims => claims['hd'] === 'example.com',    // Google: a domain Google has verified
+allow: claims => claims['tid'] === '<tenant id>',   // Entra: one tenant
+allow: 'everyone',                                  // everyone the provider signs in
+```
+
+Never go by the end of an email address. Anyone can have a Google account with an address at your domain, and a tenant's administrator can write any address. With Google, `'everyone'` is anyone with a Google account. It is refused for an issuer that serves many organisations, since anyone can make one. `allow` is asked at sign-in only.
 
 ## Where providers differ
 
@@ -41,11 +49,11 @@ Set these in `sign-in.ts`. A provider not named here needs only its issuer addre
 | Provider | What to set |
 |---|---|
 | Microsoft Entra ID | `issuer: 'https://login.microsoftonline.com/<tenant id>/v2.0'`. For your own API, `scope: 'openid offline_access api://<api id>/<scope>'`. Without an API's scope, the token is for Microsoft Graph and your API must refuse it |
-| Entra, many organisations | `organizations` in place of the tenant id. `openid-client` checks each token against its own tenant. `allow` is required: check `claims['tid']` against the tenants you serve |
+| Entra, many organisations | `organizations` in place of the tenant id. `openid-client` checks each token against its own tenant. `allow` must check `claims['tid']` against the tenants you serve |
 | Google | `scope: 'openid email'`, `parameters: { access_type: 'offline', prompt: 'consent' }`, `revoke: false`. Without the parameters there is no refresh token. Revoking would end the person's sign-in on every device, in every app of your Google project. Google has no sign-out address, so `/leave` only goes to your page. The token is for Google's own APIs |
 | Okta | For your own API, the issuer of a custom authorization server, such as `https://<your org>/oauth2/default`. `leaveProvider: false`, since Okta's sign-out needs an ID token in the address. If the app is set to basic, `clientAuthentication: ClientSecretBasic(secret)` |
-| Auth0 | `parameters: { audience: '<your API identifier>' }`, and "Allow Offline Access" on that API |
-| Keycloak | `issuer: 'https://<host>/realms/<realm>'` |
+| Auth0 | `parameters: { audience: '<your API identifier>' }`, and "Allow Offline Access" on that API. `revokeReplaced: false` if your tenant has "Refresh Token Revocation Deletes Grant" on |
+| Keycloak | `issuer: 'https://<host>/realms/<realm>'`, `revokeReplaced: false`. Keycloak keeps one session per browser, so revoking the old token after a second sign-in would end the new one too |
 
 ## What it holds to
 
@@ -54,6 +62,8 @@ Set these in `sign-in.ts`. A provider not named here needs only its issuer addre
 - A sign-in ends after `lasts` (12 hours), however often it is refreshed. One refresh runs at a time, across every copy of your server.
 - If the provider or your store cannot answer, no one is signed out. If the provider refuses the refresh, they are.
 - Sign-out ends the session here and revokes the refresh token where the provider can. An access token already given to an API lasts until it runs out.
+- A refresh token that is dropped is revoked too: after a new sign-in in the same browser, a person `allow` refuses, or a fault. If that fails it is logged, and stops no one.
+- A sign-in that runs out is only forgotten. Set the provider's refresh tokens to last no longer than `lasts`.
 - `/leave` puts no ID token in the address, so some providers ask the person to confirm.
 - `/sign-in/start` is open to anyone and writes to your store. Give `over` the limit your other public routes have.
 

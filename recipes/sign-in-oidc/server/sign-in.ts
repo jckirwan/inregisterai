@@ -13,6 +13,8 @@ export const signIn = createSignIn({
   issuer: need('OIDC_ISSUER'),
   clientId: need('OIDC_CLIENT_ID'),
   clientSecret: need('OIDC_CLIENT_SECRET'),
+  // Who may enter. This lets no one in until you write your own rule: see "Who may enter" in the README.
+  allow: () => false,
   // Change this for a store in your own database before you go live. It refuses to start in production.
   store: developmentStore(),
   sessionCookie: session => sessionCookie(session, { adapter: 'company-id', maxAge }),
