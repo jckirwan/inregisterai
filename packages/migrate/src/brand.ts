@@ -109,8 +109,9 @@ export function typedColours(file: FindingsFile): [string, number][] {
  * A draft brand: the project's own token settings, as they are, then the colours typed in with no name, commented out.
  * Which settings the brand must set is the check's business, so what is missing comes back as its refusals.
  */
-export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly [string, number][], from: readonly string[], base: string, mapped: readonly Mapped[] = [], themed: readonly ThemeSetting[] = [], raised: readonly Raised[] = []): string {
-  const lines = ['/* Draft brand from a scan. The check says which settings are still missing. */', ''];
+export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly [string, number][], from: readonly string[], base: string, mapped: readonly Mapped[] = [], themed: readonly ThemeSetting[] = [], raised: readonly Raised[] = [], starter: { readonly id: string; readonly settings: readonly (readonly [string, string])[] } | undefined = undefined): string {
+  const about = starter === undefined ? 'The check says which settings are still missing.' : "The site's own settings come first. The rest are a starter's, marked below.";
+  const lines = [`/* Draft brand from a scan. ${about} */`, ''];
   if (from.length > 0) lines.push(`/* Settings read from ${from.map(f => plainPath(relative(base, f))).join(', ')}. */`);
   for (const [name, value] of tokens) lines.push(`${name}: ${value};`);
   if (mapped.length > 0) {
@@ -123,6 +124,10 @@ export function draftBrand(tokens: ReadonlyMap<string, string>, typed: readonly 
       const was = raised.find(r => r.setting === one.setting);
       lines.push(`${one.setting}: ${one.value}; /* from ${plainPath(one.from)}${was === undefined ? '' : `; raised from ${plainPath(was.was)}: ${plainPath(was.why)}`} */`);
     }
+  }
+  if (starter !== undefined && starter.settings.length > 0) {
+    lines.push('', `/* Starter: not from your site. These are InRegisterAi's sample brand "${plainPath(starter.id)}", so the brand is whole. Change any of them. */`);
+    for (const [name, value] of starter.settings) lines.push(`${name}: ${value};`);
   }
   if (typed.length > 0) {
     lines.push('', '/* Colours typed in with no name. Name each one for what it is for, then use it above. */');

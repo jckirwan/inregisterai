@@ -52,6 +52,36 @@ export function requiredSettings(definition: Definition, styles: string): string
     .sort();
 }
 
+/** The colour roles other settings may follow, so a site that gives the role changes what hangs from it. */
+const ROLES = ['--color-action', '--color-text', '--color-muted', '--color-line', '--color-danger'] as const;
+/** The surfaces drawn in the page's own colour in a sample brand. They follow the page, so a dark page takes them with it. */
+const ON_PAGE = new Set(['--color-raised', '--color-overlay', '--field-surface', '--pick-surface']);
+const PALETTE = /var\(\s*(--palette-[a-z0-9-]+)\s*\)/g;
+
+/**
+ * One sample brand as a starter: every setting a brand must set, with no raw palette and no font file. A value the sample takes
+ * from its palette follows the role that palette colour plays, so it moves with the site's own colour.
+ */
+export function starterBrand(definition: Definition, id: string, required: readonly string[]): string {
+  const tokens = definition.brands[id] ?? {};
+  const role = new Map<string, string>();
+  for (const name of ROLES) {
+    const palette = /^var\(\s*(--palette-[a-z0-9-]+)\s*\)$/.exec(tokens[name]?.trim() ?? '')?.[1];
+    if (palette !== undefined && !role.has(palette)) role.set(palette, name);
+  }
+  const page = /^var\(\s*(--palette-[a-z0-9-]+)\s*\)$/.exec(tokens['--color-surface']?.trim() ?? '')?.[1];
+  const lines = required.map(name => {
+    // The sample's fonts are files of the sample's own, which a release does not carry.
+    if (name === '--font-body' || name === '--font-heading') return `${name}: system-ui, sans-serif;`;
+    const value = (tokens[name] ?? '').replace(PALETTE, (_all, palette: string) => {
+      const follows = ON_PAGE.has(name) && palette === page ? '--color-surface' : role.get(palette);
+      return follows !== undefined && follows !== name ? `var(${follows})` : (tokens[palette] ?? '');
+    });
+    return `${name}: ${value};`;
+  });
+  return `/* A starter brand, from InRegisterAi's sample brand "${id}". Change any of it. */\n${lines.join('\n')}\n`;
+}
+
 /**
  * A card without the looks that variant sets registered here gave it (0063). A release ships no variant set, so a look left
  * on the atom would name nothing, and a site could not register the recipe that gives it.
@@ -99,6 +129,8 @@ export function libraryFiles(built: Definition, styles: string): OutputFile[] {
     { path: 'library/left-out.json', content: json(definition.leftOut.map(item => ({ ...item, use: (item.use ?? []).filter(name => names.has(name)) }))) },
     { path: 'library/shared-list.json', content: json({ ...list, entries: list.entries.filter(entry => names.has(entry.name)) }) },
   ];
+  // A starter for a site's first brand: the sample brands, cut to what a brand must set, so a draft from a scan can be whole.
+  for (const id of Object.keys(definition.brands).sort()) files.push({ path: `library/starter/${id}.css`, content: starterBrand(definition, id, required) });
   for (const card of blocks) {
     const { file: _file, ...rest } = card;
     files.push({ path: `library/atoms/${card.name}.json`, content: json({ ...rest, targets: Object.fromEntries(Object.keys(card.targets ?? {}).map(target => [target, WEB_CODE])) }) });

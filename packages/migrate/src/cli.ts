@@ -105,6 +105,8 @@ function runDraft(): void {
   console.log(`  ${result.settings} brand settings, read from ${result.tokenFiles.length} file${result.tokenFiles.length === 1 ? '' : 's'}: ${result.tokenFiles.map(f => relative(resolve(one('--project') ?? file.folder), f)).join(', ') || 'none'}.`);
   if (result.themed.length > 0) console.log(`  ${result.themed.length} settings read from the site's MUI theme: ${result.themed.map(t => t.setting).join(', ')}.`);
   for (const r of result.raised) console.log(`  Raised ${r.setting} from ${r.was} to ${r.now}: ${r.why}.`);
+  if (result.starter !== undefined) console.log(`  ${result.starter.settings} settings the site does not give come from the starter, InRegisterAi's sample brand "${result.starter.id}". brands/draft.css marks them.`);
+  for (const one of result.moved.filter(m => m.site)) console.log(`  Moved the site's ${one.setting} from ${one.was} to ${one.now}: ${one.why}.`);
   if (result.mapped.length > 0) console.log(`  ${result.mapped.length} settings given from the site's own names: ${result.mapped.map(m => `${m.setting} from ${m.from}`).join(', ')}.`);
   console.log(
     `  ${result.settings} brand settings, ${result.words} words (${result.wordsRestored} read back in full from the source, ${result.wordsLeftOut} left out because they could not be), ${result.calls.length} calls (${result.callsLeftOut} hand-written calls left for the to-do list).`,

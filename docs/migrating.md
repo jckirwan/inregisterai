@@ -109,6 +109,7 @@ The draft is built on the product's release, so `find` and `get` on it see the r
 
 | In the draft | Comes from |
 |---|---|
+| `brands/draft.css`, the starter part | Every setting the release's blocks read that the site does not give, from a starter: InRegisterAi's sample brand whose page colour is nearest the site's, as the release carries it (`library/starter/`). They are under a comment that says so. Fonts are the system's. Where the site gives an action colour, the parts that used the sample's follow it. The check then judges the whole brand: a value it refuses is moved until it passes, a starter value before one of the site's, and the page colour never. Each move is written beside its setting, and the command names each of the site's values that moved. So a draft brand passes with nothing done by hand |
 | `brands/draft.css` | The app's own token CSS (`--tokens`, or the `tokens.css` paths of `drift-scan.config.json`). A local `@import` in a token file is followed, once for each file, and the draft lists every file it read. Where the site names its colours as most themes do (`--foreground`, `--background`, `--primary`, `--muted-foreground`, `--border`, `--destructive`, `--card`, `--popover`, `--ring`), the draft sets the matching brand setting from it and lists each one as a comment line, so you can delete it. A setting the site already sets is never overridden. Colours typed in with no name are listed, commented out, for you to name |
 | `inregister.json` | The manifest, naming the release's library as `library` |
 | `words/en.json` | Words typed into screens, with keys like `invite-modal.send-invite`. Words the scan cut short are read back in full from the source. Words that cannot be read back exactly, such as words with a value in the middle, are left out |
@@ -119,7 +120,7 @@ The draft is built on the product's release, so `find` and `get` on it see the r
 | `brands/draft.css` (MUI theme) | The values a site gives `createTheme` or `extendTheme` (`palette` colours, `typography.fontFamily` and `fontSize`, `shape.borderRadius`) are read from its own source into brand settings, in a section that says where each came from. Only literals the site wrote are read: a variable or a call is skipped, a dark theme is left out, and MUI's defaults are never filled in. A setting the token files already give stays. A value under a floor (words under 4.5 to 1 on the page or a raised surface, an edge under 3 to 1, body text under 14px) is raised to the nearest value that passes, and the draft and the command name each one |
 | `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), and each hand-written call that could not be drafted (code `call`), most findings first. Each item points at real findings |
 
-The draft will not pass the check yet. The to-do list is the way there.
+The brand passes the check. The rest of the draft may not yet: the to-do list is the way there.
 
 ## Fix what has one right answer
 
