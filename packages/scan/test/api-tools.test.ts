@@ -1,0 +1,76 @@
+import { afterAll, describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { scan } from '../src/scan.ts';
+import { apiToolsIn } from '../src/api-tools.ts';
+
+const CLI = resolve(import.meta.dir, '..', 'src', 'cli.ts');
+const made: string[] = [];
+afterAll(() => { for (const f of made) rmSync(f, { recursive: true, force: true }); });
+function project(files: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'api-tools-'));
+  made.push(dir);
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  }
+  return dir;
+}
+const seen = (source: string, file = 'a.ts'): string[] => apiToolsIn(file, source);
+
+describe('the tools a site reaches its backend with', () => {
+  test.each([
+    ["import { createApi } from '@reduxjs/toolkit/query/react';", 'RTK Query'],
+    ["import {\n  createAsyncThunk,\n} from '@reduxjs/toolkit';", 'Redux thunks'],
+    ["import { useQuery } from '@apollo/client/react';", 'Apollo Client'],
+    ["import { useQuery } from 'urql';", 'urql'],
+    ["import { request } from 'graphql-request';", 'graphql-request'],
+    ["import axios from 'axios';", 'axios'],
+    ["import { useQuery } from '@tanstack/react-query';", 'TanStack Query'],
+    ["import useSWR from 'swr';", 'SWR'],
+    ["const x = await $fetch('/api/a');", 'ofetch'],
+    ["import { defineStore } from 'pinia';\nconst s = () => fetch('/a');", 'Pinia'],
+    ["import { router } from '@inertiajs/react';", 'Inertia'],
+    ["await fetch('/sanctum/csrf-cookie');", 'Laravel Sanctum'],
+    ["import apiFetch from '@wordpress/api-fetch';", 'the WordPress REST API'],
+    ["fetch('https://example.com/wp-json/wp/v2/posts');", 'the WordPress REST API'],
+    ["fetch('/index.php?rest_route=/wp/v2/posts');", 'the WordPress REST API'],
+    ["const WPAPI = require('wpapi');", 'the WordPress REST API'],
+    ["import { PublicClientApplication } from '@azure/msal-browser';", 'MSAL'],
+    ["import { signIn } from 'next-auth/react';", 'next-auth'],
+    ["const S = require('passport-saml');", 'passport-saml'],
+    ["import { UserManager } from 'oidc-client-ts';", 'oidc-client-ts'],
+  ])('%s', (source, tool) => expect(seen(source)).toContain(tool));
+
+  test('comments, type imports and words in a string name nothing', () => {
+    expect(seen("// import axios from 'axios';\n/* import x from 'swr' */\nimport type { AxiosError } from 'axios';\nconst s = \"import axios from 'axios'\";")).toEqual([]);
+    expect(seen("import { defineStore } from 'pinia';")).toEqual([]);
+  });
+  test('the script of a Vue file is read, and its template is not', () => {
+    expect(seen("<template><p>import x from 'swr'</p></template>\n<script setup>\n// import y from 'urql'\nimport axios from 'axios';\n</script>", 'a.vue')).toEqual(['axios']);
+  });
+  test('a scan lists them once each, and leaves the field out when there are none', () => {
+    const dir = project({ 'a.ts': "import axios from 'axios';\n", 'b.ts': "import axios from 'axios';\nimport useSWR from 'swr';\n" });
+    expect(scan(dir, []).apiTools).toEqual(['axios', 'SWR']);
+    expect('apiTools' in scan(project({ 'a.ts': "fetch('/a');\n" }), [])).toBe(false);
+  });
+  test('the command line says them in one line, in text, markdown and JSON', () => {
+    const dir = project({ 'a.ts': "import axios from 'axios';\n" });
+    const run = Bun.spawnSync(['bun', CLI, dir], { cwd: project({}) });
+    expect(run.stdout.toString()).toContain('Ways of reaching a backend seen: axios.');
+    const json = Bun.spawnSync(['bun', CLI, dir, '--json']);
+    expect(JSON.parse(json.stdout.toString()).apiTools).toEqual(['axios']);
+  });
+  test('a Vue file has its calls read', () => {
+    const dir = project({ 'a.vue': "<script setup>\nconst a = await fetch('/v2/a');\n</script>\n<template><div /></template>\n" });
+    expect(scan(dir, []).counts['hand-written-call']).toBe(1);
+  });
+  test('a name, a password or a key in an address is never written out', () => {
+    const dir = project({ 'a.ts': "fetch('https://someone:example-secret@example.com/a?api_key=example-secret&page=2');\n" });
+    const out = JSON.stringify(scan(dir, []));
+    expect(out).not.toContain('example-secret');
+    expect(out).not.toContain('someone:');
+    expect(out).toContain('https://example.com/a');
+  });
+});

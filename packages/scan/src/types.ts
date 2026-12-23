@@ -84,6 +84,8 @@ export interface ScanResult {
   readonly colours: { readonly distinct: number; readonly nearIdenticalGroups: number };
   /** Host rules the settings keep on purpose. They are not findings. Left out when there are none. */
   readonly allowedOverrides?: readonly AllowedOverride[];
+  /** The tools seen reaching a backend, such as `axios`. Left out when none is seen. */
+  readonly apiTools?: readonly string[];
 }
 
 /** One entry of the shared list. */

@@ -45,6 +45,13 @@ export function readRtkEndpoints(source: string): KnownCall[] {
   return calls;
 }
 
+/** An address with nothing secret in it: no name and password before the host, and no value of a query field named like a key. */
+export function redactAddress(address: string): string {
+  return address
+    .replace(/^([a-z][a-z\d+.-]*:)?\/\/[^/?#]*@/i, '$1//')
+    .replace(/([?&#][^=&#]*(?:key|token|secret|password|passwd|pwd|auth|sig|session|code)[^=&#]*=)[^&#]*/gi, '$1...');
+}
+
 /** Says whether an address is one the settings allow, such as a third-party or dev-server address. */
 export function isAllowedCall(address: string | null, patterns: readonly string[]): boolean {
   return address !== null && patterns.some(pattern => globToRegExp(pattern).test(address));

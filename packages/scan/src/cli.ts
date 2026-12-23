@@ -215,6 +215,7 @@ function printText(result: ScanResult, onScreen: number, checkLines: readonly Ch
   const share = Math.round(result.fromSharedList * 100);
   console.log(`${inregister ? 'InRegisterAi scan' : 'Drift scan'} of ${result.folder}`);
   console.log(`Files read: ${result.filesRead}`);
+  if (result.apiTools !== undefined) console.log(`Ways of reaching a backend seen: ${result.apiTools.join(', ')}.`);
   const { lowConfidence, skipped } = result.coverage;
   if (lowConfidence.length + skipped.length > 0) {
     console.log(`Not fully understood: ${lowConfidence.length} read with low confidence, ${skipped.length} not read. A count of zero in those files is not a clean result.`);

@@ -44,6 +44,7 @@ export function renderMarkdown(result: ScanResult, onScreen: number, words: Mark
     '## What was read',
     '',
     ...coverageLines(result),
+    ...(result.apiTools === undefined ? [] : [`Ways of reaching a backend seen: ${result.apiTools.join(', ')}.`, '']),
     '## Counts',
     '',
     '| Kind | Findings |',
