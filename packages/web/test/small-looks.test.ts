@@ -114,6 +114,46 @@ describe('small looks of the controls (issue 369)', () => {
     await page.close();
   });
 
+  test('a row lines up its items and not the words in them, and a label is as tall as its own words', async () => {
+    const page = await open('plain');
+    const seen = await page.evaluate(() => {
+      const draw = (tag: string, settings: Record<string, string>, inside: Node[] = []) => {
+        const block = document.createElement(`ir-${tag}`);
+        for (const [name, value] of Object.entries(settings)) block.setAttribute(name, value);
+        block.append(...inside);
+        return document.querySelector('[data-brand]')!.appendChild(block);
+      };
+      const words = document.createElement('p');
+      draw('row', { align: 'center' }, [words]);
+      draw('row', { align: 'end' }, [words.cloneNode()]);
+      const height = (block: Element) => block.getBoundingClientRect().height;
+      return {
+        align: [...document.querySelectorAll('ir-row[align] p')].map(one => getComputedStyle(one).textAlign),
+        same: height(draw('field-label', { for: 'x', size: 'small', text: 'Name' })) === height(draw('text', { size: 'small', text: 'Name' })),
+      };
+    });
+    expect(seen).toEqual({ align: ['start', 'start'], same: true });
+    await page.close();
+  });
+
+  test('a link with reach words is as tall as its line, and as tall as the tap size without it', async () => {
+    const page = await open('plain');
+    const heights = await page.evaluate(() => {
+      const link = (tag: string, reach: string) => {
+        const block = document.createElement(`ir-${tag}`);
+        for (const [name, value] of Object.entries({ label: 'A name', to: '/a', href: '/a', size: 'small', leading: 'tight', ...(reach === '' ? {} : { reach }) })) block.setAttribute(name, value);
+        const row = document.querySelector('[data-brand]')!.appendChild(document.createElement('div'));
+        row.style.display = 'flex';
+        row.append(block);
+        const line = Number.parseFloat(getComputedStyle(block.firstElementChild!).lineHeight);
+        return [Math.abs(block.getBoundingClientRect().height - line) < 0.1, block.getBoundingClientRect().height >= 24];
+      };
+      return ['link', 'outside-link'].map(tag => [link(tag, 'words'), link(tag, '')]);
+    });
+    expect(heights).toEqual([[[true, false], [false, true]], [[true, false], [false, true]]]);
+    await page.close();
+  });
+
   test('with nothing set, each draws as before', async () => {
     const page = await open('plain');
     const surface = await style(page, '[data-brand]', '--color-surface');

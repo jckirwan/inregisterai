@@ -27,7 +27,8 @@ export class IrFieldLabel extends IrBlock {
     // A button named by this label points at it by this id.
     if (field === '') label.removeAttribute('id');
     else label.id = labelId(field);
-    label.className = `ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-small' : ''} ${this.scaleStep('weight', '') === '' ? 'ir:font-medium' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
+    // A block, so its line is as tall as its own words and `align` has a width to line them up in.
+    label.className = `ir:block ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-small' : ''} ${this.scaleStep('weight', '') === '' ? 'ir:font-medium' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
     this.setText(label, this.getAttribute('text') ?? '');
   }
 }

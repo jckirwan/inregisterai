@@ -39,10 +39,15 @@
       "enum": ["start", "end"],
       "description": "Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "reach?": {
+      "enum": ["tap", "words"],
+      "description": "How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default."
+    }
   },
   "together": [
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
+    { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." },
     {
       "if": { "opens": "new" },
       "needs": "newwindowlabel",

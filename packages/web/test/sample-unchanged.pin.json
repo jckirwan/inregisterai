@@ -1,11 +1,11 @@
 {
   "atoms-page": {
     "requests": [],
-    "html": "a7ce7b807a200139e2a0069461074ac8fb9666954b1ed8c5a288cf2f488dee40"
+    "html": "1cb5b24bac0d2f41a99af240601b7a59576df7c9073a057d43b838798ab8cd70"
   },
   "home-page": {
     "requests": [],
-    "html": "193f8d55f29f68867524c0a5f6ef71a189611c8189861fa7f9dfa400a279441c"
+    "html": "17b41193c69bea2db2360b2e76511a688a0b87d99eb947a10172fdada1f719af"
   },
   "how-it-works-page": {
     "requests": [
@@ -28,11 +28,11 @@
   },
   "landing-page": {
     "requests": [],
-    "html": "baec6285beb73058b6430f5400cf38850abb27756df644d4f5110b169f767c82"
+    "html": "b9b2c90ad795def9066f3ed200e39df59f169288f00ebca08517e0dfbf94f63a"
   },
   "pricing-page": {
     "requests": [],
-    "html": "65a1188c62ba1a53d04a3ca64403ae45a84707a22758c85a8b50600e82f4db5a"
+    "html": "9d8e596d88eb8fc16d0b53af34d23dfeb93405bb744764399659e359d0c8e293"
   },
   "starting-from-a-scan-page": {
     "requests": [],
@@ -40,7 +40,7 @@
   },
   "team-page": {
     "requests": [],
-    "html": "e447748c09201c1e4b7c80bc817f343de06fdb7179fba82a0c42d5021d4fa8ee"
+    "html": "788faced01a88d5a2a5497bf703807561b7e8bd00d27593fffd0996891a63437"
   },
   "state": [
     "atoms",

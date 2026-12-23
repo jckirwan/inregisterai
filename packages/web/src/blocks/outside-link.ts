@@ -12,6 +12,8 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   button: `${BUTTON_LOOK} ir:min-h-ir-tap ir:py-ir-2 ir:no-underline`,
 };
 
+const REACHES = ['tap', 'words'] as const;
+
 /** The button look with a size of words of its own, so the brand's button size does not fight it. */
 const SIZED_BUTTON = `${BUTTON_FRAME} ir:min-h-ir-tap ir:py-ir-2 ir:no-underline`;
 
@@ -56,7 +58,7 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  *
  * With `density` the button look is as tall as a `button` at that step. `gap` is the room between the words and the symbol
  * beside them, `align: start` sets wrapped words at the start with the symbol beside their first line, and `tone` colours the
- * link look's words as it does on `link`.
+ * link look's words as it does on `link`. `reach: words` draws the link look only as tall as its words, whose line is `leading`.
  *
  * With `show` set to `icon-only` the words are hidden from the eye and stay for a screen reader, so the link is still named
  * by them, and it is at least the brand's tap size each way. With no icon the words are shown, so the link is never empty.
@@ -77,7 +79,7 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  * tone scales for the icon alone.
  */
 export class IrOutsideLink extends IrBlock {
-  static readonly observedAttributes = ['label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading'] as const;
 
   declare label: string;
   declare href: string;
@@ -85,6 +87,8 @@ export class IrOutsideLink extends IrBlock {
   declare emphasis: string;
   declare download: string;
   declare density: string;
+  declare reach: string;
+  declare leading: string;
   declare gap: string;
   declare align: string;
   declare opens: string;
@@ -121,7 +125,9 @@ export class IrOutsideLink extends IrBlock {
     }
     // A button drawn as words alone is only as wide as its words, as `button` is.
     const bare = look === 'button' && this.scaleStep('emphasis', '') === 'text';
-    this.paint(look === 'button' && !bare ? 'ir:block' : 'ir:inline-block');
+    // With reach set to words it is only as tall as its words, held by the spacing exception the gate measures (0048).
+    const short = look === 'link' && this.choice('reach', REACHES, 'tap') === 'words';
+    this.paint(look === 'button' && !bare ? 'ir:block' : short ? 'ir:inline-flex' : 'ir:inline-block');
     const link = this.inner('a');
     const href = this.getAttribute('href') ?? '';
     if (href !== '' && isSafeAddress(href)) link.setAttribute('href', href.trim());
@@ -141,7 +147,7 @@ export class IrOutsideLink extends IrBlock {
     const heavy = ['bold', 'heavy'].includes(this.scaleStep('weight', ''));
     const lined = look === 'link' && !(heavy && this.choice('underline', ['line', 'none'] as const, 'line') === 'none');
     const type = look === 'link' ? `ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''}` : '';
-    const steps = `${type} ${this.looks(['size', 'weight', 'face', 'tone', 'gap'])} ${this.letterCase()} ${lined ? UNDERLINE : ''}`;
+    const steps = `${type} ${this.looks(['size', 'weight', 'face', 'tone', 'gap', 'leading'])} ${this.letterCase()} ${lined ? UNDERLINE : ''}`;
     const density = look === 'button' ? this.scaleStep('density', '') : '';
     const sized = this.scaleStep('size', '') !== '';
     // At a density step the room comes from the step, so only the width is added here.
@@ -149,7 +155,7 @@ export class IrOutsideLink extends IrBlock {
     const own = density !== '' ? stepped(density, this.scaleStep('emphasis', ''), sized) : look === 'button' && sized ? SIZED_BUTTON : LOOK_CLASSES[look];
     // A tone takes the place of the words' own colour.
     const base = look === 'link' && this.scaleStep('tone', '') !== '' ? own.replace(' ir:text-ir-ink', '') : own;
-    const drawn = `${base} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]} ${steps}`;
+    const drawn = `${short && !iconOnly ? base.replace(' ir:min-h-ir-tap', '') : base} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]} ${steps}`;
     const start = !iconOnly && this.choice('align', ['center', 'start'] as const, 'center') === 'start';
     link.className = (start ? startAligned(drawn) : drawn).replace(/\s+/g, ' ').trim();
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));

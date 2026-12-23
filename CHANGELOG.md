@@ -11,11 +11,14 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **The steps after an action run only when it worked** ([0093](docs/decisions/0093-buttons-that-share-a-save-are-held-together.md), #370). An event written as `["team.save", { "close": "edit" }]` now stays open after a save that failed. Before, it closed. A raise still holds nothing up. **A React site hands back what `layer.run` answers from `onAction`**, or the later steps still run after a failure.
 - **A toggle button, switch or checkbox whose save did not work shows the page's data again** (0093, #370). Before, a star stayed lit after a save that failed. One tied to a local value, or with no action, stays as pressed.
 - With no contract layer, a promise from `onAction` that throws no longer reaches the console as an unhandled error from a switch, a checkbox or a field, as it already did not from a button. Log it where the call is made.
+- **Words in a `row` with `align` are lined up as they would be anywhere else** (#369). Chrome read the setting as an old one of HTML, and centred or end-aligned the words inside each item. For centred words, use `align` on `text` or `stack`.
+- **A `field-label` is as tall as its own words** (#369). A small one stood about 3px taller than the same words in `text`, and what is under it moves up by that much. Its `align` now works.
 
 ### Added
 
 - **Buttons that share one save are held together** ([0093](docs/decisions/0093-buttons-that-share-a-save-are-held-together.md), #370). The `hold-together` behaviour, on the `row` or `stack` round them: while one saves, the others take no press and keep their place, and all are let go when the save ends, worked or failed. **IR158** refuses it round fewer than two buttons, round a whole list, or with a control inside that saves and cannot be held.
 - **Looks for `outside-link`** (#369). `gap` is the room between the words and their symbol, `align: "start"` sets words that wrap at the start, `tone` colours the words, and `density` makes the button look as tall as a `button` at that step.
+- **A link as short as its words** (#369), `reach: "words"` on `link` and `outside-link`, as a text button has. A long table then keeps its row height. It may be under 24px, which the WCAG gate allows only where no other target is too near. `outside-link` also takes `leading`, as `link` does.
 - **A colour for the line under a link** (#369), `--link-line-colour`. It is the colour of the words unless a brand says another, and it must be seen at 3 to 1 on every surface words are read on (IR505).
 - **`push: "last-end"` on `row`** (#369) sets the last item at the end of its line, with no line of its own.
 - **`emphasis: "raised"` on `card`** (#369), the raised surface with no edge, shadow or corners, such as a bar across the top of a page.

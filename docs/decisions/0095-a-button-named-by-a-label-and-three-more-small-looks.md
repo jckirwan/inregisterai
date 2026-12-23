@@ -18,6 +18,7 @@ A real app was compared with its own screens. A sort menu shows only its value, 
 
 - **A side padding setting on `text-field`.** `--field-padding-inline` gives every typed field its room. One field with its own would be a second way to say it.
 - **A setting for the room under a `switch`.** A switch keeps no line for an error. It is as tall as the tap size, and `tap` sets that for one use.
+- **A link may be as short as its words** (`reach: words` on `link` and the link look of `outside-link`), by the same exception and the same gate as a text button (0048). In a table of hundreds of rows a taller link moves every row under it.
 
 ## Consequences
 
