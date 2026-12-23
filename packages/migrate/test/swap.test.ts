@@ -38,7 +38,7 @@ describe('swap codemod', () => {
   });
   test('a shadcn button whose every prop maps becomes the atom, and its import goes', () => {
     const { after, plan } = run(["import { Button } from '@/components/ui/button';", 'export const A = () => (', '  <div>', '    <Button variant="outline" size="sm" disabled>Save</Button>', '  </div>', ');', ''].join('\n'));
-    expect(after).toBe(['export const A = () => (', '  <div>', '    <ir-button emphasis="secondary" leading="normal" density="compact" disabled label={"Save"} />', '  </div>', ');', ''].join('\n'));
+    expect(after).toBe(['export const A = () => (', '  <div>', '    <ir-button emphasis="secondary" leading="normal" density="compact" disabled="true" label={"Save"} />', '  </div>', ');', ''].join('\n'));
     expect(plan.leftUses).toEqual([]);
     expect(formatDiff(plan)).toContain('<ir-button emphasis="secondary"');
   });

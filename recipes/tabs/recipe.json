@@ -31,6 +31,9 @@
       "screenshots": {
         "reference": "shots/shadcn-tabs-reference.webp",
         "inregisterai": "shots/shadcn-tabs-inregisterai.webp"
+      },
+      "swap": {
+        "leave": "Tabs are a composition: choosing and arrow keys are behaviours, which JSX cannot attach. Register the recipe tabs, give it each tab's key and label as content, and keep the chosen key in state."
       }
     },
     {
@@ -62,6 +65,9 @@
       "screenshots": {
         "reference": "shots/mui-tabs-reference.webp",
         "inregisterai": "shots/mui-tabs-inregisterai.webp"
+      },
+      "swap": {
+        "leave": "Tabs are a composition: choosing and arrow keys are behaviours, which JSX cannot attach. Register the recipe tabs, give it each tab's key and label as content, and keep the chosen key in state."
       }
     }
   ],

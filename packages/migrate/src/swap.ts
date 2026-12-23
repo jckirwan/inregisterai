@@ -103,42 +103,91 @@ const numberOf = (value: string | undefined): number | undefined => {
   return m === null || m === undefined ? undefined : Number(m[1]);
 };
 
-/** One element rewritten, as the spans it replaces and what replaces each, or the reason it stays. */
-function rewrite(text: string, at: number, name: string, whole: SwapRule, context: SwapContext, steps: ReadonlyMap<number, string>): { spans: Span[] } | { reason: string } {
-  if (whole.leave !== undefined) return { reason: whole.leave };
-  const tag = readTag(text, at);
-  if (tag === undefined) return { reason: 'The element could not be read with certainty (a spread, or an attribute that is not plain).' };
-  let rule = whole;
-  let chosen: string | undefined;
-  if (whole.choose !== undefined) {
-    const attr = tag.attrs.find(a => a.name === whole.choose?.prop);
-    chosen = attr === undefined ? whole.choose.whenAbsent : literal(attr.value);
-    const body = chosen === undefined ? undefined : own(whole.choose.values, chosen);
-    if (body === undefined) return { reason: `The value of ${whole.choose.prop} is not one the recipe maps.` };
-    rule = body;
-    if (rule.leave !== undefined) return { reason: rule.leave };
-  }
+/** What rewriting one use needs to know about its file. */
+interface File {
+  readonly text: string;
+  readonly context: SwapContext;
+  readonly steps: ReadonlyMap<number, string>;
+  /** The parts of this component the file imports: the name it calls each by, and the library's name for it. */
+  readonly family: ReadonlyMap<string, string>;
+  /** The name the file calls the whole component by. One inside another is a use of its own. */
+  readonly root: string;
+  /** Every name the file imports from the library, so only the library's own wrapper is taken off. */
+  readonly imported: ReadonlyMap<string, string>;
+}
+
+/** What one use becomes: the spans it replaces, and the imported names that may no longer be needed. */
+interface Done {
+  readonly spans: Span[];
+  readonly gone: Set<string>;
+}
+
+type Tag = NonNullable<ReturnType<typeof readTag>>;
+
+const open = (tag: string, attrs: readonly string[], self: boolean): string => `<${tag}${attrs.length === 0 ? '' : ` ${attrs.join(' ')}`}${self ? ' />' : '>'}`;
+
+/** A name or a member of one, such as `busy` or `form?.busy`. */
+const NAMED = String.raw`[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*`;
+/** An expression that can only be true or false: a `!` of a name, or one comparison of a name with a name, a number or a string. */
+const BOOLEAN = new RegExp(String.raw`^\{\s*(!{1,2}${NAMED}|${NAMED}\s*(?:===|!==|==|!=|<=|>=|<|>)\s*(?:${NAMED}|\d+(?:\.\d+)?|'[^'\\\n]*'|"[^"\\\n]*"))\s*\}$`);
+
+/**
+ * What a flag is written as, or undefined when the source does not say which it is. An atom counts only the word "true" as on,
+ * and React writes a bare or boolean prop on a custom element it does not know yet as an empty attribute, so the word is written.
+ */
+function flagValue(value: string | undefined): string | undefined {
+  if (value === undefined) return '"true"';
+  const plain = /^\{\s*(true|false)\s*\}$/.exec(value)?.[1];
+  if (plain !== undefined) return `"${plain}"`;
+  const test = value.includes('\n') ? undefined : BOOLEAN.exec(value)?.[1];
+  return test === undefined ? undefined : `{String(${test})}`;
+}
+
+/** The attributes one element is written with, the elements its props become, and the reason when a prop does not map. */
+function mapProps(file: File, tag: Tag, rule: SwapRule, skip: string | undefined, gone: Set<string>): { out: string[]; inside: string[] } | { reason: string } {
   const out: string[] = [];
+  const inside: [string, string][] = [];
   const seen = new Set<string>();
   for (const attr of tag.attrs as Attr[]) {
-    if (attr.name === whole.choose?.prop) continue;
+    if (attr.name === skip) continue;
+    // React's own `key` means the same on any element.
+    if (attr.name === 'key' && attr.value !== undefined && !attr.value.includes('\n')) {
+      out.push(`key=${attr.value}`);
+      continue;
+    }
     if (CLASSES.has(attr.name)) return { reason: `${attr.name} is written on the element. Classes and sx stay as findings for the scan, so the use is left alone.` };
     const map = own(rule.attributes, attr.name);
     if (map === undefined) return { reason: `The ${attr.name} prop is not one the recipe maps.` };
     seen.add(attr.name);
+    if (map.drop !== undefined) {
+      const written = literal(attr.value) ?? attr.value?.replace(/\s+/g, ' ') ?? 'true';
+      if (map.drop !== 'any' && !map.drop.includes(written)) return { reason: `The value of ${attr.name} is not one the recipe maps.` };
+      // An icon handed over as an element may leave its import with nothing using it.
+      for (const m of written.matchAll(/<([A-Z][\w$]*)/g)) gone.add(m[1] as string);
+      continue;
+    }
+    if (map.child !== undefined) {
+      const given = literal(attr.value);
+      const value = given === undefined ? expression(attr.value) : `{${JSON.stringify(given)}}`;
+      if (value === undefined) return { reason: `The value of ${attr.name} is not words or one plain value.` };
+      const fixed = Object.entries(map.child.set).map(([k, v]) => `${k}="${v}"`);
+      inside.push([attr.name, open(map.child.tag, [...fixed, `${map.to}=${value}`], true)]);
+      continue;
+    }
     if (map.scale === 'spacing') {
       const n = numberOf(attr.value);
       if (n === undefined) return { reason: `The value of ${attr.name} is not a plain number (a screen-size object or a variable), so the use is left alone.` };
-      if (context.spacingPx === undefined) return { reason: `The site's own theme does not set spacing, and MUI's default is never assumed, so ${attr.name} is left alone.` };
-      const px = n * context.spacingPx;
-      const step = steps.get(px);
-      if (step === undefined || !/^\d+$/.test(step)) return { reason: `No brand space step measures ${px}px (${attr.name}={${n}} at the theme's ${context.spacingPx}px), so the use is left alone.` };
+      if (file.context.spacingPx === undefined) return { reason: `The site's own theme does not set spacing, and MUI's default is never assumed, so ${attr.name} is left alone.` };
+      const px = n * file.context.spacingPx;
+      const step = file.steps.get(px);
+      if (step === undefined || !/^\d+$/.test(step)) return { reason: `No brand space step measures ${px}px (${attr.name}={${n}} at the theme's ${file.context.spacingPx}px), so the use is left alone.` };
       out.push(`${map.to}="${step}"`);
       continue;
     }
     if (map.flag === true) {
-      if (attr.value !== undefined && !/^\{\s*true\s*\}$/.test(attr.value)) return { reason: `${attr.name} is not plain true or false, so the use is left alone.` };
-      out.push(map.to);
+      const on = flagValue(attr.value);
+      if (on === undefined) return { reason: `${attr.name} is not plain true or false, nor a test that is one of the two, so the use is left alone.` };
+      out.push(`${map.to}=${on}`);
       continue;
     }
     const given = literal(attr.value);
@@ -149,27 +198,158 @@ function rewrite(text: string, at: number, name: string, whole: SwapRule, contex
   // A layout atom has a gap of its own, while MUI's Stack has none until it is given spacing, so a missing spacing is 0px and needs its own step.
   for (const [prop, map] of Object.entries(rule.attributes)) {
     if (seen.has(prop) || map.scale !== 'spacing') continue;
-    const step = steps.get(0);
+    const step = file.steps.get(0);
     if (step === undefined || !/^\d+$/.test(step)) return { reason: `A Stack with no ${prop} has no gap, and no brand space step measures 0px, so the use is left alone.` };
     out.push(`${map.to}="${step}"`);
   }
   for (const [prop, map] of Object.entries(rule.attributes)) if (!seen.has(prop) && map.whenAbsent !== undefined) out.push(...written(map, map.whenAbsent));
-  const open = (self: boolean): string => `<${rule.tag}${out.length === 0 ? '' : ` ${out.join(' ')}`}${self ? ' />' : '>'}`;
-  if (tag.selfClosing) return { spans: [{ from: at, to: tag.end, text: open(true) }] };
+  for (const [k, v] of Object.entries(rule.set ?? {})) out.push(`${k}="${v}"`);
+  // The elements stand in the order the rule names the props, whatever order the source wrote them in.
+  const order = Object.keys(rule.attributes);
+  return { out, inside: inside.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([, element]) => element) };
+}
+
+/** One `{expression}` on one line that can be handed to an attribute, or undefined. Children and conditions may not be words. */
+function expression(value: string | undefined): string | undefined {
+  if (value === undefined || !value.startsWith('{') || value.includes('\n') || closeBrace(value, 0) !== value.length - 1) return undefined;
+  if (/[<>]/.test(value.replace(/=>/g, '')) || /(?<![\w$])children(?![\w$])|&&/.test(value)) return undefined;
+  return value;
+}
+
+/** The attribute a body of words, or of one value, becomes. */
+function wordsOf(file: File, rule: SwapRule, raw: string, gone: Set<string>): { attr: string } | { reason: string } {
+  let body = raw.trim();
+  const wrapper = /^<([A-Z][\w$]*)\s*>([\s\S]*)<\/\1\s*>$/.exec(body);
+  if (wrapper !== null && rule.unwrap?.includes(file.imported.get(wrapper[1] as string) ?? '') === true) {
+    gone.add(wrapper[1] as string);
+    body = (wrapper[2] as string).trim();
+  }
+  if (body.startsWith('{')) {
+    const value = expression(body);
+    return value === undefined ? { reason: 'The child is not one plain expression.' } : { attr: `${rule.text}=${value}` };
+  }
+  if (/[<>{}]/.test(body)) return { reason: 'The child holds more than words or one value.' };
+  // JSX reads `&amp;` as `&`, a string does not.
+  if (/&#?\w+;/.test(body)) return { reason: 'The words hold a character written as an entity, so the use is left alone.' };
+  return { attr: `${rule.text}={${JSON.stringify(body.replace(/\s+/g, ' '))}}` };
+}
+
+/** The parts found between two places, each rewritten. A use of the same component inside is skipped: it is read by itself. */
+function inParts(file: File, from: number, to: number, parts: Readonly<Record<string, SwapRule>>, done: Done): string | undefined {
+  const names = [file.root, ...file.family.keys()].map(escape).join('|');
+  const re = new RegExp(`<(${names})(?=[\\s/>])`, 'g');
+  re.lastIndex = from;
+  for (let m = re.exec(file.text); m !== null && m.index < to; m = re.exec(file.text)) {
+    const local = m[1] as string;
+    const tag = readTag(file.text, m.index);
+    if (tag === undefined) return `${local} could not be read with certainty (a spread, or an attribute that is not plain).`;
+    const close = tag.selfClosing ? undefined : closeOf(file.text, tag.end, local);
+    if (!tag.selfClosing && close === undefined) return `The closing tag of ${local} could not be found, or an element inside it could not be read.`;
+    if (local !== file.root) {
+      const rule = own(parts, file.family.get(local) as string);
+      if (rule === undefined || rule.lift !== undefined) return `${local} stands where the recipe does not map it, so the whole use is left alone.`;
+      const reason = element(file, m.index, local, rule, parts, done);
+      if (reason !== undefined) return `${local}: ${reason}`;
+    }
+    re.lastIndex = close?.end ?? tag.end;
+  }
+  return undefined;
+}
+
+/** The children of an element that must be exactly these parts, in order. */
+function onlyParts(file: File, from: number, to: number, rule: SwapRule, done: Done, lifted: string[]): string | undefined {
+  const parts = rule.parts ?? {};
+  const wrong = `The children are not exactly ${(rule.only ?? []).join(' then ')}, so the use is left alone.`;
+  const space = /(?:\s|\{\s*\/\*[\s\S]*?\*\/\s*\})*/y;
+  let at = from;
+  const skip = (): void => {
+    space.lastIndex = at;
+    at += space.exec(file.text)?.[0].length ?? 0;
+  };
+  for (const want of rule.only ?? []) {
+    skip();
+    const local = /^<([A-Za-z_$][\w$]*)(?=[\s/>])/.exec(file.text.slice(at, at + 80))?.[1];
+    if (local === undefined || file.family.get(local) !== want) return wrong;
+    const tag = readTag(file.text, at);
+    const close = tag === undefined || tag.selfClosing ? undefined : closeOf(file.text, tag.end, local);
+    if (tag === undefined || (!tag.selfClosing && close === undefined)) return `${local} could not be read with certainty.`;
+    const part = own(parts, want) as SwapRule;
+    if (part.lift === undefined) {
+      const reason = element(file, at, local, part, parts, done);
+      if (reason !== undefined) return `${local}: ${reason}`;
+    } else {
+      // Its words move up to the element around it, and nothing of it stays.
+      const props = mapProps(file, tag, part, undefined, done.gone);
+      if ('reason' in props) return `${local}: ${props.reason}`;
+      const body = close === undefined ? '' : file.text.slice(tag.end, close.at);
+      if (body.trim() === '') return `${local} has no words, and they are what names the control.`;
+      const words = wordsOf(file, part, body, done.gone);
+      if ('reason' in words) return `${local}: ${words.reason}`;
+      lifted.push(words.attr);
+      done.spans.push({ from: at, to: close?.end ?? tag.end, text: '' });
+      done.gone.add(local);
+    }
+    at = close?.end ?? tag.end;
+  }
+  skip();
+  return at === to ? undefined : wrong;
+}
+
+/** One element and what is in it rewritten into `done`, or the reason it stays. */
+function element(file: File, at: number, name: string, whole: SwapRule, parts: Readonly<Record<string, SwapRule>> | undefined, done: Done): string | undefined {
+  const { text } = file;
+  if (whole.leave !== undefined) return whole.leave;
+  const tag = readTag(text, at);
+  if (tag === undefined) return 'The element could not be read with certainty (a spread, or an attribute that is not plain).';
+  let rule = whole;
+  if (whole.choose !== undefined) {
+    const attr = tag.attrs.find(a => a.name === whole.choose?.prop);
+    const chosen = attr === undefined ? whole.choose.whenAbsent : literal(attr.value);
+    const body = chosen === undefined ? undefined : own(whole.choose.values, chosen);
+    if (body === undefined) return `The value of ${whole.choose.prop} is not one the recipe maps.`;
+    rule = body;
+    if (rule.leave !== undefined) return rule.leave;
+  }
+  const props = mapProps(file, tag, rule, whole.choose?.prop, done.gone);
+  if ('reason' in props) return props.reason;
+  const { out, inside } = props;
+  done.gone.add(name);
+  const table = rule.parts ?? parts;
+  if (tag.selfClosing) {
+    if (rule.only !== undefined) return `It has no ${rule.only.join(' and ')}, so the use is left alone.`;
+    done.spans.push({ from: at, to: tag.end, text: inside.length === 0 ? open(rule.tag, out, true) : `${open(rule.tag, out, false)}${inside.join('')}</${rule.tag}>` });
+    return undefined;
+  }
   const close = closeOf(text, tag.end, name);
-  if (close === undefined) return { reason: 'The closing tag could not be found, or an element inside it could not be read.' };
-  if (rule.keep === true) return { spans: [{ from: at, to: tag.end, text: open(false) }, { from: close.at, to: close.end, text: `</${rule.tag}>` }] };
+  if (close === undefined) return 'The closing tag could not be found, or an element inside it could not be read.';
+  if (inside.length > 0 && text.slice(tag.end, close.at).trim() !== '') return 'The use has both children and props that become children.';
+  if (rule.only !== undefined || rule.keep === true) {
+    const lifted: string[] = [];
+    if (rule.only !== undefined) {
+      const reason = onlyParts(file, tag.end, close.at, rule, done, lifted);
+      if (reason !== undefined) return reason;
+    } else if (table !== undefined) {
+      const reason = inParts(file, tag.end, close.at, table, done);
+      if (reason !== undefined) return reason;
+    }
+    // An opening tag written over several lines keeps them, after the new one.
+    done.spans.push({ from: at, to: tag.end, text: open(rule.tag, [...out, ...lifted], false) }, { from: close.at, to: close.end, text: `</${rule.tag}>` });
+    return undefined;
+  }
   const body = text.slice(tag.end, close.at).trim();
   const attrs = [...out];
-  if (body !== '') {
-    if (rule.text === undefined) return { reason: 'The use has children, and the recipe says no attribute they map to.' };
-    if (body.startsWith('{')) {
-      if (closeBrace(body, 0) !== body.length - 1 || /[<>]/.test(body.replace(/=>/g, ''))) return { reason: 'The child is not one plain expression.' };
-      attrs.push(`${rule.text}=${body}`);
-    } else if (/[<>{}]/.test(body)) return { reason: 'The child holds more than words or one value.' };
-    else attrs.push(`${rule.text}={${JSON.stringify(body.replace(/\s+/g, ' '))}}`);
+  if (inside.length > 0) {
+    done.spans.push({ from: at, to: close.end, text: `${open(rule.tag, attrs, false)}${inside.join('')}</${rule.tag}>` });
+    return undefined;
   }
-  return { spans: [{ from: at, to: close.end, text: `<${rule.tag}${attrs.length === 0 ? '' : ` ${attrs.join(' ')}`} />` }] };
+  if (body !== '') {
+    if (rule.text === undefined) return 'The use has children, and the recipe says no attribute they map to.';
+    const words = wordsOf(file, rule, body, done.gone);
+    if ('reason' in words) return words.reason;
+    attrs.push(words.attr);
+  }
+  done.spans.push({ from: at, to: close.end, text: open(rule.tag, attrs, true) });
+  return undefined;
 }
 
 /** A value the object holds itself. A name such as `constructor` or `toString` is on every object and is never found. */
@@ -177,18 +357,45 @@ const own = <T>(table: Readonly<Record<string, T>> | undefined, key: string): T 
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Removes `name` from a one-line import it is in, or the whole line when it was the only name. Left alone when anything else still uses it. */
-function dropImport(lines: string[], name: string, edits: Map<number, string | null>): void {
-  const rest = lines.filter(l => !/^\s*import\b/.test(l)).join('\n');
+/** The lines of each import statement, first and last, counted from 0. */
+function importsOf(lines: readonly string[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*import\b/.test(lines[i] ?? '')) continue;
+    let end = i;
+    if (/\{[^}]*$/.test(lines[i] ?? '')) while (end + 1 < lines.length && !(lines[end] ?? '').includes('}')) end++;
+    out.push([i, end]);
+    i = end;
+  }
+  return out;
+}
+
+/** Takes `name` out of the import that brings it in, or the whole import when it was the only name. Left alone when anything else still uses it. */
+function dropImport(lines: readonly string[], name: string, edits: Map<number, string | null>): void {
+  const now = lines.map((l, i) => (edits.has(i + 1) ? (edits.get(i + 1) ?? '') : l));
+  const imports = importsOf(now);
+  const inImport = new Set(imports.flatMap(([from, to]) => Array.from({ length: to - from + 1 }, (_, i) => from + i)));
+  const rest = now.filter((_, i) => !inImport.has(i)).join('\n');
   if (new RegExp(`(?<![\\w$.])${escape(name)}(?![\\w$])`).test(rest)) return;
-  lines.forEach((l, i) => {
-    const m = /^(\s*import\s+(?:type\s+)?)(?:([\w$]+)\s*,?\s*)?\{([^}]*)\}(\s*from\s*(['"][^'"]+['"];?))\s*$/.exec(l);
-    if (m === null) return;
+  const local = (n: string): string => n.split(/\s+as\s+/).pop() ?? n;
+  for (const [from, to] of imports) {
+    const statement = now.slice(from, to + 1).join('\n');
+    const m = /^(\s*import\s+(?:type\s+)?)(?:([\w$]+)\s*,?\s*)?(?:\{([^}]*)\})?(\s*from\s*(['"][^'"]+['"];?))\s*$/.exec(statement);
+    if (m === null) continue;
     const names = (m[3] ?? '').split(',').map(n => n.trim()).filter(Boolean);
-    if (!names.some(n => n === name)) return;
-    const kept = names.filter(n => n !== name);
-    edits.set(i + 1, kept.length === 0 && m[2] === undefined ? null : `${m[1]}${m[2] === undefined ? '' : `${m[2]}${kept.length > 0 ? ', ' : ' '}`}${kept.length > 0 ? `{ ${kept.join(', ')} }` : ''}${m[4]}`);
-  });
+    const fallback = m[2] === name ? undefined : m[2];
+    const kept = names.filter(n => local(n) !== name);
+    if (fallback === m[2] && kept.length === names.length) continue;
+    if (fallback === undefined && kept.length === 0) {
+      for (let i = from; i <= to; i++) edits.set(i + 1, null);
+    } else if (from === to) {
+      edits.set(from + 1, `${m[1]}${fallback ?? ''}${fallback !== undefined && kept.length > 0 ? ', ' : fallback !== undefined ? ' ' : ''}${kept.length > 0 ? `{ ${kept.join(', ')} }` : ''}${m[4]}`);
+    } else {
+      // A name on a line of its own goes with its line. Any other shape is left as it is.
+      const at = now.findIndex((l, i) => i >= from && i <= to && l.trim().replace(/,$/, '') === names.find(n => local(n) === name));
+      if (at >= 0) edits.set(at + 1, null);
+    }
+  }
 }
 
 /** Works out every swap in one project, without writing anything. A project and the recipes' matches in, the changes and the uses left alone out. */
@@ -203,19 +410,48 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
   const ctx: SwapContext = { ...(spacingPx === undefined ? {} : { spacingPx }) };
   for (const { path, text } of sources) {
     const file = relative(project, path);
-    const entries = matchUses(libraryUsesIn(file, text), matches).filter(e => e.swap !== undefined);
-    if (entries.length === 0) continue;
+    const uses = libraryUsesIn(file, text);
+    const entries = matchUses(uses, matches);
+    if (!entries.some(e => e.recipe !== undefined)) continue;
     const original = text.split('\n');
     const replacements: Span[] = [];
+    const gone = new Set<string>();
+    const lineAt = (at: number): number => text.slice(0, at).split('\n').length;
+    /** Where each use of a component made of parts begins and ends, whether it was rewritten or not. */
+    const wholes: [number, number][] = [];
     for (const entry of entries) {
-      const name = entry.use.name;
+      if (entry.swap === undefined) continue;
+      const name = entry.use.local ?? entry.use.name;
       if (!PLAIN_NAME.test(name)) continue;
-      const open = new RegExp(`<${escape(name)}(?=[\\s/>])`, 'g');
-      for (let m = open.exec(text); m !== null; m = open.exec(text)) {
+      // Its parts are the other names from the same place: one file of shadcn/ui, or MUI names that start with its own.
+      const family = new Map(uses.filter(u => u.library === entry.use.library && u.name !== entry.use.name && (u.library === 'shadcn' ? u.module === entry.use.module : u.name.startsWith(entry.use.name))).map(u => [u.local ?? u.name, u.name]));
+      const reading: File = { text, context: ctx, steps, family, root: name, imported: new Map(uses.filter(u => u.library === entry.use.library).map(u => [u.local ?? u.name, u.name])) };
+      const opening = new RegExp(`<${escape(name)}(?=[\\s/>])`, 'g');
+      for (let m = opening.exec(text); m !== null; m = opening.exec(text)) {
+        const rule = entry.swap;
+        if (rule.parts !== undefined || rule.choose !== undefined) {
+          const tag = readTag(text, m.index);
+          const close = tag === undefined || tag.selfClosing ? undefined : closeOf(text, tag.end, name);
+          if (tag !== undefined) wholes.push([m.index, close?.end ?? tag.end]);
+        }
+        const done: Done = { spans: [], gone: new Set() };
         // A parent with `asChild` hands its own props and handlers to this element, which the recipe does not know about.
-        const done = /\basChild(?:=\{true\})?\s*>\s*$/.test(text.slice(Math.max(0, m.index - 200), m.index)) ? { reason: 'The parent passes its own props with asChild, so the use is left alone.' } : rewrite(text, m.index, name, entry.swap as SwapRule, ctx, steps);
-        if ('reason' in done) leftUses.push({ file, line: text.slice(0, m.index).split('\n').length, name, reason: done.reason });
-        else replacements.push(...done.spans);
+        const reason = /\basChild(?:=\{true\})?\s*>\s*$/.test(text.slice(Math.max(0, m.index - 200), m.index)) ? 'The parent passes its own props with asChild, so the use is left alone.' : element(reading, m.index, name, rule, undefined, done);
+        if (reason !== undefined) leftUses.push({ file, line: lineAt(m.index), name: entry.use.name, reason });
+        else {
+          replacements.push(...done.spans);
+          for (const n of done.gone) gone.add(n);
+        }
+      }
+    }
+    // A part with no whole around it in this file (handed in from another, say) cannot be rewritten on its own.
+    for (const use of uses) {
+      const whole = matches.find(m => m.library === use.library && m.component !== use.name && (use.library === 'mui' ? use.name.startsWith(m.component) : use.module.endsWith(m.importFrom.slice(m.importFrom.indexOf('components/ui/')))) && partsOf(m.swap).has(use.name));
+      if (whole === undefined) continue;
+      const opening = new RegExp(`<${escape(use.local ?? use.name)}(?=[\\s/>])`, 'g');
+      for (let m = opening.exec(text); m !== null; m = opening.exec(text)) {
+        const at = m.index;
+        if (!wholes.some(([from, to]) => at >= from && at < to)) leftUses.push({ file, line: lineAt(at), name: use.name, reason: `It is used outside a ${whole.component} in this file, so it is left alone.` });
       }
     }
     if (replacements.length === 0) continue;
@@ -228,8 +464,7 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
       if (line === original[i]) return;
       edits.set(i + 1, line.trim() === '' && (original[i] ?? '').trim() !== '' ? null : line);
     });
-    const view = after.map((line, i) => (edits.get(i + 1) === null ? '' : line));
-    for (const entry of entries) dropImport(view, entry.use.name, edits);
+    for (const name of gone) dropImport(after, name, edits);
     changes.push({
       file,
       edits: [...edits].sort((a, b) => a[0] - b[0]).map(([line, to]) => ({ line, after: to, before: original[line - 1] ?? '' }) satisfies Edit & { before: string }),
@@ -238,4 +473,15 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
     });
   }
   return { changes, untouched: 0, untouchedKinds: {}, left: [], expected: [], leftUses };
+}
+
+/** Every part a rule names, at any depth, also inside a choice. */
+function partsOf(rule: SwapRule | undefined, out: Set<string> = new Set()): Set<string> {
+  if (rule === undefined) return out;
+  for (const [name, part] of Object.entries(rule.parts ?? {})) {
+    out.add(name);
+    partsOf(part, out);
+  }
+  for (const body of Object.values(rule.choose?.values ?? {})) partsOf(body, out);
+  return out;
 }
