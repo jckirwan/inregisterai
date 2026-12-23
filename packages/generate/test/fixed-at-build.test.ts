@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { followRegistry } from '../../web/src/follow.ts';
-import { useDefinition } from '../../web/src/defaults.ts';
+import { currentDefinition, useDefinition } from '../../web/src/defaults.ts';
 import type { WebDefinition } from '../../web/src/definition.ts';
 import { leftOutByMistake, requiredClasses, trimStylesheet } from '../src/fixed.ts';
 
@@ -36,6 +36,7 @@ describe('what a site fixed at build time may leave out (0089)', () => {
   test('a fixed page does not follow a registry, and says why', () => {
     const errors: string[] = [];
     const was = console.error;
+    const before = currentDefinition();
     console.error = (line: string) => void errors.push(line);
     try {
       useDefinition({ fixed: true } as WebDefinition);
@@ -44,7 +45,8 @@ describe('what a site fixed at build time may leave out (0089)', () => {
       following();
     } finally {
       console.error = was;
-      useDefinition({} as WebDefinition);
+      // Back to what it was, nothing included: a half-filled definition would reach the tests that run after this one.
+      useDefinition(before as WebDefinition);
     }
     expect(errors).toEqual([expect.stringContaining('fixed at build time')]);
   });
