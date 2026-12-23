@@ -203,6 +203,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-without-underline.json': ['IR132'],
   'icon-only-link-without-icon.json': ['IR136'],
   'outside-link-loud-and-coloured.json': ['IR136'],
+  'outside-link-toned-button.json': ['IR136'],
+  'row-push-and-spread.json': ['IR136'],
+  // One for each surface words are read on in brand A (#369).
+  'link-line-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505', 'IR505', 'IR505'],
   // A new window with no words to say so, and a link with no line and no heavier weight (0048).
   'new-window-without-words.json': ['IR136', 'IR136'],
   'opens-on-a-block-that-is-no-link.json': ['IR139'],

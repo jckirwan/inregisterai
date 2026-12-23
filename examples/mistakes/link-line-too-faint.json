@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool gave the line under a link a pale colour in brand A, so a link in running text is hardly told from the words round it.",
+  "brands": {
+    "a": {
+      "--link-line-colour": "#E5E5E5"
+    }
+  }
+}

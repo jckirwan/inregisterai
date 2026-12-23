@@ -1195,6 +1195,10 @@
     "purpose": "How far below its words the line under a link is drawn. A length such as 2px, or auto to leave it to the typeface. The default is the first space step.",
     "default": "var(--space-1)"
   },
+  "--link-line-colour": {
+    "purpose": "The colour of the line under a link: on link, outside-link and links in rich text. currentColor, the default, draws it in the colour of the words. A colour of its own must be seen (3) on every surface words are read on, since the line is what sets a link apart from the words round it. In a dark area the line follows the words. A link in a navigation takes --nav-link-line-colour instead.",
+    "default": "currentColor"
+  },
   "--trail-gap": {
     "purpose": "The room between a crumb and the mark after it, and between that mark and the next crumb, in a trail such as a breadcrumb. The default is the second space step.",
     "default": "var(--space-2)"

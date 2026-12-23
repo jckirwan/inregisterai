@@ -416,6 +416,7 @@
       "--row-hover-tint": "4%",
       "--placeholder-height": "var(--row-height)",
       "--link-underline-offset": "var(--space-1)",
+      "--link-line-colour": "currentColor",
       "--trail-gap": "var(--space-2)",
       "--trail-current-weight": "var(--weight-medium)",
       "--tab-padding-block": "var(--space-1)",
