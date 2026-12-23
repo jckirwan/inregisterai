@@ -48,6 +48,16 @@ cd <out-dir> && npm publish --access public
 
 Raise the version for any change a user can see. See `docs/scanning.md`, "Publish the package".
 
+## The runtime and the migration tool on npm
+
+The maintainer publishes, from a real terminal, in this order:
+
+1. The release: `bun packages/release/build.ts`, then `npm publish --access public` in `packages/release/dist`. Its version is `RELEASE_VERSION`.
+2. The scanner, if the version `migrate` runs (`SCAN_VERSION` in `packages/migrate/src/site.ts`) is not on npm yet.
+3. `migrate` last: `bun packages/migrate/build.ts`, then publish `packages/migrate/dist`. It installs the release of the version it was built with, so never publish it first.
+
+See `docs/using-in-a-site.md`, "Publish the package".
+
 ## 4. The listing in the official MCP registry
 
 The listing follows `server.json` on `main`. The `MCP registry` workflow publishes it when that file changes, so the maintainer's merge is the outward action. Never run the workflow or `mcp-publisher` unasked.

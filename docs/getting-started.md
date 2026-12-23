@@ -214,6 +214,7 @@ Your real `definition/` was never touched. `generated/` is rebuilt by `bun run g
 ## Where next
 
 - To use the blocks in your own site: [using it in a site](using-in-a-site.md).
+- To move a site you already have: [migrating from a scan](migrating.md#two-steps), two commands. It can keep its own API tool ([recipes](recipes.md#api-and-sign-in-recipes)) and sign-in provider ([sign-in](sign-in.md#sign-in-recipes)).
 - To understand the words used here: [concepts](concepts.md).
 - To connect Claude Code or Cursor to the registry: [AI tools](ai-tools.md).
 - To run a registry for other people: [self-hosting](self-hosting.md).

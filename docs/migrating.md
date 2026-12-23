@@ -17,6 +17,8 @@ The second command finds `drift-scan/findings.json`. It says what to run if it i
 2. **Fix.** Findings with one right answer, such as a typed colour that one of your settings holds. A colour in a file that calls `createTheme` is left alone, since MUI computes with it.
 3. **Swap.** shadcn/ui and MUI components whose every prop maps to a recipe's atom.
 
+The run makes only the changes it is sure of. On a real site most library uses are still left for you or an AI tool.
+
 It prints a plan of under 40 lines and writes the whole diff to `drift-scan/plan.diff`. In a terminal it asks once. With no terminal it changes nothing unless you add `--yes`. It will not write over uncommitted work, or in a folder that is not in git, unless you add `--allow-dirty`. After writing, it scans again, checks that the fixed findings are gone, and writes `drift-scan/left-to-do.md`: what is left, by file, ready for an AI tool with the `migrate-finding` prompt.
 
 **Drawing the new elements.** An `ir-` element with nothing registered is an empty box. When your site has no runtime, the plan says what it will add, and the same yes does it:
@@ -31,7 +33,7 @@ If the install fails, or you pass `--no-install`, the swaps are held back, the o
 
 Two limits. On Next.js the atoms are defined in the browser, so the server's HTML shows them empty until then. And the mounted brand is one look: it does not follow your own dark mode.
 
-**What the run trusts.** Nothing of your site's is run before you say yes. It writes only inside your site, never through a link, and finds `git` and your package manager outside your site's folders. After the yes, your package manager runs as it would if you ran it, with your site's own settings for it.
+**What the run trusts.** Nothing of your site's is run before you say yes. It writes only inside your site, never through a link, and finds `git` and your package manager outside your site's folders. After the yes, your package manager runs with your site's own settings for it, and runs no install scripts.
 
 The rest of this page is each step on its own. It runs from a copy of this repository, or as `npx @inregisterai/migrate <command>`.
 
@@ -183,7 +185,18 @@ bun packages/migrate/src/cli.ts swap <project>          # a dry run
 bun packages/migrate/src/cli.ts swap <project> --write
 ```
 
-A use of a shadcn/ui or MUI component becomes the recipe's atom when every prop on it maps. The mapping is data: the `swap` rule of a match in `recipes/*/recipe.json` (see [recipes](recipes.md#the-swap-rule)), so a new recipe adds one with no change in code. Today a button's `variant`, `size` and `disabled` map, and its words become `label`. MUI's `Stack` becomes `ir-stack`, or `ir-row` when `direction="row"`: `alignItems` becomes `align`, `justifyContent` becomes `spread` (a row only), and `spacing={n}` becomes `gap`. The gap is read from the site's own theme: the `spacing` it gives `createTheme`, times n, then the brand space step of that size (`--space-N` in the files given with `--brand`). A site that sets no spacing, or a size no step measures (a Stack with no `spacing` is a gap of 0px, which the atom must be given as a step), is left alone, and MUI's default of 8px is never assumed. `Box` and `Grid` are named in the recipes only so they are left alone with a reason. A use with a class (`className`, `cn()`), `sx`, `style`, a spread, or a value the recipe does not name is left alone, and the command says why. So is one whose swap would change what it does:
+A use of a shadcn/ui or MUI component becomes the recipe's atom when every prop on it maps. The mapping is data: the `swap` rule of a match in `recipes/*/recipe.json` (see [recipes](recipes.md#the-swap-rule)), so a new recipe adds one with no change in code.
+
+Today these have a rule:
+
+- shadcn/ui: `Accordion`, `Avatar`, `Badge`, `Button`, `Card`, `Checkbox`, `Input`, `Label`, `Progress`, `Separator`, `Switch`, `Textarea`, `Toggle`.
+- MUI: `Accordion`, `Avatar`, `Button`, `Card`, `Checkbox`, `Divider`, `LinearProgress`, `Stack`, `Switch`, `TextField`, `Typography`.
+
+A component made of parts moves whole or not at all. Some are named only so they stay with a reason, such as dialogs, menus, tabs, alerts, `Box` and `Grid`.
+
+MUI's `Stack` becomes `ir-stack`, or `ir-row` when `direction="row"`: `alignItems` becomes `align`, `justifyContent` becomes `spread` (a row only), and `spacing={n}` becomes `gap`. The gap is read from the site's own theme: the `spacing` it gives `createTheme`, times n, then the brand space step of that size (`--space-N` in the files given with `--brand`). A site that sets no spacing, or a size no step measures (a Stack with no `spacing` is a gap of 0px, which the atom must be given as a step), is left alone, and MUI's default of 8px is never assumed.
+
+A use with a class (`className`, `cn()`), `sx`, `style`, a spread, or a value the recipe does not name is left alone, and the command says why. So is one whose swap would change what it does:
 
 - Its parent hands it props of its own: `asChild`, a `Slot`, shadcn's `FormControl`, a trigger or close wrapper, a prop that takes an element, or a MUI `Tooltip`, button group or transition.
 - A shadcn `Separator` that does not say `decorative={false}`: it is decoration, and `ir-divider` is announced.

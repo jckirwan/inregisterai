@@ -19,7 +19,7 @@ const client = createClient({
 - If a response interceptor already returns `response.data`, pass `{ unwrapped: true }`.
 - If you set `paramsSerializer`, the query is handed to it as values. If not, the address is sent as the contract wrote it.
 - Turn off any caching adapter on this instance. The contract's cache is the only one.
-- Set a `timeout` on the instance. The contract's cache stops waiting after the call's `wait`, but does not abort a read.
+- Set a `timeout` on the instance. After the call's `wait` the contract's cache stops waiting and aborts the read.
 - An interceptor that renames fields changes the answer. The contract checks it against the call's `returns`.
 - A call whose API names a session source goes to the gateway, not to this instance.
 

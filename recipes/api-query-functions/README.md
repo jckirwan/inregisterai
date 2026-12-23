@@ -58,7 +58,7 @@ useMutation({ mutationFn: renameShelf, onSuccess: () => layer.invalidate(['books
 | `enabled`, a `null` key | No match. Do not mount the component until the input is known |
 | `refetchOnWindowFocus`, `refetchOnReconnect`, `refetchInterval` | No match. The backend can say data changed: `changes` on the call |
 | `retry`, `retryDelay` | No setting. A failed read waits 1 second, doubling to 1 minute, then is tried again while someone listens |
-| Cancel on unmount | No match. A read is not aborted; it stops being waited for after `wait` (10 seconds) |
+| Cancel on unmount | No match. A screen leaving stops nothing, since the answer is shared. A read is aborted after `wait` (10 seconds) |
 | `useInfiniteQuery`, `useSWRInfinite` | No match. Each page is its own entry: put the page in the input |
 | Optimistic updates, `setQueryData` | No match. State changes only after the call worked |
 | `suspense` | No match |
