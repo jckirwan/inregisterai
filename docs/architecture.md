@@ -185,7 +185,7 @@ A key is worked out when it is first asked for. After that it is worked out agai
 
 ## The drawing process
 
-Pages are drawn to HTML on the server by the same blocks and the same drawer the browser uses. The service runs that code in a separate process (`draw-worker`), one page at a time, so a page that fails to draw cannot take the registry down. In the product's own source this is `packages/service/src/draw-worker.ts`. In a release it is `web/draw-worker.js`.
+Pages are drawn to HTML on the server by the same blocks and the same drawer the browser uses. The service runs that code in a separate process (`draw-worker`), one page at a time, so a page that fails to draw cannot take the registry down. In the product's own source this is `packages/service/src/draw-worker.ts`. In a release it is `web/draw-worker.js`. A page has 15 seconds to draw. One that takes longer fails alone: its process is ended, and the pages waiting are drawn in a new one. When processes end in a row with no page drawn between them, the next one starts after a pause of 1 to 5 seconds.
 
 ## Sites
 
