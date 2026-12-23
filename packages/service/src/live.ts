@@ -899,7 +899,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       if (request.method === 'POST') {
         // The body is read here, with a limit, for every caller. The MCP library is given it parsed and never reads the stream itself.
         const text = await readBody(request);
-        if (text === 'too-large') return tooLarge(response, request, 'application/json', JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'The body is too large. The most is 2 MB.' } }));
+        if (text === 'too-large') return tooLarge(response, request, 'application/json', JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'The body is too large. The most is 2 MB. Send the change in parts.' } }));
         try {
           body = JSON.parse(text);
         } catch {

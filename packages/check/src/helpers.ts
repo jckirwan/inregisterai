@@ -1,7 +1,7 @@
 import { expandItems, sameData, SHIPPED_HELPERS, validate } from '@inregister/definition';
 import type { Definition, Helper } from '@inregister/definition';
 import productFile from '../../../definition/helpers.json';
-import { error } from './problem.ts';
+import { error, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 
 /**
@@ -28,7 +28,7 @@ const PRODUCT = expandItems(productFile as unknown as Readonly<Record<string, He
 const isGroupFor = (helper: Helper, value: unknown): boolean => helper.orGroup === true && typeof value === 'object' && !Array.isArray(value);
 
 export function checkHelpers(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const [name, helper] of Object.entries(definition.helpers)) {
     const where = `helpers.json: ${name}`;
     if (!SHIPPED_HELPERS.includes(name)) {

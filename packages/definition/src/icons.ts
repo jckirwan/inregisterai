@@ -1,6 +1,6 @@
 import { handledParts } from './registry.ts';
 import { childLists, isBind } from './types.ts';
-import type { BlockCard, CompositionNode, Definition, IconNode, IconSet, PageCard } from './types.ts';
+import type { BlockCard, CompositionNode, Definition, IconNode, IconSet, PageCard, Schema } from './types.ts';
 
 /** The icons coded blocks draw for themselves, such as a close cross or an open arrow. Every brand's set must have them. */
 export const BLOCK_ICONS = ['close', 'down', 'check', 'warning', 'person', 'next', 'back', 'info', 'add', 'menu', 'zoom-in', 'external-link'] as const;
@@ -80,12 +80,24 @@ function iconNames(card: BlockCard | PageCard, value: unknown): readonly string[
   return given === undefined || otherwise === undefined ? undefined : [...given, ...otherwise];
 }
 
+/** The settings of a card that `are`, such as those with one format, read once for each card however often it is placed. */
+export function settingsWith(are: (setting: Schema) => boolean): (card: Definition['entries'][string] | undefined) => readonly string[] {
+  const known = new Map<object, readonly string[]>();
+  return card => {
+    if (card === undefined) return [];
+    let names = known.get(card);
+    if (names === undefined) known.set(card, (names = Object.entries(card.props?.properties ?? {}).flatMap(([name, setting]) => (are(setting) ? [name] : []))));
+    return names;
+  };
+}
+
 /**
  * Every icon given to a setting with the format `icon`, in every page and composite, with where it was found: on a block, or
  * on a part of a composition, such as `"trigger.icon"`. A value whose name cannot be known has no name.
  */
 export function iconUses(definition: Definition): { readonly card: string; readonly file: string; readonly name: string | undefined; readonly value: unknown }[] {
   const found: { card: string; file: string; name: string | undefined; value: unknown }[] = [];
+  const iconSettings = settingsWith(setting => setting.format === 'icon');
   for (const card of Object.values(definition.entries)) {
     const take = (use: string | undefined, settings: Readonly<Record<string, unknown>> | undefined): void => {
       // A toggle button marked by its filled symbol draws that symbol too (0083), so every brand's set must have it, and a
@@ -95,9 +107,9 @@ export function iconUses(definition: Definition): { readonly card: string; reado
         for (const name of names === undefined || names.length === 0 ? [undefined] : names.map(one => `${one}-filled`)) found.push({ card: card.name, file: card.file, name, value: settings['icon'] });
       }
       const used = use === undefined ? undefined : definition.entries[use];
-      for (const [prop, schema] of Object.entries(used?.props?.properties ?? {})) {
+      for (const prop of iconSettings(used)) {
         const value = settings?.[prop];
-        if (schema.format !== 'icon' || value === undefined) continue;
+        if (value === undefined) continue;
         const names = iconNames(card, value);
         for (const name of names ?? [undefined]) found.push({ card: card.name, file: card.file, name, value });
       }

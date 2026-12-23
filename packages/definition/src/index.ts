@@ -1,6 +1,6 @@
 export * from './types.ts';
 export { BASE_ICON_SET, loadDefinition, variantKey, variantKeys, withVariantSettings, wordArea } from './load.ts';
-export { BLOCK_ICONS, ownValue, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, splitIconName } from './icons.ts';
+export { BLOCK_ICONS, ownValue, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, settingsWith, splitIconName } from './icons.ts';
 export type { FoundIcon } from './icons.ts';
 export { FONT_FAMILY, FONT_SUBSET, FONT_SYNTHESIS, STRETCH_KEYWORDS, brandFont, deviceFont, fallbackFace, firstFamily, fontMetrics, isFontStretch, isSafeFace, isUnicodeRange, measuredFace, storedFaces } from './fonts.ts';
 export type { DeviceFont } from './fonts.ts';
@@ -15,7 +15,7 @@ export { NAMED_SHAPES, namedShape } from './shapes.ts';
 export { contrast, parseHex } from './color.ts';
 export { composite, contrastOfColours, measureContrast, parseColour } from './measure.ts';
 export type { Colour, Measured } from './measure.ts';
-export { aliasOwner, drawableTargets, elementExport, handledParts, knownTargets, leftOutFor, tiedToAnId, usedNames } from './registry.ts';
+export { aliasOwner, aliasOwners, drawableTargets, elementExport, handledParts, hasSlot, knownTargets, leftOutFor, tiedToAnId, usedNames } from './registry.ts';
 export { parseTokens, referencesIn, resolveToken } from './brand.ts';
 export { BREAKPOINTS, BREAKPOINT_NAMES, CONTAINERS, isContainerName, parseResponsive, parseScreenSteps, valueAt } from './responsive.ts';
 export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep, ScreenStep, ScreenSteps } from './responsive.ts';

@@ -4,8 +4,8 @@ import { isSitePath } from '@inregister/definition/address';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { changedBy, changingSettings } from './setters.ts';
-import { closestNames } from './suggest.ts';
 import type { Card, Visit } from './walk.ts';
+import { closestIn } from './lookup.ts';
 
 /**
  * Formats: a string setting that must name something real.
@@ -24,16 +24,23 @@ import type { Card, Visit } from './walk.ts';
  * Only a value typed straight into a node is looked at. A bound value is not known until the page is drawn.
  */
 
-function routesOf(definition: Definition): string[] {
-  return Object.values(definition.entries)
+const routesIn = new WeakMap<Definition, { readonly list: readonly string[]; readonly set: ReadonlySet<string> }>();
+
+function routesOf(definition: Definition): { readonly list: readonly string[]; readonly set: ReadonlySet<string> } {
+  const known = routesIn.get(definition);
+  if (known !== undefined) return known;
+  const list = Object.values(definition.entries)
     .filter(isPage)
     .map(page => page.route);
+  const found = { list, set: new Set(list) };
+  routesIn.set(definition, found);
+  return found;
 }
 
 function routeProblem(visit: Visit, used: Card, name: string, value: string, at: string): Problem | undefined {
-  const routes = routesOf(visit.definition);
-  if (routes.includes(value)) return undefined;
-  const close = closestNames(value, routes);
+  const { list: routes, set } = routesOf(visit.definition);
+  if (set.has(value)) return undefined;
+  const close = closestIn(visit.definition, value, routes);
   const fix =
     close.length > 0
       ? `Use the route of a page that exists. The closest ${close.length === 1 ? 'is' : 'are'} ${quoteList(close)}.`

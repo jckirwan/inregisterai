@@ -1,6 +1,6 @@
 import { childLists, isBind } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
-import { error } from './problem.ts';
+import { error, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -13,7 +13,7 @@ import type { Card } from './walk.ts';
  * IR352 a block placed straight in a slot a composition picks from has no `key`, or a key that is not plain words, so it is never drawn
  */
 export function checkPicks(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
       const { node, where, scope, parent } = visit;

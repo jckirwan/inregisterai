@@ -1,6 +1,6 @@
 import { handledParts, isBind, tiedToAnId } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition } from '@inregister/definition';
-import { error, quoteList } from './problem.ts';
+import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { checkSettingValue } from './structure.ts';
 import { togetherProblems } from './together.ts';
@@ -22,7 +22,7 @@ import type { Card, Visit } from './walk.ts';
  * The value of a handle setting is held by IR105, IR125, IR606 and IR136, as a setting on a use of the part's block is.
  */
 export function checkReach(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   checkLocksFile(definition, out);
   for (const card of allCards(definition)) walkCard(definition, card, visit => checkUse(visit, out));
   return out;

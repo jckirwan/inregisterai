@@ -4,7 +4,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
+import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, Tokens, Scale } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -828,13 +828,14 @@ function holdsOf(definition: Definition, card: Definition['entries'][string]): {
 /** The shared list on its own: what exists, what it is also called, who can draw it, and what was left out on purpose. */
 export function sharedList(definition: Definition): SharedList {
   const able = drawableTargets(definition);
+  const owners = aliasOwners(definition);
   return {
     note: GENERATED_NOTE,
     targets: knownTargets(definition),
     entries: Object.values(definition.entries).map(card => ({
       name: card.name,
       // A name that another block now has, or that a block of the definition claims over a released one, is not offered twice.
-      aliases: (card.aliases ?? []).filter(alias => definition.entries[alias] === undefined && aliasOwner(definition, alias) === card.name),
+      aliases: (card.aliases ?? []).filter(alias => definition.entries[alias] === undefined && owners.get(alias) === card.name),
       level: card.level,
       purpose: card.purpose,
       kind: card.kind,

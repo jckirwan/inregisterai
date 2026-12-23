@@ -1,6 +1,6 @@
 import { parseScreenSteps, validate, variantKey } from '@inregister/definition';
 import type { Definition, Schema } from '@inregister/definition';
-import { error, quoteList } from './problem.ts';
+import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { isTypedInLook } from './scales.ts';
 
@@ -22,7 +22,7 @@ const PLAIN_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const LOOK_FLAGS: ReadonlySet<string> = new Set(['drawn']);
 
 export function checkVariants(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   const given = new Map<string, string>();
   for (const set of Object.values(definition.variants ?? {})) {
     const at = set.file;

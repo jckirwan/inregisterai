@@ -1,6 +1,6 @@
 import { childLists, isBind } from '@inregister/definition';
 import type { BehaviourUse, CompositionNode, Definition } from '@inregister/definition';
-import { error } from './problem.ts';
+import { error, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -18,7 +18,7 @@ import type { Card } from './walk.ts';
  * IR222 a `button` with an `iconframe`, or an `icon-button`, is given neither an `icon` nor a `move`, so nothing says which symbol it shows
  */
 export function checkOneOf(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const card of allCards(definition)) {
     if (definition.locked.includes(card.name)) continue;
     walk(definition, card, card.composition ?? [], `${card.file}: composition`, false, out);

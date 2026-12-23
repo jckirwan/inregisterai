@@ -2,7 +2,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { drawableTargets, inAtomsFolder, elementExport, isPage, usedNames } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
-import { error, quoteList, warning } from './problem.ts';
+import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -37,7 +37,7 @@ import type { Card } from './walk.ts';
  * IR101 and IR120 (a name that is another name, and a name left out on purpose) are raised in structure.ts.
  */
 export function checkRegistry(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   checkAliases(definition, out);
   checkLeftOut(definition, out);
   for (const card of allCards(definition)) {

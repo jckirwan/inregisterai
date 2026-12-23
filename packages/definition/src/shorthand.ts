@@ -42,6 +42,7 @@
  */
 import type { ActionRef, BehaviourUse, Bind, BlockCard, CompositionNode, EnterOn, MotionStep, OnRef, OnSteps, Schema } from './types.ts';
 import { ENTER_ONS, MOTION_STEPS, isActionRef, isBind, isWordRef } from './types.ts';
+import { hasSlot } from './registry.ts';
 import { NAMED_SHAPES, namedShape } from './shapes.ts';
 
 type Json = unknown;
@@ -275,8 +276,14 @@ export function shortenSchema(schema: Schema): Json {
 // Placed blocks
 // ---------------------------------------------------------------------------------------------------------------------
 
-function names(card: CardIndex[string]): { settings: Set<string>; words: Set<string>; slots: readonly string[] } {
-  return { settings: new Set(Object.keys(card?.props?.properties ?? {})), words: new Set(Object.keys(card?.text ?? {})), slots: card?.slots ?? [] };
+interface Names {
+  has(name: string): boolean;
+}
+
+/** The names a card takes. Asked for every placed block, so the card is asked and its names are never gathered. */
+function names(card: CardIndex[string]): { settings: Names; words: Names; slots: readonly string[] } {
+  const [settings, words] = [card?.props?.properties ?? {}, card?.text ?? {}];
+  return { settings: { has: name => Object.hasOwn(settings, name) }, words: { has: name => Object.hasOwn(words, name) }, slots: card?.slots ?? [] };
 }
 
 function expandChildren(children: Json, cards: CardIndex, problems: string[], where: string): readonly CompositionNode[] {
@@ -427,7 +434,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
         problems.push(`${at}: "children" is for a block with one slot. "${use}" has ${known.slots.length === 0 ? 'none' : `${known.slots.join(', ')}. Name the slot`}`);
       }
       slots[only ?? 'children'] = expandChildren(value, cards, problems, `${at}.children`);
-    } else if (known.slots.includes(key)) slots[key] = expandChildren(value, cards, problems, `${at}.${key}`);
+    } else if (hasSlot(known.slots, key)) slots[key] = expandChildren(value, cards, problems, `${at}.${key}`);
     else if (known.words.has(key)) text[key] = expandValue(value);
     // A name the card does not have is kept as a setting, so the check names it as it does today.
     else props[key] = expandValue(value);

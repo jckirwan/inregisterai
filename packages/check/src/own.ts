@@ -1,6 +1,6 @@
 import { childLists, isBind, isPage, isShaped, provides, stepsOf, validate } from '@inregister/definition';
 import type { ActionRef, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
-import { error, plainIssues, quoteList } from './problem.ts';
+import { error, plainIssues, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, bindShape, handlesOf, isOverlayCard, overlayHandles } from './walk.ts';
 import type { Card, Scope } from './walk.ts';
@@ -23,7 +23,7 @@ import type { Card, Scope } from './walk.ts';
  *       other than `local.<name>`, or a local value is set to, or starts at, a value that does not fit its shape
  */
 export function checkOwn(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const card of allCards(definition)) {
     checkLocalCard(card, out);
     checkOverlays(definition, card, out);

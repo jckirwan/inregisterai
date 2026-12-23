@@ -1,6 +1,6 @@
-import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting } from '@inregister/definition';
+import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, settingsWith, stepSetting } from '@inregister/definition';
 import type { CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
-import { error, quoteList, warning } from './problem.ts';
+import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -52,7 +52,7 @@ export function scaleForSetting(definition: Definition, setting: string): string
 }
 
 export function checkScales(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const card of allCards(definition)) {
     for (const [name, wanted] of Object.entries(card.props?.properties ?? {})) checkSetting(definition, card.name, card.file, name, wanted, out);
   }
@@ -108,7 +108,7 @@ function checkUnusedSiteSteps(definition: Definition): Problem[] {
   }
   const code = [...Object.values(definition.sources), ...Object.values(definition.behaviourSources ?? {})].flatMap(targets => Object.values(targets)).join('\n');
   const values = [...Object.values(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.values(tokens))].join('\n');
-  const out: Problem[] = [];
+  const out = problemList();
   for (const [name, steps] of site) {
     const scale = definition.scales[name] as Scale;
     for (const step of steps) {
@@ -511,7 +511,7 @@ function dragProblem(definition: Definition, card: Card): Problem | undefined {
 
 /** IR129, IR130, IR132 and IR511. */
 export function checkLooks(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const card of allCards(definition)) {
     const dragged = isPage(card) ? undefined : dragProblem(definition, card);
     if (dragged !== undefined) out.push(dragged);
@@ -558,7 +558,7 @@ const isData = (step: string): boolean => /^data-\d+$/.test(step);
  * can be any data step, so all of them must pass.
  */
 export function checkDataText(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   const tone = definition.scales['tone'];
   if (tone === undefined) return out;
   const dataSteps = tone.steps.map(String).filter(isData);
@@ -577,6 +577,7 @@ export function checkDataText(definition: Definition): Problem[] {
     }
     return failing;
   };
+  const toneSettings = settingsWith(setting => setting.scale === 'tone');
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
       const used = visit.node.use === undefined ? undefined : definition.entries[visit.node.use];
@@ -591,9 +592,9 @@ export function checkDataText(definition: Definition): Problem[] {
       }
       for (const { block, props, at: base } of sets)
       // Every setting that takes the tone scale colours words or a line: `tone`, and the tones of one part, such as `numbertone`.
-      for (const [name, wanted] of Object.entries(block?.props?.properties ?? {})) {
+      for (const name of toneSettings(block)) {
         const value = props[name];
-        if (wanted.scale !== 'tone' || value === undefined) continue;
+        if (value === undefined) continue;
         const at = `${base}.${name}`;
         // A toggle button's own tones colour its symbol, which is a shape: 3 to 1, not the 4.5 of words (0083).
         const least = block?.name === 'toggle-button' && (name === 'icontone' || name === 'pressedtone') ? 3 : 4.5;
@@ -618,7 +619,7 @@ export function checkDataText(definition: Definition): Problem[] {
 
 /** IR128: two `bar` blocks held to the same edge in one page or composition. The second would cover the first. */
 function checkBars(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const card of allCards(definition)) {
     const seen = new Map<string, string>();
     walkCard(definition, card, visit => {

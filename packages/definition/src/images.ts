@@ -1,3 +1,4 @@
+import { settingsWith } from './icons.ts';
 import { childLists, isBind } from './types.ts';
 import type { CompositionNode, Definition } from './types.ts';
 
@@ -145,12 +146,13 @@ export function unsafeSvg(bytes: Uint8Array): string | undefined {
 /** Every image name typed into a setting with the format `image`, in every page and composite, with where it was found. */
 export function imageUses(definition: Definition): { readonly card: string; readonly file: string; readonly name: string | undefined }[] {
   const found: { card: string; file: string; name: string | undefined }[] = [];
+  const imageSettings = settingsWith(setting => setting.format === 'image');
   for (const card of Object.values(definition.entries)) {
     const visit = (nodes: readonly CompositionNode[]): void => {
       for (const node of nodes) {
         const used = node.use === undefined ? undefined : definition.entries[node.use];
-        for (const [prop, schema] of Object.entries(used?.props?.properties ?? {})) {
-          if (schema.format !== 'image' || node.props?.[prop] === undefined) continue;
+        for (const prop of imageSettings(used)) {
+          if (node.props?.[prop] === undefined) continue;
           const value = node.props[prop];
           found.push({ card: card.name, file: card.file, name: typeof value === 'string' && !isBind(value) ? value : undefined });
         }

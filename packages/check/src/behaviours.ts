@@ -1,10 +1,10 @@
 import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isActionRef, isBind, isShaped, isWordRef, stepsOf } from '@inregister/definition';
 import type { BehaviourCard, BehaviourUse, BlockCard, CompositionNode, Definition } from '@inregister/definition';
-import { error, quoteList } from './problem.ts';
+import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
 import { allCards, bindShape, isOverlayCard, walkCard } from './walk.ts';
 import type { Card, Visit } from './walk.ts';
+import { closestIn } from './lookup.ts';
 
 /**
  * Behaviours (0053): the behaviour registry, and every use of a behaviour on a composition node.
@@ -25,7 +25,7 @@ import type { Card, Visit } from './walk.ts';
  * IR109 (an event no block raises) counts the events the behaviours on a node raise; that is in structure.ts.
  */
 export function checkBehaviours(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   const registry = definition.behaviours ?? {};
   for (const card of Object.values(registry)) checkCard(definition, card, out);
   for (const card of allCards(definition)) {
@@ -108,6 +108,19 @@ function* nodesOf(nodes: readonly CompositionNode[]): Generator<CompositionNode>
   }
 }
 
+/** The part each handle of a card names, the first where two have it. Asked for by every use, so worked out once for a card. */
+const partCache = new WeakMap<Card, ReadonlyMap<string, CompositionNode>>();
+
+function partsByHandle(card: Card): ReadonlyMap<string, CompositionNode> {
+  let found = partCache.get(card);
+  if (found === undefined) {
+    const parts = new Map<string, CompositionNode>();
+    for (const node of nodesOf(card.composition ?? [])) if (typeof node.handle === 'string' && !parts.has(node.handle)) parts.set(node.handle, node);
+    partCache.set(card, (found = parts));
+  }
+  return found;
+}
+
 /** The handle a bind points at, as `handle.<name>`. */
 const handleIn = (value: unknown): string | undefined => (isBind(value) && value.$bind.startsWith('handle.') && !isShaped(value) ? value.$bind.slice('handle.'.length) : undefined);
 
@@ -115,8 +128,15 @@ const handleIn = (value: unknown): string | undefined => (isBind(value) && value
  * Every place a value could be set back to false from an event: the state paths actions set to false, the local values a
  * `set` makes false, and `open.<handle>` for each overlay something asks the overlay stack to close (0053).
  */
-function falseSetters(definition: Definition, card: Card): Set<string> {
+const settersIn = new WeakMap<Definition, Map<Card, ReadonlySet<string>>>();
+
+function falseSetters(definition: Definition, card: Card): ReadonlySet<string> {
+  let held = settersIn.get(definition);
+  if (held === undefined) settersIn.set(definition, (held = new Map()));
+  const known = held.get(card);
+  if (known !== undefined) return known;
   const found = new Set<string>();
+  held.set(card, found);
   for (const node of nodesOf(card.composition ?? [])) {
     for (const ref of Object.values(node.on ?? {}).flatMap(stepsOf)) {
       if (typeof ref !== 'object' || ref === null) continue;
@@ -152,7 +172,7 @@ function checkUses(visit: Visit, registry: Readonly<Record<string, BehaviourCard
     const here = `${at}[${index}]`;
     const behaviour = registry[use.use];
     if (behaviour === undefined) {
-      const close = closestNames(String(use.use), Object.keys(registry));
+      const close = closestIn(definition, String(use.use), registry);
       out.push(error('IR151', `"${card.name}" uses a behaviour called "${String(use.use)}", which is not in the behaviour registry.`, here, close.length > 0 ? `Use ${quoteList(close)}, or register it first.` : `Use one of ${quoteList(Object.keys(registry))}, or register it first.`));
       return;
     }
@@ -220,7 +240,7 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
     }
     if (read.type === 'parts' || read.type === 'handle') {
       const handle = handleIn(value);
-      const known = [...nodesOf(card.composition ?? [])].some(one => one.handle === handle);
+      const known = handle !== undefined && partsByHandle(card).has(handle);
       if (handle === undefined || !known) {
         out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" "${name}" as ${JSON.stringify(isBind(value) ? `@${value.$bind}` : value)}, but it reads a ${read.type === 'parts' ? 'part repeated by a list' : 'part'} of this composition, by its handle.`, at, `Put "handle" on the part and give "${name}": "@handle.<name>".`));
         continue;
@@ -254,7 +274,7 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
  */
 function checkPressed(visit: Visit, behaviour: BehaviourCard, name: string, handle: string, at: string, out: Problem[]): void {
   const { definition, card } = visit;
-  const part = [...nodesOf(card.composition ?? [])].find(one => one.handle === handle);
+  const part = partsByHandle(card).get(handle);
   const used = part === undefined ? undefined : usedBy(definition, part);
   if (used !== undefined && used.events?.['press'] !== undefined && (used.kind !== 'coded' || used.control === 'button')) return;
   const what = part?.use === undefined ? 'an outlet' : `a "${part.use}"`;
@@ -272,7 +292,7 @@ function checkNeeds(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour:
     if ('onePerItem' in need) {
       const handle = handleIn(use.with?.[need.onePerItem]);
       if (handle === undefined) continue;
-      const part = [...nodesOf(card.composition ?? [])].find(one => one.handle === handle);
+      const part = partsByHandle(card).get(handle);
       const items = Object.values(node.slots ?? {}).flat().find(child => child.each !== undefined);
       const listOf = (one: CompositionNode | undefined): string | undefined => (isBind(one?.each) ? one.each.$bind : undefined);
       if (part === undefined || listOf(items) === undefined || listOf(part) !== listOf(items)) {

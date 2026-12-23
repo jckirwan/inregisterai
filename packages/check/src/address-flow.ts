@@ -1,5 +1,6 @@
 import { addressFields, isActionRef, isBind, isPage, stepsOf } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, PageCard } from '@inregister/definition';
+import { ownerOf } from './lookup.ts';
 
 /**
  * Where every value can travel, to say what can reach a field kept in the page's address (record 0073, IR661).
@@ -281,7 +282,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     for (const name of Object.keys(owner.actions)) places.write(`args ${name}`, '', code);
   }
 
-  const fileOf = (name: string): string => Object.values(definition.owners).find(owner => name in owner.actions)?.file ?? 'contract/actions.json';
+  const fileOf = (name: string): string => ownerOf(definition, 'actions', name)?.file ?? 'contract/actions.json';
   let linksChanged = true;
   while (places.changed || linksChanged) {
     places.changed = false;

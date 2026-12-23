@@ -336,7 +336,7 @@ See [the blocks guide](blocks-guide.md#what-the-check-reads). For a site's own a
 
 ### IR900
 
-Not from the check. The registry says IR900 when a change cannot even be tried: an edit at an address that is not there, a card with no name, a language or brand that does not exist, a name from a released library. Use `get` for the outline and addresses. To add a language, put `"languages": ["es"]` in the same change as its words.
+Not from the check. The registry says IR900 when a change cannot even be tried: an edit at an address that is not there, a card with no name, a language or brand that does not exist, a name from a released library. Use `get` for the outline and addresses. It also says so of a change that holds more than 2,000 cards, edits and removals or 8 MB, and of one with more than 10,000 problems: send it in parts, the cards others are made of first. To add a language, put `"languages": ["es"]` in the same change as its words.
 
 ## A page made of parts
 
