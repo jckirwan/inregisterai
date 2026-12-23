@@ -1,7 +1,7 @@
 {
   "name": "dismiss",
   "kind": "behaviour",
-  "purpose": "Lets a person put away what the atom shows, with Escape or a press outside it. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. A part that sits beside what opened it, as a submenu does, is put away by the arrow toward the start too.",
+  "purpose": "Lets a person put away what the atom shows, with Escape or a press outside it. A panel opened by a button, named in besides, is also put away when focus leaves both. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. A part that sits beside what opened it, as a submenu does, is put away by the arrow toward the start too.",
   "aliases": [
     "light-dismiss",
     "escape-to-close",
@@ -51,6 +51,11 @@
       "criterion": "2.1.1",
       "name": "Keyboard",
       "how": "Escape puts it away, so a person who cannot press outside it can still close it."
+    },
+    {
+      "criterion": "2.4.11",
+      "name": "Focus Not Obscured (Minimum)",
+      "how": "A panel opened by a button is put away when focus leaves it, so it never lies over what has focus."
     },
     {
       "criterion": "1.4.13",

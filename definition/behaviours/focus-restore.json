@@ -1,7 +1,7 @@
 {
   "name": "focus-restore",
   "kind": "behaviour",
-  "purpose": "Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were. With into, it also moves focus into the atom when active turns true: onto the atom itself when it can take focus, such as a popover's panel that is a dialog, else to the first thing inside to press.",
+  "purpose": "Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page and focus has not moved on to something else outside the atom. A person who closes a window or a menu carries on from where they were. With into, it also moves focus into the atom when active turns true: onto the atom itself when it can take focus, such as a popover's panel that is a dialog, else to the first thing inside to press.",
   "aliases": ["return-focus", "restore-focus"],
   "targets": { "web": "../../packages/web/src/behaviours/focus-restore.ts" },
   "reads": {
