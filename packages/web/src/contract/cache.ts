@@ -8,6 +8,9 @@ import { changedKey, entryHash } from '@inregister/definition/plan';
  *
  * UI state drives the input of a query and never holds the answer: this cache is the single source of truth for what the
  * backend said. An adapter such as React reads it; nothing here knows a framework.
+ *
+ * Each fetch has a signal, so a request nobody can use is stopped: past the call's `wait`, when a visitor changes, and
+ * when the cache lets the entry go. A listener leaving stops nothing, since the answer is shared.
  */
 
 /** What is known of one query. A new object only when something changed, so an adapter can compare it with `Object.is`. */
@@ -120,6 +123,8 @@ interface Entry {
   snapshot: QuerySnapshot;
   readonly listeners: Set<() => void>;
   inflight: Promise<void> | undefined;
+  /** Stops the request of the fetch that is on its way. */
+  stop: AbortController | undefined;
   /** An invalidation came while a fetch was on its way: one more fetch follows it. */
   again: boolean;
   dropTimer: ReturnType<typeof setTimeout> | undefined;
@@ -216,6 +221,12 @@ export function createCache(options: CacheOptions): Cache {
     };
   };
 
+  /** Stops the request on its way. Only after the entry's `turn` has moved on, so its rejection is not taken for a failure. */
+  const abort = (entry: Entry): void => {
+    entry.stop?.abort();
+    entry.stop = undefined;
+  };
+
   const drop = (key: string, entry: Entry): void => {
     if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
     entry.unwatch?.();
@@ -223,6 +234,7 @@ export function createCache(options: CacheOptions): Cache {
     entries.delete(key);
     // A handle may still hold it. It has no answer from here on: what forgets later would not find it (0092).
     entry.turn += 1;
+    abort(entry);
     entry.snapshot = { status: 'pending', stale: false, fetching: false };
   };
 
@@ -230,7 +242,7 @@ export function createCache(options: CacheOptions): Cache {
     const key = keyOf(call, input);
     let entry = entries.get(key);
     if (entry === undefined) {
-      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, again: false, dropTimer: undefined, unwatch: undefined, retryTimer: undefined, turn: 0 };
+      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, stop: undefined, again: false, dropTimer: undefined, unwatch: undefined, retryTimer: undefined, turn: 0 };
       entries.set(key, entry);
       watch(entry);
       scheduleDrop(key, entry);
@@ -279,13 +291,19 @@ export function createCache(options: CacheOptions): Cache {
     started += 1;
     publish(entry, { fetching: true });
     const turn = entry.turn;
+    const stop = new AbortController();
+    entry.stop = stop;
     const work = (async (): Promise<void> => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         const limit = new Promise<never>((_resolve, reject) => {
-          timer = setTimeout(() => reject(new Error(`The call "${entry.call}" took longer than ${call.wait ?? DEFAULT_CALL_WAIT} milliseconds.`)), call.wait ?? DEFAULT_CALL_WAIT);
+          timer = setTimeout(() => {
+            const late = new Error(`The call "${entry.call}" took longer than ${call.wait ?? DEFAULT_CALL_WAIT} milliseconds.`);
+            reject(late);
+            stop.abort(late);
+          }, call.wait ?? DEFAULT_CALL_WAIT);
         });
-        const value = await Promise.race([client.call(entry.call, entry.input), limit]);
+        const value = await Promise.race([client.call(entry.call, entry.input, { signal: stop.signal }), limit]);
         // Forgotten while it was on its way (a sign-out): the answer is not kept.
         if (entry.turn !== turn) return;
         // No one is signed in now: a visitor's answer is not kept.
@@ -389,6 +407,7 @@ export function createCache(options: CacheOptions): Cache {
         const listed = calls.includes(entry.call);
         if (!listed && !(asked && entry.input !== undefined && entry.input !== null)) continue;
         entry.turn += 1;
+        abort(entry);
         entry.again = false;
         entry.inflight = undefined;
         if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
@@ -425,6 +444,9 @@ export function createCache(options: CacheOptions): Cache {
         if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
         if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
         entry.unwatch?.();
+        entry.turn += 1;
+        abort(entry);
+        entry.snapshot = { ...entry.snapshot, fetching: false };
       }
       entries.clear();
     },

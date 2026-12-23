@@ -7,6 +7,7 @@ import type { SiteFunction } from '../../../../recipes/api-query-functions/conne
 import type { Connector } from '../../src/contract/connector.ts';
 import { createContractLayer } from '../../src/contract/layer.ts';
 import { CALLS, plainClient, refusal, startBooks } from './books-server.ts';
+import { proveConnector } from './conformance.ts';
 
 /** A refusal the way many sites throw one. */
 class HttpError extends Error {
@@ -90,14 +91,6 @@ describe('api-query-functions', () => {
     await refusal(deaf(plain.request('books.slow', {}, stop.signal)));
     expect(ran).toBe(1);
   });
-
-  test('two asks send twice, and two calls at once do not mix', async () => {
-    const before = books.seen.length;
-    await connector(plain.request('books.get', { id: '1' }));
-    await connector(plain.request('books.get', { id: '1' }));
-    expect(books.seen.length).toBe(before + 2);
-    expect(await Promise.all(['2', '3'].map(id => connector(plain.request('books.get', { id }))))).toEqual([{ id: '2' }, { id: '3' }]);
-  });
 });
 
 describe('moving one call at a time, with TanStack Query still in place', () => {
@@ -155,4 +148,25 @@ describe('moving one call at a time, with SWR still in place', () => {
     expect(run.stderr.toString()).not.toContain('error:');
     expect(JSON.parse(run.stdout.toString().trim().split('\n').at(-1) ?? '{}')).toEqual({ first: [1, 1], mutated: [2, 1], invalidated: [2, 2], shown: 'shelf 2 / book 2' });
   }, 60_000);
+});
+
+/** A site's own query functions for the three calls: they read the input, hand on the signal and throw their own error. */
+proveConnector('api-query-functions, nothing moved yet', { make: () => functionsConnector({}) });
+
+proveConnector('api-query-functions', {
+  make: ({ address }) => {
+    const ask = async (path: string, signal: AbortSignal | undefined, init: RequestInit = {}): Promise<unknown> => {
+      const response = await fetch(`${address}${path}`, { ...init, ...(signal === undefined ? {} : { signal }) });
+      if (!response.ok) throw new HttpError({ code: response.status });
+      return response.status === 204 ? {} : response.json();
+    };
+    return functionsConnector(
+      {
+        'books.list': (input, { signal }) => ask(`/books?${new URLSearchParams({ search: String(input['search']), page: String(input['page']) }).toString()}`, signal),
+        'books.get': (input, { signal }) => ask(`/books/${encodeURIComponent(String(input['id']))}`, signal),
+        'books.add': (input, { signal }) => ask(`/shelves/${encodeURIComponent(String(input['shelf']))}/books`, signal, { method: 'POST', body: JSON.stringify({ title: input['title'], copies: input['copies'] }) }),
+      },
+      { statusOf: error => (error instanceof HttpError ? error.info.code : undefined) },
+    );
+  },
 });

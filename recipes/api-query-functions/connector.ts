@@ -36,7 +36,9 @@ async function plain(request: ContractRequest): Promise<unknown> {
     ...(request.signal === undefined ? {} : { signal: request.signal }),
   });
   if (!response.ok) throw refused(response.status);
-  return response.json();
+  // A success with no body, such as a 204, is an empty answer.
+  const text = await response.text();
+  return text === '' ? {} : (JSON.parse(text) as unknown);
 }
 
 function usualStatus(error: unknown): number | undefined {

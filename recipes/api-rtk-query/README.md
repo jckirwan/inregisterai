@@ -39,12 +39,12 @@ const { value } = useQuery('books.list');
 
 ```ts
 const marks = [{ when: shopApi.endpoints.renameBook.matchFulfilled, calls: ['books.list'] }];
-// in configureStore
-middleware: get => get().concat(shopApi.middleware, markOld(marks, calls => layer.invalidate(calls)));
+const store = configureStore({ reducer, middleware: get => get().concat(shopApi.middleware, markOld(marks, calls => layer.invalidate(calls))) });
 ```
 
 ## What to know
 
+- An endpoint that answers `null` gives the contract `{}`, its empty answer: `fetchBaseQuery` writes a success with no body as `null`.
 - Every ask is a new request. A request already on its way is waited for first, because RTK Query would hand it back.
 - The entry is removed after the answer, unless an old hook is showing it.
 - A routed call uses the endpoint's address, method and headers, not the ones in the contract.

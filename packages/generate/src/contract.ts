@@ -396,7 +396,8 @@ function gatewayContract(definition: Definition): string {
     `// ${GENERATED_NOTE}`,
     '',
     '/** What the gateway needs of the definition. Give it to `createGateway` as `contract`. It holds names only, never a token. */',
-    `export const GATEWAY_CONTRACT = ${JSON.stringify(contract, null, 2)};`,
+    // `as const`, or a method or a session source widens to any text and `createGateway` will not take it.
+    `export const GATEWAY_CONTRACT = ${JSON.stringify(contract, null, 2)} as const;`,
     '',
   ].join('\n');
 }

@@ -24,6 +24,9 @@ A function gives back the parsed body and refuses by throwing. The status is rea
 // before: a thunk, three reducer cases, a selector and an effect
 useEffect(() => { dispatch(loadBooks()); }, []);
 const { items, loading, error } = useSelector(selectBooks);
+```
+
+```ts
 // after
 const { value, status, error } = useQuery('books.list');
 ```
@@ -37,7 +40,7 @@ const { value, status, error } = useQuery('books.list');
 
 ```ts
 const marks = [{ when: renameBook.fulfilled.match, calls: ['books.list'] }]; // a saga: its success action
-middleware: defaults => defaults().concat(markOld(marks, calls => layer.invalidate(calls)));
+const store = configureStore({ reducer, middleware: defaults => defaults().concat(markOld(marks, calls => layer.invalidate(calls))) });
 ```
 
 5. A contract action that changes data an old reducer still holds: reload it.

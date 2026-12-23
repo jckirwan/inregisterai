@@ -27,11 +27,11 @@ const client = createClient({ baseUrl, settings, connectors: { shop } });
 
 ## The call card
 
-<!-- TO FOLLOW: the GraphQL call card. A GraphQL read is sent by POST and has no REST method. -->
-For now a read is written as `GET`. The connector ignores the card's method and path: the document says what is done.
+A GraphQL call names its API and says whether it reads. It has no method and no path.
+The document says what is done. The API is in `contract/apis.json`, also when it is your own backend.
 
 ```json
-"books.one": { "purpose": "One book.", "backend": { "method": "GET", "path": "/graphql", "api": "shop" }, "takes": { "id": "string" }, "returns": { "id": "string", "title": "string" } }
+"books.one": { "purpose": "One book.", "backend": { "api": "shop", "reads": true }, "takes": { "id": "string" }, "returns": { "id": "string", "title": "string" } }
 ```
 
 ## What is refused
@@ -59,7 +59,8 @@ Calls to the same API with no document yet can go to `otherwise`, any other conn
 
 The `useQuery` and `useMutation` hooks, type policies and cache updates, `ApolloProvider` and `@apollo/client/react`.
 Keep the client, its links and the documents.
-A call to an API with a session source goes through the gateway, never through this connector. Put no token in page code.
+For an API with a `session` source, the connector is given to your server's gateway, with the client's `HttpLink` sending
+with the gateway's `send`. [api-graphql](../api-graphql/README.md#with-a-signed-in-visitor) shows how. Put no token in page code.
 
 ## urql
 

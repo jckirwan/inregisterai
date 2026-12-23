@@ -6,6 +6,8 @@ import { vueConnector } from '../../../../recipes/api-vue/connector.ts';
 import type { Fetcher } from '../../../../recipes/api-vue/connector.ts';
 import type { Connector, ConnectorRequest } from '../../src/contract/connector.ts';
 import { backend } from './vue-backend.ts';
+import { proveConnector } from './conformance.ts';
+import { ofetch } from 'ofetch';
 
 const server = backend();
 afterAll(() => server.stop());
@@ -41,13 +43,11 @@ const useBooks = defineStore('books', {
   },
 });
 
-/** Stands in for an ofetch instance: it throws the way ofetch's FetchError reads, `statusCode` and `response.status`. */
+/** The real ofetch, with what it was asked noted on the way. */
 const options: Parameters<Fetcher>[1][] = [];
-const fetcher: Fetcher = async (url, init) => {
+const fetcher: Fetcher = (url, init) => {
   options.push(init);
-  const response = await fetch(url, init);
-  if (!response.ok) throw Object.assign(new Error(`[${init.method}] ${url}: ${response.status}`), { statusCode: response.status, response });
-  return response.json();
+  return ofetch(url, init);
 };
 
 const byFetcher: Connector = vueConnector({ fetcher });
@@ -65,12 +65,6 @@ describe('the Vue connector: an ofetch instance', () => {
     options.length = 0;
     await byFetcher(request('/books'));
     expect(options[0]).toMatchObject({ retry: 0, baseURL: '' });
-  });
-
-  test('each refusal has its status', async () => {
-    for (const status of [400, 401, 403, 404, 500]) {
-      await expect(byFetcher(request(`/refuse/${status}`))).rejects.toMatchObject({ status });
-    }
   });
 
   test('a network failure rejects with no status', async () => {
@@ -190,3 +184,5 @@ describe('the Vue composables, mounted with real Vue and Pinia', () => {
     expect(report.mounted['named']).toEqual({ neededBeforeMount: 0, seen: ['pending', 'ready'], needed: 1, afterUnmount: 0 });
   });
 });
+
+proveConnector('api-vue', { make: () => vueConnector({ fetcher: ofetch, api: 'shop' }) });

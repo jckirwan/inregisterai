@@ -5,6 +5,7 @@ import type { Connector, ConnectorRequest } from '../../src/contract/connector.t
 import { createContractLayer } from '../../src/contract/layer.ts';
 import { rtkQueryConnector } from '../../../../recipes/api-rtk-query/connector.ts';
 import { markOld } from '../../../../recipes/api-rtk-query/mark-old.ts';
+import { proveConnector } from './conformance.ts';
 
 interface Seen { method: string; path: string; search: string; auth: string | null; body: string; signal: AbortSignal }
 const seen: Seen[] = [];
@@ -189,4 +190,22 @@ describe('the RTK Query connector', () => {
     stop();
     layer.close();
   });
+});
+
+/** A site's RTK Query endpoints for the three calls, routed by name. */
+proveConnector('api-rtk-query, nothing moved yet', { make: () => rtkQueryConnector(api, makeStore().dispatch, {}) });
+
+proveConnector('api-rtk-query', {
+  make: ({ address }) => {
+    const shop = createApi({
+      baseQuery: fetchBaseQuery({ baseUrl: address }),
+      endpoints: build => ({
+        list: build.query<unknown, { search: string; page: number }>({ query: params => ({ url: '/books', params }) }),
+        get: build.query<unknown, { id: string }>({ query: ({ id }) => `/books/${encodeURIComponent(id)}` }),
+        add: build.mutation<unknown, { shelf: string; title: string; copies: number }>({ query: ({ shelf, ...body }) => ({ url: `/shelves/${encodeURIComponent(shelf)}/books`, method: 'POST', body }) }),
+      }),
+    });
+    const store = configureStore({ reducer: { [shop.reducerPath]: shop.reducer }, middleware: defaults => defaults().concat(shop.middleware) });
+    return rtkQueryConnector(shop, store.dispatch, { 'books.list': { query: 'list' }, 'books.get': { query: 'get' }, 'books.add': { mutation: 'add' } });
+  },
 });

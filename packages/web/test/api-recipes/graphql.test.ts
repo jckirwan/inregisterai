@@ -3,6 +3,8 @@ import type { Connector } from '../../src/contract/connector.ts';
 import { graphqlConnector } from '../../../../recipes/api-graphql/connector.ts';
 import type { GraphQLCall } from '../../../../recipes/api-graphql/connector.ts';
 import { INSIDE, refusal, requestFor, startServer, until } from './graphql-server.ts';
+import { proveConnector } from './conformance.ts';
+import { graphqlWire, PROOF_DOCUMENTS } from './graphql-wire.ts';
 
 const server = startServer();
 afterAll(() => server.stop());
@@ -42,18 +44,6 @@ describe('an answer', () => {
   test('a mutation sends its input too', async () => {
     expect(await at()(requestFor('books.add', { title: 'Second' }))).toEqual({ title: 'Second' });
   });
-
-  test('two asks send twice', async () => {
-    const before = server.seen.length;
-    await at()(one);
-    await at()(one);
-    expect(server.seen.length - before).toBe(2);
-  });
-
-  test('two calls at once do not mix', async () => {
-    const send = at();
-    expect(await Promise.all([send(requestFor('wait', { ms: 40, say: 'slow' })), send(requestFor('wait', { ms: 1, say: 'fast' }))])).toEqual(['slow', 'fast']);
-  });
 });
 
 describe('a refusal has a status and none of the server words', () => {
@@ -90,11 +80,6 @@ describe('a refusal has a status and none of the server words', () => {
     await refusal(send(requestFor('books.locked')));
     expect(logged).toEqual([['books.locked', 403, INSIDE]]);
   });
-
-  test('a network failure rejects', async () => {
-    const send = graphqlConnector({ endpoint: 'http://127.0.0.1:1/graphql', calls });
-    await refusal(send(one));
-  });
 });
 
 test('abort rejects and reaches the request', async () => {
@@ -119,4 +104,13 @@ describe('a call with no document', () => {
     expect(await send(requestFor('books.none'))).toBe('GET the old way');
     expect(await send(one)).toEqual({ id: '1', title: 'First' });
   });
+});
+
+proveConnector('api-graphql', {
+  wire: graphqlWire,
+  make: ({ address }) =>
+    graphqlConnector({
+      endpoint: `${address}/graphql`,
+      calls: Object.fromEntries(Object.entries(PROOF_DOCUMENTS).map(([name, document]) => [name, { document, pick: (data: Record<string, unknown>) => data['answer'] }])),
+    }),
 });

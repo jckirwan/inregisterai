@@ -41,7 +41,7 @@ Turn it into the `paged-list` shape with a map (0035): the contract keeps Larave
 ```
 
 ```ts
-mappers: { 'books.rows': pagedRows((book: Book) => ({ key: String(book.id), cells: [book.title] })) }
+const mappers = { 'books.rows': pagedRows((book: Book) => ({ key: String(book.id), cells: [book.title] })) }; // to createContractLayer
 ```
 
 In the page: `"books": { "call": "books.search", "map": "books.rows", "input": { "page": "@state.books.page", "per_page": "@state.books.size" } }`. Use `paginate()`. `simplePaginate()` and `cursorPaginate()` have no total or last page, so `paged-list` cannot show them; the map throws.

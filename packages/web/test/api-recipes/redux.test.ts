@@ -4,6 +4,7 @@ import type { Connector, ConnectorRequest } from '../../src/contract/connector.t
 import { createContractLayer } from '../../src/contract/layer.ts';
 import { reduxApiConnector } from '../../../../recipes/api-redux/connector.ts';
 import { markOld } from '../../../../recipes/api-redux/mark-old.ts';
+import { proveConnector } from './conformance.ts';
 
 interface Seen { method: string; path: string; auth: string | null; body: string; signal: AbortSignal }
 const seen: Seen[] = [];
@@ -123,4 +124,22 @@ describe('the connector for a site\'s own API functions', () => {
     stop();
     layer.close();
   });
+});
+
+/** The API functions a site's thunks would call, for the three calls. They refuse as an axios error does. */
+proveConnector('api-redux, nothing moved yet', { make: () => reduxApiConnector({}) });
+
+proveConnector('api-redux', {
+  make: ({ address }) => {
+    const ask = async (path: string, signal: AbortSignal | undefined, init: RequestInit = {}): Promise<unknown> => {
+      const response = await fetch(`${address}${path}`, { ...init, ...(signal === undefined ? {} : { signal }) });
+      if (!response.ok) throw Object.assign(new Error('refused'), { response: { status: response.status } });
+      return response.status === 204 ? {} : response.json();
+    };
+    return reduxApiConnector({
+      'books.list': (input, { signal }) => ask(`/books?${new URLSearchParams({ search: String(input['search']), page: String(input['page']) }).toString()}`, signal),
+      'books.get': (input, { signal }) => ask(`/books/${encodeURIComponent(String(input['id']))}`, signal),
+      'books.add': (input, { signal }) => ask(`/shelves/${encodeURIComponent(String(input['shelf']))}/books`, signal, { method: 'POST', body: JSON.stringify({ title: input['title'], copies: input['copies'] }) }),
+    });
+  },
 });

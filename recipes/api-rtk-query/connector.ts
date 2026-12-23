@@ -52,7 +52,9 @@ const sendAsWritten: SiteConnector = async request => {
     ...(request.signal === undefined ? {} : { signal: request.signal }),
   });
   if (!response.ok) throw Object.assign(new Error(`The call "${request.name}" failed with status ${response.status}.`), { status: response.status });
-  return response.json();
+  // A success with no body, such as a 204, is an empty answer.
+  const text = await response.text();
+  return text === '' ? {} : (JSON.parse(text) as unknown);
 };
 
 /** RTK Query's error shapes, as the error the contract reads: a numeric `status` when the backend refused. */
@@ -88,7 +90,8 @@ export function rtkQueryConnector<Api extends RtkApi>(
     const stop = (): void => started.abort();
     signal?.addEventListener('abort', stop, { once: true });
     try {
-      return await started.unwrap();
+      // fetchBaseQuery writes a success with no body as null. The contract's empty answer is {}.
+      return (await started.unwrap()) ?? {};
     } catch (problem) {
       signal?.throwIfAborted();
       throw asError(call, problem);

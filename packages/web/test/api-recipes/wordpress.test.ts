@@ -22,6 +22,7 @@ import type { RichText } from '../../src/blocks/rich-text.ts';
 import type { Connector } from '../../src/contract/connector.ts';
 import { createContractLayer } from '../../src/contract/layer.ts';
 import type { WebPageCard } from '../../src/definition.ts';
+import { proveConnector } from './conformance.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..', '..');
 const overlay = { contract: JSON.parse(readFileSync(join(ROOT, 'recipes', 'api-wordpress', 'contract.json'), 'utf8')) } as Overlay;
@@ -190,21 +191,6 @@ describe('the connector', () => {
     expect(await failure(send(direct('/wp/v2/nothing')))).toMatchObject({ status: 404, code: 'rest_no_route' });
     expect(await failure(send(direct('/wp/v2/down')))).toMatchObject({ status: 503 });
     expect(await failure(send(direct('/wp/v2/broken')))).toMatchObject({ status: 502, code: 'not_json' });
-  });
-
-  test('a network failure rejects', async () => {
-    await expect(wordpressConnector()({ name: 'wp.test', method: 'GET', url: 'http://127.0.0.1:1/wp-json', headers: {} })).rejects.toThrow();
-  });
-
-  test('abort reaches the request', async () => {
-    const controller = new AbortController();
-    const before = aborted;
-    const asked = wordpressConnector()({ ...direct('/wp/v2/slow'), signal: controller.signal });
-    await new Promise(resolve => setTimeout(resolve, 30));
-    controller.abort();
-    await expect(asked).rejects.toThrow();
-    await new Promise(resolve => setTimeout(resolve, 30));
-    expect(aborted).toBe(before + 1);
   });
 
   test('keeps nothing: two asks send twice, and two at once do not mix', async () => {
@@ -400,3 +386,5 @@ describe('through the contract layer and its maps', () => {
     held.close();
   });
 });
+
+proveConnector('api-wordpress', { make: ({ address }) => wordpressConnector({ origin: address, nonce: () => 'example-secret' }) });

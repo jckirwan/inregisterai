@@ -24,6 +24,9 @@ const client = createClient({ baseUrl: '', connector });
 ```ts
 // Before
 const { data } = useQuery({ queryKey: ['books', id], queryFn: ({ signal }) => fetchBook(id, signal), staleTime: 60_000 });
+```
+
+```ts
 // After, with "fresh": 60 on books.get in contract/calls.json
 const { value } = useQuery('books.get', { id }); // from @inregister/web/react
 ```

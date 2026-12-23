@@ -4,6 +4,8 @@ import type { Connector } from '../../src/contract/connector.ts';
 import { apolloConnector, statusLink } from '../../../../recipes/api-apollo/connector.ts';
 import type { ApolloCall } from '../../../../recipes/api-apollo/connector.ts';
 import { INSIDE, refusal, requestFor, startServer, until } from './graphql-server.ts';
+import { proveConnector } from './conformance.ts';
+import { graphqlWire, PROOF_DOCUMENTS } from './graphql-wire.ts';
 
 const server = startServer();
 afterAll(() => server.stop());
@@ -67,11 +69,6 @@ describe('an answer', () => {
     expect(server.seen.length - before).toBe(5);
     expect(client.cache.extract()).toEqual({});
   });
-
-  test('two calls at once do not mix', async () => {
-    const send = at();
-    expect(await Promise.all([send(requestFor('wait', { ms: 40, say: 'slow' })), send(requestFor('wait', { ms: 1, say: 'fast' }))])).toEqual(['slow', 'fast']);
-  });
 });
 
 describe('a refusal has a status and none of the server words', () => {
@@ -101,11 +98,6 @@ describe('a refusal has a status and none of the server words', () => {
   test('partial data is taken when the call says so, and a failure with no data is still a refusal', async () => {
     expect(await at()(requestFor('shelf.partial'))).toBe('Top');
     expect((await refusal(at('/down')(requestFor('shelf.partial')))).status).toBe(503);
-  });
-
-  test('a network failure rejects', async () => {
-    const client = new ApolloClient({ link: new HttpLink({ uri: 'http://127.0.0.1:1/graphql' }), cache: new InMemoryCache() });
-    await refusal(apolloConnector({ client, calls })(one));
   });
 
   test('without statusLink, an error with a 401 takes its status from the code', async () => {
@@ -143,4 +135,13 @@ test('a subscription and a call with no document are errors, and the other conne
   expect((await refusal(at()(requestFor('books.none')))).message).toContain('"books.none"');
   const send: Connector = apolloConnector({ client: siteClient(), calls, otherwise: async () => 'the old way' });
   expect(await send(requestFor('books.none'))).toBe('the old way');
+});
+
+proveConnector('api-apollo', {
+  wire: graphqlWire,
+  make: ({ address }) =>
+    apolloConnector({
+      client: new ApolloClient({ link: ApolloLink.from([statusLink, new HttpLink({ uri: `${address}/graphql` })]), cache: new InMemoryCache() }),
+      calls: Object.fromEntries(Object.entries(PROOF_DOCUMENTS).map(([name, document]) => [name, { document: gql(document), pick: (data: Record<string, unknown>) => data['answer'] }])),
+    }),
 });

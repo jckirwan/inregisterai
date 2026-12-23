@@ -16,6 +16,7 @@ import { contractFiles } from '../../../generate/src/contract.ts';
 import type { Connector, ConnectorRequest } from '../../src/contract/connector.ts';
 import { createContractLayer } from '../../src/contract/layer.ts';
 import { pagedDefinition } from '../paged-definition.ts';
+import { proveConnector } from './conformance.ts';
 
 /** How PHP reads a query: brackets make arrays, and a plain name said twice keeps only the last. */
 function phpQuery(search: string): Record<string, unknown> {
@@ -210,34 +211,11 @@ describe('the api-laravel connector', () => {
     expect(fieldErrors(new Error('offline'))).toEqual({});
   });
 
-  test('no content is an empty object', async () => {
-    expect(await laravelConnector(browser())(request('/api/gone'))).toEqual({});
-  });
-
-  test('an abort rejects and reaches the request, and two asks send twice', async () => {
-    const signals: (AbortSignal | null | undefined)[] = [];
-    const own = browser();
-    const connector = laravelConnector({ ...own, fetch: ((url: string, init?: RequestInit) => (signals.push(init?.signal), own.fetch(url, init))) as typeof fetch });
-    const stop = new AbortController();
-    const asked = connector(request('/api/slow', { signal: stop.signal }));
-    setTimeout(() => stop.abort(), 20);
-    await expect(asked).rejects.toThrow();
-    expect(signals).toEqual([stop.signal]);
-    seen.length = 0;
-    await connector(request('/api/books'));
-    await connector(request('/api/books'));
-    expect(seen.length).toBe(2);
-  });
-
   test('a write aborted while the cookie is on its way is never sent', async () => {
     const stop = new AbortController();
     stop.abort();
     await expect(laravelConnector(browser())(post('/api/a', { signal: stop.signal }))).rejects.toThrow();
     expect(seen.length).toBe(0);
-  });
-
-  test('a network failure rejects', async () => {
-    await expect(laravelConnector(browser())(request('', { url: 'http://localhost:1/api' }))).rejects.toThrow();
   });
 });
 
@@ -427,4 +405,14 @@ describe('a refused save', () => {
     expect(layer.state.get()).toMatchObject({ updates: { refused: { email: 'The email field is required.' } } });
     layer.close();
   });
+});
+
+/** Writes ask for Sanctum's cookie first. The proof's server has no such route, so it is answered here. */
+proveConnector('api-laravel', {
+  make: ({ address }) =>
+    laravelConnector({
+      origin: address,
+      cookies: () => 'XSRF-TOKEN=example-secret',
+      fetch: (async (url: string, init?: RequestInit) => (url.endsWith('/sanctum/csrf-cookie') ? new Response(null, { status: 204 }) : fetch(url, init))) as typeof fetch,
+    }),
 });

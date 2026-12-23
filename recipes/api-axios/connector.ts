@@ -87,10 +87,11 @@ export function axiosConnector(api: AxiosInstance, options: AxiosConnectorOption
       const status = request.signal?.aborted === true ? undefined : (statusOn(error) ?? refused);
       throw status === undefined ? error : refusal(error, status);
     }
-    if (options.unwrapped === true) return result;
+    // axios writes a success with no body as "". The contract's empty answer is {}.
+    if (options.unwrapped === true) return result === '' ? {} : result;
     const response = result as { status?: unknown; data?: unknown } | undefined;
     // An interceptor that resolves a failed response has not made it an answer.
     if (typeof response?.status === 'number' && !succeeded(response.status)) throw refusal(result, response.status);
-    return response?.data;
+    return response?.data === '' ? {} : response?.data;
   };
 }
