@@ -5,7 +5,7 @@
 ### Added
 
 - The summary, the report and `findings.json` (`apiTools`) name the ways the code reaches its backend and signs people in, such as axios, TanStack Query or MSAL. It adds no finding and changes no count.
-- An address in any output holds no name and password, no key in its path, and no value of a query field named like a key.
+- An address in any output holds no name and password, and no value of a query field named like a key. A part of its path that looks like a key is written as `...`.
 - A second scan of a site does not read the first scan's report.
 - `hand-formatted-value` reports more formatting done by hand: digits chosen with `toFixed` or `toPrecision`, items joined with `join(", ")`, and a unit joined to a value by hand (a template that ends a value with `%`, `h`, `min`, `k` or `M`, a currency sign before it or a currency code after it, `+ '%'`, or English ordinal endings). A percent or unit on a line that sets a size in a style, such as `width: ${p}%`, is left alone.
 - The advice for `hand-formatted-value` names the formatter to use, read from the pattern and from the options of `Intl.NumberFormat`: money for a currency, percent, compact, relative time, list, ordinal, or number. Dates keep the general advice. The generic preset says the job in plain words, such as "sums of money".

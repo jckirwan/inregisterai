@@ -54,7 +54,7 @@ pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --ex
 
 So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
 
-Until the first publish, nothing answers to that name on npm. Make the package yourself and install its tarball:
+To try a build that is not on npm, make the package yourself and install its tarball:
 
 ```sh
 bun packages/release/build.ts out

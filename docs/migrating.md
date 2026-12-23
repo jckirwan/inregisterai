@@ -29,7 +29,7 @@ It prints a plan of under 40 lines and writes the whole diff to `drift-scan/plan
 
 The brand's settings sit in the `inregister` cascade layer, so a custom property your own CSS declares under the same name stays yours.
 
-If the install fails, or you pass `--no-install`, the swaps are held back, the other fixes are still made, and `left-to-do.md` lists the steps. A site that already imports the release itself is left as it is. `--swap` makes the change before the site is ready. `--release-package <tarball>` installs a release you packed yourself, which is the way until the first publish.
+If the install fails, or you pass `--no-install`, the swaps are held back, the other fixes are still made, and `left-to-do.md` lists the steps. A site that already imports the release itself is left as it is. `--swap` makes the change before the site is ready. `--release-package <tarball>` installs a release you packed yourself, such as a build that is not on npm.
 
 Two limits. On Next.js the atoms are defined in the browser, so the server's HTML shows them empty until then. And the mounted brand is one look: it does not follow your own dark mode.
 
