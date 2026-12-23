@@ -41,6 +41,8 @@ interface Plan {
   readonly fix: FixResult;
   /** Uses moved to each `ir-` element. */
   readonly moved: ReadonlyMap<string, number>;
+  /** Uses written although the site cannot draw the element yet, as `--swap` asks. */
+  readonly empty: number;
   /** Uses that would move if the site could draw the element. */
   readonly held: ReadonlyMap<string, number>;
   readonly swapLeft: readonly SwapLeft[];
@@ -163,7 +165,8 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   const noRule = matchUses(filesUnder(source, isSource).flatMap(path => libraryUsesIn(at(relative(source, path).split('\\').join('/')), readFileSync(path, 'utf8'))), matches)
     .filter(entry => entry.swap === undefined && entry.part !== true)
     .map(entry => ({ file: entry.use.file, name: entry.use.name, ...(entry.recipe === undefined ? {} : { recipe: entry.recipe }) }));
-  return { draft: { ...draft, out }, changed, fix, moved, held, swapLeft: everything.leftUses.map(l => ({ ...l, file: at(l.file) })), noRule };
+  const empty = [...moved].reduce((n, [tag, count]) => n + (can(tag) ? 0 : count), 0);
+  return { draft: { ...draft, out }, changed, fix, moved, empty, held, swapLeft: everything.leftUses.map(l => ({ ...l, file: at(l.file) })), noRule };
 }
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
@@ -179,7 +182,8 @@ function summary(site: Site, result: Plan, writesDraft: boolean, out: string): s
     if (result.changed.length > 10) lines.push(`  and ${result.changed.length - 10} more, all in drift-scan/plan.diff`);
   }
   const fixed = result.fix.changes.reduce((n, c) => n + c.findings.length, 0);
-  lines.push('', `Uses that move: ${total(result.moved)}${result.moved.size === 0 ? '' : ` (${list(result.moved)})`}.`, `Findings with one right answer, fixed: ${fixed}.`);
+  lines.push('', `Library components that move to atoms: ${total(result.moved)}${result.moved.size === 0 ? '' : ` (${list(result.moved)})`}.`, `Findings with one right answer, which would be fixed: ${fixed}.`);
+  if (result.empty > 0) lines.push(`Warning: ${plural(result.empty, 'of these draws', 'of these draw')} nothing. They are empty boxes until the site has the release. drift-scan/left-to-do.md says how.`);
   if (total(result.held) > 0) lines.push(`Held back: ${plural(total(result.held), 'use')} (${list(result.held)}). The site cannot draw them yet, and they would be empty boxes. See drift-scan/left-to-do.md.`);
   const kinds = new Map<string, number>();
   const cleared = new Set(result.fix.changes.flatMap(c => c.findings));
@@ -187,12 +191,16 @@ function summary(site: Site, result: Plan, writesDraft: boolean, out: string): s
   for (const one of cleared) kinds.set(one.kind, (kinds.get(one.kind) ?? 1) - 1);
   lines.push('', 'Left for a person or an AI tool:');
   for (const [kind, n] of [...kinds].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 8)) lines.push(`  ${String(n).padStart(4)}  ${kind}`);
-  if (result.swapLeft.length > 0) lines.push(`  ${String(result.swapLeft.length).padStart(4)}  library uses with a prop, class or handler the recipe does not map`);
-  if (result.noRule.length > 0) lines.push(`  ${String(result.noRule.length).padStart(4)}  library imports with no rewrite rule yet`);
+  if (result.swapLeft.length > 0) lines.push(`  ${String(result.swapLeft.length).padStart(4)}  library components that stay, each with its reason in drift-scan/left-to-do.md`);
+  if (result.noRule.length > 0) lines.push(`  ${String(result.noRule.length).padStart(4)}  library imports that cannot be swapped yet`);
   lines.push('', writesDraft ? `Would write a draft definition to ${out}.` : `The draft definition at ${out} is kept as it is.`);
   if (result.changed.length > 0) lines.push('The whole diff is in drift-scan/plan.diff.');
   return lines;
 }
+
+/** The one question, saying what yes does. */
+const question = (files: number, draft: boolean): string =>
+  files === 0 ? 'Write the draft definition? Your site is not changed. [y/N] ' : `Change ${plural(files, 'file')}${draft ? ' and write the draft definition' : ''}? [y/N] `;
 
 /** Runs the whole migration. Answers with the exit code. */
 export async function runGuided(options: GuidedOptions): Promise<number> {
@@ -232,7 +240,7 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
         say('This is not a terminal, so nothing was changed. Run again with --yes to make the changes.');
         return 0;
       }
-      if (!/^y(es)?$/i.test((await options.ask('Make these changes? [y/N] ')).trim())) {
+      if (!/^y(es)?$/i.test((await options.ask(question(result.changed.length, writesDraft))).trim())) {
         say('Nothing was changed.');
         return 0;
       }
@@ -266,9 +274,13 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     const check = verifyCleared(site.findings, now.findings, result.fix.expected);
     // A finding's key changes when its line does, so new drift is counted by kind, not by key.
     const of = (rows: Site['findings']['findings'], kind: string): number => rows.filter(f => f.kind === kind).length;
-    const fresh = [...new Set(now.findings.findings.map(f => f.kind))].reduce((n, kind) => n + Math.max(0, of(now.findings.findings, kind) - of(site.findings.findings, kind)), 0);
+    const fresh = [...new Set(now.findings.findings.map(f => f.kind))].flatMap(kind => {
+      const more = of(now.findings.findings, kind) - of(site.findings.findings, kind);
+      return more > 0 ? [`${more} ${kind}`] : [];
+    });
     todo(now.findings);
-    say(`Scan now: ${now.findings.findings.length} findings, ${site.findings.findings.length} before. ${check.cleared.length} of ${result.fix.expected.length} fixes confirmed.${fresh > 0 ? ` ${plural(fresh, 'finding')} more than before of some kind: look at them.` : ''}`);
+    const confirmed = result.fix.expected.length === 0 ? '' : ` ${check.cleared.length} of ${result.fix.expected.length} fixes confirmed.`;
+    say(`Scan now: ${now.findings.findings.length} findings, ${site.findings.findings.length} before.${confirmed}${fresh.length > 0 ? ` More than before: ${fresh.join(', ')}. See drift-scan/left-to-do.md.` : ''}`);
     say('What is left, and what the site still needs to draw the new elements, is in drift-scan/left-to-do.md.');
     return check.stillThere.length > 0 ? 1 : 0;
   } finally {
