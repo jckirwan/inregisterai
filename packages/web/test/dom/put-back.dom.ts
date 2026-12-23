@@ -62,6 +62,13 @@ pages.push(
   pageOf('mixed-box', { use: 'checkbox', props: { name: 'all', checked: bind('data.row.on'), mixed: bind('data.row.on') }, text: label, on: { change: save } }),
   pageOf('pair', { use: 'row', behaviours: [{ use: 'hold-together' }], slots: { items: [control('toggle-button', bind('data.row.on'), save), { use: 'button', text: { label: 'Pass' } }] } }),
 );
+const toggle = (path: string | undefined, answer?: unknown, on = false) => ({ use: 'toggle-button', props: { pressed: path === undefined ? on : bind(`data.row.${path}`) }, text: label, ...(answer === undefined ? {} : { on: { change: answer } }) });
+const group = (items: readonly unknown[], on: object = {}) => ({ use: 'row', props: { look: 'segments' }, behaviours: [{ use: 'press-one', with: { label: 'Side' } }], slots: { items }, on });
+pages.push(
+  pageOf('group-change', group([toggle('on', save), toggle('off', save), toggle('off', save)])),
+  pageOf('group-choose', group([toggle('on'), toggle('off'), toggle('off')], { choose: save })),
+  pageOf('group-unbound', group([toggle(undefined, undefined, true), toggle(undefined)], { choose: save })),
+);
 
 const calls: { settle(fails: boolean): void }[] = [];
 const client = {
@@ -85,6 +92,7 @@ function draw(page: string, on: boolean, signal?: AbortSignal) {
       reads += 1;
       return value;
     },
+    off: false,
     words: 'start',
   });
   const drawn = drawPage(target, { definition, page, data: { row: row(on) }, onAction: request => layer.run({ ...request, ...(signal === undefined ? {} : { signal }) }) });
@@ -198,6 +206,36 @@ const held = busy();
 stop.abort();
 await wait(10);
 seen['cancelled'] = { held, after: busy(), shows: pair.shows() };
+
+// A group where one is pressed at a time: a press unpresses another, so a save that failed shows both as the data says.
+const groups: Record<string, unknown> = {};
+for (const page of ['group-change', 'group-choose', 'group-unbound']) {
+  for (const fails of [true, false]) {
+    const one = draw(page, true);
+    await wait(5);
+    const all = (): boolean[] => [...one.target.querySelectorAll('button')].map(button => button.getAttribute('aria-pressed') === 'true');
+    const at = calls.length;
+    one.target.querySelectorAll('button')[1]!.click();
+    await wait(5);
+    const pressed = all();
+    await end(at, fails);
+    groups[`${page} ${fails ? 'fails' : 'works'}`] = [pressed, all()];
+  }
+}
+// Two presses out at once: the older one failing does not undo the newer one.
+const quick = draw('group-change', true);
+await wait(5);
+const sides = quick.target.querySelectorAll('button');
+const start = calls.length;
+sides[1]!.click();
+await wait(5);
+sides[2]!.click();
+await wait(5);
+await end(start, true);
+const middle = [...sides].map(one => one.getAttribute('aria-pressed') === 'true');
+await end(start + 1, true);
+groups['two'] = [middle, [...sides].map(one => one.getAttribute('aria-pressed') === 'true')];
+seen['groups'] = groups;
 
 console.log(JSON.stringify({ ...seen, errors }));
 process.exit(0);

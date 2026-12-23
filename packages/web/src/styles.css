@@ -1320,12 +1320,6 @@
     block-size: 1px;
     opacity: 0;
   }
-  & label:has(input:checked) {
-    background-color: var(--chosen-surface, var(--pick-surface));
-    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--chosen-line, var(--pick-line));
-    font-weight: var(--chosen-weight, 700);
-    @apply ir:ir-chosen-words;
-  }
   & label:has(input:focus-visible) {
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: -4px;
@@ -1341,6 +1335,8 @@
     box-shadow: none;
     min-block-size: 100%;
   }
+  /* One rule for both kinds of chosen segment, so the sheet carries its words' colours once. */
+  & label:has(input:checked),
   & > ir-toggle-button > button[aria-pressed='true'] {
     background-color: var(--chosen-surface, var(--pick-surface));
     box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--chosen-line, var(--pick-line));

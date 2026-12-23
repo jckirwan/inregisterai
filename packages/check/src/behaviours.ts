@@ -1,4 +1,5 @@
 import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isActionRef, isBind, isShaped, isWordRef, stepsOf, ownValue } from '@inregister/definition';
+import { raisedIn } from '@inregister/definition/raised';
 import type { BehaviourCard, BehaviourUse, BlockCard, CompositionNode, Definition } from '@inregister/definition';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -274,17 +275,56 @@ function checkHeldTogether(visit: Visit, atom: BlockCard, here: string, out: Pro
   if (held.count < 2 && !held.hidden) {
     out.push(error('IR158', `"hold-together" on "${atom.name}" in "${card.name}" has ${held.count === 0 ? 'no button' : 'one button'} inside it, so there is nothing to hold together.`, here, 'Put it on the "row" or "stack" round the buttons that share one save. A button alone already holds itself, so then take "hold-together" off.'));
   }
-  for (const one of nodesOf(inside)) {
-    if (one.each !== undefined && heldByNode(definition, one).count > 1) {
-      out.push(error('IR158', `"hold-together" on "${atom.name}" in "${card.name}" is round a list whose every item has buttons of its own, so one press would hold them all.`, here, 'Put "hold-together" inside the list, on the "row" or "stack" round the buttons of one item.'));
+  if (listsHeld(definition, inside)) {
+    out.push(error('IR158', `"hold-together" on "${atom.name}" in "${card.name}" is round a list whose every item has buttons of its own, so one press would hold them all.`, here, 'Put "hold-together" inside the list, on the "row" or "stack" round the buttons of one item.'));
+  }
+  const told = new Set<string>();
+  for (const { block, action } of savesUnheld(definition, inside, new Map(), new Map())) {
+    if (told.has(`${block} ${action}`)) continue;
+    told.add(`${block} ${action}`);
+    out.push(error('IR158', `"hold-together" in "${card.name}" has a "${block}" inside it that saves with "${action}", which it cannot hold. Only a button or a toggle button is held.`, here, `Move the "${block}" out of the "${atom.name}" that has "hold-together", or save from a "button" or a "toggle-button".`));
+  }
+}
+
+/** Whether a list whose every item has more than one button is among the nodes, or in a composition they use. */
+function listsHeld(definition: Definition, nodes: readonly CompositionNode[], within: readonly string[] = []): boolean {
+  for (const node of nodesOf(nodes)) {
+    if (node.each !== undefined && heldByNode(definition, node).count > 1) return true;
+    const used = usedBy(definition, node);
+    if (used?.kind === 'composition' && !within.includes(used.name) && listsHeld(definition, used.composition ?? [], [...within, used.name])) return true;
+  }
+  return false;
+}
+
+/**
+ * Each block among the nodes that saves and cannot be held, through every composition they use. A composition hands its events
+ * to whoever uses it, so what a use ties to an event is followed inside: `raises` are the events a save waits on by a raise,
+ * and `passes` those the composition lists and never raises, which are the event of a block inside it, passed on.
+ */
+function* savesUnheld(definition: Definition, nodes: readonly CompositionNode[], raises: ReadonlyMap<string, string>, passes: ReadonlyMap<string, string>, within: readonly string[] = []): Generator<{ readonly block: string; readonly action: string }> {
+  for (const node of nodesOf(nodes)) {
+    const used = usedBy(definition, node);
+    // A form's own button holds itself while the form saves (0083).
+    if (used === undefined || used.name === 'form' || CAN_BE_HELD.includes(used.name)) continue;
+    const saves = new Map<string, string>();
+    for (const [event, written] of Object.entries(node.on ?? {})) {
+      for (const ref of stepsOf(written)) {
+        if (typeof ref !== 'object' || ref === null) continue;
+        if (isActionRef(ref)) {
+          if (ownValue(definition.contract.actions, ref.action)?.call !== undefined) saves.set(event, ref.action);
+        } else if ('raise' in ref && raises.has(ref.raise)) saves.set(event, raises.get(ref.raise)!);
+      }
     }
-    const used = usedBy(definition, one);
-    if (used === undefined || used.name === 'form') continue;
-    const saves = Object.values(one.on ?? {}).flatMap(stepsOf).find(ref => typeof ref === 'object' && ref !== null && isActionRef(ref) && ownValue(definition.contract.actions, ref.action)?.call !== undefined);
-    const own = heldByNode(definition, { ...one, slots: {}, otherwise: [] } as CompositionNode);
-    if (saves !== undefined && own.count === 0 && !own.hidden) {
-      out.push(error('IR158', `"hold-together" in "${card.name}" has a "${used.name}" inside it that saves with "${isActionRef(saves) ? saves.action : ''}", which it cannot hold. Only a button or a toggle button is held.`, here, `Move the "${used.name}" out of the "${atom.name}" that has "hold-together", or save from a "button" or a "toggle-button".`));
+    if (used.kind !== 'composition') {
+      for (const [event, action] of passes) if (Object.hasOwn(used.events ?? {}, event)) saves.set(event, action);
+      for (const action of saves.values()) yield { block: used.name, action };
+      continue;
     }
+    if (within.includes(used.name)) continue;
+    const own = raisedIn(used.composition ?? []);
+    const through = new Map([...saves].filter(([event]) => own.has(event)));
+    const passed = new Map([...passes, ...[...saves].filter(([event]) => !own.has(event))]);
+    yield* savesUnheld(definition, used.composition ?? [], through, passed, [...within, used.name]);
   }
 }
 

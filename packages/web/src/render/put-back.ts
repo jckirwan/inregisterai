@@ -34,6 +34,21 @@ interface Presses {
 
 const controls = new WeakMap<EventTarget, Presses>();
 
+/** What a control raises on itself once it was put back. No card lists it: only `press-one` hears it, to press the one it unpressed. */
+export const PUT_BACK = 'ir-put-back';
+
+/**
+ * Shows a control as the page's data says. Bound to nothing, it shows `was`. Bound to a local value, it is left alone: the
+ * composition owns that value.
+ */
+export function showSaid(element: EventTarget, was: boolean): void {
+  const held = controls.get(element);
+  if (held === undefined) return;
+  const { written, value } = held.said();
+  if (isBind(written) && (written as Bind).$bind.startsWith('local.')) return;
+  (element as TurnsOver).putBack(isBind(written) ? String(value) === 'true' : was);
+}
+
 const turnsOver = (element: Element): element is TurnsOver => typeof (element as Partial<TurnsOver>).putBack === 'function';
 
 /** Keeps what the page says of a control the drawer made, for one that turns itself over. `said` is asked for its setting. */
@@ -57,11 +72,12 @@ export function followPress(event: Event, run: Promise<boolean>, gone: () => boo
   if (held.newest?.event !== event) held.newest = { event, failed: false };
   void run.then(done => {
     held.out -= 1;
-    if (done) held.good = value;
-    else if (held.newest?.event === event) held.newest.failed = true;
+    const newest = held.newest?.event === event ? held.newest : undefined;
+    // Heard twice, a press worked only when both of its runs did.
+    if (done && newest?.failed !== true) held.good = value;
+    else if (!done && newest !== undefined) newest.failed = true;
     if (held.newest?.failed !== true || gone()) return;
-    const { written, value: now } = held.said();
-    if (isBind(written) && (written as Bind).$bind.startsWith('local.')) return;
-    (element as TurnsOver).putBack(isBind(written) ? String(now) === 'true' : held.good);
+    showSaid(element as Element, held.good);
+    (element as Element).dispatchEvent(new CustomEvent(PUT_BACK, { bubbles: true, composed: true }));
   });
 }

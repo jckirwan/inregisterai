@@ -231,4 +231,18 @@ describe('IR158 buttons held together (0093)', () => {
     expect(found([together([{ use: 'row', ...each, slots: { items: [star, button] } }])])[0]).toContain('hold them all');
     expect(found([together([star, button, { use: 'checkbox', props: { name: 'all' }, text: { label: words }, on: { change: save } }])])[0]).toContain('a "checkbox" inside it that saves');
   });
+
+  test('a list, or a control that cannot be held, inside a composition is found as well', () => {
+    const tick: CompositionNode = { use: 'checkbox', props: { name: 'all' }, text: { label: words }, on: { change: { raise: 'marked' } } };
+    const made = (parts: readonly CompositionNode[], use: Partial<CompositionNode>) =>
+      checkWith(d => {
+        addComposite(d, { name: 'marks', events: { marked: { type: 'object', properties: {} } }, composition: parts } as never);
+        addComposite(d, { name: 'held-marks', composition: [together([{ use: 'marks', ...use }])] } as never);
+      }).filter(problem => problem.code === 'IR158').map(problem => problem.message);
+    expect(made([{ use: 'stack', each: { $bind: 'props.rows' }, as: 'row', key: { $bind: 'row.id' }, slots: { items: [star, button] } }], {})[0]).toContain('hold them all');
+    expect(made([tick, star, button], { on: { marked: save } })[0]).toContain('a "checkbox" inside it that saves with "team.invite"');
+    // Tied to no save, or raised by a button, there is nothing to say.
+    expect(made([tick, star, button], {})).toEqual([]);
+    expect(made([{ ...star, on: { change: { raise: 'marked' } } }, button], { on: { marked: save } })).toEqual([]);
+  });
 });

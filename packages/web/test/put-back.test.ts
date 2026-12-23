@@ -48,6 +48,19 @@ test('a text field keeps what was typed, and a mixed box is mixed again', () => 
   expect(seen['mixed']).toEqual([false, true, true] as never);
 });
 
+test('in a group where one is pressed, the one that was unpressed is pressed again', () => {
+  const [left, middle, right] = [[true, false, false], [false, true, false], [false, false, true]];
+  expect(seen['groups']).toEqual({
+    'group-change fails': [middle, left],
+    'group-change works': [middle, middle],
+    'group-choose fails': [middle, left],
+    'group-choose works': [middle, middle],
+    'group-unbound fails': [[false, true], [true, false]],
+    'group-unbound works': [[false, true], [false, true]],
+    two: [right, left],
+  });
+});
+
 test('a run that is cancelled lets go of its group, and the star goes back', () => {
   expect(seen['cancelled']).toEqual({ held: [true, true], after: [false, false], shows: false });
 });

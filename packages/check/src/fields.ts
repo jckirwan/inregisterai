@@ -3,6 +3,7 @@ import type { Definition } from '@inregister/definition';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
+import type { Card } from './walk.ts';
 
 /** The block that names a field. */
 const LABEL = 'field-label';
@@ -22,6 +23,16 @@ function keyOf(value: unknown): { key: string; shown: string } {
   return { key: `value:${String(value)}`, shown: String(value) };
 }
 
+/** Whether a card holds a label for its own `field` setting, so whoever uses it needs no other. */
+function labelsItself(definition: Definition, card: Card): boolean {
+  let found = false;
+  walkCard(definition, card, ({ node }) => {
+    const value: unknown = node.props?.['for'];
+    if (node.use === LABEL && isBind(value) && value.$bind === 'props.field') found = true;
+  });
+  return found;
+}
+
 /**
  * The blocks whose `field` says a label names them: a button, and a block that passes its own `field` setting on to one,
  * such as a menu. The pass itself is not asked for a label: the card that uses the block is.
@@ -32,7 +43,7 @@ function namedByLabel(definition: Definition): ReadonlySet<string> {
   while (size !== found.size) {
     size = found.size;
     for (const card of allCards(definition)) {
-      if (found.has(card.name)) continue;
+      if (found.has(card.name) || labelsItself(definition, card)) continue;
       walkCard(definition, card, ({ node }) => {
         const value: unknown = node.props?.['field'];
         if (node.use !== undefined && found.has(node.use) && isBind(value) && value.$bind === 'props.field') found.add(card.name);
@@ -63,7 +74,7 @@ export function checkFields(definition: Definition): Problem[] {
       if (used === undefined) return;
       const settings = used.props?.properties ?? {};
       const given: Readonly<Record<string, unknown>> = node.props ?? {};
-      const labelled = used.text?.['label'] !== undefined;
+      const labelled = used.text?.['label'] !== undefined || ('field' in settings && labelsItself(definition, used));
       if ('field' in settings && given['field'] !== undefined) fields.push({ ...keyOf(given['field']), block: used.name, where, labelled });
       for (const name of fieldSettings(used)) {
         if (ownValue(given, name) === undefined) continue;

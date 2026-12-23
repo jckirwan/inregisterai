@@ -9,11 +9,13 @@ interface Holdable extends Element {
 
 const canHold = (one: Element): one is Holdable => typeof (one as Partial<Holdable>).holdShared === 'function';
 
-/** Every block inside that can be held, in a part's shadow root too. */
-function* holdable(root: ParentNode): Generator<Holdable> {
+/** Every block inside that can be held, in a part's shadow root too. `into` is told of each such root. */
+function* holdable(root: ParentNode, into: (root: ShadowRoot) => void): Generator<Holdable> {
   for (const one of root.querySelectorAll('*')) {
     if (canHold(one)) yield one;
-    if (one.shadowRoot !== null) yield* holdable(one.shadowRoot);
+    if (one.shadowRoot === null) continue;
+    into(one.shadowRoot);
+    yield* holdable(one.shadowRoot, into);
   }
 }
 
@@ -37,7 +39,8 @@ export const behaviour: Behaviour = {
     function hold(run: Promise<unknown>): void {
       const group = runs.get(run);
       if (group === undefined) return;
-      for (const one of holdable(element)) if (one !== group.from && !group.held.has(one)) group.held.set(one, one.holdShared());
+      // A change inside a part's shadow root is not seen from outside it, so each root is watched too.
+      for (const one of holdable(element, root => watch?.observe(root, { childList: true, subtree: true }))) if (one !== group.from && !group.held.has(one)) group.held.set(one, one.holdShared());
     }
 
     function release(run: Promise<unknown>): void {

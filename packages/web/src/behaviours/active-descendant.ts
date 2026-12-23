@@ -46,7 +46,7 @@ export const behaviour: Behaviour = {
       mark();
       active?.scrollIntoView?.({ block: 'nearest' });
     };
-    const ask = (wanted: boolean): void => context.raise('open', { open: wanted });
+    const ask = (wanted: boolean): void => void context.raise('open', { open: wanted });
     const settle = (words: string): void => {
       if (field === null) return;
       field.value = words;

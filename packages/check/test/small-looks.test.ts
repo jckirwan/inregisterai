@@ -1,6 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode, Definition } from '@inregister/definition';
-import { checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import { addComposite, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
@@ -32,6 +32,19 @@ describe('a button named by a label above it (#369)', () => {
       expect(codes(found)).toEqual(['IR118']);
       expect(found[0]?.message).toContain('points at nothing');
     }
+  });
+
+  test('a composition that labels its own field needs no other label, and one that does not still does', () => {
+    const own = { $bind: 'props.field' };
+    const using = (parts: readonly CompositionNode[]) =>
+      codes(checkWith(d => {
+        const it = d as Mutable<Definition>;
+        addComposite(it, { name: 'sort-menu', props: { type: 'object', properties: { field: { type: 'string', description: 'Its name on the page.' } }, required: ['field'] }, composition: parts } as never);
+        (it.entries['atoms-page']?.composition as CompositionNode[]).push({ use: 'sort-menu', props: { field: 'sort' } });
+      })).filter(code => code === 'IR118');
+    const menu = { ...node('menu', {}), props: { field: own } } as CompositionNode;
+    expect(using([{ ...label(''), props: { for: own } } as CompositionNode, menu])).toEqual([]);
+    expect(using([menu])).toEqual(['IR118']);
   });
 
   test('IR117 a label that points at no field', () => {
