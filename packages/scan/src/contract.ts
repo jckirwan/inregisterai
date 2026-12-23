@@ -50,18 +50,20 @@ export function readRtkEndpoints(source: string): KnownCall[] {
  * a slug, whose hyphenated pieces are all words or short numbers. A value filled in by the code is not counted.
  */
 function isKey(part: string): boolean {
-  const written = part.replace(/\$\{[^}]*\}?|\{[^}]*\}/g, '');
+  const written = part.replace(/\$\{[^{}]*\}?|\{[^{}]*\}/g, '');
   if (written.length < 20 || !/[A-Za-z]/.test(written) || !/\d/.test(written)) return false;
   return !written.split('-').every(piece => /^(?:[A-Za-z]*|\d{1,4})$/.test(piece));
 }
 
-/** An address with nothing secret in it: no name and password before the host, no key in its path, and no value of a query field named like a key. */
+const noKeys = (text: string, between: RegExp): string => text.split(between).map(part => (isKey(part) ? '...' : part)).join('');
+
+/**
+ * An address with nothing secret in it: no name and password before the host, no key in its path, and no value in its
+ * query or after its `#`. The names stay.
+ */
 export function redactAddress(address: string): string {
-  const [, origin = '', path = '', rest = ''] = /^((?:[a-z][a-z\d+.-]*:)?\/\/[^/?#]*)?((?:\$\{[^}]*\}|[^?#])*)(.*)$/is.exec(address) ?? [];
-  const clean = path.split('/').map(part => (isKey(part) ? '...' : part)).join('/');
-  return `${origin}${clean}${rest}`
-    .replace(/^([a-z][a-z\d+.-]*:)?\/\/[^/?#]*@/i, '$1//')
-    .replace(/([?&#][^=&#]*(?:key|token|secret|password|passwd|pwd|auth|sig|session|code)[^=&#]*=)[^&#]*/gi, '$1...');
+  const [, origin = '', path = '', rest = ''] = /^((?:[a-z][a-z\d+.-]*:)?\/\/[^/?#]*)?((?:\$\{[^{}]*\}|[^?#])*)([\s\S]*)$/i.exec(address) ?? [];
+  return `${origin.replace(/\/\/.*@/, '//')}${noKeys(path, /(\/)/)}${noKeys(rest.replace(/=[^&#]*/g, '=...'), /([?&#/=])/)}`;
 }
 
 /** Says whether an address is one the settings allow, such as a third-party or dev-server address. */

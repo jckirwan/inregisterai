@@ -46,17 +46,36 @@ const SIGNS: readonly Sign[] = [
   { tool: 'Auth0', module: /^@auth0\/.+$/ },
 ];
 
-/** An import or export from a module, a bare import, or `require()` and `import()`. The quote must close on the same line. */
-const IMPORT = /^[ \t]*(?:import|export)\b([^'"`;()]*?)\bfrom\s*['"]([^'"\n]+)['"]|^[ \t]*import\s*['"]([^'"\n]+)['"]|(?<![\w$.'"`])(?:require|import)\s*\(\s*['"]([^'"\n]+)['"]/gm;
+/**
+ * An import or export from a module, a bare import, or `require()` and `import()`. The quote must close on the same line.
+ * The clause holds no `=` and is bounded, so reading stays in step with the size of the file.
+ */
+const IMPORT = /^[ \t]*(?:import|export)\b([^'"`;()=]{0,2000}?)\bfrom\s*['"]([^'"\n]+)['"]|^[ \t]*import\s*['"]([^'"\n]+)['"]|(?<![\w$.'"`])(?:require|import)\s*\(\s*['"]([^'"\n]+)['"]/gm;
 
 const WITH_SCRIPT_BLOCKS = /\.(?:vue|svelte|astro|html?|php)$/i;
+
+/** What is inside each `<script>` element, found by walking forward once. */
+function scripts(source: string): string[] {
+  const open = /<script\b/gi;
+  const close = /<\/script>/gi;
+  const found: string[] = [];
+  while (open.exec(source) !== null) {
+    const start = source.indexOf('>', open.lastIndex);
+    if (start === -1) break;
+    close.lastIndex = start;
+    const end = close.exec(source);
+    if (end === null) break;
+    found.push(source.slice(start + 1, end.index));
+    open.lastIndex = close.lastIndex;
+  }
+  return found;
+}
 
 /** The script of a file: all of it, or only what is in `<script>` elements (and Astro's front matter) for a markup file. */
 function scriptOf(file: string, source: string): string {
   if (!WITH_SCRIPT_BLOCKS.test(file)) return source;
-  const parts = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1] ?? '');
   const front = /^---\n([\s\S]*?)\n---/.exec(source)?.[1];
-  return [...(front === undefined ? [] : [front]), ...parts].join('\n');
+  return [...(front === undefined ? [] : [front]), ...scripts(source)].join('\n');
 }
 
 /** Cheap words one of which every sign needs, so most files are not looked at twice. */

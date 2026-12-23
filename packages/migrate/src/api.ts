@@ -102,7 +102,7 @@ function resolveImport(from: string, module: string, files: ReadonlySet<string>,
 function instancesIn(code: string): { local: Map<string, Instance>; exported: Map<string, Instance> } {
   const local = new Map<string, Instance>();
   const exported = new Map<string, Instance>();
-  const create = /(?:(export\s+default)|(export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;\n]+)?=|(this\.[A-Za-z_$][\w$]*)\s*=)\s*(axios|ofetch|\$fetch)\s*\.\s*create\s*\(/g;
+  const create = /(?:(export\s+default)|(export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;\n]{1,200})?=|(this\.[A-Za-z_$][\w$]*)\s*=)\s*(axios|ofetch|\$fetch)\s*\.\s*create\s*\(/g;
   for (const match of code.matchAll(create)) {
     const fields = fieldsOf(partsAt(code, match.index + match[0].length - 1)?.[0]);
     const instance: Instance = { kind: match[5] === 'axios' ? 'axios' : 'ofetch', ...baseOf(fields?.get('baseURL') ?? fields?.get('baseUrl')) };
@@ -112,13 +112,13 @@ function instancesIn(code: string): { local: Map<string, Instance>; exported: Ma
     local.set(name, instance);
     if (match[2] !== undefined) exported.set(name, instance);
   }
-  for (const [name, instance] of local) {
-    if (new RegExp(`export\\s+default\\s+${name.replace(/[.$]/g, '\\$&')}(?![\\w$.])`).test(code)) exported.set('default', instance);
-    for (const block of code.matchAll(/export\s*\{([^}]*)\}/g)) {
-      for (const part of (block[1] ?? '').split(',')) {
-        const [was, as] = part.trim().split(/\s+as\s+/);
-        if (was === name) exported.set(as ?? name, instance);
-      }
+  const defaults = new Set([...code.matchAll(/export\s+default\s+([A-Za-z_$][\w$.]*)/g)].map(match => match[1]));
+  for (const [name, instance] of local) if (defaults.has(name)) exported.set('default', instance);
+  for (const block of code.matchAll(/export\s*\{([^{}]*)\}/g)) {
+    for (const part of (block[1] ?? '').split(',')) {
+      const [was = '', as] = part.trim().split(/\s+as\s+/);
+      const instance = local.get(was);
+      if (instance !== undefined) exported.set(as ?? was, instance);
     }
   }
   return { local, exported };
@@ -131,16 +131,23 @@ function namesSent(expression: string | undefined): string[] {
 
 const SEND_SECOND = ['post', 'put', 'patch'];
 
-/** Every call made on one name in one file: what can be read, and why the rest cannot. */
-function callsOn(file: string, code: string, name: string, instance: Instance, recipe: Recipe, pending: Pending[], unread: (note: Note) => void): void {
-  const escaped = name.replace(/[.$]/g, '\\$&');
-  const pattern = new RegExp(`(?<![\\w$.])${escaped}\\s*(?:\\.\\s*(get|post|put|patch|delete|head|request)\\s*)?(?:<[^()]*?>\\s*)?\\(`, 'g');
-  for (const match of code.matchAll(pattern)) {
+/** A name, a verb when there is one, type arguments, and the bracket. */
+const CALL = /(?<![\w$.])((?:this\.)?[A-Za-z_$][\w$]*)\s*(?:\.\s*(get|post|put|patch|delete|head|request)\s*)?(?:<[^()]{0,200}?>\s*)?\(/g;
+
+const recipeOf = (instance: Instance): Recipe => (instance.kind === 'axios' ? 'api-axios' : instance.kind === 'wordpress' ? 'api-wordpress' : 'api-query-functions');
+
+/** Every call one file makes on the names that call: what can be read, and why the rest cannot. */
+function callsIn(file: string, code: string, bindings: ReadonlyMap<string, Instance>, pending: Pending[], unread: (recipe: Recipe, note: Note) => void): void {
+  for (const match of code.matchAll(CALL)) {
+    const name = match[1] ?? '';
+    const instance = bindings.get(name);
+    if (instance === undefined) continue;
+    const recipe = recipeOf(instance);
     const line = lineAt(code, match.index);
-    const refuse = (reason: string): void => unread({ file, line, what: `A call on ${name} is not in the contract: ${reason}.` });
+    const refuse = (reason: string): void => unread(recipe, { file, line, what: `A call on ${name} is not in the contract: ${reason}.` });
     const args = partsAt(code, match.index + match[0].length - 1);
     if (args === undefined || args.length === 0) continue;
-    const verb = match[1] === 'request' ? undefined : match[1];
+    const verb = match[2] === 'request' ? undefined : match[2];
     // `api({ url, method })`, or `api(url, options)`.
     const config = verb === undefined && args[0]?.startsWith('{') === true ? fieldsOf(args[0]) : undefined;
     const options = config ?? (verb === undefined ? fieldsOf(args[1]) : undefined);
@@ -191,14 +198,14 @@ export interface Endpoint {
 
 /** The endpoints a file of RTK Query defines. */
 export function rtkEndpoints(code: string): Endpoint[] {
-  const starts = [...code.matchAll(/\b([A-Za-z_$][\w$]*)\s*:\s*[A-Za-z_$][\w$]*\s*\.\s*(query|mutation)\s*[<(]/g)];
+  const starts = [...code.matchAll(/(?<![\w$])([A-Za-z_$][\w$]*)\s*:\s*[A-Za-z_$][\w$]*\s*\.\s*(query|mutation)\s*[<(]/g)];
   return starts.map((start, i): Endpoint => {
     const body = code.slice(start.index, starts[i + 1]?.index ?? code.length);
     const [, name = '', kind] = start;
     const at = { name, kind: kind === 'mutation' ? ('mutation' as const) : ('query' as const), line: lineAt(code, start.index) };
     const refuse = (reason: string): Endpoint => ({ ...at, read: { reason } });
     if (/\bqueryFn\b/.test(body)) return refuse('it runs a function of its own');
-    const quoted = /(?:\burl\s*:|\bquery\s*:\s*(?:async\s*)?(?:\([^)]*\)|[\w$]+)\s*=>)\s*(['"`])((?:(?!\1)[^\\]|\\.)*)\1(\s*\+)?/.exec(body);
+    const quoted = /(?:\burl\s*:|\bquery\s*:\s*(?:async\s*)?(?:\([^)]{0,300}\)|[\w$]+)\s*=>)\s*(['"`])((?:(?!\1)[^\\]|\\.){0,2000})\1(\s*\+)?/.exec(body);
     if (quoted === null || quoted[3] !== undefined) return refuse(NOT_WRITTEN);
     const written = quoted[2] ?? '';
     const address = readAddress(/^(?:\/|https?:|\$\{)/.test(written) ? written : `/${written}`, quoted[1] === '`');
@@ -208,13 +215,44 @@ export function rtkEndpoints(code: string): Endpoint[] {
   });
 }
 
+/**
+ * A document with its comments, its strings and its `${...}` blanked, keeping every newline: they say nothing about the
+ * operations, and a default value is a value from the source. Walks forward once.
+ */
+function quiet(document: string): string {
+  const out = document.split('');
+  let braces = true;
+  let i = 0;
+  while (i < document.length) {
+    const char = document.charAt(i);
+    let to = i;
+    if (document.startsWith('"""', i)) {
+      const close = document.indexOf('"""', i + 3);
+      to = close === -1 ? document.length : close + 3;
+    } else if (char === '"') {
+      to = i + 1;
+      while (to < document.length && document.charAt(to) !== '"' && document.charAt(to) !== '\n') to += document.charAt(to) === '\\' ? 2 : 1;
+      to += 1;
+    } else if (char === '#') {
+      const close = document.indexOf('\n', i);
+      to = close === -1 ? document.length : close;
+    } else if (braces && document.startsWith('${', i)) {
+      const close = document.indexOf('}', i);
+      if (close === -1) braces = false;
+      else to = close + 1;
+    }
+    if (to === i) i += 1;
+    else for (; i < to && i < out.length; i++) if (out[i] !== '\n') out[i] = ' ';
+  }
+  return out.join('');
+}
+
 /** The operations of one GraphQL document, as reads and writes, with what each takes. */
 function operationsIn(file: string, document: string, firstLine: number): Note[] {
-  // Comments and strings say nothing about the operations, and a default value is a value from the source.
-  const text = document.replace(/"""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"|#[^\n]*|\$\{[^}]*\}/g, found => found.replace(/[^\n]/g, ' '));
+  const text = quiet(document);
   const notes: Note[] = [];
   let depth = 0;
-  for (const match of text.matchAll(/\b(query|mutation|subscription)\b\s*([_A-Za-z]\w*)?\s*(?:\(([^()]*)\))?|[{}()]/g)) {
+  for (const match of text.matchAll(/\b(query|mutation|subscription)\b(?:\s+([_A-Za-z]\w*))?(?:\s*\(([^()]*)\))?|[{}()]/g)) {
     if (match[0] === '{' || match[0] === '(') depth += 1;
     else if (match[0] === '}' || match[0] === ')') depth -= 1;
     else if (depth === 0) {
@@ -322,7 +360,7 @@ export function readApi(sources: readonly SourceFile[], aliases: readonly Alias[
     }
 
     if (/\.(?:graphql|gql)$/.test(file)) documents.push(...operationsIn(file, text, 1));
-    for (const match of code.matchAll(/(?<![\w$.])(?:gql|graphql)\s*(?:\(\s*)?`([^`]*)`/g)) {
+    for (const match of code.matchAll(/(?<![\w$.])(?:gql|graphql)(?:\s*\()?\s*`([^`]*)`/g)) {
       documents.push(...operationsIn(file, match[1] ?? '', lineAt(code, match.index + match[0].indexOf('`'))));
     }
     if (!BINDING_FILE.test(file)) continue;
@@ -339,7 +377,7 @@ export function readApi(sources: readonly SourceFile[], aliases: readonly Alias[
         pending.push({ recipe: 'api-rtk-query', at: { file, line }, method, address, ...(rtkBase === undefined || address.origin !== undefined ? {} : { base: rtkBase }), from: 'rtk-query', sends: [] });
       }
     }
-    for (const match of code.matchAll(/(?<![\w$.])useSWR\s*(?:<[^()]*?>)?\(\s*(['"])\/[^'"\n]*\1/g)) {
+    for (const match of code.matchAll(/(?<![\w$.])useSWR\s*(?:<[^()]{0,200}?>)?\(\s*(['"])\/[^'"\n]*\1/g)) {
       entry('api-query-functions').unread.push({ file, line: lineAt(code, match.index), what: 'A call by an SWR key is not in the contract: what its fetcher sends is not read.' });
     }
 
@@ -358,12 +396,10 @@ export function readApi(sources: readonly SourceFile[], aliases: readonly Alias[
       }
     }
     if (!bindings.has('$fetch')) bindings.set('$fetch', { kind: 'ofetch' });
-    const recipeOf = (instance: Instance): Recipe => (instance.kind === 'axios' ? 'api-axios' : instance.kind === 'wordpress' ? 'api-wordpress' : 'api-query-functions');
-    for (const [name, instance] of bindings) {
-      // The scan already reports calls on these names, and the draft reads them from its findings.
-      if (name === 'axios' || name === 'fetch') continue;
-      callsOn(file, code, name, instance, recipeOf(instance), pending, note => entry(recipeOf(instance)).unread.push(note));
-    }
+    // The scan already reports calls on these names, and the draft reads them from its findings.
+    bindings.delete('axios');
+    bindings.delete('fetch');
+    callsIn(file, code, bindings, pending, (recipe, note) => entry(recipe).unread.push(note));
     const nameless = /\baxios\s*\.\s*create\s*\([^()]*\)\s*\.\s*(?:get|post|put|patch|delete|head|request)\b/.exec(code);
     if (nameless !== null) entry('api-axios').unread.push({ file, line: lineAt(code, nameless.index), what: 'A call made straight on a new axios instance is not in the contract: give the instance a name.' });
     const first = own[0]?.[1];
