@@ -199,6 +199,13 @@ describe('a secret in a setting that holds an address is refused, on every atom'
     const definition = { contract: { state: { kept: {} }, calls: {}, apis: {}, actions: {} }, owners: {}, entries: { ...SAMPLE.entries, page: { name: 'page', level: 'page', kind: 'composition', composition: [{ use, props: { [name]: bind('state.kept.token') } }] } } };
     expect(traceValues(definition as never).links.size).toBe(1);
   });
+
+  // A site's own block, from before cards said it, or from someone who forgot.
+  test.each([['href', 1], ['src', 1], ['poster', 1], ['to', 1], ['label', 0]])('%s on a card that marks no address', (name, found) => {
+    const own = { name: 'own-link', level: 'atom', kind: 'coded', control: 'a', props: { type: 'object', properties: { [name]: { type: 'string' } } } };
+    const definition = { contract: { state: { kept: {} }, calls: {}, apis: {}, actions: {} }, owners: {}, entries: { 'own-link': own, page: { name: 'page', level: 'page', kind: 'composition', composition: [{ use: 'own-link', props: { [name]: bind('state.kept.token') } }] } } };
+    expect(traceValues(definition as never).links.size).toBe(found);
+  });
 });
 
 // Slot content is walked once where it is drawn: walked twice at each level, 30 levels would never end.

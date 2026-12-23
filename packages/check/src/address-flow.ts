@@ -256,10 +256,15 @@ const QUERY = /^([?#&]|(\/|[a-z][a-z0-9+.-]*:\/\/)\S*[?#])\S*$/i;
 /** Does a setting hold an address, or a group with one in it, such as a picture? A browser asks for it, and may keep it. */
 const holdsAddress = (shape: Schema): boolean => shape.format === 'route' || shape.format === 'address' || Object.values(shape.properties ?? {}).some(holdsAddress);
 
-/** Does this card say the setting is an address? */
+/** The settings HTML itself takes as addresses. A site's own card may not say so, and they are addresses all the same. */
+const ADDRESS_NAMES: ReadonlySet<string> = new Set(['href', 'src', 'poster', 'captions']);
+
+/** Is this setting an address? By what the card says, or by its name. */
 const isAddressProp = (card: BlockCard | PageCard | undefined, name: string): boolean => {
-  const shape = card === undefined || isPage(card) ? undefined : ownValue(card.props?.properties, name);
-  return shape !== undefined && holdsAddress(shape);
+  if (ADDRESS_NAMES.has(name)) return true;
+  if (card === undefined || isPage(card)) return false;
+  const shape = ownValue(card.props?.properties, name);
+  return (name === 'to' && card.control === 'a') || (shape !== undefined && holdsAddress(shape));
 };
 
 export interface Trace {
