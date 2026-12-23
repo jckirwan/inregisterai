@@ -473,8 +473,12 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   }
 
   async function load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>> {
+    const since = signIn.left();
     const each = loading(page);
-    return Object.fromEntries(await Promise.all(Object.entries(each).map(async ([name, answer]): Promise<[string, unknown]> => [name, await answer])));
+    const answers = Object.fromEntries(await Promise.all(Object.entries(each).map(async ([name, answer]): Promise<[string, unknown]> => [name, await answer])));
+    // One that came in time is still theirs when they left while another was on its way.
+    if (signIn.used && signIn.left() !== since && Object.values(page.data ?? {}).some(signIn.theirs)) throw new Error(`The visitor changed, so the answers of the page "${page.name}" are not given.`);
+    return answers;
   }
 
   return {
