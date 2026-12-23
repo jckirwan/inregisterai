@@ -41,7 +41,7 @@ describe('a second copy, or another release', () => {
     for (const key of ['devOlder', 'devOlderHandedIn']) {
       expect(seen[key]).toContain('from another release');
       expect(seen[key]).toContain('0.6.0');
-      expect(seen[key]).toContain('0.13.0');
+      expect(seen[key]).toContain('0.13.1');
     }
   });
 
@@ -50,7 +50,7 @@ describe('a second copy, or another release', () => {
     expect(seen['prodOlder again']).toBe('ok');
     expect(seen['prodWarned']).toBe(1);
     expect(seen['prodWarning']).toContain('0.6.0');
-    expect(seen['prodWarning']).toContain('0.13.0');
+    expect(seen['prodWarning']).toContain('0.13.1');
     // Warn only (0051): a stray sheet of a newer release may hold classes the shared one lacks, so it is not switched off.
     expect(seen['prodLeftOn']).toBe(true);
   });
@@ -61,7 +61,7 @@ describe('a second copy, or another release', () => {
   });
 
   test('a sheet of another release than the runtime is refused', () => {
-    expect(seen['devSheetOfAnotherRelease']).toContain('the atoms stylesheet is from release 0.6.0, and the runtime is from release 0.13.0');
+    expect(seen['devSheetOfAnotherRelease']).toContain('the atoms stylesheet is from release 0.6.0, and the runtime is from release 0.13.1');
   });
 
   test('a page that links its own sheets is checked when a block meets them', () => {

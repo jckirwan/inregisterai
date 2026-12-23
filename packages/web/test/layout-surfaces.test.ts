@@ -62,8 +62,8 @@ describe('cards react to hover, focus and a press (#65)', () => {
   });
 });
 
-describe('a card that draws nothing does not clip what it holds (#373)', () => {
-  const overflow = (name: string): string[] => (seen.flushCards[name] ?? []).filter(one => one === 'ir:overflow-hidden' || one === 'ir:ir-clip-tier');
+describe('a bare card does not clip what it holds (#373)', () => {
+  const overflow = (name: string): string[] => (seen.flushCards[name] ?? []).filter(one => one === 'ir:overflow-hidden');
 
   test('a bare card with no room of its own clips nothing, and still shrinks as it did', () => {
     for (const name of ['bare', 'bareNoShadow']) {
@@ -76,18 +76,8 @@ describe('a card that draws nothing does not clip what it holds (#373)', () => {
     for (const name of ['bareShadow', 'bareLift', 'barePicked', 'bareTone', 'pickedLater']) expect(overflow(name)).toEqual(['ir:overflow-hidden']);
   });
 
-  test("a plain card leaves it to the brand, since only the brand's settings take its edge away", () => {
-    expect(overflow('plain')).toEqual(['ir:ir-clip-tier']);
-    expect(seen.flushCards['plain']).toContain('ir:min-w-0');
-    for (const name of ['plainShadow', 'plainLift', 'plainPicked']) expect(overflow(name)).toEqual(['ir:overflow-hidden']);
-    const clip = utility('ir-clip-tier');
-    expect(clip).toContain('overflow: hidden');
-    expect(clip).toContain('@container style(--tier-border-width: 0px) or style(--tier-border-width: 0) or style(--color-line: transparent)');
-    expect(clip).toContain('overflow: visible');
-  });
-
   test('every other card keeps to its corners, and a card with room of its own never clipped', () => {
-    for (const name of ['normal', 'dashed', 'overlay', 'menu', 'tip', 'raised']) expect(overflow(name)).toEqual(['ir:overflow-hidden']);
+    for (const name of ['normal', 'plain', 'plainShadow', 'plainLift', 'plainPicked', 'dashed', 'overlay', 'menu', 'tip', 'raised']) expect(overflow(name)).toEqual(['ir:overflow-hidden']);
     expect(overflow('roomy')).toEqual([]);
   });
 });

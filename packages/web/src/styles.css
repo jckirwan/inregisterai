@@ -207,18 +207,6 @@
 }
 
 /*
- * A plain card with no room of its own keeps what it holds to its corners. A brand with no tier edge, or a see-through line,
- * draws nothing there on the page's own surface, so nothing is cut (issue 373). The query reads the brand's settings from the card's
- * parent. A browser that does not read style queries clips as before.
- */
-@utility ir-clip-tier {
-  overflow: hidden;
-  @container style(--tier-border-width: 0px) or style(--tier-border-width: 0) or style(--color-line: transparent) {
-    overflow: visible;
-  }
-}
-
-/*
  * A ring and a glow round a picture. A `ring` step and a `glow` step each set one shadow, read from the brand,
  * and this draws both together. A step left out draws nothing, so a picture with only a glow has no ring.
  */
