@@ -400,3 +400,9 @@ describe('through the contract layer and its maps', () => {
     held.close();
   });
 });
+
+test('a long run of unclosed shortcodes is read in time that grows with its size', () => {
+  const from = performance.now();
+  wordpressRichText(`<p>${'[a b='.repeat(50_000)}</p>`, options);
+  expect(performance.now() - from).toBeLessThan(5000);
+}, 60_000);

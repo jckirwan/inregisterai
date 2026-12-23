@@ -78,7 +78,7 @@ const PLAIN = new Set(['span', 'font']);
 /** Deeper than this is not an article, and would only spend the stack. */
 const DEEPEST = 60;
 /** `[name attr="x"]` or `[/name]`: a shortcode whose plugin did not turn it into HTML. */
-const SHORTCODE = /\[\/[a-z][\w-]*\]|\[[a-z][\w-]*\s+[\w-]+=[^\]]*\]/i;
+const SHORTCODE = /\[\/[a-z][\w-]{0,60}\]|\[[a-z][\w-]{0,60}\s{1,20}[\w-]{1,60}=[^\]]{0,500}\]/i;
 
 interface Look {
   readonly bold?: boolean;
