@@ -9,7 +9,7 @@ Copy `connector.ts` into your code. Give it one function for each call you move.
 
 ```ts
 const connector = reduxApiConnector({
-  'books.list': (_input, { signal }) => api.getBooks(store.getState().session.token, { signal }),
+  'books.list': (_input, { signal }) => api.getBooks({ signal }),
   'books.add': input => api.addBook(input).then(response => response.data), // the body, not the wrapper
 });
 const client = createClient({ baseUrl: '', connector }); // or connectors: { shop: connector }

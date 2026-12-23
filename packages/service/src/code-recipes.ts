@@ -1,5 +1,5 @@
 /**
- * Recipes that are code (0062): `kind: "api"`, a connector that registers a site's own tool into the contract, and
+ * Recipes that are code (0096, which widens what 0062 calls a recipe): `kind: "api"`, a connector that registers a site's own tool into the contract, and
  * `kind: "sign-in"`, code for the site's server. A folder `recipes/api-<name>/` or `recipes/sign-in-<name>/` holds
  * `recipe.json`, `README.md` and the files it names. The registry reads them as text and gives them to an AI tool. It
  * never runs, imports or registers them: the site adds them to its own code.

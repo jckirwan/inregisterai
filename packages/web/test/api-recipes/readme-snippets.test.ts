@@ -78,7 +78,7 @@ const OWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'api-redux': {
     reduxApiConnector: "import { reduxApiConnector } from './connector.ts';",
     markOld: "import { markOld } from './mark-old.ts';",
-    api: 'declare const api: { getBooks(token: string, options: { signal?: AbortSignal | undefined }): Promise<unknown>; addBook(input: Readonly<Record<string, unknown>>): Promise<{ data: unknown }> };',
+    api: 'declare const api: { getBooks(options: { signal?: AbortSignal | undefined }): Promise<unknown>; addBook(input: Readonly<Record<string, unknown>>): Promise<{ data: unknown }> };',
     store: 'declare const store: { getState(): { session: { token: string } }; dispatch(action: unknown): unknown };',
     useEffect: "import { useEffect } from 'react';",
     dispatch: 'declare const dispatch: (action: unknown) => void;',

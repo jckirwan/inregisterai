@@ -3,8 +3,8 @@
   "intro": "El escáner lee cualquier app de React y enumera lo que se hizo a mano. Cada tipo de hallazgo tiene un lugar en InRegisterAi. Esta página dice cuál.",
   "run": {
     "title": "Ejecútalo en tu app.",
-    "body": "Dos comandos, desde la carpeta principal de tu app, con Node 22 o posterior. El primero, scan, no necesita instalar nada y nada sale de tu equipo. Muestra un resumen, nombra las formas en que tu app llega a su backend y escribe tres archivos en drift-scan/. Abre index.html, el informe, en un navegador. findings.md enumera cada hallazgo por archivo, para ti o una herramienta de IA, y findings.json contiene lo mismo para scripts. El segundo, migrate, muestra un plan y pregunta una vez antes de cambiar tu código. Solo hace los cambios de los que está seguro. En un sitio real, la mayoría de los componentes de biblioteca aún quedan para ti o una herramienta de IA, en la lista drift-scan/left-to-do.md.",
-    "code": "npx @inregisterai/scan src\nnpx @inregisterai/migrate"
+    "body": "Ejecútalo desde la carpeta principal de tu app, con Node 22 o posterior. No hace falta instalar nada y nada sale de tu equipo. Muestra un resumen y escribe tres archivos en drift-scan/. Abre index.html, el informe, en un navegador. findings.md enumera cada hallazgo por archivo, para que tú o una herramienta de IA los resolváis, y findings.json contiene lo mismo para scripts.",
+    "code": "npx @inregisterai/scan src"
   },
   "settings": {
     "title": "Dile qué es compartido.",

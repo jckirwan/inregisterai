@@ -123,6 +123,10 @@ describe('migrate with no command', () => {
     expect(page).toContain('<Button className="w-full">');
     const todo = read(root, 'drift-scan/left-to-do.md');
     expect(todo).toContain('migrate-finding');
+    const order = ['Finish the draft', 'Serve it from a registry', '`followRegistry`', 'take out `src/inregister/brands.css`'].map(step => todo.indexOf(step));
+    expect(order.every((at, n) => at > (order[n - 1] ?? todo.indexOf('## Do this in order')))).toBe(true);
+    expect(order.at(-1)).toBeLessThan(todo.indexOf('## For your AI tool'));
+    expect(todo).toContain('docs/using-in-a-site.md, "Following a registry live"');
     expect(todo).toContain(`## ${PAGE}`);
     expect(todo).toContain('className is written on the element');
     expect(todo).toContain('@inregister/release@npm:@inregisterai/release@');

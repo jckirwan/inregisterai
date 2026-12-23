@@ -41,7 +41,7 @@
         "kind": "contract",
         "name": "Contract drift.",
         "what": "Every screen makes up its own call to the backend. Then the backend renames a field, and nobody knows which screens just broke.",
-        "stops": "Every frontend reaches the backend through one doorway that the frontend owns. When the backend changes something a screen needs, the check names the pages that will break. A visitor's token never reaches the page: a gateway holds it on the server. Your site keeps its own API tool and sign-in provider: recipes connect the common ones.",
+        "stops": "Every frontend reaches the backend through one doorway that the frontend owns. Your site can keep its own API tool and sign-in provider: recipes connect the common ones. Where an API has a session, a gateway holds the visitor's token on the server. For your own backend, when the contract sends the call, the check names the pages a backend change will break.",
         "says": "The backend does not return what the call \"plans.list\" promises: \"features\" (in each item) is needed, but is not there. \"how-it-works-page\", \"landing-page\" and \"pricing-page\" depend on this call.",
         "picture": "A page asks the backend for three fields. The backend has renamed one, and the link is broken. Routed through one doorway, the break is caught and all three links hold.",
         "before": "renamed, and nobody was told",
