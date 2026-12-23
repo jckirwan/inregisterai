@@ -79,6 +79,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Upgrading from 0.11
 
 - Run `generate` again, and ship the runtime and the stylesheet together.
+- **Two things look different.** A button in a dark area has a thin ring in the area's words colour (0091), and a link takes the brand's `--body-leading`, as text does. Look at your dark areas and long links once.
 - A `toggle-button` with `iconalone` at the compact density, or with a `tap` step, is now square and narrower than before.
 - `--pick-line` is now held to 3 to 1 on `--color-raised` and `--color-overlay` as well. If IR505 names it there, change one of the two colours.
 - A badge of one letter needs a `spokenlabel` (IR225).
