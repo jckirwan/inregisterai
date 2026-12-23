@@ -18,6 +18,7 @@ import { filesUnder, findReleases, importSourceFolders, isCss, isInside, isSourc
 import type { ProjectConfig } from './project.ts';
 import { drawable, findTokenFiles, holdsFiles, readSite, rescan, uncommitted } from './site.ts';
 import type { Site } from './site.ts';
+import { canWrite, writeInside } from './safe.ts';
 import { planSwaps } from './swap.ts';
 import type { SwapLeft } from './swap.ts';
 
@@ -207,10 +208,10 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     const todo = (findings: Site['findings']): void => {
       const source = join(root, site.scanned);
       const swapLeft = planSwaps(source, readMatches(options.recipes), { brand: filesUnder(source, isCss) }).leftUses.map(l => ({ ...l, file: site.scanned === '' ? l.file : `${site.scanned}/${l.file}` }));
-      writeFileSync(join(reports, 'left-to-do.md'), leftToDo({ findings, swapLeft, noRule: result.noRule, fixLeft: result.fix.left, held: result.held, draft: holdsFiles(out) ? out : undefined, scanned: site.scanned }));
+      writeInside(root, join(reports, 'left-to-do.md'), leftToDo({ findings, swapLeft, noRule: result.noRule, fixLeft: result.fix.left, held: result.held, draft: holdsFiles(out) ? out : undefined, scanned: site.scanned }));
     };
     for (const line of summary(site, result, writesDraft, out)) say(line);
-    writeFileSync(join(reports, 'plan.diff'), result.changed.map(one => unifiedDiff(one.file, one.before, one.after)).join(''));
+    writeInside(root, join(reports, 'plan.diff'), result.changed.map(one => unifiedDiff(one.file, one.before, one.after)).join(''));
     todo(site.findings);
 
     if (result.changed.length === 0 && !writesDraft) {
@@ -239,9 +240,11 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     const paths = result.changed.map(one => {
       const path = projectFile(root, one.file);
       if (path === undefined || readFileSync(path, 'utf8') !== one.before) throw new ProjectError(`${one.file} changed after the plan was made, so nothing was written. Run the scan again, then this.`);
-      return { path, after: one.after };
+      const named = join(root, one.file);
+      canWrite(root, named);
+      return { path: named, after: one.after };
     });
-    for (const { path, after } of paths) writeFileSync(path, after);
+    for (const { path, after } of paths) writeInside(root, path, after);
     if (writesDraft) {
       draftInto(site, options, scratch, out);
       say(`Wrote the draft definition to ${out}.`);

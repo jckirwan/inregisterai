@@ -1,11 +1,12 @@
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { readTokens } from './brand.ts';
 import { colourOf, fullWords, screenOf, wordsOf } from './draft.ts';
 import { colourCodemod, importLineFor, controlCodemod, readBrandStylesheet, tokenBlockCodemod, wordsCodemod } from './codemods.ts';
 import type { Edit, Outcome } from './codemods.ts';
 import type { FindingRow, FindingsFile } from './findings.ts';
 import { isInside, ProjectError, projectFile, readProjectConfig, tokenFiles } from './project.ts';
+import { writeInside } from './safe.ts';
 
 export { projectFile } from './project.ts';
 
@@ -199,7 +200,8 @@ export function writeFixes(project: string, result: FixResult): void {
       while (last + 1 < lines.length && last >= 0 && !/['"];?\s*$/.test(lines[last] ?? '')) last++;
       lines.splice(last + 1, 0, ...change.addedImports);
     }
-    writeFileSync(path, lines.join('\n'));
+    // Written by the name the finding gave, so a link there is refused and not followed.
+    writeInside(project, join(resolve(project), change.file), lines.join('\n'));
   }
 }
 
