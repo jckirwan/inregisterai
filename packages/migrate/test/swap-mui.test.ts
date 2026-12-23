@@ -2,7 +2,8 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { type Drawn, draw, file, swapped } from './drawn.ts';
 
-const mui = (name: string, jsx: string) => file('@mui/material', name, jsx);
+// Inside a plain element, so the file shows nothing colours it and no list holds it.
+const mui = (name: string, jsx: string) => file('@mui/material', name, name === 'Typography' || name === 'Divider' ? `<div>${jsx}</div>` : jsx);
 
 const MOVES = {
   body: mui('Typography', '<Typography>Hello there</Typography>'),

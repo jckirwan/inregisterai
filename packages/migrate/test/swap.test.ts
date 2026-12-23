@@ -38,7 +38,7 @@ describe('swap codemod', () => {
   });
   test('a shadcn button whose every prop maps becomes the atom, and its import goes', () => {
     const { after, plan } = run(["import { Button } from '@/components/ui/button';", 'export const A = () => (', '  <div>', '    <Button variant="outline" size="sm" disabled>Save</Button>', '  </div>', ');', ''].join('\n'));
-    expect(after).toBe(['export const A = () => (', '  <div>', '    <ir-button emphasis="secondary" leading="normal" density="compact" disabled="true" label={"Save"} />', '  </div>', ');', ''].join('\n'));
+    expect(after).toBe(['export const A = () => (', '  <div>', '    <ir-button emphasis="secondary" leading="normal" density="compact" disabled="true" submits="true" label={"Save"} />', '  </div>', ');', ''].join('\n'));
     expect(plan.leftUses).toEqual([]);
     expect(formatDiff(plan)).toContain('<ir-button emphasis="secondary"');
   });
@@ -49,7 +49,7 @@ describe('swap codemod', () => {
   });
   test('a multi-line element keeps the lines around it', () => {
     const { after } = run(["import { Button } from '@/components/ui/button';", 'export const A = () => (', '  <Button', '    variant="ghost"', '  >', '    Go', '  </Button>', ');', ''].join('\n'));
-    expect(after.split('\n').filter(l => l.trim() !== '')).toEqual(['export const A = () => (', '  <ir-button emphasis="quiet" leading="normal" label={"Go"} />', ');']);
+    expect(after.split('\n').filter(l => l.trim() !== '')).toEqual(['export const A = () => (', '  <ir-button emphasis="quiet" leading="normal" submits="true" label={"Go"} />', ');']);
   });
   test('classes, sx, handlers and spreads stay: nothing is written, and each says why', () => {
     const source = ["import { Button } from '@/components/ui/button';", 'export const A = () => (', '  <>', '    <Button className={cn("a")}>A</Button>', '    <Button onClick={go}>B</Button>', '    <Button {...rest}>C</Button>', '    <Button variant="weird">D</Button>', '  </>', ');', ''].join('\n');

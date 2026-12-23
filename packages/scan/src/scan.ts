@@ -26,7 +26,9 @@ import type { AllowedOverride, ButtonSeen, CoverageNote, Finding, FindingKind, K
 
 /** Stylesheets. Every other file the scanner reads is an ecosystem in `ecosystems.ts`. */
 const STYLE_EXTENSIONS = new Set(['.css', '.scss']);
-const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'coverage', 'generated', '__tests__', '__mocks__', '__fixtures__']);
+const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'coverage', 'generated', '__tests__', '__mocks__', '__fixtures__',
+  // Where the scan writes its own reports. A second scan must not read them as the app's code.
+  'drift-scan']);
 /** Tests, stories, generated files and type declarations are never app code on screen. */
 const SKIPPED_FILE = /\.(?:test|spec|stories|generated)\.[^.]+$|\.d\.ts$/;
 

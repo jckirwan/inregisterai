@@ -45,6 +45,19 @@
               "large": "roomy"
             }
           },
+          "type": {
+            "to": "submits",
+            "values": {
+              "submit": "true"
+            },
+            "nothing": [
+              "button"
+            ]
+          },
+          "onClick": {
+            "to": "onpress",
+            "handler": "press"
+          },
           "disabled": {
             "to": "disabled",
             "flag": true

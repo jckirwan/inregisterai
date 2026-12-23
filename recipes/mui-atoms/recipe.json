@@ -23,6 +23,7 @@
             "body1": {
               "tag": "ir-text",
               "text": "text",
+              "inherits": true,
               "attributes": {
                 "color": {
                   "to": "tone",
@@ -52,6 +53,7 @@
             "body2": {
               "tag": "ir-text",
               "text": "text",
+              "inherits": true,
               "attributes": {
                 "size": {
                   "to": "size",
@@ -85,6 +87,7 @@
             "h1": {
               "tag": "ir-heading",
               "text": "text",
+              "inherits": true,
               "attributes": {
                 "rank": {
                   "to": "rank",
@@ -114,6 +117,7 @@
             "h2": {
               "tag": "ir-heading",
               "text": "text",
+              "inherits": true,
               "attributes": {
                 "rank": {
                   "to": "rank",
@@ -143,6 +147,7 @@
             "h3": {
               "tag": "ir-heading",
               "text": "text",
+              "inherits": true,
               "attributes": {
                 "rank": {
                   "to": "rank",
@@ -172,6 +177,7 @@
             "h4": {
               "tag": "ir-heading",
               "text": "text",
+              "inherits": true,
               "attributes": {
                 "rank": {
                   "to": "rank",
@@ -214,6 +220,7 @@
       },
       "swap": {
         "tag": "ir-divider",
+        "outsideLists": true,
         "attributes": {
           "orientation": {
             "to": "line",

@@ -60,7 +60,17 @@
       },
       "swap": {
         "tag": "ir-divider",
+        "needs": {
+          "prop": "decorative",
+          "value": "{false}",
+          "why": "A Separator is decoration unless it says decorative={false}, and ir-divider is announced as a break, so it stays."
+        },
         "attributes": {
+          "decorative": {
+            "drop": [
+              "{false}"
+            ]
+          },
           "orientation": {
             "to": "line",
             "values": {

@@ -4,8 +4,10 @@
  * Classes (`className`, `cn()`) and `sx` are never mapped: they stay as findings for the scan. Only names and the site's own words are
  * written, and a string from the source is written with JSON.stringify.
  */
-import { readFileSync } from 'node:fs';
-import { relative } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { around } from './around.ts';
+import type { Around } from './around.ts';
 import { readTokens } from './brand.ts';
 import { readTag } from './codemods.ts';
 import type { Attr, Edit } from './codemods.ts';
@@ -59,6 +61,8 @@ export interface SwapContext {
   readonly brand?: readonly string[];
   /** The `spacing` of the site's own MUI theme, in px. Read from the project when not given. Never MUI's default. */
   readonly spacingPx?: number;
+  /** The major version of the site's React. Read from the nearest package.json when not given. */
+  readonly react?: number;
 }
 
 /** The brand's space steps by size in px: `--space-3: 12px` is `12 -> '3'`. Only plain numbered steps, in px or rem. */
@@ -120,6 +124,55 @@ const isFunction = (text: string, name: string): boolean =>
   new RegExp(`\\bfunction\\s+${escape(name)}\\s*[(<]|\\bconst\\s+${escape(name)}\\s*=\\s*(?:useCallback\\(\\s*)?(?:async\\s*)?(?:\\([^()]*\\)|[A-Za-z_$][\\w$]*)\\s*=>|\\[\\s*[\\w$]+\\s*,\\s*${escape(name)}\\s*\\]\\s*=\\s*(?:React\\.)?useState`).test(text);
 
 const TEXT = String.raw`(?:'[^'\\\n]*'|"[^"\\\n]*")`;
+/** The React major the site asks for, from the nearest package.json that names it. */
+export function reactMajor(folder: string): number | undefined {
+  for (let at = resolve(folder); ; at = dirname(at)) {
+    const file = join(at, 'package.json');
+    if (existsSync(file)) {
+      try {
+        const pkg = JSON.parse(readFileSync(file, 'utf8')) as { dependencies?: Record<string, unknown>; peerDependencies?: Record<string, unknown> };
+        const version = pkg.dependencies?.['react'] ?? pkg.peerDependencies?.['react'];
+        const major = typeof version === 'string' ? /^[\^~>=v\s]*(\d+)\./.exec(version)?.[1] : undefined;
+        if (version !== undefined) return major === undefined ? undefined : Number(major);
+      } catch {
+        return undefined;
+      }
+    }
+    if (dirname(at) === at) return undefined;
+  }
+}
+
+/** Elements that give no colour of their own to the words in them, and no list to the things in them. The MUI ones by the library's name. */
+const PLAIN_HTML = new Set(['div', 'section', 'main', 'article', 'header', 'footer', 'nav', 'aside', 'span', 'form', 'p']);
+const PLAIN_MUI = new Set(['Box', 'Stack', 'Grid', 'Container', 'Paper', 'Card', 'CardContent', 'Dialog', 'DialogContent', 'Drawer']);
+/** Components that hand their own props to the element inside them, such as a name, a handler or an id. */
+const HANDS_ON = new Set(['Slot', 'FormControl', 'Tooltip', 'ButtonGroup', 'ToggleButtonGroup', 'ClickAwayListener', 'Fade', 'Grow', 'Zoom', 'Slide']);
+
+/** Whether an element around another is known to add no colour and no list. A class, or a style that is not plain, may add either. */
+function plainAround(file: File, one: Around): boolean {
+  const known = PLAIN_HTML.has(one.name) || PLAIN_MUI.has(file.imported.get(one.name) ?? '');
+  if (!known || one.inAttribute || /(?:^|\s)(?:className|class|color|bgcolor|component)\s*=|\{\s*\.\.\./.test(one.attrs)) return false;
+  // A style written out as an object with no colour in it is the only one that can be read.
+  return [...one.attrs.matchAll(/(?:^|\s)(?:sx|style)\s*=\s*([\s\S]*)/g)].every(m => /^\{\{(?:(?!color|background|\.\.\.)[\s\S])*?\}\}(?=\s|$)/i.test(m[1] as string));
+}
+
+/** Whether nothing around the element could colour it or make a list item of it. With nothing around it here, nothing is known. */
+const standsPlain = (file: File, at: number): boolean => {
+  const all = around(file.text, at);
+  return all.length > 0 && all.every(one => plainAround(file, one));
+};
+
+/** Whether the element right around this one hands it props of its own. */
+function handedOn(file: File, at: number): boolean {
+  const all = around(file.text, at);
+  const parent = all[all.length - 1];
+  if (parent === undefined) return false;
+  // An element handed over as a prop may be cloned with more, and a trigger hands its press and state to what it wraps.
+  if (parent.inAttribute || /(?:Trigger|Close|Anchor)$/.test(parent.name)) return true;
+  if (/(?:^|\s)asChild(?!\s*=\s*\{\s*false)(?=[\s=]|$)/.test(parent.attrs)) return true;
+  return HANDS_ON.has(file.imported.get(parent.name) ?? (parent.name === 'Slot' || parent.name === 'FormControl' ? parent.name : ''));
+}
+
 /** Calls of the site's word function with one literal key, a template, `String(x)`, or text joined to names with `+`. */
 const STRINGS = [
   new RegExp(String.raw`^(?:word|t|i18n\.t)\(\s*${TEXT}\s*\)$`),
@@ -145,6 +198,7 @@ const NOT_CERTAIN = 'is not certainly a string (it may be an element or nothing)
 function handled(file: File, map: SwapAttribute, value: string | undefined, element: string): { written: string; sets: string } | undefined {
   if (value === undefined || value.includes('\n')) return undefined;
   const inside = value.slice(1, -1).trim();
+  if (map.handler === 'press') return /^(?:async\s*)?\(\s*\)\s*=>/.test(inside) && expression(value, true) !== undefined ? { written: value, sets: '' } : undefined;
   if (map.handler === 'input') {
     const m = /^(?:\(\s*([A-Za-z_$][\w$]*)\s*\)|([A-Za-z_$][\w$]*))\s*=>\s*([A-Za-z_$][\w$]*)\(\s*([A-Za-z_$][\w$]*)\.target\.value\s*\)$/.exec(inside);
     const e = m?.[1] ?? m?.[2];
@@ -172,6 +226,10 @@ interface File {
   readonly root: string;
   /** Every name the file imports from the library, so only the library's own wrapper is taken off. */
   readonly imported: ReadonlyMap<string, string>;
+  /** Whether the site's own file for this part was read and draws no heading. */
+  readonly noHeading: (part: string) => boolean;
+  /** Whether the site's own file for this component gives the prop a default of its own. */
+  readonly ownDefault: (prop: string) => boolean;
 }
 
 /** What one use becomes: the spans it replaces, and the imported names that may no longer be needed. */
@@ -218,6 +276,8 @@ function mapProps(file: File, tag: Tag, rule: SwapRule, skip: string | undefined
     const also = Object.entries(map.also ?? {}).map(([k, v]) => `${k}="${v}"`);
     if (map.nothing?.includes(literal(attr.value) ?? '') === true) continue;
     if (map.handler !== undefined) {
+      // Only React 19 listens for a custom element's own events. The native `input` event is heard by every version.
+      if (map.handler !== 'input' && !((file.context.react ?? 0) >= 19)) return { reason: `${attr.name} moves to an event of the atom, which only React 19 hears, and this site does not say it has it, so the use is left alone.` };
       const done = handled(file, map, attr.value, rule.tag === 'ir-text-area' ? 'HTMLTextAreaElement' : 'HTMLInputElement');
       if (done === undefined) return { reason: `The ${attr.name} handler is not in a form the swap knows to keep working, so the use is left alone.` };
       out.push(`${map.to}=${done.written}`);
@@ -292,7 +352,11 @@ function mapProps(file: File, tag: Tag, rule: SwapRule, skip: string | undefined
     if (step === undefined || !/^\d+$/.test(step)) return { reason: `A Stack with no ${prop} has no gap, and no brand space step measures 0px, so the use is left alone.` };
     out.push(`${map.to}="${step}"`);
   }
-  for (const [prop, map] of Object.entries(rule.attributes)) if (!seen.has(prop) && map.whenAbsent !== undefined) out.push(...written(map, map.whenAbsent));
+  for (const [prop, map] of Object.entries(rule.attributes)) {
+    if (seen.has(prop) || map.whenAbsent === undefined) continue;
+    if (map.ownDefault === true && file.ownDefault(prop)) return { reason: `The site's own component gives ${prop} a default of its own, so what one with no ${prop} does is not certain, and the use is left alone.` };
+    out.push(...written(map, map.whenAbsent));
+  }
   for (const [k, v] of Object.entries(rule.set ?? {})) out.push(`${k}="${v}"`);
   // The elements stand in the order the rule names the props, whatever order the source wrote them in.
   const order = Object.keys(rule.attributes);
@@ -435,6 +499,7 @@ function element(file: File, at: number, name: string, whole: SwapRule, parts: R
   if (whole.leave !== undefined) return whole.leave;
   const tag = readTag(text, at);
   if (tag === undefined) return 'The element could not be read with certainty (a spread, or an attribute that is not plain).';
+  if (handedOn(file, at)) return 'The parent passes its own props with asChild or by cloning, so the use is left alone.';
   let rule = whole;
   if (whole.choose !== undefined) {
     const attr = tag.attrs.find(a => a.name === whole.choose?.prop);
@@ -444,9 +509,14 @@ function element(file: File, at: number, name: string, whole: SwapRule, parts: R
     rule = body;
     if (rule.leave !== undefined) return rule.leave;
   }
+  const needs = rule.needs;
+  if (needs !== undefined && tag.attrs.find(a => a.name === needs.prop)?.value?.replace(/\s+/g, '') !== needs.value) return needs.why;
   const props = mapProps(file, tag, rule, whole.choose?.prop, done.gone);
   if ('reason' in props) return props.reason;
   const { out, inside } = props;
+  if (rule.inherits === true && !out.some(a => a.startsWith('tone=')) && !standsPlain(file, at)) return 'It takes the colour of what is around it, and the atom does not. What is around it here may give it one, so the use is left alone. A color prop the recipe maps would settle it.';
+  if (rule.outsideLists === true && !standsPlain(file, at)) return 'In a list or a menu this is a list item, and this file does not show that it stands in neither, so the use is left alone.';
+  if (rule.notHeading === true && !file.noHeading(file.family.get(name) ?? name)) return `The site's own ${file.family.get(name) ?? name} is a heading, or its file could not be read, and the swap would write plain words, so it stays.`;
   done.gone.add(name);
   const written = (attr: string, list: readonly string[] = out): boolean => list.some(a => a === attr || a.startsWith(`${attr}=`));
   if (rule.labelledBy !== undefined && !written(rule.labelledBy.to)) {
@@ -562,7 +632,27 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
   const sources = filesUnder(project, isSource).map(path => ({ path, text: readFileSync(path, 'utf8') }));
   const spacings = sources.flatMap(({ path, text }) => (text.includes('createTheme') ? readMuiThemes(relative(project, path), text) : [])).flatMap(t => (t.values.get('palette.mode') === 'dark' ? [] : [t.values.get('spacing')])).filter((v): v is number => typeof v === 'number' && v > 0);
   const spacingPx = context.spacingPx ?? spacings.at(-1);
-  const ctx: SwapContext = { ...(spacingPx === undefined ? {} : { spacingPx }) };
+  const react = context.react ?? reactMajor(project);
+  const ctx: SwapContext = { ...(spacingPx === undefined ? {} : { spacingPx }), ...(react === undefined ? {} : { react }) };
+  /** The site's own files for one shadcn/ui module, such as `components/ui/card.tsx`, say what each part draws. */
+  const ownFiles = (module: string): { text: string }[] => {
+    const base = /(?:^|\/)(components\/ui\/[\w-]+)$/.exec(module)?.[1];
+    return base === undefined ? [] : sources.filter(s => relative(project, s.path).split('\\').join('/').replace(/\.[jt]sx?$/, '').endsWith(base));
+  };
+  const setsDefault = (module: string, prop: string): boolean => ownFiles(module).some(({ text }) => new RegExp(`(?<![\\w.-])${escape(prop)}\\s*=\\s*(?:\\{[^}\n]*)?["']|(?<![\\w.-])${escape(prop)}\\s*=\\s*["']`).test(text));
+  const drawsNoHeading = (module: string, part: string): boolean => {
+    const own = ownFiles(module);
+    return (
+      own.length > 0 &&
+      own.every(({ text }) => {
+        const from = new RegExp(`\\b(?:const|function)\\s+${escape(part)}\\b`).exec(text)?.index;
+        if (from === undefined) return false;
+        const rest = text.slice(from + 1);
+        const body = rest.slice(0, /\n(?:export\s+)?(?:const|function)\s/.exec(rest)?.index ?? rest.length);
+        return !/<h[1-6]\b|['"]h[1-6]['"]|['"]heading['"]/.test(body);
+      })
+    );
+  };
   for (const { path, text } of sources) {
     const file = relative(project, path);
     const uses = libraryUsesIn(file, text);
@@ -570,6 +660,8 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
     if (!entries.some(e => e.recipe !== undefined)) continue;
     const original = text.split('\n');
     const replacements: Span[] = [];
+    /** Where each use left alone starts, so one that another use then takes away is not reported. */
+    const leftAt: [number, SwapLeft][] = [];
     const gone = new Set<string>();
     const lineAt = (at: number): number => text.slice(0, at).split('\n').length;
     /** Where each use of a component made of parts begins and ends, whether it was rewritten or not. */
@@ -583,7 +675,7 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
       // Its parts are the other names from the same place: one file of shadcn/ui, or MUI names that start with its own.
       const family = new Map(uses.filter(u => u.library === entry.use.library && u.name !== entry.use.name && (u.library === 'shadcn' ? u.module === entry.use.module : u.name.startsWith(entry.use.name))).map(u => [u.local ?? u.name, u.name]));
       const labels = new Map(uses.filter(u => u.library === entry.use.library).map(u => [u.name, u.local ?? u.name]));
-      const reading: File = { text, typed: /\.tsx?$/.test(file), labels, context: ctx, steps, family, root: name, imported: new Map(uses.filter(u => u.library === entry.use.library).map(u => [u.local ?? u.name, u.name])) };
+      const reading: File = { noHeading: part => drawsNoHeading(entry.use.module, part), ownDefault: prop => setsDefault(entry.use.module, prop), text, typed: /\.tsx?$/.test(file), labels, context: ctx, steps, family, root: name, imported: new Map(uses.filter(u => u.library === entry.use.library).map(u => [u.local ?? u.name, u.name])) };
       const opening = new RegExp(`<${escape(name)}(?=[\\s/>])`, 'g');
       for (let m = opening.exec(text); m !== null; m = opening.exec(text)) {
         const rule = entry.swap;
@@ -594,9 +686,8 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
         }
         if (taken.some(([from, to]) => m !== null && m.index >= from && m.index < to)) continue;
         const done: Done = { spans: [], gone: new Set() };
-        // A parent with `asChild` hands its own props and handlers to this element, which the recipe does not know about.
-        const reason = /\basChild(?:=\{true\})?\s*>\s*$/.test(text.slice(Math.max(0, m.index - 200), m.index)) ? 'The parent passes its own props with asChild, so the use is left alone.' : element(reading, m.index, name, rule, undefined, done);
-        if (reason !== undefined) leftUses.push({ file, line: lineAt(m.index), name: entry.use.name, reason });
+        const reason = element(reading, m.index, name, rule, undefined, done);
+        if (reason !== undefined) leftAt.push([m.index, { file, line: lineAt(m.index), name: entry.use.name, reason }]);
         else {
           replacements.push(...done.spans);
           for (const n of done.gone) gone.add(n);
@@ -614,10 +705,13 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
         if (!wholes.some(([from, to]) => at >= from && at < to)) leftUses.push({ file, line: lineAt(at), name: use.name, reason: `It is used outside a ${whole.component} in this file, so it is left alone.` });
       }
     }
+    leftUses.push(...leftAt.filter(([at]) => !replacements.some(r => at >= r.from && at < r.to)).map(([, left]) => left));
     if (replacements.length === 0) continue;
     // From the last to the first, so each offset still holds. A span of several lines keeps its newlines, so the lines stay numbered as they were.
     let next = text;
-    for (const r of [...replacements].sort((a, b) => b.from - a.from)) next = `${next.slice(0, r.from)}${r.text}${'\n'.repeat(text.slice(r.from, r.to).split('\n').length - 1)}${next.slice(r.to)}`;
+    // A span inside another goes with it: the outer one was worked out on the text as it was.
+    const outer = replacements.filter(r => !replacements.some(o => o !== r && o.from <= r.from && o.to >= r.to && o.to - o.from > r.to - r.from));
+    for (const r of [...outer].sort((a, b) => b.from - a.from)) next = `${next.slice(0, r.from)}${r.text}${'\n'.repeat(text.slice(r.from, r.to).split('\n').length - 1)}${next.slice(r.to)}`;
     const after = next.split('\n');
     const edits = new Map<number, string | null>();
     after.forEach((line, i) => {

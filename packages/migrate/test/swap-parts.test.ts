@@ -17,6 +17,10 @@ function run(...lines: string[]) {
   const project = mkdtempSync(join(tmpdir(), 'migrate-parts-'));
   made.push(project);
   mkdirSync(join(project, 'src'));
+  // The site's own React and card, which say what may move.
+  writeFileSync(join(project, 'package.json'), '{"dependencies":{"react":"^19.0.0"}}');
+  mkdirSync(join(project, 'components/ui'), { recursive: true });
+  writeFileSync(join(project, 'components/ui/card.tsx'), 'const CardTitle = props => <div {...props} />;\n');
   writeFileSync(join(project, 'src/App.tsx'), source);
   const plan = planSwaps(project, matches);
   writeFixes(project, plan);
@@ -214,6 +218,12 @@ describe('MUI Accordion', () => {
     <div><p>Two days.</p></div>
   </ir-disclosure>
 );`));
+  });
+
+  test('words lifted out of an element leave the rest of its line whole', () => {
+    const { after } = run(...IMPORTS, 'export const A = () => (', '  <Accordion><AccordionSummary><Typography>Q</Typography></AccordionSummary><AccordionDetails>A</AccordionDetails></Accordion>', ');');
+    expect(flat(after)).toContain(flat('<ir-disclosure summary={"Q"}><div>A</div></ir-disclosure>\n);'));
+    expect(after).toContain('import ExpandMoreIcon');
   });
 
   test.each([

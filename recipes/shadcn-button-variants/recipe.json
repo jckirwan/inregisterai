@@ -50,6 +50,21 @@
               "lg": "roomy"
             }
           },
+          "type": {
+            "to": "submits",
+            "values": {
+              "submit": "true"
+            },
+            "nothing": [
+              "button"
+            ],
+            "whenAbsent": "true",
+            "ownDefault": true
+          },
+          "onClick": {
+            "to": "onpress",
+            "handler": "press"
+          },
           "disabled": {
             "to": "disabled",
             "flag": true

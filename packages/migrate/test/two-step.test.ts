@@ -105,7 +105,7 @@ describe('migrate with no command', () => {
     const run = migrate(root);
     expect(run.code).toBe(0);
     expect(run.out).toContain('Run again with --yes');
-    expect(run.out).toContain('Uses that move: 1 (1 to ir-button)');
+    expect(run.out).toContain('Library components that move to atoms: 1 (1 to ir-button)');
     expect(run.out.trim().split('\n').length).toBeLessThan(40);
     expect(read(root, PAGE)).toBe(before);
     expect(read(root, 'drift-scan/plan.diff')).toContain('+      <ir-button emphasis="secondary"');
@@ -147,6 +147,14 @@ describe('migrate with no command', () => {
     expect(read(root, PAGE)).toContain('<ir-button emphasis="secondary"');
   });
 
+  test('a swap the site cannot draw yet is said on screen, and no line counts nothing', () => {
+    const root = site(SHADCN);
+    const run = migrate(root, '--yes', '--swap', '--allow-dirty');
+    expect(run.out).toContain('empty boxes until the site has the release');
+    expect(run.out).not.toContain('0 of 0');
+    expect(read(root, 'drift-scan/left-to-do.md')).toContain('## Do this in order');
+  });
+
   test('refuses to write over uncommitted work, unless told', () => {
     const root = site({ ...SHADCN, ...MOUNTED });
     writeFileSync(join(root, PAGE), `${read(root, PAGE)}// not committed\n`);
@@ -176,6 +184,7 @@ describe('migrate with no command', () => {
     expect(await run('yes')).toBe(0);
     expect(read(root, PAGE)).toContain('<ir-button emphasis="secondary"');
     expect(asked).toHaveLength(2);
+    expect(asked[0]).toBe('Change 1 file and write the draft definition? [y/N] ');
   });
 
   test('the package carries the recipes and no pictures', () => {
