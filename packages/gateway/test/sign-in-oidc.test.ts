@@ -272,7 +272,7 @@ describe('sign-in', () => {
     expect(provider.asked).toEqual([]);
   });
 
-  test('two tabs of one browser can both be signing in', async () => {
+  test('a second sign-in begun in another tab does not break the first', async () => {
     const one = browser(server());
     const [first, second] = [await one.start('/one'), await one.start('/two')];
     expect(locationOf(await one.go(provider.approve(first)))).toBe(`${SITE}/one`);
