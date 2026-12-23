@@ -20,6 +20,7 @@ import { arrange } from './arrange.ts';
 import { noteMade } from './adopt.ts';
 import type { Adoption } from './adopt.ts';
 import { blockTag } from '../blocks/register.ts';
+import { worked } from '../contract/outcome.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { raisedIn } from '@inregister/definition/raised';
 import { answerOwn, localFrame, onStack, raisedBy, rootOverlay, stackKey } from './local.ts';
@@ -351,7 +352,8 @@ const isAction = (ref: OnRef): ref is ActionRef => typeof (ref as Partial<Action
 /**
  * Runs the steps of one event in the order written. Setting a local value, raising the composition's event and asking the
  * overlay stack stay in the page (0053) and happen at once. An action that hands back a run is waited for: the steps after it
- * run once it has worked, and not at all if it fails, so `["team.save", { "close": "edit" }]` closes only what was saved.
+ * run once it has worked, and not at all if it did not, so `["team.save", { "close": "edit" }]` closes only what was saved.
+ * The contract layer answers a failure and does not throw it, so what the run came to is read (`worked`, 0093).
  * Each step reads the page as it is when it runs, so a raise after a set carries the new value. The whole run is handed back,
  * with what the page started for each raise (issue 368). An event no one ties to an action has nothing to hand back.
  */
@@ -374,7 +376,7 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
     if (rest.length === 0) return whole(run);
-    const after = run.then(() => (drawing.gone === true ? undefined : runSteps(rest, scope, origin, drawing, later)));
+    const after = run.then(outcome => (drawing.gone === true || !worked(outcome) ? undefined : runSteps(rest, scope, origin, drawing, later)));
     // A failed action already says so where it runs; the steps after it are simply not taken.
     after.catch(() => undefined);
     return whole(after);
