@@ -61,7 +61,7 @@ text. To log it, pass `onRefusal(call, status, errors)`, and do not draw it.
 ## Move over one call at a time
 
 Before, each screen wrote its own request and read `errors` its own way. After, it knows a name:
-`client.call('books.one', { id })`. `connectors` is by API name, so give the connector an `otherwise` for the calls
+`client.call('books.one', { id })`. Screens you have not moved keep their own requests. `connectors` is by API name, so give the connector an `otherwise` for the calls
 that have no document yet.
 
 ```ts
@@ -72,8 +72,6 @@ const overHttp = async (r: ConnectorRequest) => {
 };
 graphqlConnector({ endpoint, calls, otherwise: overHttp });
 ```
-
-Screens you have not moved keep their own requests, side by side.
 
 ## Delete at the end
 
