@@ -1239,9 +1239,11 @@
  * A dark area, such as an inverse panel or a band, names a ring in its own words (`--ir-area-ring`), since a brand's fills
  * and edges are held against the page and may be lost on the area's fill (issue 350). A quiet and a text button have no edge
  * of their own, and a focused button keeps its focus ring. On the page nothing names a ring, so nothing is drawn.
+ * It lies just inside the edge, so a button is no larger than the field beside it and no gap shows at its corners.
  */
 :is(.ir-frame-button, .ir\:ir-frame-button):where(:not(.ir-quiet, .ir-quiet-edge)):not(:focus-visible) {
   outline: var(--ir-area-ring, none);
+  outline-offset: calc(-1 * var(--rule-width));
 }
 
 /*

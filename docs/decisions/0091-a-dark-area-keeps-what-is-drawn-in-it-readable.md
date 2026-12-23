@@ -12,7 +12,7 @@ A dark area (an inverse panel, a band, a stack filled with the action wash) poin
 ## Decision
 
 - **A second, quiet or text button keeps its own fill, so it keeps the page's tone.** The brand stylesheet keeps each tone under another name, out of reach of the areas.
-- **Every button with a fill or an edge is ringed in the area's words.** A brand holds edges against the page, not against a dark fill.
+- **Every button with a fill or an edge is ringed in the area's words, just inside its edge.** A brand holds edges against the page, not against a dark fill.
 - **Success and warning words take the area's words colour**, as error words already did.
 - **The track of a meter, a progress bar and a spinner is a faint share of the area's words**, so the filled part stands out from it.
 - **The check refuses what a brand can still break (IR528):** a tone that cannot be read on the fill of the button that names it, and a see-through button fill that leaves words unreadable inside an inverse panel or a stack filled with the action wash.
