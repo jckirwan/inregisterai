@@ -1,6 +1,6 @@
 # 0026. Migration is a separate tool built on the scan
 
-**Status:** Accepted, 2026-12-13 (by recommendation; the maintainer confirms at review). Partly replaced by [0033](0033-a-draft-is-built-on-the-release-and-writes-only-what-can-pass.md): the draft writes no block cards and names the release, long words are read back, one key is picked for repeated words, and a token block can become the brand stylesheet.
+**Status:** Accepted, 2026-12-13 (by recommendation; the maintainer confirms at review). Partly replaced by [0033](0033-a-draft-is-built-on-the-release-and-writes-only-what-can-pass.md): the draft writes no block cards and names the release, long words are read back, one key is picked for repeated words, and a token block can become the brand stylesheet. Also partly replaced by [0097](0097-migration-may-change-a-site-after-one-yes.md) (proposed): nothing is written in the scanned project but by `fix`, and `findings.json` is the only tie to the scanner.
 **Box:** None: outside the three layers, by design, as the scanner is ([0018](0018-the-scanner-measures.md)). It writes a definition for all three layers and changes none of their boxes.
 
 ## Context

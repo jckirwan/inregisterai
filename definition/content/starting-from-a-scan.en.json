@@ -3,8 +3,8 @@
   "intro": "The scanner reads any React app and lists what was built by hand. Each kind of finding has one home in InRegisterAi. This page says where.",
   "run": {
     "title": "Run it in your app.",
-    "body": "Two commands, run from the top folder of your app with Node 22 or later. The first, scan, needs no install, and nothing leaves your machine. It prints a summary, names the ways your app reaches its backend, and writes three files to drift-scan/. Open index.html, the report, in a browser. findings.md lists every finding by file, for you or an AI tool, and findings.json holds the same for scripts. The second, migrate, shows a plan and asks once before it changes your code. It only makes changes it is sure of. On a real site, most library components are still left for you or an AI tool, listed in drift-scan/left-to-do.md.",
-    "code": "npx @inregisterai/scan src\nnpx @inregisterai/migrate"
+    "body": "Run it from the top of your app, with Node 22 or later. It needs no install, and nothing leaves your machine. It prints a summary and writes three files to drift-scan/. Open index.html, the report, in a browser. findings.md lists every finding by file, for you or an AI tool to work through, and findings.json holds the same for scripts.",
+    "code": "npx @inregisterai/scan src"
   },
   "settings": {
     "title": "Tell it what is shared.",

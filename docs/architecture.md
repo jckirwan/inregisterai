@@ -13,7 +13,7 @@ InRegisterAi has two paths. The build path turns the definition into what each p
 | service | `packages/service` | The registry: one door for every change, the MCP server, the HTTP pages, the WebSocket, sign-in, storage, and its own gateway for site tokens |
 | gateway | `packages/gateway` | The gateway a site mounts on its server: calls by name, every token held on the server, the visitor's session in an HttpOnly cookie ([0060](decisions/0060-the-signed-in-visitor-and-the-gateway.md)) |
 | release | `packages/release` | Builds a release a site can use with none of this source, also as the npm package `@inregisterai/release` |
-| migrate | `packages/migrate` | Moves a site over from a scan's findings |
+| migrate | `packages/migrate` | Starts a site's move from a scan's findings |
 | scan | `packages/scan` | Reads ordinary app code and finds what should have come from the definition |
 
 The sample lives in `definition/` and `registered/`. Two demo apps, `apps/react-demo` and `apps/plain-demo`, draw it. `apps/messy-app` is made-up drifted code for the scanner to read.
@@ -24,13 +24,14 @@ InRegisterAi is four layers. Each is a product base plus an empty registry the c
 
 ```mermaid
 flowchart TB
+    Connectors["A site's own code, not a box:<br/>connectors to its API tool"]:::own
+    SignIn["A site's own code, not a box:<br/>sign-in with its provider"]:::own
+    classDef own stroke-dasharray: 5 5
     subgraph State["State layer"]
         UIOnly["UI only<br/>local state, overlay stack"]
         API["API"]
         Gateway["Gateway<br/>holds every token"]
         Visitor["Signed-in visitor"]
-        Connectors["Connectors<br/>a site's own API tool"]
-        SignIn["Sign-in recipes<br/>a site's own provider"]
         WS["WebSocket"]
         Deriv["Derivations"]
         Effects["Effects and timing"]
@@ -81,7 +82,7 @@ flowchart TB
     BlockReg -. compositions use<br/>atoms and behaviours .-> Behaviours
 ```
 
-Arrows into the state registry are registrations. Arrows out of the WebSocket are the live path to each layer's subscription. The diagram shows the boxes, not their status. This gap map says what holds each box today: built, partial or missing.
+Arrows into the state registry are registrations. Arrows out of the WebSocket are the live path to each layer's subscription. A dashed node is code a site owns, outside the layers. The diagram shows the boxes, not their status. This gap map says what holds each box today: built, partial or missing.
 
 | Layer | Box | Status | What holds it today | What is missing | Issue |
 |---|---|---|---|---|---|
@@ -117,7 +118,7 @@ Arrows into the state registry are registrations. Arrows out of the WebSocket ar
 | UI config and brand | Conditions | Partial | Settings per screen size; print brand values ([0032](decisions/0032-print-looks-are-brand-settings.md)) | Print for one use, dark, forced colours, reduced motion, orientation, pointer, container size | |
 | Components | Behaviours and behaviour registry | Built (web) | The product's base in `definition/behaviours/` (each one is in [the behaviours reference](reference/behaviours.md)), among them `pick-option`, `menubar-role` and `press-one` (#227), `hover-tip`, `dialog-role`, `live-region` and `timed-dismiss` (#226), and `skip-offscreen` for the cards of a long list ([0083](decisions/0083-marks-in-a-long-list.md), proposed, #368) and `hold-together` for buttons that share one save ([0093](decisions/0093-buttons-that-share-a-save-are-held-together.md), proposed, #370), and `packages/web/src/behaviours/`, attached by `packages/web/src/render/behave.ts`. A company's behaviour card in a `registerFrom` folder, or sent through MCP `register`, joins the behaviour registry. Checked by IR150 to IR158; a read of words takes a shared word, checked as a text slot's is (IR204), and a toast's time is checked by IR524. Only the maintainer names a behaviour's code (IR903, IR904). See [the behaviours reference](reference/behaviours.md) | The rest of the closed list in [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md), each when a block needs it | [#170](https://github.com/jckirwan/inregisterai/issues/170) |
 | State | Projects on a hosted registry | Built | A project is a registry of its own, with its own key, under `/p/<name>/` (`packages/service/src/projects.ts`; [0025](decisions/0025-a-hosted-registry-holds-projects.md)) | | |
-| Outside the boxes | Migration | Built | `packages/migrate`: one command ([migrating](migrating.md#two-steps)) over `draft`, `fix` and `swap`, and `verify`, built on a scan's `findings.json` ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)), and `capture`, which reads a running site and drafts its brand ([0037](decisions/0037-capture-reads-the-rendered-site.md), proposed) | On real sites most library uses are still left for a person or an AI tool | |
+| Outside the boxes | Migration | Built | `packages/migrate`: one command ([migrating](migrating.md#two-steps)) over `draft`, `fix` and `swap`, and `verify`, built on a scan's `findings.json` and, after one yes, changing the site ([0097](decisions/0097-migration-may-change-a-site-after-one-yes.md), proposed) ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)), and `capture`, which reads a running site and drafts its brand ([0037](decisions/0037-capture-reads-the-rendered-site.md), proposed) | On real sites most library uses are still left for a person or an AI tool | |
 
 Outside the layers, on purpose: the registry service is the state registry made real, and the scanner (`packages/scan`) measures drift in other codebases ([0018](decisions/0018-the-scanner-measures.md)).
 

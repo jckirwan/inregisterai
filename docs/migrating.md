@@ -1,6 +1,6 @@
 # Migrating from a scan
 
-You have scanned an app and want to try InRegisterAi. Two tools in `packages/migrate` use the scan's `findings.json` to get you started. They are separate from the scanner on purpose ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)). A third, `capture`, reads the running site instead of the scan: see [Start from the rendered site](#start-from-the-rendered-site).
+You have scanned an app and want to try InRegisterAi. The tool in `packages/migrate` uses the scan's `findings.json` and your source to get you started: with one command, or one step at a time. It is separate from the scanner on purpose ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md), [0097](decisions/0097-migration-may-change-a-site-after-one-yes.md)). Its `capture` command reads the running site instead of the scan: see [Start from the rendered site](#start-from-the-rendered-site).
 
 ## Two steps
 

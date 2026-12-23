@@ -1,10 +1,14 @@
 # Recipes
 
-A recipe is a ready composition, such as a dialog, tabs or a menu, that a site registers for itself. The product ships only atoms and behaviours ([0062](decisions/0062-the-product-ships-atoms-and-recipes.md)), so everything built from them is a recipe.
+A recipe is something ready that a site takes and owns. It has three meanings:
 
-A recipe may also be a variant set: named looks for one atom, not a composition. See [Variants](variants.md).
+| A recipe may be | What the site does with it |
+|---|---|
+| A composition, such as a dialog, tabs or a menu | Registers its card |
+| A variant set: named looks for one atom ([Variants](variants.md)) | Registers its card |
+| Code: a connector for its API tool, or its sign-in ([API and sign-in recipes](#api-and-sign-in-recipes)) | Copies the files into its own code. Nothing is registered |
 
-Two more kinds are code for a site to add, not cards: see [API and sign-in recipes](#api-and-sign-in-recipes).
+The product ships only atoms and behaviours ([0062](decisions/0062-the-product-ships-atoms-and-recipes.md)), so every composition built from them is a recipe. Code recipes are from [0096](decisions/0096-ways-to-call-an-api-are-recipes-that-register-into-the-contract.md).
 
 ## What a recipe holds
 
