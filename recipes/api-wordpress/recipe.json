@@ -1,0 +1,10 @@
+{
+  "name": "api-wordpress",
+  "kind": "api",
+  "purpose": "Reads a standard WordPress through its built-in REST API (/wp-json/wp/v2) by the contract's call names, and draws its post HTML as rich text.",
+  "matches": [{ "library": "@wordpress/api-fetch", "importFrom": "@wordpress/api-fetch" }],
+  "parity": null,
+  "reason": "It sends calls and draws nothing, so there is nothing to measure.",
+  "files": ["connector.ts", "content.ts", "contract.json"],
+  "notes": "connector.ts: register it as the connector of the WordPress API, naming the calls that are paged lists. content.ts: the answer maps, which turn post HTML into rich text through an allowlist; give them the product's isSafeAddress and pictureAddressProblem, and list your uploads host in pictureHosts. contract.json: ready calls and maps to copy what you need from. A WordPress application password is used only through the gateway's site-token source with prefix \"Basic \", never in page code. Read README.md first."
+}
