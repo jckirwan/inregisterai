@@ -1,0 +1,51 @@
+/** `drift-scan/left-to-do.md`: what `migrate` did not do, page by page, in words an AI tool can act on (0027). */
+import type { FindingRow, FindingsFile } from './findings.ts';
+import type { SwapLeft } from './swap.ts';
+
+export interface LeftInput {
+  readonly findings: FindingsFile;
+  readonly swapLeft: readonly SwapLeft[];
+  readonly noRule: readonly { file: string; name: string; recipe?: string }[];
+  readonly fixLeft: readonly { finding: FindingRow; reason: string }[];
+  readonly held: ReadonlyMap<string, number>;
+  readonly draft: string | undefined;
+  readonly scanned: string;
+}
+
+export function leftToDo(input: LeftInput): string {
+  const pages = new Map<string, string[]>();
+  const add = (file: string, line: string): void => void pages.set(file, [...(pages.get(file) ?? []), line]);
+  const reasons = new Map(input.fixLeft.flatMap(l => (l.finding.key === undefined ? [] : [[l.finding.key, l.reason] as const])));
+  for (const f of input.findings.findings) {
+    const why = f.key === undefined ? undefined : reasons.get(f.key);
+    add(f.file, `- [ ] line ${f.line}, \`${f.kind}\`: ${f.what} ${f.instead}${why === undefined ? '' : ` Not fixed for you: ${why}`}`);
+  }
+  for (const l of input.swapLeft) add(l.file, `- [ ] line ${l.line}, \`${l.name}\` not swapped: ${l.reason}`);
+  for (const one of input.noRule) add(one.file, `- [ ] \`${one.name}\`: ${one.recipe === undefined ? 'no recipe yet. Use `find` for the job it does.' : `use the recipe \`${one.recipe}\` by hand. It has no rewrite rule.`}`);
+
+  const out = [
+    '# Left to do',
+    '',
+    'Take one file at a time. For each finding, ask the registry for the steps with the MCP prompt `migrate-finding`, giving it `kind`, `file`, `line`, `what` and `instead` from the line below. Look with `find` before you write anything, and scan again after each change:',
+    '',
+    `    npx @inregisterai/scan ${input.scanned === '' ? '.' : input.scanned}`,
+    '',
+    '## Before an `ir-` element can draw',
+    '',
+    'An `ir-` element with nothing registered is an empty box. `migrate` swaps a library component only when it finds all of these:',
+    '',
+    '1. The release in the site. It is not on npm yet. Make it from a copy of the InRegisterAi repository with `bun run release`, copy `dist/release` into the site as `vendor/inregister`, and add `"@inregister/release": "file:./vendor/inregister"` to `package.json`.',
+    '2. The blocks imported and defined, once, in the browser: `import "@inregister/release"`, or one import for each block, then `customElements.define` for each of `registeredBlocks()`, or `defineBlocks()`.',
+    '3. The stylesheet `@inregister/release/web/ir-atoms.css`, loaded.',
+    '4. A brand stylesheet `brands.css`, loaded after it, written by `node vendor/inregister/cli.mjs generate <definition> <folder>`. The check must pass first. A brand sets every setting in `library/brands/required.json`, so start from a sample brand and put the draft\'s settings over it.',
+    '5. For TypeScript, the element types: `/// <reference types="@inregister/release/react" />`.',
+    '',
+    'The full steps are in docs/using-in-a-site.md of the InRegisterAi repository.',
+  ];
+  if (input.held.size > 0) {
+    out.push('', `Held back until then: ${[...input.held].map(([tag, n]) => `${n} to \`${tag}\``).join(', ')}. Run \`npx @inregisterai/scan\` and \`npx @inregisterai/migrate\` again after. If you will mount them later, \`--swap\` makes the change now.`);
+  }
+  if (input.draft !== undefined) out.push('', `The draft definition is in \`${input.draft}\`. Work through its \`TODO.md\` too.`);
+  for (const [file, lines] of [...pages].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))) out.push('', `## ${file}`, '', ...lines);
+  return `${out.join('\n')}\n`;
+}

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { createInterface } from 'node:readline/promises';
 import { draftDefinition, readFindingsFile } from './draft-definition.ts';
 import { FindingsError, parseFindings } from './findings.ts';
 import { importLineFor, PLAIN_TAG } from './codemods.ts';
@@ -12,12 +13,15 @@ import { ProjectError, readProjectConfig } from './project.ts';
 import { slotsToEntries } from './entries.ts';
 import { upgradeDefinition } from './upgrade.ts';
 import { groupSidebars } from './sidebar-groups.ts';
+import { runGuided } from './guided.ts';
+import { bundledRecipes } from './recipes-folder.ts';
 
 const USAGE = [
   'Usage:',
+  '  migrate [--yes] [--allow-dirty] [--swap] [--out <folder>] [--recipes <folder>]    after npx @inregisterai/scan src',
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
-  '  migrate swap <project folder> --recipes <folder> [--brand <css>] [--write]',
+  '  migrate swap <project folder> [--recipes <folder>] [--brand <css>] [--write]',
   '  migrate verify <before.json> <after.json> --keys <file>',
   '  migrate upgrade <definition folder> [--write]',
   '  migrate sidebar-groups <definition folder> [--write]',
@@ -46,8 +50,8 @@ function flags(args: readonly string[], switches: readonly string[]): { position
   const on = new Set<string>();
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] as string;
-    if (!arg.startsWith('--')) positional.push(arg);
-    else if (switches.includes(arg)) on.add(arg);
+    if (switches.includes(arg)) on.add(arg);
+    else if (!arg.startsWith('--')) positional.push(arg);
     else {
       const value = args[++i];
       if (value === undefined) fail(`${arg} needs a value.\n${USAGE}`);
@@ -57,7 +61,10 @@ function flags(args: readonly string[], switches: readonly string[]): { position
   return { positional, values, on };
 }
 
-const [command, ...rest] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+// With no command, the whole migration: the first word is then an option or nothing.
+const guided = argv.length === 0 || (argv[0] as string).startsWith('-');
+const [command, ...rest] = guided ? ['', ...argv] : argv;
 if (command === 'capture') {
   // Capture reads a running site in a browser. It is loaded only here, so draft, fix and verify never load one.
   // Playwright is an optional peer of the npm package, so say how to add it rather than show a module error.
@@ -71,7 +78,7 @@ if (command === 'capture') {
   await capture.captureCommand(rest, fail);
   process.exit();
 }
-const { positional, values, on } = flags(rest, ['--write']);
+const { positional, values, on } = flags(rest, ['--write', '--yes', '--allow-dirty', '--swap', '--help', '-h']);
 const one = (name: string): string | undefined => values.get(name)?.[0];
 const spread = <K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } => (value === undefined ? {} : ({ [key]: value } as { [P in K]?: V }));
 
@@ -87,7 +94,7 @@ function runDraft(): void {
     ...spread('library', values.get('--library')),
     ...spread('against', one('--against')),
     ...spread('libraryRelease', one('--library-release')),
-    ...spread('recipes', one('--recipes')),
+    ...spread('recipes', one('--recipes') ?? bundledRecipes()),
     ...spread('name', one('--name')),
   });
   const count = (m: string): number => result.cards.filter(c => c.match === m).length;
@@ -165,7 +172,7 @@ function runFix(): void {
 
 function runSwap(): void {
   const input = positional[0];
-  const recipes = one('--recipes');
+  const recipes = one('--recipes') ?? bundledRecipes();
   if (input === undefined || recipes === undefined) fail(USAGE);
   const project = resolve(input);
   const result = planSwaps(project, readMatches(resolve(recipes)), { brand: (values.get('--brand') ?? []).map(f => resolve(f)) });
@@ -175,6 +182,35 @@ function runSwap(): void {
   console.log(`${write ? 'Changed' : 'Would change'} ${result.changes.length} files.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
   console.log(`Left alone: ${result.leftUses.length} uses. Classes, sx and props the recipe does not map stay as findings for the scan.`);
   for (const l of result.leftUses.slice(0, 20)) console.log(`  ${l.file}:${l.line} ${l.name}: ${l.reason}`);
+}
+
+async function runAll(): Promise<void> {
+  if (on.has('--help') || on.has('-h')) {
+    console.log(USAGE);
+    return;
+  }
+  const unknown = [...positional, ...[...values.keys()].filter(name => name !== '--out' && name !== '--recipes')];
+  if (unknown.length > 0) fail(`Unknown option ${unknown[0]}.\n${USAGE}`);
+  const recipes = one('--recipes') ?? bundledRecipes();
+  if (recipes === undefined) fail('No recipes were found with this package. Give them with --recipes.');
+  const terminal = process.stdin.isTTY === true && process.stdout.isTTY === true;
+  const ask = async (question: string): Promise<string> => {
+    const lines = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      return await lines.question(question);
+    } finally {
+      lines.close();
+    }
+  };
+  process.exitCode = await runGuided({
+    root: process.cwd(),
+    recipes: resolve(recipes),
+    ...spread('out', one('--out')),
+    yes: on.has('--yes'),
+    allowDirty: on.has('--allow-dirty'),
+    swapAnyway: on.has('--swap'),
+    ...(terminal ? { ask } : {}),
+  });
 }
 
 function runVerify(): void {
@@ -281,7 +317,8 @@ function runUpgrade(): void {
 }
 
 try {
-  if (command === 'draft') runDraft();
+  if (guided) await runAll();
+  else if (command === 'draft') runDraft();
   else if (command === 'entries') runEntries();
   else if (command === 'upgrade') runUpgrade();
   else if (command === 'sidebar-groups') runSidebarGroups();

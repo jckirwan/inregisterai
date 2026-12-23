@@ -3,8 +3,8 @@
  * one bundled file for Node 22 or later, its package.json, the README and the licence.
  * Publish from that folder: `cd packages/migrate/dist && npm publish --access public`.
  */
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 
 const here = import.meta.dir;
 const root = resolve(here, '..', '..');
@@ -31,6 +31,13 @@ if (!built.success) {
   process.exit(1);
 }
 
+// The recipes go with the tool: each card and recipe.json, and no pictures.
+const recipes = join(root, 'recipes');
+for (const file of (readdirSync(recipes, { recursive: true }) as string[]).filter((one) => one.endsWith('.json'))) {
+  mkdirSync(dirname(join(out, 'recipes', file)), { recursive: true });
+  copyFileSync(join(recipes, file), join(out, 'recipes', file));
+}
+
 const pkg = {
   name: '@inregisterai/migrate',
   version,
@@ -38,7 +45,7 @@ const pkg = {
   license: 'Apache-2.0',
   type: 'module',
   bin: { 'inregisterai-migrate': 'dist/cli.js' },
-  files: ['dist', 'README.md', 'LICENSE', 'NOTICE', 'CHANGELOG.md'],
+  files: ['dist', 'recipes', 'README.md', 'LICENSE', 'NOTICE', 'CHANGELOG.md'],
   engines: { node: '>=22' },
   peerDependencies: { playwright: '>=1.40' },
   peerDependenciesMeta: { playwright: { optional: true } },
