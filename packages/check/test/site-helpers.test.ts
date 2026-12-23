@@ -5,6 +5,7 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { HELPER_LIMITS } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
+import { traceValues } from '../src/address-flow.ts';
 import { check } from '../src/index.ts';
 import { checkHelpers } from '../src/helpers.ts';
 import { HELPERS } from '../../web/src/helpers.ts';
@@ -176,7 +177,7 @@ describe('IR184 the parts of a card everything reads', () => {
 });
 
 /** The sample with a slice kept in the page's address, set from what `read` gives, and the helpers it goes through. */
-function toTheAddress(read: Card, helpers: Record<string, Card>): string[] {
+function toTheAddress(read: Card, helpers: Record<string, Card>, each: Card = {}): string[] {
   return codes(checkWith(definition => {
     Object.assign(definition.helpers, helpers);
     // A slice, an action and a page of their own: the sample's pages hand a call's answer to its own action.
@@ -187,8 +188,8 @@ function toTheAddress(read: Card, helpers: Record<string, Card>): string[] {
     (definition.owners as Card)['picked'] = { name: 'picked', file: 'state/picked.json', purpose: 'Test.', slices: { picked: slice }, actions: { 'picked.set': action }, extra: [] };
     definition.entries['try-block'] = {
       name: 'try-block', level: 'block', kind: 'composition', file: 'compositions/try-block.json', purpose: 'A try.',
-      local: { held: { shape: { type: 'object', properties: { token: { type: 'string' }, name: { type: 'string' } } }, start: { token: '', name: '' } }, other: { shape: { type: 'object', properties: { token: { type: 'string' }, name: { type: 'string' } } }, start: { token: '', name: '' } } },
-      composition: [{ use: 'button', text: { label: { $word: 'plans.choose' } }, on: { press: { action: 'picked.set', args: { word: read } } } }],
+      local: { held: { shape: { type: 'object', properties: { token: { type: 'string' }, name: { type: 'string' } } }, start: { token: '', name: '' } }, other: { shape: { type: 'object', properties: { token: { type: 'string' }, name: { type: 'string' } } }, start: { token: '', name: '' } }, rows: { shape: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, name: { type: 'string' }, tag: { type: 'string' }, more: {} } } }, start: [] }, plain: { shape: { type: 'string' }, start: '' } },
+      composition: [{ use: 'button', text: { label: { $word: 'plans.choose' } }, on: { press: { action: 'picked.set', args: { word: read } } }, ...each }],
     } as never;
     const page = definition.entries['pricing-page'] as unknown as { composition: unknown[]; address: string[] };
     page.address = ['picked'];
@@ -259,6 +260,40 @@ describe('IR661 a private value cannot reach the address by way of a helper', ()
     expect(toTheAddress(bind('local.other', 'match', { to: bind('local.held'), then: 'yes', else: 'no' }), {})).toEqual(['IR661']);
     const any = { purpose: 'The same.', takes: { type: 'object', properties: { o: {} } }, returns: { type: 'string' }, steps: { q: bind('value', 'equals', { to: bind('args.o') }), one: bind('steps.q', 'match', { to: true, then: 'yes', else: 'no' }) }, gives: bind('steps.one'), cases: [{ value: 1, args: { o: 1 }, gives: 'yes' }] };
     expect(toTheAddress(bind('local.held', 'pick.one', { o: bind('local.other') }), { 'pick.one': any })).toContain('IR661');
+  });
+
+  const same = (one: string, other: string): Card => bind(one, 'match', { to: bind(other), then: 'yes', else: 'no' });
+  const rows = (as: string): Card => ({ each: bind('local.rows'), as, key: bind(`${as}.key`) });
+
+  test('two values whose shapes nobody says are not taken to be safe', () => {
+    expect(toTheAddress(same('row.more', 'row.more'), {}, rows('row'))).toContain('IR661');
+    const where = (field: string, to: Card): Card => bind('local.rows', 'where', { tests: [{ field, is: 'equals', to }] });
+    const count = (list: Card): Card => bind('local.plain', 'match', { to: list, then: 'yes', else: 'no' });
+    expect(toTheAddress(count(where('more', bind('row.more'))), {}, rows('row'))).toContain('IR661');
+    expect(toTheAddress(count(where('name', bind('row.more'))), {}, rows('row'))).not.toContain('IR661');
+    expect(toTheAddress(same('row.more', 'local.plain'), {}, rows('row'))).not.toContain('IR661');
+  });
+
+  test('a wide shape is read once, however many tests are compared with it', () => {
+    const wide = { type: 'object', properties: Object.fromEntries(Array.from({ length: 8000 }, (_, at) => [`f${at}`, { type: 'string' }])) };
+    const tests = Array.from({ length: 4000 }, (_, at) => ({ field: `f${at}`, is: 'equals', to: bind('props.wide') }));
+    const definition = structuredClone(SAMPLE) as Definition;
+    (definition.entries as unknown as Card)['try-wide'] = { name: 'try-wide', level: 'block', kind: 'composition', file: 'x', purpose: 'A try.', props: { type: 'object', properties: { wide, rows: { type: 'array', items: {} } } }, composition: [{ use: 'text', text: { text: bind('props.rows', 'where', { tests }) } }] };
+    (definition.entries['pricing-page'] as unknown as { composition: unknown[] }).composition.push({ use: 'try-wide' });
+    const started = performance.now();
+    traceValues(definition);
+    // About 0.06 s on a laptop at rest. Read again for each test, it took 20.
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
+  test('plain fields of the items of a list may go', () => {
+    expect(toTheAddress(same('row.name', 'row.tag'), {}, rows('row'))).not.toContain('IR661');
+  });
+
+  test('a loop variable is not read as the state, setting or local value it shares a name with', () => {
+    // `local.plain` is words, but here `local` is an item, and nobody says what its `more` is.
+    for (const name of ['local', 'props', 'state', 'args']) expect(toTheAddress(same(`${name}.more`, `${name}.more`), {}, rows(name))).toContain('IR661');
+    expect(toTheAddress(same('local.name', 'local.more'), {}, rows('local'))).not.toContain('IR661');
   });
 
   test('one plain field of it compared with another may go', () => {
