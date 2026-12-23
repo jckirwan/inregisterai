@@ -71,6 +71,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - When a signed-in visitor leaves, the public parts of a page stay while they are asked for again. `prime` does not take a visitor's answer.
 - When a signed-in visitor leaves or changes, the cache forgets every answer asked with any input, such as one a `useQuery` of your own asked with their value. Public answers asked with no input stay ([0092](docs/decisions/0092-the-check-follows-a-visitors-value-and-the-page-goes-by-the-mark.md)).
 - A signed-in person's own list can be written with the `paged-list` recipe as two slices: what is pressed in the address, what is typed in a marked slice. See the [guide](docs/paged-lists.md#a-signed-in-persons-own-list).
+- IR670 follows what is typed through every event of a typed field, and through a call asked with words typed on a signed-in page. IR661 also covers a link put together with a path or query from a visitor's value or from words typed privately.
 - A visitor who leaves takes the page's typed words with them on a page drawn with `drawPage` too, and from every query handle a site's own code holds.
 - A composition that raises an event is heard once, from its raise, not also from the block inside it.
 - A composition's event may share a name with one of the browser's, such as `search` or `change`: the page now hears only what a block or behaviour raised. Before, the field inside could also run the page's action, with no values.

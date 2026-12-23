@@ -95,8 +95,10 @@ function checkSlice(name: string, slice: StateSlice, where: string, out: Problem
 /** What can travel into a field that is kept in the address, by any route. */
 function checkRoutes(definition: Definition, out: Problem[]): void {
   const fields = addressedPaths(definition);
-  if (fields.length === 0) return;
   const reaching = traceValues(definition);
+  for (const [at, why] of reaching.links) {
+    out.push(error('IR661', `A link or address here is made from ${why}, and an address is kept in history, logs and links people send.`, at, 'Keep the value out of the link. A link holds only fixed words, ids and what was chosen in public.'));
+  }
   for (const { slice, field } of fields) {
     // What was typed is the person's own choice, and an address link is where it is going: neither keeps a value out.
     const found = [...reaching(`${slice}.${field}`)].flatMap(([mark, from]) => (mark === 'answer' || mark === 'visitor' || mark === 'secret' || mark === 'code' ? [from] : []));

@@ -119,6 +119,8 @@ interface Env {
   /** The page needs a signed-in visitor. */
   readonly private?: boolean;
   readonly text?: Marks;
+  /** The node a value is written on, to say where a link is made. */
+  readonly at?: string;
   /** The composition being drawn, for the shapes of its settings and local values. */
   readonly card?: BlockCard;
   /** What each setting of the composition being drawn can be. */
@@ -221,8 +223,25 @@ const PICKED: readonly string[] = ['checkbox', 'radio', 'switch', 'slider', 'col
 /** Does a person type in this block? A company's own block with an input counts, since its card cannot say otherwise. */
 const types = (card: BlockCard): boolean => (card.control === 'input' || card.control === 'textarea') && !PICKED.includes(card.name);
 
-/** Follows every route a value can take. Gives the marks that reach a state path. */
-export function traceValues(definition: Definition): (path: string) => Marks {
+/** Words typed in a value outside the binds in it. */
+const literals = (value: unknown): string[] => (typeof value === 'string' ? [value] : !isObject(value) && !Array.isArray(value) ? [] : isObject(value) && isBind(value) ? literals(value.args) : Object.values(value).flatMap(literals));
+
+/** The start of a path or of a link to another site, and of a query. */
+const PATH = /^(\/[\w~-]|[a-z][a-z0-9+.-]*:\/\/|[?#&][\w-]*=)\S*$/i;
+const QUERY = /^([?#&]|(\/|[a-z][a-z0-9+.-]*:\/\/)\S*[?#])\S*$/i;
+
+/** The props whose words a browser takes as an address. */
+const isAddressProp = (card: BlockCard | PageCard | undefined, name: string): boolean => name === 'href' || name === 'src' || (name === 'to' && card !== undefined && !isPage(card) && card.control === 'a');
+
+export interface Trace {
+  /** The marks that reach a state path. */
+  (path: string): Marks;
+  /** The links and addresses made from a visitor's value or from words typed privately: where, and from what. */
+  readonly links: ReadonlyMap<string, string>;
+}
+
+/** Follows every route a value can take. */
+export function traceValues(definition: Definition): Trace {
   const slices = definition.contract.state;
   const calls = definition.contract.calls;
   const places = new Places();
@@ -237,8 +256,17 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     union(
       marked('answer', why),
       call !== undefined && isVisitorCall(call) ? marked('visitor', `the visitor's own answer of "${call}"`) : NONE,
-      asked.has('visitor') ? marked('visitor', `what "${call ?? ''}" answered when asked with a visitor's value`) : NONE,
+      asked.has('visitor') || asked.has('private') ? marked('visitor', `what "${call ?? ''}" answered when asked with a visitor's value or words typed privately`) : NONE,
     );
+
+  /** An address kept in history and logs is one, whether a slice writes it or a page puts it together. */
+  const addressLinks = new Map<string, string>();
+  const putTogether = (bind: Bind, marks: Marks, at: string): void => {
+    const card = ownValue(definition.helpers, bind.via ?? '');
+    const typed = [...literals(bind.args), ...(card?.steps === undefined || SHIPPED_HELPERS.includes(bind.via ?? '') ? [] : [...literals(card.steps), ...literals(card.gives)])];
+    const from = (typed.some(word => PATH.test(word)) ? marks.get('private') : undefined) ?? (typed.some(word => QUERY.test(word)) ? (marks.get('visitor') ?? marks.get('secret')) : undefined);
+    if (from !== undefined && !addressLinks.has(at)) addressLinks.set(at, from.why);
+  };
 
   const intoAddress = (link: Marks, given: Marks): void => {
     const carried: Marks = new Map([...given].filter(([mark]) => mark === 'visitor' || mark === 'secret'));
@@ -260,7 +288,10 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     // A helper that puts values together with an address link puts them in the address the page then reads back. The page
     // links are made by `page-window` from a number of pages, and are what a press on a page link writes.
     const whole = union(base, args);
-    if ('via' in value && value.via !== 'page-window') intoAddress(whole, whole);
+    if ('via' in value && value.via !== 'page-window') {
+      intoAddress(whole, whole);
+      putTogether(value, whole, env.at ?? `"@${value.$bind}"`);
+    }
     // What goes through a helper keeps every mark it came with; a site's own helper (0084) can only add to them.
     return union(whole, insideHelper(value), comparedWhole(value, path => shapeHere(path, env), secretIn));
   };
@@ -415,7 +446,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
 
   const visit = (node: CompositionNode, outer: Env, at: string, scope: Drawn): Marks => {
     const items = node.each === undefined ? NONE : valueOf(node.each, outer);
-    const env: Env = node.each === undefined ? outer : { ...outer, vars: { ...outer.vars, [node.as ?? 'item']: items }, items: { ...outer.items, [node.as ?? 'item']: itemShape(node.each, outer) } };
+    const env: Env = node.each === undefined ? { ...outer, at } : { ...outer, at, vars: { ...outer.vars, [node.as ?? 'item']: items }, items: { ...outer.items, [node.as ?? 'item']: itemShape(node.each, outer) } };
     const otherwise = walk(node.otherwise ?? [], outer, `${at}.otherwise`, scope);
     if (node.outlet !== undefined) return union(ownValue(scope.slots, node.outlet)?.(scope.boxes) ?? NONE, items, otherwise);
 
@@ -452,6 +483,12 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     const drawnSlots = drawings.map(({ draw, done }) => (done.size > 0 ? union(...done.values()) : draw(boxed.boxes)));
     holds = union(holds, ...drawnSlots, inside);
 
+    // A link to words typed privately is an address too, however they got there.
+    for (const [name, value] of Object.entries(node.props ?? {})) {
+      const from = isAddressProp(card, name) ? valueOf(value, env).get('private') : undefined;
+      if (from !== undefined && !addressLinks.has(at)) addressLinks.set(at, from.why);
+    }
+
     // A part it points at by handle, or that points at it, is part of what the control holds: a field and its list of choices.
     const linked = handlesRead(reads);
     if (node.handle !== undefined) scope.links.write('link', node.handle, holds);
@@ -469,7 +506,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     // A name a composition raises carries what the raise hands over and nothing else: the page hears no other (`raisedIn`).
     const raises = composition === undefined ? undefined : raisedIn(composition.composition);
     for (const [name, steps] of Object.entries(node.on ?? {})) {
-      const native = raises?.has(name) === true ? NONE : chosen(union(holds, ...Object.values(env.vars), name === 'change' || name === 'input' || composition !== undefined ? typedHere : NONE));
+      const native = raises?.has(name) === true ? NONE : chosen(union(holds, ...Object.values(env.vars), typedHere));
       const event = (path: string): Marks =>
         union(
           native,
@@ -555,7 +592,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
 
   // A slice named inside another is declared on its own, and carries its own marks only.
   const names = Object.keys(slices);
-  return path => places.read('state', path, names.filter(name => name.startsWith(`${path}.`)));
+  return Object.assign((path: string) => places.read('state', path, names.filter(name => name.startsWith(`${path}.`))), { links: addressLinks });
 }
 
 /** What a use set on a handled part of the composition it uses: what the values carry, and what each setting can be. */

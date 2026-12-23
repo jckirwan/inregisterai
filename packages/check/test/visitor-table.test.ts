@@ -58,6 +58,7 @@ function codes({ nodes = [], slices: extra = {}, signedIn = false, asked, noSess
       'plain.look': { purpose: 'Looks.', takes: object({ word: words }), call: 'public.find', sets: { 'plain.x': bind('result.x') } },
       'pages.turn': { purpose: 'Turns.', takes: object({ at: number }), sets: { 'pages.at': bind('args.at') } },
     };
+    if (extra['mine'] !== undefined) actions['mine.set'] = { purpose: 'Keeps.', takes: object({ x: words }), sets: { 'mine.x': bind('args.x') } };
     if (extra['plain.words'] !== undefined) actions['plain.words.set'] = { purpose: 'Keeps.', takes: object({ x: words }), sets: { 'plain.words.x': bind('args.x') } };
     Object.assign(d['contract'].state, slices);
     Object.assign(d['contract'].actions, actions);
@@ -102,6 +103,8 @@ const safe: [string, Row][] = [
   ['public search on its own card beside a prefilled profile card', { nodes: [card(field({ props: { value: theirName } })), card(field({}, 'word'), button('plain.look'))] }],
   ['cart: a public cart beside a marked draft', { slices: { cart: slice(), 'cart.draft': theirs() } }],
   ['orders: the page number pressed, in the address; the words typed, marked', { signedIn: true, slices: { 'plain.words': theirs() }, asked: { q: bind('state.plain.words.x') }, nodes: [field({ on: { change: { action: 'plain.words.set', args: { x: bind('event.value') } } } }), button('pages.turn', { at: 2 } as never), ...shown] }],
+  ['a link to a record of theirs, made from its id', { nodes: [link(bind('data.mine.x', { via: 'join', args: { before: '/orders/' } }))] }],
+  ['typed on a public page, then linked to', { nodes: [typed('plain.keep'), link(bind('state.plain.x', { via: 'join', args: { before: '/list?x=' } }))] }],
   ['orders: a page past the end goes to page 1', { nodes: [button('pages.turn', { at: 1 } as never)] }],
   ['a link to a row of theirs', { slices: addressed, nodes: [link(theirName)] }],
   ['a link built from the address and fixed words', { slices: addressed, nodes: [joined('sea' as never)] }],
@@ -119,6 +122,10 @@ const unsafe: [string, string, Row][] = [
   ['cart: a marked draft inside a cart shared with other tabs', 'IR670', { slices: { cart: slice({ shareAcrossTabs: true }), 'cart.draft': theirs() } }],
   ['profile: typed on a signed-in page into a slice that is only shown', 'IR670', { signedIn: true, nodes: [typed('plain.keep'), { use: 'text', text: { text: bind('state.plain.x') } }] }],
   ['orders: their own list searched by an unmarked slice', 'IR670', { asked: { q: bind('state.plain.x') }, nodes: [typed('plain.keep'), ...shown] }],
+  ['public search asked with words typed on a signed-in page', 'IR670', { signedIn: true, nodes: [card(field({}, 'word'), button('plain.look'))] }],
+  ['words typed on a signed-in page, joined to a typed path', 'IR661', { signedIn: true, slices: { mine: theirs() }, nodes: [field({ on: { change: { action: 'mine.set', args: { x: bind('event.value') } } } }), link(bind('state.mine.x', { via: 'join', args: { before: '/list?x=' } }))] }],
+  ['words typed on a signed-in page, linked to as they are', 'IR661', { signedIn: true, slices: { mine: theirs() }, nodes: [field({ on: { change: { action: 'mine.set', args: { x: bind('event.value') } } } }), link(bind('state.mine.x'))] }],
+  ['their name joined to the query of a typed path', 'IR661', { nodes: [link(bind('data.mine.x', { via: 'join', args: { before: '/list?x=' } }))] }],
   ['orders: one marked slice for the whole list, in the address', 'IR661', { slices: { plain: theirs({ address: { x: 'x' } }) } }],
   ['orders: a number of theirs raised into the address', 'IR661', { nodes: [button('pages.turn', { at: bind('data.mine.count') })] }],
   ['a link that joins their value to the address', 'IR661', { slices: addressed, nodes: [joined(theirName)] }],
@@ -131,6 +138,37 @@ describe('what a visitor\'s value and typed words may reach (0092)', () => {
   });
   test.each(unsafe)('refused: %s', (_name, code, row) => {
     expect(codes(row)).toContain(code);
+  });
+});
+
+// Every control a person types in, with every event it can raise, its own and its behaviours': none may be missed.
+describe('what is typed reaches the slice, whichever event carries it', () => {
+  const PICKED = ['checkbox', 'radio', 'switch', 'slider', 'colour-field'];
+  const atoms = Object.values(SAMPLE.entries as unknown as Loose).filter(one => (one.control === 'input' || one.control === 'textarea') && !PICKED.includes(one.name));
+  const behaviours = Object.values((SAMPLE.behaviours ?? {}) as unknown as Loose);
+  const events = atoms.flatMap(atom => [
+    ...Object.keys(atom.events ?? {}).map(event => [atom.name, event, undefined] as const),
+    ...behaviours.filter(one => one.attachesTo === undefined || one.attachesTo.includes(atom.control)).flatMap(one => Object.keys(one.raises ?? {}).map(event => [atom.name, event, one.name] as const)),
+  ]);
+  const reached = (node: Loose, more: Loose = {}): boolean => {
+    const definition = {
+      behaviours: SAMPLE.behaviours,
+      contract: { state: { kept: {} }, calls: {}, apis: {}, actions: { keep: { takes: {}, sets: { 'kept.x': bind('args.x') } } } },
+      owners: {},
+      entries: { ...SAMPLE.entries, ...more, page: { name: 'page', level: 'page', kind: 'composition', needs: 'signed-in', composition: [node] } },
+    };
+    return traceValues(definition as never)('kept.x').has('private');
+  };
+
+  test('the table has the atoms and the behaviour events in it', () => {
+    expect(events.map(([atom, event]) => `${atom} ${event}`)).toContain('text-field value');
+    expect(atoms.length).toBeGreaterThan(5);
+  });
+  test.each(events)('%s raising %s (%s)', (use, event, behaviour) => {
+    const node = (step: Loose): Loose => ({ use, ...(behaviour === undefined ? {} : { behaviours: [{ name: behaviour }] }), on: { [event]: step } });
+    expect(reached(node({ action: 'keep', args: { x: bind('event.value') } }))).toBe(true);
+    const inner = { name: 'inner', level: 'molecule', kind: 'composition', composition: [node({ raise: 'out', args: { x: bind('event.value') } })] };
+    expect(reached({ use: 'inner', on: { out: { action: 'keep', args: { x: bind('event.x') } } } }, { inner })).toBe(true);
   });
 });
 
