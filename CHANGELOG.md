@@ -76,7 +76,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A `toggle-button` with `mark: "none"` and a `wash` is refused (IR136). Keep the tick, or give it an `icon` and `mark: "filled"`.
 - A part that `fold-when-narrow`, `pick-option`, `menu-role` or `dialog-role` waits to be pressed must be a button (IR151). Put the handle on a `button`.
 
-## 0.11.0 - Unreleased
+## 0.11.0 - 2026-12-23
 
 ### Added
 

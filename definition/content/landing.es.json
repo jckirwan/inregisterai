@@ -56,7 +56,7 @@
     "items": [
       {
         "title": "Legible en cada marca.",
-        "text": "La revisión mide 68 pares de texto sobre fondo en cada marca, en pantalla y otra vez en papel. Por debajo de 4,5 a 1, la marca se rechaza, antes de que una página la use."
+        "text": "La revisión mide 86 pares de texto sobre fondo en cada marca, en pantalla y otra vez en papel. Por debajo de 4,5 a 1, la marca se rechaza, antes de que una página la use."
       },
       {
         "title": "Nada sale sin sus textos.",
@@ -133,7 +133,7 @@
     "items": [
       {
         "name": "Cualquier framework, un solo juego de bloques.",
-        "text": "Cada bloque es un elemento web estándar. Una app de React, una de Vue y una página de servidor simple usan los mismos, sin envoltorio que mantener al día."
+        "text": "Cada bloque es un elemento web estándar. Una app de React, una de Vue y una página de servidor simple usan los mismos, sin envoltorio que mantener al día. Un servidor en cualquier lenguaje puede pedir una página y recibir su HTML, dibujado con sus propios datos."
       },
       {
         "name": "Una marca es un atributo.",
@@ -200,7 +200,7 @@
     "items": [
       {
         "title": "El valor está en las reglas.",
-        "text": "La revisión tiene 166 reglas, cada una con una solución clara, escritas para que un agente pueda actuar ante un rechazo en el mismo turno. Un registro casero empieza sin ninguna."
+        "text": "La revisión tiene más de 270 reglas, cada una con una solución clara, escritas para que un agente pueda actuar ante un rechazo en el mismo turno. Un registro casero empieza sin ninguna."
       },
       {
         "title": "Tiene que ser la única puerta.",
@@ -222,7 +222,7 @@
     "steps": [
       {
         "title": "Construye la versión.",
-        "text": "Es una carpeta: el entorno web, 84 bloques, la revisión y el servicio de registro. Un sitio se construye con Node 18. El servicio funciona con Node 20.",
+        "text": "Es una carpeta: el entorno web, 69 bloques, la revisión y el servicio de registro. Un sitio se construye con Node 18. El servicio funciona con Node 20.",
         "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
       },
       {
