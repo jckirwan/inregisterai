@@ -145,7 +145,7 @@ describe('a call with a connector on the server', () => {
 describe('what a connector may send', () => {
   const sends = (go: (send: GatewaySend) => Promise<unknown>) => ({ shop: (send: GatewaySend) => async () => (await go(send), {}) });
 
-  test.each(['https://elsewhere.example/graphql', 'https://shop.example/admin', 'https://shop.example/graphql/../admin', 'https://shop.example/graphql/..%2fadmin', 'https://shop.example/graphql/%2e%2e%2Fadmin', 'https://shop.example/graphql/a%5C..%5C..%5Cadmin', 'https://shop.example/graphql/.%2fa', 'https://shop.example/graphqlx', 'http://shop.example/graphql', 'https://shop.example:444/graphql'])('never to %s', async url => {
+  test.each(['https://elsewhere.example/graphql', 'https://shop.example/admin', 'https://shop.example/graphql/../admin', 'https://shop.example/graphql/..%2fadmin', 'https://shop.example/graphql/%2e%2e%2Fadmin', 'https://shop.example/graphql/a%5C..%5C..%5Cadmin', 'https://shop.example/graphql/.%2fa', 'https://shop.example/graphql/..;/admin', 'https://shop.example/graphql/..%3B/admin', 'https://shop.example/graphql/%2e%2e;x=1%2fadmin', 'https://shop.example/graphqlx', 'http://shop.example/graphql', 'https://shop.example:444/graphql'])('never to %s', async url => {
     const { ask, sent } = start(sends(send => send(url)));
     expect((await ask('shop.orders')).status).toBe(502);
     expect(sent).toEqual([]);
