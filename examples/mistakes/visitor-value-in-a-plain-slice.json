@@ -64,6 +64,17 @@
           }
         }
       }
+    },
+    "apis": {
+      "account": {
+        "purpose": "The accounts API.",
+        "base": {
+          "$setting": "account.url"
+        },
+        "session": {
+          "source": "visitor-session"
+        }
+      }
     }
   }
 }

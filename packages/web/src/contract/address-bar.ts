@@ -25,9 +25,9 @@ const isRecord = (value: unknown): value is Fields => typeof value === 'object' 
 const same = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
 const shapeOf = (slice: StateSlice, field: string): Shape | undefined => slice.shape.properties?.[field] ?? slice.shape.values;
 
-/** The fields of a slice kept in the address. In a visitor's slice they hold what was pressed or typed, never their data: the check holds that (0092). */
+/** A visitor's own value never goes in an address (0073). The check refuses it; this holds it for a definition that was not checked. */
 function fieldsOf(slice: StateSlice | undefined): AddressField[] {
-  return slice === undefined ? [] : addressFields(slice.address);
+  return slice === undefined || slice.visitor === true ? [] : addressFields(slice.address);
 }
 
 /** A list without blanks and repeats. */

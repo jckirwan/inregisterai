@@ -326,9 +326,8 @@ describe('fields kept in the address (0073)', () => {
     expect(found({ chosenPlan: 'x', on: 'x' })).toEqual(['IR659']);
   });
 
-  test('IR661 a secret by its name, and a value from a call, never go there', () => {
-    // A marked slice may keep what was pressed or typed there (0092). What may not go there is traced, marked or not.
-    expect(found({ chosenPlan: 'plan' }, slice => void (slice['visitor'] = true))).not.toContain('IR661');
+  test('IR661 a visitor slice, a secret by its name, and a value from a call never go there', () => {
+    expect(found({ chosenPlan: 'plan' }, slice => void (slice['visitor'] = true))).toContain('IR661');
     for (const name of ['token', 'userPassword', 'api_key', 'client.secret', 'otp', 'pwd', 'one-time-code']) expect({ name, codes: found({ chosenPlan: name }) }).toEqual({ name, codes: ['IR661'] });
     for (const name of ['secretary', 'postcode', 'pinned', 'tokenised']) expect({ name, codes: found({ chosenPlan: name }) }).toEqual({ name, codes: [] });
     expect(found({ chosenPlan: 'plan' }, undefined, { 'picked.chosenPlan': { $bind: 'result.id' } })).toContain('IR661');

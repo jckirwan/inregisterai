@@ -226,13 +226,13 @@ describe('the layer and the address', () => {
     }
   });
 
-  test('a visitor slice keeps what was pressed or typed in the address (0092)', async () => {
+  test('a visitor slice is never written, whatever the plan says', async () => {
     const host = fakeHost('/results?q=sea');
     const layer = layerOn(host, { ...FILTERS, visitor: true });
     layer.enter('results');
-    expect(stateAt(layer.state.get(), 'list.query')).toBe('sea');
-    await layer.run({ action: 'list.set', args: { query: 'shore' } });
-    expect(host.href()).toBe('/results?q=shore');
+    expect(stateAt(layer.state.get(), 'list.query')).toBe('');
+    await layer.run({ action: 'list.set', args: { query: 'private' } });
+    expect(host.href()).toBe('/results?q=sea');
     layer.close();
   });
 

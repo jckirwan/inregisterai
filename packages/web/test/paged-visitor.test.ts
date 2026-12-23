@@ -10,20 +10,23 @@ test('the recipe over a visitor\'s call passes the check', () => {
   expect(check(visitorPaged()).filter(problem => problem.severity === 'error')).toEqual([]);
 });
 
-test('a link to page 3 is kept while sign-in is checked, and signing out leaves the next person at page 1 with no rows of the last', () => {
+test('signing out leaves no rows and no words of the last visitor, and a page past the end of the next one\'s goes to page 1', () => {
   const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'paged-visitor.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
   const lines = run.stdout.toString().trim().split('\n');
   const seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Record<string, unknown>;
   if (seen['ana'] === undefined) throw new Error(run.stderr.toString());
-  const view = { address: '/books?q=a&page=3', q: 'a', page: 3 };
   expect(seen).toEqual({
-    asking: { rows: null, ...view },
-    ana: { rows: 'ana row 3', ...view },
-    signedOut: { rows: null, address: '/books', q: '', page: 1 },
-    ben: { rows: 'ben row 1', address: '/books', q: '', page: 1 },
-    askedForBen: ['ben  1'],
-    linkSignedOut: { rows: null, address: '/books?q=sea&page=2', q: 'sea', page: 2 },
-    linkSignedIn: { rows: 'ana row 2', address: '/books?q=sea&page=2', q: 'sea', page: 2 },
+    asking: { rows: null, address: '/books?page=3', q: '', typed: '', page: 3 },
+    ana: { rows: 'ana row 3', address: '/books?page=3', q: '', typed: '', page: 3 },
+    searched: { rows: 'ana row 3', address: '/books?page=3', q: 'private', typed: 'private', page: 3 },
+    // The page number was pressed and says nothing about anyone, so it stays. The words and the rows do not.
+    signedOut: { rows: null, address: '/books?page=3', q: '', typed: '', page: 3 },
+    ben: { rows: 'ben row 1', address: '/books', q: '', typed: '', page: 1 },
+    askedForBen: ['ben  3', 'ben  1'],
+    drawnBefore: 'ana private words',
+    drawnAfter: '',
+    linkSignedOut: { rows: null, address: '/books?sort=year&page=2', q: '', typed: '', page: 2 },
+    linkSignedIn: { rows: 'ana row 2', address: '/books?sort=year&page=2', q: '', typed: '', page: 2 },
     // The recipe's page does not say it needs a signed-in visitor, so the call is tried and says why it was not made.
     errors: ['InRegisterAi: the call "books.search" for "books" on "books-page" failed: No visitor is signed in.'],
   });

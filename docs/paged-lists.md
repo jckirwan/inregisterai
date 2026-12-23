@@ -70,21 +70,38 @@ This works for public calls only. A signed-in visitor's list is asked for in the
 
 ## A signed-in person's own list
 
-Orders, customers, messages. Use the recipe as it is, and say two things about it.
+Orders, customers, messages. Use the same recipe, wired as two slices. What a person presses goes in the address. What they type is theirs and stays out of it.
 
 ```json
 "books.search": { "visitor": true, "backend": { "method": "GET", "path": "/v2/books", "api": "account" } }
 ```
 
 ```json
-"slices": { "books": { "visitor": true, "shape": { … }, "address": { … } } }
+"slices": {
+  "books": {
+    "shape": { "sort": "string", "direction": "string", "page": "integer", "size": "string" },
+    "initial": { "sort": "title", "direction": "ascending", "page": 1, "size": "10" },
+    "address": { "sort": "sort", "direction": "order", "page": "page", "size": "size" }
+  },
+  "books.words": { "visitor": true, "shape": { "q": "string" }, "initial": { "q": "" } }
+}
 ```
 
-Mark the call `visitor`, or give it an API with a visitor's session. Then mark the slice it is asked with. Without that mark the check refuses it (IR670): the next person would get this one's search words and page. Add `"needs": "signed-in"` to the page.
+```json
+"books.find": { "takes": { "q": "string" }, "sets": { "books.words.q": "@args.q", "books.page": 1 } }
+```
 
-The address keeps what was pressed or typed: the search words, the order, the page and the size. It never holds a row or anything taken from one (IR661). So a link or a reload gives the same view, to whoever is signed in, with their own rows. When the visitor leaves, the slice goes back to its start and the address is written again without them.
+On the page, three things change from the recipe:
 
-One number comes from their data. A link to page 9 of a list that now has 5 pages goes to page 5, so the address shows how many pages there are, as the last page link does.
+- The call's `q` and the card's `q` read `@state.books.words.q`.
+- `past` goes to page 1, typed in: `"on past": { "books.toPage": { "page": 1 } }`. The number `past` carries comes from their data, so it never goes in the address.
+- Add `"needs": "signed-in"`.
+
+A filter by something of theirs, such as a customer, is typed or picked from their data, so it goes in the marked slice too.
+
+When the visitor leaves, the marked slice goes back to its start, and the rows, the count and the words are gone. The page number, the order and the size stay. They say nothing about anyone. If the next person has fewer pages, the list goes to page 1.
+
+The check holds this. One slice for the whole list is refused, marked (IR661) or not (IR670), and the fix says to split it. A marked slice named inside another, such as `books.words` inside `books`, is refused when the outer one is kept in the browser. Then give it a name of its own.
 
 ## Your site's own routing
 

@@ -15,16 +15,17 @@ The page tried to work this out for itself, by following copies from one slice t
 - **The page goes by the mark and nothing else.** An answer is a visitor's when its call is theirs, or its input reads a marked slice. No copies are followed in the browser.
 - **When a visitor leaves or changes, the cache forgets every answer of a visitor's call, and every answer asked with any input, whoever asked.** No caller says which answers are theirs, so none can forget to. A public call asked with no input answers everyone alike and stays. One someone still listens to is asked again once the state has settled. A page's public rows stay on screen meanwhile.
 
-- **A marked slice may keep what was pressed or typed in the address.** This replaces the line of 0073 that a slice marked `visitor` may not have `address` at all. Otherwise a list of the visitor's own, searched and paged by its API, could not be written: IR666 wants the view in the address. The fields in the address are nobody's by themselves, and IR661 refuses any route of a visitor's data into them. The other fields are theirs, as before. When a shown visitor leaves, the whole slice goes back to its start and the address is written again. A link just opened keeps its fields while sign-in is checked.
-- **A slice a visitor's call is asked with is marked too** (IR670). It holds what one person searched for and turned to.
+- **A marked slice never stands in the address, and every field of it, listed or not, is theirs.** A list of the visitor's own, searched and paged by its API, is two slices: page, size and order, which are pressed, in an unmarked slice with an address; what is typed, in a marked one. IR666 asks for the address only for what is unmarked. `past` carries a number from their answer, so such a list answers it with page 1. The check's refusals say this.
+- **What is typed is theirs where it could outlast them** (IR670): words typed on a page that needs a signed-in visitor, into a slice that is kept in the browser or asked with, and words typed into a slice a visitor's own call is asked with. A press is not typing.
+- **A marked slice named inside a kept, unmarked one is refused** (IR670). A kept slice is written whole.
+- **A mark needs a visitor's session** (IR671). With none, no one signs out and nothing is cleared.
+- **A page drawn from state, with no layer, goes by the same count.** The visitor's slice carries how many have left, and `drawPage` starts again when it moves, so a host cannot forget to.
 - **A composition's event carries what its raise hands over.** A name the composition raises is heard from that raise only, never also from a block inside that names an event the same, so the check follows nothing else. A name it lists and never raises is the block's own event, passed on as before.
-- **The number of pages may be a page number.** `within-count` raises the last page when the one asked for is past it. The check does not count that as the visitor's data: the last page link writes the same number. A definition that bound some other number of theirs as `count` would put it in the address, and the check would not see it.
 
 ## Consequences
 
 - A definition that passed before may now be refused. It was keeping a visitor's value past their sign-out.
-- A browser's history may still hold an address with what the last person typed. It is in history as any address is (0073).
-- A definition that was never checked can now write a visitor's value to the address, where the browser used to hold it back. The door is what holds it.
+- After sign-out the address may still hold the page number and the order the last person pressed. They say nothing about anyone.
 - The trace errs towards refusing: a control that shows any of a visitor's data makes what it says theirs.
 - A public question with an input is asked again after a sign-out. That is one call for each one on screen.
 - **Not held: a site's own code that copies a value out by hand.** A component or an owner's code that reads a marked slice or a visitor's answer and writes it elsewhere, into its own storage, a module variable or an unmarked slice, is outside the definition, and the check cannot read it. Nor is a question such code still holds with the old value and asks again.

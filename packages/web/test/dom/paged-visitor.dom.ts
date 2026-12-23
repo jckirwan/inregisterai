@@ -5,7 +5,7 @@
 import { join } from 'node:path';
 import { Window } from 'happy-dom';
 
-const window = new Window({ url: 'https://site.example/books?q=a&page=3' });
+const window = new Window({ url: 'https://site.example/books?page=3' });
 const names = ['window', 'document', 'navigator', 'location', 'history', 'HTMLElement', 'Element', 'Node', 'Text', 'Comment', 'CustomEvent', 'Event', 'MouseEvent', 'KeyboardEvent', 'InputEvent', 'FocusEvent', 'PointerEvent', 'MutationObserver', 'customElements', 'getComputedStyle', 'matchMedia', 'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'HTMLDetailsElement', 'HTMLIFrameElement', 'HTMLDialogElement', 'HTMLAnchorElement', 'HTMLImageElement', 'SVGElement', 'DocumentFragment', 'localStorage', 'sessionStorage'] as const;
 for (const name of names) Reflect.set(globalThis, name, name === 'window' ? window : Reflect.get(window, name));
 if (!('CSS' in globalThis)) Reflect.set(globalThis, 'CSS', { supports: () => false, escape: (text: string) => text });
@@ -32,7 +32,8 @@ const made = (keepAs: string): ReturnType<typeof createContractLayer> =>
   client: {
     call: async (_name: string, given: { q: string; page: number }) => {
       asked.push(`${who} ${given.q} ${given.page}`);
-      return { rows: [{ key: '1', cells: [`${who} row ${given.page}`, 'x', '2000'] }], total: 45, pages: 5 };
+      // Ana has five pages. Ben has two, so page 3 is past the end of his.
+      return { rows: [{ key: '1', cells: [`${who} row ${given.page}`, 'x', '2000'] }], total: who === 'ben' ? 15 : 45, pages: who === 'ben' ? 2 : 5 };
     },
     session: () =>
       new Promise(done => {
@@ -71,7 +72,8 @@ await settle();
 const see = (of: Layer = layer, on: Page = page) => ({
   rows: /(?:ana|ben) row \d/.exec(on.textContent ?? '')?.[0] ?? null,
   address: `${window.location.pathname}${window.location.search}`,
-  q: (stateAt(of.state.get(), 'books.q') as string | undefined) ?? null,
+  q: (stateAt(of.state.get(), 'books.words.q') as string | undefined) ?? null,
+  typed: (on.querySelector('input') as HTMLInputElement | null)?.value ?? null,
   page: (stateAt(of.state.get(), 'books.page') as number | undefined) ?? null,
 });
 const report: Record<string, unknown> = {};
@@ -80,6 +82,12 @@ report['asking'] = see();
 answering?.();
 await settle();
 report['ana'] = see();
+// She searches, which starts at page 1, and turns to page 3 again.
+await layer.run({ action: 'books.find', args: { q: 'private' } });
+await settle();
+await layer.run({ action: 'books.toPage', args: { page: 3 } });
+await settle();
+report['searched'] = see();
 await layer.visitor.signOut();
 await settle();
 report['signedOut'] = see();
@@ -92,7 +100,7 @@ report['askedForBen'] = [...new Set(asked.slice(from))];
 // A link opened by someone who is signed out, who then signs in: it still says what it said.
 page.remove();
 layer.close();
-window.history.replaceState(null, '', '/books?q=sea&page=2');
+window.history.replaceState(null, '', '/books?sort=year&page=2');
 who = '';
 const second = made('paged-visitor-link');
 const linked = draw(second);
@@ -102,6 +110,24 @@ who = 'ana';
 await second.visitor.check();
 await settle();
 report['linkSignedIn'] = see(second, linked);
+// A host that draws with `drawPage`, as the React demo does: what was typed goes when the visitor leaves.
+const { drawPage } = await import('../../src/render/render-page.ts');
+linked.remove();
+second.close();
+const third = made('paged-visitor-drawn');
+who = 'ana';
+await third.visitor.check();
+const target = document.createElement('div');
+document.body.append(target);
+const drawn = drawPage(target, { definition: built as never, page: 'books-page', language: 'en', state: third.state.get() });
+third.state.subscribe(state => drawn.update(state));
+await settle();
+const input = (): HTMLInputElement => target.querySelector('input') as HTMLInputElement;
+input().value = 'ana private words';
+report['drawnBefore'] = input().value;
+await third.visitor.signOut();
+await settle();
+report['drawnAfter'] = input().value;
 report['errors'] = [...new Set(errors)];
 console.log(JSON.stringify(report));
 process.exit(0);

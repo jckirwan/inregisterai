@@ -12,14 +12,18 @@ import type { BlockCard, CompositionNode, Definition, PageCard } from '@inregist
  * answer or slice passed on keeps the marks of its fields.
  */
 
-export type Mark = 'answer' | 'visitor' | 'secret' | 'code';
+/**
+ * `typed` is what a person typed, and `private` what they typed on a page that needs them signed in: only IR670 reads the two.
+ * `to:<name>` is a value made from the address link of that name, so a helper that joins a value onto it is followed there.
+ */
+export type Mark = 'answer' | 'visitor' | 'secret' | 'code' | 'typed' | 'private' | `to:${string}`;
 
 /** The marks on a value, each with why it has it, and where it was last put into state. */
 export type Marks = ReadonlyMap<Mark, { readonly why: string; readonly at?: string }>;
 
 const NONE: Marks = new Map();
 /** What a person did with a control. A public answer they picked from is then their own choice; the rest stays. */
-const AS_CHOSEN: readonly Mark[] = ['visitor', 'secret', 'code'];
+const AS_CHOSEN: readonly Mark[] = ['visitor', 'secret', 'code', 'typed', 'private'];
 
 const union = (...all: readonly Marks[]): Marks => {
   const out = new Map<Mark, { why: string; at?: string }>();
@@ -71,9 +75,18 @@ class Places {
   changed = false;
   private readonly held = new Map<string, Map<string, Marks>>();
 
-  read(root: string, path: string): Marks {
+  /** Every path of one root that holds something, with what it holds. */
+  entries(root: string): readonly (readonly [string, Marks])[] {
+    return [...(this.held.get(root) ?? [])];
+  }
+
+  /** `without` names paths left out with all under them, unless the path asked for is one of them or under one. */
+  read(root: string, path: string, without: readonly string[] = []): Marks {
+    const under = (at: string, one: string): boolean => at === one || at.startsWith(`${one}.`);
+    const out = without.filter(one => !under(path, one));
     const found: Marks[] = [];
     for (const [at, marks] of this.held.get(root) ?? []) {
+      if (out.some(one => under(at, one))) continue;
       if (at === '' || path === '' || at === path || at.startsWith(`${path}.`) || path.startsWith(`${at}.`)) found.push(marks);
     }
     return union(...found);
@@ -100,6 +113,8 @@ interface Env {
   readonly action?: { readonly name: string; readonly answer: Marks };
   /** One drawn copy of a composition, or a page: where its settings, local values and raised events are held. */
   readonly instance?: string;
+  /** The page needs a signed-in visitor. */
+  readonly private?: boolean;
   readonly text?: Marks;
   /** What each setting of the composition being drawn can be. */
   readonly settings?: Settings;
@@ -126,12 +141,27 @@ export function traceValues(definition: Definition): (path: string) => Marks {
       asked.has('visitor') ? marked('visitor', `what "${call ?? ''}" answered when asked with a visitor's value`) : NONE,
     );
 
+  const intoAddress = (link: Marks, given: Marks): void => {
+    const carried: Marks = new Map([...given].filter(([mark]) => mark === 'visitor' || mark === 'secret'));
+    for (const mark of link.keys()) {
+      if (!mark.startsWith('to:')) continue;
+      for (const { slice, field } of addressedPaths(definition)) {
+        if (addressFields(slices[slice]?.address).some(one => one.field === field && `to:${one.name}` === mark)) places.write('state', `${slice}.${field}`, carried);
+      }
+    }
+  };
+
   /** The marks of a value as written: every bind in it, at any depth, a helper's args and a word's blanks included. */
   const valueOf = (value: unknown, env: Env): Marks => {
     if (Array.isArray(value)) return union(...value.map(one => valueOf(one, env)));
     if (!isObject(value)) return NONE;
     if (!isBind(value)) return union(...Object.values(value).map(one => valueOf(one, env)));
-    return union(bound(value.$bind, env), valueOf(value['args' as keyof typeof value], env));
+    const base = bound(value.$bind, env);
+    const args = valueOf(value['args' as keyof typeof value], env);
+    // A helper that puts values together with an address link puts them in the address the page then reads back. The page
+    // links are made by `page-window` from a number of pages, and are what a press on a page link writes.
+    if ('via' in value && value['via' as keyof typeof value] !== ('page-window' as never)) intoAddress(base, args);
+    return union(base, args);
   };
 
   const bound = (path: string, env: Env): Marks => {
@@ -140,6 +170,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     const read = (): Marks => {
       if (Object.hasOwn(env.vars, head)) return env.vars[head] ?? NONE;
       if (head === 'state') return places.read('state', inside);
+      if (head === 'address' && inside !== '') return marked(`to:${inside}`, `the address link "${inside}"`);
       if (head === 'args' && env.action !== undefined) return places.read(`args ${env.action.name}`, inside);
       if (head === 'result' && env.action !== undefined) return env.action.answer;
       if (head === 'data' && env.data !== undefined) {
@@ -223,7 +254,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     const items = node.each === undefined ? NONE : valueOf(node.each, outer);
     const env: Env = node.each === undefined ? outer : { ...outer, vars: { ...outer.vars, [node.as ?? 'item']: items } };
     const otherwise = walk(node.otherwise ?? [], outer, `${at}.otherwise`, scope);
-    if (node.outlet !== undefined) return union(scope.slots[node.outlet] ?? NONE, items, otherwise);
+    if (node.outlet !== undefined) return union(scope.slots[node.outlet]?.(scope.boxes) ?? NONE, items, otherwise);
 
     const given = node.handle === undefined ? undefined : scope.reach[node.handle];
     const reached: Record<string, Reached> = Object.fromEntries(
@@ -235,12 +266,28 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     const isComposition = card !== undefined && !isPage(card) && card.kind === 'composition';
     const password = !isComposition && secretField(node.use, settings) ? marked('secret', 'what is typed in a password field') : NONE;
     let holds = union(items, ...reads.map(value => valueOf(value, env)), given?.marks ?? NONE, ...Object.values(reached).map(one => one.marks), password);
-    const slots = Object.fromEntries(Object.entries(node.slots ?? {}).map(([name, children]) => [name, walk(children, env, `${at}.${name}`, scope)]));
+    // A press collects the named fields of its nearest form or card, those of boxes inside it included, or of the whole page.
+    const boxed: Drawn = node.use === 'form' || node.use === 'card' ? { ...scope, boxes: [...scope.boxes, at] } : scope;
+    // Slot content is walked where it is drawn, in the boxes it lands in, and once for each set of boxes. Walking it once
+    // more up front would double the work at every composition nested in a slot.
+    const drawings = Object.entries(node.slots ?? {}).map(([name, children]) => {
+      const done = new Map<string, Marks>();
+      const draw = (boxes: readonly string[]): Marks => {
+        const key = boxes.join(' ');
+        const marks = done.get(key) ?? walk(children, env, `${at}.${name}`, { ...scope, boxes });
+        done.set(key, marks);
+        return marks;
+      };
+      return { name, draw, done };
+    });
+    const slots = Object.fromEntries(drawings.map(({ name, draw }) => [name, draw]));
 
     const composition = card !== undefined && !isPage(card) && card.kind === 'composition' && !scope.open.includes(card.name) ? card : undefined;
     const child = composition === undefined ? undefined : `${at}:${composition.name}`;
-    const inside = composition === undefined || child === undefined ? NONE : open(composition, node, env, child, slots, reached, settings, given, scope);
-    holds = union(holds, ...Object.values(slots), inside);
+    const inside = composition === undefined || child === undefined ? NONE : open(composition, node, env, child, slots, reached, settings, given, boxed);
+    // What no outlet drew, such as an atom's own slots, is walked here.
+    const drawnSlots = drawings.map(({ draw, done }) => (done.size > 0 ? union(...done.values()) : draw(boxed.boxes)));
+    holds = union(holds, ...drawnSlots, inside);
 
     // A part it points at by handle, or that points at it, is part of what the control holds: a field and its list of choices.
     const linked = handlesRead(reads);
@@ -248,19 +295,21 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     for (const handle of linked) scope.links.write('link', handle, holds);
     holds = union(holds, ...[...linked, ...(node.handle === undefined ? [] : [node.handle])].map(handle => scope.links.read('link', handle)));
     if (!isComposition) holds = tie(settings, holds, scope.ties);
-    // A call a page's action makes is sent every named field around the press, whatever its args say (`collectFields`).
-    if (Object.hasOwn(settings, 'name') && holds.has('visitor')) scope.ties.write('fields', '', marked('visitor', 'a field that holds a visitor\'s value'));
+    const typing = !isComposition && card !== undefined && !isPage(card) && (card.control === 'input' || card.control === 'textarea');
+    const typedHere: Marks = typing || (composition !== undefined && typesInto(composition)) ? new Map([...marked('typed', 'what a person typed'), ...(env.private === true ? marked('private', 'what is typed on a page that needs a signed-in visitor') : NONE)]) : NONE;
+    // An action is given every named field around the press, whatever its args say (`collectFields`).
+    if (Object.hasOwn(settings, 'name')) {
+      const sent = new Map([...union(holds, typedHere)].filter(([mark]) => mark === 'visitor' || mark === 'secret' || mark === 'typed' || mark === 'private'));
+      for (const name of settings['name'] ?? ['']) for (const box of boxed.boxes) scope.ties.write(`fields ${box}`, name, sent);
+    }
 
     // A name a composition raises carries what the raise hands over and nothing else: the page hears no other (`raisedIn`).
     const raises = composition === undefined ? undefined : raisedIn(composition.composition);
     for (const [name, steps] of Object.entries(node.on ?? {})) {
-      const native = raises?.has(name) === true ? NONE : chosen(union(holds, ...Object.values(env.vars)));
-      // `within-count` raises the number of the last page, to go to when the one asked for is past it: a position among the
-      // pages, as a press on the last page link writes it, so it is not the visitor's data (0092).
-      const position = name === 'past' && (node.behaviours ?? []).some(use => use.use === 'within-count');
+      const native = raises?.has(name) === true ? NONE : chosen(union(holds, ...Object.values(env.vars), name === 'change' || name === 'input' || composition !== undefined ? typedHere : NONE));
       const event = (path: string): Marks =>
         union(
-          position && path === 'page' ? new Map([...native].filter(([mark]) => mark !== 'visitor')) : native,
+          native,
           child === undefined ? NONE : places.read(`raised ${child} ${name}`, path),
           readsAsSecret(path) ? marked('secret', `"@event.${path}", which reads as a secret`) : NONE,
         );
@@ -268,7 +317,10 @@ export function traceValues(definition: Definition): (path: string) => Marks {
       for (const step of stepsOf(steps)) {
         if (isActionRef(step)) {
           for (const [arg, value] of Object.entries(step.args ?? {})) places.write(`args ${step.action}`, arg, valueOf(value, heard));
-          places.write(`asked ${step.action}`, '', scope.ties.read('fields', ''));
+          for (const [field, marks] of scope.ties.entries(`fields ${boxed.boxes.at(-1) ?? ''}`)) {
+            places.write(`args ${step.action}`, field, marks);
+            places.write(`asked ${step.action}`, '', marks);
+          }
         }
         else if ('set' in step) for (const [local, value] of Object.entries(step.set)) places.write(`local ${env.instance}`, local.replace(/^local\./, ''), valueOf(value, heard));
         else if ('raise' in step) for (const [arg, value] of Object.entries(step.args ?? {})) places.write(`raised ${env.instance} ${step.raise}`, arg, valueOf(value, heard));
@@ -278,17 +330,28 @@ export function traceValues(definition: Definition): (path: string) => Marks {
   };
 
   /** Walks a composition as one use of it draws it, with what the use hands over. */
-  const open = (card: BlockCard, node: CompositionNode, env: Env, child: string, slots: Readonly<Record<string, Marks>>, reach: Readonly<Record<string, Reached>>, settings: Settings, given: Reached | undefined, scope: Drawn): Marks => {
+  const open = (card: BlockCard, node: CompositionNode, env: Env, child: string, slots: Drawn['slots'], reach: Readonly<Record<string, Reached>>, settings: Settings, given: Reached | undefined, scope: Drawn): Marks => {
     for (const [name, value] of Object.entries(node.props ?? {})) places.write(`props ${child}`, name, valueOf(value, env));
     places.write(`props ${child}`, '', given?.marks ?? NONE);
     // A setting the use leaves out is the card's default.
     const defaults = Object.fromEntries(
       Object.entries(isObject(card.props) && isObject(card.props['properties']) ? card.props['properties'] : {}).flatMap(([name, shape]) => (isObject(shape) && typeof shape['default'] === 'string' ? [[name, [shape['default']]]] : [])),
     );
-    const inner: Env = { vars: {}, instance: child, text: valueOf(node.text, env), settings: { ...defaults, ...settings } };
+    const inner: Env = { vars: {}, instance: child, private: env.private ?? false, text: valueOf(node.text, env), settings: { ...defaults, ...settings } };
     for (const [name, local] of Object.entries(card.local ?? {})) places.write(`local ${child}`, name, valueOf(local.start, inner));
-    const drawn: Drawn = { slots, reach, ties: scope.ties, links: scope.linksFor(child), linksFor: scope.linksFor, open: [...scope.open, card.name] };
+    const drawn: Drawn = { slots, reach, boxes: scope.boxes, ties: scope.ties, links: scope.linksFor(child), linksFor: scope.linksFor, open: [...scope.open, card.name] };
     return walk(card.composition ?? [], inner, child, drawn);
+  };
+
+  /** Does a composition hold a control a person types in? An event it passes on unraised may carry what was typed. */
+  const typesInto = (card: BlockCard, seen: readonly string[] = []): boolean => {
+    const within = (node: CompositionNode): boolean => {
+      const used = node.use === undefined ? undefined : definition.entries[node.use];
+      if (used !== undefined && !isPage(used) && (used.control === 'input' || used.control === 'textarea')) return true;
+      if (used !== undefined && !isPage(used) && used.kind === 'composition' && !seen.includes(used.name) && typesInto(used, [...seen, card.name])) return true;
+      return [...Object.values(node.slots ?? {}).flat(), ...(node.otherwise ?? [])].some(within);
+    };
+    return (card.composition ?? []).some(within);
   };
 
   const links = new Map<string, Places>();
@@ -299,15 +362,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
   };
 
   // Where values start: the visitor's own slices, and everything an owner with code can write, which the door cannot read.
-  // A field of their slice kept in the address holds only what was pressed or typed, which IR661 holds it to, so it starts
-  // as nobody's. Whatever is written there still carries its own marks.
-  for (const [name, slice] of Object.entries(slices)) {
-    if (slice.visitor !== true) continue;
-    const own = marked('visitor', `the visitor's own "${name}"`);
-    const addressed = addressFields(slice.address).map(field => field.field);
-    if (addressed.length === 0) places.write('state', name, own);
-    else for (const field of Object.keys({ ...(isObject(slice.initial) ? slice.initial : {}), ...slice.shape.properties })) if (!addressed.includes(field)) places.write('state', `${name}.${field}`, own);
-  }
+  for (const [name, slice] of Object.entries(slices)) if (slice.visitor === true) places.write('state', name, marked('visitor', `the visitor's own "${name}"`));
   for (const owner of Object.values(definition.owners)) {
     if (owner.code === undefined || Object.keys(owner.code).length === 0) continue;
     const code = marked('code', `the code of the owner "${owner.name}", which the check cannot read`);
@@ -330,12 +385,14 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     for (const card of Object.values(definition.entries)) {
       if (!isPage(card)) continue;
       const instance = card.name;
-      walk(card.composition ?? [], { vars: {}, instance, data: card.data }, instance, { slots: {}, reach: {}, ties: linksFor(`${instance} names`), links: linksFor(instance), linksFor, open: [] });
+      walk(card.composition ?? [], { vars: {}, instance, data: card.data, private: card.needs === 'signed-in' }, instance, { slots: {}, reach: {}, boxes: [''], ties: linksFor(`${instance} names`), links: linksFor(instance), linksFor, open: [] });
     }
     linksChanged = [...links.values()].some(found => found.changed);
   }
 
-  return path => places.read('state', path);
+  // A slice named inside another is declared on its own, and carries its own marks only.
+  const names = Object.keys(slices);
+  return path => places.read('state', path, names.filter(name => name.startsWith(`${path}.`)));
 }
 
 /** What a use set on a handled part of the composition it uses: what the values carry, and what each setting can be. */
@@ -346,7 +403,10 @@ interface Reached {
 
 /** What the card being walked was drawn with. */
 interface Drawn {
-  readonly slots: Readonly<Record<string, Marks>>;
+  /** Walks what a use put in a slot, in the boxes it is drawn in, and says what it holds. */
+  readonly slots: Readonly<Record<string, (boxes: readonly string[]) => Marks>>;
+  /** The forms and cards around this spot, the page first. */
+  readonly boxes: readonly string[];
   readonly reach: Readonly<Record<string, Reached>>;
   /** What the parts tied by a plain name hold, on this page. */
   readonly ties: Places;

@@ -220,6 +220,9 @@ export function createCache(options: CacheOptions): Cache {
     entry.unwatch?.();
     entry.unwatch = undefined;
     entries.delete(key);
+    // A handle may still hold it. It has no answer from here on: what forgets later would not find it (0092).
+    entry.turn += 1;
+    entry.snapshot = { status: 'pending', stale: false, fetching: false };
   };
 
   const entryFor = (call: string, input: unknown): Entry => {
@@ -319,14 +322,20 @@ export function createCache(options: CacheOptions): Cache {
 
   return {
     query(call, input) {
-      const entry = entryFor(call, input);
+      let held = entryFor(call, input);
       const key = keyOf(call, input);
+      // One entry answers a question at a time. A handle kept after its entry was let go goes by the one there now.
+      const current = (): Entry => (held = entries.get(key) ?? held);
       return {
-        get: () => entry.snapshot,
+        get: () => current().snapshot,
         subscribe(listener) {
+          const entry = current();
+          if (!entries.has(key)) {
+            entries.set(key, entry);
+            watch(entry);
+          }
           entry.listeners.add(listener);
           if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
-          entries.set(key, entry);
           // A failed entry is not asked again by each new listener: it waits out its back-off, then is tried once for all of them.
           if (entry.snapshot.status !== 'ready' || isOld(entry)) void fetchEntry(entry);
           return () => {
@@ -338,7 +347,7 @@ export function createCache(options: CacheOptions): Cache {
             scheduleDrop(key, entry);
           };
         },
-        refetch: () => void fetchEntry(entry),
+        refetch: () => void fetchEntry((held = entryFor(call, input))),
       };
     },
     async read(call, input) {

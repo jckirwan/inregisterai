@@ -70,19 +70,19 @@ describe('the paged list at the door', () => {
   });
 
   // A signed-in person's own list: their rows, searched, sorted and paged by their API.
-  test('the same over a signed-in visitor\'s call asks for the slice to be marked, and is then accepted as it is', () => {
-    const theirs = (wiring: Wiring): void => void ((wiring['calls'] as Record<string, { visitor?: boolean }>)['books.search']!.visitor = true);
-    const unmarked = fresh();
-    const refused = unmarked.register(change(unmarked, theirs));
-    expect(refused.problems.filter(one => one.severity === 'error').map(one => [one.code, one.fix])).toEqual([['IR670', expect.stringContaining('Add "visitor": true to "books"')]]);
-    const registry = fresh();
-    const answer = registry.register(
-      change(registry, wiring => {
-        theirs(wiring);
-        (wiring.owners.books.slices.books as { visitor?: boolean }).visitor = true;
-      }),
-    );
-    expect(answer.problems.filter(one => one.severity === 'error')).toEqual([]);
-    expect(answer.accepted).toBe(true);
+  test('the same over a signed-in visitor\'s call is refused, marked or not, with how to split it', () => {
+    const errors = (marked: boolean): [string, string | undefined][] => {
+      const registry = fresh();
+      const sent = change(registry, wiring => {
+        (wiring['calls'] as Record<string, { visitor?: boolean }>)['books.search']!.visitor = true;
+        if (marked) (wiring.owners.books.slices.books as { visitor?: boolean }).visitor = true;
+      });
+      return registry
+        .register(sent)
+        .problems.filter(one => one.severity === 'error')
+        .map(one => [one.code, one.fix]);
+    };
+    expect(errors(false)).toContainEqual(['IR661', expect.stringContaining('use two slices')]);
+    expect(errors(true)).toContainEqual(['IR661', expect.stringContaining('use two slices')]);
   });
 });

@@ -1,6 +1,7 @@
 import { addressFields, isPage } from '@inregister/definition';
 import type { Definition, PageCard, Schema, StateSlice } from '@inregister/definition';
 import { addressedPaths, readsAsSecret, traceValues } from './address-flow.ts';
+import { SPLIT_A_PRIVATE_LIST } from './session.ts';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
@@ -48,6 +49,7 @@ function checkSlice(name: string, slice: StateSlice, where: string, out: Problem
   const address: unknown = slice.address;
   const at = `${where}.address`;
   const unwritable = (message: string, place: string, fix: string): void => void out.push(error('IR658', message, place, fix));
+  if (slice.visitor === true) out.push(error('IR661', `The shared state "${name}" is the visitor's own, and an address is kept in history, logs and links people send.`, at, `Take "address" out. A visitor\'s value never goes in an address. ${SPLIT_A_PRIVATE_LIST}`));
   if (slice.shareAcrossTabs === true) out.push(error('IR662', `The shared state "${name}" is both in the address and shared across tabs, so one tab would rewrite another's link.`, at, 'Take out "shareAcrossTabs", or "address".'));
   if (!isObject(address)) return unwritable(`"address" of "${name}" is not an object of field names.`, at, 'Write "address": { "<field>": "<name in the address>" }.');
   if (!isObject(slice.initial) || (slice.shape.properties === undefined && slice.shape.values === undefined)) {
@@ -95,7 +97,8 @@ function checkRoutes(definition: Definition, out: Problem[]): void {
   if (fields.length === 0) return;
   const reaching = traceValues(definition);
   for (const { slice, field } of fields) {
-    const found = [...reaching(`${slice}.${field}`).values()];
+    // What was typed is the person's own choice, and an address link is where it is going: neither keeps a value out.
+    const found = [...reaching(`${slice}.${field}`)].flatMap(([mark, from]) => (mark === 'answer' || mark === 'visitor' || mark === 'secret' || mark === 'code' ? [from] : []));
     const from = found[0];
     if (from === undefined) continue;
     out.push(
@@ -103,7 +106,7 @@ function checkRoutes(definition: Definition, out: Problem[]): void {
         'IR661',
         `The field "${field}" of "${slice}" is kept in the address, but it can be filled from ${from.why}.`,
         found.find(one => one.at !== undefined)?.at ?? `${fileOf(definition, slice)}: ${slice}.address.${field}`,
-        'An address holds only what the person chose. Keep this value in a field that is not in "address", and do not pass it on to the action that sets this one.',
+        `An address holds only what the person chose. Keep this value in a field that is not in "address", and do not pass it on to the action that sets this one.${reaching(`${slice}.${field}`).has('visitor') ? ` ${SPLIT_A_PRIVATE_LIST}` : ''}`,
       ),
     );
   }

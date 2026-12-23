@@ -115,7 +115,7 @@ Kept slices marked `"visitor": true` have the subject of their visitor beside th
 
 ## What holds a visitor's value is marked
 
-A slice that can be given a visitor's value must say `"visitor": true`, or the check refuses it (IR670). Their value is what a visitor's call answers, what a marked slice holds, and what a call asked with either answers. The check follows it through `sets`, `runs`, event args, local values, raises and the fields sent with a call. A marked slice is kept for one visitor and emptied when they leave. A slice a visitor's call is asked with is marked too. A marked slice may have an `address`, for what was pressed or typed, never for their data (IR661): see [a signed-in person's own list](paged-lists.md#a-signed-in-persons-own-list).
+A slice that can be given a visitor's value must say `"visitor": true`, or the check refuses it (IR670). Their value is what a visitor's call answers, what a marked slice holds, and what a call asked with either answers. The check follows it through `sets`, `runs`, event args, local values, raises and the fields sent with a call. A marked slice is kept for one visitor, emptied when they leave, and may not have an `address`. Words typed on a page that needs a signed-in visitor, or typed for a visitor's call, are theirs too: a slice that keeps them in the browser or is asked with is marked. A mark needs an API with a visitor's session, or nothing is ever cleared (IR671). For a list of their own that is searched and paged, see [a signed-in person's own list](paged-lists.md#a-signed-in-persons-own-list).
 
 This covers the definition. A value your own code copies out of a slice or an answer, into its own storage or an unmarked slice, is yours to clear.
 

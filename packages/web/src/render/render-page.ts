@@ -4,6 +4,7 @@ import { defaultDefinition, drawingWith } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage, isRightToLeft } from '../lookup.ts';
 import { initialState } from '../contract/store.ts';
+import { departuresIn } from '../contract/visitor.ts';
 import { addressLinks, stateForAddress } from '../contract/address-bar.ts';
 import type { ContractState } from '../contract/store.ts';
 import { handleDepths, isBind } from './resolve.ts';
@@ -222,6 +223,8 @@ interface Mounted {
   live: Live;
   content: unknown;
   composition: WebPageCard['composition'];
+  /** How many visitors had left when it was drawn (0092). */
+  readonly left: number;
   /** The page's card, and the query a server drew it for, which its `address.` reads are worked out from. */
   card: WebPageCard;
   search?: string | undefined;
@@ -314,6 +317,13 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   const live: Live = { state, data, status: options.status ?? statusOf(page, data) };
 
   let held = mounted.get(target);
+  // A visitor who was shown has left since this was drawn: all it held goes with them, typed words included, whatever
+  // draws the page. Nothing of their data is carried into the new drawing.
+  const left = departuresIn(state);
+  if (held !== undefined && held.left !== left) {
+    forgetPage(target);
+    held = undefined;
+  }
   const ours = held !== undefined && held.page === page.name && held.root.nodes().every(node => node.parentNode !== null && target.contains(node));
   // A page drawn into this element by someone else, such as a server, is known by its name, so what was typed on it is kept.
   const foreign = !ours && target.dataset.irPage === page.name ? keepTyped(target) : undefined;
@@ -344,7 +354,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
       const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt };
       follow(target, drawing);
-      const fresh: Mounted = { page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
+      const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
       const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing)) };
       drawing.adoption = undefined;
       return made;
@@ -374,16 +384,26 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     pruneOverlays(drawing);
   }
 
-  const now = held;
+  let now = held;
+  /** Drawn from nothing when the visitor who was shown has left, with what is given now. */
+  const redrawn = (next: ContractState, nextData: Readonly<Record<string, unknown>>, status: Readonly<Record<string, CallStatus>>): boolean => {
+    if (departuresIn(next) === now.left || mounted.get(target) !== now) return false;
+    const { address: _first, ...rest } = options;
+    drawPage(target, { ...rest, state: next, data: nextData, status });
+    now = mounted.get(target) ?? now;
+    return true;
+  };
   return {
     page,
     update(next) {
-      if (Object.is(now.live.state, next)) return;
+      // With new state alone there is no telling whose the data is, so none is carried.
+      if (Object.is(now.live.state, next) || redrawn(next, {}, statusOf(page, {}))) return;
       now.live = { ...now.live, state: next };
       refresh(target, now);
     },
     loaded(nextData, status, state = now.live.state) {
       if (Object.is(now.live.data, nextData) && Object.is(now.live.status, status) && Object.is(now.live.state, state)) return;
+      if (redrawn(state, nextData, status)) return;
       now.live = { state, data: nextData, status };
       refresh(target, now);
     },
