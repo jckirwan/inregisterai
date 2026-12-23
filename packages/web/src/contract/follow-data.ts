@@ -6,6 +6,7 @@
  * An answer about a visitor is kept only for the visitor it was shown to (0060, 0075). What it is goes with it, taken down
  * as it arrives, and is looked at each time the data is read, so it is gone at once whatever the current question is doing, and no adapter can hand it on.
  */
+import { ownValue } from '../own.ts';
 import type { CallStatus } from '../render/bindings.ts';
 import { inputOf } from './input.ts';
 import { stableText } from './cache.ts';
@@ -70,10 +71,10 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
   // An answer is carried only to the same call and map under the same name.
   for (const name of names) {
     const was = before?.get(name);
-    const item = options.items[name];
+    const item = ownValue(options.items, name);
     if (was !== undefined && item !== undefined && was.call === item.call && was.map === item.map) record.set(name, was);
   }
-  let data: Readonly<Record<string, unknown>> = Object.fromEntries(names.flatMap(name => (kept !== undefined && record.has(name) && Object.hasOwn(kept, name) ? [[name, kept[name]]] : [])));
+  let data: Readonly<Record<string, unknown>> = Object.fromEntries(names.flatMap(name => (kept !== undefined && record.has(name) && Object.hasOwn(kept, name) ? [[name, ownValue(kept, name)]] : [])));
   let status: Readonly<Record<string, CallStatus>> = Object.fromEntries(names.map(name => [name, Object.hasOwn(data, name) ? 'ready' : 'pending']));
 
   /** Takes off what was about a visitor who has since left, and anything with no record. Asked before anything is read. */
@@ -102,14 +103,14 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
     if (value !== undefined) {
       try {
         const turned = item.map === undefined ? value : contract.map(item.map, value);
-        if (!Object.is(data[name], turned)) data = { ...data, [name]: turned };
+        if (!Object.is(ownValue(data, name), turned)) data = { ...data, [name]: turned };
         record.set(name, { call: item.call, map: item.map, theirs: contract.visitor.theirs(item), left: contract.visitor.left() });
       } catch (error) {
         failure ??= error instanceof Error ? error.message : String(error);
       }
     }
     const next = failure === undefined ? 'ready' : 'error';
-    if (failure !== undefined && status[name] !== 'error') console.error(`InRegisterAi: the call "${item.call}" for "${name}" on "${options.page}" failed: ${failure}`);
+    if (failure !== undefined && ownValue(status, name) !== 'error') console.error(`InRegisterAi: the call "${item.call}" for "${name}" on "${options.page}" failed: ${failure}`);
     report(name, next, { name, call: item.call, status: next, ...(failure === undefined ? {} : { reason: failure }) });
   };
 

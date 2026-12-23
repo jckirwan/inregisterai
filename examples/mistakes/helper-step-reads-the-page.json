@@ -1,0 +1,43 @@
+{
+  "story": "An AI tool wrote a helper whose step reads shared state, so its answer would depend on more than it is handed.",
+  "helpers": {
+    "stock.tone": {
+      "purpose": "The tone of a stock count.",
+      "value": "integer",
+      "takes": {
+        "few": "integer"
+      },
+      "returns": "warning | success",
+      "steps": {
+        "low": {
+          "@value": "compare",
+          "is": "below",
+          "than": "@state.stock.few"
+        },
+        "tone": {
+          "@steps.low": "match",
+          "to": true,
+          "then": "warning",
+          "else": "success"
+        }
+      },
+      "gives": "@steps.tone",
+      "cases": [
+        {
+          "value": 3,
+          "args": {
+            "few": 5
+          },
+          "gives": "warning"
+        },
+        {
+          "value": 9,
+          "args": {
+            "few": 5
+          },
+          "gives": "success"
+        }
+      ]
+    }
+  }
+}

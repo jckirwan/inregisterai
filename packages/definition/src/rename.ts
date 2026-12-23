@@ -1,3 +1,4 @@
+import { ownValue } from './own.ts';
 import type { Rename } from './types.ts';
 
 type Json = unknown;
@@ -12,9 +13,9 @@ export function renameSteps<T>(card: T, renames: readonly Rename[]): T {
     if (typeof copy['use'] === 'string' && isObject(copy['props'])) {
       const props: Record<string, Json> = { ...copy['props'] };
       for (const rename of renames) {
-        const value = props[rename.setting];
-        if (rename.block !== copy['use'] || value === undefined || typeof value === 'object' || !(String(value) in rename.old)) continue;
-        const now = rename.old[String(value)];
+        const value = ownValue(props, rename.setting);
+        if (rename.block !== copy['use'] || value === undefined || typeof value === 'object' || !Object.hasOwn(rename.old, String(value))) continue;
+        const now = ownValue(rename.old, String(value));
         if (rename.to !== undefined) delete props[rename.setting];
         else if (now !== null) props[rename.setting] = now;
         else delete props[rename.setting];

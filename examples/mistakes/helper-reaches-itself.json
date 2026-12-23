@@ -1,0 +1,67 @@
+{
+  "story": "Two helpers were written each in terms of the other, so neither would ever end.",
+  "helpers": {
+    "stock.tone": {
+      "purpose": "The tone of a stock count.",
+      "value": "integer",
+      "takes": {
+        "few": "integer"
+      },
+      "returns": "warning | success",
+      "steps": {
+        "tone": {
+          "@value": "stock.mark",
+          "few": "@args.few"
+        }
+      },
+      "gives": "@steps.tone",
+      "cases": [
+        {
+          "value": 3,
+          "args": {
+            "few": 5
+          },
+          "gives": "warning"
+        },
+        {
+          "value": 9,
+          "args": {
+            "few": 5
+          },
+          "gives": "success"
+        }
+      ]
+    },
+    "stock.mark": {
+      "purpose": "The tone of a stock count.",
+      "value": "integer",
+      "takes": {
+        "few": "integer"
+      },
+      "returns": "warning | success",
+      "steps": {
+        "mark": {
+          "@value": "stock.tone",
+          "few": "@args.few"
+        }
+      },
+      "gives": "@steps.mark",
+      "cases": [
+        {
+          "value": 3,
+          "args": {
+            "few": 5
+          },
+          "gives": "warning"
+        },
+        {
+          "value": 9,
+          "args": {
+            "few": 5
+          },
+          "gives": "success"
+        }
+      ]
+    }
+  }
+}

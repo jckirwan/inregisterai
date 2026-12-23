@@ -277,3 +277,9 @@ describe('the release stylesheet', () => {
     expect(css).toContain('var(--radius-card)');
   });
 });
+
+test("a release carries the product's helpers and never a site's own (0084)", () => {
+  const own = { purpose: 'One more.', value: { type: 'number' }, returns: { type: 'number' }, steps: { more: { $bind: 'value', via: 'plus', args: { by: 1 } } }, gives: { $bind: 'steps.more' }, cases: [{ value: 1, gives: 2 }] } as const;
+  const files = libraryFiles({ ...SAMPLE, helpers: { ...SAMPLE.helpers, 'sum.more': own } }, STYLES);
+  expect(Object.keys(JSON.parse(files.find(file => file.path === 'library/helpers.json')?.content as string) as object)).toEqual(Object.keys(SAMPLE.helpers));
+});

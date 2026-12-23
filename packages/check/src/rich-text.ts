@@ -1,4 +1,4 @@
-import { childLists, isBind, isPage, isShaped } from '@inregister/definition';
+import { childLists, isBind, isPage, isShaped, ownValue } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { contentPath, valuesAt } from './pictures.ts';
 import type { ContentPath } from './pictures.ts';
@@ -61,7 +61,7 @@ function checkUse(definition: Definition, card: Card, node: CompositionNode, whe
   const from = contentPath(value.$bind, loops);
   if (isShaped(value) || from.path === undefined || !isPage(card) || card.content === undefined || card.content.handedIn === true) return;
   for (const language of definition.manifest.languages) {
-    if (valuesAt(definition.content[card.content.key]?.[language], from.path).some(found => opensNew(found.value))) {
+    if (valuesAt(ownValue(ownValue(definition.content, card.content.key), language), from.path).some(found => opensNew(found.value))) {
       report(` in the "${language}" content`);
       return;
     }

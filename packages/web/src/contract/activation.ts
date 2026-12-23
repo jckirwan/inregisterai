@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { StateSlice } from '@inregister/definition';
 import { ownerOfName, sliceOfPath } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
@@ -174,7 +175,7 @@ export function createActivation(options: ActivationOptions): Activation {
 
   const ownSlices = (owner: string): Record<string, StateSlice> => {
     const out: Record<string, StateSlice> = {};
-    for (const name of plan.owners[owner]?.slices ?? []) {
+    for (const name of ownValue(plan.owners, owner)?.slices ?? []) {
       const slice = Object.hasOwn(slices, name) ? slices[name] : undefined;
       if (slice !== undefined) out[name] = slice;
     }
@@ -186,7 +187,7 @@ export function createActivation(options: ActivationOptions): Activation {
     const own = ownSlices(owner);
     let next = store.get();
     for (const name of Object.keys(own).sort((a, b) => a.length - b.length)) {
-      const slice = own[name] as StateSlice;
+      const slice = ownValue(own, name) as StateSlice;
       if (stateAt(next, name) !== undefined) continue;
       const initial = initialState({ [name]: slice });
       const starting = mayKeep(name) ? readKept({ [name]: slice }, initial, keepAs) : initial;
@@ -210,7 +211,7 @@ export function createActivation(options: ActivationOptions): Activation {
 
   const contextFor = (owner: string): OwnerContext => {
     const own = ownSlices(owner);
-    const mine = new Set(plan.owners[owner]?.provides ?? []);
+    const mine = new Set(ownValue(plan.owners, owner)?.provides ?? []);
     return {
       owner,
       get: path => stateAt(store.get(), path),
@@ -249,8 +250,8 @@ export function createActivation(options: ActivationOptions): Activation {
       report(made);
       mark(owner, made);
     };
-    const entry = plan.owners[owner];
-    const loader = options.modules?.[owner];
+    const entry = ownValue(plan.owners, owner);
+    const loader = ownValue(options.modules, owner);
     if (entry === undefined || !entry.hasCode || loader === undefined) {
       if (entry?.hasCode === true) report({ kind: 'fallback', reason: `The owner "${owner}" has code that is not in this build, so only its data was activated.` });
       join(owner);
@@ -328,7 +329,7 @@ export function createActivation(options: ActivationOptions): Activation {
     },
     enter(page) {
       if (closed || refuseWhileDrawing(page)) return;
-      const entry = plan.pages[page];
+      const entry = ownValue(plan.pages, page);
       if (entry === undefined) return;
       let stop: (() => void) | undefined;
       let ran = false;
@@ -336,11 +337,11 @@ export function createActivation(options: ActivationOptions): Activation {
         ran = true;
         if (stop !== undefined) waiting.delete(stop);
         for (const owner of entry.activates) void activate(owner, 'page', page, page);
-        const todo = entry.warms.filter(owner => !activeSet.has(owner) && !warmed.has(owner) && plan.owners[owner]?.hasCode === true && options.chunks?.[owner] !== undefined);
+        const todo = entry.warms.filter(owner => !activeSet.has(owner) && !warmed.has(owner) && ownValue(plan.owners, owner)?.hasCode === true && ownValue(options.chunks, owner) !== undefined);
         if (todo.length === 0) return;
         idle(() => {
           for (const owner of todo) {
-            const address = options.chunks?.[owner];
+            const address = ownValue(options.chunks, owner);
             if (address === undefined || warmed.has(owner)) continue;
             warmed.add(owner);
             warm(owner, address);

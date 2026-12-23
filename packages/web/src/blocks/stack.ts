@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 import { FILLED_SWAPS } from './filled.ts';
 
@@ -91,7 +92,7 @@ export class IrStack extends IrBlock {
 
   protected override update(): void {
     const named = this.scaleStep('gap', '3');
-    const gap = OLD_GAPS[named] ?? named;
+    const gap = ownValue(OLD_GAPS, named) ?? named;
     const push = this.choice('push', PUSHES, 'none');
     const look = this.choice('look', LOOKS, 'none');
     const filled = this.scaleStep('wash', '') === 'action';

@@ -1,5 +1,5 @@
 {
-  "story": "An AI tool needed twice a number and wrote a helper called \"double\" into the site's helpers.json, when the product ships no code for it and \"plus\" by the same number gives the answer.",
+  "story": "An AI tool needed twice a number and wrote a helper called \"double\" into the site's helpers.json, with no steps to run, when \"plus\" by the same number gives the answer.",
   "helpers": {
     "double": {
       "purpose": "Twice a number.",

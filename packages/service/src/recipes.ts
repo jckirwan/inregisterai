@@ -4,6 +4,7 @@
  * what it matches in shadcn/ui, MUI or MUI X, how close it measured, and notes. The service reads them so `find` and `get`
  * can give one to an AI tool, which then registers it with `register`.
  */
+import { ownValue } from '@inregister/definition';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -127,7 +128,7 @@ const LIBRARY_NAMES: Readonly<Record<string, string>> = { shadcn: 'shadcn/ui', m
 /** The matches of a recipe in one line: `shadcn/ui Dialog (18% apart), MUI Dialog (not measured)`. */
 export function matchLine(recipe: Recipe): string {
   if (recipe.matches.length === 0) return 'matches no shadcn/ui or MUI component';
-  return recipe.matches.map(match => `${LIBRARY_NAMES[match.library] ?? match.library} ${match.component}${match.parity === null ? ' (not measured)' : ` (${match.parity.visual}% apart, ${match.parity.behaviourDiffs} behaviour ${match.parity.behaviourDiffs === 1 ? 'difference' : 'differences'})`}`).join(', ');
+  return recipe.matches.map(match => `${ownValue(LIBRARY_NAMES, match.library) ?? match.library} ${match.component}${match.parity === null ? ' (not measured)' : ` (${match.parity.visual}% apart, ${match.parity.behaviourDiffs} behaviour ${match.parity.behaviourDiffs === 1 ? 'difference' : 'differences'})`}`).join(', ');
 }
 
 /** The first sentence of a purpose, for a list. */
@@ -148,7 +149,7 @@ export function formatRecipe(recipe: Recipe, registered: boolean): string {
   const matches = recipe.matches.map(match => {
     const figures = match.parity === null ? (match.reason === undefined ? 'not measured yet' : `not measured: ${match.reason}`) : `${match.parity.visual}% visual difference${match.parity.visualOpen === undefined ? '' : ` (${match.parity.visualOpen}% open)`}, ${match.parity.behaviourDiffs} behaviour differences${match.parity.gaps === undefined || match.parity.gaps.length === 0 ? '' : `, open gaps ${match.parity.gaps.join(', ')}`}`;
     const props = match.props === undefined ? [] : Object.entries(match.props).map(([from, to]) => `    ${from} -> ${to}`);
-    return [`- ${LIBRARY_NAMES[match.library] ?? match.library} ${match.component} (import from ${match.importFrom}): ${figures}.`, ...(props.length === 0 ? [] : ['  Settings:', ...props])].join('\n');
+    return [`- ${ownValue(LIBRARY_NAMES, match.library) ?? match.library} ${match.component} (import from ${match.importFrom}): ${figures}.`, ...(props.length === 0 ? [] : ['  Settings:', ...props])].join('\n');
   });
   return [
     `${recipe.name}: a recipe${registered ? ', already registered in this registry' : ', not registered in this registry'}.`,

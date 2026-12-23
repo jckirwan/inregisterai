@@ -2,7 +2,7 @@
  * What a card can change by itself. Shared by the rules that refuse a value nothing changes: a page's call (IR669) and a
  * setting a person changes by using the block (IR181).
  */
-import { isBind, isPage, stepsOf } from '@inregister/definition';
+import { isBind, isPage, stepsOf, ownValue } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { addressFields } from '@inregister/definition/address';
 import { namesOnPage } from './owners.ts';
@@ -28,7 +28,7 @@ export function changedBy(definition: Definition, card: Card): ReadonlySet<strin
   const actions = definition.contract.actions;
   const out = new Set(namesOnPage(definition, card).flatMap(name => (Object.hasOwn(actions, name) ? Object.keys(actions[name]?.sets ?? {}).map(path => `state.${path}`) : [])));
   for (const slice of card.address ?? []) {
-    for (const { field, name } of addressFields(definition.contract.state[slice]?.address)) if (written.includes(`"$bind":"address.${name}"`)) out.add(`state.${slice}.${field}`);
+    for (const { field, name } of addressFields(ownValue(definition.contract.state, slice)?.address)) if (written.includes(`"$bind":"address.${name}"`)) out.add(`state.${slice}.${field}`);
   }
   return out;
 }
@@ -49,7 +49,7 @@ export function changingSettings(definition: Definition, card: Card): ReadonlySe
   // Kept before it is full, so a block that holds itself (IR178) ends here.
   all.set(card.name, out);
   for (const node of placed(card.composition)) {
-    const used = node.use === undefined ? undefined : definition.entries[node.use];
+    const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
     if (used === undefined) continue;
     for (const name of changingSettings(definition, used)) {
       const value = node.props?.[name];

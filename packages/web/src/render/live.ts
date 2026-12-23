@@ -13,6 +13,7 @@
  *
  * No framework, no signals: a walk over a small tree is cheaper than the bookkeeping, and the same code draws on a server.
  */
+import { ownValue } from '../own.ts';
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
 import { drawEarly } from '../blocks/early.ts';
 import { arrange } from './arrange.ts';
@@ -100,7 +101,7 @@ function kindAt(node: CompositionNode, scope: Scope, drawing: Drawing, stage: St
   if (stage <= 3 && node.when !== undefined) return 'when';
   if (node.outlet !== undefined) return 'outlet';
   if (node.use === undefined) return 'none';
-  const card = drawing.source.entries[node.use];
+  const card = ownValue(drawing.source.entries, node.use);
   if (card === undefined) throw new Error(`The shared list has no entry named "${node.use}".`);
   return `${card.kind}:${node.use}`;
 }
@@ -241,7 +242,7 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
 /** Where the enclosing composite's slot content goes. It is drawn, and kept up to date, in the scope it was written in. */
 function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const fill = (where: Scope): SlotFill => {
-    const slot = where.slots[node.outlet ?? ''];
+    const slot = ownValue(where.slots, node.outlet ?? '');
     // An outlet that picks draws only the blocks the page keyed to this item (0057).
     const picked = node.pick === undefined ? undefined : resolveValue(node.pick, where);
     const given = slot === undefined || node.pick === undefined ? slot : { ...slot, nodes: slot.nodes.filter(one => typeof one.key === 'string' && one.key === String(picked)) };
@@ -309,7 +310,7 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
         names.add(eventName);
         element.addEventListener(eventName, event => {
           const { node, scope } = current();
-          const written = node.on?.[eventName];
+          const written = ownValue(node.on, eventName);
           // A coded block answers only its own event, not one that bubbled up from a block inside it.
           if (written === undefined || (own && event.target !== element)) return;
           // A page hears what a block or a behaviour raised, never the browser's own event of the same name, such as the
@@ -392,14 +393,14 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const settings = new Map<string, unknown>();
   const words = new Map<string, string>();
   const slots = new Map<string, Group>();
-  const cardSlots = (): readonly string[] => drawing.source.entries[now.node.use ?? '']?.slots ?? [];
+  const cardSlots = (): readonly string[] => ownValue(drawing.source.entries, now.node.use ?? '')?.slots ?? [];
   /** An overlay with a handle is on the overlay stack, which says whether it is open (0053). */
   let stacked: ReturnType<typeof onStack> | undefined;
   const sync = (): void => {
     const props = settingsOf(now.node, now.scope);
     withVariant(props, now.node.use, drawing.source.variants);
     // An overlay with a handle is on the overlay stack, which alone says whether it is open (0053).
-    const key = stackKey(now.node, now.scope, drawing.source.entries[now.node.use ?? '']);
+    const key = stackKey(now.node, now.scope, ownValue(drawing.source.entries, now.node.use ?? ''));
     if (key !== undefined && drawing.overlays !== undefined) {
       (stacked ??= onStack(element, drawing.overlays)).sync(key, props['stacking'] === true);
       props['open'] = drawing.overlays.isOpen(key);
@@ -433,7 +434,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     const names = cardSlots();
     for (const [name, gone] of slots) if (!names.includes(name)) (drop(drawing, gone.nodes()), slots.delete(name));
     return names.flatMap(name => {
-      const written = now.node.slots?.[name] ?? [];
+      const written = ownValue(now.node.slots, name) ?? [];
       const at: Scope = { ...now.scope, place: `${now.scope.place ?? ''}.${name}` };
       const held = slots.get(name);
       if (held === undefined) slots.set(name, group(written, at, drawing));
@@ -516,7 +517,7 @@ function handHeld(element: Element, held: readonly Node[]): boolean {
 /** A composite: no element of its own. Its composition is drawn in a fresh scope of its own settings, words and slots. */
 function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   let now = { node, scope };
-  const card = (): NonNullable<WebDefinition['entries'][string]> => drawing.source.entries[now.node.use ?? ''] as NonNullable<WebDefinition['entries'][string]>;
+  const card = (): NonNullable<WebDefinition['entries'][string]> => ownValue(drawing.source.entries, now.node.use ?? '') as NonNullable<WebDefinition['entries'][string]>;
   /** The composite's own scope: its own settings and words, and nothing from the page around it. Shared state is left out on purpose. */
   const inner = (): Scope => {
     const props: Record<string, unknown> = {};

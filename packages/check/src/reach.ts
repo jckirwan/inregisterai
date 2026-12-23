@@ -1,4 +1,4 @@
-import { handledParts, isBind, tiedToAnId } from '@inregister/definition';
+import { handledParts, isBind, tiedToAnId, ownValue } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -47,7 +47,7 @@ export function partsOf(card: Card): ReadonlyMap<string, CompositionNode> {
  */
 export function settingsThatReach(part: CompositionNode, setting: string): string[] {
   const found = new Set<string>();
-  const given = part.props?.[setting];
+  const given = ownValue(part.props, setting);
   if (isBind(given) && given.$bind.startsWith('props.')) found.add(given.$bind.split('.')[1] ?? '');
   found.delete('');
   return [...found];
@@ -56,7 +56,7 @@ export function settingsThatReach(part: CompositionNode, setting: string): strin
 function checkUse(visit: Visit, out: Problem[]): void {
   const { definition, card, node, where } = visit;
   if (node.use === undefined) return;
-  const used = definition.entries[node.use];
+  const used = ownValue(definition.entries, node.use);
   const reach: unknown = node.reach;
   if (reach !== undefined) {
     if (!isMap(reach)) out.push(wrongShape(card.name, node.use, `${where}.reach`));
@@ -90,13 +90,13 @@ function checkHandle(visit: Visit, used: Card, handle: string, settings: unknown
     }
     return;
   }
-  const block = part.use === undefined ? undefined : definition.entries[part.use];
+  const block = part.use === undefined ? undefined : ownValue(definition.entries, part.use);
   if (block === undefined) return;
   const known = block.props?.properties ?? {};
   const valid: Record<string, unknown> = {};
   for (const [setting, value] of Object.entries(settings)) {
     const here = `${at}.${setting}`;
-    const wanted = known[setting];
+    const wanted = ownValue(known, setting);
     if (wanted === undefined) {
       const names = Object.keys(known).filter(name => tiedToAnId(part, name) === undefined);
       out.push(error('IR305', `"${card.name}" sets "${handle}.${setting}" on "${used.name}", but the part "${handle}" is a "${block.name}", which has no setting called "${setting}".`, here, names.length > 0 ? `"${block.name}" takes ${quoteList(names)}.` : `"${block.name}" takes no settings.`));
@@ -114,7 +114,7 @@ function checkHandle(visit: Visit, used: Card, handle: string, settings: unknown
     checkSettingValue({ ...visit, where: inner }, block, setting, value, wanted, said);
     out.push(...said.map(problem => ({ ...problem, where: problem.where.replace(`${inner}.props.`, `${at}.`) })));
     for (const other of settingsThatReach(part, setting)) {
-      if (node.props?.[other] === undefined) continue;
+      if (ownValue(node.props, other) === undefined) continue;
       out.push(
         error(
           'IR306',
@@ -136,20 +136,20 @@ function checkHandle(visit: Visit, used: Card, handle: string, settings: unknown
 /** IR308: a use that sets a setting the owner locked, through its handle or through a setting of the composition that reaches it. */
 function checkLockedUse(visit: Visit, used: Card, out: Problem[]): void {
   const { definition, card, node, where } = visit;
-  const locks: unknown = definition.locks?.[used.name];
+  const locks: unknown = ownValue(definition.locks, used.name);
   if (!isMap(locks)) return;
   const reach: unknown = node.reach;
   for (const [key, reason] of Object.entries(locks)) {
     if (typeof reason !== 'string' || reason.trim() === '') continue;
     const [handle = '', setting = ''] = key.split('.');
-    const set = isMap(reach) && isMap(reach[handle]) ? (reach[handle] as Record<string, unknown>)[setting] : undefined;
+    const set = isMap(reach) && isMap(ownValue(reach, handle)) ? ownValue(ownValue(reach, handle) as Record<string, unknown>, setting) : undefined;
     if (set !== undefined) {
       out.push(error('IR308', `"${card.name}" sets "${key}" on "${used.name}", which the owner of this registry locked: ${reason}`, `${where}.reach.${handle}.${setting}`, `Take "${key}" off this use, so the part keeps what "${used.name}" gives it. Only the owner can lift the lock, in locks.json.`));
     }
     const part = partsOf(used).get(handle);
     if (part === undefined) continue;
     for (const other of settingsThatReach(part, setting)) {
-      if (node.props?.[other] === undefined) continue;
+      if (ownValue(node.props, other) === undefined) continue;
       out.push(error('IR308', `"${card.name}" sets "${other}" on "${used.name}", which reaches "${key}", locked by the owner of this registry: ${reason}`, `${where}.props.${other}`, `Take "${other}" off this use, so the part keeps what "${used.name}" gives it. Only the owner can lift the lock, in locks.json.`));
     }
   }
@@ -167,7 +167,7 @@ function checkLocksFile(definition: Definition, out: Problem[]): void {
   }
   for (const [name, settings] of Object.entries(locks)) {
     const at = `${file}: ${name}`;
-    const card = definition.entries[name];
+    const card = ownValue(definition.entries, name);
     if (card === undefined) {
       out.push(error('IR307', `locks.json locks a setting on "${name}", which is not in the shared list.`, at, 'Name a composition in the shared list. Run "bun run find" to look one up.'));
       continue;
@@ -193,8 +193,8 @@ function checkLocksFile(definition: Definition, out: Problem[]): void {
         out.push(error('IR307', `locks.json locks "${key}" on "${name}", which has no part with the handle "${handle}".`, here, parts.size > 0 ? `Use a handle of "${name}": ${quoteList([...parts.keys()])}.` : `"${name}" names none of its parts, so there is nothing a use could set. Take the lock out.`));
         continue;
       }
-      const block = part.use === undefined ? undefined : definition.entries[part.use];
-      if (block !== undefined && block.props?.properties?.[setting] === undefined) {
+      const block = part.use === undefined ? undefined : ownValue(definition.entries, part.use);
+      if (block !== undefined && ownValue(block.props?.properties, setting) === undefined) {
         out.push(error('IR307', `locks.json locks "${key}" on "${name}", but its part "${handle}" is a "${block.name}", which has no setting called "${setting}".`, here, `Lock a setting "${block.name}" takes: ${quoteList(Object.keys(block.props?.properties ?? {}))}.`));
         continue;
       }

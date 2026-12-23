@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { Plan } from '@inregister/definition/plan';
 
 const escape = (text: string): string => text.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
@@ -9,11 +10,11 @@ const escape = (text: string): string => text.replace(/[&<>"']/g, char => `&#${c
  * `addresses` is the generated `chunks`: each owner's code address.
  */
 export function ownerHeadTags(plan: Plan | undefined, addresses: Readonly<Record<string, string>>, page: string): string {
-  const warms = plan?.pages[page]?.warms ?? [];
+  const warms = ownValue(plan?.pages, page)?.warms ?? [];
   const tags: string[] = [];
   for (const owner of warms) {
     const address = Object.hasOwn(addresses, owner) ? addresses[owner] : undefined;
-    if (address === undefined || plan?.owners[owner]?.hasCode !== true || plan.always.includes(owner)) continue;
+    if (address === undefined || ownValue(plan?.owners, owner)?.hasCode !== true || plan?.always.includes(owner) === true) continue;
     tags.push(`<link rel="modulepreload" href="${escape(address)}">`);
   }
   return tags.join('\n');

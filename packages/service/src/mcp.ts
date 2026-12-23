@@ -6,8 +6,9 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { formatFound } from '../../generate/src/find.ts';
-import { print, printDefault } from '@inregister/definition';
+import { print, printDefault, ownValue } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
+import { unknownPart } from './registry.ts';
 import type { Change, Registry } from './registry.ts';
 import { migrationSteps } from './migrate.ts';
 import { formatPart } from './parts.ts';
@@ -22,8 +23,18 @@ function problemLines(problems: readonly Problem[]): string {
 const placed = z.unknown().describe('A placed block, such as { "outside-link": { "look": "button", "href": "@content.bio.link", "text": "#bio.link" } }');
 const items = z.record(z.string(), z.unknown());
 
+/** An object that takes only the parts it names. Anything else is refused in the door's own words, never dropped on the way to it. */
+const closed = <T extends z.ZodRawShape>(shape: T): z.ZodObject<T, z.core.$strict> =>
+  z.strictObject(shape, {
+    error: issue => {
+      if (issue.code !== 'unrecognized_keys') return undefined;
+      const said = unknownPart(String(issue.keys[0]), Object.keys(shape));
+      return `${said.message} Fix: ${said.fix}`;
+    },
+  });
+
 const iconNode = z.tuple([z.string(), z.record(z.string(), z.string())]);
-const iconSet = z.object({
+const iconSet = closed({
   name: z.string().describe('Lowercase letters, digits and hyphens. It becomes assets/<name>.json'),
   kind: z.literal('icon-set'),
   style: z.enum(['line', 'fill']),
@@ -34,7 +45,7 @@ const iconSet = z.object({
   flip: z.array(z.string()).optional().describe('Icons to mirror in right-to-left languages'),
 });
 
-const fontFace = z.object({
+const fontFace = closed({
   file: z.string().describe('The SHA-256 (64 lowercase hex) of the WOFF2 file, already stored: send it in "files" first, or with PUT /assets/files'),
   weight: z.string().describe('"400", or a range such as "100 900" for a variable font'),
   style: z.enum(['normal', 'italic']),
@@ -42,7 +53,7 @@ const fontFace = z.object({
   unicodeRange: z.string().optional().describe('The range this file covers, such as "U+0000-00FF,U+0131". Hex ranges only'),
   subset: z.string().optional().describe('A name for the range, such as "latin". Lowercase letters, digits and hyphens'),
 });
-const font = z.object({
+const font = closed({
   name: z.string().describe('Lowercase letters, digits and hyphens. It becomes assets/<name>.json'),
   kind: z.literal('font'),
   family: z.string().describe('The family name, such as "Figtree". Letters, digits, spaces and hyphens only'),
@@ -54,12 +65,12 @@ const font = z.object({
   variable: z.string().optional().describe('With loaded "site": the CSS variable the site\'s loader sets to the real font stack, such as "--font-inter"'),
 });
 
-const imageVariant = z.object({
+const imageVariant = closed({
   file: z.string().describe('The SHA-256 (64 lowercase hex) of the image file, already stored: send it in "files" first, or with PUT /assets/files'),
   width: z.number().int().describe('The width of the file in pixels, so the page keeps room for it'),
   height: z.number().int().describe('The height of the file in pixels'),
 });
-const image = z.object({
+const image = closed({
   name: z.string().describe('Lowercase letters, digits and hyphens. A page asks for the image by this name. It becomes assets/<name>.json'),
   kind: z.literal('image'),
   variants: z.record(z.string(), imageVariant).describe('variants.default is shown by every brand. A key that is a brand id (such as "b") replaces it for that brand'),
@@ -71,7 +82,7 @@ const image = z.object({
 const changeShape = {
   edits: z
     .array(
-      z.object({
+      closed({
         card: z.string().describe('The page or composite to change'),
         at: z.string().describe('The address from the outline that get shows, such as "0.2.1". "" is the top list'),
         replace: placed.optional(),
@@ -87,8 +98,7 @@ const changeShape = {
   cards: z.array(items).optional().describe('Whole pages or composites, new or replacing one of the same name. A variant set is a card too: { name, kind: "variants", block, purpose, variants: { <name>: { settings: { <setting>: <step> } } } }. A set of looks from another library also says "as": "<name>", and a use then picks "<name>.<variant>", so two libraries may both give "default". Each value is a step of the setting\'s scale, never a colour or a length. It is written to variants/<name>.json, and only a set written this way can be replaced'),
   removeCards: z.array(z.string()).optional(),
   words: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('words[language][key] = text. A new key needs its text in every language. null removes a key'),
-  remove: z
-    .object({
+  remove: closed({
       words: z.array(z.string()).optional().describe('Word keys to remove from every language at once. A word a page still uses is refused'),
       assets: z.array(z.string()).optional().describe('Fonts, icon sets and images to remove, by name. One something still uses is refused. The check names unused ones (IR830)'),
       files: z.array(z.string()).optional().describe('Stored files to remove, by sha256. One a font or an image still names is refused. The check names unused ones (IR831)'),
@@ -98,12 +108,11 @@ const changeShape = {
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting'),
-  assets: z
-    .object({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
+  assets: closed({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
     .optional()
     .describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set". assets.fonts = font entries, each naming its faces by file hash. assets.images = images and logos, each with a variant per brand and alt text or decorative. Their files go in "files" first, in this call or an earlier one'),
   files: z
-    .array(z.object({ base64: z.string().describe('The whole file, base64') }))
+    .array(closed({ base64: z.string().describe('The whole file, base64') }))
     .optional()
     .describe('Font (WOFF2) and image (PNG, JPEG, WebP, AVIF, SVG) files to store, each named by the sha256 of its bytes, which the answer gives. They are stored before the rest of the change is checked, so an entry in the same call may name them. A file that is not a font or an image, an SVG that could run script, or a file over the size limit is refused'),
   owners: z.record(z.string(), z.unknown()).optional().describe('Owners of state, by name, each written to state/<owner>.json: { purpose, slices, actions, code?, wait? }. Every slice and action name starts with the owner name, such as cart, cart.draft, cart.add. null removes an owner'),
@@ -111,6 +120,7 @@ const changeShape = {
   state: items.optional().describe('Shared state slices by name, in the old central file. Prefer owners'),
   actions: items.optional().describe('Actions by name, in the old central file. Prefer owners'),
   calls: items.optional().describe('Calls by name'),
+  helpers: z.record(z.string(), z.unknown()).optional().describe('Helpers of your own by name, with a dot in it. Use find first: one may do this already. helpers["stock.tone"] = { purpose, value, takes, returns, steps: { low: { "@value": "compare", "is": "below", "than": "@args.few" }, tone: { "@steps.low": "match", "to": true, "then": "warning", "else": "success" } }, gives: "@steps.tone", cases: [{ value: 3, args: { few: 5 }, gives: "warning" }] }. Each step is one of the product\'s helpers and reads only @value, @args and the steps above. There is no code. The door runs every case. A page uses it as { "@item.left": "stock.tone", "few": 5 }. For real sums, call a backend. null removes one no page uses'),
   locks: z
     .record(z.string(), z.union([z.record(z.string(), z.string()), z.null()]))
     .optional()
@@ -124,17 +134,19 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
   server.registerTool(
     'find',
     {
-      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"). Use this before building anything: the block may already exist, or a recipe may cover it.',
+      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), and the helpers, which work a value out, such as "tone" or "sort". Use this before building anything: the block may already exist, or a recipe may cover it.',
       inputSchema: z.object({ query: z.string() }),
       annotations: { readOnlyHint: true },
     },
     // The release comes first, so an agent that expects a block this registry lacks can see why.
     async ({ query }) => {
-      const recipes = formatRecipes(registry.findRecipes(query), name => registry.definition.entries[name] !== undefined);
+      const recipes = formatRecipes(registry.findRecipes(query), name => ownValue(registry.definition.entries, name) !== undefined);
       // A variant set is not a block, so it is listed apart: the block it is for, and the looks it gives (0063).
       const sets = registry.findVariants(query).filter(set => !registry.recipes.some(recipe => recipe.name === set.name));
       const setLines = sets.length === 0 ? '' : `\n\nVariant sets (read with get, register with kind "variants"):\n${sets.map(set => `- ${set.name}: for ${set.block}, gives ${set.variants.join(', ')}. ${set.purpose}`).join('\n')}`;
-      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${setLines}`);
+      const helpers = registry.findHelpers(query);
+      const helperLines = helpers.length === 0 ? '' : `\n\nHelpers, which work a value out (use as { "@<value>": "<name>", ... }, read with get):\n${helpers.map(one => `- ${one.name}${one.own ? ' (this site\'s own)' : ''}: ${one.purpose}${one.takes.length === 0 ? '' : ` Takes ${one.takes.join(', ')}.`}`).join('\n')}`;
+      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${setLines}${helperLines}`);
     },
   );
 
@@ -142,7 +154,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'get',
     {
       description:
-        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card, to send with register. For a behaviour or a formatter: its card and one use. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
+        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card, to send with register. For a behaviour or a formatter: its card and one use. For a helper: its shapes, worked cases and, for one of the site\'s own, its steps. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
       inputSchema: z.object({
         names: z.array(z.string()).optional(),
         words: z.array(z.string()).optional().describe('Look up words instead: a whole key such as "nav.pricing", or a start such as "nav." or "nav.*". Gives the text and the languages that lack it. Use this in place of opening the words file'),
@@ -173,7 +185,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
         const head = `${got.name} (${got.file})${got.locked ? ', from the released library: it can be used, not changed' : registry.outsideRelease(got.name) ? `, registered here, not in release ${version}: a site built on the release cannot draw it` : ''}`;
         // Every use of a block takes print: show, hide or only (0032). The card, or the blocks it is made from, says what a use that says nothing does.
         const note = recipe === undefined ? '' : `\nThis is the ${recipe.name} recipe (0062). It ${matchLine(recipe)}.`;
-        const paper = (got.card as { level?: unknown }).level === 'page' || registry.definition.entries[got.name] === undefined ? '' : `\nOn paper: ${printDefault(registry.definition, got.name) === 'hidden' ? 'hidden in print' : 'prints'} (a use may say print: show, hide or only)`;
+        const paper = (got.card as { level?: unknown }).level === 'page' || ownValue(registry.definition.entries, got.name) === undefined ? '' : `\nOn paper: ${printDefault(registry.definition, got.name) === 'hidden' ? 'hidden in print' : 'prints'} (a use may say print: show, hide or only)`;
         if (got.outline === undefined) return [`${head}${paper}${note}`, print(got.card).trimEnd()].join('\n');
         const purpose = typeof (got.card as { purpose?: unknown }).purpose === 'string' ? [(got.card as { purpose: string }).purpose] : [];
         if (liveUrl !== undefined && (got.card as { level?: unknown }).level === 'page') purpose.push(`As HTML5: ${liveUrl}/pages/${encodeURIComponent(got.name)}`);
@@ -210,7 +222,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     {
       description:
         'Hand a change to the registry, with any font or image files it needs. It is checked first. If it would add a problem it is refused, nothing is written, and the answer says what is wrong and what to do. If it passes it is written to the definition files and the generated files, so there is no need to try it first or to run the check after. One call can carry several parts, such as new words and the edit that uses them. Use this in place of editing the definition files by hand. It is the one way to write: words, brand settings, blocks, pages. The answer names only the definition files that changed. Do not open generated files to check.',
-      inputSchema: z.object(changeShape),
+      inputSchema: closed(changeShape),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     async ({ files, ...change }) => {

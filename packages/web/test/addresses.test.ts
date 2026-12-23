@@ -66,14 +66,18 @@ describe('the page-window helper with odd numbers', () => {
   test('a current page that is not a safe whole number is the first page', () => {
     for (const current of [Infinity, 1e308, Number.NaN, -5, 2.5, 'x']) expect(links(current, 10)).toEqual((links(1, 10) as unknown[]));
   });
-  test('a refused address is said once on the console, not in silence', () => {
+  test('a refused address is said once on the console, not in silence, and never which one', async () => {
+    // A copy of its own: what is said once is said once for every test in the process.
+    const { runHelper } = (await import(`../src/helpers.ts?${'fresh'}`)) as typeof import('../src/helpers.ts');
     const said = spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       runHelper('page-window', 1, { count: 5, part: 'first', to: 'javascript:alert(1)//' });
       runHelper('page-window', 1, { count: 5, part: 'last', to: 'javascript:alert(1)//' });
       runHelper('page-window', 1, { count: 5, part: 'first', to: '/ok?page=' });
       expect(said.mock.calls.length).toBe(1);
-      expect(String(said.mock.calls[0]?.[0])).toContain('page-window left out the address');
+      expect(String(said.mock.calls[0]?.[0])).toContain('page-window was handed an address it cannot use');
+      // The address may be a visitor's, or hold a name or a token, and a console is copied and sent on.
+      expect(String(said.mock.calls[0]?.[0])).not.toContain('alert');
     } finally {
       said.mockRestore();
     }

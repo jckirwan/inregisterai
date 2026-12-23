@@ -28,12 +28,13 @@ test('get gives every name find can return, of every kind', async () => {
     behaviours: Object.keys(definition.behaviours ?? {}),
     formatters: Object.keys(definition.formatters ?? {}),
     variants: Object.keys(definition.variants ?? {}),
+    helpers: Object.keys(definition.helpers),
     recipes: registry.recipes.map(recipe => recipe.name),
     leftOut: definition.leftOut.map(item => item.name),
   };
-  // Every name is searched for, helpers too, so a kind `find` learns to name later is held to the same.
+  // Every name is searched for, so a kind `find` learns to name later is held to the same.
   const found = new Set<string>();
-  for (const name of new Set([...Object.values(kinds).flat(), ...Object.keys(definition.helpers)])) for (const one of namesIn((await call('find', { query: name })).text)) found.add(one);
+  for (const name of new Set(Object.values(kinds).flat())) for (const one of namesIn((await call('find', { query: name })).text)) found.add(one);
   for (const [kind, names] of Object.entries(kinds)) expect([kind, names.filter(name => !found.has(name))]).toEqual([kind, []]);
   const refused: string[] = [];
   for (const name of found) {
@@ -63,4 +64,9 @@ test('a formatter comes with its cases and a use, also where an atom has its nam
   const { text: gone } = await call('get', { names: ['hover-card'] });
   expect(gone).toContain('left out on purpose');
   expect(gone).toContain('popover');
+});
+
+test('a helper comes with its shapes and worked cases', async () => {
+  const { text } = await call('get', { names: ['sorted'] });
+  for (const part of ['"takes"', '"returns"', '"cases"']) expect(text).toContain(part);
 });

@@ -1,3 +1,4 @@
+import { ownValue } from './own.ts';
 import { readFileSync } from 'node:fs';
 import { FALLBACK_FONTS, type FontInstance, type FontMetrics, readFontMetrics } from './font-metrics.ts';
 import type { Definition, FontAsset, FontFace } from './types.ts';
@@ -72,7 +73,7 @@ export function fontMetrics(definition: Pick<Definition, 'fonts' | 'assetFiles'>
   if (hash === undefined || !Object.hasOwn(definition.assetFiles, hash)) return undefined;
   const key = `${hash} ${instance.wght ?? ''} ${instance.wdth ?? ''}`;
   if (!measured.has(key)) {
-    const stored = definition.assetFiles[hash];
+    const stored = ownValue(definition.assetFiles, hash);
     let metrics: FontMetrics | undefined;
     try {
       metrics = stored === undefined ? undefined : readFontMetrics(new Uint8Array(readFileSync(stored.path)), instance);

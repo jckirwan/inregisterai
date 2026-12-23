@@ -1,4 +1,4 @@
-import { PAGE_NEEDS, PROVIDER_EXPORTS, addressFields, isAllowedHeader, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage } from '@inregister/definition';
+import { PAGE_NEEDS, PROVIDER_EXPORTS, addressFields, isAllowedHeader, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage, ownValue } from '@inregister/definition';
 import type { Api, Call, Definition, PageCard } from '@inregister/definition';
 import { traceValues } from './address-flow.ts';
 import { error, quoteList, warning } from './problem.ts';
@@ -53,7 +53,7 @@ function askedWith(definition: Definition): ReadonlyMap<string, boolean> {
   };
   for (const card of allCards(definition)) {
     if (!isPage(card)) continue;
-    for (const item of Object.values(card.data ?? {})) read(item.input, isVisitorCall(definition, definition.contract.calls[item.call]));
+    for (const item of Object.values(card.data ?? {})) read(item.input, isVisitorCall(definition, ownValue(definition.contract.calls, item.call)));
   }
   return found;
 }
@@ -106,7 +106,7 @@ function checkVisitorValues(definition: Definition, out: Problem[]): void {
 function checkSiteTokenReads(definition: Definition, out: Problem[]): void {
   const apis = definition.contract.apis ?? {};
   for (const [name, call] of Object.entries(definition.contract.calls)) {
-    const api = call.backend.api === undefined ? undefined : apis[call.backend.api];
+    const api = call.backend.api === undefined ? undefined : ownValue(apis, call.backend.api);
     if (api?.session?.source !== 'site-token' || call.backend.method === 'GET') continue;
     out.push(error('IR656', `The call "${name}" ${call.backend.method}s to "${call.backend.api ?? ''}", which takes the site's own token. Anyone who can reach the gateway could make it.`, `contract/calls.json: ${name}.backend.method`, 'Make it a GET that only reads, or send writes to an API whose session is the visitor\'s ("visitor-session" or "provider").'));
   }
@@ -120,7 +120,7 @@ const SESSION_FIELDS = ['source', 'token', 'provider', 'header', 'prefix'];
 
 /** The session source of the API a call goes to. A call to the app's own backend, or an API with none, is `none`. */
 export function sourceOf(definition: Definition, call: Call | undefined): string {
-  const api = call?.backend.api === undefined ? undefined : definition.contract.apis?.[call.backend.api];
+  const api = call?.backend.api === undefined ? undefined : ownValue(definition.contract.apis, call.backend.api);
   const source = api?.session?.source;
   return typeof source === 'string' ? source : 'none';
 }
@@ -234,7 +234,7 @@ function checkProviders(definition: Definition, out: Problem[]): void {
       out.push(error('IR649', `The provider "${name}" names its code as ${JSON.stringify(path)}, which is not a file beside its card.`, `${where}: targets.server`, `Give a path relative to the card with no "..", such as "${name}.ts".`));
       continue;
     }
-    const source = definition.providerSources?.[name]?.['server'];
+    const source = ownValue(definition.providerSources, name)?.['server'];
     if (source === undefined) {
       out.push(error('IR649', `The provider "${name}" names its code as "${path}", and there is no such file.`, `${where}: targets.server`, `Put the adapter's code in "${path}", beside the card or in a folder named in "registerFrom".`));
       continue;

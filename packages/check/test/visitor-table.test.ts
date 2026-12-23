@@ -44,9 +44,11 @@ interface Row {
   readonly asked?: Loose;
   /** No API takes a visitor's session. */
   readonly noSession?: boolean;
+  /** A site's own helper, `shout` (0084). */
+  readonly helper?: boolean;
 }
 
-function codes({ nodes = [], slices: extra = {}, signedIn = false, asked, noSession = false }: Row): string[] {
+function codes({ nodes = [], slices: extra = {}, signedIn = false, asked, noSession = false, helper = false }: Row): string[] {
   const problems = checkWith(definition => {
     const d = definition as unknown as Loose;
     const slices: Loose = { plain: slice(), theme: slice({ keep: 'browser' }), pages: { purpose: 'Test.', shape: object({ at: number }), initial: { at: 1 }, address: { at: 'at' } }, ...extra };
@@ -67,6 +69,7 @@ function codes({ nodes = [], slices: extra = {}, signedIn = false, asked, noSess
     const returns = object({ x: words, count: number, list: { type: 'array', items: object({ x: words }) } });
     if (!noSession) d['contract'].apis = { ...d['contract'].apis, account: { purpose: 'Accounts.', base: { $setting: 'account.url' }, session: { source: 'visitor-session' } } };
     d['manifest'].signIn = 'pricing-page';
+    if (helper) d['helpers'] = { ...d['helpers'], shout: { name: 'shout', purpose: 'Test.', file: 'helpers/shout.json', value: words, returns: words, steps: { up: { via: 'upper', value: bind('value') } }, gives: bind('steps.up') } };
     const call = (name: string, method: string, path: string, more: Loose = {}, api = false): void => {
       d['contract'].calls[name] = { purpose: 'Test.', backend: { method, path, ...(api && !noSession ? { api: 'account' } : {}) }, returns, ...more };
       if (!api || noSession) d['contract'].backend.paths[path] = { [method.toLowerCase()]: { returns, ...(more['takes'] === undefined ? {} : { takes: more['takes'] }) } };
@@ -105,6 +108,7 @@ const safe: [string, Row][] = [
 
 const unsafe: [string, string, Row][] = [
   ['profile: their name kept in an unmarked slice', 'IR670', { nodes: [button('plain.keep', { x: theirName })] }],
+  ['profile: their name kept after going through a site\'s own helper', 'IR670', { helper: true, nodes: [button('plain.keep', { x: bind('data.mine.x', { via: 'shout' }) })] }],
   ['profile: a prefilled field sent by its form', 'IR670', { nodes: [card(field({ props: { value: theirName } }), button('plain.keep'))] }],
   ['profile: typed on a signed-in page into a slice kept in the browser', 'IR670', { signedIn: true, nodes: [typed('theme.set')] }],
   ['profile: sent by a form on a signed-in page into a slice kept in the browser', 'IR670', { signedIn: true, nodes: [card(field(), button('theme.set'))] }],

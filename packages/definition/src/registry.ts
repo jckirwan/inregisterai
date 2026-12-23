@@ -1,3 +1,4 @@
+import { ownValue } from './own.ts';
 import { childLists } from './types.ts';
 import type { CompositionNode, Definition, LeftOut } from './types.ts';
 
@@ -27,7 +28,7 @@ export function handledParts(nodes: readonly CompositionNode[] | undefined): Map
 
 /** Whether a composition ties a setting of one of its parts to a part's id (`"field": "@handle.choice"`), so a use may not set it (IR305). */
 export function tiedToAnId(part: CompositionNode, setting: string): string | undefined {
-  const given: unknown = part.props?.[setting];
+  const given: unknown = ownValue(part.props, setting);
   if (typeof given !== 'object' || given === null || !('$bind' in given)) return undefined;
   const path = (given as { $bind: unknown }).$bind;
   return typeof path === 'string' && path.startsWith('handle.') ? path : undefined;
@@ -65,9 +66,9 @@ export function drawableTargets(definition: Definition): Record<string, string[]
   const visit = (name: string, trail: readonly string[]): readonly string[] => {
     const known = done.get(name);
     if (known !== undefined) return known;
-    const card = definition.entries[name];
+    const card = ownValue(definition.entries, name);
     if (card === undefined || trail.includes(name)) return [];
-    const own = card.kind === 'coded' ? targets.filter(target => definition.sources[name]?.[target] !== undefined) : targets;
+    const own = card.kind === 'coded' ? targets.filter(target => ownValue(ownValue(definition.sources, name), target) !== undefined) : targets;
     const parts = card.kind === 'coded' ? (card.madeFrom ?? []) : usedNames(card.composition);
     const result = parts.reduce<readonly string[]>((able, part) => {
       const partAble = visit(part, [...trail, name]);

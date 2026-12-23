@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { Call } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { changedKey, entryHash } from '@inregister/definition/plan';
@@ -107,7 +108,7 @@ export function stableText(value: unknown): string {
   if (typeof value === 'object' && value !== null) {
     return `{${Object.keys(value)
       .sort()
-      .map(key => `${JSON.stringify(key)}:${stableText((value as Record<string, unknown>)[key])}`)
+      .map(key => `${JSON.stringify(key)}:${stableText(ownValue(value as Record<string, unknown>, key))}`)
       .join(',')}}`;
   }
   return JSON.stringify(value) ?? 'null';
@@ -365,7 +366,7 @@ export function createCache(options: CacheOptions): Cache {
     invalidate(calls, where) {
       for (const [, entry] of entries) {
         if (!calls.includes(entry.call)) continue;
-        if (where !== undefined && !Object.entries(where).every(([field, wanted]) => (entry.input as Record<string, unknown> | undefined)?.[field] === wanted)) continue;
+        if (where !== undefined && !Object.entries(where).every(([field, wanted]) => ownValue(entry.input as Record<string, unknown> | undefined, field) === wanted)) continue;
         if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
         entry.retryTimer = undefined;
         if (entry.snapshot.retryAt !== undefined) {

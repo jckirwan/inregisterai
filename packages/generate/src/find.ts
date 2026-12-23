@@ -98,7 +98,9 @@ export interface FindResult {
 
 const MAX_FOUND = 8;
 
-function words(text: string): string[] {
+/** The words of a text. A card already on disk may have something else there: that finds nothing, and stops no one. */
+function words(text: unknown): string[] {
+  if (typeof text !== 'string') return [];
   return text
     .toLowerCase()
     .split(/[^a-z0-9]+/)
@@ -116,7 +118,7 @@ function scoreName(wanted: readonly string[], joined: string, name: string): num
 function scoreEntry(wanted: readonly string[], entry: SharedListEntry): { score: number; matched: Found['matched'] } {
   const joined = wanted.join('-');
   const byName = scoreName(wanted, joined, entry.name);
-  const byAlias = Math.max(0, ...entry.aliases.map(alias => scoreName(wanted, joined, alias))) * 0.95;
+  const byAlias = Math.max(0, ...entry.aliases.filter(alias => typeof alias === 'string').map(alias => scoreName(wanted, joined, alias))) * 0.95;
   const purpose = words(entry.purpose);
   const byPurpose = (20 * wanted.filter(word => word.length >= 3 && purpose.some(part => part === word || part === `${word}s`)).length) / wanted.length;
   if (byName >= byAlias && byName >= byPurpose) return { score: byName, matched: 'name' };
