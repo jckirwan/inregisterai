@@ -1,0 +1,10 @@
+{
+  "name": "sign-in-oidc",
+  "kind": "sign-in",
+  "purpose": "Signs a visitor in with any OpenID Connect provider, such as Microsoft Entra ID or Google.",
+  "matches": [{ "library": "openid-client", "importFrom": "openid-client" }],
+  "parity": null,
+  "reason": "It runs on the server and draws nothing, so there is nothing to measure.",
+  "files": ["adapter/oidc.ts"],
+  "notes": "Keep the client secret in the server's environment."
+}

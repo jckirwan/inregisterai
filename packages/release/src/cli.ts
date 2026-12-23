@@ -16,7 +16,7 @@
  *
  * The sample definition must pass the check first. A release is never made from a definition that fails.
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
@@ -25,6 +25,7 @@ import { STYLESHEET_BUDGET, blocksStylesheet, stylesheetGate, tailwindPreset } f
 import { OLD_STYLESHEET_FILE, RELEASE, STYLESHEET_FILE, libraryFiles, productBlocks } from './library.ts';
 import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
+import { copyRecipes } from './recipes.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const WEB_SOURCE = join(ROOT, 'packages', 'web', 'src');
@@ -87,8 +88,8 @@ const styles = readFileSync(join(WEB_SOURCE, 'styles.css'), 'utf8');
 for (const file of libraryFiles(definition, styles)) write(file.path, file.content);
 
 // The recipes (0062) are not in the library: they are plain definitions a site registers from, `registerFrom: ["<release>/recipes/<name>/blocks"]`.
-// Their pictures stay in the source and the registry service; the release carries the cards and the notes.
-if (existsSync(join(ROOT, 'recipes'))) cpSync(join(ROOT, 'recipes'), join(out, 'recipes'), { recursive: true, filter: source => !/\.(png|webp)$/.test(source) });
+// Their pictures and tests stay in the source; the release carries the cards, the notes and the code of api and sign-in recipes.
+if (existsSync(join(ROOT, 'recipes'))) copyRecipes(join(ROOT, 'recipes'), join(out, 'recipes'));
 
 // 2. The web runtime, split so a site loads only the blocks its pages use:
 //    web/core.js           everything the web offers except the sample definition, with no blocks
