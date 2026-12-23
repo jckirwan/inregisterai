@@ -53,8 +53,10 @@ const App = () => {
 
 // The swap, as the command runs it, on a project of one file.
 const project = mkdtempSync(join(tmpdir(), 'swapped-jsx-'));
-mkdirSync(join(project, 'src'));
+mkdirSync(join(project, 'src/components/ui'), { recursive: true });
 writeFileSync(join(project, 'src/App.tsx'), SOURCE);
+// The site's own card file: its title is plain words and not a heading, which the swap reads before it moves one.
+writeFileSync(join(project, 'src/components/ui/card.tsx'), "const CardTitle = (props: React.ComponentProps<'div'>) => <div data-slot=\"card-title\" {...props} />;\nexport { CardTitle };\n");
 const plan = planSwaps(project, readMatches(join(ROOT, 'recipes')));
 writeFixes(project, plan);
 const swapped = readFileSync(join(project, 'src/App.tsx'), 'utf8');
