@@ -156,17 +156,29 @@ function overlayOwners(definition: Definition, overlay: Overlay, file: string): 
     else owners[name] = name === LEGACY_OWNER ? { ...ownerFromFile(name, 'contract/state.json', written), legacy: true } : ownerFromFile(name, `state/${name}.json`, written);
   }
   const lay = (kind: 'slices' | 'actions', changes: Readonly<Record<string, unknown>> | undefined): void => {
-    for (const [item, value] of Object.entries(changes ?? {})) {
-      const holder = Object.values(owners).find(owner => Object.hasOwn(owner[kind], item));
+    if (changes === undefined) return;
+    // Each owner's items as a map while they change, so a change of many items copies none of them again.
+    const items = new Map(Object.values(owners).map(owner => [owner.name, new Map<string, unknown>(Object.entries(owner[kind]))]));
+    const holderOf = new Map<string, string>();
+    for (const [name, held] of items) for (const item of held.keys()) if (!holderOf.has(item)) holderOf.set(item, name);
+    const changed = new Set<string>();
+    for (const [item, value] of Object.entries(changes)) {
+      const holder = holderOf.get(item);
       if (value === null) {
         if (holder === undefined) continue;
-        const { [item]: _gone, ...rest } = holder[kind];
-        owners[holder.name] = { ...holder, [kind]: rest };
+        items.get(holder)?.delete(item);
+        changed.add(holder);
         continue;
       }
-      const target = holder ?? owners[LEGACY_OWNER] ?? { name: LEGACY_OWNER, file: 'contract/state.json', legacy: true, purpose: '', slices: {}, actions: {}, extra: [] };
-      owners[target.name] = { ...target, [kind]: { ...target[kind], [item]: value } } as Owner;
+      const target = holder ?? LEGACY_OWNER;
+      if (holder === undefined && owners[LEGACY_OWNER] === undefined) {
+        owners[LEGACY_OWNER] = { name: LEGACY_OWNER, file: 'contract/state.json', legacy: true, purpose: '', slices: {}, actions: {}, extra: [] };
+        items.set(LEGACY_OWNER, new Map());
+      }
+      items.get(target)?.set(item, value);
+      changed.add(target);
     }
+    for (const name of changed) owners[name] = { ...owners[name], [kind]: Object.fromEntries(items.get(name) ?? []) } as Owner;
   };
   // Written in the shorthand as a state file is, so "@args.id" is a bind here too (#137). `null` still takes an item out.
   const expanded = (items: Readonly<Record<string, unknown>> | undefined, at: string): Record<string, unknown> | undefined =>

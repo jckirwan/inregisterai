@@ -5,6 +5,7 @@ import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 import { withoutComments } from './registry.ts';
 import { allCards } from './walk.ts';
+import { closestIn, ownerOf } from './lookup.ts';
 
 /**
  * Owners of state (area 6, Contract).
@@ -200,7 +201,7 @@ function checkTiers(definition: Definition, out: Problem[]): void {
   }
   for (const name of listed as string[]) {
     if (Object.hasOwn(definition.owners, name) && ownValue(definition.owners, name)?.legacy !== true) continue;
-    const close = closestNames(name, Object.keys(definition.owners));
+    const close = closestIn(definition, name, definition.owners);
     out.push(error('IR617', `state/tiers.json lists "${name}" as always, but there is no owner called that.`, `${file}: always`, close.length > 0 ? `Use an owner that exists. The closest are ${quoteList(close)}.` : 'Add the owner as state/<owner>.json first.'));
   }
 }
@@ -241,10 +242,10 @@ function checkRuns(definition: Definition, out: Problem[]): void {
     for (const [name, action] of Object.entries(owner.actions)) {
       for (const [index, run] of (action.runs ?? []).entries()) {
         const where = `${owner.file}: actions.${name}.runs.${index}`;
-        const other = Object.values(definition.owners).find(candidate => Object.hasOwn(candidate.actions, run.action));
+        const other = ownerOf(definition, 'actions', run.action);
         const target = ownValue(other?.actions, run.action);
         if (other === undefined || target === undefined) {
-          const close = closestNames(String(run.action), Object.keys(definition.contract.actions));
+          const close = closestIn(definition, String(run.action), definition.contract.actions);
           out.push(error('IR627', `The action "${name}" runs "${String(run.action)}", which does not exist.`, where, close.length > 0 ? `Run an action that exists. The closest are ${quoteList(close)}.` : 'Declare the action in another owner first.'));
         } else if (other.name === owner.name) {
           out.push(error('IR627', `The action "${name}" runs "${run.action}", which belongs to the same owner.`, where, 'Set the state directly if it is your own, and run only actions of other owners.'));

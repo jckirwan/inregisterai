@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, deviceFont, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, childLists, findIcon, iconUses, ownValue, resolveToken, splitIconName } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, PageCard } from '@inregister/definition';
-import { error, quoteList, warning } from './problem.ts';
+import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 
@@ -37,7 +37,7 @@ export const ICON_ATTRIBUTES: readonly string[] = ['d', 'cx', 'cy', 'r', 'rx', '
 const VALUE = /^[0-9a-zA-Z.,\s\-+()]*$/;
 
 export function checkAssets(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   // A set that is not the right shape cannot be read by the rules below, so it is left out of them, and only it: every
   // other set is still held to them, or one broken set would let a later set with a script in through the door.
   const readable: Record<string, IconSet> = {};
@@ -362,7 +362,7 @@ function readsAsFont(hash: string, path: string, measured: boolean): boolean {
 
 /** The registered fonts that are the shape of a font, with the problems found on the way. */
 export function checkFonts(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   const good: Record<string, FontAsset> = {};
   const families = new Map<string, string>();
   for (const [key, font] of Object.entries(definition.fonts)) {

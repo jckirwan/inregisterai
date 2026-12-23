@@ -6,6 +6,7 @@ import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 import { allCards } from './walk.ts';
+import { ownerOf } from './lookup.ts';
 
 /**
  * Fields of a slice kept in the page's address (record 0073).
@@ -112,7 +113,7 @@ function checkRoutes(definition: Definition, out: Problem[]): void {
   }
 }
 
-const fileOf = (definition: Definition, slice: string): string => Object.values(definition.owners).find(owner => Object.hasOwn(owner.slices, slice))?.file ?? 'contract/state.json';
+const fileOf = (definition: Definition, slice: string): string => ownerOf(definition, 'slices', slice)?.file ?? 'contract/state.json';
 
 /** One page's address: every name it lists is a slice with `address`, and no two fields there have one name. */
 function checkPage(definition: Definition, page: PageCard, listed: Set<string>, out: Problem[]): void {

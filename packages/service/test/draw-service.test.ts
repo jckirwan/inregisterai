@@ -272,7 +272,7 @@ describe('what someone could try', () => {
 
   test('the drawer every service uses leaves nothing behind when a page cannot be sent', async () => {
     const given = stand('unsent', "return 'drawn';");
-    const drawer = new PageDrawer(given.drawerFile ?? '', [], { timeout: 300, endLate: true });
+    const drawer = new PageDrawer(given.drawerFile ?? '', [], { timeout: 300 });
     // Under Node, data that nests too deep makes the sending throw. This throws under Bun too.
     const unsendable = Object.defineProperty({}, 'data', { enumerable: true, get: () => { throw new RangeError('too deep'); } });
     try {

@@ -1,11 +1,11 @@
 import { givesTypedWords, PLURAL_CASES, isBind, isPage, isWordRef, validate, ownValue } from '@inregister/definition';
 import type { Definition, PageCard, PluralForms, WordRef, Words } from '@inregister/definition';
-import { error, quoteList, warning, IMAGE_LINK_FIX } from './problem.ts';
+import { error, quoteList, warning, IMAGE_LINK_FIX, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import { formPickerOf, wordsFormattersNeed, wordsPickedByPlace } from './formatters.ts';
 import type { Visit } from './walk.ts';
+import { closestIn } from './lookup.ts';
 
 /**
  * Text and words. The rule: no block and no structure holds literal words.
@@ -31,7 +31,7 @@ import type { Visit } from './walk.ts';
  * IR221 a page's content does not fit the shape the page expects
  */
 export function checkText(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => checkNodeText(visit, out));
     if (isPage(card)) checkContent(definition, card, out);
@@ -169,7 +169,7 @@ function checkWordRef(visit: Visit, ref: WordRef, at: string, out: Problem[]): v
   if (missing.length > 0 && ref.select !== undefined) {
     out.push(error('IR205', `"${card.name}" picks a word from the "${ref.$word}" family, but ${quoteList(missing)} ${missing.length === 1 ? 'does' : 'do'} not exist.`, at, `Add ${quoteList(missing)} to every words file.`));
   } else if (missing.length > 0) {
-    const close = closestNames(ref.$word, Object.keys(words));
+    const close = closestIn(definition, ref.$word, words);
     const fix = close.length > 0 ? `Use a word that exists. The closest are ${quoteList(close)}. Or add "${ref.$word}" to every words file.` : `Add "${ref.$word}" to every words file.`;
     out.push(error('IR204', `"${card.name}" uses a shared word called "${ref.$word}", which does not exist.`, at, fix));
   }
@@ -342,8 +342,33 @@ function checkUnusedWords(definition: Definition, out: Problem[]): void {
   const appWords = definition.appWords ?? [];
   for (const listed of appWords) (listed.endsWith('.*') ? families : keys).add(listed.endsWith('.*') ? listed.slice(0, -2) : listed);
   const known = Object.keys(ownValue(definition.words, language) ?? {});
+  // The keys that start with a family sit side by side once sorted: from "nav." up to "nav/", as "/" comes right after ".".
+  const sorted = [...known].sort();
+  const place = (text: string): number => {
+    let low = 0;
+    let high = sorted.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((sorted[middle] as string) < text) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  const starts = new Map<number, number>();
+  for (const family of families) {
+    const [from, to] = [place(`${family}.`), place(`${family}/`)];
+    if (from === to) continue;
+    starts.set(from, (starts.get(from) ?? 0) + 1);
+    starts.set(to, (starts.get(to) ?? 0) - 1);
+  }
+  const inFamily = new Set<string>();
+  let open = 0;
+  sorted.forEach((key, index) => {
+    open += starts.get(index) ?? 0;
+    if (open > 0) inFamily.add(key);
+  });
   for (const key of known) {
-    if (keys.has(key) || [...families].some(family => key.startsWith(`${family}.`))) continue;
+    if (keys.has(key) || inFamily.has(key)) continue;
     out.push(
       warning(
         'IR214',
@@ -356,7 +381,7 @@ function checkUnusedWords(definition: Definition, out: Problem[]): void {
   // A listed key that names no word is a list gone stale, and it would hide nothing.
   for (const listed of appWords) {
     const family = listed.endsWith('.*') ? listed.slice(0, -2) : undefined;
-    if (family === undefined ? known.includes(listed) : known.some(key => key.startsWith(`${family}.`))) continue;
+    if (family === undefined ? Object.hasOwn(definition.words[language] ?? {}, listed) : place(`${family}.`) < place(`${family}/`)) continue;
     out.push(
       warning(
         'IR217',

@@ -1,6 +1,6 @@
 import { DURATION_UNITS, FORMATTER_ARGS, FORMATTER_DISPLAYS, FORMATTER_KINDS, FORMATTER_SETTINGS, LIST_JOINS, MISSING_WORD, ownValue } from '@inregister/definition';
 import type { Bind, Definition, Formatter, FormatterKind, Schema } from '@inregister/definition';
-import { error, quoteList } from './problem.ts';
+import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 
@@ -15,7 +15,7 @@ import { closestNames } from './suggest.ts';
  * IR208 a formatter needs a word the default language does not have (raised in text.ts)
  */
 export function checkFormatters(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const [name, formatter] of Object.entries(definition.formatters ?? {})) checkCard(name, formatter, out);
   return out;
 }

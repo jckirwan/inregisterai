@@ -138,7 +138,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   let definition = options.definition as unknown as DrawnDefinition;
   const { body: mostBody = MAX_DRAW_BODY, html: mostHtml = MAX_DRAW_HTML, wait = DRAW_WAIT, waiting: mostWaiting = MAX_DRAW_WAITING, bodyWait = BODY_WAIT } = options.limits ?? {};
   const log = plainLog(options.log ?? ((): void => undefined));
-  const drawerFor = (held: Readonly<Record<string, unknown>>, timeout = wait): PageDrawer => new PageDrawer(options.drawerFile, options.drawerArgs ?? [], { timeout, endLate: true, silent: true, memory: DRAW_MEMORY, held });
+  const drawerFor = (held: Readonly<Record<string, unknown>>, timeout = wait): PageDrawer => new PageDrawer(options.drawerFile, options.drawerArgs ?? [], { timeout, silent: true, memory: DRAW_MEMORY, held });
   const drawer = drawerFor({ definition: options.definition });
   /** The names of the pages last drawn, newest last. Names only: nothing a page was drawn with is kept. */
   const drawnLately = new Set<string>();

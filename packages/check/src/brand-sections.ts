@@ -1,6 +1,6 @@
 import { brandIconSet, parseColour, ownValue } from '@inregister/definition';
 import type { Definition, Tokens } from '@inregister/definition';
-import { quoteList, warning } from './problem.ts';
+import { quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
 
@@ -26,7 +26,7 @@ export function checkBrandSections(definition: Definition): Problem[] {
       if (typeof brand === 'string' && !named.has(brand)) named.set(brand, where);
     });
   }
-  const out: Problem[] = [];
+  const out = problemList();
   const { brands: listed, defaultBrand } = definition.manifest;
   for (const [brand, where] of named) {
     const own = Object.hasOwn(definition.brands, brand) ? definition.brands[brand] : undefined;

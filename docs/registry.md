@@ -300,6 +300,8 @@ How it goes: the tool registers itself at `/register` and sends the browser to `
 | `/try/brand` | 30 a minute per address. Over it: `429` |
 | Sign-ins waiting at once | 20 per tool, 2000 in all. Registered tools: 1000. Over it: `temporarily_unavailable` |
 | Bodies | MCP and content 2 MB, sign-in 16 KB, `/try/brand` 2 KB |
+| One change | At most 2,000 cards, edits and removals together, and 8 MB, refused before the check reads it. Through MCP the 2 MB of a body comes first. Send a larger one in parts, the cards others are made of first |
+| Problems | A change that brings more than 10,000 is refused in one sentence. Send a few of its cards to see what the check says of them |
 
 On a hosted service the address of a caller is the last entry of `X-Forwarded-For`, the one the proxy added. There is no limit on reading pages.
 

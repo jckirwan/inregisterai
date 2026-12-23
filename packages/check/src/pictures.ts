@@ -1,6 +1,6 @@
 import { childLists, isBind, isPage, isShaped, ownValue } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
-import { error, quoteList } from './problem.ts';
+import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -121,7 +121,7 @@ function checkHosts(definition: Definition, out: Problem[]): void {
 }
 
 export function checkPictures(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   checkHosts(definition, out);
   const hosts = (definition.manifest.pictureHosts ?? []).filter(host => typeof host === 'string');
   for (const card of allCards(definition)) {

@@ -16,7 +16,8 @@ import { checkFields } from './fields.ts';
 import { checkForms } from './forms.ts';
 import { checkHelpers } from './helpers.ts';
 import { checkFormatters } from './formatters.ts';
-import type { Problem } from './problem.ts';
+import type { Problem, Room } from './problem.ts';
+import { within } from './problem.ts';
 import { checkRegistry } from './registry.ts';
 import { checkScales } from './scales.ts';
 import { checkVariants } from './variants.ts';
@@ -24,8 +25,8 @@ import { checkStructure } from './structure.ts';
 import { checkText } from './text.ts';
 import { checkUnusedAssets } from './unused-assets.ts';
 
-export type { Problem } from './problem.ts';
-export { AREAS, areaOf } from './problem.ts';
+export type { Problem, Room } from './problem.ts';
+export { AREAS, TooMuchFound, areaOf, roomFor } from './problem.ts';
 export { nestsTooDeep } from './structure.ts';
 export { MIN_NODES, NEAR_MATCH } from './duplicates.ts';
 export { MAX_SET_BYTES, SET_NAME } from './assets.ts';
@@ -47,10 +48,13 @@ function assetProblems(definition: Definition): Problem[] {
 /**
  * Checks a whole definition against every rule.
  * Returns what is wrong, in plain words. An empty list means the definition is good.
+ * With `room`, a check that finds more than fits throws `TooMuchFound`.
  */
-export function check(given: Definition): Problem[] {
-  const { problems: forms, readable: definition } = checkForms(given);
-  const problems = [
+export function check(given: Definition, options: { readonly room?: Room } = {}): Problem[] {
+  const { problems: forms, readable } = checkForms(given);
+  // What the rules look up once is held for this very object, so each check starts from nothing.
+  const definition = { ...readable };
+  const problems = within(options.room, () => [
     ...forms,
     ...checkStructure(definition),
     ...checkBehaviours(definition),
@@ -72,6 +76,6 @@ export function check(given: Definition): Problem[] {
     ...assetProblems(definition),
     ...checkPictures(definition),
     ...checkRichText(definition),
-  ];
+  ]);
   return problems.sort((a, b) => a.code.localeCompare(b.code));
 }

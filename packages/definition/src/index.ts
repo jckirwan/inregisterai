@@ -1,6 +1,6 @@
 export * from './types.ts';
 export { BASE_ICON_SET, loadDefinition, variantKey, variantKeys, withVariantSettings, wordArea } from './load.ts';
-export { BLOCK_ICONS, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, splitIconName } from './icons.ts';
+export { BLOCK_ICONS, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, settingsWith, splitIconName } from './icons.ts';
 export { ownValue } from './own.ts';
 export { BIND_LIMITS, bindProblem, givesTypedWords, HELPER_LIMITS, isStepBind, runSteps, stepsProblem } from './steps.ts';
 export type { StepsProblem } from './steps.ts';
@@ -18,7 +18,7 @@ export { NAMED_SHAPES, namedShape } from './shapes.ts';
 export { contrast, parseHex } from './color.ts';
 export { composite, contrastOfColours, measureContrast, parseColour } from './measure.ts';
 export type { Colour, Measured } from './measure.ts';
-export { aliasOwner, drawableTargets, elementExport, handledParts, knownTargets, leftOutFor, tiedToAnId, usedNames } from './registry.ts';
+export { aliasOwner, aliasOwners, drawableTargets, elementExport, handledParts, hasSlot, knownTargets, leftOutFor, tiedToAnId, usedNames } from './registry.ts';
 export { parseTokens, referencesIn, resolveToken } from './brand.ts';
 export { BREAKPOINTS, BREAKPOINT_NAMES, CONTAINERS, isContainerName, parseResponsive, parseScreenSteps, valueAt } from './responsive.ts';
 export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep, ScreenStep, ScreenSteps } from './responsive.ts';

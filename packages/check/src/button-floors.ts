@@ -1,6 +1,6 @@
 import { handledParts, isBind, measureContrast, ownValue, resolveToken, stepSetting } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
-import { error, quoteList } from './problem.ts';
+import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
 
@@ -81,7 +81,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
   const emphasisScale = definition.scales['emphasis'];
   if (toneScale === undefined || emphasisScale === undefined) return [];
   const { tones, emphases, areas } = asked(definition);
-  const out: Problem[] = [];
+  const out = problemList();
   for (const [id, tokens] of Object.entries(definition.brands)) {
     const read = (name: string): string | undefined => resolveToken(name, tokens, definition.sharedTokens);
     /** The contrast of `words` on `fill` laid over `under`, when both can be measured. */

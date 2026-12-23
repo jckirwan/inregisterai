@@ -1,10 +1,10 @@
-import { bindProblem, childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate, ownValue } from '@inregister/definition';
+import { bindProblem, childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate, ownValue, hasSlot } from '@inregister/definition';
 import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } from '@inregister/definition';
 import { addressFields } from '@inregister/definition/address';
-import { error, plainIssues, quoteList } from './problem.ts';
+import { error, plainIssues, quoteList, quoteNames } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
 import { formattedShape } from './formatters.ts';
+import { closestIn } from './lookup.ts';
 
 export type Card = BlockCard | PageCard;
 
@@ -62,21 +62,21 @@ export function follow(base: Schema | undefined, rest: readonly string[], path: 
 }
 
 function describeChoices(base: Schema | undefined, what: string): string {
-  const names = Object.keys(base?.properties ?? {});
-  if (names.length === 0) return `Check the path against ${what}.`;
-  return `Check the path. ${what.charAt(0).toUpperCase()}${what.slice(1)} has ${quoteList(names)}.`;
+  const names = quoteNames(base?.properties);
+  if (names === '') return `Check the path against ${what}.`;
+  return `Check the path. ${what.charAt(0).toUpperCase()}${what.slice(1)} has ${names}.`;
 }
 
 function resolveData(scope: Scope, page: PageCard, rest: readonly string[], path: string): Resolved {
   const name = rest[0];
   const item = name === undefined ? undefined : ownValue(page.data, name);
   if (name === undefined || item === undefined) {
-    const listed = Object.keys(page.data ?? {});
+    const listed = quoteNames(page.data);
     return {
       ok: false,
       code: 'IR302',
       message: `"${path}" asks for data that "${page.name}" does not list.`,
-      fix: listed.length > 0 ? `Use one of ${quoteList(listed)}, or add the call to the page's data.` : `Add the call to the page's data first.`,
+      fix: listed !== '' ? `Use one of ${listed}, or add the call to the page's data.` : `Add the call to the page's data first.`,
     };
   }
   if (item.map !== undefined) {
@@ -185,13 +185,13 @@ function resolveHandle(scope: Scope, rest: readonly string[], path: string): Res
   const name = rest[0];
   const loops = name === undefined ? undefined : handles.get(name);
   if (name === undefined || rest.length !== 1 || loops === undefined) {
-    const listed = [...handles.keys()].map(handle => `handle.${handle}`);
+    const listed = quoteNames(handles, 'handle.');
     const asked = name ?? '';
     return {
       ok: false,
       code: 'IR304',
       message: rest.length > 1 ? `"${path}" points inside a part, but a handle gives only the part's id.` : `"${path}" points at a part called "${asked}", but "${card.name}" has no part with that handle.`,
-      fix: listed.length > 0 ? `Use one of ${quoteList(listed)}, or put "handle": "${asked}" on the part it means.` : `Put "handle": "${asked === '' ? 'title' : asked}" on the part it means, then point at it with "handle.${asked === '' ? 'title' : asked}".`,
+      fix: listed !== '' ? `Use one of ${listed}, or put "handle": "${asked}" on the part it means.` : `Put "handle": "${asked === '' ? 'title' : asked}" on the part it means, then point at it with "handle.${asked === '' ? 'title' : asked}".`,
     };
   }
   const here = Object.keys(scope.loops);
@@ -278,7 +278,7 @@ function resolveOpen(scope: Scope, rest: readonly string[], path: string): Resol
 function resolveSlot(card: Card, rest: readonly string[], path: string): Resolved {
   const slots = card.slots ?? [];
   const name = rest[0];
-  if (name !== undefined && rest.length === 1 && slots.includes(name)) return { ok: true, schema: { type: 'boolean' } };
+  if (name !== undefined && rest.length === 1 && hasSlot(slots, name)) return { ok: true, schema: { type: 'boolean' } };
   return {
     ok: false,
     code: 'IR302',
@@ -349,7 +349,7 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
   const helpers = scope.definition.helpers;
   const helper = ownValue(helpers, bind.via);
   if (helper === undefined) {
-    const close = closestNames(String(bind.via), Object.keys(helpers));
+    const close = closestIn(scope.definition, String(bind.via), helpers);
     const fix =
       close.length > 0
         ? `Use a helper that exists. The closest ${close.length === 1 ? 'is' : 'are'} ${quoteList(close)}. If none fits, register one of your own first, as steps made of the product's helpers.`

@@ -42,6 +42,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Changed
 
 - **The registry refuses a part of a change it does not know** (IR900, #335), inside `edits`, `remove`, `assets` and each asset too. It used to say "accepted", raise the version and write nothing. So is a change that would write nothing, and taking out a name that is not there.
+- **What a change costs at the registry.** The time the check takes now grows with the size of the change. One change holds at most 2,000 cards, edits and removals and 8 MB, and a change with more than 10,000 problems is refused in one sentence (IR900). Both say to send it in parts.
+- **A page that takes too long to draw** ends its own process and fails alone. The pages waiting are drawn in a new one.
 - `carousel` and `slideshow` are no longer other names of the left-out `auto-playing-carousel`.
 - `find` answers more of a person's words first: a call to action or filled section is `stack`, a star, favourite or bookmark is `toggle-button`, and a stepper is the `step-marker` recipe or `list`. `stepper` is no longer another name of `number-field`.
 - IR803 for a filled form a set lacks asks for that symbol filled, not another symbol.

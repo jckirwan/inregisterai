@@ -14,8 +14,8 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
-import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, nestsTooDeep, unsafeBrandText } from '../../check/src/index.ts';
-import type { Overlay, Problem } from '../../check/src/index.ts';
+import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, check, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
+import type { Overlay, Problem, Room } from '../../check/src/index.ts';
 import { partsNamed } from './parts.ts';
 import { find, findFormatters } from '../../generate/src/find.ts';
 import type { FindResult } from '../../generate/src/find.ts';
@@ -152,6 +152,25 @@ export interface RegistryOptions {
 /** How long a `postGenerate` command may run. */
 const POST_GENERATE_MS = 120_000;
 
+/**
+ * The most one change may hold. A first import of a whole site ten times the size of the sample fits in it. The door is one
+ * process, so what is over this is refused before anything reads it.
+ */
+export const MAX_CHANGE_CARDS = 2_000;
+export const MAX_CHANGE_BYTES = 8 * 1024 * 1024;
+/** How many errors a change may add, and how many letters all its problems may hold, before the check stops. */
+const MOST_FOUND = 10_000;
+const MOST_FOUND_LETTERS = 64 * 1024 * 1024;
+
+/** Why a change is too much for one call, or `undefined`. Cards, edits and removals are counted together, as each is worked through one by one. */
+function tooMuch(given: Change): Problem | undefined {
+  const cards = (given.cards?.length ?? 0) + (given.edits?.length ?? 0) + (given.removeCards?.length ?? 0);
+  const inParts = 'Send it in parts, one after another: the cards others are made of first, each part with the words and calls its cards need.';
+  if (cards > MAX_CHANGE_CARDS) return refusal(`This change holds ${cards} cards, edits and removals. The most in one change is ${MAX_CHANGE_CARDS}.`, '(the change)', inParts);
+  if (Buffer.byteLength(JSON.stringify(given)) > MAX_CHANGE_BYTES) return refusal('This change is too large. The most in one change is 8 MB.', '(the change)', inParts);
+  return undefined;
+}
+
 /** The most a font file may be, unless the service is told otherwise. */
 export const MAX_ASSET_BYTES = 2 * 1024 * 1024;
 /** What the door says about a file handed to `addAssetFile`. */
@@ -265,7 +284,8 @@ function withoutSets(candidate: Definition, before: Definition, gone: ReadonlySe
 const TIERS_FILE = 'state/tiers.json';
 const LOCKS_FILE = 'locks.json';
 const OWNER_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
-const sameProblem = (one: Problem, two: Problem): boolean => one.code === two.code && one.where === two.where && one.message === two.message;
+/** The same for two problems that say the same thing of the same place. */
+const problemKey = (problem: Problem): string => JSON.stringify([problem.code, problem.where, problem.message]);
 const isObject = (value: Json): value is Record<string, Json> => typeof value === 'object' && value !== null && !Array.isArray(value);
 /** The same text for the same value, whatever order its fields were written in. `undefined` for nothing. */
 const stableJson = (value: unknown): string | undefined =>
@@ -393,12 +413,12 @@ export class Registry {
   }
 
   /** The check, told which recipe gives each block a site may ask for and not hold, so a refusal can name it. */
-  #check(definition: Definition): Problem[] {
+  #check(definition: Definition, room?: Room): Problem[] {
     const fromRecipe: Record<string, string> = {};
     // A recipe of the block's own name wins over one that is only made with it.
     for (const recipe of this.recipes) for (const card of recipe.parts) fromRecipe[String(card['name'])] ??= recipe.name;
     for (const recipe of this.recipes) fromRecipe[recipe.name] = recipe.name;
-    return check({ ...definition, fromRecipe });
+    return check({ ...definition, fromRecipe }, room === undefined ? {} : { room });
   }
 
   /** The check over the definition as it stands, run once per read of the files. */
@@ -557,10 +577,13 @@ export class Registry {
       ...Object.entries(given).filter(([part, value]) => part !== 'cards' && nestsPast(value, MOST_NESTED)).map(([part]) => `(the change): ${part}`),
     ];
     if (deep.length > 0) return { accepted: false, version: this.#version, problems: deep.map(nestsTooDeep), written: [] };
+    const over = tooMuch(given);
+    if (over !== undefined) return { accepted: false, version: this.#version, problems: [over], written: [] };
     const lost = lostName(given);
     const unknown = lost === undefined ? unknownParts(given) : [refusal('"__proto__" cannot be a name, so what it holds would not be kept.', lost, 'Give it another name.')];
     if (unknown.length > 0) return { accepted: false, version: this.#version, problems: unknown, written: [] };
     const languages = [...before.manifest.languages, ...(given.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
+    const inLanguages = new Set(languages);
     const refused: Problem[] = absentNames(given, before);
     // `remove.words` is the same as a null for the key in every language, so it takes the same road through the check.
     const defaults = ownValue(before.words, before.manifest.defaultLanguage) ?? {};
@@ -668,6 +691,9 @@ export class Registry {
       else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page, a composite, a behaviour or a sign-in provider. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
       else cards.set(name, given);
     }
+    // Edits build on each other: each card is opened once, and the shapes of the cards in this change are read once.
+    const shapes = (change.edits ?? []).length === 0 ? {} : { ...before.entries, ...Object.fromEntries([...cards].map(([name, written]) => [name, expandCardShapes(written)])) } as unknown as Definition['entries'];
+    const opened = new Map<string, CompositionNode[]>();
     for (const edit of change.edits ?? []) {
       const entry = ownValue(before.entries, edit.card);
       const current = cards.get(edit.card) ?? (entry === undefined ? undefined : (({ file: _file, ...rest }) => rest as unknown as WrittenCard)(entry));
@@ -675,9 +701,12 @@ export class Registry {
         refused.push(refusal(`There is no page or composite called "${edit.card}" to change.`, edit.card, 'Use find to look for it, or register it whole.'));
         continue;
       }
-      const result = this.#applyEdit(current, edit, cards);
+      const result = this.#applyEdit(current, edit, shapes, opened);
       if (typeof result === 'string') refused.push(refusal(result, `${edit.card} at "${edit.at}"`, `Use get with the name "${edit.card}" to see its outline and addresses.`));
-      else cards.set(edit.card, result);
+      else {
+        cards.set(edit.card, result);
+        (shapes as Record<string, unknown>)[edit.card] = expandCardShapes(result);
+      }
     }
     for (const name of change.removeCards ?? []) {
       if (variantCards.has(name)) refused.push(refusal(`The variant set "${name}" is both removed and sent in this change.`, name, 'Send it to replace it, or remove it, not both.'));
@@ -696,11 +725,11 @@ export class Registry {
       else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be removed.`, name));
     }
     for (const language of Object.keys(change.words ?? {})) {
-      if (!languages.includes(language)) refused.push(refusal(`"${language}" is not one of this definition's languages.`, 'inregister.json', `To add it, put "languages": ["${language}"] in the same change as its words. The languages are ${before.manifest.languages.join(', ')}.`));
+      if (!inLanguages.has(language)) refused.push(refusal(`"${language}" is not one of this definition's languages.`, 'inregister.json', `To add it, put "languages": ["${language}"] in the same change as its words. The languages are ${before.manifest.languages.join(', ')}.`));
     }
     for (const byLanguage of Object.values(change.content ?? {})) {
       for (const language of Object.keys(byLanguage)) {
-        if (!languages.includes(language)) refused.push(refusal(`"${language}" is not one of this definition's languages.`, 'inregister.json', `To add it, put "languages": ["${language}"] in the same change. The languages are ${before.manifest.languages.join(', ')}.`));
+        if (!inLanguages.has(language)) refused.push(refusal(`"${language}" is not one of this definition's languages.`, 'inregister.json', `To add it, put "languages": ["${language}"] in the same change. The languages are ${before.manifest.languages.join(', ')}.`));
       }
     }
     for (const language of change.languages ?? []) {
@@ -742,6 +771,7 @@ export class Registry {
       else goneAssets.push({ kind, name, path });
     }
     const goneFiles: { hash: string; path: string }[] = [];
+    const goneHashes = new Set(change.remove?.files ?? []);
     for (const hash of change.remove?.files ?? []) {
       const stored = Object.hasOwn(before.assetFiles, hash) ? before.assetFiles[hash] : undefined;
       const path = stored === undefined ? undefined : this.#ownAssetPath(stored.path, join('assets', 'files'));
@@ -785,7 +815,7 @@ export class Registry {
     if (goneSets.size > 0) candidate = withoutSets(candidate, before, goneSets);
     if (variantCards.size > 0) candidate = { ...candidate, variants: Object.fromEntries(Object.entries(candidate.variants ?? {}).map(([name, set]) => [name, variantCards.has(name) ? { ...set, file: variantFile(name) } : set])) };
     if (languages.length !== before.manifest.languages.length) candidate = { ...candidate, manifest: { ...candidate.manifest, languages } };
-    if (goneFiles.length > 0) candidate = { ...candidate, assetFiles: Object.fromEntries(Object.entries(candidate.assetFiles).filter(([hash]) => !goneFiles.some(gone => gone.hash === hash))) };
+    if (goneFiles.length > 0) candidate = { ...candidate, assetFiles: Object.fromEntries(Object.entries(candidate.assetFiles).filter(([hash]) => !goneHashes.has(hash))) };
     // A font a brand still draws in would only bring a warning (IR816), so the door refuses its removal itself.
     const drawn = new Set(Object.values([candidate.sharedTokens, ...Object.values(candidate.brands)]).flatMap(tokens => Object.entries(tokens).flatMap(([setting, value]) => (setting.startsWith('--font-') ? [firstFamily(value)] : []))));
     for (const gone of goneAssets.filter(gone => gone.kind === 'fonts')) {
@@ -811,8 +841,17 @@ export class Registry {
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
 
     // Every page is checked again, so a lock that would break a use that already sets it is refused (IR308).
-    const after = this.#check(candidate);
-    const fresh = after.filter(problem => problem.severity === 'error' && !this.#checked().some(old => sameProblem(old, problem)));
+    // A change with this many more errors than the definition has now is refused whatever they are, so the check stops there.
+    const now = roomFor(this.#checked());
+    let after: Problem[];
+    try {
+      after = this.#check(candidate, { errors: now.errors + MOST_FOUND, letters: now.letters + MOST_FOUND_LETTERS });
+    } catch (thrown) {
+      if (!(thrown instanceof TooMuchFound)) throw thrown;
+      return { accepted: false, version: this.#version, problems: [refusal(`This change has more than ${MOST_FOUND} problems, too many to list.`, '(the change)', 'Send a few of its cards first, with the words and calls they need. Put right what the check says of them, then send the rest in parts.')], written: [] };
+    }
+    const old = new Set(this.#checked().map(problemKey));
+    const fresh = after.filter(problem => problem.severity === 'error' && !old.has(problemKey(problem)));
     const added = [
       ...shapeProblems.map(problem => refusal(problem, '(the change)')),
       ...this.#writingProblems(cards, candidate),
@@ -820,7 +859,7 @@ export class Registry {
       ...fresh,
     ];
     if (added.length > 0) return { accepted: false, version: this.#version, problems: added, written: [] };
-    const warnings = after.filter(problem => problem.severity === 'warning' && !this.#checked().some(old => sameProblem(old, problem)));
+    const warnings = after.filter(problem => problem.severity === 'warning' && !old.has(problemKey(problem)));
     // The door cannot see which release a site runs, so it says it once, with the first helper.
     const hasOwn = (definition: Definition): boolean => Object.keys(definition.helpers).some(name => !SHIPPED_HELPERS.includes(name));
     if (hasOwn(candidate) && !hasOwn(before)) warnings.push({ ...refusal('This is the first helper of your own here. A site that follows this registry must run release 0.12.0 or later, or a page that uses one will not draw.', 'helpers.json', 'Move each site to 0.12.0 before a page uses it.'), severity: 'warning' });
@@ -1214,15 +1253,15 @@ export class Registry {
   }
 
   /** Applies one small change to a card. Gives the changed card, or one plain sentence saying why it cannot be done. */
-  #applyEdit(card: WrittenCard, edit: Edit, pending: ReadonlyMap<string, WrittenCard>): WrittenCard | string {
-    const entries = { ...this.#definition.entries, ...Object.fromEntries([...pending].map(([name, written]) => [name, expandCardShapes(written)])) } as unknown as Definition['entries'];
+  #applyEdit(card: WrittenCard, edit: Edit, entries: Definition['entries'], opened: Map<string, CompositionNode[]>): WrittenCard | string {
     const problems: string[] = [];
-    const composition = structuredClone((card['composition'] as Json[]).map(node => expandNode(node, entries, problems))) as CompositionNode[];
+    const composition = opened.get(edit.card) ?? (structuredClone((card['composition'] as Json[]).map(node => expandNode(node, entries, problems))) as CompositionNode[]);
     const asked = (['replace', 'before', 'after', 'append'] as const).filter(key => edit[key] !== undefined);
     if (asked.length + (edit.remove === true ? 1 : 0) !== 1) return 'A change does one thing: replace, before, after, append or remove.';
     const what = asked[0];
-    const placed = what === undefined ? undefined : expandNode(edit[what], entries, problems);
+    const placed = what === undefined ? undefined : structuredClone(expandNode(edit[what], entries, problems));
     if (problems.length > 0) return problems.join(' ');
+    opened.set(edit.card, composition);
 
     if (what === 'append' && edit.at === '') composition.push(placed as CompositionNode);
     else {

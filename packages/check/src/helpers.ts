@@ -3,7 +3,7 @@ import type { BlockCard, Definition, Helper, Schema } from '@inregister/definiti
 import { operate } from '../../web/src/helpers.ts';
 import { spend, TooMuchWork, withWork } from '../../web/src/work.ts';
 import productFile from '../../../definition/helpers.json';
-import { error, plainIssues, quoteList } from './problem.ts';
+import { error, plainIssues, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { isOpen, quietShape, writtenIssues } from './walk.ts';
 import type { Scope } from './walk.ts';
@@ -42,7 +42,7 @@ const PRODUCT = expandItems(productFile as unknown as Readonly<Record<string, He
 const isGroupFor = (helper: Helper, value: unknown): boolean => helper.orGroup === true && typeof value === 'object' && !Array.isArray(value);
 
 export function checkHelpers(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   // Too many is said on its own: working out each of them is what the limit is there to stop.
   const many = checkOwnSet(definition, out);
   for (const [name, helper] of Object.entries(definition.helpers)) {

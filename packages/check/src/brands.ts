@@ -2,7 +2,7 @@ import { FONT_SYNTHESIS, PAPER, composite, contrastOfColours, measureContrast, p
 import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
-import { error, quoteList, warning } from './problem.ts';
+import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
@@ -33,7 +33,7 @@ import { checkButtonFills } from './button-floors.ts';
  * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  */
 export function checkBrands(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   checkSameList(definition, out);
   checkPointers('shared', definition.sharedTokens, {}, out);
   checkText('shared', definition.sharedTokens, out);

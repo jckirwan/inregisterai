@@ -1,13 +1,13 @@
 import { ALLOWED_HEADERS, isAllowedHeader, isBind, isPage, isShaped, provides, schemaAt, sliceOfPath, STATE_KEEPS, validate, ownValue } from '@inregister/definition';
 import type { Action, Bind, Call, Definition, PageCard, Schema } from '@inregister/definition';
-import { error, plainIssues, quoteList, warning } from './problem.ts';
+import { error, plainIssues, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
 import { checkAddress } from './address-state.ts';
 import { checkOwners } from './owners.ts';
 import { checkPaged } from './paged.ts';
 import { checkSession } from './session.ts';
 import { allCards, follow, walkCard } from './walk.ts';
+import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
 
 /**
  * Contract.
@@ -41,7 +41,7 @@ import { allCards, follow, walkCard } from './walk.ts';
  * IR670 a visitor's value reaches a slice not marked as theirs (session.ts, record 0092)
  */
 export function checkContract(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   checkCalls(definition, out);
   checkApis(definition, out);
   checkReferences(definition, out);
@@ -115,7 +115,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
 
 /** The file the owner of this slice, or action, is written in. */
 function fileOf(definition: Definition, kind: 'slices' | 'actions', name: string): string {
-  return Object.values(definition.owners).find(owner => Object.hasOwn(owner[kind], name))?.file ?? 'contract/state.json';
+  return ownerOf(definition, kind, name)?.file ?? 'contract/state.json';
 }
 
 /** How each slice of shared state is kept and shared must be something every target knows how to do. */
@@ -141,13 +141,6 @@ function backendFor(definition: Definition, callName: string): Operation | undef
   // A call to another API has no backend description to compare with.
   if (call === undefined || call.backend.api !== undefined) return undefined;
   return ownValue(ownValue(definition.contract.backend.paths, call.backend.path), call.backend.method.toLowerCase());
-}
-
-function pagesUsing(definition: Definition, callName: string): string[] {
-  return allCards(definition)
-    .filter(isPage)
-    .filter(page => Object.values(page.data ?? {}).some(item => item.call === callName))
-    .map(page => page.name);
 }
 
 function affected(definition: Definition, callName: string): string {
@@ -180,7 +173,7 @@ function checkCalls(definition: Definition, out: Problem[]): void {
     checkFixed(name, call, where, out);
     if (call.backend.api !== undefined) {
       if (!Object.hasOwn(definition.contract.apis ?? {}, call.backend.api)) {
-        const close = closestNames(call.backend.api, Object.keys(definition.contract.apis ?? {}));
+        const close = closestIn(definition, call.backend.api, definition.contract.apis ?? {});
         out.push(error('IR633', `The call "${name}" goes to the API "${call.backend.api}", which contract/apis.json does not have.`, `${where}.backend.api`, close.length > 0 ? `Use an API that exists. The closest are ${quoteList(close)}.` : `Add "${call.backend.api}" to contract/apis.json, with its purpose and the setting that gives its address.`));
       }
       // Another API has no backend description. What the call takes and gives is still checked against every page and
@@ -327,7 +320,7 @@ function checkMaps(definition: Definition, out: Problem[]): void {
       const map = Object.hasOwn(maps, item.map) ? maps[item.map] : undefined;
       const where = `${card.file}: data.${dataName}.map`;
       if (map === undefined) {
-        const close = closestNames(item.map, Object.keys(maps));
+        const close = closestIn(definition, item.map, maps);
         out.push(error('IR635', `"${card.name}" turns its "${dataName}" data with a map named "${item.map}", which contract/maps.json does not have.`, where, close.length > 0 ? `Use a map that exists. The closest are ${quoteList(close)}.` : 'Add the map to contract/maps.json, with the call it is for and the shape it gives, and register its code with the contract layer.'));
       } else if (map.from !== item.call) {
         out.push(error('IR635', `"${card.name}" turns the answer of "${item.call}" with the map "${item.map}", which is for "${map.from}".`, where, `Use a map whose "from" is "${item.call}", or get "${dataName}" from "${map.from}".`));
@@ -337,7 +330,7 @@ function checkMaps(definition: Definition, out: Problem[]): void {
 }
 
 function missingCallFix(definition: Definition, wanted: string): string {
-  const close = closestNames(wanted, Object.keys(definition.contract.calls));
+  const close = closestIn(definition, wanted, definition.contract.calls);
   return close.length > 0 ? `Use a call that exists. The closest are ${quoteList(close)}.` : 'Add the call to contract/calls.json first.';
 }
 
@@ -364,7 +357,7 @@ function stateField(definition: Definition, action: string, path: string, where:
   const rest = found0?.rest ?? path.split('.').slice(1);
   const slice = ownValue(slices, sliceName);
   if (slice === undefined) {
-    const close = closestNames(sliceName, Object.keys(slices));
+    const close = closestIn(definition, sliceName, slices);
     const fix = close.length > 0 ? `Use shared state that exists. The closest are ${quoteList(close)}.` : 'Add the state to an owner in state/<owner>.json first.';
     out.push(error('IR608', `The action "${action}" sets "${path}", but there is no shared state called "${sliceName}".`, where, fix));
     return undefined;
