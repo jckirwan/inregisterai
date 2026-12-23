@@ -253,8 +253,14 @@ const literals = (value: unknown): string[] => (typeof value === 'string' ? [val
 const PATH = /^(\/[\w~-]|[a-z][a-z0-9+.-]*:\/\/|[?#&][\w-]*=)\S*$/i;
 const QUERY = /^([?#&]|(\/|[a-z][a-z0-9+.-]*:\/\/)\S*[?#])\S*$/i;
 
-/** The props whose words a browser takes as an address. */
-const isAddressProp = (card: BlockCard | PageCard | undefined, name: string): boolean => name === 'href' || name === 'src' || (name === 'to' && card !== undefined && !isPage(card) && card.control === 'a');
+/** Does a setting hold an address, or a group with one in it, such as a picture? A browser asks for it, and may keep it. */
+const holdsAddress = (shape: Schema): boolean => shape.format === 'route' || shape.format === 'address' || Object.values(shape.properties ?? {}).some(holdsAddress);
+
+/** Does this card say the setting is an address? */
+const isAddressProp = (card: BlockCard | PageCard | undefined, name: string): boolean => {
+  const shape = card === undefined || isPage(card) ? undefined : ownValue(card.props?.properties, name);
+  return shape !== undefined && holdsAddress(shape);
+};
 
 export interface Trace {
   /** The marks that reach a state path. */
@@ -298,7 +304,7 @@ export function traceValues(definition: Definition): Trace {
   const putTogether = (bind: Bind, marks: Marks, at: string): void => {
     const card = ownValue(definition.helpers, bind.via ?? '');
     const typed = [...literals(bind.args), ...(card?.steps === undefined || SHIPPED_HELPERS.includes(bind.via ?? '') ? [] : [...literals(card.steps), ...literals(card.gives)])];
-    const from = (typed.some(word => PATH.test(word)) ? marks.get('private') : undefined) ?? (typed.some(word => QUERY.test(word)) ? (marks.get('visitor') ?? marks.get('secret')) : undefined);
+    const from = (typed.some(word => PATH.test(word)) ? (marks.get('private') ?? marks.get('secret')) : undefined) ?? (typed.some(word => QUERY.test(word)) ? (marks.get('visitor') ?? marks.get('secret')) : undefined);
     if (from !== undefined && !addressLinks.has(at)) addressLinks.set(at, from.why);
   };
 
@@ -487,7 +493,10 @@ export function traceValues(definition: Definition): Trace {
 
     const given = node.handle === undefined ? undefined : ownValue(scope.reach, node.handle);
     const reached: Record<string, Reached> = Object.fromEntries(
-      Object.entries(node.reach ?? {}).map(([handle, settings]) => [handle, { marks: union(...Object.values(settings).map(value => valueOf(value, env))), settings: Object.fromEntries(Object.entries(settings).map(([name, value]) => [name, possible(value, env)])) }]),
+      Object.entries(node.reach ?? {}).map(([handle, settings]) => {
+        const byName = Object.fromEntries(Object.entries(settings).map(([name, value]) => [name, valueOf(value, env)]));
+        return [handle, { byName, marks: union(...Object.values(byName)), settings: Object.fromEntries(Object.entries(settings).map(([name, value]) => [name, possible(value, env)])) }];
+      }),
     );
     const settings = settingsOf(node, env, given?.settings);
     const card = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
@@ -516,7 +525,7 @@ export function traceValues(definition: Definition): Trace {
     const alike =
       composition === undefined || node.slots !== undefined
         ? undefined
-        : JSON.stringify([composition.name, env.private === true, boxed.boxes, boxed.ties.id, scope.open, markNames(valueOf(node.text, env)), Object.entries(node.props ?? {}).map(([name, value]) => [name, markNames(valueOf(value, env))]), markNames(given?.marks ?? NONE), Object.entries(reached).map(([handle, one]) => [handle, markNames(one.marks), one.settings]), settings]);
+        : JSON.stringify([composition.name, env.private === true, boxed.boxes, boxed.ties.id, scope.open, markNames(valueOf(node.text, env)), Object.entries(node.props ?? {}).map(([name, value]) => [name, markNames(valueOf(value, env))]), markNames(given?.marks ?? NONE), Object.entries(given?.byName ?? {}).map(([name, marks]) => [name, markNames(marks)]), Object.entries(reached).map(([handle, one]) => [handle, Object.entries(one.byName).map(([name, marks]) => [name, markNames(marks)]), one.settings]), settings]);
     let same = alike === undefined ? undefined : drawnAlike.get(alike);
     if (alike !== undefined && same === undefined) drawnAlike.set(alike, (same = { child: `${at}:${composition?.name}` }));
     const child = composition === undefined ? undefined : (same?.child ?? `${at}:${composition.name}`);
@@ -529,9 +538,14 @@ export function traceValues(definition: Definition): Trace {
     const drawnSlots = drawings.map(({ draw, done }) => (done.size > 0 ? union(...done.values()) : draw(boxed.boxes)));
     holds = union(holds, ...drawnSlots, inside);
 
-    // A link to words typed privately is an address too, however they got there.
-    for (const [name, value] of Object.entries(node.props ?? {})) {
-      const from = isAddressProp(card, name) ? valueOf(value, env).get('private') : undefined;
+    // A link to a secret, or to words typed privately, is an address too, however they got there: written on the node, or
+    // set on it by a use of the composition around it.
+    const written = Object.entries(node.props ?? {}).map(([name, value]) => [name, () => valueOf(value, env)] as const);
+    const set = Object.entries(given?.byName ?? {}).map(([name, marks]) => [name, () => marks] as const);
+    for (const [name, marks] of [...written, ...set]) {
+      if (!isAddressProp(card, name)) continue;
+      const found = marks();
+      const from = found.get('private') ?? found.get('secret');
       if (from !== undefined && !addressLinks.has(at)) addressLinks.set(at, from.why);
     }
 
@@ -655,6 +669,8 @@ export function traceValues(definition: Definition): Trace {
 /** What a use set on a handled part of the composition it uses: what the values carry, and what each setting can be. */
 interface Reached {
   readonly marks: Marks;
+  /** The same, by the setting each was put in. */
+  readonly byName: Readonly<Record<string, Marks>>;
   readonly settings: Settings;
 }
 

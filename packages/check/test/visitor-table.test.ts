@@ -34,6 +34,9 @@ const header: Loose = {
 };
 const themed: Loose = { use: 'site-top', props: { who: theirName }, text: { go: title }, on: { theme: { action: 'theme.set', args: { x: bind('event.to') } } } };
 
+/** A composition whose link a use may set by its handle. */
+const inside: Loose = { name: 'inside', level: 'block', kind: 'composition', purpose: 'Test.', file: 'compositions/inside.json', composition: [{ use: 'link', handle: 'go', props: { to: '/' }, text: { label: title } }] };
+
 interface Row {
   readonly nodes?: Loose[];
   /** More slices, each owned by the first part of its name. */
@@ -44,11 +47,13 @@ interface Row {
   readonly asked?: Loose;
   /** No API takes a visitor's session. */
   readonly noSession?: boolean;
+  /** More compositions. */
+  readonly entries?: Loose;
   /** A site's own helper, `shout` (0084). */
   readonly helper?: boolean;
 }
 
-function codes({ nodes = [], slices: extra = {}, signedIn = false, asked, noSession = false, helper = false }: Row): string[] {
+function codes({ nodes = [], slices: extra = {}, signedIn = false, asked, noSession = false, helper = false, entries = {} }: Row): string[] {
   const problems = checkWith(definition => {
     const d = definition as unknown as Loose;
     const slices: Loose = { plain: slice(), theme: slice({ keep: 'browser' }), pages: { purpose: 'Test.', shape: object({ at: number }), initial: { at: 1 }, address: { at: 'at' } }, ...extra };
@@ -79,6 +84,7 @@ function codes({ nodes = [], slices: extra = {}, signedIn = false, asked, noSess
     call('public.find', 'POST', '/find', { takes: object({ word: words }) });
     call('public.list', 'GET', '/public');
     d['entries']['site-top'] = header;
+    Object.assign(d['entries'], entries);
     d['entries']['list-page'] = {
       name: 'list-page', level: 'page', kind: 'composition', route: '/list-test', purpose: 'Test.', file: 'pages/list.json',
       content: (SAMPLE.entries['pricing-page'] as unknown as Loose)['content'],
@@ -126,6 +132,9 @@ const unsafe: [string, string, Row][] = [
   ['words typed on a signed-in page, joined to a typed path', 'IR661', { signedIn: true, slices: { mine: theirs() }, nodes: [field({ on: { change: { action: 'mine.set', args: { x: bind('event.value') } } } }), link(bind('state.mine.x', { via: 'join', args: { before: '/list?x=' } }))] }],
   ['words typed on a signed-in page, linked to as they are', 'IR661', { signedIn: true, slices: { mine: theirs() }, nodes: [field({ on: { change: { action: 'mine.set', args: { x: bind('event.value') } } } }), link(bind('state.mine.x'))] }],
   ['their name joined to the query of a typed path', 'IR661', { nodes: [link(bind('data.mine.x', { via: 'join', args: { before: '/list?x=' } }))] }],
+  ['a token joined to a typed path', 'IR661', { nodes: [link(bind('data.mine.token', { via: 'join', args: { before: '/reset/' } }))] }],
+  ['a token linked to as it is', 'IR661', { nodes: [link(bind('data.mine.token'))] }],
+  ['words typed on a signed-in page, set on a link inside a composition', 'IR661', { signedIn: true, slices: { mine: theirs() }, entries: { inside }, nodes: [field({ on: { change: { action: 'mine.set', args: { x: bind('event.value') } } } }), { use: 'inside', reach: { go: { to: bind('state.mine.x') } } }] }],
   ['orders: one marked slice for the whole list, in the address', 'IR661', { slices: { plain: theirs({ address: { x: 'x' } }) } }],
   ['orders: a number of theirs raised into the address', 'IR661', { nodes: [button('pages.turn', { at: bind('data.mine.count') })] }],
   ['a link that joins their value to the address', 'IR661', { slices: addressed, nodes: [joined(theirName)] }],
@@ -169,6 +178,26 @@ describe('what is typed reaches the slice, whichever event carries it', () => {
     expect(reached(node({ action: 'keep', args: { x: bind('event.value') } }))).toBe(true);
     const inner = { name: 'inner', level: 'molecule', kind: 'composition', composition: [node({ raise: 'out', args: { x: bind('event.value') } })] };
     expect(reached({ use: 'inner', on: { out: { action: 'keep', args: { x: bind('event.x') } } } }, { inner })).toBe(true);
+  });
+});
+
+// Which settings a browser takes as an address is said by each card, so a new one is covered as it is marked.
+describe('a secret in a setting that holds an address is refused, on every atom', () => {
+  const holdsAddress = (shape: Loose): boolean => shape['format'] === 'route' || shape['format'] === 'address' || Object.values((shape['properties'] ?? {}) as Loose).some(holdsAddress);
+  const settings = Object.values(SAMPLE.entries as unknown as Loose)
+    .filter(one => one.kind !== 'composition')
+    .flatMap(atom => Object.entries((atom.props?.properties ?? {}) as Loose).map(([name, shape]) => [atom.name as string, name, shape as Loose] as const));
+  const addresses = settings.filter(([, , shape]) => holdsAddress(shape));
+
+  test('every setting said to be an address is marked as one', () => {
+    expect(addresses.map(([atom, name]) => `${atom}.${name}`)).toEqual(expect.arrayContaining(['link.to', 'outside-link.href', 'video.src', 'video.poster', 'video.captions', 'audio.src', 'avatar.src', 'image.picture', 'skip-link.to']));
+    const unmarked = settings.filter(([, name, shape]) => !holdsAddress(shape) && (['href', 'src', 'poster', 'captions'].includes(name) || /^The (address|route)/.test(String(shape['description'] ?? ''))));
+    expect(unmarked.map(([atom, name]) => `${atom}.${name}`)).toEqual([]);
+  });
+
+  test.each(addresses)('%s.%s', (use, name) => {
+    const definition = { contract: { state: { kept: {} }, calls: {}, apis: {}, actions: {} }, owners: {}, entries: { ...SAMPLE.entries, page: { name: 'page', level: 'page', kind: 'composition', composition: [{ use, props: { [name]: bind('state.kept.token') } }] } } };
+    expect(traceValues(definition as never).links.size).toBe(1);
   });
 });
 

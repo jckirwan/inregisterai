@@ -152,7 +152,7 @@ A sound recording.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `src` | string |  | yes | The address of the recording. |
+| `src` | string (address) |  | yes | The address of the recording. |
 
 **Words**
 
@@ -175,7 +175,7 @@ A person's picture, or their initials.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `src` | string |  | no | The address of the picture. Without it the initials are shown. |
+| `src` | string (address) |  | no | The address of the picture. Without it the initials are shown. |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
@@ -1128,7 +1128,7 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `name` | string (image) |  | no |  |
-| `picture` | { src: string, alt: string, width?: number, height?: number } |  | no | A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048). Its address must be https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both. |
+| `picture` | { src: string (address), alt: string, width?: number, height?: number } |  | no | A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048). Its address must be https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both. |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
@@ -1506,7 +1506,7 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `href` | string |  | yes | The address. It must start with https:, http:, mailto:, tel:, / or #. |
+| `href` | string (address) |  | yes | The address. It must start with https:, http:, mailto:, tel:, / or #. |
 | `look` | any | `link`, `button` | no | Drawn as words with a line under them, or like a button. |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
 | `download` | boolean |  | no | Asks the browser to save the file rather than show it. Browsers only do this for files on the same site. |
@@ -1968,7 +1968,7 @@ Lets a keyboard user jump past the navigation.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `to` | string |  | yes | The "anchor" setting of the region to jump to. |
+| `to` | string (address) |  | yes | The "anchor" setting of the region to jump to. |
 | `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
@@ -2521,9 +2521,9 @@ A video, with captions.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `src` | string |  | yes | The address of the video. |
-| `poster` | string |  | no | The address of a picture to show before it plays. |
-| `captions` | string |  | no | The address of a captions file. |
+| `src` | string (address) |  | yes | The address of the video. |
+| `poster` | string (address) |  | no | The address of a picture to show before it plays. |
+| `captions` | string (address) |  | no | The address of a captions file. |
 | `cap` | any | `none`, `screen` | no |  |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
