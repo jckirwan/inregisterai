@@ -14,7 +14,7 @@ A release of InRegisterAi: the web runtime, ${atomCount} atoms, and the check. I
 | \`web/blocks/<name>.js\` | One atom each. Importing one registers it. \`generate\` writes \`web/blocks.js\`, which imports only the atoms your pages use. |
 | \`web/index.js\` | The runtime and every atom, for a site that does not use \`generate\`'s list. |
 | \`web/server.js\` | Draws a page to HTML on a server, under Node, with the same atoms and drawer. Also gives \`fromContentfulRichText\` and \`fontHeadTags\`. |
-| \`web/react.js\` | The React adapter, as \`@inregister/release/react\`: \`ContractProvider\`, \`useQuery\`, \`useQueries\` and \`useName\`. It uses your own React. |
+| \`web/react.js\` | The React adapter, as \`@inregister/release/react\`: \`ContractProvider\`, \`useQuery\`, \`useQueries\`, \`usePageData\` and \`useName\`. It uses your own React. |
 | \`web/gateway.js\` | The gateway a site's own server mounts for sign-in and calls by name (record 0060), as \`@inregister/release/gateway\`. Node only, on your server, never in a page. |
 | \`web/core.cjs\`, \`web/index.cjs\`, \`web/server.cjs\`, \`web/react.cjs\`, \`web/gateway.cjs\` | The same as CommonJS, for Jest and other tools that cannot load an ES module. |
 | \`web/*.d.ts\`, \`web/types/\` | Type declarations. \`package.json\` points at them. |

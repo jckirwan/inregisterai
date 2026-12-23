@@ -20,8 +20,12 @@ A list its API searches, sorts and pages is on most sites. Everything for it loo
 
 "A new search goes to page 1" is the action's own `sets`, not a rule inside the runtime: it is plain to read in the definition, and IR667 catches its absence.
 
+- **What is kept belongs to whoever it is about** ([0092](0092-the-check-follows-a-visitors-value-and-the-page-goes-by-the-mark.md)). Each answer is taken down as it arrives, with its call, map, whose it was and how many visitors had left. What is kept is decided from that record alone, and is carried only to the same call and map. Public rows stay while they are asked for again.
+
+- **A page hears only what a card raised.** A composition may name an event `search`, `change`, `select` or `toggle`, and the browser fires its own by those names from elements inside. Every event a block or behaviour raises is a `CustomEvent` and none of the browser's is, so only those are heard. Refusing the names in the check was the other way: it needs a list that grows with the browsers, and it would break `tabs`, `combobox`, `calendar` and the data grid.
+
 ## Consequences
 
 - A page is known to be paged by a call input named `page`. An API that names it another way, or pages by cursor, gets IR666 as a warning only, and no IR667.
-- The React adapter asks again but does not keep the old rows while it waits.
+- Following a page's data lives in the core (`follow-data.ts`). `ir-page` and React's `usePageData` use it, so a list keeps its rows the same way in each. Vue and Svelte draw through `ir-page`. `useQuery` is one call for a site's own component and keeps nothing of the last question.
 - A link on the page keeps the view on the way back only if the site's own routing keeps the query of `link.href`.

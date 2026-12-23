@@ -1,4 +1,3 @@
-import { ownValue } from '../own.ts';
 import type { ContractLayer } from '../contract/layer.ts';
 import { defaultDefinition } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
@@ -9,17 +8,13 @@ import { pageFingerprint } from './uses.ts';
 import type { ActionRequest, DrawnPage, Typed } from './render-page.ts';
 import type { CallStatus } from './bindings.ts';
 import { markAtom } from '../atoms.ts';
-import { inputOf } from '../contract/input.ts';
-import { stableText } from '../contract/cache.ts';
-import type { QuerySnapshot } from '../contract/cache.ts';
+import { followData, visitorStatus } from '../contract/follow-data.ts';
+import type { FollowedData } from '../contract/follow-data.ts';
 
-/** What `ir-page` has of a page's data so far: each answer that came, and where each call is. */
+/** What `ir-page` has of a page's data so far: the data of one page, followed (0088). */
 interface Loaded {
   readonly page: string;
-  data: Readonly<Record<string, unknown>>;
-  status: Readonly<Record<string, CallStatus>>;
-  /** What is followed for each name, by the input it was asked with (0088). */
-  readonly watching: Map<string, { readonly key: string; readonly stop: () => void }>;
+  followed: FollowedData;
 }
 
 /** What `ir-data` carries, once for each call on the page's card as it answers or fails. */
@@ -32,8 +27,6 @@ export interface DataDetail {
   /** Why it failed, when it did. */
   readonly reason?: string;
 }
-
-type PageData = NonNullable<WebPageCard['data']>[string];
 
 /**
  * `ir-page`: draws a page from the definition.
@@ -113,6 +106,8 @@ export class IrPage extends HTMLElement {
     this.#left = next?.visitor.left() ?? 0;
     this.#stopWatching();
     this.#loaded = undefined;
+    // Another layer counts its own visitors, so nothing is carried from the last one.
+    this.#before = undefined;
     this.#follow();
     this.#queue();
   }
@@ -212,11 +207,11 @@ export class IrPage extends HTMLElement {
     if (loaded?.page === page.name && this.#data === undefined && this.#contract !== undefined) {
       this.#taking = true;
       try {
-        for (const [name, item] of Object.entries(page.data ?? {})) this.#watch(loaded, name, item, next);
+        loaded.followed.set(next);
       } finally {
         this.#taking = false;
       }
-      this.#drawn.loaded(loaded.data, loaded.status, next);
+      this.#drawn.loaded(loaded.followed.data, loaded.followed.status, next);
     } else this.#drawn.update(next);
   }
 
@@ -240,8 +235,9 @@ export class IrPage extends HTMLElement {
     forgetPage(this);
     this.#drawn = undefined;
     this.#stopWatching();
+    // What was public stays on screen while it is asked for again. The following itself takes off what was the visitor's.
+    this.#before = this.#loaded ?? this.#before;
     this.#loaded = undefined;
-    this.#before = undefined;
     return true;
   }
 
@@ -264,10 +260,10 @@ export class IrPage extends HTMLElement {
    * The page's data as it is now, and where each call is. Asking starts every call at once; each answer reaches the drawn
    * page on its own, so the page is never held back by its slowest call.
    */
-  #load(page: WebPageCard): Pick<Loaded, 'data' | 'status'> {
+  #load(page: WebPageCard): { readonly data: Readonly<Record<string, unknown>>; readonly status: Readonly<Record<string, CallStatus>> } {
     const names = Object.keys(page.data ?? {});
     if (this.#data !== undefined) return { data: this.#data, status: Object.fromEntries(names.map(name => [name, 'ready'])) };
-    if (this.#loaded?.page === page.name) return this.#loaded;
+    if (this.#loaded?.page === page.name) return this.#loaded.followed;
     this.#stopWatching();
     const contract = this.#contract;
     if (contract === undefined) {
@@ -276,92 +272,31 @@ export class IrPage extends HTMLElement {
       return { data: {}, status: Object.fromEntries(names.map(name => [name, 'error'])) };
     }
     // The same page asked for again starts from the answers it already shows. A call that failed is waited for again.
-    const before = this.#before?.page === page.name ? this.#before : undefined;
+    const before = this.#before?.page === page.name ? this.#before.followed : undefined;
     this.#before = undefined;
-    const data = Object.fromEntries(names.filter(name => ownValue(before?.status, name) === 'ready').map(name => [name, ownValue(before?.data, name)]));
-    const loaded: Loaded = { page: page.name, data, status: Object.fromEntries(names.map(name => [name, Object.hasOwn(data, name) ? 'ready' : 'pending'])), watching: new Map() };
+    const loaded: Loaded = { page: page.name, followed: undefined as unknown as FollowedData };
+    loaded.followed = followData(contract, { page: page.name, items: page.data ?? {}, keep: before, changed: ended => this.#report(loaded, ended) });
     this.#loaded = loaded;
-    for (const [name, item] of Object.entries(page.data ?? {})) this.#watch(loaded, name, item, contract.state.get());
-    return loaded;
+    loaded.followed.set(contract.state.get());
+    return loaded.followed;
   }
 
-  /**
-   * Follows the cache entry for what this data is asked with now. A new input is a new question: the old one is let go, so an
-   * answer to it that comes late is never shown, and the answer already there stays until the new one comes.
-   */
-  #watch(loaded: Loaded, name: string, item: PageData, state: ContractState): void {
-    const contract = this.#contract;
-    if (contract === undefined) return;
-    const asked = inputOf(item.input, state);
-    const key = asked === undefined ? '' : stableText(asked.input ?? null);
-    const before = loaded.watching.get(name);
-    if (before?.key === key) return;
-    before?.stop();
-    loaded.watching.delete(name);
-    if (asked === undefined) {
-      loaded.status = { ...loaded.status, [name]: 'pending' };
-      return;
-    }
-    const handle = contract.query(item.call, asked.input);
-    /** Whether what is shown came from this question, so a question that is forgotten (a sign-out) takes it away. */
-    let mine = false;
-    let said: QuerySnapshot | undefined;
-    const look = (): void => {
-      const now = handle.get();
-      // Only a new answer or a new failure is news: a fetch starting changes nothing that is shown.
-      if (said !== undefined && now.status === said.status && Object.is(now.value, said.value) && now.error === said.error && now.status !== 'pending') return;
-      said = now;
-      if (now.status === 'ready') {
-        mine = true;
-        this.#settle(loaded, name, item, now.value);
-      } else if (now.status === 'failed') {
-        this.#settle(loaded, name, item, now.value, now.error ?? `The call "${item.call}" failed.`);
-      } else {
-        if (mine) {
-          const { [name]: _gone, ...rest } = loaded.data;
-          loaded.data = rest;
-          mine = false;
-        }
-        // A visitor's call is not made while no one is signed in, so it is not waited for.
-        const signedIn = visitorStatus(contract.state.get(), contract);
-        if (!now.fetching && signedIn !== 'unknown' && signedIn !== 'signed-in' && contract.visitor.isVisitorCall(item.call)) this.#settle(loaded, name, item, undefined, 'No visitor is signed in.');
-        else this.#report(loaded, name, 'pending');
-      }
-    };
-    const stop = handle.subscribe(look);
-    loaded.watching.set(name, { key, stop });
-    look();
-  }
-
-  /** An answer, or a failure with what there was before it. A failed call keeps the data that was shown, and says it failed. */
-  #settle(loaded: Loaded, name: string, item: PageData, value: unknown, reason?: string): void {
-    let failure = reason;
-    if (value !== undefined) {
-      try {
-        const turned = item.map === undefined ? value : this.#contract?.map(item.map, value);
-        if (!Object.is(ownValue(loaded.data, name), turned)) loaded.data = { ...loaded.data, [name]: turned };
-      } catch (error) {
-        failure ??= error instanceof Error ? error.message : String(error);
-      }
-    }
-    const status = failure === undefined ? 'ready' : 'error';
-    if (failure !== undefined && ownValue(loaded.status, name) !== 'error') console.error(`InRegisterAi: the call "${item.call}" for "${name}" on "${loaded.page}" failed: ${failure}`);
-    this.#report(loaded, name, status, { name, call: item.call, status, ...(failure === undefined ? {} : { reason: failure }) });
-  }
-
-  /** Brings the drawn page up to date with where one call is. Only the parts that read it change. */
-  #report(loaded: Loaded, name: string, status: CallStatus, detail?: DataDetail): void {
+  /** Brings the drawn page up to date with where the calls are. Only the parts that read them change. */
+  #report(loaded: Loaded, detail?: DataDetail): void {
     if (this.#loaded !== loaded) return;
-    loaded.status = { ...loaded.status, [name]: status };
+    // The cache forgets before the store says the visitor left. `#drop` runs next and takes it all off, keeping what was
+    // typed first, so the page is not redrawn under it here.
+    if ((this.#contract?.visitor.left() ?? 0) !== this.#left) return;
     // While shared state is being taken in, the page is walked once, at the end.
-    if (this.#drawn?.page.name === loaded.page && !this.#taking) this.#drawn.loaded(loaded.data, loaded.status);
-    this.#giveBackTyped(loaded.page, Object.values(loaded.status).includes('pending'));
+    if (this.#drawn?.page.name === loaded.page && !this.#taking) this.#drawn.loaded(loaded.followed.data, loaded.followed.status);
+    // An answer already to hand is reported while the page is being loaded, before it is on screen. What was typed goes back
+    // only into the page itself; `#refresh` gives it back once that is drawn.
+    if (this.#drawn?.page.name === loaded.page) this.#giveBackTyped(loaded.page, Object.values(loaded.followed.status).includes('pending'));
     if (detail !== undefined) this.dispatchEvent(new CustomEvent<DataDetail>('ir-data', { bubbles: true, composed: true, detail }));
   }
 
   #stopWatching(): void {
-    for (const watched of this.#loaded?.watching.values() ?? []) watched.stop();
-    this.#loaded?.watching.clear();
+    this.#loaded?.followed.stop();
   }
 
   #refresh(): void {
@@ -379,7 +314,7 @@ export class IrPage extends HTMLElement {
     }
     this.#notBusy();
     this.#drawPage(page);
-    this.#giveBackTyped(page.name, Object.values(this.#loaded?.status ?? {}).includes('pending'));
+    this.#giveBackTyped(page.name, Object.values(this.#loaded?.followed.status ?? {}).includes('pending'));
   }
 
   /** Draws one page into this element: now, with what has come so far. The rest fills in as each call answers. */
@@ -463,14 +398,6 @@ export class IrPage extends HTMLElement {
     this.dispatchEvent(new CustomEvent('ir-action', { bubbles: true, composed: true, detail: request }));
     return this.#contract?.run(request);
   }
-}
-
-/** The visitor's status in shared state. With no contract layer, or one with no sign-in, no one is signed in. */
-function visitorStatus(state: ContractState | undefined, contract: ContractLayer | undefined): string {
-  if (contract === undefined || !contract.visitor.used) return 'signed-out';
-  const value = state?.['visitor'];
-  const status = typeof value === 'object' && value !== null ? (value as { status?: unknown }).status : undefined;
-  return typeof status === 'string' ? status : 'unknown';
 }
 
 /** Registers `ir-page`. Safe to call more than once. */

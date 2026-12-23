@@ -146,7 +146,7 @@ export interface ContractLayer {
   query(call: string, input?: unknown): QueryHandle;
   /**
    * Puts an answer the server fetched into the cache, so the first drawing in the browser shows what the server drew and the
-   * call is not made twice (0088). It is checked against what the call returns, as any answer is. Answers false when it does not fit.
+   * call is not made twice (0088). A visitor's call is never taken. It is checked against what the call returns, as any answer is. Answers false when it does not fit.
    */
   prime(call: string, input: unknown, answer: unknown): boolean;
   /** Marks the cached answers of these reading calls old, and fetches again those someone is listening to. */
@@ -482,7 +482,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     map,
     run: request => run(request),
     query: cache.query,
-    prime: cache.prime,
+    // A visitor's answer from elsewhere is not kept: nothing says who it was drawn for, so it is asked for here (0088).
+    prime: (call, input, answer) => !signIn.isVisitorCall(call) && cache.prime(call, input, answer),
     invalidate: calls => cache.invalidate(calls),
     catchUp: () => cache.catchUp(),
     ask: name => (signIn.used && name === VISITOR_SLICE ? { status: 'ready', value: stateAt(state.get(), VISITOR_SLICE) } : activation.ask(name)),

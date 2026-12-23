@@ -21,6 +21,7 @@ import { noteMade } from './adopt.ts';
 import type { Adoption } from './adopt.ts';
 import { blockTag } from '../blocks/register.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
+import { raisedIn } from '@inregister/definition/raised';
 import { answerOwn, localFrame, onStack, raisedBy, rootOverlay, stackKey } from './local.ts';
 import { claimId } from '../handles.ts';
 import { trackRun } from '../blocks/runs.ts';
@@ -297,7 +298,7 @@ function part(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
  * Hears the node's `on` events on these elements, once each. The handler reads the node and its scope as they are now.
  * `self` is the composition copy a composite's node draws: of the events compositions raise (0053), it hears only that copy's.
  */
-function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing: Drawing, own: boolean, self?: () => LocalFrame): (elements: readonly Node[]) => void {
+function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing: Drawing, own: boolean, self?: () => LocalFrame, raises?: () => ReadonlySet<string>): (elements: readonly Node[]) => void {
   const heard = new WeakMap<Node, Set<string>>();
   return elements => {
     for (const eventName of Object.keys(current().node.on ?? {})) {
@@ -312,10 +313,14 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
           const written = ownValue(node.on, eventName);
           // A coded block answers only its own event, not one that bubbled up from a block inside it.
           if (written === undefined || (own && event.target !== element)) return;
-          // An event a composition raised is heard only by the page that placed that copy of it.
+          // A page hears what a block or a behaviour raised, never the browser's own event of the same name, such as the
+          // `search` or `change` of a field inside: every raised event is a CustomEvent, and none of the browser's is.
+          if (!(event instanceof CustomEvent)) return;
+          // An event a composition raised is heard only by the page that placed that copy of it. A name the composition
+          // raises is heard from that raise alone, not also from a block inside it that names an event the same (0092).
           const raiser = raisedBy.get(event);
-          if (raiser !== undefined && (own || raiser !== self?.())) return;
-          const withEvent: Scope = { ...scope, event: event instanceof CustomEvent ? (event.detail as unknown) : undefined };
+          if (raiser !== undefined ? own || raiser !== self?.() : raises?.().has(eventName) === true) return;
+          const withEvent: Scope = { ...scope, event: event.detail as unknown };
           const origin = event.target instanceof Element ? event.target : element;
           // An action that runs for a while hands back its run, so a button can show that it is working until it ends.
           // For a press that has to wait (0075): the same event, read against the page as it is by then.
@@ -540,7 +545,7 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
   const inside = group(card().composition ?? [], inner(), drawing);
   drawn = inside;
   placeHandle(node, inside.nodes(), scope, drawing);
-  const hear = hearer(() => now, drawing, false, () => frame);
+  const hear = hearer(() => now, drawing, false, () => frame, () => raisedIn(card().composition));
   const print = (): string | undefined => now.node.print ?? (card().print === 'hidden' ? 'hide' : undefined);
   hear(inside.nodes());
   mark(inside.nodes(), now.node, true);

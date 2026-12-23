@@ -46,3 +46,39 @@ export function pagedDefinition(): Definition {
   };
   return applyOverlay(loadDefinition(join(ROOT, 'definition')), overlay, join(ROOT, 'recipes', 'paged-list', 'recipe.json'));
 }
+
+/**
+ * The same, as a signed-in visitor's own list (docs/paged-lists.md): the call is theirs, what is pressed stays in the slice
+ * with the address, the search words go in a slice marked as theirs, and a page past the end goes to page 1.
+ */
+export function visitorPaged(): Definition {
+  type Loose = Record<string, any>;
+  const definition = structuredClone(pagedDefinition()) as unknown as Loose;
+  definition.contract.apis = { account: { purpose: 'Accounts.', base: { $setting: 'account.url' }, session: { source: 'visitor-session' } } };
+  const call = definition.contract.calls['books.search'];
+  call.visitor = true;
+  call.backend.api = 'account';
+  const typed = { purpose: 'What is searched for.', keep: 'page', shape: { type: 'object', properties: { q: { type: 'string' } }, required: ['q'] }, initial: { q: '' }, visitor: true };
+  for (const slices of [definition.contract.state, definition.owners.books.slices]) {
+    const view = slices.books;
+    for (const part of [view.shape.properties, view.initial, view.address]) delete part.q;
+    view.shape.required = view.shape.required?.filter((name: string) => name !== 'q');
+    slices['books.words'] = structuredClone(typed);
+  }
+  for (const actions of [definition.contract.actions, definition.owners.books.actions]) {
+    actions['books.find'].sets = { 'books.words.q': { $bind: 'args.q' }, 'books.page': 1 };
+  }
+  const page = definition.entries['books-page'];
+  page.data.books.input.q = { $bind: 'state.books.words.q' };
+  const rewrite = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(rewrite);
+    if (typeof node !== 'object' || node === null) return node;
+    const one = node as Loose;
+    if (one.$bind === 'state.books.q') return { $bind: 'state.books.words.q' };
+    const next = Object.fromEntries(Object.entries(one).map(([key, value]) => [key, rewrite(value)])) as Loose;
+    if (next.on?.past !== undefined) next.on.past = { action: 'books.toPage', args: { page: 1 } };
+    return next;
+  };
+  page.composition = rewrite(page.composition);
+  return definition as unknown as Definition;
+}

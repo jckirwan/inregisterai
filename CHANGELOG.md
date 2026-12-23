@@ -66,6 +66,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A button held while its action runs keeps saying `aria-disabled` when it is drawn again in the meantime.
 - A table a server drew is taken over with its rows, so a later change of rows no longer leaves empty ones beside the new.
 - An action that makes a failed call out of date asks it again at once.
+- When a signed-in visitor leaves, the public parts of a page stay while they are asked for again. `prime` does not take a visitor's answer.
+- When a signed-in visitor leaves or changes, the cache forgets every answer asked with any input, such as one a `useQuery` of your own asked with their value. Public answers asked with no input stay ([0092](docs/decisions/0092-the-check-follows-a-visitors-value-and-the-page-goes-by-the-mark.md)).
+- A signed-in person's own list can be written with the `paged-list` recipe as two slices: what is pressed in the address, what is typed in a marked slice. See the [guide](docs/paged-lists.md#a-signed-in-persons-own-list).
+- A visitor who leaves takes the page's typed words with them on a page drawn with `drawPage` too, and from every query handle a site's own code holds.
+- A composition that raises an event is heard once, from its raise, not also from the block inside it.
+- A composition's event may share a name with one of the browser's, such as `search` or `change`: the page now hears only what a block or behaviour raised. Before, the field inside could also run the page's action, with no values.
+- A page drawn inside React keeps its rows while the next answer loads, with the new `usePageData` hook.
 
 ### Upgrading from 0.11
 
@@ -74,6 +81,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `--pick-line` is now held to 3 to 1 on `--color-raised` and `--color-overlay` as well. If IR505 names it there, change one of the two colours.
 - A badge of one letter needs a `spokenlabel` (IR225).
 - A `toggle-button` with `mark: "none"` and a `wash` is refused (IR136). Keep the tick, or give it an `icon` and `mark: "filled"`.
+- A slice that can be given a visitor's value must say `"visitor": true` (IR670). It is an error, and the fix it prints is the line to add. A marked slice is emptied when the visitor leaves, and may not have an `address`. So is any slice that words typed on a page that needs them signed in, or for their call, can reach. A mark with no visitor's session to sign out of is refused (IR671).
 - A part that `fold-when-narrow`, `pick-option`, `menu-role` or `dialog-role` waits to be pressed must be a button (IR151). Put the handle on a `button`.
 
 ## 0.11.0 - 2026-12-23

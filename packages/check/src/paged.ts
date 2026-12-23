@@ -80,7 +80,8 @@ export function checkPaged(definition: Definition, out: Problem[]): void {
         out.push(error('IR665', `"${page.name}" asks "${page.data?.[data]?.call ?? ''}" again as state changes, but never reads "status.${data}", so nothing says it is loading or that it failed.`, `${page.file}: data.${data}`, `Read "@status.${data}" on the page: draw a busy part when it is "pending" and a message with a way to try again when it is "error". The paged-list recipe does both.`));
       }
       for (const one of mine) {
-        if (inAddress(one) !== undefined) continue;
+        // What is the visitor's own never goes in an address (0092), so nothing asks for it there.
+        if (inAddress(one) !== undefined || definition.contract.state[one.slice]?.visitor === true) continue;
         const message = `"${page.name}" asks its call with "${one.path}", which is not kept in the page's address, so a reload or a shared link loses it.`;
         const fix = `Add "address": { "${one.key}": "<name>" } to the slice "${one.slice}", and "address": ["${one.slice}"] to "${page.name}".`;
         out.push((paged === undefined ? warning : error)('IR666', message, `${page.file}: data.${data}.input.${one.field}`, fix));
