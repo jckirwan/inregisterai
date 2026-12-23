@@ -8,6 +8,7 @@
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { holdFolder } from './src/hold-folder.ts';
 
 const here = import.meta.dir;
 const root = resolve(here, '..', '..');
@@ -29,6 +30,8 @@ bun([join(here, 'src', 'cli.ts'), out]);
 /** Every package whose code is inside one of the bundles, read from the source maps of the same entries built again. */
 async function bundled(): Promise<string[]> {
   const entries = join(root, 'generated', 'release', 'entries');
+  // Another release build may be writing them again: this waits for it, and it for this.
+  holdFolder(entries);
   const scratch = mkdtempSync(join(tmpdir(), 'inregister-bundled-'));
   const folders = new Set<string>();
   // Tailwind writes its reset into the stylesheets, so no bundle's map names it.
