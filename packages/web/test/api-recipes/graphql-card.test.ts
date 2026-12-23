@@ -28,7 +28,7 @@ const withShop = (calls: Record<string, Call>, session: boolean): Definition =>
   applyOverlay(loadDefinition(join(ROOT, 'definition')), {
     ...(session ? { providers: { 'company-id': { name: 'company-id', kind: 'provider', purpose: 'Signs a visitor in.', targets: { server: 'company-id.ts' } } }, providerSources: { 'company-id': { server: 'export const token = async () => undefined;\nexport const refresh = async () => undefined;\nexport const signOut = async () => undefined;\n' } } } : {}),
     contract: { apis: { shop: { purpose: 'The shop, GraphQL.', base: { $setting: 'shop.url' }, ...(session ? { session: { source: 'provider', provider: 'company-id' } } : {}) } }, calls },
-  });
+  }, 'test.json');
 
 describe('the GraphQL call card in the READMEs', () => {
   test.each(['api-graphql', 'api-apollo'])('%s: passes the check, with a public API and behind a sign-in', recipe => {

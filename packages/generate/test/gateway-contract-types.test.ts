@@ -21,7 +21,7 @@ const definition = applyOverlay(loadDefinition(join(ROOT, 'definition')), {
       'account.me': { purpose: 'Me.', backend: { api: 'account', reads: true }, returns: { type: 'array', items: { type: 'string' } } },
     },
   },
-});
+}, 'test.json');
 
 test('it is taken by createGateway with no cast', () => {
   // Inside the repository, so the gateway's own imports resolve as they do in a site's install.

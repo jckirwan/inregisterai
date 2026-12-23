@@ -19,7 +19,7 @@ const definitionWith = (session: boolean) =>
       apis: { shop: { purpose: 'The shop.', base: { $setting: 'shop.url' }, ...(session ? { session: { source: 'provider', provider: 'company-id' } } : {}) } },
       calls: { 'books.one': { purpose: '.', backend: { api: 'shop', reads: true }, takes: { type: 'object', properties: { id: { type: 'string' } } }, returns: { type: 'object' } } },
     },
-  });
+  }, 'test.json');
 
 /** What a site has that a snippet uses without saying where it came from. Declared only where the snippet does not say. */
 const SITE: Readonly<Record<string, string>> = {
