@@ -21,6 +21,8 @@ import { find, findFormatters } from '../../generate/src/find.ts';
 import type { FindResult } from '../../generate/src/find.ts';
 import { writeGenerated } from '../../generate/src/index.ts';
 import { sharedList } from '../../generate/src/web.ts';
+import { findCodeRecipes, loadCodeRecipes } from './code-recipes.ts';
+import type { CodeRecipe } from './code-recipes.ts';
 import { findRecipes, loadRecipes, recipeFolders } from './recipes.ts';
 import type { Recipe } from './recipes.ts';
 
@@ -368,6 +370,7 @@ export class Registry {
   #problems: Problem[] | undefined;
   #version = 1;
   #recipes: readonly Recipe[] | undefined;
+  #codeRecipes: readonly CodeRecipe[] | undefined;
   #stamp = 0;
   readonly #outDir: string | undefined;
   readonly #runPostGenerate: boolean;
@@ -442,8 +445,28 @@ export class Registry {
 
   /** Every recipe (0062) this registry can give, whether or not the site has registered it. Read once. */
   get recipes(): readonly Recipe[] {
-    this.#recipes ??= (this.#options.recipes === undefined ? recipeFolders(this.root, this.#definition.manifest.library) : [this.#options.recipes]).flatMap(folder => loadRecipes(folder)).filter((one, index, all) => all.findIndex(other => other.name === one.name) === index);
+    this.#recipes ??= this.#recipeFolders().flatMap(folder => loadRecipes(folder)).filter((one, index, all) => all.findIndex(other => other.name === one.name) === index);
     return this.#recipes;
+  }
+
+  #recipeFolders(): string[] {
+    return this.#options.recipes === undefined ? recipeFolders(this.root, this.#definition.manifest.library) : [this.#options.recipes];
+  }
+
+  /** Every api and sign-in recipe this registry can give: code a site adds, which the registry never runs. Read once. */
+  get codeRecipes(): readonly CodeRecipe[] {
+    this.#codeRecipes ??= this.#recipeFolders().flatMap(folder => loadCodeRecipes(folder)).filter((one, index, all) => all.findIndex(other => other.name === one.name) === index);
+    return this.#codeRecipes;
+  }
+
+  /** Api and sign-in recipes that fit a search, best first. */
+  findCodeRecipes(words: string): CodeRecipe[] {
+    return findCodeRecipes(this.codeRecipes, words);
+  }
+
+  /** One api or sign-in recipe by name, or undefined. */
+  codeRecipe(name: string): CodeRecipe | undefined {
+    return this.codeRecipes.find(one => one.name === name);
   }
 
   /** Recipes that fit a search, best first. */
@@ -651,6 +674,10 @@ export class Registry {
       if (name !== '' && !sent.has(name)) sent.set(name, String(given['kind']));
       if (name === '') refused.push(refusal('A card needs a name.', '(the change)'));
       else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be changed.`, name, 'Register a card of your own with another name.'));
+      else if (given['kind'] === 'api' || given['kind'] === 'sign-in' || (given['kind'] === undefined && this.codeRecipe(name) !== undefined)) {
+        const kind = this.codeRecipe(name)?.kind ?? String(given['kind']);
+        refused.push(refusal(`"${name}" is ${kind === 'api' ? 'an api' : 'a sign-in'} recipe: code for the site to add, not a card. The registry does not keep or run it.`, name, `Use get with the name "${name}" for its README and files, and put them in the site's own code.`));
+      }
       else if (given['kind'] === 'behaviour') {
         const had = ownValue(before.behaviours, name);
         const file = had?.file ?? join('behaviours', `${name}.json`);

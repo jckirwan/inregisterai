@@ -30,6 +30,7 @@ test('get gives every name find can return, of every kind', async () => {
     variants: Object.keys(definition.variants ?? {}),
     helpers: Object.keys(definition.helpers),
     recipes: registry.recipes.map(recipe => recipe.name),
+    codeRecipes: registry.codeRecipes.map(recipe => recipe.name),
     leftOut: definition.leftOut.map(item => item.name),
   };
   // Every name is searched for, so a kind `find` learns to name later is held to the same.

@@ -1,0 +1,10 @@
+{
+  "name": "api-graphql",
+  "kind": "api",
+  "purpose": "Sends contract calls through a GraphQL client the site already has. The contract keeps the one cache.",
+  "matches": [{ "library": "@apollo/client", "importFrom": "@apollo/client" }, { "library": "graphql", "importFrom": "graphql" }],
+  "parity": null,
+  "reason": "It sends calls and draws nothing, so there is nothing to measure.",
+  "files": ["connector.ts"],
+  "notes": "Turn the client's own cache off for these calls."
+}

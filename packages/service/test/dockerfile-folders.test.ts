@@ -12,4 +12,11 @@ describe('the registry image holds every folder the sample definition registers 
     const missing = tops.filter((top) => !new RegExp(`^COPY\\b[^\\n]*\\s${top}\\s+\\./${top}\\s*$`, 'm').test(dockerfile));
     expect(missing).toEqual([]);
   });
+
+  test('the recipes go in, without their pictures or tests', () => {
+    const dockerfile = readFileSync(join(root, 'deploy', 'Dockerfile'), 'utf8');
+    expect(dockerfile).toContain('COPY --chown=node:node recipes ./recipes');
+    const ignored = readFileSync(join(root, 'deploy', 'Dockerfile.dockerignore'), 'utf8').split('\n');
+    expect(['recipes/**/shots', 'recipes/**/test', 'recipes/**/tests', 'recipes/**/*.test.ts'].filter(line => !ignored.includes(line))).toEqual([]);
+  });
 });

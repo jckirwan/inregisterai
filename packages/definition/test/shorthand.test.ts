@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -258,7 +258,7 @@ describe('placed blocks', () => {
 });
 
 describe('every card in the sample', () => {
-  const folders = ['atoms', 'compositions', 'pages'].map(folder => join(ROOT, 'definition', folder)).concat(join(ROOT, 'registered'), ...readdirSync(join(ROOT, 'recipes')).map(name => join(ROOT, 'recipes', name, 'blocks')));
+  const folders = ['atoms', 'compositions', 'pages'].map(folder => join(ROOT, 'definition', folder)).concat(join(ROOT, 'registered'), ...readdirSync(join(ROOT, 'recipes')).map(name => join(ROOT, 'recipes', name, 'blocks')).filter(folder => existsSync(folder)));
   const files = folders.flatMap(folder => readdirSync(folder).filter(name => name.endsWith('.json')).map(name => join(folder, name)));
 
   test('turns into the shorthand and back without changing', () => {
