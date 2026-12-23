@@ -1,5 +1,7 @@
 /** The scanner's findings.json, read as a contract. The only thing this package knows of the scanner. */
 
+import { redact } from './address.ts';
+
 export const SUPPORTED_FORMAT_VERSION = 1;
 
 export type FindingKind =
@@ -76,7 +78,9 @@ export function parseFindings(text: string): FindingsFile {
       typeof r.what === 'string' &&
       typeof r.instead === 'string';
     if (!ok) throw new FindingsError('A finding is missing its kind, file, line, what or instead.');
-    findings.push(r as unknown as FindingRow);
+    const found = r as unknown as FindingRow;
+    // An address with a password or a key in it is never carried into what is written, even from an older scan.
+    findings.push(found.kind === 'hand-written-call' ? { ...found, what: redact(found.what) } : found);
   }
   return { folder: typeof file.folder === 'string' ? file.folder : '', findings };
 }

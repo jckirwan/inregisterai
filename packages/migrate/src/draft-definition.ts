@@ -11,7 +11,6 @@ import type { CardDraft } from './cards.ts';
 import { composeTodo, draftCompositions } from './compose.ts';
 import type { CompositionDraft } from './compose.ts';
 import { libraryUsesIn, localValuesIn, matchUses, readMatches, stateTodo, swapTodo } from './libraries.ts';
-import { redact } from './address.ts';
 import { readApi } from './api.ts';
 import { callsJson, callsLeftOut, draftCalls } from './contract.ts';
 import type { CallDraft } from './contract.ts';
@@ -82,9 +81,7 @@ function write(file: string, text: string): void {
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 /** Writes a draft definition from a scan and the project it scanned, then runs the check on it and writes what it refuses as a to-do list. */
-export function draftDefinition(scanned: FindingsFile, options: DraftOptions): DraftResult {
-  // An address with a password or a key in it is never carried into what is written, even from an older scan.
-  const file: FindingsFile = { ...scanned, findings: scanned.findings.map(f => (f.kind === 'hand-written-call' ? { ...f, what: redact(f.what) } : f)) };
+export function draftDefinition(file: FindingsFile, options: DraftOptions): DraftResult {
   const project = resolve(options.project);
   const out = resolve(options.out);
   if (!existsSync(project)) throw new ProjectError(`There is no project folder at ${project}.`);
