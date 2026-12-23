@@ -4,6 +4,8 @@ A recipe is a ready composition, such as a dialog, tabs or a menu, that a site r
 
 A recipe may also be a variant set: named looks for one atom, not a composition. See [Variants](variants.md).
 
+Two more kinds are code for a site to add, not cards: see [API and sign-in recipes](#api-and-sign-in-recipes).
+
 ## What a recipe holds
 
 Each lives in `recipes/<name>/`:
@@ -16,6 +18,20 @@ Each lives in `recipes/<name>/`:
 
 `recipe.json` says `parity` as the worst figures over its measured matches: `visual` is the ink difference at 1280 wide in percent (lower is closer), and `behaviourDiffs` is the number of keyboard and ARIA differences in the harness's press script. Each match also carries its own figures, the settings it maps and the harness gaps still open. A match also carries `visualOpen`, the same figure with the overlay open, where the component opens. A match or a recipe with `parity: null` has nothing to measure, and its `reason` says why: the harness has no page for it, or the libraries have no such component. A recipe with no matches has no library component to measure against. The figures are the harness's: they move with the brand, so read them beside the readability floors a brand keeps (a pale border the library draws may be drawn darker here).
 
+## API and sign-in recipes
+
+These draw nothing. An API recipe (`"kind": "api"`, folder `recipes/api-<name>/`) registers a site's own tool into the contract as a connector. A sign-in recipe (`"kind": "sign-in"`, folder `recipes/sign-in-<name>/`) is code for the site's server. The registry reads both as text. It never runs, imports or registers them.
+
+| File | What it is |
+|---|---|
+| `recipe.json` | `name`, `kind`, `purpose`, `matches` (each `library` and `importFrom`), `parity: null`, `reason`, `files` and `notes`. No other field. |
+| `README.md` | Under 80 lines: what it is, how to add it, and how to move over. |
+| The files in `files` | The code the site puts in its own project. |
+
+A path in `files` is relative and goes only downwards. No `..`, no absolute path, no backslash, no link and no test file. A file may be at most 64 KB, and a recipe names at most 12. A recipe that breaks any of this is not offered, and a test over every recipe folder says why.
+
+`find` lists them by name, by library (such as `GraphQL` or `Redux`) and by plain need (such as "sign in with Microsoft" or "SAML"). It lists them apart from blocks, with their kind. The plain-need words come from `purpose`, so name the providers there. `get` gives the purpose, the README, each file with a suggested place in the site, and for an API recipe the `createClient` call. `register` refuses one sent as a card.
+
 ## The swap rule
 
 A match may carry a `swap` rule, which `migrate swap` reads to rewrite a use of the library component as the atom ([migrating](migrating.md#swap-a-library-component-for-its-atom)). `tag` is the element, `text` the attribute a plain text child becomes, and `attributes` lists each prop that maps: `to` is the attribute, `values` maps each library value to the atom's, `flag` is for a prop that is only present or absent, `whenAbsent` is the value to write when the prop is left out and the library's default look is not the atom's, and `scale: "spacing"` turns a number into the brand's space step of that size from the site's own theme spacing, `choose` picks one of several rules by the value of a prop (a Stack's `direction`), `keep` leaves the children as they are and renames only the element, `leave` names a component no atom stands in for and the reason it stays, and `variant: true` says the written value names a variant of the recipe's own card. A bare element does not read a variant by name, so the variant's settings from the card (`emphasis`, `leading` and the rest) are written as attributes. Every name in a rule is a plain name; a rule with anything else in it is ignored. A prop that is not listed means the use is left alone.
@@ -24,7 +40,7 @@ A match may carry a `swap` rule, which `migrate swap` reads to rewrite a use of 
 
 A site registers a recipe in one of three ways:
 
-- **From a folder.** Name the recipe's `blocks` folder in `registerFrom` in `inregister.json`, such as `"../recipes/dialog/blocks"`. A release carries the same folders under `recipes/`.
+- **From a folder.** Name the recipe's `blocks` folder in `registerFrom` in `inregister.json`, such as `"../recipes/dialog/blocks"`. A release carries the same folders under `recipes/`, without pictures or tests.
 - **Through MCP.** `find` lists recipes beside blocks, saying whether this registry has each. `get` on a recipe's name gives what it matches, how close it is and its card. Send that card with `register`, as one of `cards`.
 - **By hand.** Copy the card into `compositions/`.
 
