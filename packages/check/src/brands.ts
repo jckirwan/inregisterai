@@ -31,6 +31,7 @@ import { checkButtonFills } from './button-floors.ts';
  *       under 5mm, or a margin that is not one to four lengths (0032)
  * IR524 a toast time (`--notice-time`) is under 5s, or is not one plain time (#226)
  * IR525 a setting that holds the page (`--menu-hold-page`, `--select-hold-page`) is not hold or free (#280)
+ * IR529 `--reason-place` is not below or beside
  * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  */
 export function checkBrands(definition: Definition): Problem[] {
@@ -40,11 +41,13 @@ export function checkBrands(definition: Definition): Problem[] {
   checkText('shared', definition.sharedTokens, out);
   checkSynthesis('shared', definition.sharedTokens, out);
   checkHolds('shared', definition.sharedTokens, out);
+  checkReasonPlace('shared', definition.sharedTokens, out);
   const rows = rowFloors(definition);
   for (const [id, tokens] of Object.entries(definition.brands)) {
     checkText(id, tokens, out);
     checkSynthesis(id, tokens, out);
     checkHolds(id, tokens, out);
+    checkReasonPlace(id, tokens, out);
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out);
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
@@ -249,6 +252,15 @@ function checkSynthesis(id: string, tokens: Tokens, out: Problem[]): void {
 
 /** The settings that say whether an open box holds the page: one for each kind of box that holds it (#280). */
 const HOLD_SETTING = /^--[a-z]+-hold-page$/;
+
+/** IR529: where a reason sits takes only below or beside, so a typo is not drawn as below without anyone choosing it. */
+function checkReasonPlace(id: string, tokens: Tokens, out: Problem[]): void {
+  const value = Object.hasOwn(tokens, '--reason-place') ? tokens['--reason-place'] : undefined;
+  if (value === undefined || value.trim() === 'below' || value.trim() === 'beside') return;
+  const file = id === 'shared' ? 'brands/shared.css' : `brands/${id}.css`;
+  const place = id === 'shared' ? 'the shared settings' : `brand "${id}"`;
+  out.push(error('IR529', `In ${place}, "--reason-place" is "${value}", which is not below or beside.`, `${file}: --reason-place`, 'Write beside to set the reason of a disabled button beside it where there is room, or below (or leave "--reason-place" out).'));
+}
 
 /** IR525: a setting that holds the page takes only hold or free, so a typo never holds the page without anyone choosing it. */
 function checkHolds(id: string, tokens: Tokens, out: Problem[]): void {

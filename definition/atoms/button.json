@@ -7,6 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
+    "field?": {
+      "type": "string",
+      "description": "The name of the button on the page, for a button that shows only a value, such as the button of a sort menu. A field-label with the same \"for\" must stand with it: a screen reader says the label and then the button's words."
+    },
     "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." },
     "density?": "scale:density",
     "emphasis?": "scale:emphasis",

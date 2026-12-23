@@ -70,6 +70,11 @@ export function toggleHoverFloors(definition: Definition, brand: Tokens): { read
     floors.push({ text: '--chosen-line', on, min: 3, kind: 'non-text', why, unset: { '--chosen-line': '--pick-line' } });
     for (const text of symbolTones(definition)) floors.push({ text, on, min: 3, kind: 'non-text', why });
   }
+  // A brand's own resting fill is a surface of its own. It takes no symbol tone, which needs a clear wash.
+  if ((resolveToken('--toggle-surface', brand, definition.sharedTokens) ?? 'initial') !== 'initial') {
+    const on = hovered('--toggle-surface');
+    for (const text of ['--color-text', '--color-muted']) floors.push({ text, on, min: 4.5, kind: 'text', why });
+  }
   // In a dark area the words and every symbol take the area's words, so that one pair is measured under the same fill.
   for (const [text, fill] of DARK) {
     const on = `a toggle button under a pointer on ${fill}`;

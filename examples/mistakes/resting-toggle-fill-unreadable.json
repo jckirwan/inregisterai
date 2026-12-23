@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool gave toggle buttons a dark fill at rest and left their words dark.",
+  "brands": {
+    "a": {
+      "--toggle-surface": "#101418"
+    }
+  }
+}

@@ -235,6 +235,17 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 
 Disable a button, with its reason, when a person can do something to make it work, such as "Pick a row first".
 
+## A button named by a label above it
+
+A menu that picks a sort order can show only its value. Give the button, or the `menu` recipe, a `field`, and put a `field-label` with the same `for` above it.
+
+```json
+{ "field-label": { "for": "sort", "text": "#list.sortBy" } },
+{ "menu": { "field": "sort", "label": "#list.newest" } }
+```
+
+A screen reader says "Sort by Newest": the label, then what the button shows, so the visible words are part of the name (WCAG 2.5.3). Pressing the label presses the button. The check refuses a `field` with no label, and a label with no field.
+
 ## A small mark that stays pressed
 
 `toggle-button` draws a star, a thumbs-down and the like. `mark: "filled"` draws the symbol's filled form while pressed, so pressed is never told by colour alone. The check refuses a use where only colour would change. Every value below is a step or a brand setting.

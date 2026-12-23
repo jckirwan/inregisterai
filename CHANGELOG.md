@@ -17,6 +17,12 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **A colour for the line under a link** (#369), `--link-line-colour`. It is the colour of the words unless a brand says another, and it must be seen at 3 to 1 on every surface words are read on (IR505).
 - **`push: "last-end"` on `row`** (#369) sets the last item at the end of its line, with no line of its own.
 - **`emphasis: "raised"` on `card`** (#369), the raised surface with no edge, shadow or corners, such as a bar across the top of a page.
+- **A button or a menu named by a label above it** ([0095](docs/decisions/0095-a-button-named-by-a-label-and-three-more-small-looks.md), #369). Give it `field` and a `field-label` with the same `for`: the button shows only its value, and a screen reader says the label and then the value. IR118 refuses one with no label.
+- **Three brand settings for controls** (#369). `--toggle-surface` is the resting fill of a toggle button, held readable. `--chosen-weight` is the weight of the words of a chosen control. `--reason-place` puts the reason of a disabled button `beside` it where there is room, or `below` it as now (IR529).
+
+### Fixed
+
+- **An empty `field-error` draws nothing** (#369). It drew its symbol, and took a line's height, with nothing to say.
 
 ## 0.12.0 - 2026-12-23
 

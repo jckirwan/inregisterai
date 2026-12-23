@@ -1,5 +1,6 @@
 import { badgeSteps, BADGE_LOOK } from './badge.ts';
 import { IrBlock, reflect } from './base.ts';
+import { labelId, wireControl } from './field.ts';
 import { CARD_HOVER_CLASSES } from './card-hover.ts';
 import { Hold } from './hold.ts';
 import { drawIcon, stepIcon } from './icons.ts';
@@ -69,7 +70,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'done', 'donelabel'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'done', 'donelabel'] as const;
 
   declare label: string;
   declare density: string;
@@ -103,6 +104,7 @@ export class IrButton extends IrBlock {
   declare donelabel: string;
 
   #button: HTMLButtonElement | undefined;
+  #named = false;
   #words: HTMLSpanElement | undefined;
   #icon: HTMLElement | undefined;
   #badge: HTMLElement | undefined;
@@ -171,6 +173,7 @@ export class IrButton extends IrBlock {
     const said = this.#words ?? document.createElement('span');
     said.textContent = this.getAttribute('label') ?? '';
     this.#words = said;
+    this.#nameByLabel(control);
     // An icon beside the words is hidden from a screen reader, which reads the label (0020).
     // A done button is told so, and draws the brand's check as its icon.
     const done = this.flag('done');
@@ -214,6 +217,20 @@ export class IrButton extends IrBlock {
       control.replaceChildren(...label, arrow);
     } else control.replaceChildren(...label);
     this.#hold.paint();
+  }
+
+  /**
+   * With `field`, the button is named by the `field-label` for it and then by its own words, so a menu button shows only its
+   * value and a screen reader says both, with what is seen still part of the name (WCAG 2.5.3). With no `field` nothing is
+   * touched, so an id a behaviour gave the button stays.
+   */
+  #nameByLabel(control: HTMLButtonElement): void {
+    const field = this.getAttribute('field') ?? '';
+    if (field === '' && !this.#named) return;
+    this.#named = field !== '';
+    wireControl(control, field);
+    if (field === '') control.removeAttribute('aria-labelledby');
+    else control.setAttribute('aria-labelledby', `${labelId(field)} ${field}`);
   }
 
   /**
@@ -284,6 +301,7 @@ export class IrButton extends IrBlock {
     // The label is the button's name, as the close and icon buttons named theirs: nothing else is drawn to be read.
     button.setAttribute('aria-label', this.getAttribute('label') ?? '');
     this.#icon = icon;
+    this.#nameByLabel(button);
     button.replaceChildren(icon);
     this.#hold.paint();
   }

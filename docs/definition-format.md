@@ -845,6 +845,7 @@ A field is a block whose card has a setting called `field`. It is the field's na
 ```
 
 - A field with no label of its own must have a `field-label` pointing at it in the same card (IR118). `text-field`, `checkbox`, `radio` and `switch` carry their own required label, so they need none.
+- A button or a menu given a `field` takes its name from a `field-label` and then its own words, so it needs one (IR118).
 - A `field-hint` and a `field-error` are read out with the field. A field with a `field-error` is marked as not valid.
 - The choices of a `select` or a `suggestions` list are `option` blocks in its `options` slot, so their words arrive through a text slot like every other word.
 

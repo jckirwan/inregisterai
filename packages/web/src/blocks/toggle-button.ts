@@ -78,7 +78,7 @@ export class IrToggleButton extends IrBlock {
     const small = alone && compact ? 'ir:p-0 ir:min-w-(--control-height-compact)' : alone && this.scaleStep('tap', '') !== '' ? 'ir:p-0 ir:min-w-ir-tap' : undefined;
     const room = small ?? (compact ? 'ir:px-(--toggle-padding-inline-compact) ir:py-(--toggle-padding-block-compact)' : 'ir:px-ir-4 ir:py-ir-2');
     this.#button.className =
-      'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-surface ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:aria-pressed:ir-chosen-words';
+      'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-(--toggle-surface,var(--color-surface)) ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:aria-pressed:ir-chosen-words ir:aria-pressed:ir-chosen-weight';
     this.#button.classList.add(...room.split(' '));
     // A wash or an outline step, such as a variant gives, takes the place of the plain edge and surface. Its classes are outside the layers and so win.
     // With mark filled the symbol's shape says pressed, so they take the place of the chosen edge and fill too. With a tick they

@@ -897,6 +897,27 @@
     "why": "Words and icons on a chosen control must be readable on its fill."
   },
   {
+    "text": "--color-text",
+    "on": "--toggle-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words and symbol of a toggle button that is not pressed must be readable on its fill."
+  },
+  {
+    "text": "--color-muted",
+    "on": "--toggle-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Quiet words placed in a toggle button must be readable on its fill."
+  },
+  {
+    "text": "--color-disabled",
+    "on": "--toggle-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "A disabled toggle button must still be seen on its fill."
+  },
+  {
     "text": "--chosen-line",
     "on": "--color-surface",
     "min": 3,

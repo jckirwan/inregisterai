@@ -23,16 +23,38 @@ function keyOf(value: unknown): { key: string; shown: string } {
 }
 
 /**
+ * The blocks whose `field` says a label names them: a button, and a block that passes its own `field` setting on to one,
+ * such as a menu. The pass itself is not asked for a label: the card that uses the block is.
+ */
+function namedByLabel(definition: Definition): ReadonlySet<string> {
+  const found = new Set(['button']);
+  let size = 0;
+  while (size !== found.size) {
+    size = found.size;
+    for (const card of allCards(definition)) {
+      if (found.has(card.name)) continue;
+      walkCard(definition, card, ({ node }) => {
+        const value: unknown = node.props?.['field'];
+        if (node.use !== undefined && found.has(node.use) && isBind(value) && value.$bind === 'props.field') found.add(card.name);
+      });
+    }
+  }
+  return found;
+}
+
+/**
  * Fields and what points at them. Both rules look inside one card at a time.
  *
  * IR117 a setting with the format "field" (the `for` of a label, hint or error) names no field in the same card
- * IR118 a field that has no label of its own has no `field-label` pointing at it in the same card
+ * IR118 a field that has no label of its own has no `field-label` pointing at it in the same card, or a button given a
+ *       `field`, which takes its name from a label, has none
  *
  * A block is a field when its card has a setting called `field`. Two bound values match when they bind to the same path.
  */
 export function checkFields(definition: Definition): Problem[] {
   const out = problemList();
   const fieldSettings = settingsWith(setting => setting.format === 'field');
+  const named = namedByLabel(definition);
   for (const card of allCards(definition)) {
     const fields: Placed[] = [];
     const pointers: Placed[] = [];
@@ -57,13 +79,16 @@ export function checkFields(definition: Definition): Problem[] {
       out.push(error('IR117', `"${card.name}" points "${pointer.block}" at a field called "${pointer.shown}", but there is no field with that name in "${card.name}".`, pointer.where, fix));
     }
     for (const field of fields) {
-      if (field.labelled || labels.has(field.key)) continue;
+      const byLabel = named.has(field.block);
+      if (labels.has(field.key) || (byLabel ? field.key === 'bind:props.field' && named.has(card.name) : field.labelled)) continue;
       out.push(
         error(
           'IR118',
-          `"${card.name}" uses "${field.block}" for the field "${field.shown}" with no label. A screen reader would not be able to name it.`,
+          byLabel
+            ? `"${card.name}" gives "${field.block}" the field "${field.shown}", but no label points at it, so its name points at nothing.`
+            : `"${card.name}" uses "${field.block}" for the field "${field.shown}" with no label. A screen reader would not be able to name it.`,
           field.where,
-          `Add a "${LABEL}" to "${card.name}" with "for" set to "${field.shown}".`,
+          byLabel ? `Add a "${LABEL}" to "${card.name}" with "for" set to "${field.shown}", or take "field" off.` : `Add a "${LABEL}" to "${card.name}" with "for" set to "${field.shown}".`,
         ),
       );
     }
