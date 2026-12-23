@@ -23,6 +23,10 @@
       "enum": ["stack", "wrap", "keep"],
       "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps."
     },
+    "push?": {
+      "enum": ["none", "last-end"],
+      "description": "With last-end the last item sits at the end of the line it is on, such as a close button after a few words. No empty block is needed to push it, so nothing takes a line of its own when the row wraps. The default is none."
+    },
     "gap?": "scale:space per screen",
     "fit?": {
       "type": "boolean",
@@ -61,6 +65,16 @@
       "if": "spread",
       "refuses": { "grow": ["first", "second", "third", "last"] },
       "why": "A growing item takes the room that spread would share out, so only one of them can say where the items sit."
+    },
+    {
+      "if": { "push": "last-end" },
+      "refuses": { "spread": ["center", "end", "apart", "around", "evenly"] },
+      "why": "Pushing the last item takes the room that spread would share out, so only one of them can say where the items sit."
+    },
+    {
+      "if": { "push": "last-end" },
+      "refuses": { "grow": ["first", "second", "third", "last"] },
+      "why": "A growing item takes all the room left, so there is none to push the last item with."
     },
     {
       "if": "overflow",

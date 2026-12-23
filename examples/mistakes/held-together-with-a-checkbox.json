@@ -1,0 +1,113 @@
+{
+  "story": "An AI tool put a checkbox that saves among buttons held together. A checkbox cannot be held, so it would still save while the others wait.",
+  "entries": [
+    {
+      "name": "people-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/people",
+      "purpose": "Lists people, each with the marks a person can give them.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "text",
+                "text": {
+                  "text": {
+                    "$bind": "content.intro"
+                  }
+                }
+              },
+              {
+                "use": "row",
+                "behaviours": [
+                  "hold-together"
+                ],
+                "slots": {
+                  "items": [
+                    {
+                      "use": "toggle-button",
+                      "text": {
+                        "label": {
+                          "$word": "plans.choose"
+                        }
+                      },
+                      "on": {
+                        "change": {
+                          "action": "team.invite"
+                        }
+                      }
+                    },
+                    {
+                      "use": "button",
+                      "text": {
+                        "label": {
+                          "$word": "plans.choose"
+                        }
+                      },
+                      "on": {
+                        "press": {
+                          "action": "team.invite"
+                        }
+                      }
+                    },
+                    {
+                      "use": "checkbox",
+                      "props": {
+                        "name": "all"
+                      },
+                      "text": {
+                        "label": {
+                          "$word": "plans.choose"
+                        }
+                      },
+                      "on": {
+                        "change": {
+                          "action": "team.invite"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "activates": [
+        "team.invite"
+      ]
+    }
+  ]
+}

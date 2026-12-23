@@ -198,11 +198,18 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'data-colour-as-words.json': ['IR513'],
   'pressed-tone-over-a-fill.json': ['IR136'],
   'toggle-hover-unreadable.json': ['IR505'],
+  'button-named-by-no-label.json': ['IR118'],
+  'reason-place-typo.json': ['IR529'],
+  'resting-toggle-fill-unreadable.json': ['IR505', 'IR505'],
   // The dark fill is under the toned button on the atoms page, and the recipe whose button takes a tone from a value (#350).
   'toned-button-on-a-dark-fill.json': ['IR528', 'IR528'],
   'link-without-underline.json': ['IR132'],
   'icon-only-link-without-icon.json': ['IR136'],
   'outside-link-loud-and-coloured.json': ['IR136'],
+  'outside-link-toned-button.json': ['IR136'],
+  'row-push-and-spread.json': ['IR136'],
+  // One for each surface words are read on in brand A (#369).
+  'link-line-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505', 'IR505', 'IR505'],
   // A new window with no words to say so, and a link with no line and no heavier weight (0048).
   'new-window-without-words.json': ['IR136', 'IR136'],
   'opens-on-a-block-that-is-no-link.json': ['IR139'],
@@ -236,6 +243,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Only a framed card may be skipped while off screen (#368).
   'bare-card-skipped-off-screen.json': ['IR157'],
   'stack-skipped-off-screen.json': ['IR157'],
+  // Buttons held together are the buttons of one item, two or more, and nothing else that saves (0093).
+  'held-together-one-button.json': ['IR158'],
+  'held-together-round-a-list.json': ['IR158'],
+  'held-together-with-a-checkbox.json': ['IR158'],
   // A badge of one letter needs words that say what it means (#368).
   'letter-badge-with-no-name.json': ['IR225'],
   // A control a block draws itself takes its tap step from a setting named for it (#163): a size there, or a step not on the

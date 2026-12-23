@@ -26,6 +26,13 @@
     },
     "look?": { "enum": ["link", "button"], "description": "Drawn as words with a line under them, or like a button." },
     "emphasis?": "scale:emphasis",
+    "density?": "scale:density",
+    "gap?": "scale:space",
+    "align?": {
+      "enum": ["center", "start"],
+      "description": "Where words that wrap sit. Start sets them at the start, with the icon beside their first line. Center is the default and draws the link as it always was."
+    },
+    "tone?": "scale:tone",
     "download?": {
       "type": "boolean",
       "description": "Asks the browser to save the file rather than show it. Browsers only do this for files on the same site."
@@ -68,6 +75,11 @@
       "enum": ["none", "nudge", "action"],
       "description": "What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none."
     },
+    "leading?": "scale:leading per screen",
+    "reach?": {
+      "enum": ["tap", "words"],
+      "description": "How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default."
+    },
     "tap?": "scale:tap"
   },
   "together": [
@@ -77,6 +89,27 @@
       "why": "Emphasis is how loud a button is, so it is drawn only on the button look."
     },
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
+    {
+      "if": "density",
+      "needs": { "look": "button" },
+      "why": "Density is how tall a control is drawn, so only the button look takes it."
+    },
+    {
+      "if": "density",
+      "refuses": "tap",
+      "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall it is drawn."
+    },
+    {
+      "if": "gap",
+      "needs": ["icon", "opens"],
+      "why": "It is the room between the words and the symbol after them, so it needs one."
+    },
+    { "if": "tone", "refuses": { "look": "button" }, "why": "A button takes its colours from its emphasis." },
+    {
+      "if": "tone",
+      "refuses": { "underline": "none" },
+      "why": "A toned link keeps its line, so colour alone never marks it (WCAG 1.4.1)."
+    },
     {
       "if": { "show": "icon-only" },
       "needs": "icon",
@@ -101,6 +134,17 @@
       "if": { "underline": "none" },
       "refuses": { "look": "button" },
       "why": "The button look has no line to take off."
+    },
+    { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." },
+    {
+      "if": { "reach": "words" },
+      "refuses": { "look": "button" },
+      "why": "A button look keeps its height. Use density to change it."
+    },
+    {
+      "if": { "reach": "words" },
+      "refuses": { "show": "icon-only" },
+      "why": "A symbol alone needs the whole tap size."
     },
     { "if": "iconsize", "needs": "icon", "why": "It sizes an icon, so it needs one." },
     { "if": "icontone", "needs": "icon", "why": "It colours an icon, so it needs one." },

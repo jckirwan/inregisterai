@@ -20,6 +20,16 @@ export class IrSelect extends IrField<HTMLSelectElement> {
   declare value: string;
   declare required: string;
 
+  /** The setting that says what is picked, and the way the page drawer shows it again after a save that did not work (0093). */
+  readonly turns = 'value';
+
+  putBack(value: unknown): void {
+    this.show(value);
+    // With nothing picked it shows its first choice, as it does when it is first drawn.
+    const select = this.control();
+    if (select.selectedIndex < 0 && (value === undefined || value === null || value === '')) select.selectedIndex = 0;
+  }
+
   #drawn = false;
   #chevron: HTMLElement | undefined;
 

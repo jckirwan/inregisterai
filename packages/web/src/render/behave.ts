@@ -5,6 +5,7 @@
  * items changed, so its ARIA stays true. They run in the order the node lists them, and the page's events wait until all
  * have run.
  */
+import { openRuns, whenSettled } from '../blocks/runs.ts';
 import { ownValue } from '../own.ts';
 import type { BehaviourUse, CompositionNode } from '@inregister/definition';
 import { registerBaseBehaviours } from '../behaviours/base.ts';
@@ -141,9 +142,15 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
       return [...(table as HTMLTableElement).rows].map(row => [...row.cells]);
     },
     raise(event, detail = {}) {
-      const send = (): void => void element.dispatchEvent(new CustomEvent(event, { bubbles: true, composed: true, detail }));
-      if (state.settling) state.raised.push(send);
-      else send();
+      const send = (): Promise<boolean> | undefined => {
+        const made = new CustomEvent(event, { bubbles: true, composed: true, detail });
+        openRuns(made);
+        element.dispatchEvent(made);
+        return whenSettled(made);
+      };
+      if (!state.settling) return send();
+      state.raised.push(() => void send());
+      return undefined;
     },
     motion(setting) {
       if (lessMotion() || typeof getComputedStyle !== 'function') return 0;

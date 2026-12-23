@@ -76,6 +76,9 @@ export const behaviour: Behaviour = {
         isOutside = target === modal && !within;
       } else isOutside = target !== null && !element.contains(target);
       if (target !== null && besides?.contains(target) === true) isOutside = false;
+      // A press on the label that names the button is a press on the button: the browser hands it on. Put away here, it would open again.
+      const labelled = target instanceof Element ? target.closest('label')?.control : undefined;
+      if (labelled !== undefined && labelled !== null && besides?.contains(labelled) === true) isOutside = false;
       if (isOutside) context.raise('dismiss', { reason: 'outside' });
     };
     const inside = (node: EventTarget | null): boolean => node instanceof Node && (element.contains(node) || besides?.contains(node) === true);

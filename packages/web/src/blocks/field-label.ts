@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { labelId } from './field.ts';
 
 /**
  * `ir-field-label`: names a field. Props: `for`, `size`, `weight`, `face`, `tone`, `align` and `unseen`. Text slot: `text`.
@@ -21,8 +22,13 @@ export class IrFieldLabel extends IrBlock {
   protected override update(): void {
     this.paint(this.flag('unseen') ? 'ir:sr-only' : 'ir:block ir:min-w-0');
     const label = this.inner('label');
-    label.htmlFor = this.getAttribute('for') ?? '';
-    label.className = `ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-small' : ''} ${this.scaleStep('weight', '') === '' ? 'ir:font-medium' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
+    const field = this.getAttribute('for') ?? '';
+    label.htmlFor = field;
+    // A button named by this label points at it by this id.
+    if (field === '') label.removeAttribute('id');
+    else label.id = labelId(field);
+    // A block, so its line is as tall as its own words and `align` has a width to line them up in.
+    label.className = `ir:block ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-small' : ''} ${this.scaleStep('weight', '') === '' ? 'ir:font-medium' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
     this.setText(label, this.getAttribute('text') ?? '');
   }
 }

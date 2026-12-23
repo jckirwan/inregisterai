@@ -25,7 +25,7 @@ A long table and a list of phone cards need small marks that stay pressed, such 
 - A site that saves from its own code, outside an action, has no way to hold a button. It registers the save as an action.
 
 - In a dark area a toggle button with no fill of its own takes the area's words for its words, and for a symbol in a data or disabled tone (0091). The amber is lost there, as success and warning colours are.
-- Two buttons that share one save cannot both be held. A definition has no step that runs when an action ends whether it worked or failed.
+- Two buttons that share one save are not held together by this record. [0093](0093-buttons-that-share-a-save-are-held-together.md) adds the behaviour `hold-together` for them.
 - A brand whose icon set has no filled form of a symbol cannot use `mark: "filled"` for it until the set has one. The check says so.
 - The symbol's name cannot be passed into a composition that marks it filled, since the check must know it (IR806).
 - `--pick-line` is now held on the raised and overlay surfaces too.

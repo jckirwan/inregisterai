@@ -1,4 +1,5 @@
 import { reflect } from './base.ts';
+import { rootOf } from './root.ts';
 import { IrTick } from './tick.ts';
 
 /**
@@ -18,6 +19,30 @@ export class IrRadio extends IrTick {
 
   protected override readonly type = 'radio';
   protected override readonly look = 'ir:ir-focus ir:size-ir-radio ir:shrink-0 ir:cursor-pointer ir:accent-ir-action';
+
+  /** The setting that says whether it is on, and the way the page drawer shows its set again after a save that did not work (0093). */
+  readonly turns = 'checked';
+  /** The radio of the set that was on before this one was chosen. */
+  earlier: IrRadio | undefined;
+
+  putBack(on: unknown): void {
+    this.show(String(on) === 'true');
+  }
+
+  /** The radios the browser lets one be chosen of: those with this name, in the same form and the same tree. */
+  mates(): readonly IrRadio[] {
+    const input = this.querySelector('input');
+    if (input === null || input.name === '') return [this];
+    return [...rootOf(this).querySelectorAll('ir-radio')].filter((one): one is IrRadio => {
+      const other = one instanceof IrRadio ? one.querySelector('input') : null;
+      return other !== null && other.name === input.name && other.form === input.form;
+    });
+  }
+
+  protected override chosen(input: HTMLInputElement): void {
+    this.earlier = this.mates().reduce<IrRadio | undefined>((last, one) => (one !== this && one.since > (last?.since ?? 0) ? one : last), undefined);
+    super.chosen(input);
+  }
 
   protected override read(input: HTMLInputElement): unknown {
     return input.value;

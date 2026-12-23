@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 32 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 33 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -21,6 +21,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [grid-cells](#grid-cells) | Makes a table a grid a person moves round cell by cell, as a data grid is. The table is one stop for the Tab key. The arrow keys move to the cell beside, Home and End to the first and last cell of the row, and Control with Home or End to the first and last cell of the grid. Left and Right turn round in a language read right to left. A cell that holds a control, such as a header's sort button or a row's box to tick, hands focus to that control. It says which column the rows are sorted by, and which way, on that column's header. |
 | [hold-page](#hold-page) | While active, the page behind the atom does not scroll, as when a modal window is open, as a menu in shadcn/ui or MUI does. The page keeps its place, and the room its scrollbar took stays reserved, so nothing on it shifts when the bar goes. The atom is not made modal: the rest of the page is not put out of reach of the keyboard or a screen reader. Every atom that holds the page names its own brand setting with setting: menu reads --menu-hold-page and select reads --select-hold-page, and the brand turns the hold off for that kind with free. A new kind of box that holds the page adds its word here and its own setting, so a brand can free one kind and keep another, as shadcn/ui and MUI let a menu and a select each choose. The atom must fit the window and scroll inside itself when it is taller, as anchor-position makes the atom it places do, so nothing is out of reach. Several open atoms hold the page once, and it is freed when the last one closes or goes. |
 | [hold-place](#hold-place) | Keeps the atom where it is in the window, once a person has used it, while what is above it changes height, such as page links under a table whose rows change. It lets go when the person scrolls or uses something else. |
+| [hold-together](#hold-together) | Holds every button inside the atom while the press of one of them is saving, such as a star and a pass on one row that change the same record. The others ignore presses, keep focus and look as they were, and each is free once the save ends, worked or failed. Put it on the row or stack round the buttons of one item, inside what a list repeats, so the rest of the list stays free. It holds buttons and toggle buttons, at any depth of composition, and no other control. |
 | [hover-tip](#hover-tip) | Makes the atom a short note about another part, shown while that part is pointed at or has keyboard focus. Focus shows it at once; a resting pointer shows it after the brand's --tip-wait, so a pointer passing over does not flash it. Leaving waits as long before it goes, and the pointer may move onto the note meanwhile and keep it. Escape puts it away without moving focus or the pointer. It raises show with the open value it asks for, and the composition sets open. It is not named toggle, because the browser fires its own toggle event on a panel in the top layer. The note is tied to the part's first control, so a screen reader reads it after the control's own name. |
 | [live-region](#live-region) | Makes the atom a live region, so a screen reader says what arrives in it without moving focus. Polite, the default, is said when the reader is free; assertive is said at once and is for what cannot wait. Put it on an atom that is on the page before anything arrives in it, such as the stack a toast appears in. |
 | [live-value](#live-value) | Keeps a field's words and the composition in step. It raises value with the words in the field each time they change, as a person types or picks, so the composition can hold them while they are typed. When the page gives the field new words, they go in the field once, and typing is never overwritten by a value that did not change. |
@@ -373,6 +374,21 @@ Keeps the atom where it is in the window, once a person has used it, while what 
 | Criterion | How | Needs beside it |
 |---|---|---|
 | 3.2.3 Consistent Navigation | The links a person is pressing stay where they were, so the next press lands where the last one did. |  |
+
+## hold-together
+
+Holds every button inside the atom while the press of one of them is saving, such as a star and a pass on one row that change the same record. The others ignore presses, keep focus and look as they were, and each is free once the save ends, worked or failed. Put it on the row or stack round the buttons of one item, inside what a list repeats, so the rest of the list stays free. It holds buttons and toggle buttons, at any depth of composition, and no other control.
+
+- **Other names:** `shared-save`, `disable-while-saving`, `button-group-pending`, `one-at-a-time`, `mutex`
+- **Defined in:** `definition/behaviours/hold-together.json`
+- **Focus:** None: it moves no focus, and a held button keeps the focus it has.
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 4.1.2 Name, Role, Value | After the brand's short wait each held button says aria-busy and aria-disabled, as the pressed one does, and stops saying so when the save ends. |  |
+| 2.4.3 Focus Order | A held button stays in the Tab order, so focus is never lost while a save is out. |  |
 
 ## hover-tip
 

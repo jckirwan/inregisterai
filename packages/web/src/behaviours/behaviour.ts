@@ -40,8 +40,11 @@ export interface BehaviourContext {
   items(): readonly Item[];
   /** The cells of the atom's control when it is a table, row by row, the header row first (#229). None for any other control. */
   cells(): readonly (readonly HTMLTableCellElement[])[];
-  /** Raises an event on the atom. The node's `on` hears it, as it hears the atom's own. */
-  raise(event: string, detail?: Readonly<Record<string, unknown>>): void;
+  /**
+   * Raises an event on the atom. The node's `on` hears it, as it hears the atom's own. Where the page tied it to an action, it
+   * hands back the run, which says whether every action worked (0093).
+   */
+  raise(event: string, detail?: Readonly<Record<string, unknown>>): Promise<boolean> | undefined;
   /** How long a brand motion setting lasts, in milliseconds, such as `motion-quick`. Nothing for a person who asked for less. */
   motion(setting: string): number;
   /** Whether the person asked for less motion. */

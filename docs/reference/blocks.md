@@ -335,6 +335,7 @@ Starts an action when pressed.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `field` | string |  | no | The name of the button on the page, for a button that shows only a value, such as the button of a sort menu. A field-label with the same "for" must stand with it: a screen reader says the label and then the button's words. |
 | `submits` | boolean |  | no | Makes this the button that sends the form it sits in. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
@@ -444,7 +445,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `emphasis` | any | `normal`, `picked`, `plain`, `dashed`, `overlay`, `menu`, `tip`, `bare` | no | How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as the brand's --popover-width and no wider than its --overlay-width-max, for a panel that opens over the page. Menu is the same edge and surface for a menu's list: as wide as its longest row, never under the brand's --menu-width-min. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. Bare has no frame, surface or room of its own, for a card that only names what it holds, such as rows that are loading. The default is normal. |
+| `emphasis` | any | `normal`, `picked`, `plain`, `dashed`, `overlay`, `menu`, `tip`, `bare`, `raised` | no | How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as the brand's --popover-width and no wider than its --overlay-width-max, for a panel that opens over the page. Menu is the same edge and surface for a menu's list: as wide as its longest row, never under the brand's --menu-width-min. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. Bare has no frame, surface or room of its own, for a card that only names what it holds, such as rows that are loading. Raised is the raised surface with no edge, shadow or corners, such as a bar across the top of a page. The default is normal. |
 | `picked` | boolean |  | no | Marks the card as the one the person chose. |
 | `react` | any | `none`, `lift` | no | How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none. |
 | `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. The default is none. |
@@ -1256,10 +1257,12 @@ Goes to another page.
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `iconplace` needs `icon`. It places an icon, so it needs one.
+- `reach: words` cannot go with `tap`. Both set how large the target is.
 - `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
 
 **Words**
@@ -1509,6 +1512,10 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 | `href` | string (address) |  | yes | The address. It must start with https:, http:, mailto:, tel:, / or #. |
 | `look` | any | `link`, `button` | no | Drawn as words with a line under them, or like a button. |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
+| `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `align` | any | `center`, `start` | no | Where words that wrap sit. Start sets them at the start, with the icon beside their first line. Center is the default and draws the link as it always was. |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `download` | boolean |  | no | Asks the browser to save the file rather than show it. Browsers only do this for files on the same site. |
 | `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
@@ -1523,17 +1530,27 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 | `show` | any | `words`, `icon-only` | no | With icon-only only the icon is seen. The words are still required, and a screen reader still reads them, so the link keeps its name. The link stays the brand's tap size. Words is the default. |
 | `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none. |
+| `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
+| `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `emphasis` needs `look: button`. Emphasis is how loud a button is, so it is drawn only on the button look.
 - `iconplace` needs `icon`. It places an icon, so it needs one.
+- `density` needs `look: button`. Density is how tall a control is drawn, so only the button look takes it.
+- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall it is drawn.
+- `gap` needs `icon` or `opens`. It is the room between the words and the symbol after them, so it needs one.
+- `tone` cannot go with `look: button`. A button takes its colours from its emphasis.
+- `tone` cannot go with `underline: none`. A toned link keeps its line, so colour alone never marks it (WCAG 1.4.1).
 - `show: icon-only` needs `icon`. With the words hidden and no icon, nothing would be seen.
 - `cardhover: action` cannot go with `look: button`. The action colour would paint over the button's own colours.
 - `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
 - `underline: none` needs `weight: bold` or `weight: heavy`. With no line under it, a link must still be marked by more than colour, so its words are drawn bold or heavier (WCAG 1.4.1).
 - `underline: none` cannot go with `look: button`. The button look has no line to take off.
+- `reach: words` cannot go with `tap`. Both set how large the target is.
+- `reach: words` cannot go with `look: button`. A button look keeps its height. Use density to change it.
+- `reach: words` cannot go with `show: icon-only`. A symbol alone needs the whole tap size.
 - `iconsize` needs `icon`. It sizes an icon, so it needs one.
 - `icontone` needs `icon`. It colours an icon, so it needs one.
 - `icontone` cannot go with `emphasis: primary` or `emphasis: danger`. A tone is held on the page's surfaces, not on a fill.
@@ -1849,6 +1866,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `align` | any | `start`, `center`, `end`, `baseline`, `stretch` | no | How the items line up across the row: by their tops, their middles, their bottoms, the first line of their words, or stretched to the tallest. Left out, a row with grow set to first lines up by the bottoms (a field beside its button) and any other row by the middles. |
 | `grow` | any | `none`, `first`, `second`, `third`, `last` | no | Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). The default is none. |
 | `narrow` | any | `stack`, `wrap`, `keep` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps. |
+| `push` | any | `none`, `last-end` | no | With last-end the last item sits at the end of the line it is on, such as a close button after a few words. No empty block is needed to push it, so nothing takes a line of its own when the row wraps. The default is none. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `fit` | boolean |  | no | Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container. |
 | `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track`, `bar` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none. |
@@ -1869,6 +1887,8 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 - `density` cannot go with `tap`. Both set the least height of the same controls, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall a control is drawn.
 - `spread` cannot go with `grow: first` or `grow: second` or `grow: third` or `grow: last`. A growing item takes the room that spread would share out, so only one of them can say where the items sit.
+- `push: last-end` cannot go with `spread: center` or `spread: end` or `spread: apart` or `spread: around` or `spread: evenly`. Pushing the last item takes the room that spread would share out, so only one of them can say where the items sit.
+- `push: last-end` cannot go with `grow: first` or `grow: second` or `grow: third` or `grow: last`. A growing item takes all the room left, so there is none to push the last item with.
 - `overflow` needs `look: tabs` or `look: pills` or `look: track`. Only a row of tabs scrolls sideways; any other row wraps or stacks by its narrow setting.
 - `numbers` needs `look: tabs` or `look: pills` or `look: track`. Numbers are drawn before the words of tabs, and only a row of tabs holds tabs.
 - `tabpadding` needs `look: tabs` or `look: pills` or `look: track`. The tab padding is the room to each side of a tab's words, and only a row of tabs holds tabs.

@@ -6,6 +6,8 @@ import { withIcon } from './icons.ts';
 import { NAV_ITEM, NAV_LINE } from './nav-look.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 
+const REACHES = ['tap', 'words'] as const;
+
 /**
  * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `cover`, `cardhover` and `opens`. Text slots: `label`, `newwindowlabel`.
  *
@@ -27,9 +29,10 @@ import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach'] as const;
 
   declare label: string;
+  declare reach: string;
   declare to: string;
   declare tracking: string;
   declare leading: string;
@@ -44,7 +47,9 @@ export class IrLink extends IrBlock {
   #watched: HTMLAnchorElement | undefined;
 
   protected override update(): void {
-    this.paint('ir:inline-block');
+    // With reach set to words it is only as tall as its words, held by the spacing exception the gate measures (0048).
+    const short = this.choice('reach', REACHES, 'tap') === 'words';
+    this.paint(short ? 'ir:inline-flex' : 'ir:inline-block');
     const link = this.inner('a');
     const asked = this.getAttribute('to');
     // The same rule as an outside link and rich text: a script or another place in disguise gets no address.
@@ -62,7 +67,7 @@ export class IrLink extends IrBlock {
     // A link keeps its underline whatever its tone, so colour alone never marks it (WCAG 1.4.1). One exception (0065): inside a
     // `<nav>` the brand's `--nav-link-line-colour` may say `transparent`, since a link in a navigation is known by where it sits.
     // The rule is CSS keyed on the navigation element, so the link reads nothing around it.
-    link.className = `ir:ir-focus ir:inline-flex ir:min-h-ir-tap ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ir:underline ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--rule-width) ir:underline-offset-(--link-underline-offset) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
+    link.className = `ir:ir-focus ir:inline-flex ${short ? '' : 'ir:min-h-ir-tap'} ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ir:underline ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
     // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
     const icon = this.getAttribute('icon') ?? '';
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));

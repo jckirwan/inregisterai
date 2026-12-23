@@ -133,7 +133,7 @@ What `IrBlock` gives a block:
 | `choice`, `flag`, `count` | Read an attribute that is one of a few values, yes or no, or a number |
 | `pass(target, name, value)` | Copy an attribute to an inner element, or remove it |
 | `raise(name, detail)` | Raise one of the card's events, bubbling |
-| `raiseAndWait(name, detail)` | The same, and returns a promise for the whole run of the action the page tied to it. A button uses this to ignore a second press and show a spinner |
+| `raiseAndWait(name, detail)` | The same, and returns a promise for the whole run of the action the page tied to it. A button uses this to ignore a second press and show a spinner. Buttons under `hold-together` are held with it ([0093](decisions/0093-buttons-that-share-a-save-are-held-together.md)) |
 | `language()` | The language of the page around the block, for `Intl` formatting |
 
 The registration needs no code: `generate` writes `generated/web/registered.ts`, which exports `registerOwnBlocks()`, one `register` call for each coded card. The web target calls it and nothing else. There is no second way in. It is a call, not an import for its side effect, so a bundler cannot drop it as unused, even in a package marked `"sideEffects": false`. Imports in the file have no extension, so keep the code out of a folder that holds a file of the same name (IR713).
@@ -235,6 +235,17 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 
 Disable a button, with its reason, when a person can do something to make it work, such as "Pick a row first".
 
+## A button named by a label above it
+
+A menu that picks a sort order can show only its value. Give the button, or the `menu` recipe, a `field`, and put a `field-label` with the same `for` above it.
+
+```json
+{ "field-label": { "for": "sort", "text": "#list.sortBy" } },
+{ "menu": { "field": "sort", "label": "#list.newest" } }
+```
+
+A screen reader says "Sort by Newest": the label, then what the button shows, so the visible words are part of the name (WCAG 2.5.3). Pressing the label presses the button. The check refuses a `field` with no label, and a label with no field.
+
 ## A small mark that stays pressed
 
 `toggle-button` draws a star, a thumbs-down and the like. `mark: "filled"` draws the symbol's filled form while pressed, so pressed is never told by colour alone. The check refuses a use where only colour would change. Every value below is a step or a brand setting.
@@ -291,6 +302,9 @@ Two buttons that share one save, such as a star and a pass on one row, cannot bo
 - A group with a small title and no frame: `field-group` with `look: bare`. The title is the brand's small text size, so a brand with 12px small text draws it at 12px.
 - Two short boxes side by side with only their example words: a `row` of `number-field`s with `maxwidth: tiny` (6rem) and a `placeholder`, each named by a `field-label` with `unseen`. A `text-field` takes `labelunseen`. For 32px boxes the brand sets `--field-height: 32px`; give `paddingblock: 1`, and with 14px words a `--field-border-width` of 1px.
 - A button for a chosen value of a set width: a button that opens a box, given `maxwidth`, is that wide. `short` is 11rem (176px); a brand that sets `--max-width-narrow: 13rem` has 208px as `narrow`. On a `popover`, set it as `trigger.maxwidth`.
+- One item at the end of a line, such as a close button after a few words: `row` with `push: last-end`. It takes no empty block, so nothing drops to a line of its own when the row wraps.
+- A raised bar with no frame across the top of a page: `card` with `emphasis: raised`, inside a `bar` with `padding: 0` when it stays put.
+- An outside link beside a button: give both the same `density`. With words that wrap, `align: start`; `gap` is the room before its symbol.
 - A sorted plain table: `sortcolumn` and `direction` say `aria-sort` on that head. `rowheader` makes the first column head each row; `rowheadercolumn` names another column.
 - A head that explains itself: a `row` holding the head's words and a `popover` with `trigger.iconframe`, `trigger.icon` and `trigger.emphasis: text`. It opens on a press, so keys and touch reach it. A `title` attribute does not, and a `tooltip` needs a pointer or keyboard focus.
 - A table the page scrolls: `stickyheads` with `pagescroll`. From 48rem of width up, the page scrolls both ways and the heads stop under a sticky `bar`. The bar stays at the top but moves sideways with the page. Under 48rem the table scrolls in its own box, so the page reflows (WCAG 1.4.10). Nothing round the table may clip or scroll.

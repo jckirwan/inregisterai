@@ -30,8 +30,8 @@ const panel = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNu
 });
 
 describe('behaviours (0053)', () => {
-  test('the sample has thirty-two behaviours and its seven sample compositions pass', () => {
-    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'dialog-role', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'grid-cells', 'hold-page', 'hold-place', 'hover-tip', 'live-region', 'live-value', 'mark-busy', 'mark-current', 'menu-role', 'menubar-role', 'open-at-last', 'pick-one', 'pick-option', 'press-one', 'reorder', 'roving-focus', 'select-one', 'skip-offscreen', 'slides', 'swipe-dismiss', 'timed-dismiss', 'trap-focus', 'type-ahead', 'within-count']);
+  test('the sample has thirty-three behaviours and its seven sample compositions pass', () => {
+    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'dialog-role', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'grid-cells', 'hold-page', 'hold-place', 'hold-together', 'hover-tip', 'live-region', 'live-value', 'mark-busy', 'mark-current', 'menu-role', 'menubar-role', 'open-at-last', 'pick-one', 'pick-option', 'press-one', 'reorder', 'roving-focus', 'select-one', 'skip-offscreen', 'slides', 'swipe-dismiss', 'timed-dismiss', 'trap-focus', 'type-ahead', 'within-count']);
     expect(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }])])).toEqual([]);
   });
 
@@ -195,5 +195,54 @@ describe('behaviours (0053)', () => {
     expect(run(tabs('props.other', true))).toEqual(['IR156']);
     expect(run(tabs(undefined, true))).toEqual(['IR156']);
     expect(run(tabs('props.tabs', false))).toEqual(['IR156']);
+  });
+});
+
+describe('IR158 buttons held together (0093)', () => {
+  const save = { action: 'team.invite' } as const;
+  const button: CompositionNode = { use: 'button', text: { label: words }, on: { press: save } };
+  const star: CompositionNode = { use: 'toggle-button', text: { label: words }, on: { change: save } };
+  const together = (items: readonly CompositionNode[]): CompositionNode => ({ use: 'row', behaviours: [{ use: 'hold-together' }], slots: { items } });
+  const found = (nodes: readonly CompositionNode[]): string[] => checkAnyPage(nodes, { activates: ['team.invite'], data: { team: { call: 'team.list' } } }).filter(problem => problem.code === 'IR158').map(problem => problem.message);
+  const each = { each: { $bind: 'data.team' }, as: 'person', key: { $bind: 'person.id' } } as const;
+
+  test('a pair in each row of a list passes, and so does one button repeated, which is a choice', () => {
+    expect(found([{ ...together([star, button]), ...each }])).toEqual([]);
+    expect(found([together([{ ...button, ...each }])])).toEqual([]);
+  });
+
+  test('buttons inside compositions are counted, however deep', () => {
+    const made = (inside: readonly CompositionNode[]) =>
+      checkWith(d => {
+        addComposite(d, { name: 'one-mark', composition: [button] } as never);
+        addComposite(d, { name: 'held-marks', composition: [together(inside)] } as never);
+      }).filter(problem => problem.code === 'IR158');
+    expect(made([{ use: 'one-mark' }, { use: 'one-mark' }])).toEqual([]);
+    expect(made([{ use: 'one-mark' }])).toHaveLength(1);
+  });
+
+  test('one button, no button, and a button that only takes the place of another are refused', () => {
+    expect(found([together([button])])[0]).toContain('one button');
+    expect(found([together([{ use: 'divider' }])])[0]).toContain('no button');
+    expect(found([together([{ ...button, when: { $bind: 'state.team.none' }, otherwise: [star] }])])).toHaveLength(1);
+  });
+
+  test('round a list whose rows have buttons of their own, and round a control that saves and cannot be held', () => {
+    expect(found([together([{ use: 'row', ...each, slots: { items: [star, button] } }])])[0]).toContain('hold them all');
+    expect(found([together([star, button, { use: 'checkbox', props: { name: 'all' }, text: { label: words }, on: { change: save } }])])[0]).toContain('a "checkbox" inside it that saves');
+  });
+
+  test('a list, or a control that cannot be held, inside a composition is found as well', () => {
+    const tick: CompositionNode = { use: 'checkbox', props: { name: 'all' }, text: { label: words }, on: { change: { raise: 'marked' } } };
+    const made = (parts: readonly CompositionNode[], use: Partial<CompositionNode>) =>
+      checkWith(d => {
+        addComposite(d, { name: 'marks', events: { marked: { type: 'object', properties: {} } }, composition: parts } as never);
+        addComposite(d, { name: 'held-marks', composition: [together([{ use: 'marks', ...use }])] } as never);
+      }).filter(problem => problem.code === 'IR158').map(problem => problem.message);
+    expect(made([{ use: 'stack', each: { $bind: 'props.rows' }, as: 'row', key: { $bind: 'row.id' }, slots: { items: [star, button] } }], {})[0]).toContain('hold them all');
+    expect(made([tick, star, button], { on: { marked: save } })[0]).toContain('a "checkbox" inside it that saves with "team.invite"');
+    // Tied to no save, or raised by a button, there is nothing to say.
+    expect(made([tick, star, button], {})).toEqual([]);
+    expect(made([{ ...star, on: { change: { raise: 'marked' } } }, button], { on: { marked: save } })).toEqual([]);
   });
 });

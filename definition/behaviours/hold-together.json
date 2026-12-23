@@ -1,0 +1,13 @@
+{
+  "name": "hold-together",
+  "kind": "behaviour",
+  "purpose": "Holds every button inside the atom while the press of one of them is saving, such as a star and a pass on one row that change the same record. The others ignore presses, keep focus and look as they were, and each is free once the save ends, worked or failed. Put it on the row or stack round the buttons of one item, inside what a list repeats, so the rest of the list stays free. It holds buttons and toggle buttons, at any depth of composition, and no other control.",
+  "aliases": ["shared-save", "disable-while-saving", "button-group-pending", "one-at-a-time", "mutex"],
+  "targets": { "web": "../../packages/web/src/behaviours/hold-together.ts" },
+  "reads": {},
+  "focus": "None: it moves no focus, and a held button keeps the focus it has.",
+  "wcag": [
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "After the brand's short wait each held button says aria-busy and aria-disabled, as the pressed one does, and stops saying so when the save ends." },
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "A held button stays in the Tab order, so focus is never lost while a save is out." }
+  ]
+}

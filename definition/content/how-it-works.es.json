@@ -30,7 +30,7 @@
     },
     "doorway": {
       "title": "Una sola puerta al servidor.",
-      "body": "Una pantalla pide una llamada por su nombre. Nunca escribe la llamada. Cada llamada está escrita una sola vez, en un solo archivo. Esta es la entrada de la lista de planes. Una llamada que necesita un token va con el mismo nombre a una pasarela, que añade el token en el servidor. El backend puede buscar, ordenar y paginar una lista larga, y la dirección guarda tu lugar.",
+      "body": "Una pantalla pide una llamada por su nombre. Nunca escribe la llamada. Cada llamada está escrita una sola vez, en un solo archivo. Esta es la entrada de la lista de planes. Una llamada que necesita un token va con el mismo nombre a una pasarela, que añade el token en el servidor. El backend puede buscar, ordenar y paginar una lista larga, y la dirección guarda tu lugar. Si falla un guardado, los pasos siguientes no se ejecutan, así que un formulario nunca se cierra sobre trabajo perdido.",
       "code": "\"plans.list\": {\n  \"purpose\": \"The plans someone can choose from.\",\n  \"backend\": { \"method\": \"GET\", \"path\": \"/v2/pricing/plans\" },\n  \"returns\": [{ \"id\": \"string\", \"name\": \"string\", \"features\": [\"string\"] }]\n}"
     },
     "fit": {

@@ -479,10 +479,30 @@ An event may do more than one thing. Write a list, and the steps run in the orde
 In the long form it is `"on": { "press": [{ "action": "team.save" }, { "set": { "local.saved": true } }, { "raise": "saved" }, { "close": "edit" }] }`.
 
 - **Each step is held to its own rules**, the ones it meets alone: an action that exists and what it takes (IR110, IR113), a local value the card declares (IR309), an event the card lists (IR146), an overlay by its handle (IR147, IR304), and a second overlay that is not stacking (IR148). A problem names the step's place, such as `on.press[1]`.
-- **An action is waited for.** When an action runs for a while, the steps after it run once it has worked, and not at all if it fails. So `["team.save", { "close": "edit" }]` closes the window only once what was in it is saved. A button shows it is working until the whole list has run.
+- **An action is waited for.** When an action runs for a while, the steps after it run once it has worked, and not at all if it fails. So `["team.save", { "close": "edit" }]` closes the window only once what was in it is saved. A button shows it is working until the whole list has run. "Worked" means the action ended as `done`: one that failed, had a field not filled in, took too long, was replaced by a newer run or was not known stops the list ([0093](decisions/0093-buttons-that-share-a-save-are-held-together.md)). What ran before it is not undone.
+- **A control goes back when its save did not work.** A `toggle-button`, a `switch` and a `checkbox` turn over at the press, and a `select`, a `slider` and a `radio` show the new choice. If an action the press started did not work, the control shows what the page's data says again, and a set of radios goes back as a whole. A list with `pick-option` does the same. Bind `pressed`, `checked` or `value` to the data. A field a person types in keeps what was typed. One bound straight to a local value stays as pressed.
+- **A raise is not waited for.** The steps after a `raise` run at once, whatever the page does with the event. To close a window only once a save has worked, write the close after the action itself, in the same list.
 - **Each step reads the page as it is when it runs.** A `raise` after a `set` carries the new value.
 - A `close` or a `set` to false in a list counts as the way out of a `trap-focus` (IR153), and a `raise` in a list counts as raising the event (IR155).
 - An empty list, or a list inside a list, is refused (IR160).
+
+### Buttons that share one save
+
+A button holds itself while its own press is saving. When two buttons change the same thing, such as a star and a pass on one row, put the behaviour `hold-together` on the `row` or `stack` round them. While either saves, both are held:
+
+```json
+{
+  "row": {
+    "behaviours": ["hold-together"],
+    "children": [
+      { "toggle-button": { "label": "@text.star", "icon": "star", "mark": "filled", "on change": { "raise": "star" } } },
+      { "button": { "label": "@text.pass", "on press": { "raise": "pass" } } }
+    ]
+  }
+}
+```
+
+The page ties `star` and `pass` to two actions, each with the row's id. Only that row is held. A held button ignores presses, keeps focus and says `aria-busy` and `aria-disabled` after the brand's wait. It shows no reason and does not move, and the spinner stays on the button that was pressed. All are free when the save ends, worked or failed, and when the page is left. The check refuses it round a whole list, round one button, and round another control that saves (IR158, [0093](decisions/0093-buttons-that-share-a-save-are-held-together.md)). In a table, put both buttons in one cell.
 
 ### The overlay stack
 
@@ -826,6 +846,7 @@ A field is a block whose card has a setting called `field`. It is the field's na
 ```
 
 - A field with no label of its own must have a `field-label` pointing at it in the same card (IR118). `text-field`, `checkbox`, `radio` and `switch` carry their own required label, so they need none.
+- A button or a menu given a `field` takes its name from a `field-label` and then its own words, so it needs one (IR118).
 - A `field-hint` and a `field-error` are read out with the field. A field with a `field-error` is marked as not valid.
 - The choices of a `select` or a `suggestions` list are `option` blocks in its `options` slot, so their words arrive through a text slot like every other word.
 

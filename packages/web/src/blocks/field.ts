@@ -8,6 +8,11 @@ export const FIELD_BASE =
 /** A one-line field: the shared look with room above and below the words. */
 export const FIELD_CLASSES = `${FIELD_BASE} ir:py-ir-2`;
 
+/** The id a `field-label` takes, so a button it names can point at it. */
+export function labelId(field: string): string {
+  return `${field}-label`;
+}
+
 /** Draws what is typed in a step of the brand's face scale (issue 355), in place of the body face. */
 export function typedFace(control: HTMLElement, face: string): void {
   for (const name of [...control.classList]) if (name.startsWith('ir-face-')) control.classList.remove(name);
@@ -66,6 +71,9 @@ type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 export abstract class IrField<C extends Control> extends IrBlock {
   #control: C | undefined;
   #applied: string | null = null;
+  /** What it shows, and what it showed before a person last changed it. A choice goes back to it after a save that did not work (0093). */
+  #shown: string | undefined;
+  earlier: string | undefined;
 
   /** Makes the real control. Called once. */
   protected abstract make(): C;
@@ -93,6 +101,8 @@ export abstract class IrField<C extends Control> extends IrBlock {
         const value = this.read(made);
         // An emptied number field has no number to give.
         if (typeof value === 'number' && Number.isNaN(value)) return;
+        this.earlier = this.#shown;
+        this.#shown = made.value;
         this.raise('change', { value });
       });
       this.place(made);
@@ -109,15 +119,27 @@ export abstract class IrField<C extends Control> extends IrBlock {
   /** Makes the next `applyValue` hand the setting over again. */
   protected forgetValue(): void {
     this.#applied = null;
+    this.#shown = undefined;
+  }
+
+  /** Shows this value without telling the page, as when a save did not work (0093). No value is how the browser starts it. */
+  protected show(value: unknown): void {
+    const control = this.#control;
+    if (control === undefined) return;
+    control.value = value === undefined || value === null ? '' : String(value);
+    this.#shown = control.value;
   }
 
   /** Hands the `value` setting to the control, but only when the setting itself has changed. What a person typed is kept. */
   protected applyValue(control: C): void {
     const value = this.getAttribute('value');
-    if (value === this.#applied) return;
-    this.#applied = value;
-    // A date with one part cleared has no value. Writing that nothing back would clear the parts still typed (0086).
-    if (value !== null && control.value !== value) control.value = value;
+    if (value !== this.#applied) {
+      this.#applied = value;
+      // A date with one part cleared has no value. Writing that nothing back would clear the parts still typed (0086).
+      if (value !== null && control.value !== value) control.value = value;
+      this.#shown = undefined;
+    }
+    this.#shown ??= control.value;
   }
 }
 

@@ -64,6 +64,8 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
   '--badge-surface': 'var(--inverse-panel)',
   '--badge-text': 'var(--ir-page-surface)',
   '--badge-border-color': 'var(--ir-page-surface)',
+  // A brand's line colour is held on the page's surfaces only, so in a dark area the line follows the words.
+  '--link-line-colour': 'currentColor',
   '--ir-area-ring': 'var(--rule-width) solid var(--ir-page-surface)',
   '--ir-area-words': 'var(--ir-page-surface)',
 };

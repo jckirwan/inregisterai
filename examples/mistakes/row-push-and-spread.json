@@ -1,0 +1,76 @@
+{
+  "story": "An AI tool asked a row to push its last item to the end and to spread its items apart, which both hand out the room left over.",
+  "entries": [
+    {
+      "name": "links-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/links",
+      "purpose": "Lists where to read more.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "stack",
+                "slots": {
+                  "items": [
+                    {
+                      "use": "heading",
+                      "props": {
+                        "rank": 1
+                      },
+                      "text": {
+                        "text": {
+                          "$bind": "content.title"
+                        }
+                      }
+                    },
+                    {
+                      "use": "row",
+                      "props": {
+                        "push": "last-end",
+                        "spread": "apart"
+                      },
+                      "slots": {
+                        "items": [
+                          {
+                            "use": "text",
+                            "text": {
+                              "text": {
+                                "$bind": "content.intro"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

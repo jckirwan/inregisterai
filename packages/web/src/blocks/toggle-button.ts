@@ -30,6 +30,18 @@ export class IrToggleButton extends IrBlock {
   // While the action a press started is running, further presses are ignored, as on a button. No spinner: the state shows the press.
   readonly #hold = new Hold(this, () => ({ button: this.#button, hide: [], spinner: false }));
 
+  /** The setting that says whether it is on, and the way the page drawer shows it again after a save that did not work (0093). */
+  readonly turns = 'pressed';
+
+  putBack(on: unknown): void {
+    this.setAttribute('pressed', String(String(on) === 'true'));
+  }
+
+  /** Holds the button while another button of its group works (0093). Hands back the way to let go. */
+  holdShared(): () => void {
+    return this.#hold.share();
+  }
+
   /** What the page put inside the block, taken once: more blocks shown after the words. */
   #extras: ChildNode[] | undefined;
 
@@ -73,7 +85,7 @@ export class IrToggleButton extends IrBlock {
     const small = alone && compact ? 'ir:p-0 ir:min-w-(--control-height-compact)' : alone && this.scaleStep('tap', '') !== '' ? 'ir:p-0 ir:min-w-ir-tap' : undefined;
     const room = small ?? (compact ? 'ir:px-(--toggle-padding-inline-compact) ir:py-(--toggle-padding-block-compact)' : 'ir:px-ir-4 ir:py-ir-2');
     this.#button.className =
-      'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-surface ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:aria-pressed:ir-chosen-words';
+      'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-(--toggle-surface,var(--color-surface)) ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:aria-pressed:ir-chosen-words ir:aria-pressed:ir-chosen-weight';
     this.#button.classList.add(...room.split(' '));
     // A wash or an outline step, such as a variant gives, takes the place of the plain edge and surface. Its classes are outside the layers and so win.
     // With mark filled the symbol's shape says pressed, so they take the place of the chosen edge and fill too. With a tick they
