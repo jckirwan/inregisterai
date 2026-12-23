@@ -1,0 +1,68 @@
+# api-apollo
+
+Sends contract calls through the site's own Apollo Client 4. Copy `connector.ts` into the site.
+Every query and mutation is `no-cache`, so the contract's cache stays the only one. Your link chain still runs.
+
+## Register it
+
+```ts
+import { apolloConnector, statusLink } from './api-apollo/connector.ts';
+
+const apollo = new ApolloClient({ link: ApolloLink.from([statusLink, authLink, httpLink]), cache: new InMemoryCache() });
+const shop = apolloConnector({
+  client: apollo,
+  calls: {
+    'books.one': { document: BOOK_QUERY, pick: data => data['book'] },
+    'books.add': { document: ADD_BOOK_MUTATION, pick: data => data['addBook'] },
+  },
+});
+const client = createClient({ baseUrl, settings, connectors: { shop } });
+```
+
+- The call's input becomes the variables.
+- `statusLink` keeps the HTTP status of a `401` sent as `application/graphql-response+json`. Without it, the status comes from `extensions.code`, or is 502.
+- Apollo adds `__typename` to answers. Return from `pick` what `returns` names.
+- With data masking on, fields held only in fragments are hidden. Mark them `@unmask` or select them in the document.
+- The abort signal goes in `context.fetchOptions`. A link that replaces `fetchOptions` or `headers` must spread the old ones.
+
+## The call card
+
+<!-- TO FOLLOW: the GraphQL call card. A GraphQL read is sent by POST and has no REST method. -->
+For now a read is written as `GET`. The connector ignores the card's method and path: the document says what is done.
+
+```json
+"books.one": { "purpose": "One book.", "backend": { "method": "GET", "path": "/graphql", "api": "shop" }, "takes": { "id": "string" }, "returns": { "id": "string", "title": "string" } }
+```
+
+## What is refused
+
+HTTP failures keep their status (`ServerError`). GraphQL errors (`CombinedGraphQLErrors`) with a success status take it
+from `extensions.code` (400, 401, 403, 404), else 502. Partial data is refused unless the call says `partial: true`.
+The thrown error never holds the server's error text; your error link can still log it.
+
+## Before and after
+
+```ts
+// Before: the screen holds the document, and Apollo's cache holds a copy of the answer.
+const { data } = useQuery(BOOK_QUERY, { variables: { id } });
+// After: the screen knows a name, and the contract's cache holds the answer.
+const book = await client.call('books.one', { id });
+```
+
+## Move over one call at a time
+
+Screens you have not moved keep `useQuery` and Apollo's cache. The two do not share answers, so after a moved mutation,
+refetch the old queries that show the same data, and the other way round.
+Calls to the same API with no document yet can go to `otherwise`, any other connector.
+
+## Delete at the end
+
+The `useQuery` and `useMutation` hooks, type policies and cache updates, `ApolloProvider` and `@apollo/client/react`.
+Keep the client, its links and the documents.
+A call to an API with a session source goes through the gateway, never through this connector. Put no token in page code.
+
+## urql
+
+Untested: urql is not installed here and nothing was run against it. This recipe does not take a urql client. urql has
+a cache of its own, and `network-only` still writes to it. The simple path is `api-graphql` with the same documents
+(`print(document)`), passing your token-adding code as its `fetch`.
