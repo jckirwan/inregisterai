@@ -40,6 +40,7 @@
  * The long form is still accepted everywhere, and the two can be mixed in one file. `shorten` only writes the short
  * form where turning it back gives exactly what it started from. Anything else it leaves long.
  */
+import { ownValue } from './own.ts';
 import type { ActionRef, BehaviourUse, Bind, BlockCard, CompositionNode, EnterOn, MotionStep, OnRef, OnSteps, Schema } from './types.ts';
 import { ENTER_ONS, MOTION_STEPS, isActionRef, isBind, isWordRef } from './types.ts';
 import { hasSlot } from './registry.ts';
@@ -80,7 +81,7 @@ export function sameData(one: Json, two: Json): boolean {
   }
   if (!isObject(one) || !isObject(two)) return false;
   const keys = Object.keys(one);
-  return keys.length === Object.keys(two).length && keys.every(key => key in two && sameData(one[key], two[key]));
+  return keys.length === Object.keys(two).length && keys.every(key => Object.hasOwn(two, key) && sameData(ownValue(one, key), ownValue(two, key)));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -105,25 +106,25 @@ export function expandValue(value: Json): Json {
   const keys = Object.keys(value);
   // `{ "@order.total as money": { "currency": "@order.currency" } }`: a value shown by a formatter, with what it is handed (0067).
   const shownKey = keys.length === 1 ? SHOWN_AS.exec(keys[0] as string) : null;
-  if (shownKey !== null && isObject(value[shownKey[0]])) {
-    const args = Object.fromEntries(Object.entries(value[shownKey[0]] as JsonObject).map(([name, arg]) => [name, expandValue(arg)]));
+  if (shownKey !== null && isObject(ownValue(value, shownKey[0]))) {
+    const args = Object.fromEntries(Object.entries(ownValue(value, shownKey[0]) as JsonObject).map(([name, arg]) => [name, expandValue(arg)]));
     return { $bind: shownKey[1] as string, as: shownKey[2] as string, ...(Object.keys(args).length === 0 ? {} : { args }) };
   }
   const bindKey = keys.find(key => key.startsWith('@'));
-  if (bindKey !== undefined && typeof value[bindKey] === 'string') {
-    const args = Object.fromEntries(keys.filter(key => key !== bindKey).map(key => [key, expandValue(value[key])]));
-    return { $bind: bindKey.slice(1), via: value[bindKey], ...(Object.keys(args).length === 0 ? {} : { args }) };
+  if (bindKey !== undefined && typeof ownValue(value, bindKey) === 'string') {
+    const args = Object.fromEntries(keys.filter(key => key !== bindKey).map(key => [key, expandValue(ownValue(value, key))]));
+    return { $bind: bindKey.slice(1), via: ownValue(value, bindKey), ...(Object.keys(args).length === 0 ? {} : { args }) };
   }
   const wordKey = keys.find(key => key.startsWith('#'));
-  if (wordKey !== undefined && isObject(value[wordKey]) && keys.every(key => key === wordKey || key === 'select')) {
-    const values = Object.fromEntries(Object.entries(value[wordKey]).map(([name, blank]) => [name, expandValue(blank)]));
+  if (wordKey !== undefined && isObject(ownValue(value, wordKey)) && keys.every(key => key === wordKey || key === 'select')) {
+    const values = Object.fromEntries(Object.entries(ownValue(value, wordKey) as JsonObject).map(([name, blank]) => [name, expandValue(blank)]));
     return {
       $word: wordKey.slice(1),
       ...('select' in value ? { select: expandValue(value['select']) } : {}),
       ...(Object.keys(values).length === 0 ? {} : { values }),
     };
   }
-  return Object.fromEntries(keys.map(key => [key.startsWith('\\') ? key.slice(1) : key, expandValue(value[key])]));
+  return Object.fromEntries(keys.map(key => [key.startsWith('\\') ? key.slice(1) : key, expandValue(ownValue(value, key))]));
 }
 
 function shortValue(value: Json): Json {
@@ -236,7 +237,7 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
 
 function shortSchema(schema: Schema): Json {
   if (schema.scale !== undefined) return `scale:${[`${schema.scale}${schema.responsive === true ? PER_SCREEN : ''}`, ...(schema.extra ?? []).map(String)].join(' | ')}`;
-  const named = Object.keys(NAMED_SHAPES).find(name => sameData(schema, NAMED_SHAPES[name]));
+  const named = Object.keys(NAMED_SHAPES).find(name => sameData(schema, ownValue(NAMED_SHAPES, name)));
   if (named !== undefined) return named;
   const keys = Object.keys(schema).sort().join(',');
   if (keys === 'type' && schema.type !== undefined) return schema.type;
@@ -375,13 +376,13 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     return {};
   }
   if (use === 'outlet' && typeof node[use] === 'string') return { outlet: node[use] };
-  const written = node[use];
+  const written = ownValue(node, use);
   if (!Array.isArray(written) && !isObject(written)) {
     problems.push(`${where}: after "${use}" comes its settings as an object, or its children as a list`);
     return { use };
   }
   const body: JsonObject = Array.isArray(written) ? { children: written } : written;
-  const known = names(cards[use]);
+  const known = names(ownValue(cards, use));
   const at = `${where}.${use}`;
 
   const props: Record<string, Json> = {};
@@ -426,11 +427,11 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     // `"close.tap": "roomy"` sets "tap" on the part of the composition named "close" (0053). The check says when it reaches nothing (IR305).
     else if (REACH.test(key)) {
       const [handle = '', setting = ''] = key.split('.');
-      reach[handle] = { ...reach[handle], [setting]: expandValue(value) };
+      reach[handle] = { ...ownValue(reach, handle), [setting]: expandValue(value) };
     }
     else if (key === 'children') {
       const only = known.slots.length === 1 ? known.slots[0] : undefined;
-      if (only === undefined && cards[use] !== undefined) {
+      if (only === undefined && ownValue(cards, use) !== undefined) {
         problems.push(`${at}: "children" is for a block with one slot. "${use}" has ${known.slots.length === 0 ? 'none' : `${known.slots.join(', ')}. Name the slot`}`);
       }
       slots[only ?? 'children'] = expandChildren(value, cards, problems, `${at}.children`);
@@ -497,7 +498,7 @@ function shortOn(ref: OnRef): Json {
 
 function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.use === undefined) return node;
-  const known = names(cards[node.use]);
+  const known = names(ownValue(cards, node.use));
   const body: JsonObject = {};
   for (const [key, value] of Object.entries({ ...node.props, ...node.text })) body[key] = shortenValue(value);
   if (node.each !== undefined) {
@@ -539,8 +540,8 @@ export function shortenNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.outlet !== undefined && node.pick !== undefined && node.use === undefined) return { outlet: node.outlet, pick: shortenValue(node.pick) };
   if (node.outlet !== undefined || node.use === undefined) return node;
   const clash =
-    Object.keys(node.props ?? {}).some(key => key in (node.text ?? {}) || key in (node.slots ?? {}) || isReserved(key)) ||
-    Object.keys(node.text ?? {}).some(key => key in (node.slots ?? {}) || isReserved(key)) ||
+    Object.keys(node.props ?? {}).some(key => Object.hasOwn(node.text ?? {}, key) || Object.hasOwn(node.slots ?? {}, key) || isReserved(key)) ||
+    Object.keys(node.text ?? {}).some(key => Object.hasOwn(node.slots ?? {}, key) || isReserved(key)) ||
     Object.keys(node.slots ?? {}).some(isReserved);
   const short = clash ? undefined : shortNode(node, cards);
   if (short !== undefined && sameData(expandNode(short, cards), node)) return short;
@@ -633,6 +634,9 @@ export function expandItems<T>(items: Readonly<Record<string, T>>, file: string,
       for (const field of SHAPE_FIELDS) if (field in item) result[field] = expandSchema(item[field], problems, `${file}: ${name}.${field}`);
       // A helper's `value` is the shape of what it is passed (0069). Only helpers have one.
       if (file === 'helpers.json' && 'value' in item) result['value'] = expandSchema(item['value'], problems, `${file}: ${name}.value`);
+      // A site's helper (0084): its steps and what it gives are written as a page writes a value.
+      if (file === 'helpers.json' && isObject(item['steps'])) result['steps'] = Object.fromEntries(Object.entries(item['steps']).map(([step, value]) => [step, expandValue(value)]));
+      if (file === 'helpers.json' && 'gives' in item) result['gives'] = expandValue(item['gives']);
       return [name, result as T];
     }),
   );
@@ -646,6 +650,10 @@ export function shortenItems(items: Readonly<Record<string, Json>>): Record<stri
       const result: JsonObject = mapActionValues(item, shortenValue);
       for (const field of SHAPE_FIELDS) if (isObject(item[field])) result[field] = shortenSchema(item[field] as Schema);
       if (isObject(item['value']) && 'cases' in item) result['value'] = shortenSchema(item['value'] as Schema);
+      if (isObject(item['steps']) && 'cases' in item) {
+        result['steps'] = Object.fromEntries(Object.entries(item['steps']).map(([step, value]) => [step, shortenValue(value)]));
+        if ('gives' in item) result['gives'] = shortenValue(item['gives'] as Json);
+      }
       return [name, result];
     }),
   );

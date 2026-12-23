@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 
 /** The old names of a size, until the check refuses them (0024). They mean steps 2, 4 and 5 of the space scale. */
@@ -16,7 +17,7 @@ export class IrSpacer extends IrBlock {
 
   protected override update(): void {
     const named = this.scaleStep('size', 'fill');
-    const size = OLD_SIZES[named] ?? named;
+    const size = ownValue(OLD_SIZES, named) ?? named;
     this.paint(`ir:block ir:shrink-0 ${size === 'fill' ? 'ir:grow' : `ir-box-${size}`}`);
     this.setAttribute('aria-hidden', 'true');
   }

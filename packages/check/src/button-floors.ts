@@ -1,4 +1,4 @@
-import { handledParts, isBind, measureContrast, resolveToken, stepSetting } from '@inregister/definition';
+import { handledParts, isBind, measureContrast, ownValue, resolveToken, stepSetting } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -48,7 +48,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       const own = visit.node.props ?? {};
       if (Object.values(own).includes('inverse')) areas.add('inverse');
       const sets: { block: string; props: Readonly<Record<string, unknown>>; at: string }[] = [{ block: visit.node.use ?? '', props: own, at: `${visit.where}.props` }];
-      const used = visit.node.use === undefined ? undefined : definition.entries[visit.node.use];
+      const used = visit.node.use === undefined ? undefined : ownValue(definition.entries, visit.node.use);
       if (used !== undefined && used.kind !== 'coded' && typeof visit.node.reach === 'object' && visit.node.reach !== null) {
         const parts = handledParts(used.composition);
         for (const [handle, settings] of Object.entries(visit.node.reach)) {

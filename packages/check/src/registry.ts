@@ -1,6 +1,6 @@
 import { readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { drawableTargets, inAtomsFolder, elementExport, isPage, usedNames } from '@inregister/definition';
+import { drawableTargets, inAtomsFolder, elementExport, isPage, usedNames, ownValue } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -57,7 +57,7 @@ function checkAliases(definition: Definition, out: Problem[]): void {
   for (const card of allCards(definition)) {
     for (const alias of card.aliases ?? []) {
       const at = `${card.file}: aliases`;
-      const taken = definition.entries[alias];
+      const taken = ownValue(definition.entries, alias);
       if (taken !== undefined) {
         const same = taken.name === card.name;
         // A released block's other name may be shadowed by a block the definition registers: the definition's block wins.
@@ -91,7 +91,7 @@ function checkAliases(definition: Definition, out: Problem[]): void {
 function checkLeftOut(definition: Definition, out: Problem[]): void {
   definition.leftOut.forEach((item, index) => {
     for (const name of item.use ?? []) {
-      if (definition.entries[name] !== undefined) continue;
+      if (ownValue(definition.entries, name) !== undefined) continue;
       out.push(error('IR121', `"${item.name}" is left out on purpose and says to use "${name}", which is not in the shared list.`, `left-out.json[${index}].use`, `Name a block that exists, or remove "${name}".`));
     }
   });
@@ -374,12 +374,12 @@ const COVERED: Readonly<Record<string, readonly string[]>> = {
 
 /** The atoms in this definition that cover a browser element. */
 function coveredBy(definition: Definition, tag: string): string[] {
-  return (COVERED[tag] ?? []).filter(name => definition.entries[name]?.kind === 'coded');
+  return (ownValue(COVERED, tag) ?? []).filter(name => ownValue(definition.entries, name)?.kind === 'coded');
 }
 
 function describe(definition: Definition, name: string): string {
-  const purpose = definition.entries[name]?.purpose;
-  return purpose === undefined ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
+  const purpose = ownValue(definition.entries, name)?.purpose;
+  return typeof purpose !== 'string' ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
 }
 
 /** Files in the code's own folder that share its name without the extension, such as the card `tooltip.json` beside `tooltip.ts`. */
@@ -408,7 +408,7 @@ function checkCode(definition: Definition, card: Card, out: Problem[]): void {
     return;
   }
   for (const [target, path] of named) {
-    const source = definition.sources[card.name]?.[target];
+    const source = ownValue(ownValue(definition.sources, card.name), target);
     const at = `${card.file}: targets.${target}`;
     if (source === undefined) {
       out.push(error('IR701', `"${card.name}" names "${path}" as its code for "${target}", but that file is not there.`, at, `Add the file, or fix the path. It is read from the folder the card is in.`));
@@ -525,7 +525,7 @@ function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void
   }
   const madeFrom = card.madeFrom ?? [];
   for (const name of madeFrom) {
-    const part = definition.entries[name];
+    const part = ownValue(definition.entries, name);
     const at = `${card.file}: madeFrom`;
     if (part === undefined) {
       out.push(error('IR704', `"${card.name}" says it is made from "${name}", which is not in the shared list.`, at, 'Name blocks that exist. A new block must be registered first.'));
@@ -546,7 +546,7 @@ function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void
     }
   }
 
-  const source = definition.sources[card.name]?.['web'];
+  const source = ownValue(definition.sources, card.name)?.['web'];
   if (source === undefined) return;
   const at = `${card.file}: targets.web`;
   const made = madeBy(withoutComments(source));
@@ -574,12 +574,12 @@ function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void
 
   for (const name of made.blocks) {
     if (madeFrom.includes(name)) continue;
-    const known = definition.entries[name] !== undefined;
+    const known = ownValue(definition.entries, name) !== undefined;
     const message = known ? `The web code for "${card.name}" uses "${name}", which is not in its "madeFrom".` : `The web code for "${card.name}" uses "ir-${name}", and no block called "${name}" is in the shared list.`;
     out.push(error('IR710', message, at, known ? `Add "${name}" to "madeFrom" on the card.` : 'Use a block that is in the shared list, and name it in "madeFrom".'));
   }
   for (const name of madeFrom) {
-    if (made.blocks.includes(name) || definition.entries[name] === undefined) continue;
+    if (made.blocks.includes(name) || ownValue(definition.entries, name) === undefined) continue;
     out.push(error('IR711', `"${card.name}" says it is made from "${name}", but its web code never uses it.`, `${card.file}: madeFrom`, `Use "${name}" in the code, or remove it from "madeFrom".`));
   }
 }
@@ -599,7 +599,7 @@ const CONTROLS: readonly string[] = ['button', 'a', 'input', 'select', 'textarea
 const DOCUMENT_LINKS: readonly string[] = ['rich-text'];
 
 function checkAtomElements(definition: Definition, card: Card, out: Problem[]): void {
-  const source = definition.sources[card.name]?.['web'];
+  const source = ownValue(definition.sources, card.name)?.['web'];
   if (source === undefined) return;
   const at = `${card.file}: targets.web`;
   const made = madeBy(withoutComments(source));
@@ -639,11 +639,11 @@ function checkAtomElements(definition: Definition, card: Card, out: Problem[]): 
 
 /** The coded blocks that keep an entry from being drawn on a target. */
 function missingFor(definition: Definition, name: string, target: string, seen: Set<string> = new Set()): string[] {
-  const card = definition.entries[name];
+  const card = ownValue(definition.entries, name);
   if (card === undefined || seen.has(name)) return [];
   seen.add(name);
   const parts = card.kind === 'coded' ? (card.madeFrom ?? []) : usedNames(card.composition);
-  const own = card.kind === 'coded' && definition.sources[name]?.[target] === undefined ? [name] : [];
+  const own = card.kind === 'coded' && ownValue(ownValue(definition.sources, name), target) === undefined ? [name] : [];
   return [...own, ...parts.flatMap(part => missingFor(definition, part, target, seen))];
 }
 
@@ -653,9 +653,9 @@ function checkTargets(definition: Definition, out: Problem[]): void {
   const able = drawableTargets(definition);
   for (const page of allCards(definition).filter(isPage)) {
     for (const name of usedNames(page.composition)) {
-      if (definition.entries[name] === undefined) continue;
+      if (ownValue(definition.entries, name) === undefined) continue;
       for (const target of wanted) {
-        if (able[name]?.includes(target) === true) continue;
+        if (ownValue(able, name)?.includes(target) === true) continue;
         const missing = [...new Set(missingFor(definition, name, target))];
         out.push(
           warning(

@@ -1,4 +1,4 @@
-import { parseScreenSteps, validate, variantKey } from '@inregister/definition';
+import { parseScreenSteps, validate, variantKey, ownValue } from '@inregister/definition';
 import type { Definition, Schema } from '@inregister/definition';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -26,7 +26,7 @@ export function checkVariants(definition: Definition): Problem[] {
   const given = new Map<string, string>();
   for (const set of Object.values(definition.variants ?? {})) {
     const at = set.file;
-    const block = definition.entries[set.block];
+    const block = ownValue(definition.entries, set.block);
     if (block === undefined || block.level === 'page') {
       out.push(error('IR174', `The variant set "${set.name}" is for "${String(set.block)}", which is not a block in this registry.`, at, `Name a registered block in "block", or register the block first.`));
       continue;
@@ -43,7 +43,7 @@ export function checkVariants(definition: Definition): Problem[] {
       else given.set(`${set.block}/${key}`, set.name);
       for (const [name, value] of Object.entries(body.settings ?? {})) {
         const place = `${here}.settings.${name}`;
-        const wanted: Schema | undefined = name === 'variant' ? undefined : known[name];
+        const wanted: Schema | undefined = name === 'variant' ? undefined : ownValue(known, name);
         const settings = Object.keys(known).filter(other => other !== 'variant');
         if (wanted === undefined) {
           out.push(error('IR174', `The variant "${variant}" of "${set.block}" sets "${name}", which "${set.block}" does not take${name === 'variant' ? ' (a variant cannot name another)' : ''}.`, place, `"${set.block}" accepts ${quoteList(settings)}.`));

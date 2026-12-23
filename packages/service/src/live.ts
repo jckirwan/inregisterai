@@ -43,7 +43,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { ASSET_FILE, assetMime, changedKey, entryHash, MAX_BY_VALUE, MOST_NESTED, nestsPast, planOf } from '@inregister/definition';
+import { ASSET_FILE, assetMime, changedKey, entryHash, MAX_BY_VALUE, planOf, ownValue, MOST_NESTED, nestsPast } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { brandStylesheet, ownerChunkAddress, ownerCode, webBundle } from '../../generate/src/web.ts';
 import { ownerHeadTags } from '../../web/src/server/owner-links.ts';
@@ -316,7 +316,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const callsRegister = (body: unknown): boolean => (Array.isArray(body) ? body : [body]).some(message => typeof message === 'object' && message !== null && (message as { method?: unknown }).method === 'tools/call' && (message as { params?: { name?: unknown } }).params?.name === 'register');
 
   const pageCard = (name: string): { purpose: string; contentKey: string | undefined } | undefined => {
-    const card = registry.definition.entries[name];
+    const card = ownValue(registry.definition.entries, name);
     if (card === undefined || card.level !== 'page') return undefined;
     return { purpose: card.purpose, contentKey: 'content' in card ? card.content?.key : undefined };
   };
@@ -329,7 +329,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   };
   /** The data a page asks for, by the names on its card, from the canned answers. */
   const cannedData = (name: string): Record<string, unknown> => {
-    const card = registry.definition.entries[name];
+    const card = ownValue(registry.definition.entries, name);
     const wanted = card !== undefined && 'data' in card ? (card.data ?? {}) : {};
     const data: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(wanted)) {
@@ -375,7 +375,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     if (key.startsWith('changed:')) {
       const [, call, hash, extra] = key.split(':');
       if (call === undefined || extra !== undefined || (hash !== undefined && hash !== 'any' && !/^[0-9a-f]{64}$/.test(hash))) return undefined;
-      if (registry.definition.contract.calls[call]?.changes === undefined) return undefined;
+      if (ownValue(registry.definition.contract.calls, call)?.changes === undefined) return undefined;
       return String(signalCounts.get(key) ?? 0);
     }
     if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(trialled(), generatorOptions)}`;
@@ -673,7 +673,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     // Only a name of exactly this shape is looked up, and it is looked up in the registry's own list, never joined into a path.
     const match = ASSET_FILE_NAME.exec(name);
     const hash = match?.[1];
-    const found = hash === undefined ? undefined : registry.definition.assetFiles[hash];
+    const found = hash === undefined ? undefined : ownValue(registry.definition.assetFiles, hash);
     const type = match?.[2] as string | undefined;
     if (found === undefined || type === undefined || extname(found.path) !== `.${type}`) return answer(response, 404, 'text/plain', 'There is no file with that name. A file is named for the hash its upload answered with and its type, such as <64 hex letters>.woff2.');
     let bytes: Buffer;
@@ -828,7 +828,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     if (given === undefined || names.length === 0) return refuse(422, 'Give at least one setting to try.', `The settings that may be tried are ${TRIAL_SETTINGS.join(', ')}.`);
     const settings: Record<string, string> = {};
     for (const name of names) {
-      const value = given[name];
+      const value = ownValue(given, name);
       if (!TRIAL_SETTINGS.includes(name)) return refuse(422, `"${name}" cannot be tried here.`, `The settings that may be tried are ${TRIAL_SETTINGS.join(', ')}.`);
       if (typeof value !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(value)) return refuse(422, `"${name}" must be a colour written as #rrggbb.`, 'Send a colour such as #2447f9.');
       settings[name] = value;

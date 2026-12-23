@@ -13,6 +13,7 @@ import { checkPicks } from './picks.ts';
 import { checkReach } from './reach.ts';
 import { checkDuplicates } from './duplicates.ts';
 import { checkFields } from './fields.ts';
+import { checkForms } from './forms.ts';
 import { checkHelpers } from './helpers.ts';
 import { checkFormatters } from './formatters.ts';
 import type { Problem, Room } from './problem.ts';
@@ -50,9 +51,11 @@ function assetProblems(definition: Definition): Problem[] {
  * With `room`, a check that finds more than fits throws `TooMuchFound`.
  */
 export function check(given: Definition, options: { readonly room?: Room } = {}): Problem[] {
+  const { problems: forms, readable } = checkForms(given);
   // What the rules look up once is held for this very object, so each check starts from nothing.
-  const definition = { ...given };
+  const definition = { ...readable };
   const problems = within(options.room, () => [
+    ...forms,
     ...checkStructure(definition),
     ...checkBehaviours(definition),
     ...checkOneOf(definition),

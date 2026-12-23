@@ -1,3 +1,4 @@
+import { ownValue } from './own.ts';
 import type { BlockCard, Definition, PrintDefault, Tokens } from './types.ts';
 
 /**
@@ -66,15 +67,15 @@ export function printOverrides(definition: Pick<Definition, 'floors'>): Tokens {
   }
   const out: Record<string, string> = { '--color-surface': PAPER, '--color-text': 'var(--print-ink)', ...INVERSE_ON_PAPER, ...CHOSEN_ON_PAPER };
   for (const name of surfaces) {
-    if (name in out || words.has(name) || edges.has(name)) continue;
+    if (Object.hasOwn(out, name) || words.has(name) || edges.has(name)) continue;
     out[name] = PAPER;
   }
   for (const name of words) {
-    if (name in out || surfaces.has(name)) continue;
+    if (Object.hasOwn(out, name) || surfaces.has(name)) continue;
     out[name] = QUIET.has(name) ? 'var(--print-muted)' : ACTION.has(name) ? 'var(--print-action)' : 'var(--print-ink)';
   }
   for (const name of edges) {
-    if (name in out || surfaces.has(name)) continue;
+    if (Object.hasOwn(out, name) || surfaces.has(name)) continue;
     out[name] = 'var(--print-line)';
   }
   for (const name of [...data].sort()) out[name] = `var(--print-${name.slice(2)})`;
@@ -106,6 +107,6 @@ export function printDefault(definition: Pick<Definition, 'entries'>, name: stri
 /** The names of every block hidden in print when a use says nothing, sorted. */
 export function hiddenInPrint(definition: Pick<Definition, 'entries'>): string[] {
   return Object.keys(definition.entries)
-    .filter(name => definition.entries[name]?.level !== 'page' && printDefault(definition, name) === 'hidden')
+    .filter(name => ownValue(definition.entries, name)?.level !== 'page' && printDefault(definition, name) === 'hidden')
     .sort();
 }

@@ -1,3 +1,4 @@
+import { ownValue } from './own.ts';
 import type { Formatter, FormatterKind, PluralForms, Words } from '@inregister/definition';
 
 /** Each number format made once: making one costs far more than using it, and a long list uses the same few thousands of times. */
@@ -46,7 +47,7 @@ function digitsFor(value: number, settings: Settings): Intl.NumberFormatOptions 
 
 /** The forms of a word, or none when the language does not have it as a word with forms. */
 function formsOf(words: Words, key: string | undefined): PluralForms | undefined {
-  const word = key === undefined ? undefined : words[key];
+  const word = key === undefined ? undefined : ownValue(words, key);
   return word === undefined || typeof word === 'string' ? undefined : word;
 }
 

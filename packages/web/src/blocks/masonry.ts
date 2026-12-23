@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import { SizeWatch, readColumns } from '../responsive.ts';
 import { IrBlock, reflect } from './base.ts';
 
@@ -45,7 +46,7 @@ export class IrMasonry extends IrBlock {
     }
     this.#size.follow(columns);
     const named = this.scaleStep('gap', '4');
-    const gap = OLD_GAPS[named] ?? named;
+    const gap = ownValue(OLD_GAPS, named) ?? named;
     // Rows stay their natural height until the blocks are measured, so a page drawn on a server, or before this runs, still reads well.
     this.paint(`ir:grid ir:min-w-0 ir:items-start ir-gap-x-${gap} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
     // Placing the blocks changes the sizes this watches, so a size change is answered on the next frame. Answered inside

@@ -1,5 +1,6 @@
 import { MOST_NESTED_WHOLE, nestsPast } from '@inregister/definition/depth';
 import type { WebDefinition } from '../definition.ts';
+import { ownValue } from '../own.ts';
 
 /**
  * Why a definition from outside (a registry, storage) cannot be drawn, in one plain sentence, or `undefined` when it can.
@@ -26,7 +27,7 @@ export function whyNotDrawable(value: unknown): string | undefined {
       if (!Array.isArray(nodes)) return;
       for (const node of nodes as Array<{ use?: unknown; slots?: Record<string, unknown>; otherwise?: unknown }>) {
         if (typeof node !== 'object' || node === null) continue;
-        if (typeof node.use === 'string' && entries[node.use] === undefined) missing.add(node.use);
+        if (typeof node.use === 'string' && ownValue(entries, node.use) === undefined) missing.add(node.use);
         for (const list of Object.values(node.slots ?? {})) visit(list);
         visit(node.otherwise);
       }

@@ -1,3 +1,4 @@
+import { ownValue } from './own.ts';
 import type { Tokens } from './types.ts';
 
 /** A brand file holds only settings, with no selectors: `--name: value;` one after another. */
@@ -10,7 +11,7 @@ export function parseTokens(css: string): { tokens: Record<string, string>; prob
   }
   for (const match of withoutComments.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
     const name = match[1] as string;
-    if (name in tokens) problems.push(`${name} is set twice`);
+    if (Object.hasOwn(tokens, name)) problems.push(`${name} is set twice`);
     tokens[name] = (match[2] as string).trim();
   }
   return { tokens, problems };
@@ -24,7 +25,7 @@ export function referencesIn(value: string): string[] {
 /** Works out a setting's final value, following `var(--other)` through the brand and the shared settings. */
 export function resolveToken(name: string, brand: Tokens, shared: Tokens, seen: readonly string[] = []): string | undefined {
   if (seen.includes(name)) return undefined;
-  const raw = brand[name] ?? shared[name];
+  const raw = ownValue(brand, name) ?? ownValue(shared, name);
   if (raw === undefined) return undefined;
   let failed = false;
   const resolved = raw.replace(/var\(\s*(--[\w-]+)\s*\)/g, (_whole: string, inner: string) => {

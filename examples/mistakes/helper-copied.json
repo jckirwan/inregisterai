@@ -1,0 +1,81 @@
+{
+  "story": "An AI tool did not look first, and registered under a second name a helper the site had.",
+  "helpers": {
+    "stock.tone": {
+      "purpose": "The tone of a stock count.",
+      "value": "integer",
+      "takes": {
+        "few": "integer"
+      },
+      "returns": "warning | success",
+      "steps": {
+        "low": {
+          "@value": "compare",
+          "is": "below",
+          "than": "@args.few"
+        },
+        "tone": {
+          "@steps.low": "match",
+          "to": true,
+          "then": "warning",
+          "else": "success"
+        }
+      },
+      "gives": "@steps.tone",
+      "cases": [
+        {
+          "value": 3,
+          "args": {
+            "few": 5
+          },
+          "gives": "warning"
+        },
+        {
+          "value": 9,
+          "args": {
+            "few": 5
+          },
+          "gives": "success"
+        }
+      ]
+    },
+    "shelf.tone": {
+      "purpose": "The tone of a stock count.",
+      "value": "integer",
+      "takes": {
+        "few": "integer"
+      },
+      "returns": "warning | success",
+      "steps": {
+        "low": {
+          "@value": "compare",
+          "is": "below",
+          "than": "@args.few"
+        },
+        "tone": {
+          "@steps.low": "match",
+          "to": true,
+          "then": "warning",
+          "else": "success"
+        }
+      },
+      "gives": "@steps.tone",
+      "cases": [
+        {
+          "value": 3,
+          "args": {
+            "few": 5
+          },
+          "gives": "warning"
+        },
+        {
+          "value": 9,
+          "args": {
+            "few": 5
+          },
+          "gives": "success"
+        }
+      ]
+    }
+  }
+}

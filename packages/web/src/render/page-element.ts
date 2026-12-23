@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { ContractLayer } from '../contract/layer.ts';
 import { defaultDefinition } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
@@ -277,7 +278,7 @@ export class IrPage extends HTMLElement {
     // The same page asked for again starts from the answers it already shows. A call that failed is waited for again.
     const before = this.#before?.page === page.name ? this.#before : undefined;
     this.#before = undefined;
-    const data = Object.fromEntries(names.filter(name => before?.status[name] === 'ready').map(name => [name, before?.data[name]]));
+    const data = Object.fromEntries(names.filter(name => ownValue(before?.status, name) === 'ready').map(name => [name, ownValue(before?.data, name)]));
     const loaded: Loaded = { page: page.name, data, status: Object.fromEntries(names.map(name => [name, Object.hasOwn(data, name) ? 'ready' : 'pending'])), watching: new Map() };
     this.#loaded = loaded;
     for (const [name, item] of Object.entries(page.data ?? {})) this.#watch(loaded, name, item, contract.state.get());
@@ -338,13 +339,13 @@ export class IrPage extends HTMLElement {
     if (value !== undefined) {
       try {
         const turned = item.map === undefined ? value : this.#contract?.map(item.map, value);
-        if (!Object.is(loaded.data[name], turned)) loaded.data = { ...loaded.data, [name]: turned };
+        if (!Object.is(ownValue(loaded.data, name), turned)) loaded.data = { ...loaded.data, [name]: turned };
       } catch (error) {
         failure ??= error instanceof Error ? error.message : String(error);
       }
     }
     const status = failure === undefined ? 'ready' : 'error';
-    if (failure !== undefined && loaded.status[name] !== 'error') console.error(`InRegisterAi: the call "${item.call}" for "${name}" on "${loaded.page}" failed: ${failure}`);
+    if (failure !== undefined && ownValue(loaded.status, name) !== 'error') console.error(`InRegisterAi: the call "${item.call}" for "${name}" on "${loaded.page}" failed: ${failure}`);
     this.#report(loaded, name, status, { name, call: item.call, status, ...(failure === undefined ? {} : { reason: failure }) });
   }
 

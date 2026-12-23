@@ -1,4 +1,4 @@
-import { brandIconSet, parseColour } from '@inregister/definition';
+import { brandIconSet, parseColour, ownValue } from '@inregister/definition';
 import type { Definition, Tokens } from '@inregister/definition';
 import { quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -82,10 +82,10 @@ function checkRestyles(definition: Definition, said: ReadonlySet<string>): Probl
 
 /** Whether a brand has something to be known by that the original has not: a colour, a typeface, an icon set or a picture. */
 function bringsItsOwn(definition: Definition, brand: string, original: string): boolean {
-  const tokens = (id: string): Tokens => definition.brands[id] ?? {};
+  const tokens = (id: string): Tokens => ownValue(definition.brands, id) ?? {};
   const theirs = coloursIn(tokens(original));
   if ([...coloursIn(tokens(brand))].some(colour => !theirs.has(colour))) return true;
-  if (['--font-heading', '--font-body', '--font-code'].some(name => tokens(brand)[name] !== tokens(original)[name])) return true;
+  if (['--font-heading', '--font-body', '--font-code'].some(name => ownValue(tokens(brand), name) !== ownValue(tokens(original), name))) return true;
   if (brandIconSet(definition, brand) !== brandIconSet(definition, original)) return true;
   return Object.values(definition.images).some(image => Object.hasOwn(image.variants ?? {}, brand));
 }
@@ -111,7 +111,7 @@ function nearestBrand(id: string, own: Tokens, brands: Readonly<Record<string, T
     if (other === id) continue;
     const names = new Set([...Object.keys(own), ...Object.keys(tokens)]);
     let differ = 0;
-    for (const name of names) if (own[name] !== tokens[name]) differ += 1;
+    for (const name of names) if (ownValue(own, name) !== ownValue(tokens, name)) differ += 1;
     if (nearest === undefined || differ < nearest.differ) nearest = { id: other, differ };
   }
   return nearest;

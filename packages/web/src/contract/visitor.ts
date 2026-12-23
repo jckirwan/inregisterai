@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { Api, Call, StateSlice } from '@inregister/definition';
 import type { Cache } from './cache.ts';
 import { forgetKept, readKept } from './keep.ts';
@@ -113,13 +114,13 @@ export function createVisitor(options: VisitorOptions): Visitor {
     return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, keeps: () => false, mayKeep: () => true, asking: () => false, left: () => 0, signal: () => undefined, tag: () => null, close: () => undefined };
   }
   const sourceOfCall = (name: string): string => {
-    const api = calls[name]?.backend?.api;
-    return (api === undefined ? undefined : apis[api]?.session?.source) ?? 'none';
+    const api = ownValue(calls, name)?.backend?.api;
+    return (api === undefined ? undefined : ownValue(apis, api)?.session?.source) ?? 'none';
   };
-  const visitorCalls = Object.keys(calls).filter(name => calls[name]?.visitor === true || VISITOR_SOURCES.includes(sourceOfCall(name)));
+  const visitorCalls = Object.keys(calls).filter(name => ownValue(calls, name)?.visitor === true || VISITOR_SOURCES.includes(sourceOfCall(name)));
   /** Calls that go through the gateway. Its 401 means the visitor is signed out; a public API's 401 is that API's own business. */
   const gatewayCalls = Object.keys(calls).filter(name => sourceOfCall(name) !== 'none');
-  const visitorSlices = Object.keys(slices).filter(name => slices[name]?.visitor === true);
+  const visitorSlices = Object.keys(slices).filter(name => ownValue(slices, name)?.visitor === true);
   const status = (): VisitorStatus => (stateAt(store.get(), `${VISITOR_SLICE}.status`) as VisitorStatus | undefined) ?? 'unknown';
   const setStatus = (next: VisitorStatus): void => store.set(withStateAt(store.get(), VISITOR_SLICE, { status: next }));
 
@@ -187,7 +188,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
     options.cache().forget(visitorCalls);
     let state = store.get();
     for (const name of visitorSlices) {
-      if (stateAt(state, name) !== undefined) state = withStateAt(state, name, slices[name]?.initial);
+      if (stateAt(state, name) !== undefined) state = withStateAt(state, name, ownValue(slices, name)?.initial);
     }
     state = withStateAt(state, VISITOR_SLICE, { status: next });
     store.set(state);
@@ -316,7 +317,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       // Kept slices already in the store were held at their starting values: they are read back now, in the same write as
       // the status. A slice that joins later reads its own.
       const next = withStateAt(store.get(), VISITOR_SLICE, { status: 'signed-in' });
-      const here = Object.fromEntries(visitorSlices.filter(name => stateAt(next, name) !== undefined).map(name => [name, slices[name] as StateSlice]));
+      const here = Object.fromEntries(visitorSlices.filter(name => stateAt(next, name) !== undefined).map(name => [name, ownValue(slices, name) as StateSlice]));
       store.set(readKept(here, next, keepAs));
     }
     // Other tabs are told of a new visitor. What one of them said is passed on only when the answer differs, and once.
@@ -440,7 +441,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       if (stateAt(next, `${VISITOR_SLICE}.status`) === 'signed-in') return next;
       let state = next;
       for (const name of visitorSlices) {
-        const initial = slices[name]?.initial;
+        const initial = ownValue(slices, name)?.initial;
         if (stateAt(state, name) !== undefined && JSON.stringify(stateAt(state, name)) !== JSON.stringify(initial)) state = withStateAt(state, name, initial);
       }
       return state;
@@ -465,7 +466,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
     writes: paths => paths.some(path => visitorSlices.some(name => path === name || path.startsWith(`${name}.`) || name.startsWith(`${path}.`))),
     keeps: () => visitorSlices.length > 0,
     mayKeep(name) {
-      const keep = visitorSlices.includes(name) ? slices[name]?.keep : undefined;
+      const keep = visitorSlices.includes(name) ? ownValue(slices, name)?.keep : undefined;
       if (keep !== 'tab' && keep !== 'browser') return true;
       return status() === 'signed-in' && subject !== undefined && ownerOf(keep) === subject;
     },

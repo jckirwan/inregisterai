@@ -1,4 +1,4 @@
-import { isBind, settingsWith } from '@inregister/definition';
+import { isBind, ownValue, settingsWith } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -37,15 +37,15 @@ export function checkFields(definition: Definition): Problem[] {
     const fields: Placed[] = [];
     const pointers: Placed[] = [];
     walkCard(definition, card, ({ node, where }) => {
-      const used = node.use === undefined ? undefined : definition.entries[node.use];
+      const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
       if (used === undefined) return;
       const settings = used.props?.properties ?? {};
       const given: Readonly<Record<string, unknown>> = node.props ?? {};
       const labelled = used.text?.['label'] !== undefined;
       if ('field' in settings && given['field'] !== undefined) fields.push({ ...keyOf(given['field']), block: used.name, where, labelled });
       for (const name of fieldSettings(used)) {
-        if (given[name] === undefined) continue;
-        pointers.push({ ...keyOf(given[name]), block: used.name, where: `${where}.props.${name}`, labelled });
+        if (ownValue(given, name) === undefined) continue;
+        pointers.push({ ...keyOf(ownValue(given, name)), block: used.name, where: `${where}.props.${name}`, labelled });
       }
     });
     const fieldKeys = new Set(fields.map(field => field.key));
