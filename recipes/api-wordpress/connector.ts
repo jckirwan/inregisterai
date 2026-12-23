@@ -90,6 +90,8 @@ export function wordpressConnector(options: WordPressOptions = {}): (request: Wo
       ...(request.body === undefined ? {} : { body: request.body }),
       ...(request.signal === undefined ? {} : { signal: request.signal }),
     });
+    // Done, and nothing to say. A 200 with no body is left to fail below: that is a PHP that stopped.
+    if (response.status === 204) return { body: {}, headers: response.headers };
     let body: unknown;
     let readable = true;
     try {

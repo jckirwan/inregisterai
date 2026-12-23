@@ -4,6 +4,7 @@ import axios, { AxiosError } from 'axios';
 import { axiosConnector } from '../../../../recipes/api-axios/connector.ts';
 import type { Connector } from '../../src/contract/connector.ts';
 import { plainClient, refusal, startBooks } from './books-server.ts';
+import { proveConnector } from './conformance.ts';
 
 let books: ReturnType<typeof startBooks>;
 let plain: Awaited<ReturnType<typeof plainClient>>;
@@ -127,15 +128,6 @@ describe('api-axios refusals, aborts and failures', () => {
     expect(error.status).toBeUndefined();
   });
 
-  test('two asks send twice, and two calls at once do not mix', async () => {
-    const connector = axiosConnector(axios.create({ baseURL: books.url }));
-    const before = books.seen.length;
-    await connector(local.request('books.get', { id: '1' }));
-    await connector(local.request('books.get', { id: '1' }));
-    expect(books.seen.length).toBe(before + 2);
-    expect(await Promise.all(['2', '3'].map(id => connector(local.request('books.get', { id }))))).toEqual([{ id: '2' }, { id: '3' }]);
-  });
-
   test('the instance’s XSRF cookie and header are used in a browser', async () => {
     // Its own process: axios decides it is in a browser once, when it is first imported.
     // Not spawnSync: the backend it asks is served by this process.
@@ -146,5 +138,6 @@ describe('api-axios refusals, aborts and failures', () => {
     expect(out.trim()).toBe('sent');
     expect(last()?.headers['x-site-xsrf']).toBe('example-secret');
   });
-
 });
+
+proveConnector('api-axios', { make: ({ address }) => axiosConnector(axios.create({ baseURL: address }), { api: 'shop' }) });

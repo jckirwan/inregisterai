@@ -28,7 +28,9 @@ const sendAsWritten: SiteConnector = async request => {
     ...(request.signal === undefined ? {} : { signal: request.signal }),
   });
   if (!response.ok) throw Object.assign(new Error(`The call "${request.name}" failed with status ${response.status}.`), { status: response.status });
-  return response.json();
+  // A success with no body, such as a 204, is an empty answer.
+  const text = await response.text();
+  return text === '' ? {} : (JSON.parse(text) as unknown);
 };
 
 /** The contract reads a numeric `status` on a refusal. Common places a status is kept are looked in. */
