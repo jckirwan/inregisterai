@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { StateSlice } from '@inregister/definition';
 
 /** Shared state, one entry per name in `contract/state.json`. */
@@ -36,7 +37,7 @@ export function createStore<T>(initial: T): Store<T> {
  */
 export function initialState(slices: Readonly<Record<string, StateSlice>>): ContractState {
   let state: ContractState = {};
-  for (const name of Object.keys(slices).sort((a, b) => a.length - b.length)) state = withStateAt(state, name, slices[name]?.initial);
+  for (const name of Object.keys(slices).sort((a, b) => a.length - b.length)) state = withStateAt(state, name, ownValue(slices, name)?.initial);
   return state;
 }
 
@@ -48,7 +49,7 @@ function withValueAt(from: unknown, keys: readonly string[], value: unknown): un
   const [key, ...rest] = keys;
   if (key === undefined) return value;
   const record = asRecord(from);
-  const inner = withValueAt(record[key], rest, value);
+  const inner = withValueAt(ownValue(record, key), rest, value);
   // A value equal to the one already there changes nothing, so nothing is told, kept or sent to other tabs.
   if (Object.is(inner, record[key]) && Object.hasOwn(record, key) && record === from) return from;
   return { ...record, [key]: inner };
@@ -82,7 +83,7 @@ function valueAt(from: unknown, path: string): unknown {
   let value: unknown = from;
   for (const key of path.split('.')) {
     if (typeof value !== 'object' || value === null) return undefined;
-    value = (value as Readonly<Record<string, unknown>>)[key];
+    value = ownValue(value as Readonly<Record<string, unknown>>, key);
   }
   return value;
 }

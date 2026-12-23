@@ -19,7 +19,11 @@
   "slots": ["picture"],
   "children": "stable",
   "props": {
-    "href": { "type": "string", "description": "The address. It must start with https:, http:, mailto:, tel:, / or #." },
+    "href": {
+      "type": "string",
+      "format": "address",
+      "description": "The address. It must start with https:, http:, mailto:, tel:, / or #."
+    },
     "look?": { "enum": ["link", "button"], "description": "Drawn as words with a line under them, or like a button." },
     "emphasis?": "scale:emphasis",
     "download?": {

@@ -1,6 +1,7 @@
 import { IrBlock, reflect } from './base.ts';
+import { monthAndYear, monthOf, readDay, readMonth } from './dates.ts';
 
-const SHOWS = ['date', 'time', 'both'] as const;
+const SHOWS = ['date', 'time', 'both', 'month'] as const;
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -9,7 +10,8 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  *
  * It takes a value, never words. The browser's own `Intl` writes it out for the language of the page.
  * It draws a real `<time>` that keeps the value in its standard form for other programs to read.
- * A value that is a date with no time is a calendar day, so it is the same day everywhere.
+ * A value that is a date with no time is a calendar day, so it is the same day everywhere. With
+ * `show: month` a day or a month, such as `2026-12`, is written as the month and its year.
  */
 export class IrDateTime extends IrBlock {
   static readonly observedAttributes = ['value', 'show', 'size', 'weight', 'face', 'tone', 'align', 'clamp', 'truncate', 'numbers'] as const;
@@ -31,7 +33,14 @@ export class IrDateTime extends IrBlock {
     time.className = `ir:font-ir-body ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
     const value = this.getAttribute('value') ?? '';
     const dateOnly = DATE_ONLY.test(value);
-    const show = dateOnly ? 'date' : this.choice('show', SHOWS, 'date');
+    const asked = this.choice('show', SHOWS, 'date');
+    const show = dateOnly ? 'date' : asked;
+    const month = asked === 'month' ? readMonth(value) || monthOf(readDay(value)) : '';
+    if (month !== '') {
+      time.dateTime = month;
+      this.setText(time, monthAndYear(this.language(), month));
+      return;
+    }
     const moment = new Date(value);
     if (value === '' || Number.isNaN(moment.getTime())) {
       time.removeAttribute('datetime');

@@ -29,7 +29,7 @@ export interface Schema {
 }
 
 /** The things a string setting can be required to name. */
-export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value'] as const;
+export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps', 'field-of-value', 'changing', 'address'] as const;
 export type Format = (typeof FORMATS)[number];
 
 /**
@@ -119,15 +119,16 @@ export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> 
 };
 
 /**
- * The helpers the product ships, each with code on every platform it targets (0069). A site combines these and cannot add its
- * own: a helper named in a site's `helpers.json` that is not here has no code to run, and the check refuses it (IR318).
+ * The helpers the product ships, each with code on every platform it targets (0069). A site combines these, and adds its own as
+ * steps made of them (0084): one that is not here and has no steps has nothing to run, and the check refuses it (IR318).
  * The web's test holds this list to the code in `packages/web/src/helpers.ts`.
  */
-export const SHIPPED_HELPERS: readonly string[] = [
+const SHIPPED = [
   'added',
   'at',
   'compare',
   'count',
+  'day-refusal',
   'dropped',
   'equals',
   'grid-pages',
@@ -157,7 +158,9 @@ export const SHIPPED_HELPERS: readonly string[] = [
   'values',
   'where',
   'with-field',
-];
+] as const;
+export type ShippedHelper = (typeof SHIPPED)[number];
+export const SHIPPED_HELPERS: readonly string[] = SHIPPED;
 
 /** The word every formatter shows for a value that is missing, in each language (0067). */
 export const MISSING_WORD = 'format.missing';
@@ -205,7 +208,8 @@ export interface HelperCase {
 
 /**
  * A named helper: a small pure function a structure can pass a value through.
- * The definition holds its name, shapes and worked examples. Each platform holds the code.
+ * The definition holds its name, shapes and worked examples. Each platform holds the code of the product's own. A site's own
+ * has no code: it has `steps`, each one of the product's (0084), and a dot in its name.
  */
 export interface Helper {
   readonly purpose: string;
@@ -221,6 +225,10 @@ export interface Helper {
   /** Its `value` is a list, and it may also be passed a group, whose fields it works on (0074). */
   readonly orGroup?: boolean;
   readonly returns: Schema;
+  /** A site's own helper (0084): named steps in order, each a bind through one helper that reads `value`, `args` or `steps`. */
+  readonly steps?: Readonly<Record<string, Bind>>;
+  /** With `steps`: what the helper gives, most often the last step, `{ "$bind": "steps.last" }`. */
+  readonly gives?: unknown;
   readonly cases: readonly HelperCase[];
 }
 
@@ -441,6 +449,8 @@ export interface BehaviourRead {
   readonly enum?: readonly string[];
   /** Whether a use must give it. */
   readonly required?: boolean;
+  /** For a `handle`: the part must be something a person can press, a button, since the behaviour waits for its press. */
+  readonly press?: boolean;
 }
 
 /**
@@ -723,17 +733,25 @@ export interface Manifest {
    * warning (IR526) and not an error. Left out, 12px is the least size of words. No other floor moves.
    */
   readonly smallWords?: { readonly least: string; readonly reason: string };
+  /**
+   * Says the site is fixed at build time (record 0089): `generate` leaves out the cards and stylesheet rules its pages do not
+   * reach. `keep` names blocks the site places in code of its own. Off unless asked for, and refused on a site that follows
+   * a registry live, which is the normal way.
+   */
+  readonly fixedAtBuild?: boolean | { readonly keep?: readonly string[] };
 }
 
 /**
  * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
  * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
  */
-export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
 /** Every key `state` in `inregister.json` may have. */
 export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
 /** Every key `smallWords` in `inregister.json` may have. */
 export const MANIFEST_SMALL_WORDS_KEYS = ['least', 'reason'] as const satisfies readonly (keyof NonNullable<Manifest['smallWords']>)[];
+/** Every key `fixedAtBuild` in `inregister.json` may have. */
+export const MANIFEST_FIXED_KEYS = ['keep'] as const;
 // A key added to Manifest and not to the lists above fails the typecheck here, so the check never refuses a key the product reads.
 type UnlistedKeys = Exclude<keyof Manifest, (typeof MANIFEST_KEYS)[number]> | Exclude<keyof NonNullable<Manifest['state']>, (typeof MANIFEST_STATE_KEYS)[number]> | Exclude<keyof NonNullable<Manifest['smallWords']>, (typeof MANIFEST_SMALL_WORDS_KEYS)[number]>;
 export const MANIFEST_KEYS_ARE_LISTED: [UnlistedKeys] extends [never] ? true : UnlistedKeys = true;
@@ -1179,6 +1197,13 @@ export interface Definition {
   readonly images: Readonly<Record<string, ImageAsset>>;
   /** Problems found while reading, such as two entries with one name. */
   readonly loadProblems: readonly string[];
+  /** Files, or parts of a change, that nest more than MOST_NESTED deep (IR182). None of what they hold is in this definition. */
+  readonly tooDeep?: readonly string[];
+  /**
+   * The recipe that gives each block a registry could hand out and does not hold, by the block's name (0062). Only a registry
+   * knows it, so it is left out of a definition read from files. IR101 names the recipe from it.
+   */
+  readonly fromRecipe?: Readonly<Record<string, string>>;
   /**
    * Cards read with a level name from before 0066, and the name they gave, and the definition's own atoms read from the old
    * `blocks/` folder. Each is read as it is today, and the check warns (IR177). Left out where a definition was made by hand.

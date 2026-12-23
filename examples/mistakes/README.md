@@ -18,6 +18,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `missing-spanish.json` | A new word exists in English only, not in Spanish or French | IR210 |
 | `unused-word.json` | A shared word that no page or composite uses (a warning) | IR214 |
 | `unreadable-brand.json` | A brand's button text cannot be read on its button | IR505 |
+| `toned-button-on-a-dark-fill.json` | A brand makes its second button dark, and a button there names a tone that cannot be read on it | IR528 |
 | `brand-value-with-css.json` | A brand value carries a semicolon and a brace, so it would end its line and open a new rule | IR514 |
 | `small-words-with-no-reason.json` | A brand has 11px words and `smallWords` gives no reason, so nothing is allowed | IR512, IR527 |
 | `backend-renamed-field.json` | The backend renames a field the pricing page uses | IR602, IR607 |
@@ -39,12 +40,20 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `list-without-a-key.json` | A page repeats a plan card over a list with no key | IR144 |
 | `unknown-helper.json` | A bind is passed through a helper that was made up | IR310 |
 | `helper-wrong-value.json` | A list helper is passed a yes or no: `count` on whether a list is open, not on the ticked keys | IR317 |
-| `site-own-helper.json` | A site writes its own helper, `double`, which the product ships no code for | IR318 |
+| `site-own-helper.json` | A site writes its own helper, `double`, with no steps, so nothing would run it | IR318 |
+| `helper-step-reads-the-page.json` | A step of a site's own helper reads shared state, not what it is handed | IR322 |
+| `helper-reaches-itself.json` | Two of a site's helpers use each other | IR323 |
+| `helper-grows-too-large.json` | A helper doubles its answer at every step | IR324 |
+| `helper-gives-the-wrong-answer.json` | A worked case says one thing and the steps another | IR325 |
+| `helper-with-no-dot.json` | A site's own helper has a name a later release could take | IR326 |
+| `helper-with-no-purpose.json` | A site's own helper does not say what it is for | IR184 |
+| `helper-copied.json` | One helper under two names | IR327 |
 | `redeclared-helper.json` | A site rewrites the card of a shipped helper, `count`, while the product's code still runs | IR319 |
 | `helper-sets-wrong-shape.json` | `with-field` sets a whole-number field to words | IR311 |
 | `link-to-nowhere.json` | A page links to a route no page has | IR114 |
 | `pagination-to-a-script.json` | Numbered pagination is given a script address to put page numbers after | IR137 |
 | `asks-for-a-hover-card.json` | A page asks for a hover card, which is left out on purpose | IR120 |
+| `nested-too-deep.json` | A page wraps one line in thirty-six stacks, deeper than anything may nest | IR182 |
 | `toast-too-quick.json` | A brand sets a toast's time under the 5s least | IR524 |
 | `tap-step-too-small.json` | A brand's compact tap step is under 24px | IR512 |
 | `brand-per-part.json` | A brand made for one part: a copy of brand a with two settings changed, put round a badge with `brand-section` (a warning) | IR240 |
@@ -99,6 +108,8 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `provider-wrong-shape.json` | A sign-in adapter has a browser target and the wrong exports | IR649 |
 | `slice-named-visitor.json` | A feature takes the name `visitor`, which the product keeps for the signed-in visitor | IR650 |
 | `provider-named-visitor.json` | A sign-in adapter is named `visitor`, the site's own adapter's name in a cookie | IR650 |
+| `visitor-mark-with-no-session.json` | A slice is marked as the visitor's, and no API has a visitor's session, so nothing would ever clear it | IR671 |
+| `too-much-to-follow.json` | Sixteen blocks each place the one before twice, more than the check can follow | IR672 |
 | `call-sends-secret-in-address.json` | A call sends a secret as a fixed value, which would put it in the address | IR634 |
 | `map-for-unknown-call.json` | A map turns the answer of a call that does not exist | IR635 |
 | `map-shape-name-misspelled.json` | A map says it gives `"rich-txt"`, a named shape the product does not have | IR100 |
@@ -145,6 +156,15 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `behaviour-on-a-remade-control.json` | A behaviour on a heading whose rank is bound, so its element is made again | IR154 |
 | `behaviour-value-no-one-reads.json` | disclose is given a speed it does not read, and a composition says it raises an event nothing raises | IR155 |
 | `tabs-without-a-panel-each.json` | Tabs with one panel for all of them instead of one per tab | IR156 |
+| `days-with-no-way-on.json` | A page uses the bare grid of days with its month typed in, so no one can reach the next month | IR181 |
+| `days-bound-to-a-month-nothing-sets.json` | A page binds the days to a month in shared state that nothing on it sets | IR181 |
+| `pressed-mark-none-with-a-wash.json` | A toggle button with no tick and no fill, so only the colour would change | IR136 |
+| `filled-mark-without-an-icon.json` | A toggle button asks for a filled symbol and names no symbol | IR136 |
+| `filled-mark-with-no-filled-symbol.json` | A toggle button asks for a filled form no brand's set has | IR803 |
+| `filled-symbol-drawn-the-same.json` | A filled symbol drawn the same as the outlined one | IR833 |
+| `bare-card-skipped-off-screen.json` | A card with no frame asked to be skipped while off screen | IR157 |
+| `stack-skipped-off-screen.json` | A stack asked to be skipped while off screen | IR157 |
+| `letter-badge-with-no-name.json` | A badge of one letter with no words for a screen reader | IR225 |
 
 Example:
 

@@ -1,8 +1,10 @@
+import { ownValue } from './own.ts';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LEGACY_OWNER, mergeOwners, ownerFromFile, tiersFrom } from './owners.ts';
 import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
+import { MOST_NESTED, nestsPast } from './depth.ts';
 import { ASSET_FILE } from './images.ts';
 import { addedSteps, mergeScales, resolveScales } from './scales.ts';
 import { ATOMS_FOLDER, OLD_ATOMS_FOLDER, OLD_LEVELS, PAGE_FRAMES, PROVIDER_FIELDS } from './types.ts';
@@ -13,8 +15,15 @@ import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCa
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
 
+/** The files of the definition being read that nest too deep. Reading is one step with no wait in it, so one list serves. */
+let tooDeep: string[] = [];
+
+/** A file's JSON. One that nests too deep is noted for the check (IR182) and read as empty, so nothing after this walks it. */
 function readJson<T>(file: string): T {
-  return JSON.parse(readFileSync(file, 'utf8')) as T;
+  const value: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  if (!nestsPast(value, MOST_NESTED)) return value as T;
+  tooDeep.push(file);
+  return (Array.isArray(value) ? [] : {}) as T;
 }
 
 function jsonFiles(dir: string): string[] {
@@ -58,7 +67,9 @@ function appWordsFrom(file: string, loadProblems: string[]): readonly string[] |
  */
 export function loadDefinition(root: string): Definition {
   const loadProblems: string[] = [];
+  tooDeep = [];
   const manifest = readJson<Manifest>(join(root, 'inregister.json'));
+  if (tooDeep.length > 0) throw new Error(`inregister.json nests more than ${MOST_NESTED} deep, so it cannot be read.`);
 
   const readBrand = (file: string): Tokens => {
     if (!existsSync(file)) {
@@ -122,7 +133,7 @@ export function loadDefinition(root: string): Definition {
       loadProblems.push(`${card.file}: a behaviour needs a "name"`);
       return;
     }
-    const earlier = behaviours[card.name];
+    const earlier = ownValue(behaviours, card.name);
     if (earlier !== undefined) {
       loadProblems.push(`the behaviour "${card.name}" is registered twice: ${earlier.file} and ${card.file}`);
       return;
@@ -148,7 +159,7 @@ export function loadDefinition(root: string): Definition {
       loadProblems.push(`${card.file}: a provider needs a "name"`);
       return;
     }
-    const earlier = providers[card.name];
+    const earlier = ownValue(providers, card.name);
     if (earlier !== undefined) {
       loadProblems.push(`the provider "${card.name}" is registered twice: ${earlier.file} and ${card.file}`);
       return;
@@ -184,6 +195,7 @@ export function loadDefinition(root: string): Definition {
     for (const file of jsonFiles(folder)) {
       // A card may be written in the shorthand. Its shapes are turned into the long form here, its placed blocks below.
       const written = readJson<WrittenCard>(file);
+      if (tooDeep.includes(file)) continue;
       if (written['kind'] === 'behaviour') {
         readBehaviour(file, false, written);
         continue;
@@ -191,7 +203,7 @@ export function loadDefinition(root: string): Definition {
       if (written['kind'] === 'variants') {
         const card = { ...written, file: relative(root, file) } as unknown as VariantCard;
         if (typeof card.name !== 'string' || card.name === '') loadProblems.push(`${card.file}: a variant set needs a "name"`);
-        else if (variants[card.name] !== undefined) loadProblems.push(`the variant set "${card.name}" is registered twice: ${variants[card.name]?.file ?? ''} and ${card.file}`);
+        else if (ownValue(variants, card.name) !== undefined) loadProblems.push(`the variant set "${card.name}" is registered twice: ${ownValue(variants, card.name)?.file ?? ''} and ${card.file}`);
         else variants[card.name] = card;
         continue;
       }
@@ -205,7 +217,7 @@ export function loadDefinition(root: string): Definition {
         written['level'] = 'block';
       }
       const card = { ...expandCardShapes(written, loadProblems), file: relative(root, file) } as unknown as BlockCard | PageCard;
-      const earlier = entries[card.name];
+      const earlier = ownValue(entries, card.name);
       if (earlier !== undefined) {
         loadProblems.push(`"${card.name}" is in the shared list twice: ${earlier.file} and ${card.file}`);
         continue;
@@ -246,7 +258,7 @@ export function loadDefinition(root: string): Definition {
   for (const language of manifest.languages) {
     // Words may be one file, words/<language>.json, or split by area, words/<language>/<area>.json. Both may be present.
     words[language] = { ...optionalJson<Words>(join(root, 'words', `${language}.json`), {}) };
-    for (const file of jsonFiles(join(root, 'words', language))) Object.assign(words[language] as Words, readJson<Words>(file));
+    for (const file of jsonFiles(join(root, 'words', language))) Object.assign(ownValue(words, language) as Words, readJson<Words>(file));
   }
 
   const content: Record<string, Record<string, unknown>> = {};
@@ -307,7 +319,7 @@ export function loadDefinition(root: string): Definition {
   for (const file of stateFolders.flatMap(jsonFiles)) {
     const name = basename(file, '.json');
     if (name === 'tiers') continue;
-    const earlier = owners[name];
+    const earlier = ownValue(owners, name);
     if (earlier !== undefined) {
       loadProblems.push(`the owner "${name}" is in two files: ${earlier.file} and ${relative(root, file)}`);
       continue;
@@ -367,6 +379,7 @@ export function loadDefinition(root: string): Definition {
     images,
     ...(library === undefined ? {} : { library }),
     loadProblems,
+    ...(tooDeep.length === 0 ? {} : { tooDeep: tooDeep.map(file => relative(root, file)) }),
     oldNames: { levels: oldLevels, atomsFolder: oldAtomsFolder },
   };
 }
@@ -387,7 +400,7 @@ export function variantKeys(set: VariantCard): string[] {
  */
 export function withVariantSettings(entries: Record<string, BlockCard | PageCard>, variants: Readonly<Record<string, VariantCard>>): void {
   for (const card of Object.values(variants)) {
-    const target = entries[card.block];
+    const target = ownValue(entries, card.block);
     if (target === undefined || typeof card.variants !== 'object' || card.variants === null) continue;
     const have = target.props?.properties ?? {};
     const named = [...new Set([...((have['variant']?.enum ?? []) as readonly string[]), ...variantKeys(card)])];

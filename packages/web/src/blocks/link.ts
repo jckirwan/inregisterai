@@ -7,7 +7,7 @@ import { NAV_ITEM, NAV_LINE } from './nav-look.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 
 /**
- * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `case`, `icon`, `iconplace`, `cover`, `cardhover` and `opens`. Text slots: `label`, `newwindowlabel`.
+ * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `cover`, `cardhover` and `opens`. Text slots: `label`, `newwindowlabel`.
  *
  * With `cover` the link lays an empty layer over the card it sits in, so a press anywhere on the card follows it. The link
  * keeps its own words and focus ring, and the card lifts every other control above the layer. With `cardhover` it reacts
@@ -27,11 +27,12 @@ import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap'] as const;
 
   declare label: string;
   declare to: string;
   declare tracking: string;
+  declare leading: string;
   declare case: string;
   declare icon: string;
   declare iconplace: string;
@@ -61,7 +62,7 @@ export class IrLink extends IrBlock {
     // A link keeps its underline whatever its tone, so colour alone never marks it (WCAG 1.4.1). One exception (0065): inside a
     // `<nav>` the brand's `--nav-link-line-colour` may say `transparent`, since a link in a navigation is known by where it sits.
     // The rule is CSS keyed on the navigation element, so the link reads nothing around it.
-    link.className = `ir:ir-focus ir:inline-flex ir:min-h-ir-tap ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking'])} ${this.letterCase()} ir:underline ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--rule-width) ir:underline-offset-(--link-underline-offset) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
+    link.className = `ir:ir-focus ir:inline-flex ir:min-h-ir-tap ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ir:underline ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--rule-width) ir:underline-offset-(--link-underline-offset) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
     // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
     const icon = this.getAttribute('icon') ?? '';
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));

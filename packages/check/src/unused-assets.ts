@@ -1,7 +1,7 @@
 import { relative } from 'node:path';
 import { brandIconSet, firstFamily, iconUses, imageUses, splitIconName } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
-import { warning } from './problem.ts';
+import { warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 
 /**
@@ -14,7 +14,7 @@ import type { Problem } from './problem.ts';
  * Assets from a released library are left alone: the definition did not register them, so it cannot remove them.
  */
 export function checkUnusedAssets(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   const locked = new Set(definition.lockedAssets ?? []);
   const own = (file: string | undefined): boolean => file !== undefined && !file.startsWith('..');
 

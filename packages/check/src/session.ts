@@ -1,5 +1,6 @@
-import { PAGE_NEEDS, PROVIDER_EXPORTS, isAllowedHeader, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage } from '@inregister/definition';
+import { PAGE_NEEDS, PROVIDER_EXPORTS, addressFields, isAllowedHeader, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage, ownValue } from '@inregister/definition';
 import type { Api, Call, Definition, PageCard } from '@inregister/definition';
+import type { Trace } from './address-flow.ts';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
@@ -23,8 +24,11 @@ import { allCards } from './walk.ts';
  * IR652 a page needs a signed-in visitor, and no API has a visitor's session, so nothing can tell who is signed in
  * IR655 a session puts its token in a header that is not on the allowlist (headers of APIs and calls: contract.ts)
  * IR656 a call to a site-token API does more than read: anyone who can reach the gateway could make it with the site's token
+ * IR670 a slice that is not marked `visitor` would outlive their sign-out with something of theirs in it: a visitor's value,
+ *       words typed on a signed-in page or for their call, or a marked slice kept inside it (0092)
+ * IR671 something is marked `visitor` and no API has a visitor's session, so no one ever signs out and nothing is cleared
  */
-export function checkSession(definition: Definition, out: Problem[]): void {
+export function checkSession(definition: Definition, out: Problem[], trace: () => Trace): void {
   const apis = definition.contract.apis ?? {};
   for (const [name, api] of Object.entries(apis)) checkApiSession(definition, name, api, out);
   checkTypedTokens(definition, out);
@@ -32,6 +36,66 @@ export function checkSession(definition: Definition, out: Problem[]): void {
   checkMarks(definition, out);
   checkPages(definition, out);
   checkSiteTokenReads(definition, out);
+  checkVisitorValues(definition, out, trace);
+}
+
+/** The slices the pages' visitor calls are asked with. */
+function askedOfTheirs(definition: Definition): ReadonlySet<string> {
+  const found = new Set<string>();
+  // The longest name first, so a slice named inside another is found before it.
+  const names = Object.keys(definition.contract.state).sort((a, b) => b.length - a.length);
+  const read = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return;
+    const bound = (value as { $bind?: unknown }).$bind;
+    if (typeof bound !== 'string') return void Object.values(value).forEach(read);
+    const name = names.find(one => bound === `state.${one}` || bound.startsWith(`state.${one}.`));
+    if (name !== undefined) found.add(name);
+  };
+  for (const card of allCards(definition)) {
+    if (!isPage(card)) continue;
+    for (const item of Object.values(card.data ?? {})) if (isVisitorCall(definition, ownValue(definition.contract.calls, item.call))) read(item.input);
+  }
+  return found;
+}
+
+/** How a list of the visitor's own is written, said wherever one slice for the whole list is refused. */
+export const SPLIT_A_PRIVATE_LIST = 'For a list of the signed-in visitor\'s own, use two slices: page, size, sort and direction, which are pressed, in an unmarked slice with "address"; what is typed, such as search words, in a slice with "visitor": true and no "address"; and answer "past" with "page": 1, not the event\'s number.';
+
+/**
+ * The mark is what the page goes by: a marked slice is kept for one visitor, emptied when they leave and never put in an
+ * address. So every slice a visitor's value can reach carries it, however the value travels there (0092).
+ */
+function checkVisitorValues(definition: Definition, out: Problem[], traced: () => Trace): void {
+  const slices = definition.contract.state;
+  const marks = Object.values(slices).some(slice => slice.visitor === true) || Object.values(definition.contract.calls).some(call => call.visitor === true);
+  const sessions = Object.values(definition.contract.apis ?? {}).some(api => VISITOR_SOURCES.includes(api.session?.source ?? 'none'));
+  if (!marks && !sessions) return;
+  if (!sessions) {
+    out.push(error('IR671', 'Something is marked "visitor", and no API takes a visitor\'s session. No one can sign out, so what is marked is never cleared.', 'contract/apis.json', 'Give the API that knows the visitor "session": { "source": "visitor-session" }, or "provider" with a registered adapter, or take the "visitor" marks out.'));
+  }
+  const trace = traced();
+  const asked = askedOfTheirs(definition);
+  const fileOf = (name: string): string => Object.values(definition.owners).find(owner => name in owner.slices)?.file ?? 'contract/state.json';
+  for (const [name, slice] of Object.entries(slices)) {
+    const file = fileOf(name);
+    const fix = `Add "visitor": true to "${name}" in ${file}.`;
+    if (slice.visitor === true) {
+      // A kept or shared slice is written whole, what is named inside it included, and only a marked one is emptied at sign-out.
+      const around = Object.keys(slices).find(other => name.startsWith(`${other}.`) && slices[other]?.visitor !== true && (slices[other]?.keep === 'tab' || slices[other]?.keep === 'browser' || slices[other]?.shareAcrossTabs === true));
+      if (around !== undefined) out.push(error('IR670', `The shared state "${name}" is named inside "${around}", which is kept in the browser or shared with other tabs and is not marked, so theirs would go with it.`, `${file}: ${name}`, `Give "${name}" a name that is not inside "${around}".`));
+      continue;
+    }
+    const found = trace(name);
+    // Where it reaches a field kept in the address, IR661 says so already, and a mark would only move the refusal.
+    if (addressFields(slice.address).some(field => trace(`${name}.${field.field}`).has('visitor'))) continue;
+    const from = found.get('visitor');
+    const split = slice.address === undefined ? fix : `${fix.replace(/\.$/, '')}, only if it has no "address". ${SPLIT_A_PRIVATE_LIST}`;
+    if (from !== undefined) {
+      out.push(error('IR670', `The shared state "${name}" can be given a visitor's value (${from.why}), and is not marked as theirs. It would stay after they sign out, and be there for the next person.`, from.at ?? `${file}: ${name}`, split));
+    } else if (found.has('private') || (found.has('typed') && asked.has(name))) {
+      out.push(error('IR670', `The shared state "${name}" takes words typed ${found.has('private') ? 'on a page that needs a signed-in visitor' : 'for a call of the visitor\'s own'}, and is not marked as theirs. What one person typed would be there for the next.`, `${file}: ${name}`, split));
+    }
+  }
 }
 
 /**
@@ -41,7 +105,7 @@ export function checkSession(definition: Definition, out: Problem[]): void {
 function checkSiteTokenReads(definition: Definition, out: Problem[]): void {
   const apis = definition.contract.apis ?? {};
   for (const [name, call] of Object.entries(definition.contract.calls)) {
-    const api = call.backend.api === undefined ? undefined : apis[call.backend.api];
+    const api = call.backend.api === undefined ? undefined : ownValue(apis, call.backend.api);
     if (api?.session?.source !== 'site-token' || call.backend.method === 'GET') continue;
     out.push(error('IR656', `The call "${name}" ${call.backend.method}s to "${call.backend.api ?? ''}", which takes the site's own token. Anyone who can reach the gateway could make it.`, `contract/calls.json: ${name}.backend.method`, 'Make it a GET that only reads, or send writes to an API whose session is the visitor\'s ("visitor-session" or "provider").'));
   }
@@ -55,7 +119,7 @@ const SESSION_FIELDS = ['source', 'token', 'provider', 'header', 'prefix'];
 
 /** The session source of the API a call goes to. A call to the app's own backend, or an API with none, is `none`. */
 export function sourceOf(definition: Definition, call: Call | undefined): string {
-  const api = call?.backend.api === undefined ? undefined : definition.contract.apis?.[call.backend.api];
+  const api = call?.backend.api === undefined ? undefined : ownValue(definition.contract.apis, call.backend.api);
   const source = api?.session?.source;
   return typeof source === 'string' ? source : 'none';
 }
@@ -169,7 +233,7 @@ function checkProviders(definition: Definition, out: Problem[]): void {
       out.push(error('IR649', `The provider "${name}" names its code as ${JSON.stringify(path)}, which is not a file beside its card.`, `${where}: targets.server`, `Give a path relative to the card with no "..", such as "${name}.ts".`));
       continue;
     }
-    const source = definition.providerSources?.[name]?.['server'];
+    const source = ownValue(definition.providerSources, name)?.['server'];
     if (source === undefined) {
       out.push(error('IR649', `The provider "${name}" names its code as "${path}", and there is no such file.`, `${where}: targets.server`, `Put the adapter's code in "${path}", beside the card or in a folder named in "registerFrom".`));
       continue;

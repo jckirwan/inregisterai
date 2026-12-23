@@ -122,6 +122,10 @@
       "name": "date-field",
       "what": "A date. This one stops at the narrow width step."
     },
+    "day-grid": {
+      "name": "day-grid",
+      "what": "The days of a month. The buttons beside it are its own blocks; the calendar and date-range recipes join them."
+    },
     "time-field": {
       "name": "time-field",
       "what": "A time."
@@ -292,6 +296,10 @@
     }
   },
   "samples": {
+    "starredBy": "Sam starred this",
+    "initial": "S",
+    "star": "Star",
+    "notUseful": "Not useful",
     "heading": "A heading",
     "sentence": "A short line of text.",
     "link": "Back to how it works",
@@ -302,6 +310,25 @@
     "item1": "Write it down once",
     "item2": "Check it",
     "item3": "Use it everywhere",
+    "dates": {
+      "stay": "Your stay",
+      "arrive": "Arrive",
+      "leave": "Leave",
+      "pickDates": "Choose dates",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "firstMonth": "First month",
+      "lastMonth": "Last month",
+      "pickFirst": "Pick the first day",
+      "pickLast": "Pick the last day",
+      "shut": [
+        {
+          "date": "2026-05-21",
+          "to": "2026-05-23",
+          "reason": "Closed for the holiday"
+        }
+      ]
+    },
     "separator": "·",
     "notSent": "Nothing sent yet.",
     "term1": "Price",
@@ -668,6 +695,14 @@
       "message": "Invite someone to start working together.",
       "action": "Invite someone"
     },
+    "calendar": {
+      "code": "calendar",
+      "body": "A month of days, some of them closed, to pick one."
+    },
+    "dateRange": {
+      "code": "date-range",
+      "body": "A start and an end in a form. Type them, or open the calendar."
+    },
     "popover": {
       "code": "popover",
       "body": "A panel tied to a button. Unlike a tooltip it may hold things to press, and unlike a dialog the page behind it stays reachable. The browser closes it on Escape or a click away and puts focus back on the button. It is made from the button atom.",
@@ -751,6 +786,52 @@
         {
           "key": "third",
           "label": "Ship"
+        }
+      ]
+    },
+    "stepMarker": {
+      "code": "step-marker",
+      "body": "The steps of a task as markers a person can press. A done step shows a check, and the current one is filled and said as the current step.",
+      "done": "Done",
+      "entries": [
+        {
+          "key": "plan",
+          "label": "Plan",
+          "done": true
+        },
+        {
+          "key": "build",
+          "label": "Build"
+        },
+        {
+          "key": "ship",
+          "label": "Ship"
+        }
+      ]
+    },
+    "carousel": {
+      "code": "carousel",
+      "body": "Slides shown one at a time. It is still until a person presses play, and it waits under the pointer and focus. A swipe does what the buttons do.",
+      "label": "Highlights",
+      "previous": "Previous slide",
+      "next": "Next slide",
+      "play": "Play",
+      "pause": "Pause",
+      "entries": [
+        {
+          "key": "first",
+          "title": "Plan",
+          "body": "Set out the week."
+        },
+        {
+          "key": "second",
+          "title": "Build",
+          "body": "Work through it."
+        },
+        {
+          "key": "third",
+          "title": "Ship",
+          "body": "Send it out."
         }
       ]
     },

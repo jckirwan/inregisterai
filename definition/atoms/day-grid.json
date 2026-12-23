@@ -1,0 +1,84 @@
+{
+  "name": "day-grid",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "The days of one month, to pick one day or a first and a last. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field.",
+  "aliases": ["month-grid", "month-view"],
+  "targets": { "web": "../../packages/web/src/blocks/day-grid.ts" },
+  "control": "table",
+  "alsoMakes": {
+    "thead": "The days of the week head the columns of the grid, as its own table's head.",
+    "tbody": "The weeks of the month are the rows of its own table.",
+    "tr": "Each week is a row of its own table.",
+    "th": "Each day of the week heads its column.",
+    "td": "Each day is a cell a person moves to, and the cells are kept as the month changes, so focus stays."
+  },
+  "props": {
+    "month": {
+      "type": "string",
+      "format": "changing",
+      "description": "The month shown, such as 2026-12. Bind it to a value that the buttons beside the grid change, since the grid has none. Empty, it shows the month of the picked day, or of today."
+    },
+    "pick?": {
+      "enum": ["one", "range"],
+      "description": "What a person picks: one day, the default, or a first and a last day."
+    },
+    "start?": { "type": "string", "description": "The day picked, or the first day of a range, such as 2026-12-07." },
+    "end?": { "type": "string", "description": "The last day of a range, such as 2026-12-14." },
+    "min?": {
+      "type": "string",
+      "description": "The first day that can be picked. The days before it cannot be reached."
+    },
+    "max?": { "type": "string", "description": "The last day that can be picked. The days after it cannot be reached." },
+    "unavailable?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string", "description": "The day, such as 2026-12-25." },
+          "to": {
+            "type": "string",
+            "description": "The last day of a run that starts at date. Left out, it is one day."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, in the page's language, such as Closed. Shown and read out on the day."
+          }
+        },
+        "required": ["date", "reason"]
+      },
+      "description": "Days that cannot be picked, each with why. A person can move to one and is told the reason. A range never passes over one."
+    },
+    "tap?": "scale:tap"
+  },
+  "together": [
+    { "if": "end", "needs": { "pick": "range" }, "why": "Only a range has a last day." },
+    {
+      "if": { "pick": "range" },
+      "needs": "startprompt",
+      "why": "A person must be told that the first press is one end of the range."
+    },
+    {
+      "if": { "pick": "range" },
+      "needs": "endprompt",
+      "why": "A person must be told that the first day was taken and the other is wanted."
+    }
+  ],
+  "text": {
+    "startprompt": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What to do first in a range, such as \"Pick the first day\". Shown under the days. Needed with pick: range."
+    },
+    "endprompt": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What to do next in a range, such as \"Pick the last day\". Shown under the days and read out after the first press. Needed with pick: range."
+    }
+  },
+  "events": {
+    "change": { "start": "string", "end": "string" },
+    "month": { "month": "string", "previous": "string", "next": "string" }
+  },
+  "print": "hidden"
+}

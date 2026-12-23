@@ -1,6 +1,6 @@
-import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting } from '@inregister/definition';
+import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting, ownValue, settingsWith } from '@inregister/definition';
 import type { CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
-import { error, quoteList, warning } from './problem.ts';
+import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -52,7 +52,7 @@ export function scaleForSetting(definition: Definition, setting: string): string
 }
 
 export function checkScales(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const card of allCards(definition)) {
     for (const [name, wanted] of Object.entries(card.props?.properties ?? {})) checkSetting(definition, card.name, card.file, name, wanted, out);
   }
@@ -80,7 +80,7 @@ function stepsIn(wanted: Schema | undefined, value: unknown, used: Map<string, S
     return;
   }
   if (typeof value !== 'object') return;
-  for (const [name, inner] of Object.entries(value as Record<string, unknown>)) stepsIn(wanted.properties?.[name] ?? wanted.values, inner, used);
+  for (const [name, inner] of Object.entries(value as Record<string, unknown>)) stepsIn(ownValue(wanted.properties, name) ?? wanted.values, inner, used);
 }
 
 /**
@@ -90,27 +90,27 @@ function stepsIn(wanted: Schema | undefined, value: unknown, used: Map<string, S
  * setting reads its setting. The product's own steps are never warned about.
  */
 function checkUnusedSiteSteps(definition: Definition): Problem[] {
-  const site = Object.entries(definition.siteSteps ?? {}).filter(([name, steps]) => steps.length > 0 && definition.scales[name] !== undefined);
+  const site = Object.entries(definition.siteSteps ?? {}).filter(([name, steps]) => steps.length > 0 && ownValue(definition.scales, name) !== undefined);
   if (site.length === 0) return [];
   const used = new Map<string, Set<string>>();
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
-      const block = visit.node.use === undefined ? undefined : definition.entries[visit.node.use];
+      const block = visit.node.use === undefined ? undefined : ownValue(definition.entries, visit.node.use);
       stepsIn(block?.props, visit.node.props, used);
       if (block !== undefined && block.kind !== 'coded' && typeof visit.node.reach === 'object' && visit.node.reach !== null) {
         const parts = handledParts(block.composition);
         for (const [handle, settings] of Object.entries(visit.node.reach)) {
           const part = parts.get(handle);
-          if (part?.use !== undefined) stepsIn(definition.entries[part.use]?.props, settings, used);
+          if (part?.use !== undefined) stepsIn(ownValue(definition.entries, part.use)?.props, settings, used);
         }
       }
     });
   }
   const code = [...Object.values(definition.sources), ...Object.values(definition.behaviourSources ?? {})].flatMap(targets => Object.values(targets)).join('\n');
   const values = [...Object.values(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.values(tokens))].join('\n');
-  const out: Problem[] = [];
+  const out = problemList();
   for (const [name, steps] of site) {
-    const scale = definition.scales[name] as Scale;
+    const scale = ownValue(definition.scales, name) as Scale;
     for (const step of steps) {
       if (used.get(name)?.has(String(step)) === true) continue;
       const setting = stepSetting(scale, step);
@@ -138,7 +138,7 @@ function checkSetting(definition: Definition, card: string, file: string, name: 
     return;
   }
   if (wanted.scale !== undefined) {
-    if (definition.scales[wanted.scale] === undefined) {
+    if (ownValue(definition.scales, wanted.scale) === undefined) {
       out.push(error('IR126', `"${card}" says its setting "${name}" takes the scale "${wanted.scale}", but there is no scale with that name.`, at, `Use one of ${quoteList(Object.keys(definition.scales))}, or add the scale to brands/scales.json.`));
     }
     return;
@@ -248,11 +248,11 @@ function smallWordsLeast(definition: Definition, out: Problem[]): number | undef
  * slip, one error, at the setting that was written.
  */
 function saidAtSource(setting: string, tokens: Readonly<Record<string, string>>, definition: Definition): boolean {
-  if ((LEAST_SETTINGS[setting]?.pixels ?? 0) !== LEAST_WORDS) return false;
-  const written = tokens[setting] ?? definition.sharedTokens[setting];
+  if ((ownValue(LEAST_SETTINGS, setting)?.pixels ?? 0) !== LEAST_WORDS) return false;
+  const written = ownValue(tokens, setting) ?? ownValue(definition.sharedTokens, setting);
   const source = /^var\(\s*(--[\w-]+)\s*\)$/.exec(written?.trim() ?? '')?.[1];
   if (source === undefined) return false;
-  return (LEAST_SETTINGS[source]?.pixels ?? 0) >= LEAST_WORDS && (LEAST_SETTINGS[source]?.pixels ?? 0) <= 14;
+  return (ownValue(LEAST_SETTINGS, source)?.pixels ?? 0) >= LEAST_WORDS && (ownValue(LEAST_SETTINGS, source)?.pixels ?? 0) <= 14;
 }
 
 /**
@@ -475,7 +475,7 @@ function checkRamp(id: string, name: string, scale: Scale, tokens: Readonly<Reco
 export function movedSettingProblem(definition: Definition, block: string, name: string, value: unknown, at: string, card: string): Problem | undefined {
   const rename = definition.renames.find(entry => entry.block === block && entry.setting === name && entry.to !== undefined);
   if (rename === undefined || typeof value === 'object') return undefined;
-  const now = rename.old[String(value)];
+  const now = ownValue(rename.old, String(value));
   const fix = now === null || now === undefined ? `Remove "${name}". Run "bun run format definition" to rewrite every old use.` : `Write ${rename.to}: ${String(now)} instead. Run "bun run format definition" to rewrite every old use.`;
   return warning('IR131', `"${card}" gives "${block}" the old setting "${name}" (${String(value)}). It is now the setting "${rename.to}", a step of a scale.`, at, `${fix} The old setting stops working in the next release.`);
 }
@@ -493,7 +493,7 @@ const DRAG_EVENTS = /\b(pointermove|dragstart|draggable|setPointerCapture)\b/;
 
 /** IR130: dragging must never be the only way (WCAG 2.5.7). */
 function dragProblem(definition: Definition, card: Card): Problem | undefined {
-  const source = definition.sources[card.name]?.['web'] ?? '';
+  const source = ownValue(definition.sources, card.name)?.['web'] ?? '';
   const drags = card.kind === 'coded' && DRAG_EVENTS.test(source);
   const declared = 'drag' in card ? (card as { drag?: { does: string; instead: string } }).drag : undefined;
   if (drags && declared === undefined) {
@@ -511,18 +511,18 @@ function dragProblem(definition: Definition, card: Card): Problem | undefined {
 
 /** IR129, IR130, IR132 and IR511. */
 export function checkLooks(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const card of allCards(definition)) {
     const dragged = isPage(card) ? undefined : dragProblem(definition, card);
     if (dragged !== undefined) out.push(dragged);
     const props = card.props?.properties ?? {};
     if ((MUST_BE_READ as readonly string[]).includes(card.name)) {
       for (const name of ['clamp', 'truncate']) {
-        if (name in props) out.push(error('IR129', `"${card.name}" has a setting "${name}", which cuts its words short. Its full words must be read.`, `${card.file}: props.${name}`, `Remove "${name}" from "${card.name}". Clamp and truncate belong on text, quotes and dates, where the full words can be reached another way.`));
+        if (Object.hasOwn(props, name)) out.push(error('IR129', `"${card.name}" has a setting "${name}", which cuts its words short. Its full words must be read.`, `${card.file}: props.${name}`, `Remove "${name}" from "${card.name}". Clamp and truncate belong on text, quotes and dates, where the full words can be reached another way.`));
       }
     }
     if ('tone' in props && isLink(card)) {
-      const source = definition.sources[card.name]?.['web'];
+      const source = ownValue(definition.sources, card.name)?.['web'];
       if (source !== undefined && source !== '' && !/(^|[\s'"`])underline([\s'"`]|$)/.test(source)) {
         out.push(error('IR132', `"${card.name}" takes a tone but its web code never underlines it. Colour alone must not mark a link.`, `${card.file}: props.tone`, `Draw the link with an underline (the "underline" class), or remove "tone" from "${card.name}".`));
       }
@@ -553,16 +553,16 @@ const TEXT_SURFACES = ['--color-surface', '--field-surface', '--color-raised', '
 const isData = (step: string): boolean => /^data-\d+$/.test(step);
 
 /**
- * IR513: a data colour used as words, where it is not readable. A data colour is always allowed as a fill with its own text colour.
+ * IR513: a data colour used as words, or as a toggle button's symbol, where it is not readable. A data colour is always allowed as a fill with its own text colour.
  * As the colour of words it must reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand. A tone bound to data through `tone-for`
  * can be any data step, so all of them must pass.
  */
 export function checkDataText(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   const tone = definition.scales['tone'];
   if (tone === undefined) return out;
   const dataSteps = tone.steps.map(String).filter(isData);
-  const fails = (step: string): string[] => {
+  const fails = (step: string, least: number): string[] => {
     const setting = stepSetting(tone, step);
     const failing: string[] = [];
     for (const [id, tokens] of Object.entries(definition.brands)) {
@@ -572,39 +572,42 @@ export function checkDataText(definition: Definition): Problem[] {
         if (text === undefined || under === undefined) continue;
         const page = surface === '--color-surface' ? undefined : resolveToken('--color-surface', tokens, definition.sharedTokens);
         const measured = measureContrast(text, under, page);
-        if (measured.kind === 'ratio' && measured.ratio < 4.5 && !failing.includes(id)) failing.push(id);
+        if (measured.kind === 'ratio' && measured.ratio < least && !failing.includes(id)) failing.push(id);
       }
     }
     return failing;
   };
+  const toneSettings = settingsWith(setting => setting.scale === 'tone');
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
-      const used = visit.node.use === undefined ? undefined : definition.entries[visit.node.use];
+      const used = visit.node.use === undefined ? undefined : ownValue(definition.entries, visit.node.use);
       // The use's own settings, and those it sets on the handled parts of a composition (0053), which meet the same floor.
       const sets: { block: typeof used; props: Readonly<Record<string, unknown>>; at: string }[] = [{ block: used, props: visit.node.props ?? {}, at: `${visit.where}.props` }];
       if (used !== undefined && used.kind !== 'coded' && typeof visit.node.reach === 'object' && visit.node.reach !== null) {
         const parts = handledParts(used.composition);
         for (const [handle, settings] of Object.entries(visit.node.reach)) {
           const part = parts.get(handle);
-          if (part?.use !== undefined && typeof settings === 'object' && settings !== null) sets.push({ block: definition.entries[part.use], props: settings, at: `${visit.where}.reach.${handle}` });
+          if (part?.use !== undefined && typeof settings === 'object' && settings !== null) sets.push({ block: ownValue(definition.entries, part.use), props: settings, at: `${visit.where}.reach.${handle}` });
         }
       }
       for (const { block, props, at: base } of sets)
       // Every setting that takes the tone scale colours words or a line: `tone`, and the tones of one part, such as `numbertone`.
-      for (const [name, wanted] of Object.entries(block?.props?.properties ?? {})) {
-        const value = props[name];
-        if (wanted.scale !== 'tone' || value === undefined) continue;
+      for (const name of toneSettings(block)) {
+        const value = ownValue(props, name);
+        if (value === undefined) continue;
         const at = `${base}.${name}`;
+        // A toggle button's own tones colour its symbol, which is a shape: 3 to 1, not the 4.5 of words (0083).
+        const least = block?.name === 'toggle-button' && (name === 'icontone' || name === 'pressedtone') ? 3 : 4.5;
         if (isBind(value)) {
           if (value.via !== 'tone-for') continue;
-          const bad = dataSteps.filter(step => fails(step).length > 0);
+          const bad = dataSteps.filter(step => fails(step, least).length > 0);
           if (bad.length > 0) {
             out.push(error('IR513', `"${card.name}" colours words with a tone chosen by "tone-for", which can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not readable as words in every brand.`, at, 'Use tone-for on a fill (a badge, an avatar, a dot) where every data colour is allowed, or make each data colour reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand.'));
           }
           continue;
         }
         if (typeof value !== 'string' || !isData(value)) continue;
-        const failing = fails(value);
+        const failing = fails(value, least);
         if (failing.length > 0) {
           out.push(error('IR513', `"${card.name}" colours words with the data colour "${value}" in "${name}", which is not readable as words (4.5) in ${failing.length === 1 ? 'brand' : 'brands'} ${quoteList(failing)}.`, at, `Use the data colour as a fill with "fill: ${value}" (it brings its own text colour), or use a tone such as "text", "muted" or "action" for words.`));
         }
@@ -616,7 +619,7 @@ export function checkDataText(definition: Definition): Problem[] {
 
 /** IR128: two `bar` blocks held to the same edge in one page or composition. The second would cover the first. */
 function checkBars(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const card of allCards(definition)) {
     const seen = new Map<string, string>();
     walkCard(definition, card, visit => {
@@ -640,11 +643,11 @@ export function stepProblem(definition: Definition, block: string, name: string,
   const rename = definition.renames.find(entry => entry.block === block && entry.setting === name);
   // A setting whose old name now means something else (a button's `size` was its density and is now its type size):
   // an old value that is not a step of the new meaning is still the old setting.
-  if (rename?.to !== undefined && (typeof value === 'string' || typeof value === 'number') && String(value) in rename.old && !(wanted.enum ?? []).map(String).includes(String(value))) {
+  if (rename?.to !== undefined && (typeof value === 'string' || typeof value === 'number') && Object.hasOwn(rename.old, String(value)) && !(wanted.enum ?? []).map(String).includes(String(value))) {
     return movedSettingProblem(definition, block, name, value, at, card);
   }
-  if (rename !== undefined && rename.to === undefined && (typeof value === 'string' || typeof value === 'number') && String(value) in rename.old) {
-    const now = rename.old[String(value)];
+  if (rename !== undefined && rename.to === undefined && (typeof value === 'string' || typeof value === 'number') && Object.hasOwn(rename.old, String(value))) {
+    const now = ownValue(rename.old, String(value));
     return warning(
       'IR131',
       `"${card}" gives "${block}" the old step name "${String(value)}" for "${name}". It is now step ${String(now)}.`,

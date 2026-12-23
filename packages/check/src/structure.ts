@@ -1,8 +1,8 @@
-import { aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate } from '@inregister/definition';
+import { childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
-import { checkCardFormats, checkLiteralFormat } from './formats.ts';
-import { error, plainIssues, quoteList, warning, IMAGE_LINK_FIX } from './problem.ts';
+import { checkCardFormats, checkChanging, checkLiteralFormat } from './formats.ts';
+import { error, plainIssues, problemList, quoteList, quoteNames, warning, IMAGE_LINK_FIX } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { picksFrom } from './picks.ts';
@@ -10,6 +10,12 @@ import { closestNames } from './suggest.ts';
 import { checkTogetherRules, nodeTogetherProblems, togetherProblems } from './together.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
+import { closestIn } from './lookup.ts';
+
+/** What the check and the door both say of a file, or a part of a change, that nests too deep. */
+export function nestsTooDeep(where: string): Problem {
+  return error('IR182', `This nests more than ${MOST_NESTED} deep, counting each list and group inside another, so nothing in it was read.`, where, 'Register the inner parts as blocks of their own and place them by name. A page of ordinary blocks nests about 30 deep.');
+}
 
 /**
  * Shared list and structure.
@@ -40,6 +46,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR136 a use of a block breaks a rule of its card's `together`: a setting without the one it needs, or two that fight, such as
  *       `density` and `tap` (0038). A node's own `otherwise`, `enterOn` and `stagger` are held the same way. The one
  *       mechanism for settings on one use; it lives in together.ts (0039)
+ * IR180 `fixedAtBuild` in inregister.json is not true, false or a list of blocks that exist (0089)
  * IR139 a card takes `opens` (where a link opens, 0048) but is no link: its web code draws no `<a>`, or a composite hands the
  *       setting to nothing; or `opens` is not `here | new`, or the card has no `newwindowlabel` word to say a new window opens
  * IR140 a node's `print` is not show, hide or only, or a card's `print` is not prints or hidden (0032)
@@ -51,6 +58,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  *       `blocks/` folder. Both are read as they are today for this release (a warning); a later release refuses them
  * IR179 two spacers in a row, in one list of a composition (a warning): the room between sections is the brand's rhythm (#296)
  * IR178 a block holds itself, straight or through other blocks, so it could never finish drawing (0066)
+ * IR183 a list with the steps look holds something that is not a button (0087)
  * IR144 a node repeated by `each` has no `key`, or its `key` is not a binding, or a node has a `key` and no `each` (0053). The
  *       page drawer keeps each item by its key, so a list that changes keeps the elements, focus and typing of the items that stay
  *
@@ -59,12 +67,14 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR606 (contract area) is raised here too: a page hands a block data from a call, and the call does not give what the block expects.
  */
 export function checkStructure(definition: Definition): Problem[] {
-  const out: Problem[] = definition.loadProblems.map(problem =>
-    error('IR100', `The definition could not be read cleanly: ${problem}.`, 'definition', 'Fix this first. Other results may change once it is fixed.'),
-  );
+  const out = problemList();
+  for (const problem of definition.loadProblems) out.push(error('IR100', `The definition could not be read cleanly: ${problem}.`, 'definition', 'Fix this first. Other results may change once it is fixed.'));
+  for (const where of definition.tooDeep ?? []) out.push(nestsTooDeep(where));
   checkManifestKeys(definition, out);
+  checkFixedAtBuild(definition, out);
   checkOldNames(definition, out);
   checkHoldsItself(definition, out);
+  const fieldSettings = settingsWith(setting => setting.format === 'field');
   for (const card of allCards(definition)) {
     checkAtom(card, out);
     checkChildren(card, out);
@@ -72,7 +82,7 @@ export function checkStructure(definition: Definition): Problem[] {
     checkTogetherRules(card, out);
     checkCardPrint(card, out);
     checkOpens(definition, card, out);
-    checkParts(definition, card, out);
+    checkParts(definition, card, fieldSettings, out);
     checkHandles(card, out);
     checkSpacerRuns(card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
@@ -137,7 +147,7 @@ function checkHandles(card: Card, out: Problem[]): void {
 /** Blocks that own what they hold by name, beside the `stable` and `keyed` ones (0022, 0051). */
 const OWNERS_BY_NAME = new Set(['list', 'term-list', 'table']);
 
-/** A field, or a setting that points at one, and the part it sits in (`''` outside every part). */
+/** A setting that points at a field, and the part it sits in (`''` outside every part). */
 interface PartPlaced {
   readonly key: string;
   readonly shown: string;
@@ -152,8 +162,9 @@ interface PartPlaced {
  * reasons 0022 refused a shadow root per block. A field and the label, hint or error that points at it must be on the same
  * side of every edge, or the browser cannot tie them together.
  */
-function checkParts(definition: Definition, card: Card, out: Problem[]): void {
-  const fields: PartPlaced[] = [];
+function checkParts(definition: Definition, card: Card, fieldSettings: ReturnType<typeof settingsWith>, out: Problem[]): void {
+  /** The parts each field sits in, by what the field is called. */
+  const fields = new Map<string, Set<string>>();
   const pointers: PartPlaced[] = [];
   const keyOf = (value: unknown): { key: string; shown: string } => (isBind(value) ? { key: `bind:${value.$bind}`, shown: value.$bind } : { key: `value:${String(value)}`, shown: String(value) });
   const walk = (nodes: readonly CompositionNode[], where: string, owner: string | undefined, part: string): void => {
@@ -174,13 +185,16 @@ function checkParts(definition: Definition, card: Card, out: Problem[]): void {
         }
         if (node.part === true) inside = here;
       }
-      const used = node.use === undefined ? undefined : definition.entries[node.use];
+      const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
       if (used !== undefined) {
         const settings = used.props?.properties ?? {};
         const given: Readonly<Record<string, unknown>> = node.props ?? {};
-        if ('field' in settings && given['field'] !== undefined) fields.push({ ...keyOf(given['field']), block: used.name, where: here, part: inside });
-        for (const [name, setting] of Object.entries(settings)) {
-          if (setting.format === 'field' && given[name] !== undefined) pointers.push({ ...keyOf(given[name]), block: used.name, where: `${here}.props.${name}`, part: inside });
+        if ('field' in settings && given['field'] !== undefined) {
+          const { key } = keyOf(given['field']);
+          fields.set(key, (fields.get(key) ?? new Set()).add(inside));
+        }
+        for (const name of fieldSettings(used)) {
+          if (ownValue(given, name) !== undefined) pointers.push({ ...keyOf(ownValue(given, name)), block: used.name, where: `${here}.props.${name}`, part: inside });
         }
       }
       const owns = used !== undefined && used.kind === 'coded' && (used.children === 'stable' || used.children === 'keyed' || OWNERS_BY_NAME.has(used.name));
@@ -190,8 +204,8 @@ function checkParts(definition: Definition, card: Card, out: Problem[]): void {
   };
   walk(card.composition ?? [], `${card.file}: composition`, undefined, '');
   for (const pointer of pointers) {
-    const matches = fields.filter(field => field.key === pointer.key);
-    if (matches.length === 0 || matches.some(field => field.part === pointer.part)) continue;
+    const parts = fields.get(pointer.key);
+    if (parts === undefined || parts.has(pointer.part)) continue;
     out.push(
       error(
         'IR141',
@@ -219,7 +233,7 @@ function checkOpens(definition: Definition, card: Card, out: Problem[]): void {
   if (card.text?.['newwindowlabel'] === undefined) {
     out.push(error('IR139', `"${card.name}" takes "opens" but has no "newwindowlabel" word, so a new window could not be told.`, `${card.file}: text`, 'Add the word "newwindowlabel", not required, and a "together" rule: { "if": { "opens": "new" }, "needs": "newwindowlabel" }.'));
   }
-  const source = card.kind === 'coded' ? definition.sources[card.name]?.['web'] : undefined;
+  const source = card.kind === 'coded' ? ownValue(definition.sources, card.name)?.['web'] : undefined;
   // A released library's code is locked and not read again (empty here), so only code that is read is held.
   const drawsLink = source === undefined || source === '' ? true : /(?:inner|createElement)\(\s*['"]a['"]\s*\)/.test(source);
   const handsOn = card.kind === 'coded' || JSON.stringify(card.composition ?? []).includes('props.opens');
@@ -249,6 +263,24 @@ function checkManifestKeys(definition: Definition, out: Problem[]): void {
   unknown('', definition.manifest, MANIFEST_KEYS);
   unknown('state', definition.manifest.state, MANIFEST_STATE_KEYS);
   unknown('smallWords', definition.manifest.smallWords, MANIFEST_SMALL_WORDS_KEYS);
+  unknown('fixedAtBuild', definition.manifest.fixedAtBuild, MANIFEST_FIXED_KEYS);
+}
+
+/** IR180: `fixedAtBuild` is true, false or `{ "keep": [names of blocks] }` (0089), so a name kept is one that exists. */
+function checkFixedAtBuild(definition: Definition, out: Problem[]): void {
+  const chosen: unknown = definition.manifest.fixedAtBuild;
+  if (chosen === undefined || typeof chosen === 'boolean') return;
+  const where = 'inregister.json: fixedAtBuild';
+  const keep = typeof chosen === 'object' && chosen !== null && !Array.isArray(chosen) ? ((chosen as { keep?: unknown }).keep ?? []) : undefined;
+  if (!Array.isArray(keep) || keep.some(name => typeof name !== 'string')) {
+    out.push(error('IR180', '"fixedAtBuild" in inregister.json is not true, false or a list of blocks to keep.', where, 'Write true, or { "keep": ["switch"] } to name blocks your own code places.'));
+    return;
+  }
+  for (const name of keep as string[]) {
+    if (Object.hasOwn(definition.entries, name)) continue;
+    const close = closestNames(name, Object.keys(definition.entries))[0];
+    out.push(error('IR180', `"fixedAtBuild" keeps "${name}", which is not a block here.`, `${where}.keep`, close === undefined ? 'Name a block that exists, or take it out of "keep".' : `Did you mean "${close}"?`));
+  }
 }
 
 function checkAtom(card: Card, out: Problem[]): void {
@@ -282,14 +314,42 @@ function checkChildren(card: Card, out: Problem[]): void {
 }
 
 function describe(definition: Definition, name: string): string {
-  const purpose = definition.entries[name]?.purpose;
-  return purpose === undefined ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
+  const purpose = ownValue(definition.entries, name)?.purpose;
+  return typeof purpose !== 'string' ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
+}
+
+/** What is asked of the whole list for each name that is not on it, worked out once: a change may ask for many. */
+interface Known {
+  readonly aliases: ReadonlyMap<string, string>;
+  readonly blocks: readonly string[];
+}
+const knownIn = new WeakMap<Definition, Known>();
+
+function known(definition: Definition): Known {
+  let found = knownIn.get(definition);
+  if (found === undefined) {
+    const blocks = Object.values(definition.entries).filter(entry => entry.level !== 'page').map(entry => entry.name);
+    found = { aliases: aliasOwners(definition), blocks };
+    knownIn.set(definition, found);
+  }
+  return found;
+}
+
+/** The blocks with the closest names, but for the card that asks. One more is looked for, so leaving that one out still gives three. */
+function closestBlocks(definition: Definition, use: string, asking: string): readonly string[] {
+  return closestIn(definition, use, known(definition).blocks, 4).filter(name => name !== asking).slice(0, 3);
 }
 
 function unknownUse(visit: Visit, use: string): Problem {
   const { definition, card, where } = visit;
+  // A block a recipe gives, not registered here yet: name the recipe and how to bring it in.
+  const recipe = definition.fromRecipe !== undefined && Object.hasOwn(definition.fromRecipe, use) ? definition.fromRecipe[use] : undefined;
+  if (recipe !== undefined) {
+    const which = recipe === use ? 'It is a recipe' : `It comes with the recipe "${recipe}"`;
+    return error('IR101', `"${card.name}" uses a block called "${use}", which is not in the shared list. ${which}, not registered here yet.`, where, `Call get "${recipe}", then send every card it gives with register, in this same change.`);
+  }
   // Another name for something that exists: say which block is meant.
-  const real = aliasOwner(definition, use);
+  const real = known(definition).aliases.get(use);
   if (real !== undefined) {
     return error('IR101', `"${card.name}" uses a block called "${use}", which is not in the shared list. "${use}" is another name for "${real}".`, where, `Use ${describe(definition, real)}.`);
   }
@@ -300,10 +360,7 @@ function unknownUse(visit: Visit, use: string): Problem {
     const blocks = (left.use ?? []).length > 0 ? ` The list has ${(left.use ?? []).map(name => describe(definition, name)).join(', ')}.` : '';
     return error('IR120', `"${card.name}" asks for ${named}, which is left out of the shared list on purpose. ${left.reason}`, where, `${left.instead}${blocks}`);
   }
-  const allowed = Object.values(definition.entries)
-    .filter(entry => entry.level !== 'page' && entry.name !== card.name)
-    .map(entry => entry.name);
-  const close = closestNames(use, allowed);
+  const close = closestBlocks(definition, use, card.name);
   const fix =
     close.length > 0
       ? `Use a block that already exists. The closest ${close.length === 1 ? 'is' : 'are'} ${close.map(name => describe(definition, name)).join(', ')}.`
@@ -326,14 +383,16 @@ function checkNode(visit: Visit, out: Problem[]): void {
     checkOutlet(visit, node.outlet, out);
     return;
   }
-  const used = node.use === undefined ? undefined : definition.entries[node.use];
+  const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
   if (used === undefined) {
     out.push(unknownUse(visit, node.use ?? ''));
     return;
   }
   checkLevel(visit, used, out);
   checkProps(visit, used, out);
+  checkChanging(visit, used, out);
   checkSlots(visit, used, out);
+  checkSteps(visit, used, out);
   checkEvents(visit, used, out);
   checkEach(visit, out);
   checkWhen(visit, out);
@@ -399,7 +458,7 @@ function checkContainer(visit: Visit, out: Problem[]): void {
 
 function checkOutlet(visit: Visit, outlet: string, out: Problem[]): void {
   const slots = visit.card.slots ?? [];
-  if (slots.includes(outlet)) return;
+  if (hasSlot(slots, outlet)) return;
   const fix = slots.length > 0 ? `Use one of ${quoteList(slots)}, or add "${outlet}" to the card's slots.` : `Add "${outlet}" to the card's slots.`;
   out.push(error('IR108', `"${visit.card.name}" marks a place for a slot called "${outlet}", but its card does not list that slot.`, visit.where, fix));
 }
@@ -471,7 +530,7 @@ function checkHoldsItself(definition: Definition, out: Problem[]): void {
         const key = [...loop.slice(0, -1)].sort().join(' ');
         if (named.has(key)) continue;
         named.add(key);
-        const first = definition.entries[next];
+        const first = ownValue(definition.entries, next);
         out.push(
           error(
             'IR178',
@@ -496,12 +555,41 @@ function capital(text: string): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
 
+/** IR183: a list with the steps look holds buttons only (0087), written there or asked for by a variant that sets the look. */
+function checkSteps(visit: Visit, used: Card, out: Problem[]): void {
+  const { definition, card, node, where } = visit;
+  if (used.name !== 'list') return;
+  const asked = node.props?.['variant'];
+  const variant = Object.values(definition.variants ?? {}).flatMap(set => (set.block === 'list' ? variantKeys(set).map((key, at) => ({ key, settings: Object.values(set.variants)[at]?.settings })) : [])).find(one => one.key === asked);
+  if ((node.props?.['look'] ?? variant?.settings?.['look']) !== 'steps') return;
+  for (const [slot, items] of Object.entries(node.slots ?? {})) {
+    items.forEach((item, index) => {
+      if (item.use === 'button') return;
+      const what = item.use === undefined ? 'an outlet, which could hold anything' : `a "${item.use}"`;
+      out.push(error('IR183', `"${card.name}" puts ${what} in a list with the steps look. Each step is a button: only a button gets a number, a ring and a done check.`, `${where}.slots.${slot}[${index}]`, 'Place each step as a "button", with "done" and "donelabel" on a done one. For steps that are only read, use a numbered list with no look.'));
+    });
+  }
+}
+
+/** The settings a page may leave out of a composition. Read by every node of the card, so worked out once for it. */
+const optionalIn = new WeakMap<Card, ReadonlySet<string>>();
+
+function optionalSettings(card: Card): ReadonlySet<string> {
+  let found = optionalIn.get(card);
+  if (found === undefined) {
+    const required = new Set(isPage(card) ? [] : (card.props?.required ?? []));
+    found = new Set(isPage(card) ? [] : Object.keys(card.props?.properties ?? {}).filter(name => !required.has(name)));
+    optionalIn.set(card, found);
+  }
+  return found;
+}
+
 function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   const { card, node, where } = visit;
   const known = used.props?.properties ?? {};
   const given = node.props ?? {};
   for (const [name, value] of Object.entries(given)) {
-    const wanted = known[name];
+    const wanted = ownValue(known, name);
     const at = `${where}.props.${name}`;
     if (wanted === undefined) {
       const local = passedLocal(used, name, card.name, at);
@@ -514,9 +602,9 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
         out.push(moved);
         continue;
       }
-      const names = Object.keys(known);
+      const names = quoteNames(known);
       const linkSetting = used.name === 'image' && ['fullsize', 'opens', 'newwindowlabel'].includes(name);
-      const fix = linkSetting ? IMAGE_LINK_FIX : names.length > 0 ? `"${used.name}" accepts ${quoteList(names)}.` : `"${used.name}" has no settings. Remove this one.`;
+      const fix = linkSetting ? IMAGE_LINK_FIX : names !== '' ? `"${used.name}" accepts ${names}.` : `"${used.name}" has no settings. Remove this one.`;
       out.push(error('IR105', `"${card.name}" gives "${used.name}" a setting called "${name}", which it does not accept.`, at, fix));
       continue;
     }
@@ -527,11 +615,11 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
     out.push(error('IR215', `"${card.name}" uses "${used.name}" as disabled but gives no reason. A person who cannot press it must be told why.`, `${where}.props.disabled`, `Give "${used.name}" a "reason" text, such as the step that has to come first.`));
   }
   // A value bound to a setting of the composition the page may leave out is not known to be given (IR136).
-  const optional = isPage(card) ? new Set<string>() : new Set(Object.keys(card.props?.properties ?? {}).filter(name => !(card.props?.required ?? []).includes(name)));
+  const optional = optionalSettings(card);
   const mayBeLeftOut = (value: unknown): boolean => isBind(value) && !isShaped(value) && value.$bind.startsWith('props.') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
   out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut));
   for (const name of used.props?.required ?? []) {
-    if (name in given) continue;
+    if (Object.hasOwn(given, name)) continue;
     out.push(error('IR106', `"${card.name}" uses "${used.name}" without "${name}", which it needs.`, where, `Give "${used.name}" a value for "${name}".`));
   }
 }
@@ -586,7 +674,7 @@ function checkBoundProp(visit: Visit, used: Card, name: string, bind: Bind, want
     );
     return;
   }
-  const dataItem = isPage(card) && path.startsWith('data.') ? card.data?.[path.split('.')[1] ?? ''] : undefined;
+  const dataItem = isPage(card) && path.startsWith('data.') ? ownValue(card.data, path.split('.')[1] ?? '') : undefined;
   const callName = dataItem?.call;
   if (dataItem?.map !== undefined) {
     out.push(
@@ -623,7 +711,7 @@ function checkBoundProp(visit: Visit, used: Card, name: string, bind: Bind, want
 function checkSlots(visit: Visit, used: Card, out: Problem[]): void {
   const slots = used.slots ?? [];
   for (const name of Object.keys(visit.node.slots ?? {})) {
-    if (slots.includes(name)) continue;
+    if (hasSlot(slots, name)) continue;
     const fix = slots.length > 0 ? `"${used.name}" has ${quoteList(slots)}.` : `"${used.name}" cannot hold other blocks. Put them next to it instead.`;
     out.push(error('IR107', `"${visit.card.name}" puts blocks in a slot called "${name}" of "${used.name}", which has no such slot.`, `${visit.where}.slots.${name}`, fix));
   }
@@ -632,11 +720,11 @@ function checkSlots(visit: Visit, used: Card, out: Problem[]): void {
 function checkEvents(visit: Visit, used: Card, out: Problem[]): void {
   const { definition, card, node, where } = visit;
   // The events the behaviours on the node raise are heard the same way as the atom's own (0053).
-  const raised = Object.assign({}, ...(node.behaviours ?? []).map(use => definition.behaviours?.[use.use]?.raises ?? {})) as Record<string, Schema>;
+  const raised = Object.assign({}, ...(node.behaviours ?? []).map(use => ownValue(definition.behaviours, use.use)?.raises ?? {})) as Record<string, Schema>;
   const events = { ...raised, ...used.events };
   for (const [name, written] of Object.entries(node.on ?? {})) {
     const on = `${where}.on.${name}`;
-    const carries = events[name];
+    const carries = ownValue(events, name);
     if (carries === undefined) {
       const names = Object.keys(events);
       const fix = names.length > 0 ? `"${used.name}" raises ${quoteList(names)}.` : `"${used.name}" raises no events. Remove this.`;
@@ -668,9 +756,9 @@ function checkStep(visit: Visit, ref: OnRef, carries: Schema | undefined, at: st
     checkOwnRef({ ...visit.scope, ...(carries === undefined ? {} : { event: carries }) }, ref, at, out);
     return;
   }
-  const action = definition.contract.actions[ref.action];
+  const action = ownValue(definition.contract.actions, ref.action);
   if (action === undefined) {
-    const close = closestNames(String(ref.action), Object.keys(definition.contract.actions));
+    const close = closestIn(definition, String(ref.action), definition.contract.actions);
     const fix = close.length > 0 ? `Use an action that exists. The closest are ${quoteList(close)}.` : 'Add the action to an owner in state/<owner>.json first.';
     out.push(error('IR110', `"${card.name}" asks for an action called "${String(ref.action)}", which does not exist.`, at, fix));
     return;
@@ -705,7 +793,7 @@ function checkArgs(scope: Scope, ref: ActionRef, takes: Schema | undefined, at: 
   const args = ref.args ?? {};
   const known = takes?.properties ?? {};
   for (const [name, value] of Object.entries(args)) {
-    const wanted = known[name];
+    const wanted = ownValue(known, name);
     const given = isBind(value) ? bindShape(scope, value, `${at}.args.${name}`, out) : undefined;
     if (takes === undefined) continue;
     if (wanted === undefined) {
@@ -718,7 +806,7 @@ function checkArgs(scope: Scope, ref: ActionRef, takes: Schema | undefined, at: 
     }
   }
   for (const name of takes?.required ?? []) {
-    if (!(name in args)) out.push(error('IR113', `The action "${ref.action}" needs "${name}", but it is not handed over.`, at, `Add "${name}" to the args.`));
+    if (!Object.hasOwn(args, name)) out.push(error('IR113', `The action "${ref.action}" needs "${name}", but it is not handed over.`, at, `Add "${name}" to the args.`));
   }
 }
 
@@ -726,7 +814,7 @@ function checkEach(visit: Visit, out: Problem[]): void {
   const { card, node, outer, where, definition, parent } = visit;
   if (node.each === undefined && node.as === undefined) {
     // A block keyed to an item of the composition whose slot it sits in is that composition's to read (0057, IR352).
-    const used = parent?.node.use === undefined ? undefined : definition.entries[parent.node.use];
+    const used = parent?.node.use === undefined ? undefined : ownValue(definition.entries, parent.node.use);
     if (used !== undefined && parent !== undefined && picksFrom(used, parent.slot)) return;
     if (node.key !== undefined) out.push(error('IR144', `A node in "${card.name}" has a "key" but does not repeat.`, `${where}.key`, 'Remove "key", or add "each" and "as" for the list it repeats over.'));
     return;

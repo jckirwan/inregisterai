@@ -188,11 +188,11 @@ Search the shared list by what you need.
 |---|---|
 | `query` (string) | Words such as `download link`. Matches names, other names and purposes |
 
-The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), each with its settings, words, slots and events (so nobody opens a generated file to learn them), or the reason a name was left out on purpose. A coded block that is registered on this registry and is not in the release is marked `registered here, not in the release`: a site built on the release cannot draw it. It never writes.
+The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), each with its settings, words, slots and events (so nobody opens a generated file to learn them), or the reason a name was left out on purpose. Behaviours, formatters, recipes and variant sets that fit are named too. A coded block that is registered on this registry and is not in the release is marked `registered here, not in the release`: a site built on the release cannot draw it. It never writes.
 
 ### `get`
 
-Read entries by name.
+Read entries by name. Whatever `find` names, `get` gives. A behaviour comes with what it reads and raises, what it needs beside it, and one use taken from a composition. A formatter comes with its cases and one use. A name left out on purpose comes with what to use in its place. Where a formatter has the name of a block, as `list` does, both are given.
 
 | Input | |
 |---|---|
@@ -222,6 +222,7 @@ Hand over a change. It is checked first. A change that would add a problem is re
 | `assets` | `assets.fonts`: a list of font entries, each `{ name, kind: "font", family, fallback: "sans", "serif" or "mono", display?: "swap" or "optional", licence, faces }`. Each face is `{ file, weight, style, stretch?, unicodeRange?, subset? }` and `file` is the SHA-256 of a WOFF2 file already stored (sent in `files`, or uploaded to `PUT /assets/files`). A font the site loads itself is `{ name, kind: "font", family, fallback, licence, loaded: "site", variable? }` with no faces: a brand may then name its family with no warning, and `variable` is the CSS variable the site's loader sets, such as `--font-inter`. The name has the same rule as an icon set's and the entry becomes `assets/<name>.json`. An entry over 2 MB is refused. `assets.images`: a list of image entries, each `{ name, kind: "image", variants, alt?, decorative?, licence }`. A variant is `{ file, width, height }`, and `file` is the SHA-256 of a file already uploaded. `variants.default` is required, and a key that is a brand id is that brand's own picture. Give `alt` (a shared word key, in every language) or `decorative: true`, never neither. The check refuses a missing file (IR818), an SVG that could run code (IR820) and a missing alt (IR821). `assets.iconSets`: a list of icon sets, each `{ name, kind: "icon-set", style: "line" or "fill", viewBox, licence, icons, aliases?, flip? }`. `icons[name]` is a list of `[element, { attribute: value }]`. The name is lowercase letters, digits and hyphens, and becomes `assets/<name>.json`. A set over 2 MB is refused. The check refuses scripts and other unsafe drawing (IR801). A brand then picks the set with `--icon-set`, and a page may pin one icon as `set:name` |
 | `files` | Font (WOFF2) and image (PNG, JPEG, WebP, AVIF, SVG) files, each `{ base64 }`. Each goes through the same door as `PUT /assets/files`: what it is comes from its bytes, an SVG that could run code is refused, and the size limit is the same. Each is stored under the SHA-256 of its bytes, which the answer gives, before the rest of the change is checked, so an entry in the same call may name it. A stored file stays stored when the rest of the change is refused; the check then names it (IR826) until something uses it or it is removed. Over HTTP the whole call is held to 2 MB, so a file over about 1.5 MB goes through `PUT /assets/files` instead |
 | `state`, `actions`, `calls` | Contract items by name. `null` removes one |
+| `helpers` | The site's own helpers by name, such as `stock.tone`: steps made of the product's helpers, with worked cases the door runs. Never code, so any writer may send one. `null` removes one, and one a page still uses is refused. See [a helper of your own](definition-format.md#a-helper-of-your-own) |
 | `locks` | The owner's locks, written to `locks.json`: `locks[composition]["<handle>.<setting>"] = why it is locked`. Each composition given replaces its locks, and `null` lifts them; when none are left the file is removed. Only the maintainer may send it (IR905). Each lock is held to IR307, and every page is checked again, so a lock that a use already breaks is refused (IR308) and names the use. See [the definition format](definition-format.md#the-owner-locks-a-setting) |
 
 Placed blocks may be written in the shorthand: `{ "text": { "tone": "muted", "text": "#docs.hello" } }`. See [the definition format](definition-format.md#the-shorthand).
@@ -299,6 +300,8 @@ How it goes: the tool registers itself at `/register` and sends the browser to `
 | `/try/brand` | 30 a minute per address. Over it: `429` |
 | Sign-ins waiting at once | 20 per tool, 2000 in all. Registered tools: 1000. Over it: `temporarily_unavailable` |
 | Bodies | MCP and content 2 MB, sign-in 16 KB, `/try/brand` 2 KB |
+| One change | At most 2,000 cards, edits and removals together, and 8 MB, refused before the check reads it. Through MCP the 2 MB of a body comes first. Send a larger one in parts, the cards others are made of first |
+| Problems | A change that brings more than 10,000 is refused in one sentence. Send a few of its cards to see what the check says of them |
 
 On a hosted service the address of a caller is the last entry of `X-Forwarded-For`, the one the proxy added. There is no limit on reading pages.
 

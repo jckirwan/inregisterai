@@ -1,0 +1,8 @@
+{
+  "story": "An owner kept an atom for their own code in a fixed build, and spelled its name wrong, so it would have been left out.",
+  "manifest": {
+    "fixedAtBuild": {
+      "keep": ["slidr"]
+    }
+  }
+}

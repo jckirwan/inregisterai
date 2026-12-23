@@ -9,6 +9,10 @@ const OPEN = new WeakMap<Document, HTMLElement[]>();
  * stays open until the page says, and the page stays the one owner of whether it is open. `besides` names a part that counts as
  * inside too, such as the button that opened it: a press on it is not a press outside, and Escape on it puts the atom away.
  *
+ * A panel that a button opened (one with `besides`) is also put away when focus moves from it, or from its button, to
+ * something else on the page, as a Tab past its end does. Left open it would lie over what has focus (WCAG 2.4.11). It counts as
+ * a press outside, so `outside: false` holds it too.
+ *
  * With focus nowhere (a person tabbed out of it, or the page took focus away), Escape on the page still asks to put it away, so an
  * open atom is never stuck until a press outside.
  *
@@ -74,7 +78,14 @@ export const behaviour: Behaviour = {
       if (target !== null && besides?.contains(target) === true) isOutside = false;
       if (isOutside) context.raise('dismiss', { reason: 'outside' });
     };
+    const inside = (node: EventTarget | null): boolean => node instanceof Node && (element.contains(node) || besides?.contains(node) === true);
+    // Focus in, not out: by now focus has landed, so what puts focus back sees where it went.
+    const onFocus = (event: FocusEvent): void => {
+      if (!active || !outside || besides === null || dialog() !== null) return;
+      if (inside(event.relatedTarget) && !inside(event.target)) context.raise('dismiss', { reason: 'outside' });
+    };
     const doc = element.ownerDocument;
+    doc.addEventListener('focusin', onFocus, true);
     doc.addEventListener('pointerdown', onPointer, true);
     doc.addEventListener('keydown', onPageKey);
     element.addEventListener('keydown', onKey);
@@ -100,6 +111,7 @@ export const behaviour: Behaviour = {
       detach() {
         OPEN.set(doc, (OPEN.get(doc) ?? []).filter(one => one !== element));
         besides?.removeEventListener('keydown', onKey);
+        doc.removeEventListener('focusin', onFocus, true);
         doc.removeEventListener('pointerdown', onPointer, true);
         doc.removeEventListener('keydown', onPageKey);
         element.removeEventListener('keydown', onKey);

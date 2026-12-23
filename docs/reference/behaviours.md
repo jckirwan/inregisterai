@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 27 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 32 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -14,15 +14,17 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [anchor-position](#anchor-position) | Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It can be as wide as the part. It follows the part as the page scrolls or the screen changes size. While placed it sits in the browser's top layer, so nothing on the page clips it or draws over it. When it opens beside a button that opens it, such as a menu button, and any of that button is out of sight, the page scrolls by the least that brings it in, without animation; a button in view does not move. |
 | [dialog-role](#dialog-role) | Makes the atom a dialog that does not hold the page, such as the panel a popover opens, so a screen reader says what it is and what names it. It is named by the button that opens it, and focus may rest on it when it holds nothing to press. It moves no focus itself: put focus-restore with into beside it. |
 | [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. |
-| [dismiss](#dismiss) | Lets a person put away what the atom shows, with Escape or a press outside it. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. A part that sits beside what opened it, as a submenu does, is put away by the arrow toward the start too. |
+| [dismiss](#dismiss) | Lets a person put away what the atom shows, with Escape or a press outside it. A panel opened by a button, named in besides, is also put away when focus leaves both. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. A part that sits beside what opened it, as a submenu does, is put away by the arrow toward the start too. |
 | [filter](#filter) | Shows only the items of the atom whose words contain what was typed, whatever the letter case, and hides the rest. It tells each item it shows what was typed, so a choice draws those words heavier, and tells the one whose words are exactly what was typed that it is the chosen one, so it draws a tick. It raises filtered with how many items are shown, each time that number changes. |
-| [focus-restore](#focus-restore) | Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were. With into, it also moves focus into the atom when active turns true: onto the atom itself when it can take focus, such as a popover's panel that is a dialog, else to the first thing inside to press. |
+| [focus-restore](#focus-restore) | Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page and focus has not moved on to something else outside the atom. A person who closes a window or a menu carries on from where they were. With into, it also moves focus into the atom when active turns true: onto the atom itself when it can take focus, such as a popover's panel that is a dialog, else to the first thing inside to press. |
 | [fold-when-narrow](#fold-when-narrow) | Folds the atom away behind a button when the screen, or the container around it, is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When wide, the atom is always shown and the button is hidden. Folding by a container is drawn by CSS, so a page a server drew is folded before any script runs. |
 | [grid-cells](#grid-cells) | Makes a table a grid a person moves round cell by cell, as a data grid is. The table is one stop for the Tab key. The arrow keys move to the cell beside, Home and End to the first and last cell of the row, and Control with Home or End to the first and last cell of the grid. Left and Right turn round in a language read right to left. A cell that holds a control, such as a header's sort button or a row's box to tick, hands focus to that control. It says which column the rows are sorted by, and which way, on that column's header. |
 | [hold-page](#hold-page) | While active, the page behind the atom does not scroll, as when a modal window is open, as a menu in shadcn/ui or MUI does. The page keeps its place, and the room its scrollbar took stays reserved, so nothing on it shifts when the bar goes. The atom is not made modal: the rest of the page is not put out of reach of the keyboard or a screen reader. Every atom that holds the page names its own brand setting with setting: menu reads --menu-hold-page and select reads --select-hold-page, and the brand turns the hold off for that kind with free. A new kind of box that holds the page adds its word here and its own setting, so a brand can free one kind and keep another, as shadcn/ui and MUI let a menu and a select each choose. The atom must fit the window and scroll inside itself when it is taller, as anchor-position makes the atom it places do, so nothing is out of reach. Several open atoms hold the page once, and it is freed when the last one closes or goes. |
+| [hold-place](#hold-place) | Keeps the atom where it is in the window, once a person has used it, while what is above it changes height, such as page links under a table whose rows change. It lets go when the person scrolls or uses something else. |
 | [hover-tip](#hover-tip) | Makes the atom a short note about another part, shown while that part is pointed at or has keyboard focus. Focus shows it at once; a resting pointer shows it after the brand's --tip-wait, so a pointer passing over does not flash it. Leaving waits as long before it goes, and the pointer may move onto the note meanwhile and keep it. Escape puts it away without moving focus or the pointer. It raises show with the open value it asks for, and the composition sets open. It is not named toggle, because the browser fires its own toggle event on a panel in the top layer. The note is tied to the part's first control, so a screen reader reads it after the control's own name. |
 | [live-region](#live-region) | Makes the atom a live region, so a screen reader says what arrives in it without moving focus. Polite, the default, is said when the reader is free; assertive is said at once and is for what cannot wait. Put it on an atom that is on the page before anything arrives in it, such as the stack a toast appears in. |
 | [live-value](#live-value) | Keeps a field's words and the composition in step. It raises value with the words in the field each time they change, as a person types or picks, so the composition can hold them while they are typed. When the page gives the field new words, they go in the field once, and typing is never overwritten by a value that did not change. |
+| [mark-busy](#mark-busy) | Marks what the atom holds as busy while newer contents are on their way, such as the rows of a list while its next page loads. What is there stays, and a screen reader is told it is about to change. |
 | [mark-current](#mark-current) | Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked. It owns the mark on every item it works over, so a link that would mark itself leaves it to the behaviour. |
 | [menu-role](#menu-role) | Makes the atom a menu of actions and each control in it a menu item, so a screen reader says what they are: a checkbox is an item that ticks, a radio an item picked from several, and the button of a menu placed among the items opens it as a submenu. Words, a divider and a named group are not items: the divider stays a separator and the group stays a group whose blocks are items. The atom is named by the button that opens it. Pressing an action, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; ticking a box or picking a radio keeps it open, and Enter ticks one as Space does. Tab then goes on to wherever it was going. |
 | [menubar-role](#menubar-role) | Makes the atom a bar of menus, as an editor's File, Edit and View. The buttons that open the menus are the bar's items and one stop for the Tab key. Left and Right move between them and wrap round, turning round in a language read right to left; Home and End go to the ends. With a menu open, Left and Right close it and open the next, so the open menu is carried across the bar. Each menu still opens, closes and moves inside itself as a menu does. |
@@ -33,10 +35,13 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [reorder](#reorder) | Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a press on a move button in an item (an icon-button with move set to up or down) moves it one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes, and the keys in the new order; the page or the composition changes the list. A move button that would move its item off an end goes inert in its place, so nothing shifts. Focus stays on the control that was used, or the other move button of the same item when that one is now at an end, and the item slides into place with the brand's motion, at once for a person who asked for less. |
 | [roving-focus](#roving-focus) | Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. A disabled item is not skipped: it takes focus as any other does, is read as disabled with its reason, and cannot be pressed. |
 | [select-one](#select-one) | Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader. A window that resets its tabs each time it opens asks the tab list with an ir-first event, and the first tab is chosen and raised as choose (0057). A lazy picture in a hidden panel waits until its panel is shown. |
+| [skip-offscreen](#skip-offscreen) | Skips drawing a card while it is off screen, so a long list of cards sorts and filters quickly. The card is drawn once as usual, then keeps the height it had while skipped, so the page's height does not move. Find in page, the Tab key and a screen reader still reach everything in it, and print draws every card. Put it on the cards of a long list, in a column or a grid that gives them their width. Leave it off a short list, and off a card whose contents draw outside its box, such as a badge hung over a corner, which would be cut. |
+| [slides](#slides) | Shows one item of the atom at a time, as the slides of a carousel. A press on previous or next, or a swipe across the items, raises move; the page sets current. The slide that comes in slides from that side, over the brand's --motion-steady. While playing, it moves on after the brand's --notice-time, and waits while the pointer is over the atom or the controls or focus is in them. Nothing moves unless playing is true. A person who asked for less motion gets no timed move and no slide, and the play button is hidden; previous, next and a swipe still change the slide. |
 | [swipe-dismiss](#swipe-dismiss) | Lets a person put away a panel by pulling it back toward the edge it came in from, as a drawer or a sheet is. Once it has gone more than a third of its own size that way, it raises dismiss; letting go sooner puts it back. It follows the pointer while it is pulled. It closes nothing itself: an overlay on the stack is closed by the stack. It is only a second way, so a close button and Escape must do the same. |
 | [timed-dismiss](#timed-dismiss) | Asks to put the atom away after the brand's --notice-time, by raising dismiss with the reason time, while active. The clock stops while the pointer is over the atom or focus is inside it, and goes on with the time that was left when both have gone, so a person reading it, or about to press something in it, is never cut off. It closes nothing itself: the page sets active back to false. The time is a time to read, not motion, so it is the same for a person who asked for less motion. It needs a way to put the atom away by hand beside it, such as a close button. |
 | [trap-focus](#trap-focus) | While active, keeps the keyboard inside the atom and puts the rest of the page out of reach. On the browser's own modal window the browser does most of it; Tab and Shift+Tab then go round inside instead of leaving for the browser's own controls. Elsewhere it marks the rest of the page inert and the atom modal. It needs a way out beside it. |
 | [type-ahead](#type-ahead) | Typing a letter while on one of the atom's items moves to the next item whose words start with what has been typed. Letters typed close together add up, so typing "ed" finds "Edit"; the same letter again goes on to the next item that starts with it. |
+| [within-count](#within-count) | Raises past with the last page when the page being shown is past it, such as an old link to page 9 of a list that now has 5, so the composition can go to the last one. |
 
 ## active-descendant
 
@@ -171,7 +176,7 @@ Makes a button show and hide one part of the page. A press raises expand with th
 
 ## dismiss
 
-Lets a person put away what the atom shows, with Escape or a press outside it. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. A part that sits beside what opened it, as a submenu does, is put away by the arrow toward the start too.
+Lets a person put away what the atom shows, with Escape or a press outside it. A panel opened by a button, named in besides, is also put away when focus leaves both. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. A part that sits beside what opened it, as a submenu does, is put away by the arrow toward the start too.
 
 - **Other names:** `light-dismiss`, `escape-to-close`, `close-on-outside`
 - **Defined in:** `definition/behaviours/dismiss.json`
@@ -198,6 +203,7 @@ Lets a person put away what the atom shows, with Escape or a press outside it. I
 | Criterion | How | Needs beside it |
 |---|---|---|
 | 2.1.1 Keyboard | Escape puts it away, so a person who cannot press outside it can still close it. |  |
+| 2.4.11 Focus Not Obscured (Minimum) | A panel opened by a button is put away when focus leaves it, so it never lies over what has focus. |  |
 | 1.4.13 Content on Hover or Focus | What it shows can be put away without moving the pointer or focus. |  |
 
 ## filter
@@ -235,7 +241,7 @@ Shows only the items of the atom whose words contain what was typed, whatever th
 
 ## focus-restore
 
-Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were. With into, it also moves focus into the atom when active turns true: onto the atom itself when it can take focus, such as a popover's panel that is a dialog, else to the first thing inside to press.
+Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page and focus has not moved on to something else outside the atom. A person who closes a window or a menu carries on from where they were. With into, it also moves focus into the atom when active turns true: onto the atom itself when it can take focus, such as a popover's panel that is a dialog, else to the first thing inside to press.
 
 - **Other names:** `return-focus`, `restore-focus`
 - **Defined in:** `definition/behaviours/focus-restore.json`
@@ -247,6 +253,7 @@ Puts focus back where it was. When active turns true it notes the control that h
 |---|---|---|---|
 | `active` | boolean | yes | Whether the atom has taken a person somewhere else. |
 | `into` | boolean | no | With true, focus moves into the atom when active turns true, so Tab and Escape start from inside it. Left out, focus stays where it was. |
+| `to` | handle | no | With into, the part inside that takes focus, as @handle.name: the one stop of a grid or a list in it, such as the picked day of a calendar, or the first thing in it to press. Left out, the atom itself or the first thing inside to press. |
 
 **WCAG 2.2**
 
@@ -354,6 +361,19 @@ While active, the page behind the atom does not scroll, as when a modal window i
 | 1.4.10 Reflow | The atom fits the window and scrolls inside itself when it is taller, at 400% zoom or 320 pixels wide, so what the held page hides is never needed. | A brand that turns the hold off with --menu-hold-page or --select-hold-page free leaves the page scrollable. |
 | 2.1.1 Keyboard | Escape closes the atom beside it and frees the page; the page was never put out of reach of the keyboard. |  |
 
+## hold-place
+
+Keeps the atom where it is in the window, once a person has used it, while what is above it changes height, such as page links under a table whose rows change. It lets go when the person scrolls or uses something else.
+
+- **Other names:** `scroll-anchor`, `stable-pagination`, `no-layout-jump`
+- **Defined in:** `definition/behaviours/hold-place.json`
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 3.2.3 Consistent Navigation | The links a person is pressing stay where they were, so the next press lands where the last one did. |  |
+
 ## hover-tip
 
 Makes the atom a short note about another part, shown while that part is pointed at or has keyboard focus. Focus shows it at once; a resting pointer shows it after the brand's --tip-wait, so a pointer passing over does not flash it. Leaving waits as long before it goes, and the pointer may move onto the note meanwhile and keep it. Escape puts it away without moving focus or the pointer. It raises show with the open value it asks for, and the composition sets open. It is not named toggle, because the browser fires its own toggle event on a panel in the top layer. The note is tied to the part's first control, so a screen reader reads it after the control's own name.
@@ -442,6 +462,31 @@ Keeps a field's words and the composition in step. It raises value with the word
 |---|---|---|
 | 4.1.2 Name, Role, Value | The words in the field are the field's own value, which a screen reader reads, never a copy drawn beside it. |  |
 | 3.2.2 On Input | Typing only tells the composition what is typed. Nothing moves focus or changes the page around the field. |  |
+
+## mark-busy
+
+Marks what the atom holds as busy while newer contents are on their way, such as the rows of a list while its next page loads. What is there stays, and a screen reader is told it is about to change.
+
+- **Other names:** `aria-busy`, `loading-rows`, `stale-while-loading`
+- **Defined in:** `definition/behaviours/mark-busy.json`
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `busy` | boolean | no | Whether newer contents are on their way. |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| control | `aria-busy` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 4.1.2 Name, Role, Value | That the contents are about to change is in the control's state, not shown by its look alone. |  |
 
 ## mark-current
 
@@ -803,6 +848,70 @@ Makes the items of the atom a set of tabs: one is chosen, and its panel is the o
 - one `panels` part per item (IR156): A tab with no panel would choose nothing, and a screen reader would point at a part that is not there.
 - the behaviour `roving-focus` on the same atom: Tabs are one stop for the Tab key, and the arrow keys move between them.
 
+## skip-offscreen
+
+Skips drawing a card while it is off screen, so a long list of cards sorts and filters quickly. The card is drawn once as usual, then keeps the height it had while skipped, so the page's height does not move. Find in page, the Tab key and a screen reader still reach everything in it, and print draws every card. Put it on the cards of a long list, in a column or a grid that gives them their width. Leave it off a short list, and off a card whose contents draw outside its box, such as a badge hung over a corner, which would be cut.
+
+- **Other names:** `content-visibility`, `lazy-render`, `virtual-list`, `virtualise`, `off-screen`
+- **Defined in:** `definition/behaviours/skip-offscreen.json`
+- **Focus:** None: it moves no focus. A card that holds focus is always drawn.
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.1 Keyboard | A skipped card stays in the page, so the Tab key reaches what is in it, and it is drawn as focus arrives. |  |
+| 1.3.1 Info and Relationships | A skipped card stays in what a screen reader reads, and find in page finds its words. |  |
+| 2.4.7 Focus Visible | It goes only on a framed card, whose own room keeps the focus ring of what it holds inside its box. |  |
+
+## slides
+
+Shows one item of the atom at a time, as the slides of a carousel. A press on previous or next, or a swipe across the items, raises move; the page sets current. The slide that comes in slides from that side, over the brand's --motion-steady. While playing, it moves on after the brand's --notice-time, and waits while the pointer is over the atom or the controls or focus is in them. Nothing moves unless playing is true. A person who asked for less motion gets no timed move and no slide, and the play button is hidden; previous, next and a swipe still change the slide.
+
+- **Other names:** `slide-rotation`, `auto-advance`
+- **Defined in:** `definition/behaviours/slides.json`
+- **Works over:** the blocks in its atom's slots, each known by its key
+- **Gestures:** hover, drag
+- **Motion:** `motion-steady`, none for a person who asked for less
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `current` | string | no | The key of the slide shown, as its list gives it. Left empty, the first. |
+| `playing` | boolean | yes | Whether the slides move on by themselves. Start it false. |
+| `previous` | handle | yes | The button back a slide, as @handle.name. It is the way without a swipe. |
+| `next` | handle | yes | The button on a slide, as @handle.name. |
+| `play` | handle | yes | The button that starts and pauses the timed move, as @handle.name. |
+| `controls` | handle | no | The part that holds previous and next, as @handle.name. The timed move waits while the pointer or focus is there. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `move` | { key: string, index: number, reason: string } |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| element | `aria-live` |
+| items | `hidden` |
+| play | `hidden` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.2.2 Pause, Stop, Hide | Nothing moves until playing is true, the play button pauses it, and it waits under the pointer and focus. |  |
+| 2.5.1 Pointer Gestures | A swipe only does what the previous and next buttons do, which a use must name. |  |
+| 2.5.7 Dragging Movements | A drag across the slides only does what the previous and next buttons do. |  |
+| 4.1.3 Status Messages | While the slides are still, a new slide is read out politely; while they move by themselves, it is not. |  |
+
+**Needs beside it**
+
+- a way to set `playing` back to false (IR153): A timed move must be one a person can pause: give playing a value the composition or page can set back to false, never true typed in.
+
 ## swipe-dismiss
 
 Lets a person put away a panel by pulling it back toward the edge it came in from, as a drawer or a sheet is. Once it has gone more than a third of its own size that way, it raises dismiss; letting go sooner puts it back. It follows the pointer while it is pulled. It closes nothing itself: an overlay on the stack is closed by the stack. It is only a second way, so a close button and Escape must do the same.
@@ -917,3 +1026,30 @@ Typing a letter while on one of the atom's items moves to the next item whose wo
 **Needs beside it**
 
 - the behaviour `roving-focus` on the same atom: Typing only moves between items; the arrow keys, Home and End must reach every one too.
+
+## within-count
+
+Raises past with the last page when the page being shown is past it, such as an old link to page 9 of a list that now has 5, so the composition can go to the last one.
+
+- **Other names:** `last-page`, `clamp-page`, `page-past-end`
+- **Defined in:** `definition/behaviours/within-count.json`
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `current` | number | no | The page being shown, from 1. |
+| `count` | number | no | How many pages there are. |
+| `settled` | boolean | no | False while the count may answer an older question, so nothing is raised. Left out, true. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `past` | { page: integer } |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 3.2.2 On Input | It raises only when the page asked for does not exist, and moves no focus. |  |

@@ -506,6 +506,46 @@
       { "value": null, "args": { "all": ["a"] }, "gives": false }
     ]
   },
+  "day-refusal": {
+    "purpose": "Why a day cannot be picked, in the page's own words, or nothing when it can. It reads the same list of days as the calendar, so a date typed in a date-field is held to what the calendar shows. With from it looks at every day from that one to this, since a range never passes over a day that cannot be picked. A day is its date alone, such as 2026-12-25, with no time zone.",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "in": {
+          "description": "The days that cannot be picked: a list of groups with date, the last day of a run in to, and reason."
+        },
+        "from": {
+          "description": "The first day of a range this day ends. Left out or empty, only the day itself is looked at."
+        }
+      },
+      "required": ["in"]
+    },
+    "returns": "string",
+    "cases": [
+      {
+        "value": "2026-12-25",
+        "args": { "in": [{ "date": "2026-12-24", "to": "2026-12-26", "reason": "Closed" }] },
+        "gives": "Closed"
+      },
+      {
+        "value": "2026-12-27",
+        "args": { "in": [{ "date": "2026-12-24", "to": "2026-12-26", "reason": "Closed" }] },
+        "gives": ""
+      },
+      {
+        "value": "2026-12-28",
+        "args": { "in": [{ "date": "2026-12-25", "reason": "Closed" }], "from": "2026-12-20" },
+        "gives": "Closed"
+      },
+      {
+        "value": "2026-12-28",
+        "args": { "in": [{ "date": "2026-12-25", "reason": "Closed" }], "from": "2026-12-26" },
+        "gives": ""
+      },
+      { "value": "", "args": { "in": [{ "date": "2026-12-25", "reason": "Closed" }] }, "gives": "" },
+      { "value": "2026-12-25", "args": { "in": null }, "gives": "" }
+    ]
+  },
   "page-step": {
     "purpose": "The page before or after one, held between the first and the last, as the previous and next buttons of a grid move. Pages count from 1.",
     "takes": {

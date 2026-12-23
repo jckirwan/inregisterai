@@ -11,7 +11,7 @@ Each lives in `recipes/<name>/`:
 | File | What it is |
 |---|---|
 | `blocks/<name>.json` | The composition card. Register this one. |
-| `recipe.json` | The shadcn/ui, MUI or MUI X components it matches (`library`, `component`, `importFrom`), how close it measured, and notes. |
+| `recipe.json` | The shadcn/ui, MUI or MUI X components it matches (`library`, `component`, `importFrom`), how close it measured, and notes. `uses` lists each card of another recipe that it is made with. |
 | `shots/` | Two small pictures for each measured match: the library's own on the left, InRegisterAi's on the right. |
 
 `recipe.json` says `parity` as the worst figures over its measured matches: `visual` is the ink difference at 1280 wide in percent (lower is closer), and `behaviourDiffs` is the number of keyboard and ARIA differences in the harness's press script. Each match also carries its own figures, the settings it maps and the harness gaps still open. A match also carries `visualOpen`, the same figure with the overlay open, where the component opens. A match or a recipe with `parity: null` has nothing to measure, and its `reason` says why: the harness has no page for it, or the libraries have no such component. A recipe with no matches has no library component to measure against. The figures are the harness's: they move with the brand, so read them beside the readability floors a brand keeps (a pale border the library draws may be drawn darker here).
@@ -28,12 +28,15 @@ A site registers a recipe in one of three ways:
 - **Through MCP.** `find` lists recipes beside blocks, saying whether this registry has each. `get` on a recipe's name gives what it matches, how close it is and its card. Send that card with `register`, as one of `cards`.
 - **By hand.** Copy the card into `compositions/`.
 
-A recipe is the site's once registered. The product does not lock it, so a site may change it, and the check holds it to the same rules as any of its own compositions. A recipe is made only of atoms and behaviours the product ships, so it needs no code.
+A recipe is the site's once registered. The product does not lock it, so a site may change it, and the check holds it to the same rules as any of its own compositions. A recipe is made only of atoms and behaviours the product ships, and of other recipes, so it needs no code.
+
+Some recipes are made with another recipe: `date-range` holds the `calendar`. `get` gives every card, so send them all in one `register`. A card that uses a recipe this registry does not hold is refused (IR101), and the fix names the recipe to `get`. Some recipes need more than cards, and `get` then gives the wiring around them too: state, calls, words and a page. `paged-list` is one ([guide](paged-lists.md)).
 
 ## Adding or changing one
 
 1. Write the composition card in `recipes/<name>/blocks/<name>.json` and run `bun run format definition` after registering it in the sample.
 2. Write `recipe.json`. Take the matches and the figures from the parity harness (`mappings.json` and `results/`).
+   Name each card of another recipe it holds in `uses`. A test sends every recipe to an empty registry as `get` gives it, and fails if one is left out.
 3. Add two pictures for each measured match, about 480 wide, under 60 KB each.
 4. If the sample site uses it, name its folder in `definition/inregister.json`. Recipes are not shown on the public site; MCP and this folder are where they are found.
 5. `bun run check`, `bun test packages/service` and `bun run live-site`.

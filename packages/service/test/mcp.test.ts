@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -48,6 +48,9 @@ afterAll(async () => {
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+// Each `register` runs the whole check, and some tests register five times: over the usual 5 seconds on a slow machine.
+setDefaultTimeout(20_000);
 
 describe('the MCP server over stdio', () => {
   test('lists exactly the tools find, get and register', async () => {

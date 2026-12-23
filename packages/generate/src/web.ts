@@ -4,12 +4,14 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
+import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, Tokens, Scale } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
 import { BLOCKS_LAYER, inBlocksLayer } from './layer.ts';
 import type { WebImages } from './images.ts';
+import { codeOf, fixedBundle, leftOutByMistake, reach, trimStylesheet } from './fixed.ts';
+import type { Reach } from './fixed.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { jsxTypes } from './jsx.ts';
 import { printStylesheet } from './print.ts';
@@ -382,10 +384,51 @@ export function buttonStateRules(tones?: Scale): string {
       const colour = `var(${webSettingName(stepSetting(tones as Scale, step))})`;
       return `:is(.ir-frame-button,.ir\\:ir-frame-button).ir-outline-tone.ir-tone-${step}{border-color:${colour};--ir-button-hover-border-color:${colour};--ir-button-press-border-color:${colour}}`;
     }),
+    ...pageToneRules(tones),
+    ...areaToggleRules(tones),
+    // A toggle button under a pointer takes a light fill: the brand's share of its own words colour, so it is light on a dark
+    // area too. 0%, the default, draws nothing.
+    '@media (hover:hover){ir-toggle-button>button:hover:not([aria-disabled="true"]):not(:disabled){background-image:linear-gradient(color-mix(in srgb,currentColor var(--toggle-hover-tint),transparent) 0 0)}}',
     `@media (hover:hover){:is(.ir-frame-button,.ir\\:ir-frame-button):hover:not([aria-disabled="true"]){${read('hover')}}}`,
     `:is(.ir-frame-button,.ir\\:ir-frame-button):active:not([aria-disabled="true"]){${read('press')}}`,
     '',
   ].join('\n');
+}
+
+/**
+ * A toggle button with no fill of its own stands on whatever is behind it, so in a dark area its words, and a symbol in a
+ * tone no area swaps (a data colour, or disabled), take the area's words (0091), as success and warning words do. The filled
+ * shape still says pressed. On the page nothing names an area's words, so each keeps its own colour.
+ */
+function areaToggleRules(tones: Scale | undefined): string[] {
+  const clear = 'ir-toggle-button>button.ir-wash-clear';
+  const kept = (tones?.steps.map(String) ?? []).filter(step => /^(disabled|data-\d+)$/.test(step));
+  return [
+    `${clear}{color:var(--ir-area-words,var(--wash-clear-text))}`,
+    ...kept.map(step => `${clear} .ir-icontone-${step}{color:var(--ir-area-words,var(${webSettingName(stepSetting(tones as Scale, step))}))}`),
+  ];
+}
+
+/** The emphasis steps whose fill no dark area swaps, so the tones the check lets them take are read on their own fill. */
+const OWN_FILL = ':where(.ir-emphasis-secondary,.ir-emphasis-quiet,.ir-emphasis-text)';
+
+/**
+ * A button that keeps its own fill keeps the page's tones too (issue 350). A dark area, such as an inverse panel or a band,
+ * points the tone settings at its own light words for what is drawn on it, but this button is drawn on its own light fill.
+ * Each brand's tone is kept under another name where the brand is set, out of reach of any area inside it, and the button's
+ * words, icon and toned edge read that. A pointer and a press still bring their own words, as everywhere.
+ */
+function pageToneRules(tones: Scale | undefined): string[] {
+  if (tones === undefined) return [];
+  const steps = tones.steps.map(step => ({ step, own: webSettingName(stepSetting(tones, step)), kept: `--ir-page-tone-${step}` }));
+  const frame = `:is(.ir-frame-button,.ir\\:ir-frame-button)${OWN_FILL}`;
+  return [
+    `:where(:root,:host,[data-brand]){${steps.map(({ own, kept }) => `${kept}:var(${own})`).join(';')}}`,
+    ...steps.flatMap(({ step, kept }) => [
+      `${frame}.ir-tone-${step},${frame} .ir-tone-${step}{color:var(${kept})}`,
+      `${frame}.ir-outline-tone.ir-tone-${step}{border-color:var(${kept});--ir-button-hover-border-color:var(${kept});--ir-button-press-border-color:var(${kept})}`,
+    ]),
+  ];
 }
 
 /**
@@ -657,6 +700,8 @@ export function releaseReexport(definition: Definition, outDir: string): string 
  * (its `madeFrom`). Sorted by name. This is what a site needs to load, and nothing more.
  */
 export function usedBlocks(definition: Definition): string[] {
+  // A site fixed at build time also loads what it keeps by name, and what its own code draws (0089).
+  if (definition.manifest.fixedAtBuild) return [...reach(definition).names].filter(name => definition.entries[name]?.kind === 'coded').sort();
   const seen = new Set<string>();
   const visit = (name: string): void => {
     if (seen.has(name)) return;
@@ -798,13 +843,14 @@ function holdsOf(definition: Definition, card: Definition['entries'][string]): {
 /** The shared list on its own: what exists, what it is also called, who can draw it, and what was left out on purpose. */
 export function sharedList(definition: Definition): SharedList {
   const able = drawableTargets(definition);
+  const owners = aliasOwners(definition);
   return {
     note: GENERATED_NOTE,
     targets: knownTargets(definition),
     entries: Object.values(definition.entries).map(card => ({
       name: card.name,
       // A name that another block now has, or that a block of the definition claims over a released one, is not offered twice.
-      aliases: (card.aliases ?? []).filter(alias => definition.entries[alias] === undefined && aliasOwner(definition, alias) === card.name),
+      aliases: (Array.isArray(card.aliases) ? card.aliases : []).filter((alias: string) => definition.entries[alias] === undefined && owners.get(alias) === card.name),
       level: card.level,
       purpose: card.purpose,
       kind: card.kind,
@@ -836,12 +882,57 @@ export function sharedList(definition: Definition): SharedList {
   };
 }
 
-export function webFiles(definition: Definition, outDir: string, options: { fontBase?: string } = {}): OutputFile[] {
+/**
+ * The atoms' stylesheet of a site fixed at build time: the release's own, without the rules only left-out atoms ask for.
+ * Undefined for a definition with no released library, whose stylesheet its own build makes.
+ */
+function fixedStylesheet(definition: Definition, outDir: string, reached: Reach): string | undefined {
+  if (definition.library === undefined) return undefined;
+  const web = join(releaseCopy(definition, outDir).root, 'web');
+  const sheet = join(web, 'ir-atoms.css');
+  const core = join(web, 'core.js');
+  const file = (name: string): string => join(web, 'blocks', `${name}.js`);
+  const atoms = [...reached.names].filter(name => definition.locked.includes(name) && definition.entries[name]?.kind === 'coded');
+  const missing = [sheet, core, ...atoms.map(file)].find(path => !existsSync(path));
+  if (missing !== undefined) throw new GenerateRefusal(`"fixedAtBuild" in inregister.json needs the release's built files, and ${missing} is not there. Point "library" at a whole release, or take "fixedAtBuild" out. Nothing was written.`);
+  // The site's own atoms may write the release's class names too.
+  const own = [...reached.names].filter(name => !definition.locked.includes(name)).map(name => definition.sources[name]?.['web'] ?? '');
+  return trimStylesheet(readFileSync(sheet, 'utf8'), [codeOf([core, ...atoms.map(file)]), ...own].join('\n').replaceAll('\\', ''), codeOf([core, ...definition.locked.map(file)]));
+}
+
+/** The files a site fixed at build time gets in place of the whole ones, and what is said about them (0089). */
+function fixedAtBuild(definition: Definition, outDir: string, whole: Record<string, unknown>, say: (line: string) => void): { bundle: Record<string, unknown>; types: Definition; files: OutputFile[] } {
+  const reached = reach(definition);
+  const bundle = fixedBundle(whole, reached);
+  const mistakes = leftOutByMistake(whole, bundle, reached);
+  if (mistakes.length > 0) throw new GenerateRefusal(`Fixed at build time: ${mistakes.join(', ')} would be left out and is still asked for. This is a fault in InRegisterAi. Take "fixedAtBuild" out of inregister.json and report it. Nothing was written.`);
+  const css = fixedStylesheet(definition, outDir, reached);
+  say(`Fixed at build time (fixedAtBuild): web/definition.json holds ${reached.names.size} of ${Object.keys(definition.entries).length} cards, with no text for people and tools. The shared list still holds them all.`);
+  say('This is experimental, and may change or go. Following a registry live is the normal way. This site follows none, so a change of a word or a brand needs a new build too.');
+  say(
+    css === undefined
+      ? 'No stylesheet was trimmed: this definition has no released library, so its own build makes the stylesheet.'
+      : "Import web/ir-atoms.css from this folder in place of the release's. It leaves out classes only other atoms write.",
+  );
+  say('Kept whole: words, content, icons, images, brands and the runtime (web/core.js), since code and binds can ask for any of them.');
+  for (const why of reached.unknown) say(`Also, ${why}.`);
+  say('An atom you place in code of your own, and on no page, must be named: "fixedAtBuild": { "keep": [...] }.');
+  return {
+    bundle,
+    types: { ...definition, entries: Object.fromEntries(Object.entries(definition.entries).filter(([name]) => reached.names.has(name))) },
+    files: css === undefined ? [] : [{ path: 'web/ir-atoms.css', content: css }],
+  };
+}
+
+export function webFiles(definition: Definition, outDir: string, options: { fontBase?: string; say?: (line: string) => void } = {}): OutputFile[] {
   const { manifest, words } = definition;
-  const bundle = { note: GENERATED_NOTE, ...webBundle(definition, options) };
+  const whole = { note: GENERATED_NOTE, ...webBundle(definition, options) };
+  const fixed = manifest.fixedAtBuild ? fixedAtBuild(definition, outDir, whole, options.say ?? (() => undefined)) : undefined;
   const files: OutputFile[] = [
     { path: 'web/brands.css', content: brandStylesheet(definition, options) },
-    { path: 'web/definition.json', content: `${JSON.stringify(bundle, null, 2)}\n` },
+    // A fixed build is read by the page alone, so it is written with no space in it.
+    { path: 'web/definition.json', content: `${fixed === undefined ? JSON.stringify(whole, null, 2) : JSON.stringify(fixed.bundle)}\n` },
+    ...(fixed?.files ?? []),
     // The same plan the registry serves live as its `plan` key, so a site can start from a file and follow the key.
     { path: 'web/plan.json', content: `${JSON.stringify(planOf(definition), null, 2)}\n` },
     { path: 'tokens/tokens.json', content: `${JSON.stringify({ note: GENERATED_NOTE, brands: resolvedTokens(definition) }, null, 2)}\n` },
@@ -857,7 +948,8 @@ export function webFiles(definition: Definition, outDir: string, options: { font
       return code === undefined ? [] : [{ path: `web${ownerChunkAddress(owner.name)}`, content: code }];
     }),
     // Types so a block's element type-checks in a React app.
-    { path: 'web/jsx.d.ts', content: jsxTypes(definition) },
+    // A site fixed at build time types only what it loads, so an element it left out fails its type check.
+    { path: 'web/jsx.d.ts', content: jsxTypes(fixed?.types ?? definition) },
   ];
   for (const language of manifest.languages) {
     files.push({ path: `web/words.${language}.json`, content: `${JSON.stringify(words[language] ?? {}, null, 2)}\n` });

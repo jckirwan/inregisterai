@@ -1,7 +1,8 @@
-import type { Bind, CompositionNode, Formatter, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
+import { ownValue } from '../own.ts';
+import type { Bind, CompositionNode, Formatter, Helper, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
 import { handleId } from '../handles.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
-import { runHelper } from '../helpers.ts';
+import { isOwn, oneValue, runHelper } from '../helpers.ts';
 import { formatValue, numberFormat } from '../format.ts';
 
 /** Slot content a parent handed down: the nodes as written, and the parent's scope, where they are drawn and kept up to date. */
@@ -24,6 +25,8 @@ export interface Scope {
   readonly status?: Readonly<Record<string, string>>;
   /** Shared state, by the names in `contract/state.json`. Only set at page level, so a composite cannot read it. */
   readonly state: Readonly<Record<string, unknown>> | undefined;
+  /** For each name in the page's address, a path ready for another value of it (0088). Only set at page level. */
+  readonly address?: Readonly<Record<string, string>>;
   /** Loop variables from `each` / `as`. */
   readonly vars: Readonly<Record<string, unknown>>;
   /** What an event carried. Only set while resolving `on` args. */
@@ -58,7 +61,7 @@ export interface Scope {
 export interface LocalFrame {
   readonly values: Readonly<Record<string, unknown>>;
   set(name: string, value: unknown): void;
-  raise(event: string, detail: Readonly<Record<string, unknown>>): void;
+  raise(event: string, detail: Readonly<Record<string, unknown>>): Promise<void> | undefined;
 }
 
 /** The id an overlay with this handle is on the stack by, from where the handle is written. */
@@ -121,7 +124,7 @@ export function reachOf(node: CompositionNode, scope: Scope): Scope['reach'] {
 export function withVariant(props: Record<string, unknown>, use: string | undefined, variants: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>> | undefined): void {
   const variant = props['variant'];
   if (typeof variant !== 'string' || use === undefined || variants === undefined || !Object.hasOwn(variants, use)) return;
-  const sets = variants[use];
+  const sets = ownValue(variants, use);
   const settings = sets !== undefined && Object.hasOwn(sets, variant) ? sets[variant] : undefined;
   for (const [name, value] of Object.entries(settings ?? {})) if (!Object.hasOwn(props, name)) props[name] = value;
 }
@@ -133,7 +136,7 @@ export function withVariant(props: Record<string, unknown>, use: string | undefi
 export function settingsOf(node: CompositionNode, scope: Scope): Record<string, unknown> {
   const props: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(node.props ?? {})) props[name] = resolveValue(value, scope);
-  const reached = node.handle === undefined ? undefined : scope.reach?.[node.handle];
+  const reached = node.handle === undefined ? undefined : ownValue(scope.reach, node.handle);
   if (reached !== undefined) Object.assign(props, reached);
   return props;
 }
@@ -157,7 +160,7 @@ export function isWordRef(value: unknown): value is WordRef {
 function step(from: unknown, key: string): unknown {
   if (from === null || from === undefined) return undefined;
   if (Array.isArray(from)) return key === 'length' ? from.length : from[Number(key)];
-  if (typeof from === 'object') return (from as Readonly<Record<string, unknown>>)[key];
+  if (typeof from === 'object') return ownValue(from as Readonly<Record<string, unknown>>, key);
   return undefined;
 }
 
@@ -184,6 +187,10 @@ export function resolveBind(path: string, scope: Scope): unknown {
       break;
     case 'state':
       value = scope.state;
+      break;
+    case 'address':
+      // A loop variable of the same name is the writer's own, and wins, as the check reads it.
+      value = Object.hasOwn(scope.vars, 'address') ? scope.vars['address'] : scope.address;
       break;
     case 'event':
       value = scope.event;
@@ -213,7 +220,7 @@ export function resolveBind(path: string, scope: Scope): unknown {
     case 'slots':
       // `slots.<name>`: whether the use gave the composition's slot of that name anything (0055). A loop variable called `slots` wins.
       if (Object.hasOwn(scope.vars, 'slots')) value = scope.vars['slots'];
-      else return rest.length === 1 && rest[0] !== undefined ? (scope.slots[rest[0]]?.nodes.length ?? 0) > 0 : undefined;
+      else return rest.length === 1 && rest[0] !== undefined ? (ownValue(scope.slots, rest[0])?.nodes.length ?? 0) > 0 : undefined;
       break;
     case 'handle':
       // `handle.<name>` gives the id of the part with that handle (0053). A loop variable called `handle` wins, as the check reads it.
@@ -221,7 +228,7 @@ export function resolveBind(path: string, scope: Scope): unknown {
       else return rest.length === 1 && rest[0] !== undefined ? handleIdIn(scope, rest[0]) : undefined;
       break;
     default:
-      value = scope.vars[head];
+      value = ownValue(scope.vars, head);
   }
   for (const key of rest) value = step(value, key);
   return value;
@@ -236,7 +243,7 @@ function resolveArg(arg: unknown, scope: Scope): unknown {
 }
 
 /** What a bind over a list or a group last gave, for each list it was given. */
-const answers = new WeakMap<Bind, WeakMap<object, { readonly args: unknown; readonly language: string | undefined; readonly gave: unknown }>>();
+const answers = new WeakMap<Bind, WeakMap<object, { readonly args: unknown; readonly language: string | undefined; readonly cards: Language['helpers']; readonly gave: unknown }>>();
 
 /** The same plain data. A part that is the very same is not looked into, so long lists that did not change cost nothing. */
 function alike(one: unknown, two: unknown): boolean {
@@ -252,16 +259,16 @@ function alike(one: unknown, two: unknown): boolean {
  * that holds the very same items in the same order is given back as the old one, so whatever reads it has nothing to do.
  * A helper over a single value costs less than the looking up, so it is simply run.
  */
-function workedOut(bind: Bind, name: string, value: unknown, args: Readonly<Record<string, unknown>>, language: string | undefined): unknown {
-  if (typeof value !== 'object' || value === null) return runHelper(name, value, args, language);
+function workedOut(bind: Bind, name: string, value: unknown, args: Readonly<Record<string, unknown>>, language: string | undefined, cards: Language['helpers']): unknown {
+  if (typeof value !== 'object' || value === null) return runHelper(name, value, args, language, cards);
   let byValue = answers.get(bind);
   if (byValue === undefined) answers.set(bind, (byValue = new WeakMap()));
   const last = byValue.get(value);
-  if (last !== undefined && last.language === language && alike(last.args, args)) return last.gave;
-  let gave = runHelper(name, value, args, language);
+  if (last !== undefined && last.language === language && last.cards === cards && alike(last.args, args)) return last.gave;
+  let gave = runHelper(name, value, args, language, cards);
   const before = last?.gave;
   if (Array.isArray(gave) && Array.isArray(before) && gave.length === before.length && gave.every((item, index) => item === (before as unknown[])[index])) gave = before;
-  byValue.set(value, { args, language, gave });
+  byValue.set(value, { args, language, cards, gave });
   return gave;
 }
 
@@ -273,9 +280,19 @@ export function resolveValue(value: unknown, scope: Scope): unknown {
   if (!isBind(value)) return value;
   const found = resolveBind(value.$bind, scope);
   if (value.via === undefined && value.as === undefined) return found;
-  const args: Record<string, unknown> = {};
-  for (const [name, arg] of Object.entries(value.args ?? {})) args[name] = resolveArg(arg, scope);
-  if (value.via !== undefined) return workedOut(value, value.via, found, args, scope.language?.locale ?? scope.language?.id);
+  const { via } = value;
+  const helpers = scope.language?.helpers;
+  const work = (): unknown => {
+    const args: Record<string, unknown> = {};
+    for (const [name, arg] of Object.entries(value.args ?? {})) args[name] = resolveArg(arg, scope);
+    return via === undefined ? shownAs(value, found, args, scope) : workedOut(value, via, found, args, scope.language?.locale ?? scope.language?.id, helpers);
+  };
+  // What is handed to a site's own helper is worked out within its limit too: that is where one is nested in another.
+  return via !== undefined && isOwn(via, helpers) ? oneValue(via, work) : work();
+}
+
+/** A value as words, by the named formatter. */
+function shownAs(value: Bind, found: unknown, args: Readonly<Record<string, unknown>>, scope: Scope): unknown {
   const language = scope.language ?? { id: 'en', words: {} };
   return formatValue(value.as ?? '', language.formatters ?? {}, found, args, { locale: language.locale ?? language.id, words: language.words });
 }
@@ -298,6 +315,8 @@ export interface Language {
   readonly locale?: string;
   /** The definition's named formatters (0067). */
   readonly formatters?: Readonly<Record<string, Formatter>>;
+  /** The definition's helper cards. Only a site's own are read here, for their steps (0084). */
+  readonly helpers?: Readonly<Record<string, Helper>>;
 }
 
 const said = new Set<string>();
@@ -317,12 +336,12 @@ function warnMissing(key: string, language: string): void {
  */
 function formPicker(ref: WordRef, raw: Readonly<Record<string, unknown>>): string | undefined {
   if (Object.hasOwn(raw, 'count')) return 'count';
-  return Object.keys(ref.values ?? {}).find(name => typeof raw[name] === 'number');
+  return Object.keys(ref.values ?? {}).find(name => typeof ownValue(raw, name) === 'number');
 }
 
 function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
   const key = ref.select === undefined ? ref.$word : `${ref.$word}.${asText(resolveValue(ref.select, scope))}`;
-  const word = language.words[key];
+  const word = ownValue(language.words, key);
   if (word === undefined) {
     warnMissing(key, language.id);
     return '';
@@ -333,16 +352,16 @@ function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
   const raw: Record<string, unknown> = {};
   for (const [name, bind] of Object.entries(ref.values ?? {})) {
     values[name] = resolveValue(bind, scope);
-    raw[name] = isBind(bind) && bind.as !== undefined ? resolveBind(bind.$bind, scope) : values[name];
+    raw[name] = isBind(bind) && bind.as !== undefined ? resolveBind(bind.$bind, scope) : ownValue(values, name);
   }
 
   let sentence: string;
   if (isPluralForms(word)) {
     const pick = formPicker(ref, raw);
-    const count = Number(pick === undefined ? 0 : raw[pick]);
+    const count = Number(pick === undefined ? 0 : ownValue(raw, pick));
     // A blank shown as a place in an order picks by the language's ordinal rules: 1st, 2nd, 3rd (0067).
-    const by = pick === undefined ? undefined : ref.values?.[pick];
-    const type: Intl.PluralRuleType = isBind(by) && by.as !== undefined && language.formatters?.[by.as]?.kind === 'ordinal' ? 'ordinal' : 'cardinal';
+    const by = pick === undefined ? undefined : ownValue(ref.values, pick);
+    const type: Intl.PluralRuleType = isBind(by) && by.as !== undefined && ownValue(language.formatters, by.as)?.kind === 'ordinal' ? 'ordinal' : 'cardinal';
     const form = new Intl.PluralRules(language.locale ?? language.id, { type }).select(Number.isFinite(count) ? count : 0);
     sentence = word[form] ?? word.other ?? '';
   } else {
@@ -351,7 +370,7 @@ function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
 
   const numbers = numberFormat(language.locale ?? language.id);
   return sentence.replace(/\{(\w+)\}/g, (blank, name: string) => {
-    const value = values[name];
+    const value = ownValue(values, name);
     if (typeof value === 'number') return numbers.format(value);
     return value === undefined ? blank : asText(value);
   });

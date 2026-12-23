@@ -232,7 +232,7 @@ Everything above an atom gets onto the shared list by being registered. A regist
 
 Each folder is read like `atoms/`: every `.json` file in it is a card. In the sample, `registered/wordmark.json` is the card and `registered/wordmark/web.ts` is its web code, in a folder of its own so nothing else shares its name. The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `close-button` is `IrCloseButton`.
 
-`smallWords` in `inregister.json`, `{ "least": "10px", "reason": "..." }`, lets a site have words under 12px with a warning ([words under 12px](brands.md#words-under-12px)). `pictureHosts` in `inregister.json` lists the hosts a picture's address may come from when content supplies it, such as `["pictures.example.com"]`: exact host names, with no scheme, port, path or wildcard (IR829). Left out, no content picture is drawn. See [pictures from content](brands.md#pictures-from-content) and [0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md).
+`smallWords` in `inregister.json`, `{ "least": "10px", "reason": "..." }`, lets a site have words under 12px with a warning ([words under 12px](brands.md#words-under-12px)). `fixedAtBuild`, which is experimental, says a site does not follow a registry live, so `generate` leaves out what its pages do not reach ([a site fixed at build time](using-in-a-site.md#a-site-fixed-at-build-time)). It is off unless asked for. `pictureHosts` in `inregister.json` lists the hosts a picture's address may come from when content supplies it, such as `["pictures.example.com"]`: exact host names, with no scheme, port, path or wildcard (IR829). Left out, no content picture is drawn. See [pictures from content](brands.md#pictures-from-content) and [0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md).
 
 `postGenerate` in `inregister.json` is a command to run after each accepted `register`, from the definition folder, once the generated files are written. Use it for your own steps, such as types or a bundle: `"postGenerate": "bun run build:types"`. It runs on its own, so the answer to the change does not wait for it, and it gets a short list of environment variables (`PATH`, `HOME` and the like, with `INREGISTER_VERSION` and, with `--out`, `INREGISTER_OUT_DIR`), not the service's own. How it ended is said in the log, and the change stays in whatever it does. It runs only when you start the registry on your own machine with `--run-post-generate`. That flag is refused with `--public` and when `INREGISTER_HOSTS` is set, because the command is a shell command.
 
@@ -547,7 +547,7 @@ A small closed set of helpers works on lists, numbers, groups and yes or no ([00
 
 In the list helpers an item is known by its `key` field, as words, or by itself when it has none. So the same helpers serve a list of keys and a list of rows.
 
-A transfer list moves every ticked row to the other list in three steps. Each step reads the values as the step before left them:
+Draw each side of a transfer list as a `list` of `"kind": "bare"` holding checkboxes, named with `labelledby`: it carries the `list` and `listitem` roles itself. A transfer list moves every ticked row to the other list in three steps. Each step reads the values as the step before left them:
 
 ```json
 "on press": [
@@ -563,7 +563,43 @@ A stepper marks a step done when its place is before the current one. The value 
 "when": { "@props.active": "compare", "is": "above", "than": { "@step.key": "place-of", "in": "@props.steps" } }
 ```
 
-A site combines these. For now it cannot add a helper of its own: one the product does not ship has no code on any platform, and the check refuses it (IR318). A new one is a change to the product, with its card, its cases and every platform's code.
+### A helper of your own
+
+**Move every site that follows this registry to release 0.12.0 first.** An older release has nothing to run a helper of your own with, and a page that uses one does not draw. The registry cannot see which release a site runs. It says this once, when it takes the first one.
+
+When a page needs the same nested helpers in several places, give them one name. A site's own helper is a list of steps, each one of the product's helpers, and never code ([0084](decisions/0084-a-sites-own-helper-is-steps-not-code.md)). It is in `helpers.json`, and a change to it goes through `register` like any other:
+
+```json
+"stock.tone": {
+  "purpose": "The tone of a stock count: few or enough.",
+  "value": "integer",
+  "takes": { "few": "integer" },
+  "returns": "warning | success",
+  "steps": {
+    "low": { "@value": "compare", "is": "below", "than": "@args.few" },
+    "tone": { "@steps.low": "match", "to": true, "then": "warning", "else": "success" }
+  },
+  "gives": "@steps.tone",
+  "cases": [
+    { "value": 3, "args": { "few": 5 }, "gives": "warning" },
+    { "value": 9, "args": { "few": 5 }, "gives": "success" }
+  ]
+}
+```
+
+A page uses it as it uses any other: `{ "@item.left": "stock.tone", "few": 5 }`.
+
+- Use `find` first. The product, or this site, may have one already. The same steps under two names are refused (IR327).
+- The name has a dot in it, such as `stock.tone`. The product's never do.
+- A step passes one value through one helper. It reads `@value`, `@args` and the steps above it, and nothing else (IR322). Hand it anything more as an arg, where the page uses it.
+- The registry runs every case, and refuses a wrong answer (IR325). Cover each kind of answer.
+- It may not reach itself (IR323), and has limits so it cannot slow a page or fill its memory (IR324): 6 steps, 12 with the helpers inside written out, an answer that holds an input at most 4 times, 12 small cases and 4,096 characters. It may use another of your own, and that one uses only the product's. A site may have 50.
+- It has a `purpose` in words (IR184), and a case may name only a language your definition has (IR313).
+- Each value that goes through it may do only so much work, counted as it runs. Past that the one value is empty, the rest of the page draws, and the console names the helper and the page. No ordinary value comes near it: sorting 5,000 names is under a twentieth.
+- A field to read, such as the `key` of `at`, is typed in the step. One made while the page runs is treated as a secret on its way to an address (IR661).
+- It gives a name such as `warning`, never words to show (IR201). For words, pick a shared word by it: `{ "$word": "stock", "select": { "$bind": "item.left", "via": "stock.tone", "args": { "few": 5 } } }`, with `stock.warning` and `stock.success` in every language.
+
+It is for small work on what a page already has. It cannot loop, multiply, or make a new value for each item. A real calculation belongs to a backend: make it a call.
 
 ## Words
 
@@ -762,6 +798,7 @@ A string setting on a card may also have `format`. It says the text must name so
 | `"path"` | A path on this site: one `/` first, not `//`, and no scheme, backslash, space or control character | `pagination-pages`, for its `to` | IR137 |
 | `"columns"` | A number of columns from 1 to 6 that may change at Tailwind's breakpoints, written the Tailwind way: `"1 md:2 xl:3"` | `masonry` and `columns`, for their `columns` | IR122 |
 | `"column-steps"` | Words, separated by spaces, each a step of the column scale (`"narrow wide wide regular"`), never a number | `table`, for its `widths` | IR176 |
+| `"changing"` | Nothing typed in: a bind to a `@local` or `@state` value that the card or page sets, or to `@props`, and then whoever gives that setting is held to the same | `day-grid`, for its `month` | IR181 |
 
 ```json
 "to": { "type": "string", "format": "route" }

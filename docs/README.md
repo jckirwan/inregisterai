@@ -10,6 +10,7 @@ InRegisterAi keeps a design system as plain files, checks every change against r
 | [Concepts](concepts.md) | The ideas in one short section each: the definition, levels, brands, the check, the registry |
 | [Architecture](architecture.md) | The four layers, a diagram of their boxes and what holds each box today, the packages, and how data flows to every target and a live site |
 | [Using it in a site](using-in-a-site.md) | The release, blocks in plain HTML and React, drawing pages, the backend client, following a registry |
+| [Drawing pages on a server that is not JavaScript](server-rendering.md) | A PHP, .NET or Ruby site sends finished pages: the drawing service, a client in PHP, and what keeps a visitor's data on the machine |
 | [Sign-in and the gateway](sign-in.md) | Session sources for an API, a gateway that holds every token, pages that need a signed-in visitor, sign-out |
 | [Variants](variants.md) | Named looks for one block, made only of brand steps; how to register and pick one |
 | [Brands](brands.md) | Add or change a brand, every setting by purpose, the readability floors, motion |

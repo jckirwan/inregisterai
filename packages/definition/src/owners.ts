@@ -58,8 +58,8 @@ export function mergeOwners(owners: Readonly<Record<string, Owner>>): Pick<Contr
   const state: Record<string, StateSlice> = {};
   const actions: Record<string, Action> = {};
   for (const owner of Object.values(owners)) {
-    for (const [name, slice] of Object.entries(owner.slices)) if (!(name in state)) state[name] = slice;
-    for (const [name, action] of Object.entries(owner.actions)) if (!(name in actions)) actions[name] = action;
+    for (const [name, slice] of Object.entries(owner.slices)) if (!Object.hasOwn(state, name)) state[name] = slice;
+    for (const [name, action] of Object.entries(owner.actions)) if (!Object.hasOwn(actions, name)) actions[name] = action;
   }
   return { state, actions };
 }
@@ -71,11 +71,11 @@ export function planOf(definition: Pick<Definition, 'owners' | 'tiers' | 'entrie
   for (const owner of Object.values(definition.owners)) {
     const slices = Object.keys(owner.slices);
     const provides = [...slices, ...Object.keys(owner.actions)];
-    for (const name of provides) if (!(name in names)) names[name] = owner.name;
+    for (const name of provides) if (!Object.hasOwn(names, name)) names[name] = owner.name;
     owners[owner.name] = { provides, slices, hasCode: owner.code !== undefined && Object.keys(owner.code).length > 0, wait: typeof owner.wait === 'number' ? owner.wait : DEFAULT_WAIT };
   }
   // The old central files are one owner, always active, so a definition that has not moved works as it did.
-  const always = [...new Set([...Object.values(definition.owners).filter(owner => owner.legacy === true).map(owner => owner.name), ...definition.tiers.always.filter(name => name in owners)])];
+  const always = [...new Set([...Object.values(definition.owners).filter(owner => owner.legacy === true).map(owner => owner.name), ...definition.tiers.always.filter(name => Object.hasOwn(owners, name))])];
   const resolve = (list: readonly string[] | undefined): string[] => [...new Set((list ?? []).map(name => ownerOfName(names, name)).filter((owner): owner is string => owner !== undefined))];
   const pages: Record<string, { activates: string[]; warms: string[]; address?: string[] }> = {};
   for (const card of Object.values(definition.entries)) {

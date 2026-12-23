@@ -56,7 +56,7 @@
     "items": [
       {
         "title": "Readable in every brand.",
-        "text": "The check measures 68 pairs of text on background in every brand, on screen and again on paper. Below 4.5 to 1, the brand is refused, before any page wears it."
+        "text": "The check measures 86 pairs of text on background in every brand, on screen and again on paper. Below 4.5 to 1, the brand is refused, before any page wears it."
       },
       {
         "title": "Nothing ships without its words.",
@@ -133,7 +133,7 @@
     "items": [
       {
         "name": "Any framework, one set of blocks.",
-        "text": "Every block is a standard web element. A React app, a Vue app and a plain server page use the same ones, with no wrapper to keep in step."
+        "text": "Every block is a standard web element. A React app, a Vue app and a plain server page use the same ones, with no wrapper to keep in step. A server in any language can ask for a page and get its HTML back, drawn with its own data."
       },
       {
         "name": "A brand is one attribute.",
@@ -200,7 +200,7 @@
     "items": [
       {
         "title": "The value is the rules.",
-        "text": "The check holds 166 rules, each with a plain fix, written so an agent can act on a refusal in the same turn. A home-made registry starts with none of them."
+        "text": "The check holds more than 270 rules, each with a plain fix, written so an agent can act on a refusal in the same turn. A home-made registry starts with none of them."
       },
       {
         "title": "It has to be the one door.",
@@ -222,7 +222,7 @@
     "steps": [
       {
         "title": "Build the release.",
-        "text": "It is one folder: the web runtime, 84 blocks, the check, and the registry service. A site builds with Node 18. The service runs on Node 20.",
+        "text": "It is one folder: the web runtime, 69 blocks, the check, and the registry service. A site builds with Node 18. The service runs on Node 20.",
         "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
       },
       {

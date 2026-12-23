@@ -1,4 +1,6 @@
+import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
+import { FILLED_SWAPS } from './filled.ts';
 
 /** The old names of a gap, until the check refuses them (0024). They mean steps 2, 3 and 5 of the space scale. */
 const OLD_GAPS: Readonly<Record<string, string>> = { small: '2', regular: '3', large: '5' };
@@ -90,11 +92,16 @@ export class IrStack extends IrBlock {
 
   protected override update(): void {
     const named = this.scaleStep('gap', '3');
-    const gap = OLD_GAPS[named] ?? named;
+    const gap = ownValue(OLD_GAPS, named) ?? named;
     const push = this.choice('push', PUSHES, 'none');
     const look = this.choice('look', LOOKS, 'none');
+    const filled = this.scaleStep('wash', '') === 'action';
     // The sections look takes its room from the brand's rhythm, not a step.
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${this.looks(['wash'])} ${LOOK_CLASSES[look]}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${this.looks(['wash'])} ${LOOK_CLASSES[look]} ${filled ? 'ir:[print-color-adjust:exact]' : ''}`);
+    // A wash of the action colour is dark or strong, so what is in it takes the colours that read on it (0090).
+    // Taken away only where they were given: a long table draws thousands of stacks, and nearly none is filled.
+    if (filled) for (const [name, value] of Object.entries(FILLED_SWAPS)) this.style.setProperty(name, value);
+    else if (this.style.getPropertyValue('--ir-area-ring') !== '') for (const name of Object.keys(FILLED_SWAPS)) this.style.removeProperty(name);
   }
 }
 

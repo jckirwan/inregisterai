@@ -1,6 +1,6 @@
-import { isBind } from '@inregister/definition';
+import { isBind, ownValue, settingsWith } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
-import { error, quoteList } from './problem.ts';
+import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
 
@@ -31,30 +31,33 @@ function keyOf(value: unknown): { key: string; shown: string } {
  * A block is a field when its card has a setting called `field`. Two bound values match when they bind to the same path.
  */
 export function checkFields(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
+  const fieldSettings = settingsWith(setting => setting.format === 'field');
   for (const card of allCards(definition)) {
     const fields: Placed[] = [];
     const pointers: Placed[] = [];
     walkCard(definition, card, ({ node, where }) => {
-      const used = node.use === undefined ? undefined : definition.entries[node.use];
+      const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
       if (used === undefined) return;
       const settings = used.props?.properties ?? {};
       const given: Readonly<Record<string, unknown>> = node.props ?? {};
       const labelled = used.text?.['label'] !== undefined;
       if ('field' in settings && given['field'] !== undefined) fields.push({ ...keyOf(given['field']), block: used.name, where, labelled });
-      for (const [name, setting] of Object.entries(settings)) {
-        if (setting.format !== 'field' || given[name] === undefined) continue;
-        pointers.push({ ...keyOf(given[name]), block: used.name, where: `${where}.props.${name}`, labelled });
+      for (const name of fieldSettings(used)) {
+        if (ownValue(given, name) === undefined) continue;
+        pointers.push({ ...keyOf(ownValue(given, name)), block: used.name, where: `${where}.props.${name}`, labelled });
       }
     });
+    const fieldKeys = new Set(fields.map(field => field.key));
+    const labels = new Set(pointers.filter(pointer => pointer.block === LABEL).map(pointer => pointer.key));
+    const names = [...new Set(fields.map(field => field.shown))];
     for (const pointer of pointers) {
-      if (fields.some(field => field.key === pointer.key)) continue;
-      const names = [...new Set(fields.map(field => field.shown))];
+      if (fieldKeys.has(pointer.key)) continue;
       const fix = names.length > 0 ? `Use the "field" setting of a field in "${card.name}". It has ${quoteList(names)}.` : `Put the field in "${card.name}" too, and give it the same name in its "field" setting.`;
       out.push(error('IR117', `"${card.name}" points "${pointer.block}" at a field called "${pointer.shown}", but there is no field with that name in "${card.name}".`, pointer.where, fix));
     }
     for (const field of fields) {
-      if (field.labelled || pointers.some(pointer => pointer.block === LABEL && pointer.key === field.key)) continue;
+      if (field.labelled || labels.has(field.key)) continue;
       out.push(
         error(
           'IR118',

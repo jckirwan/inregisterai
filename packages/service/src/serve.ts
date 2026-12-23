@@ -1,3 +1,4 @@
+import { ownValue } from '@inregister/definition';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -12,6 +13,7 @@ import type { Auth } from './auth.ts';
 import type { AuthStore } from './store.ts';
 import { mayMaintain, sameKey, startLive } from './live.ts';
 import type { Live } from './live.ts';
+import { plainLog } from './log-line.ts';
 import { mcpServer } from './mcp.ts';
 import { Registry } from './registry.ts';
 import { followBuilds } from './rebuild.ts';
@@ -249,7 +251,7 @@ export async function startLiveFor(
 export async function runServe(args: readonly string[], version: string, parts?: LiveParts): Promise<number> {
   const options = parseServeArgs(args);
   if (options.runPostGenerate === true && (options.public === true || hostsFromEnv(process.env).length > 0)) throw new Error('--run-post-generate runs a shell command from the definition, so it is only for a registry on your own machine. It is refused with --public, and when INREGISTER_HOSTS is set.');
-  const log = (line: string): void => console.error(line);
+  const log = plainLog(line => console.error(line));
   // What was saved is laid back over the files before the registry reads them.
   const database: Database = options.public === true ? chooseDatabase(process.env) : { kind: 'memory' };
   const { store, openAuth } = await openDatabase(database);
@@ -257,7 +259,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
   const kept = store === undefined ? undefined : await restore(options.definitionDir, withoutPrefix(store, PROJECT_PREFIX), log);
   const registry = new Registry(options.definitionDir, { ...(options.outDir === undefined ? {} : { outDir: options.outDir }), runPostGenerate: options.runPostGenerate === true, log });
   const failing = registry.problems.filter(problem => problem.severity === 'error').length;
-  console.error(`InRegisterAi registry for ${registry.definition.manifest.name}: ${Object.keys(registry.definition.entries).length} entries${failing === 0 ? '' : `, ${failing} problems to fix`}.`);
+  log(`InRegisterAi registry for ${registry.definition.manifest.name}: ${Object.keys(registry.definition.entries).length} entries${failing === 0 ? '' : `, ${failing} problems to fix`}.`);
 
   if (options.public === true) {
     if (parts === undefined) throw new Error('This build cannot serve pages.');
@@ -289,7 +291,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
               const projects = await Projects.open({
                 root: resolve(env['INREGISTER_PROJECTS_DIR'] ?? join(tmpdir(), 'inregister-projects')),
                 library,
-                brand: { id: registry.definition.manifest.defaultBrand, name: registry.definition.manifest.brandNames[registry.definition.manifest.defaultBrand] ?? registry.definition.manifest.defaultBrand, css: readFileSync(brandFile, 'utf8') },
+                brand: { id: registry.definition.manifest.defaultBrand, name: ownValue(registry.definition.manifest.brandNames, registry.definition.manifest.defaultBrand) ?? registry.definition.manifest.defaultBrand, css: readFileSync(brandFile, 'utf8') },
                 ...(store === undefined ? {} : { store }),
                 hosts,
                 behindProxy,
@@ -307,7 +309,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
           }),
       version,
       ...(options.outDir === undefined ? {} : { outDir: options.outDir }),
-      log: line => console.error(line),
+      log,
       public: {
         hosts,
         maintainers: () => (process.env['INREGISTER_MAINTAINERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== ''),
@@ -340,8 +342,8 @@ export async function runServe(args: readonly string[], version: string, parts?:
         : `Accepted changes are saved to ${databaseName}.${kept === undefined || kept.restored.length === 0 ? '' : ` ${kept.restored.length} saved file(s) were laid back over the definition.`}`,
     );
     // A hosted service is reached by strangers. One request that goes wrong is said and the service carries on.
-    process.on('uncaughtException', problem => console.error(`An error was not handled: ${problem.stack ?? problem.message}`));
-    process.on('unhandledRejection', problem => console.error(`A failure was not handled: ${String(problem)}`));
+    process.on('uncaughtException', problem => log(`An error was not handled: ${problem.stack ?? problem.message}`));
+    process.on('unhandledRejection', problem => log(`A failure was not handled: ${String(problem)}`));
     return new Promise(resolve => {
       const stop = (): void => {
         unfollow?.();
@@ -358,7 +360,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
   let live: Live | undefined;
   if (options.port !== undefined) {
     if (parts === undefined) throw new Error('This build cannot serve pages.');
-    live = await startLiveFor(registry, parts, { port: options.port, version, ...(options.outDir === undefined ? {} : { outDir: options.outDir }), log: line => console.error(line) });
+    live = await startLiveFor(registry, parts, { port: options.port, version, ...(options.outDir === undefined ? {} : { outDir: options.outDir }), log });
     console.error(`Pages are served at ${live.url}/ and changes are sent on ${live.url.replace('http', 'ws')}/live.`);
   }
   const handle = serveStdio(() => mcpServer(registry, version, live?.url));

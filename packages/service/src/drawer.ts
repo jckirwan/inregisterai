@@ -1,85 +1,217 @@
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import type { Readable } from 'node:stream';
+import { logLine } from './log-line.ts';
 import type { DrawReply, DrawRequest } from './draw-loop.ts';
 
 const DRAW_TIMEOUT = 15_000;
+/** The first pause before a new process, once two in a row were ended with no page drawn between. Each one after is twice as long. */
+const FIRST_PAUSE = 1_000;
+const LONGEST_PAUSE = 5_000;
+
+/** A page that took longer than its time to draw. */
+export class DrawTooLong extends Error {
+  constructor() {
+    super('Drawing the page took too long.');
+  }
+}
+
+/** The drawing itself failed: the process answered, and would answer the same again. Any other failure is the process's own. */
+export class DrawFailed extends Error {}
+
+export interface PageDrawerSettings {
+  /** The most one page may take to draw, in milliseconds. Its process is then ended, and the next page starts a new one. Default 15 seconds. */
+  readonly timeout?: number;
+  /** The most a page may wait for its turn, in milliseconds. Default four times `timeout`, and the longest pause. */
+  readonly longestWait?: number;
+  /** Drop what the drawing process prints. A page's problems can quote its content, so a drawer given a visitor's data says nothing. */
+  readonly silent?: boolean;
+  /** Options every page is drawn with, such as the definition. Sent once to each drawing process, not with each page. */
+  readonly held?: Readonly<Record<string, unknown>>;
+  /** The most memory a drawing process may fill, in megabytes. Past it Node ends the process, and the next page starts a new one. */
+  readonly memory?: number;
+}
+
+/** A page asked for. */
+interface Asked {
+  readonly id: number;
+  readonly options: Readonly<Record<string, unknown>>;
+  readonly resolve: (html: string) => void;
+  readonly reject: (problem: Error) => void;
+  /** Runs while it waits for its turn, and then again while it is drawn. */
+  timer: ReturnType<typeof setTimeout>;
+}
 
 /**
- * Draws pages to HTML in a process of its own, started when the first page is asked for.
- * If that process dies it is started again for the next page. Whatever it prints goes to standard error.
+ * Draws pages to HTML in a process of its own, started when the first page is asked for. Whatever it prints goes to standard error.
+ *
+ * The process is given one page at a time, so the page that takes too long, or ends the process, is known, and it alone fails:
+ * the pages waiting are drawn in a new process. A process ended with no page drawn since the last one was brings a pause first.
  */
 export class PageDrawer {
   readonly #file: string;
   readonly #args: readonly string[];
+  readonly #settings: PageDrawerSettings;
+  #held: Readonly<Record<string, unknown>> | undefined;
   #child: ChildProcess | undefined;
-  #ready: Promise<void> | undefined;
-  #next = 1;
-  readonly #waiting = new Map<number, { resolve: (html: string) => void; reject: (problem: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+  #isReady = false;
+  #next = 0;
+  readonly #waiting: Asked[] = [];
+  #drawing: Asked | undefined;
+  /** How many processes in a row were ended with no page drawn between them. */
+  #ended = 0;
+  #pause: ReturnType<typeof setTimeout> | undefined;
 
   /** `file` is the drawing process's script. `args` are handed to it. It is run by the same program as the service. */
-  constructor(file: string, args: readonly string[] = []) {
+  constructor(file: string, args: readonly string[] = [], settings: PageDrawerSettings = {}) {
     this.#file = file;
     this.#args = args;
+    this.#settings = settings;
+    this.#held = settings.held;
   }
 
-  #start(): Promise<void> {
-    if (this.#ready !== undefined) return this.#ready;
-    const child = spawn(process.execPath, [this.#file, ...this.#args], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+  get #longestWait(): number {
+    return this.#settings.longestWait ?? 4 * (this.#settings.timeout ?? DRAW_TIMEOUT) + LONGEST_PAUSE;
+  }
+
+  #start(): void {
+    const child = spawn(process.execPath, [...(this.#settings.memory === undefined || process.versions['bun'] !== undefined ? [] : [`--max-old-space-size=${this.#settings.memory}`]), this.#file, ...this.#args], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
     this.#child = child;
-    child.stdout?.on('data', (chunk: Buffer) => process.stderr.write(chunk));
-    child.stderr?.on('data', (chunk: Buffer) => process.stderr.write(chunk));
-    this.#ready = new Promise<void>((resolve, reject) => {
-      child.once('error', reject);
-      child.on('message', (reply: DrawReply) => {
-        if (reply.id === 0) return resolve();
-        const waiting = this.#waiting.get(reply.id);
-        if (waiting === undefined) return;
-        this.#waiting.delete(reply.id);
-        clearTimeout(waiting.timer);
-        if ('error' in reply) waiting.reject(new Error(reply.error));
-        else waiting.resolve(reply.html);
-      });
-      child.once('exit', code => {
-        // After close() a new process may already be running. Only the current one is cleared.
-        if (this.#child !== child) return;
-        this.#child = undefined;
-        this.#ready = undefined;
-        const gone = new Error(`The drawing process stopped${code === null ? '' : ` with code ${code}`}.`);
-        reject(gone);
-        for (const waiting of this.#waiting.values()) {
-          clearTimeout(waiting.timer);
-          waiting.reject(gone);
-        }
-        this.#waiting.clear();
-      });
+    for (const stream of [child.stdout, child.stderr] as (Readable | null)[]) {
+      if (this.#settings.silent === true) stream?.resume();
+      // What it prints can quote a page's content, so each line is made plain and says where it came from.
+      else if (stream !== null) createInterface({ input: stream }).on('line', line => process.stderr.write(`drawing: ${logLine(line)}\n`));
+    }
+    // A process that is not ready in the longest any page waits is not waited for either.
+    const starting = setTimeout(() => {
+      if (this.#child !== child) return;
+      child.kill('SIGKILL');
+      this.#gone(child, new Error('The drawing process did not start in time.'));
+    }, this.#longestWait);
+    child.on('message', (reply: DrawReply) => {
+      // A process that was ended may still have said something. Only the current one is heard.
+      if (this.#child !== child) return;
+      if (reply.id === 0) {
+        clearTimeout(starting);
+        this.#isReady = true;
+        this.#hand(child);
+        return this.#turn();
+      }
+      const drawn = this.#drawing;
+      if (drawn?.id !== reply.id) return;
+      this.#ended = 0;
+      this.#drawing = undefined;
+      clearTimeout(drawn.timer);
+      if ('error' in reply) drawn.reject(new DrawFailed(reply.error));
+      else drawn.resolve(reply.html);
+      this.#turn();
     });
-    return this.#ready;
+    child.on('error', problem => {
+      clearTimeout(starting);
+      this.#gone(child, problem);
+    });
+    child.once('exit', code => {
+      clearTimeout(starting);
+      this.#gone(child, new Error(`The drawing process stopped${code === null ? '' : ` with code ${code}`}.`));
+    });
+  }
+
+  /** The current process is no more. The page it was drawing fails. One that never got ready would not the next time either, so then every page does. */
+  #gone(child: ChildProcess, problem: Error): void {
+    if (this.#child !== child) return;
+    const failed = this.#isReady ? [] : this.#waiting.splice(0);
+    if (this.#drawing !== undefined) failed.push(this.#drawing);
+    this.#leave();
+    for (const asked of failed) {
+      clearTimeout(asked.timer);
+      asked.reject(problem);
+    }
+    this.#turn();
+  }
+
+  /** Lets go of the current process, so nothing it still does is heard. */
+  #leave(): ChildProcess | undefined {
+    const child = this.#child;
+    this.#child = undefined;
+    this.#isReady = false;
+    this.#drawing = undefined;
+    this.#ended += 1;
+    return child;
+  }
+
+  /** Gives the process the next page, when it has none, and starts one when there is none. */
+  #turn(): void {
+    if (this.#drawing !== undefined || this.#waiting.length === 0) return;
+    if (this.#child === undefined) {
+      if (this.#pause !== undefined) return;
+      if (this.#ended < 2) return this.#start();
+      this.#pause = setTimeout(() => {
+        this.#pause = undefined;
+        if (this.#waiting.length > 0) this.#start();
+      }, Math.min(FIRST_PAUSE * 2 ** (this.#ended - 2), LONGEST_PAUSE));
+      return;
+    }
+    if (!this.#isReady) return;
+    const asked = this.#waiting.shift() as Asked;
+    clearTimeout(asked.timer);
+    this.#drawing = asked;
+    asked.timer = setTimeout(() => {
+      this.#leave()?.kill('SIGKILL');
+      asked.reject(new DrawTooLong());
+      this.#turn();
+    }, this.#settings.timeout ?? DRAW_TIMEOUT);
+    try {
+      this.#child.send({ id: asked.id, options: asked.options } satisfies DrawRequest);
+    } catch (problem) {
+      // Nothing was sent, so nothing is waited for: a timer left behind would end the process under another page.
+      clearTimeout(asked.timer);
+      this.#drawing = undefined;
+      asked.reject(problem instanceof Error ? problem : new Error(String(problem)));
+      this.#turn();
+    }
+  }
+
+  #hand(child: ChildProcess | undefined): void {
+    if (this.#held !== undefined) child?.send({ id: 0, options: this.#held } satisfies DrawRequest);
+  }
+
+  /** The drawing process's id, while one runs. */
+  get pid(): number | undefined {
+    return this.#child?.pid;
+  }
+
+  /** Holds other options for every page asked for from now on, such as a new definition. */
+  hold(held: Readonly<Record<string, unknown>>): void {
+    this.#held = held;
+    // A process still starting is handed them once it is ready.
+    if (this.#isReady) this.#hand(this.#child);
   }
 
   /** Draws one page. `options` is what the web target's server drawer takes. */
-  async draw(options: Readonly<Record<string, unknown>>): Promise<string> {
-    await this.#start();
-    const id = (this.#next += 1);
+  draw(options: Readonly<Record<string, unknown>>): Promise<string> {
     return new Promise<string>((resolve, reject) => {
+      const id = (this.#next += 1);
       const timer = setTimeout(() => {
-        this.#waiting.delete(id);
-        reject(new Error('Drawing the page took too long.'));
-      }, DRAW_TIMEOUT);
-      this.#waiting.set(id, { resolve, reject, timer });
-      this.#child?.send({ id, options } satisfies DrawRequest);
+        this.#waiting.splice(this.#waiting.findIndex(one => one.id === id), 1);
+        reject(new Error('The page waited too long for the pages asked for before it. Ask for it again.'));
+      }, this.#longestWait);
+      this.#waiting.push({ id, options, resolve, reject, timer });
+      this.#turn();
     });
   }
 
-  close(): void {
-    const child = this.#child;
-    this.#child = undefined;
-    this.#ready = undefined;
+  close(signal: NodeJS.Signals = 'SIGTERM'): void {
+    const failed = [...(this.#drawing === undefined ? [] : [this.#drawing]), ...this.#waiting.splice(0)];
+    const child = this.#leave();
+    this.#ended = 0;
+    clearTimeout(this.#pause);
+    this.#pause = undefined;
     const gone = new Error('The drawing process was closed.');
-    for (const waiting of this.#waiting.values()) {
-      clearTimeout(waiting.timer);
-      waiting.reject(gone);
+    for (const asked of failed) {
+      clearTimeout(asked.timer);
+      asked.reject(gone);
     }
-    this.#waiting.clear();
-    child?.kill();
+    child?.kill(signal);
   }
 }

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { IMAGE_TYPES, imageUses, sniffImage, unsafeSvg } from '@inregister/definition';
+import { IMAGE_TYPES, imageUses, sniffImage, unsafeSvg, ownValue } from '@inregister/definition';
 import type { Definition, ImageAsset } from '@inregister/definition';
 import { SET_NAME } from './assets.ts';
-import { error, quoteList } from './problem.ts';
+import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 
@@ -69,7 +69,7 @@ function readImage(hash: string, path: string): { type: string | undefined; unsa
 }
 
 export function checkImages(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   const good: Record<string, ImageAsset> = {};
   const { brands, languages } = definition.manifest;
   for (const [key, image] of Object.entries(definition.images)) {
@@ -105,7 +105,7 @@ export function checkImages(definition: Definition): Problem[] {
     } else if (image.alt !== undefined) {
       const alt = image.alt;
       const missing = languages.filter(language => {
-        const word = definition.words[language]?.[alt];
+        const word = ownValue(ownValue(definition.words, language), alt);
         return typeof word !== 'string' || word.trim() === '';
       });
       if (missing.length > 0) {

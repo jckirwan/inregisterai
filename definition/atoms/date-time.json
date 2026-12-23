@@ -11,7 +11,10 @@
       "type": "string",
       "description": "The moment in the standard form, such as 2026-12-07 or 2026-12-07T09:30:00Z."
     },
-    "show?": "date | time | both",
+    "show?": {
+      "enum": ["date", "time", "both", "month"],
+      "description": "What is written: the date, the time or both, or the month and its year, as over a calendar. The default is date."
+    },
     "size?": "scale:size",
     "weight?": "scale:weight",
     "face?": "scale:face",

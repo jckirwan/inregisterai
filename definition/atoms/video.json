@@ -7,9 +7,13 @@
   "targets": { "web": "../../packages/web/src/blocks/video.ts" },
   "control": "video",
   "props": {
-    "src": { "type": "string", "description": "The address of the video." },
-    "poster?": { "type": "string", "description": "The address of a picture to show before it plays." },
-    "captions?": { "type": "string", "description": "The address of a captions file." },
+    "src": { "type": "string", "format": "address", "description": "The address of the video." },
+    "poster?": {
+      "type": "string",
+      "format": "address",
+      "description": "The address of a picture to show before it plays."
+    },
+    "captions?": { "type": "string", "format": "address", "description": "The address of a captions file." },
     "cap?": "none | screen",
     "fit?": "cover | contain",
     "ratio?": "scale:ratio",

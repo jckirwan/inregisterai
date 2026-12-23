@@ -14,7 +14,7 @@ A release of InRegisterAi: the web runtime, ${atomCount} atoms, and the check. I
 | \`web/blocks/<name>.js\` | One atom each. Importing one registers it. \`generate\` writes \`web/blocks.js\`, which imports only the atoms your pages use. |
 | \`web/index.js\` | The runtime and every atom, for a site that does not use \`generate\`'s list. |
 | \`web/server.js\` | Draws a page to HTML on a server, under Node, with the same atoms and drawer. Also gives \`fromContentfulRichText\` and \`fontHeadTags\`. |
-| \`web/react.js\` | The React adapter, as \`@inregister/release/react\`: \`ContractProvider\`, \`useQuery\`, \`useQueries\` and \`useName\`. It uses your own React. |
+| \`web/react.js\` | The React adapter, as \`@inregister/release/react\`: \`ContractProvider\`, \`useQuery\`, \`useQueries\`, \`usePageData\` and \`useName\`. It uses your own React. |
 | \`web/gateway.js\` | The gateway a site's own server mounts for sign-in and calls by name (record 0060), as \`@inregister/release/gateway\`. Node only, on your server, never in a page. |
 | \`web/core.cjs\`, \`web/index.cjs\`, \`web/server.cjs\`, \`web/react.cjs\`, \`web/gateway.cjs\` | The same as CommonJS, for Jest and other tools that cannot load an ES module. |
 | \`web/*.d.ts\`, \`web/types/\` | Type declarations. \`package.json\` points at them. |
@@ -64,7 +64,9 @@ const server = await import('vendor/inregister/web/server.js');
 const html = server.renderPageToHtml({ definition, page: 'press-kit-page', content });
 \`\`\`
 
-The HTML is the page as it first looks, with CSS for layout only the browser can measure. Once the runtime is in the browser, draw the page again and swap it in.
+The HTML is the page as it first looks, with CSS for layout only the browser can measure. Once the runtime is in the browser, call \`drawPage\` on the page's element with the same options, and it takes the page over with every atom's own element kept.
+
+A site whose server is not JavaScript runs \`inregister draw src/inregister/web/definition.json --port 4180 --follow https://your-registry.example\` beside it, with a key in \`INREGISTER_DRAW_KEY\`, and posts \`{ "page", "data" }\` to \`http://127.0.0.1:4180/draw\` for the same HTML. It answers this machine only.
 
 ## Writing a page or a block
 

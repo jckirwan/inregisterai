@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { StateSlice } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { stateAt, withStateAt } from './store.ts';
@@ -27,16 +28,47 @@ function fits(slice: StateSlice, value: unknown): boolean {
   return validate(value, slice.shape, 'state').length === 0;
 }
 
+/** The paths under a slice that are another slice of the visitor's own, named inside it (0092). */
+export type Inside = (name: string) => readonly string[];
+const nothing: Inside = () => [];
+
+export const insideOf =
+  (slices: Readonly<Record<string, StateSlice>>): Inside =>
+  name =>
+    slices[name]?.visitor === true ? [] : Object.keys(slices).filter(other => other.startsWith(`${name}.`) && slices[other]?.visitor === true).map(other => other.slice(name.length + 1));
+
+/** `value` without what is at `path` in it. */
+function without(value: unknown, path: string): unknown {
+  const [head = '', ...rest] = path.split('.');
+  if (!isRecord(value) || !Object.hasOwn(value, head)) return value;
+  if (rest.length > 0) return { ...value, [head]: without(value[head], rest.join('.')) };
+  const { [head]: _left, ...others } = value;
+  return others;
+}
+
+/** `value` as it is written or sent for the slice around others: theirs is left out of it. */
+const apart = (value: unknown, paths: readonly string[]): unknown => paths.reduce(without, value);
+
+/** `value` read back or heard, with what was left out of it put back as it is here. */
+function beside(value: unknown, here: unknown, paths: readonly string[]): unknown {
+  return paths.reduce((next, path) => {
+    const own = isRecord(here) ? stateAt(here as ContractState, path) : undefined;
+    return own === undefined || !isRecord(next) ? next : withStateAt(next as ContractState, path, own);
+  }, value);
+}
+
 /** The starting state, with each kept slice read back from storage when what is there still fits its shape. */
-export function readKept(slices: Readonly<Record<string, StateSlice>>, starting: ContractState, prefix: string): ContractState {
+export function readKept(slices: Readonly<Record<string, StateSlice>>, starting: ContractState, prefix: string, inside: Inside = nothing): ContractState {
   let state: ContractState = starting;
   for (const [name, slice] of Object.entries(slices)) {
     const storage = storageFor(slice.keep);
     const raw = storage?.getItem(`${prefix}:${name}`);
     if (raw === undefined || raw === null) continue;
     try {
-      const value: unknown = JSON.parse(raw);
-      if (fits(slice, value)) state = withStateAt(state, name, value);
+      // What was stored earlier may hold theirs, written before their slice was marked: it is left there.
+      const theirs = inside(name);
+      const value = apart(JSON.parse(raw) as unknown, theirs);
+      if (fits(slice, value)) state = withStateAt(state, name, beside(value, stateAt(state, name), theirs));
       else console.warn(`InRegisterAi: the kept value of the shared state "${name}" no longer fits its shape. The starting value is used.`);
     } catch {
       console.warn(`InRegisterAi: the kept value of the shared state "${name}" could not be read. The starting value is used.`);
@@ -71,7 +103,7 @@ function changes(name: string, was: unknown, now: unknown): Shared {
   if (!isRecord(was) || !isRecord(now)) return { name, value: now };
   const keys = Object.keys(now);
   if (Object.keys(was).some(key => !Object.hasOwn(now, key))) return { name, value: now };
-  return { name, fields: Object.fromEntries(keys.filter(key => !Object.is(was[key], now[key])).map(key => [key, now[key]])) };
+  return { name, fields: Object.fromEntries(keys.filter(key => !Object.is(ownValue(was, key), ownValue(now, key))).map(key => [key, ownValue(now, key)])) };
 }
 
 /** Keeps and shares slices as they join. See `createKeeper`. */
@@ -87,7 +119,7 @@ export interface Keeper {
  * Slices are added as their owners activate. A write that storage refuses (it may be full) is said once on the console,
  * and the rest carry on.
  */
-export function createKeeper(store: Store<ContractState>, prefix: string, mayKeep: (name: string) => boolean = () => true, tag: (name: string) => string | undefined | null = () => null): Keeper {
+export function createKeeper(store: Store<ContractState>, prefix: string, mayKeep: (name: string) => boolean = () => true, tag: (name: string) => string | undefined | null = () => null, inside: Inside = nothing): Keeper {
   const slices: Record<string, StateSlice> = {};
   let channel: BroadcastChannel | undefined;
   let fromOtherTab = false;
@@ -96,10 +128,13 @@ export function createKeeper(store: Store<ContractState>, prefix: string, mayKee
 
   const stop = store.subscribe(next => {
     for (const [name, slice] of Object.entries(slices)) {
-      const was = stateAt(before, name);
-      const now = stateAt(next, name);
       // Not this page's to write: a visitor's slice whose storage says it is someone else's, or no one's (0075).
-      if (Object.is(was, now) || !mayKeep(name)) continue;
+      if (Object.is(stateAt(before, name), stateAt(next, name)) || !mayKeep(name)) continue;
+      const theirs = inside(name);
+      const was = apart(stateAt(before, name), theirs);
+      const now = apart(stateAt(next, name), theirs);
+      // Only theirs changed, which is not this slice's to say.
+      if (theirs.length > 0 && JSON.stringify(was) === JSON.stringify(now)) continue;
       try {
         storageFor(slice.keep)?.setItem(`${prefix}:${name}`, JSON.stringify(now));
       } catch {
@@ -125,14 +160,18 @@ export function createKeeper(store: Store<ContractState>, prefix: string, mayKee
       if (slice?.shareAcrossTabs !== true) return;
       const mine = tag(data.name);
       if (mine !== null && (mine === undefined || data.who !== mine)) return;
-      const current = stateAt(store.get(), data.name);
+      const theirs = inside(data.name);
+      const here = stateAt(store.get(), data.name);
+      const current = apart(here, theirs);
       // Fields are laid over the slice as it is here. A whole slice from an older tab replaces it.
-      const value = data.fields !== undefined && isRecord(current) ? { ...current, ...data.fields } : data.value;
+      const heard = data.fields !== undefined && isRecord(current) ? { ...current, ...data.fields } : data.value;
       if (data.fields !== undefined && !isRecord(current)) return;
-      if (!fits(slice, value)) {
+      const shared = apart(heard, theirs);
+      if (!fits(slice, shared)) {
         console.warn(`InRegisterAi: another tab sent a value for the shared state "${data.name}" that does not fit its shape. It was left out.`);
         return;
       }
+      const value = beside(shared, here, theirs);
       fromOtherTab = true;
       try {
         store.set(withStateAt(store.get(), data.name, value));

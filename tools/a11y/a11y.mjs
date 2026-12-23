@@ -5,6 +5,7 @@ import { chromium, webkit } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 import { PNG } from 'pngjs';
+import { closeOpened, panelsOpen } from './close.mjs';
 
 const BASE = process.env.BASE;
 if (BASE === undefined) throw new Error('Set BASE to the address of the built site, or run `bun run a11y`.');
@@ -172,7 +173,12 @@ if (runs('states')) {
       const b = ex.nth(i);
       if (!(await b.isVisible())) continue;
       const before = await b.getAttribute('aria-expanded');
-      if (before === 'false') { await b.scrollIntoViewIfNeeded(); await b.click(); await settle(page); await run(`expanded-toggle${i}`); }
+      if (before !== 'false') continue;
+      await b.scrollIntoViewIfNeeded();
+      const under = await panelsOpen(page);
+      await b.click(); await settle(page); await run(`expanded-toggle${i}`);
+      const stuck = await closeOpened(page, b, under, settle);
+      if (stuck !== null) fail('states', `2.1.1 brand ${brand} ${width}px, button ${i} with aria-expanded: ${stuck}`);
     }
     await ctx.close();
   }

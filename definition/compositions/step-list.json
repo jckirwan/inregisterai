@@ -2,7 +2,7 @@
   "name": "step-list",
   "level": "block",
   "kind": "composition",
-  "purpose": "The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour.",
+  "purpose": "The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour. The steps are only read: use the step-marker recipe when a person presses one.",
   "props": {
     "steps": {
       "type": "array",

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
+import { LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom, ownValue, MOST_NESTED, nestsPast } from '@inregister/definition';
 import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, VariantCard, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
@@ -97,7 +97,7 @@ function mergedDeep<T>(
 ): Record<string, Record<string, T>> {
   const result: Record<string, Record<string, T>> = {};
   for (const [key, inner] of Object.entries(base)) result[key] = { ...inner };
-  for (const [key, inner] of Object.entries(changes ?? {})) result[key] = merged(result[key], inner);
+  for (const [key, inner] of Object.entries(changes ?? {})) result[key] = merged(ownValue(result, key), inner);
   return result;
 }
 
@@ -114,7 +114,7 @@ function overlayEntries(definition: Definition, overlay: Overlay, file: string, 
     entries[card.name] = { ...(expandCardShapes(written) as unknown as CardInFile), file };
     added.push(card.name);
   }
-  for (const name of added) entries[name] = expandCardComposition(entries[name] as unknown as WrittenCard, entries) as unknown as BlockCard | PageCard;
+  for (const name of added) entries[name] = expandCardComposition(ownValue(entries, name) as unknown as WrittenCard, entries) as unknown as BlockCard | PageCard;
   return entries;
 }
 
@@ -156,17 +156,29 @@ function overlayOwners(definition: Definition, overlay: Overlay, file: string): 
     else owners[name] = name === LEGACY_OWNER ? { ...ownerFromFile(name, 'contract/state.json', written), legacy: true } : ownerFromFile(name, `state/${name}.json`, written);
   }
   const lay = (kind: 'slices' | 'actions', changes: Readonly<Record<string, unknown>> | undefined): void => {
-    for (const [item, value] of Object.entries(changes ?? {})) {
-      const holder = Object.values(owners).find(owner => item in owner[kind]);
+    if (changes === undefined) return;
+    // Each owner's items as a map while they change, so a change of many items copies none of them again.
+    const items = new Map(Object.values(owners).map(owner => [owner.name, new Map<string, unknown>(Object.entries(owner[kind]))]));
+    const holderOf = new Map<string, string>();
+    for (const [name, held] of items) for (const item of held.keys()) if (!holderOf.has(item)) holderOf.set(item, name);
+    const changed = new Set<string>();
+    for (const [item, value] of Object.entries(changes)) {
+      const holder = holderOf.get(item);
       if (value === null) {
         if (holder === undefined) continue;
-        const { [item]: _gone, ...rest } = holder[kind];
-        owners[holder.name] = { ...holder, [kind]: rest };
+        items.get(holder)?.delete(item);
+        changed.add(holder);
         continue;
       }
-      const target = holder ?? owners[LEGACY_OWNER] ?? { name: LEGACY_OWNER, file: 'contract/state.json', legacy: true, purpose: '', slices: {}, actions: {}, extra: [] };
-      owners[target.name] = { ...target, [kind]: { ...target[kind], [item]: value } } as Owner;
+      const target = holder ?? LEGACY_OWNER;
+      if (holder === undefined && owners[LEGACY_OWNER] === undefined) {
+        owners[LEGACY_OWNER] = { name: LEGACY_OWNER, file: 'contract/state.json', legacy: true, purpose: '', slices: {}, actions: {}, extra: [] };
+        items.set(LEGACY_OWNER, new Map());
+      }
+      items.get(target)?.set(item, value);
+      changed.add(target);
     }
+    for (const name of changed) owners[name] = { ...owners[name], [kind]: Object.fromEntries(items.get(name) ?? []) } as Owner;
   };
   // Written in the shorthand as a state file is, so "@args.id" is a bind here too (#137). `null` still takes an item out.
   const expanded = (items: Readonly<Record<string, unknown>> | undefined, at: string): Record<string, unknown> | undefined =>
@@ -177,7 +189,24 @@ function overlayOwners(definition: Definition, overlay: Overlay, file: string): 
 }
 
 /** Returns a new definition with the overlay applied. `file` is shown as the place the overlay's cards came from. */
-export function applyOverlay(definition: Definition, overlay: Overlay, file: string): Definition {
+/** The overlay without what nests too deep, and what that was, so nothing after this walks it (IR182). */
+function withoutDeep(overlay: Overlay, file: string): { overlay: Overlay; tooDeep: string[] } {
+  const tooDeep: string[] = [];
+  const kept = Object.entries(overlay).flatMap(([part, value]): [string, unknown][] => {
+    if (part === 'entries' && Array.isArray(value)) {
+      const [deep, sound] = [true, false].map(wanted => (value as CardInFile[]).filter(card => nestsPast(card, MOST_NESTED) === wanted)) as [CardInFile[], CardInFile[]];
+      tooDeep.push(...deep.map(card => `${file}: ${card.name}`));
+      return [[part, sound]];
+    }
+    if (!nestsPast(value, MOST_NESTED)) return [[part, value]];
+    tooDeep.push(`${file}: ${part}`);
+    return [];
+  });
+  return { overlay: Object.fromEntries(kept) as Overlay, tooDeep };
+}
+
+export function applyOverlay(definition: Definition, given: Overlay, file: string): Definition {
+  const { overlay, tooDeep } = withoutDeep(given, file);
   const { shared, ...brandChanges } = overlay.brands ?? {};
   const contract = overlay.contract ?? {};
   const owners = overlayOwners(definition, overlay, file);
@@ -200,6 +229,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
   return {
     ...definition,
     loadProblems: [...definition.loadProblems, ...shapeProblems, ...scaleProblems],
+    ...(tooDeep.length === 0 ? {} : { tooDeep: [...(definition.tooDeep ?? []), ...tooDeep] }),
     oldNames: { levels: oldLevels, atomsFolder: definition.oldNames?.atomsFolder ?? false },
     manifest: merged(definition.manifest as unknown as Readonly<Record<string, unknown>>, manifestChanges) as unknown as Definition['manifest'],
     entries,
@@ -258,8 +288,8 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
 /** Whether an overlay's behaviour card names other code than the card it replaces, or is taken away. */
 export function targetsChanged(definition: Definition, overlay: Overlay, name: string): boolean {
   if (overlay.behaviours === undefined || !Object.hasOwn(overlay.behaviours, name)) return false;
-  const given = overlay.behaviours[name];
-  return given === null || given === undefined || JSON.stringify(sortedTargets(given.targets)) !== JSON.stringify(sortedTargets(definition.behaviours?.[name]?.targets));
+  const given = ownValue(overlay.behaviours, name);
+  return given === null || given === undefined || JSON.stringify(sortedTargets(given.targets)) !== JSON.stringify(sortedTargets(ownValue(definition.behaviours, name)?.targets));
 }
 
 function sortedTargets(targets: Readonly<Record<string, string>> | undefined): [string, string][] {
@@ -267,5 +297,9 @@ function sortedTargets(targets: Readonly<Record<string, string>> | undefined): [
 }
 
 export function readOverlay(file: string): Overlay {
-  return JSON.parse(readFileSync(file, 'utf8')) as Overlay;
+  const overlay = JSON.parse(readFileSync(file, 'utf8')) as Overlay;
+  if (overlay.helpers === undefined) return overlay;
+  // Helpers may be in the shorthand, as in helpers.json. Read here, once: words that start with an escaped @ must not be read twice.
+  const gone = Object.entries(overlay.helpers).filter(([, helper]) => helper === null);
+  return { ...overlay, helpers: { ...Object.fromEntries(gone), ...expandItems(Object.fromEntries(Object.entries(overlay.helpers).filter(([, helper]) => helper !== null)), 'helpers.json') } };
 }

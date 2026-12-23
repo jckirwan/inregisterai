@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { Action, AnswerMap, Api, Call, StateSlice } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { ownerOfName } from '@inregister/definition/plan';
@@ -5,6 +6,7 @@ import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
 import { collectFields } from './fields.ts';
+import { inputOf } from './input.ts';
 import { createCache } from './cache.ts';
 import type { Cache, QueryHandle } from './cache.ts';
 import { createAddressKeeper } from './address-bar.ts';
@@ -142,6 +144,11 @@ export interface ContractLayer {
    * backend said. UI state drives the input and never holds the answer. The first listener starts the fetch.
    */
   query(call: string, input?: unknown): QueryHandle;
+  /**
+   * Puts an answer the server fetched into the cache, so the first drawing in the browser shows what the server drew and the
+   * call is not made twice (0088). A visitor's call is never taken. It is checked against what the call returns, as any answer is. Answers false when it does not fit.
+   */
+  prime(call: string, input: unknown, answer: unknown): boolean;
   /** Marks the cached answers of these reading calls old, and fetches again those someone is listening to. */
   invalidate(calls: readonly string[]): void;
   /** After the live connection came back: marks the entries of calls the backend can signal as old, since a signal may have been missed. */
@@ -278,7 +285,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   async function waitForOwner(action: string, signal: AbortSignal | undefined): Promise<'ready' | 'superseded' | 'withdrawn' | { timeout: number } | { error: string }> {
     slots.get(action)?.('superseded');
     const owner = ownerOfName(plan.names, action);
-    const wait = (owner === undefined ? undefined : plan.owners[owner]?.wait) ?? 5000;
+    const wait = (owner === undefined ? undefined : ownValue(plan.owners, owner)?.wait) ?? 5000;
     const started = now();
     tell({ action, status: 'pending' });
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -316,7 +323,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   async function run(request: RunRequest, since = visitor?.left() ?? 0): Promise<ActionOutcome> {
     const { action, origin, signal } = request;
     let { args } = request;
-    const known = actions[action];
+    const known = ownValue(actions, action);
     if (known === undefined) return tell({ action, status: 'unknown' });
     if (activation.refuseWhileDrawing(action)) return tell({ action, status: 'error', reason: 'asked while a page was drawing' });
     const aborted = (): boolean => signal?.aborted === true;
@@ -368,7 +375,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     }
 
     if (client === undefined || !isCallName(known.call)) return tell({ action, status: 'unknown' });
-    const fields = origin === undefined ? {} : collectFields(origin, calls[known.call]?.takes?.required ?? []);
+    const fields = origin === undefined ? {} : collectFields(origin, ownValue(calls, known.call)?.takes?.required ?? []);
     if (fields === undefined) return tell({ action, status: 'invalid' });
     // Calls of one action can finish in another order than they began. Only the latest call may set state.
     const turn = (turns.get(action) ?? 0) + 1;
@@ -453,7 +460,12 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         (async (): Promise<unknown> => {
           if (client === undefined || !isCallName(item.call)) throw new Error(`The page "${page.name}" asks for a call the contract does not have: "${item.call}".`);
           // The cache gives up on a call after its `wait`, so no part of a page waits for ever.
-          const answer = await cache.read(item.call, item.input);
+          const asked = inputOf(item.input, state.get());
+          if (asked === undefined) throw new Error(`The page "${page.name}" asks for "${item.call}" with state that is not there.`);
+          const since = signIn.left();
+          const answer = await cache.read(item.call, asked.input);
+          // An answer to hand, or on its way, when its visitor left is not given to whoever reads it after.
+          if (signIn.used && signIn.theirs(item) && signIn.left() !== since) throw new Error(`The visitor changed, so the answer of "${item.call}" is not given.`);
           return item.map === undefined ? answer : map(item.map, answer);
         })(),
       ]),
@@ -461,8 +473,12 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   }
 
   async function load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>> {
+    const since = signIn.left();
     const each = loading(page);
-    return Object.fromEntries(await Promise.all(Object.entries(each).map(async ([name, answer]): Promise<[string, unknown]> => [name, await answer])));
+    const answers = Object.fromEntries(await Promise.all(Object.entries(each).map(async ([name, answer]): Promise<[string, unknown]> => [name, await answer])));
+    // One that came in time is still theirs when they left while another was on its way.
+    if (signIn.used && signIn.left() !== since && Object.values(page.data ?? {}).some(signIn.theirs)) throw new Error(`The visitor changed, so the answers of the page "${page.name}" are not given.`);
+    return answers;
   }
 
   return {
@@ -473,6 +489,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     map,
     run: request => run(request),
     query: cache.query,
+    // A visitor's answer from elsewhere is not kept: nothing says who it was drawn for, so it is asked for here (0088).
+    prime: (call, input, answer) => !signIn.isVisitorCall(call) && cache.prime(call, input, answer),
     invalidate: calls => cache.invalidate(calls),
     catchUp: () => cache.catchUp(),
     ask: name => (signIn.used && name === VISITOR_SLICE ? { status: 'ready', value: stateAt(state.get(), VISITOR_SLICE) } : activation.ask(name)),

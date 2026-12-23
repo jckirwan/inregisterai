@@ -15,13 +15,11 @@
   {
     "name": "auto-playing-carousel",
     "aliases": [
-      "carousel",
-      "slideshow",
       "auto-carousel",
       "rotating-banner"
     ],
     "reason": "Moving content that will not sit still cannot be read at the pace a person needs, pulls the eye from everything else, and can make some people unwell.",
-    "instead": "Show the items in a list. If they must be shown one at a time, use a carousel that only moves when the person presses next or back (not built yet).",
+    "instead": "Show the items in a list. If they must be shown one at a time, use the carousel recipe, which is still until a person presses its play button.",
     "use": ["list"]
   }
 ]

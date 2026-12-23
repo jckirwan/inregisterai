@@ -138,6 +138,38 @@ const PROBE = (text: string): Change => ({
   edits: [{ card: 'pricing-page', at: '0', append: { heading: { rank: 2, text: '#probe.live' } } }],
 });
 
+describe("a site's own helper (0084)", () => {
+  const tone = { $bind: 'item.left', via: 'stock.tone', args: { few: { $bind: 'props.few' } } };
+  const helper = (below: number) => ({
+    purpose: 'The tone of a stock count.', value: 'integer', takes: { few: 'integer' }, returns: 'warning | success',
+    steps: { short: { '@args.few': 'plus', by: below }, low: { '@value': 'compare', is: 'below', than: '@steps.short' }, tone: { '@steps.low': 'match', to: true, then: 'warning', else: 'success' } },
+    gives: '@steps.tone', cases: [{ value: 0, args: { few: 5 }, gives: 'warning' }],
+  });
+
+  test('a page drawn by the service and a site following it both get a new one, and a changed one, with no redeploy', async () => {
+    const { registry, live } = await start();
+    const said = Object.fromEntries(registry.definition.manifest.languages.map(language => [language, { 'stock.warning': 'Running low', 'stock.success': 'In stock' }]));
+    const list = { name: 'stock-list', level: 'block', kind: 'composition', purpose: 'How much is left of each thing.', props: { few: 'integer', rows: [{ key: 'string', left: 'integer' }] }, composition: [{ list: { children: [{ text: { tone, text: { $word: 'stock', select: tone }, each: '@props.rows as item', key: '@item.key' } }] } }] };
+    const page = { name: 'stock-page', level: 'page', kind: 'composition', route: '/demo/stock', purpose: 'What is left.', content: { key: 'stock', shape: { title: 'string', items: [{ key: 'string', left: 'integer' }] } }, composition: [{ heading: { rank: 1, text: '@content.title' } }, { 'stock-list': { few: 5, rows: '@content.items' } }] };
+    const content = { stock: Object.fromEntries(Object.keys(said).map(language => [language, { title: 'Stock', items: [{ key: 'a', left: 3 }, { key: 'b', left: 7 }] }])) };
+    const client = new Client(live.url);
+    await client.open();
+    client.subscribe('definition');
+    await client.settle('definition');
+    const first = registry.register({ helpers: { 'stock.tone': helper(0) }, cards: [list, page], words: said, content } as unknown as Change);
+    expect(first.problems.filter(problem => problem.severity === 'error')).toEqual([]);
+    const lows = async (): Promise<number> => (await get(live, '/pages/stock-page')).body.split('>Running low<').length - 1;
+    const sent = (): Record<string, unknown> => ((JSON.parse(client.states('definition').at(-1)?.value ?? '{}') as { helpers: Record<string, unknown> }).helpers['stock.tone'] ?? {}) as Record<string, unknown>;
+    await client.until(() => sent()['steps'] !== undefined, 'the helper to reach the site');
+    expect(await lows()).toBe(1);
+    const second = registry.register({ helpers: { 'stock.tone': helper(4) } });
+    expect(second.accepted).toBe(true);
+    await client.until(() => JSON.stringify(sent()['steps']).includes('4'), 'the changed helper to reach the site');
+    expect(await lows()).toBe(2);
+    await client.close();
+  });
+});
+
 describe('HTTP', () => {
   let live: Live;
   let root: string;

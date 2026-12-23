@@ -37,8 +37,9 @@ const BUTTON_STATES_AT_REST: Readonly<Record<string, string>> = Object.fromEntri
  *
  * Every colour a block draws on the band, or draws its own box in, is pointed at one of those two held pairs (WCAG 1.4.3
  * and 1.4.11): fields, ticks, badges and error words included. A field, tick box or badge takes the band's own colour
- * and is drawn by its edge. Error words lose their red inside a band, so they read; they still say they are an error.
+ * and is drawn by its edge. Error, success and warning words lose their colour inside a band, so they read.
  * Marks, avatars and tooltips keep their own colours: each is a pair the floors hold, drawn in a box of its own.
+ * A button with a fill or an edge is ringed in the band's words (`--ir-area-ring`), so its shape is seen on the band.
  */
 const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, string>>>> = {
   plain: {},
@@ -49,6 +50,8 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--color-line': 'var(--band-button-text)',
     '--color-action': 'var(--band-button-text)',
     '--color-danger': 'var(--band-button-text)',
+    '--color-success': 'var(--band-button-text)',
+    '--color-warning': 'var(--band-button-text)',
     '--color-raised': 'var(--band-button)',
     '--color-overlay': 'var(--band-button)',
     '--color-secondary': 'var(--band-button-text)',
@@ -68,6 +71,8 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--badge-surface': 'var(--band-button)',
     '--badge-text': 'var(--band-button-text)',
     '--badge-border-color': 'var(--band-button-text)',
+    '--ir-area-ring': 'var(--rule-width) solid var(--band-button-text)',
+    '--ir-area-words': 'var(--band-button-text)',
   },
   inverse: {
     '--color-surface': 'var(--band-text)',
@@ -76,6 +81,8 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--color-line': 'var(--band-muted)',
     '--color-action': 'var(--band-surface)',
     '--color-danger': 'var(--band-surface)',
+    '--color-success': 'var(--band-surface)',
+    '--color-warning': 'var(--band-surface)',
     '--color-raised': 'var(--band-text)',
     '--color-overlay': 'var(--band-text)',
     '--color-secondary': 'var(--band-surface)',
@@ -95,6 +102,8 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--badge-surface': 'var(--band-text)',
     '--badge-text': 'var(--band-surface)',
     '--badge-border-color': 'var(--band-surface)',
+    '--ir-area-ring': 'var(--rule-width) solid var(--band-surface)',
+    '--ir-area-words': 'var(--band-surface)',
   },
 };
 

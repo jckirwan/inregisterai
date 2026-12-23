@@ -1,0 +1,71 @@
+{
+  "story": "An AI tool took the fill off a toggle button and the tick with it, so pressed and not pressed differ only by colour.",
+  "entries": [
+    {
+      "name": "settings-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/settings",
+      "purpose": "Lets someone change their settings.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "text",
+                "text": {
+                  "text": {
+                    "$bind": "content.intro"
+                  }
+                }
+              },
+              {
+                "use": "toggle-button",
+                "props": {
+                  "wash": "clear",
+                  "outline": "none",
+                  "mark": "none"
+                },
+                "text": {
+                  "label": {
+                    "$word": "plans.choose"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

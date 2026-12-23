@@ -386,10 +386,10 @@ describe('left out on purpose', () => {
     expect(problems[0]?.message).toContain('"hovercard" (another name for "hover-card")');
   });
 
-  test('a company may still register its own carousel, and then the check passes', () => {
+  test('a company may still register its own hover card, and then the check passes', () => {
     const problems = checkWith(definition => {
-      register(definition, PLAIN, {}, 'carousel');
-      addPage(definition, [{ use: 'carousel', text: { text: { $word: 'nav.how' } } }]);
+      register(definition, PLAIN, {}, 'hovercard');
+      addPage(definition, [{ use: 'hovercard', text: { text: { $word: 'nav.how' } } }]);
     });
     expect(problems).toEqual([]);
   });

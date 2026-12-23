@@ -1,10 +1,12 @@
+import { ownValue } from '../own.ts';
 import { validate } from '@inregister/definition/schema';
 import { defineRegistered } from '../blocks/register.ts';
 import { defaultDefinition, drawingWith } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage, isRightToLeft } from '../lookup.ts';
 import { initialState } from '../contract/store.ts';
-import { stateForAddress } from '../contract/address-bar.ts';
+import { departuresIn } from '../contract/visitor.ts';
+import { addressLinks, stateForAddress } from '../contract/address-bar.ts';
 import type { ContractState } from '../contract/store.ts';
 import { handleDepths, isBind } from './resolve.ts';
 import type { Language, Scope } from './resolve.ts';
@@ -211,7 +213,7 @@ export interface DrawnPage {
    * Brings the page up to date with its data and the status of its calls, as each call answers or fails. Only the parts
    * that read a call that changed are drawn again: a busy part ends, and the part that waited fills in or shows its failure.
    */
-  loaded(data: Readonly<Record<string, unknown>>, status: Readonly<Record<string, CallStatus>>): void;
+  loaded(data: Readonly<Record<string, unknown>>, status: Readonly<Record<string, CallStatus>>, state?: ContractState): void;
 }
 
 /** A page the runtime has drawn into an element, and keeps up to date in place. */
@@ -222,6 +224,11 @@ interface Mounted {
   live: Live;
   content: unknown;
   composition: WebPageCard['composition'];
+  /** How many visitors had left when it was drawn (0092). */
+  readonly left: number;
+  /** The page's card, and the query a server drew it for, which its `address.` reads are worked out from. */
+  card: WebPageCard;
+  search?: string | undefined;
 }
 
 const mounted = new WeakMap<HTMLElement, Mounted>();
@@ -231,7 +238,7 @@ function pageScope(held: Mounted): Scope {
   // A page is the top-level composition: the parts it names have the page's name and no place above them (0053).
   const handles = { registry: held.drawing.source.manifest.name, composition: held.page, place: '', depth: handleDepths(held.composition ?? []) };
   const overlays = held.drawing.overlays;
-  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], language: held.drawing.language, ...(overlays === undefined ? {} : { overlays }) };
+  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], language: held.drawing.language, address: addressLinks(held.drawing.source, held.card, held.live.state, held.search ?? (typeof window === 'undefined' ? '' : window.location?.search ?? '')), ...(overlays === undefined ? {} : { overlays }) };
 }
 
 /** Walks the page's tree again. Each piece touches only what is now different. */
@@ -239,7 +246,7 @@ function refresh(target: HTMLElement, held: Mounted): void {
   drawingWith(held.drawing.source, () => {
     held.root.update(held.composition ?? [], pageScope(held));
     arrange(target, held.root.nodes());
-  });
+  }, held.page);
   // Behaviours run once the page is in place, so each one sees its atom, its items and its parts as they are now (0053).
   settleBehaviours(held.drawing.behaving);
   markWaiting(target, held.live.status);
@@ -282,6 +289,9 @@ export function forgetPage(target: HTMLElement): void {
   // Its overlays leave the stack, so none opens again in the next drawing.
   held.drawing.overlays?.prune(within);
   letGo(held.root.nodes());
+  // A handle to this drawing may still be held: it keeps nothing of what was shown.
+  held.live = { state: {}, data: {}, status: {} };
+  held.content = undefined;
   mounted.delete(target);
   target.replaceChildren();
 }
@@ -302,8 +312,8 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   defineRegistered();
 
   const id = options.language ?? source.manifest.defaultLanguage;
-  const language: Language = { id, words: source.words[id] ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {} };
-  const content = options.content !== undefined ? options.content : page.content === undefined ? undefined : source.content[page.content.key]?.[id];
+  const language: Language = { id, words: ownValue(source.words, id) ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {}, helpers: source.helpers ?? {} };
+  const content = options.content !== undefined ? options.content : page.content === undefined ? undefined : ownValue(ownValue(source.content, page.content.key), id);
   for (const problem of contentProblems(page, options.content)) console.error(problem);
   const given = options.state ?? initialState(source.contract.state);
   const state = options.address === undefined ? given : stateForAddress(source, page.address, options.address, given);
@@ -311,6 +321,13 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   const live: Live = { state, data, status: options.status ?? statusOf(page, data) };
 
   let held = mounted.get(target);
+  // A visitor who was shown has left since this was drawn: all it held goes with them, typed words included, whatever
+  // draws the page. Nothing of their data is carried into the new drawing.
+  const left = departuresIn(state);
+  if (held !== undefined && held.left !== left) {
+    forgetPage(target);
+    held = undefined;
+  }
   const ours = held !== undefined && held.page === page.name && held.root.nodes().every(node => node.parentNode !== null && target.contains(node));
   // A page drawn into this element by someone else, such as a server, is known by its name, so what was typed on it is kept.
   const foreign = !ours && target.dataset.irPage === page.name ? keepTyped(target) : undefined;
@@ -329,6 +346,8 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     held.live = live;
     held.content = content;
     held.composition = page.composition;
+    held.card = page;
+    held.search = options.address;
     refresh(target, held);
   } else {
     // The behaviours of a page drawn here before let go of the page they were on.
@@ -339,8 +358,8 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
       const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt };
       follow(target, drawing);
-      const fresh: Mounted = { page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition };
-      const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing)) };
+      const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
+      const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
       drawing.adoption = undefined;
       return made;
     };
@@ -369,17 +388,43 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     pruneOverlays(drawing);
   }
 
-  const now = held;
+  let now = held;
+  /** How many visitors had left when this handle was made, or last drew again: what it is told is about those since. */
+  let mine = held.left;
+  /** What a later drawing is made with: never what was handed to this one, which a handle would otherwise hold on to. */
+  const { address: _address, data: _data, status: _status, state: _state, content: _content, ...again } = options;
+  const ownContent = options.content === undefined ? {} : { content: options.content };
+  /** Only a drawing that is on the page is brought up to date: the current one of the same page, or none. */
+  const drawnNow = (): boolean => {
+    const there = mounted.get(target);
+    if (there !== undefined && there.page === page.name && there.left === mine) now = there;
+    return there === now && now.left === mine;
+  };
+  /** Drawn from nothing when the visitor who was shown has left, with what is given now. */
+  const redrawn = (next: ContractState, nextData: Readonly<Record<string, unknown>>, status: Readonly<Record<string, CallStatus>>): boolean => {
+    const departures = departuresIn(next);
+    if (departures === now.left) return false;
+    // A state from before a visitor left, handed in late: nothing is taken from it.
+    if (departures < now.left) return true;
+    drawPage(target, { ...again, ...ownContent, state: next, data: nextData, status });
+    now = mounted.get(target) ?? now;
+    mine = now.left;
+    return true;
+  };
   return {
     page,
     update(next) {
-      if (Object.is(now.live.state, next)) return;
+      // With new state alone there is no telling whose the data is, so none is carried.
+      if (!drawnNow() || Object.is(now.live.state, next) || redrawn(next, {}, statusOf(page, {}))) return;
       now.live = { ...now.live, state: next };
       refresh(target, now);
     },
-    loaded(nextData, status) {
-      if (Object.is(now.live.data, nextData) && Object.is(now.live.status, status)) return;
-      now.live = { ...now.live, data: nextData, status };
+    loaded(nextData, status, handed) {
+      if (!drawnNow()) return;
+      const state = handed ?? now.live.state;
+      if (Object.is(now.live.data, nextData) && Object.is(now.live.status, status) && Object.is(now.live.state, state)) return;
+      if (redrawn(state, nextData, status)) return;
+      now.live = { state, data: nextData, status };
       refresh(target, now);
     },
   };
@@ -390,7 +435,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
  * none is. Nothing is drawn from it: it is there so a test, a tool or a site's own code can wait for a page to fill in.
  */
 function markWaiting(target: HTMLElement, status: Readonly<Record<string, CallStatus>>): void {
-  const waiting = Object.keys(status).filter(name => status[name] === 'pending');
+  const waiting = Object.keys(status).filter(name => ownValue(status, name) === 'pending');
   setMark(target, 'data-ir-waiting', waiting.length > 0 ? waiting.join(' ') : undefined);
 }
 

@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.11.0 to dist/release/ with 68 atoms.
+Wrote InRegisterAi 0.12.0 to dist/release/ with 69 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -234,6 +234,8 @@ const drawn = drawPage(element, { definition, route, language, data, state, onAc
 drawn.update(nextState);
 ```
 
+A host that loads its own data gives the handle each answer with the state from when it asked, `drawn.loaded(data, status, state)`. An answer asked before the signed-in visitor left is then dropped, not shown to the next person.
+
 Links between pages are real `<a href>` elements, so addresses, reloads and the back button work. `clickedRoute(definition, event)` tells you, for a click, which route to change to without a full reload.
 
 ## Pages made of parts
@@ -262,7 +264,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.11.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.12.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
@@ -345,7 +347,7 @@ const layer = createContractLayer({
 - An owner's code is its own file. `generate` writes each owner's web code, as plain JavaScript with nothing bundled in, to `web/owners/<name>.js`, and `web/owners.ts` names that address in `chunks` (`/owners/<name>.js`) and imports the same address when the owner activates. A site serves the folder at `/owners/` (the demos copy it into their build), and the registry serves `GET /owners/<name>.js` for anyone, with CORS. An owner's code file must import nothing relative, because it stands alone at its address (the check refuses it, IR631). A page that lists an owner in `warms` gets a `<link rel="modulepreload">` for it from the server (`ownerHeadTags`, in `web/server.js`), and in the browser the layer adds the same link at idle if the server did not. A modulepreload downloads the file and runs nothing, so the owner is still not active. Activating it later imports the same address, which the browser already has.
 - The registry serves the plan as the live key `plan` (and `generate` writes `web/plan.json`, the same text). A site follows it with `followRegistry` and hands each new one to `layer.setPlan(plan)`, so a change to tiers or to what a page activates reaches open pages without a new build. Owners already active stay active, and an owner's code and slices still come from the build.
 - One cache holds every backend answer, in the core. `layer.query(call, input)` gives a handle, `layer.invalidate([calls])` marks answers old, and an action's `invalidates` does the same once it has worked. A call may set `fresh` (seconds an answer counts as new, default 30) and `wait` (milliseconds before it is given up, default 10000). An answer is checked against what the call returns before it is kept. A failed call backs off: it is not asked again until its snapshot's `retryAt` (1 second after the first failure, doubling each time, at most 1 minute), however many components subscribe or call `refetch`. While someone listens it is tried again by itself then. `failures` says how many in a row have failed, so a page can say when it will try again.
-- React reads it through `@inregister/web/react` (in a release, `@inregister/release/react`, file `web/react.js`): `ContractProvider`, `useQuery`, `useQueries` and `useName`. It uses the site's own React. `useQuery` keeps one subscription per call and input, however often the component draws and however its input object is made. Upgrading from the Redux Toolkit client: `generate` no longer writes `contract/rtk.ts`, so take `"rtk": true` out of `inregister.json` (the check warns, IR629), swap `contractApi.useXQuery()` for `useQuery("x.call")`, and run actions with `layer.run`.
+- React reads it through `@inregister/web/react` (in a release, `@inregister/release/react`, file `web/react.js`): `ContractProvider`, `useQuery`, `useQueries` and `useName`. It uses the site's own React. For a page from the definition drawn inside React, use `usePageData(page)`: it gives `data`, `status` and `state`, asks a call again when the state its input reads changes, and keeps what is shown until the newest answer is in, as `ir-page` does. `useQuery` is for your own components: it keeps one subscription per call and input, however often the component draws and however its input object is made. Upgrading from the Redux Toolkit client: `generate` no longer writes `contract/rtk.ts`, so take `"rtk": true` out of `inregister.json` (the check warns, IR629), swap `contractApi.useXQuery()` for `useQuery("x.call")`, and run actions with `layer.run`.
 - The backend can say a call's data changed. Give the call `"changes": { "by": ["teamId"] }` (fields of what it takes that pick out an entry; `[]` means all of it), set `INREGISTER_BACKEND_KEY` on the registry, and have the backend send `POST /changed` with `Authorization: Bearer <key>` and `{ "changes": [ { "call": "team.list", "where": { "teamId": "t-42" } } ] }`. It never sends data. The key does this one thing: the write key and sign-ins are refused here, a request with an `Origin` (any page) is refused, and a message is at most 8 KB and 50 items, 120 messages a minute. The registry turns `where` into a hash (`entryHash`), and `/live` carries a count on `changed:<call>:<hash>` only to sites that already hold that entry, and on `changed:<call>` for "all of it". Pass `follow` to `createContractLayer` (the demo uses `followKey`, built on `followRegistry`'s `subscribe`) and call `layer.catchUp()` when the connection returns, because a signal may have been missed. A site holding more than 16 entries of one call follows `changed:<call>:any` instead, which every signal for that call also goes on. Hashes are not secrets: someone who can guess an input can subscribe to its hash and learn only that it changed, so `by` should name fields that are not private. Each registry salts its hashes with its own `salt`, which `/live` gives with the `plan` key, so a hash means nothing on another registry and cannot be worked out ahead of time. A registry makes a new salt each time it starts (unless given `signalSalt`); `layer.setPlan` takes the new one and follows each entry again. The registry keeps the signal count of at most 10000 keys: past that, the oldest count of a key no site follows is let go.
 - Shared state can be kept as long as the page (the default), the tab, or the browser, and can be shared across tabs. That is set per slice in `contract/state.json`.
 
@@ -388,6 +390,39 @@ INREGISTER_URL=https://registry.example.com bun run demo:react
 
 A site that follows a registry still loads only the blocks it was built with. A change that needs a new block needs a new build. Set `INREGISTER_BUILD_HOOK` on the registry and each accepted change asks the host to build again. See [the registry service](registry.md#the-build-hook).
 
+### A site fixed at build time
+
+**This is experimental, and may change or go.** Following the registry live is the normal way, and it needs the whole library: the next change may use any atom. A site that will never follow one may say so, and ship less ([0089](decisions/0089-a-site-may-be-fixed-at-build-time.md)). It is off unless asked for. It stops brand and word changes as well, though it leaves both whole: each then needs a new build.
+
+```json
+{ "fixedAtBuild": true }
+```
+
+`generate` then writes:
+
+- `web/definition.json` with the cards your pages reach, and no text for people and tools;
+- `web/ir-atoms.css`, the release's stylesheet without the classes only other atoms write. Import it in place of the release's;
+- `web/jsx.d.ts` with those atoms only, so `<ir-slider>` in React code fails the type check when no page uses it.
+
+It says what it left out and what it kept. Words, content, icons, images, brands and the runtime are kept whole. The shared list and `find` still hold every atom, and so does your registry.
+
+Name a block you place in code of your own, and on no page, in `keep`. In plain HTML nothing else can tell:
+
+```json
+{ "fixedAtBuild": { "keep": ["slider"] } }
+```
+
+`generate` refuses, and writes nothing, when `INREGISTER_URL` is set. `inregister draw` does not start with `--follow`. A fixed page that calls `followRegistry` says why on the console and stays as built.
+
+For a sample shop of about twenty atoms on two pages, gzipped:
+
+| File | Before | Fixed at build time |
+|---|---|---|
+| `web/definition.json` | 52 KB | 4.7 KB |
+| The atoms stylesheet | 22.9 KB | 17.1 KB |
+
+`packages/release/test/fixed-at-build.test.ts` holds both to a budget.
+
 ## Sign-in and the gateway on a server
 
 A site with sign-in, or with a secret key of its own, mounts the gateway on its own server. A release carries it: `import { createGateway } from '@inregister/release/gateway'` (`web/gateway.js`, or `web/gateway.cjs`, with types). It is Node only and sits in no browser entry, so a token or a visitor's session never reaches a page. The whole guide, and the options it asks for, are in [sign-in and the gateway](sign-in.md#mount-the-gateway-on-your-server).
@@ -401,7 +436,11 @@ const server = await import('./vendor/inregister/web/server.js');
 const html = server.renderPageToHtml({ definition, page: 'home-page', language: 'en', data: {} });
 ```
 
-It takes the same options as `renderPage`, without `onAction`. The result is the page's own element with everything inside it, plus a small stylesheet for the column layouts that only a browser can measure. Once the runtime is in the browser, draw the page again and swap it in.
+It takes the same options as `renderPage`, without `onAction`. The result is the page's own element with everything inside it, plus a small stylesheet for the column layouts that only a browser can measure. Once the runtime is in the browser, call `drawPage` on that element with the same options: it adopts every atom's own element and draws none of them again. Some atoms, such as links, buttons and text fields, still draw their own inside once more as they wake.
+
+A server that draws a visitor's data into the page sends it with `Cache-Control: private, no-store`, so no shared cache gives one person's page to another and the browser does not keep it.
+
+A server in another language, such as PHP or .NET, asks the release's drawing service for the same HTML: see [drawing pages on a server that is not JavaScript](server-rendering.md).
 
 A page with parts (`"part": true`) draws them in the light DOM by default, which works on any host. Pass `partStylesheets: ['/vendor/inregister/web/ir-atoms.css', '/src/inregister/web/brands.css']` and each part is written as declarative shadow DOM instead: a `<template shadowrootmode="open">` with a `<link>` to each sheet inside it, so the browser shares the fetched files. `mountPart` on such a host takes the shadow root over and swaps the links for the shared adopted sheet. Leave it out where the host's stack strips `<template>`. `server.js` also exports `fromContentfulRichText` and `contentProblems`.
 

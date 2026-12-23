@@ -1,0 +1,32 @@
+{
+  "name": "slides",
+  "kind": "behaviour",
+  "purpose": "Shows one item of the atom at a time, as the slides of a carousel. A press on previous or next, or a swipe across the items, raises move; the page sets current. The slide that comes in slides from that side, over the brand's --motion-steady. While playing, it moves on after the brand's --notice-time, and waits while the pointer is over the atom or the controls or focus is in them. Nothing moves unless playing is true. A person who asked for less motion gets no timed move and no slide, and the play button is hidden; previous, next and a swipe still change the slide.",
+  "aliases": ["slide-rotation", "auto-advance"],
+  "targets": { "web": "../../packages/web/src/behaviours/slides.ts" },
+  "items": true,
+  "reads": {
+    "current": { "type": "string", "description": "The key of the slide shown, as its list gives it. Left empty, the first." },
+    "playing": { "type": "boolean", "required": true, "description": "Whether the slides move on by themselves. Start it false." },
+    "previous": { "type": "handle", "press": true, "required": true, "description": "The button back a slide, as @handle.name. It is the way without a swipe." },
+    "next": { "type": "handle", "press": true, "required": true, "description": "The button on a slide, as @handle.name." },
+    "play": { "type": "handle", "press": true, "required": true, "description": "The button that starts and pauses the timed move, as @handle.name." },
+    "controls": { "type": "handle", "description": "The part that holds previous and next, as @handle.name. The timed move waits while the pointer or focus is there." }
+  },
+  "raises": { "move": { "key": "string", "index": "number", "reason": "string" } },
+  "aria": { "element": ["aria-live"], "items": ["hidden"], "play": ["hidden"] },
+  "needs": [
+    {
+      "wayOut": "playing",
+      "why": "A timed move must be one a person can pause: give playing a value the composition or page can set back to false, never true typed in."
+    }
+  ],
+  "gestures": ["hover", "drag"],
+  "motion": ["motion-steady"],
+  "wcag": [
+    { "criterion": "2.2.2", "name": "Pause, Stop, Hide", "how": "Nothing moves until playing is true, the play button pauses it, and it waits under the pointer and focus." },
+    { "criterion": "2.5.1", "name": "Pointer Gestures", "how": "A swipe only does what the previous and next buttons do, which a use must name." },
+    { "criterion": "2.5.7", "name": "Dragging Movements", "how": "A drag across the slides only does what the previous and next buttons do." },
+    { "criterion": "4.1.3", "name": "Status Messages", "how": "While the slides are still, a new slide is read out politely; while they move by themselves, it is not." }
+  ]
+}

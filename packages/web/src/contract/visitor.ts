@@ -1,6 +1,7 @@
+import { ownValue } from '../own.ts';
 import type { Api, Call, StateSlice } from '@inregister/definition';
 import type { Cache } from './cache.ts';
-import { forgetKept, readKept } from './keep.ts';
+import { forgetKept, insideOf, readKept } from './keep.ts';
 import { stateAt, withStateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
 
@@ -70,6 +71,11 @@ export interface Visitor {
   refused(call: string): void;
   /** Is this call's answer the visitor's own? */
   isVisitorCall(call: string): boolean;
+  /**
+   * Does the answer to this question belong to a visitor? The one test for what goes when they leave: the call is theirs, or
+   * what it is asked with reads a slice that holds their values.
+   */
+  theirs(item: { readonly call: string; readonly input?: unknown }): boolean;
   /** May this call be made and its answer kept now? A visitor's call only while someone is signed in. */
   mayHold(call: string): boolean;
   /** Counts every forgetting. A call that began under one count and ends under another is the old visitor's, and is dropped. */
@@ -105,23 +111,54 @@ export function isSignedOut(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { status?: unknown }).status === 401;
 }
 
+/** The shared state paths a value written in the definition reads, at any depth. */
+function statesRead(value: unknown, found: string[] = []): string[] {
+  if (typeof value !== 'object' || value === null) return found;
+  const bound = (value as { $bind?: unknown }).$bind;
+  if (typeof bound === 'string') {
+    if (bound.startsWith('state.')) found.push(bound.slice('state.'.length));
+    return found;
+  }
+  for (const item of Object.values(value)) statesRead(item, found);
+  return found;
+}
+
+
+/**
+ * How many visitors had left when this state was made, for a drawer that is given state and no layer (0092). Kept beside
+ * the product's slice, which every later state carries on unchanged until the visitor's place changes again.
+ */
+const DEPARTURES = new WeakMap<object, number>();
+
+export function departuresIn(state: ContractState): number {
+  const value = stateAt(state, VISITOR_SLICE);
+  return typeof value === 'object' && value !== null ? (DEPARTURES.get(value) ?? 0) : 0;
+}
+
 export function createVisitor(options: VisitorOptions): Visitor {
   const { apis = {}, calls, slices, store, keepAs } = options;
   const used = Object.values(apis).some(api => VISITOR_SOURCES.includes(api.session?.source ?? 'none'));
   // A site with no sign-in: nothing is read, nothing joins the store, nothing is asked.
   if (!used) {
-    return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, keeps: () => false, mayKeep: () => true, asking: () => false, left: () => 0, signal: () => undefined, tag: () => null, close: () => undefined };
+    return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, theirs: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, keeps: () => false, mayKeep: () => true, asking: () => false, left: () => 0, signal: () => undefined, tag: () => null, close: () => undefined };
   }
   const sourceOfCall = (name: string): string => {
-    const api = calls[name]?.backend?.api;
-    return (api === undefined ? undefined : apis[api]?.session?.source) ?? 'none';
+    const api = ownValue(calls, name)?.backend?.api;
+    return (api === undefined ? undefined : ownValue(apis, api)?.session?.source) ?? 'none';
   };
-  const visitorCalls = Object.keys(calls).filter(name => calls[name]?.visitor === true || VISITOR_SOURCES.includes(sourceOfCall(name)));
+  const visitorCalls = Object.keys(calls).filter(name => ownValue(calls, name)?.visitor === true || VISITOR_SOURCES.includes(sourceOfCall(name)));
   /** Calls that go through the gateway. Its 401 means the visitor is signed out; a public API's 401 is that API's own business. */
   const gatewayCalls = Object.keys(calls).filter(name => sourceOfCall(name) !== 'none');
-  const visitorSlices = Object.keys(slices).filter(name => slices[name]?.visitor === true);
+  const visitorSlices = Object.keys(slices).filter(name => ownValue(slices, name)?.visitor === true);
+  const reaches = (path: string, name: string): boolean => path === name || path.startsWith(`${name}.`) || name.startsWith(`${path}.`);
   const status = (): VisitorStatus => (stateAt(store.get(), `${VISITOR_SLICE}.status`) as VisitorStatus | undefined) ?? 'unknown';
-  const setStatus = (next: VisitorStatus): void => store.set(withStateAt(store.get(), VISITOR_SLICE, { status: next }));
+  /** The product's slice as it is written, with the count of those who have left beside it. */
+  const at = (status: VisitorStatus): { readonly status: VisitorStatus } => {
+    const value = { status };
+    DEPARTURES.set(value, left);
+    return value;
+  };
+  const setStatus = (next: VisitorStatus): void => store.set(withStateAt(store.get(), VISITOR_SLICE, at(next)));
 
   // The product's slice joins the one store. A value already there (the layer made again) is kept.
   if (stateAt(store.get(), VISITOR_SLICE) === undefined) store.set(withStateAt(store.get(), VISITOR_SLICE, VISITOR_SHAPE.initial));
@@ -184,12 +221,13 @@ export function createVisitor(options: VisitorOptions): Visitor {
       writeOwner(undefined);
     }
     if (next === 'unknown') subject = undefined;
-    options.cache().forget(visitorCalls);
+    // One who was shown is leaving: what anyone asked with an input may have held their value, so it goes too (0092).
+    options.cache().forget(visitorCalls, status() === 'signed-in');
     let state = store.get();
     for (const name of visitorSlices) {
-      if (stateAt(state, name) !== undefined) state = withStateAt(state, name, slices[name]?.initial);
+      if (stateAt(state, name) !== undefined) state = withStateAt(state, name, ownValue(slices, name)?.initial);
     }
-    state = withStateAt(state, VISITOR_SLICE, { status: next });
+    state = withStateAt(state, VISITOR_SLICE, at(next));
     store.set(state);
     // Held as unknown, storage is left alone: it may be the next visitor's. Their answer sorts each area by its marker.
     if (next !== 'unknown') forgetKept(visitorSlices, keepAs);
@@ -315,9 +353,9 @@ export function createVisitor(options: VisitorOptions): Visitor {
     if (arrived) {
       // Kept slices already in the store were held at their starting values: they are read back now, in the same write as
       // the status. A slice that joins later reads its own.
-      const next = withStateAt(store.get(), VISITOR_SLICE, { status: 'signed-in' });
-      const here = Object.fromEntries(visitorSlices.filter(name => stateAt(next, name) !== undefined).map(name => [name, slices[name] as StateSlice]));
-      store.set(readKept(here, next, keepAs));
+      const next = withStateAt(store.get(), VISITOR_SLICE, at('signed-in'));
+      const here = Object.fromEntries(visitorSlices.filter(name => stateAt(next, name) !== undefined).map(name => [name, ownValue(slices, name) as StateSlice]));
+      store.set(readKept(here, next, keepAs, insideOf(slices)));
     }
     // Other tabs are told of a new visitor. What one of them said is passed on only when the answer differs, and once.
     if (told === undefined) {
@@ -434,13 +472,14 @@ export function createVisitor(options: VisitorOptions): Visitor {
       forget('expired', true);
     },
     isVisitorCall: call => visitorCalls.includes(call),
+    theirs: item => visitorCalls.includes(item.call) || statesRead(item.input).some(path => visitorSlices.some(name => reaches(path, name))),
     mayHold: call => !visitorCalls.includes(call) || status() === 'signed-in',
     turn: () => forgotten,
     screen(next) {
       if (stateAt(next, `${VISITOR_SLICE}.status`) === 'signed-in') return next;
       let state = next;
       for (const name of visitorSlices) {
-        const initial = slices[name]?.initial;
+        const initial = ownValue(slices, name)?.initial;
         if (stateAt(state, name) !== undefined && JSON.stringify(stateAt(state, name)) !== JSON.stringify(initial)) state = withStateAt(state, name, initial);
       }
       return state;
@@ -462,10 +501,10 @@ export function createVisitor(options: VisitorOptions): Visitor {
     left: () => left,
     signal: () => epoch.signal,
     tag: name => (visitorSlices.includes(name) ? (status() === 'signed-in' ? subject : undefined) : null),
-    writes: paths => paths.some(path => visitorSlices.some(name => path === name || path.startsWith(`${name}.`) || name.startsWith(`${path}.`))),
+    writes: paths => paths.some(path => visitorSlices.some(name => reaches(path, name))),
     keeps: () => visitorSlices.length > 0,
     mayKeep(name) {
-      const keep = visitorSlices.includes(name) ? slices[name]?.keep : undefined;
+      const keep = visitorSlices.includes(name) ? ownValue(slices, name)?.keep : undefined;
       if (keep !== 'tab' && keep !== 'browser') return true;
       return status() === 'signed-in' && subject !== undefined && ownerOf(keep) === subject;
     },

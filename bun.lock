@@ -85,6 +85,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@inregister/definition": "workspace:*",
+        "postcss": "^8.5.35",
       },
     },
     "packages/migrate": {

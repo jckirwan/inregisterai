@@ -1,6 +1,6 @@
-import { childLists, isBind, isPage, isShaped } from '@inregister/definition';
+import { childLists, isBind, isPage, isShaped, ownValue } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
-import { error, quoteList } from './problem.ts';
+import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -71,8 +71,8 @@ interface Use {
 /** Works out where a bound path comes from, and where in content it points, following loop variables back to their lists. */
 export function contentPath(path: string, loops: Readonly<Record<string, ContentPath>>): { readonly head: string; readonly path: readonly string[] | undefined } {
   const [head = '', ...rest] = path.split('.');
-  if (head in loops) {
-    const base = loops[head];
+  if (Object.hasOwn(loops, head)) {
+    const base = ownValue(loops, head);
     if (base === undefined) return { head, path: undefined };
     return { head: base.head, path: base.path === undefined ? undefined : [...base.path, ...rest] };
   }
@@ -105,7 +105,7 @@ export function valuesAt(value: unknown, path: readonly string[]): { readonly va
     found = found.flatMap(({ value: here, at }) => {
       if (step === '[]') return Array.isArray(here) ? here.map((item, index) => ({ value: item, at: `${at}[${index}]` })) : [];
       if (typeof here !== 'object' || here === null || Array.isArray(here) || !Object.hasOwn(here, step)) return [];
-      return [{ value: (here as Record<string, unknown>)[step], at: at === '' ? step : `${at}.${step}` }];
+      return [{ value: ownValue(here as Record<string, unknown>, step), at: at === '' ? step : `${at}.${step}` }];
     });
   }
   return found;
@@ -121,7 +121,7 @@ function checkHosts(definition: Definition, out: Problem[]): void {
 }
 
 export function checkPictures(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   checkHosts(definition, out);
   const hosts = (definition.manifest.pictureHosts ?? []).filter(host => typeof host === 'string');
   for (const card of allCards(definition)) {
@@ -162,7 +162,7 @@ function checkUse(definition: Definition, use: Use, hosts: readonly string[], ou
   const key = use.card.content.key;
   for (const language of definition.manifest.languages) {
     const file = `content/${key}.${language}.json`;
-    for (const found of valuesAt(definition.content[key]?.[language], from.path)) {
+    for (const found of valuesAt(ownValue(ownValue(definition.content, key), language), from.path)) {
       if (typeof found.value !== 'object' || found.value === null) continue;
       const { src, alt } = found.value as { src?: unknown; alt?: unknown };
       const why = typeof src === 'string' ? pictureAddressProblem(src, hosts) : 'is missing';

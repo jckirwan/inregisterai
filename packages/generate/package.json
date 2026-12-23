@@ -5,5 +5,5 @@
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },
-  "dependencies": { "@inregister/definition": "workspace:*" }
+  "dependencies": { "@inregister/definition": "workspace:*", "postcss": "^8.5.35" }
 }

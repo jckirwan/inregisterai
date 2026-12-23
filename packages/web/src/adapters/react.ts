@@ -4,6 +4,10 @@ import { stableText } from '../contract/cache.ts';
 import type { QueryHandle, QuerySnapshot } from '../contract/cache.ts';
 import type { Answer, Reason } from '../contract/activation.ts';
 import type { ContractLayer } from '../contract/layer.ts';
+import { followData } from '../contract/follow-data.ts';
+import type { FollowedData, FollowedItem } from '../contract/follow-data.ts';
+import type { ContractState } from '../contract/store.ts';
+import type { CallStatus } from '../render/bindings.ts';
 
 /**
  * The React adapter. The core knows no framework; this file sits outside it and only reads it.
@@ -100,4 +104,63 @@ export function useQueries(wanted: readonly { readonly call: string; readonly in
     return now;
   }, [handles]);
   return useSyncExternalStore(subscribe, read, read);
+}
+
+/** What a page has of its data, where each call is, and the shared state that goes with them. */
+export interface PageData {
+  readonly data: Readonly<Record<string, unknown>>;
+  readonly status: Readonly<Record<string, CallStatus>>;
+  readonly state: ContractState;
+}
+
+/**
+ * The data of a page from its card, as `ir-page` follows it (record 0088): a call whose input reads shared state is asked
+ * again when that state changes, and what is shown stays until the answer to the newest question is in. Hand the three to
+ * `drawPage`, then to the drawn page's `loaded(data, status, state)` each time the answer changes.
+ */
+export function usePageData(page: { readonly name: string; readonly data?: Readonly<Record<string, FollowedItem>> } | undefined): PageData {
+  const layer = useContract();
+  const key = stableText([page?.name ?? null, page?.data ?? null]);
+  const store = useMemo(() => {
+    const items = page?.data ?? {};
+    const pending: PageData['status'] = Object.fromEntries(Object.keys(items).map(name => [name, 'pending']));
+    let followed: FollowedData | undefined;
+    let snapshot: PageData = { data: {}, status: pending, state: layer.state.get() };
+    let left = layer.visitor.left();
+    const read = (): PageData => {
+      left = layer.visitor.left();
+      return { data: followed?.data ?? {}, status: followed?.status ?? pending, state: layer.state.get() };
+    };
+    return {
+      // A visitor who left since the last reading takes their rows with them, even while nothing is listened to.
+      get: (): PageData => {
+        if (left !== layer.visitor.left()) snapshot = read();
+        return snapshot;
+      },
+      subscribe(tell: () => void): () => void {
+        let taking = true;
+        const publish = (): void => {
+          if (taking) return;
+          snapshot = read();
+          tell();
+        };
+        const mine = followData(layer, { page: page?.name ?? '', items, keep: followed, changed: publish });
+        followed = mine;
+        const take = (): void => {
+          taking = true;
+          mine.set(layer.state.get());
+          taking = false;
+          publish();
+        };
+        const stop = layer.state.subscribe(take);
+        take();
+        return () => {
+          stop();
+          mine.stop();
+        };
+      },
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `page`
+  }, [layer, key]);
+  return useSyncExternalStore(store.subscribe, store.get, store.get);
 }

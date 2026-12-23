@@ -122,6 +122,10 @@
       "name": "date-field",
       "what": "Una fecha. Esta se detiene en el paso de ancho estrecho."
     },
+    "day-grid": {
+      "name": "day-grid",
+      "what": "Los días de un mes. Los botones de al lado son bloques aparte; las recetas calendar y date-range los unen."
+    },
     "time-field": {
       "name": "time-field",
       "what": "Una hora."
@@ -292,6 +296,10 @@
     }
   },
   "samples": {
+    "starredBy": "Sam lo ha destacado",
+    "initial": "S",
+    "star": "Destacar",
+    "notUseful": "No es útil",
     "heading": "Un título",
     "sentence": "Una línea corta de texto.",
     "link": "Volver a cómo funciona",
@@ -302,6 +310,25 @@
     "item1": "Escríbelo una vez",
     "item2": "Compruébalo",
     "item3": "Úsalo en todas partes",
+    "dates": {
+      "stay": "Su estancia",
+      "arrive": "Llegada",
+      "leave": "Salida",
+      "pickDates": "Elegir fechas",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "firstMonth": "Primer mes",
+      "lastMonth": "Último mes",
+      "pickFirst": "Elija el primer día",
+      "pickLast": "Elija el último día",
+      "shut": [
+        {
+          "date": "2026-05-21",
+          "to": "2026-05-23",
+          "reason": "Cerrado por festivo"
+        }
+      ]
+    },
     "separator": "·",
     "notSent": "Aún no se ha enviado nada.",
     "term1": "Precio",
@@ -668,6 +695,14 @@
       "message": "Invita a alguien para empezar a trabajar juntos.",
       "action": "Invitar a alguien"
     },
+    "calendar": {
+      "code": "calendar",
+      "body": "Un mes de días, algunos cerrados, para elegir uno."
+    },
+    "dateRange": {
+      "code": "date-range",
+      "body": "Un inicio y un final en un formulario. Escríbalos o abra el calendario."
+    },
     "popover": {
       "code": "popover",
       "body": "Un panel unido a un botón. A diferencia de una descripción emergente, puede contener cosas que pulsar, y a diferencia de un diálogo la página de detrás sigue al alcance. El navegador lo cierra con Escape o al hacer clic fuera, y devuelve el foco al botón. Está hecho con el átomo botón.",
@@ -751,6 +786,52 @@
         {
           "key": "third",
           "label": "Publicar"
+        }
+      ]
+    },
+    "stepMarker": {
+      "code": "step-marker",
+      "body": "Los pasos de una tarea como marcas que se pueden pulsar. Un paso hecho muestra una marca de verificación, y el actual está relleno y se anuncia como el paso actual.",
+      "done": "Hecho",
+      "entries": [
+        {
+          "key": "plan",
+          "label": "Planificar",
+          "done": true
+        },
+        {
+          "key": "build",
+          "label": "Construir"
+        },
+        {
+          "key": "ship",
+          "label": "Entregar"
+        }
+      ]
+    },
+    "carousel": {
+      "code": "carousel",
+      "body": "Diapositivas que se ven de una en una. No se mueve hasta que se pulsa reproducir, y espera bajo el puntero y el foco. Deslizar hace lo mismo que los botones.",
+      "label": "Destacados",
+      "previous": "Diapositiva anterior",
+      "next": "Diapositiva siguiente",
+      "play": "Reproducir",
+      "pause": "Pausar",
+      "entries": [
+        {
+          "key": "first",
+          "title": "Planificar",
+          "body": "Prepara la semana."
+        },
+        {
+          "key": "second",
+          "title": "Construir",
+          "body": "Avanza paso a paso."
+        },
+        {
+          "key": "third",
+          "title": "Entregar",
+          "body": "Envíalo."
         }
       ]
     },

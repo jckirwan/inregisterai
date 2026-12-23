@@ -1,6 +1,6 @@
 import { childLists, isPage } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
-import { error } from './problem.ts';
+import { error, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -33,8 +33,14 @@ export const MIN_NODES = 3;
 type Forest = readonly CompositionNode[];
 type Lines = ReadonlyMap<string, number>;
 
-interface Candidate {
-  readonly forest: Forest;
+/** An arrangement, its lines, and how many there are. */
+interface Arrangement {
+  readonly lines: Lines;
+  readonly size: number;
+}
+
+/** Part of a card that could be a rebuilt composite. */
+interface Part extends Arrangement {
   readonly where: string;
 }
 
@@ -63,34 +69,34 @@ function addLines(forest: Forest, parent: string, slot: string, into: Map<string
   }
 }
 
-function linesOf(forest: Forest): Lines {
+function arrangementOf(forest: Forest): Arrangement {
   const lines = new Map<string, number>();
   addLines(forest, '^', '', lines);
-  return lines;
-}
-
-function size(lines: Lines): number {
-  let total = 0;
-  for (const count of lines.values()) total += count;
-  return total;
+  let size = 0;
+  for (const count of lines.values()) size += count;
+  return { lines, size };
 }
 
 /** Lines in both, divided by lines in either. */
-export function likeness(a: Lines, b: Lines): number {
+function likeness(a: Arrangement, b: Arrangement): number {
   let both = 0;
-  for (const [line, count] of a) both += Math.min(count, b.get(line) ?? 0);
-  const either = size(a) + size(b) - both;
+  for (const [line, count] of a.lines) both += Math.min(count, b.lines.get(line) ?? 0);
+  const either = a.size + b.size - both;
   return either === 0 ? 0 : both / either;
 }
 
-/** Every part of a card that could be a rebuilt composite: each node with what is under it, and each list of siblings. */
-function partsOf(card: Card): Candidate[] {
-  const parts: Candidate[] = [];
+/** Every part of a card big enough to compare: each node with what is under it, and each list of siblings. */
+function partsOf(card: Card): Part[] {
+  const parts: Part[] = [];
+  const add = (forest: Forest, where: string): void => {
+    const part = arrangementOf(forest);
+    if (part.size >= MIN_NODES) parts.push({ ...part, where });
+  };
   const visit = (forest: Forest, where: string): void => {
-    if (forest.length > 1) parts.push({ forest, where });
+    if (forest.length > 1) add(forest, where);
     forest.forEach((node, index) => {
       const here = `${where}[${index}]`;
-      parts.push({ forest: [node], where: here });
+      add([node], here);
       for (const [slot, children] of childLists(node)) visit(children, children === node.otherwise ? `${here}.otherwise` : `${here}.slots.${slot}`);
     });
   };
@@ -129,18 +135,7 @@ function twinProblem(host: Card, composite: Card, score: number): Problem | unde
   );
 }
 
-function bestPart(parts: readonly Candidate[], body: Lines): { part: Candidate; score: number } | undefined {
-  let best: { part: Candidate; score: number } | undefined;
-  for (const part of parts) {
-    const lines = linesOf(part.forest);
-    if (size(lines) < MIN_NODES) continue;
-    const score = likeness(lines, body);
-    if (best === undefined || score > best.score) best = { part, score };
-  }
-  return best;
-}
-
-function copyProblem(host: Card, composite: Card, part: Candidate, score: number): Problem | undefined {
+function copyProblem(host: Card, composite: Card, part: Part, score: number): Problem | undefined {
   if (score === 1) {
     return error(
       'IR401',
@@ -158,27 +153,95 @@ function copyProblem(host: Card, composite: Card, part: Candidate, score: number
   );
 }
 
-function compare(host: Card, parts: readonly Candidate[], composite: Card): Problem | undefined {
-  const body = linesOf(composite.composition ?? []);
-  if (size(body) < MIN_NODES) return undefined;
-  if (isComposite(host)) {
-    const whole = likeness(linesOf(host.composition ?? []), body);
-    if (whole >= NEAR_MATCH) return twinProblem(host, composite, whole);
+/** A composite, and how its body is arranged. */
+interface Body extends Arrangement {
+  readonly card: Card;
+}
+
+/**
+ * The bodies an arrangement could be like, found without looking at every one.
+ *
+ * Put the lines of every arrangement in one order, the rarest first. Two that are NEAR_MATCH alike share at least that much of
+ * the larger, so they cannot differ in all of the first few: at least one line is in the first quarter, and one more, of both.
+ * So each body is listed under those of its lines only, and only those of a part are looked up. None that is alike is missed,
+ * and `likeness` still has the last word.
+ */
+class Bodies {
+  readonly #common = new Map<string, number>();
+  readonly #under = new Map<string, number[]>();
+
+  constructor(readonly all: readonly Body[]) {
+    for (const { lines } of all) for (const line of this.#each(lines)) this.#common.set(line, (this.#common.get(line) ?? 0) + 1);
+    all.forEach((body, index) => {
+      for (const line of this.#rarest(body)) {
+        const listed = this.#under.get(line);
+        if (listed === undefined) this.#under.set(line, [index]);
+        else listed.push(index);
+      }
+    });
   }
-  const best = bestPart(parts, body);
-  if (best === undefined || best.score < NEAR_MATCH) return undefined;
-  return copyProblem(host, composite, best.part, best.score);
+
+  /** Each line once for each time it is there, the second and later with their number, so repeats count. */
+  *#each(lines: Lines): Generator<string> {
+    for (const [line, count] of lines) {
+      yield line;
+      for (let time = 2; time <= count; time += 1) yield `${line}\n${time}`;
+    }
+  }
+
+  #rarest(given: Arrangement): string[] {
+    const enough = given.size - Math.ceil(NEAR_MATCH * given.size) + 1;
+    const lines = [...this.#each(given.lines)].map(line => ({ line, common: this.#common.get(line) ?? 0 }));
+    return lines
+      .sort((a, b) => a.common - b.common || (a.line < b.line ? -1 : 1))
+      .slice(0, enough)
+      .map(({ line }) => line);
+  }
+
+  /** The likeness of each body that is at least NEAR_MATCH alike, by its place in `all`. */
+  like(given: Arrangement): Map<number, number> {
+    const found = new Map<number, number>();
+    const seen = new Set<number>();
+    for (const line of this.#rarest(given)) {
+      for (const index of this.#under.get(line) ?? []) {
+        if (seen.has(index)) continue;
+        seen.add(index);
+        const body = this.all[index] as Body;
+        if (Math.min(given.size, body.size) < NEAR_MATCH * Math.max(given.size, body.size)) continue;
+        const score = likeness(given, body);
+        if (score >= NEAR_MATCH) found.set(index, score);
+      }
+    }
+    return found;
+  }
 }
 
 export function checkDuplicates(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   const cards = allCards(definition);
-  const composites = cards.filter(isComposite);
+  const bodies = new Bodies(
+    cards
+      .filter(isComposite)
+      .map(card => ({ card, ...arrangementOf(card.composition ?? []) }))
+      .filter(body => body.size >= MIN_NODES),
+  );
   for (const host of cards) {
-    const parts = partsOf(host);
-    for (const composite of composites) {
+    // A composite that is a twin of another as a whole is said to be one, whatever its parts are like.
+    const twins = isComposite(host) ? bodies.like(arrangementOf(host.composition ?? [])) : new Map<number, number>();
+    // The part most like each body, the first of them where several are as like.
+    const best = new Map<number, { part: Part; score: number }>();
+    for (const part of partsOf(host)) {
+      for (const [index, score] of bodies.like(part)) {
+        const held = best.get(index);
+        if (held === undefined || score > held.score) best.set(index, { part, score });
+      }
+    }
+    for (const index of [...new Set([...twins.keys(), ...best.keys()])].sort((a, b) => a - b)) {
+      const composite = (bodies.all[index] as Body).card;
       if (composite.name === host.name) continue;
-      const problem = compare(host, parts, composite);
+      const whole = twins.get(index);
+      const { part, score } = best.get(index) ?? { part: undefined, score: 0 };
+      const problem = whole !== undefined ? twinProblem(host, composite, whole) : part === undefined ? undefined : copyProblem(host, composite, part, score);
       if (problem !== undefined) out.push(problem);
     }
   }

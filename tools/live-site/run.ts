@@ -28,7 +28,7 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { chromium } from 'playwright';
+import { chromium } from '../browser/playwright.ts';
 import { checkBadDefinitions, closeWithin } from './bad-definition.ts';
 import { checkSite, pageRoutes } from './pages.ts';
 import type { SiteResult } from './pages.ts';

@@ -13,6 +13,7 @@
  *
  * No framework, no signals: a walk over a small tree is cheaper than the bookkeeping, and the same code draws on a server.
  */
+import { ownValue } from '../own.ts';
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
 import { drawEarly } from '../blocks/early.ts';
 import { arrange } from './arrange.ts';
@@ -20,6 +21,7 @@ import { noteMade } from './adopt.ts';
 import type { Adoption } from './adopt.ts';
 import { blockTag } from '../blocks/register.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
+import { raisedIn } from '@inregister/definition/raised';
 import { answerOwn, localFrame, onStack, raisedBy, rootOverlay, stackKey } from './local.ts';
 import { claimId } from '../handles.ts';
 import { trackRun } from '../blocks/runs.ts';
@@ -99,7 +101,7 @@ function kindAt(node: CompositionNode, scope: Scope, drawing: Drawing, stage: St
   if (stage <= 3 && node.when !== undefined) return 'when';
   if (node.outlet !== undefined) return 'outlet';
   if (node.use === undefined) return 'none';
-  const card = drawing.source.entries[node.use];
+  const card = ownValue(drawing.source.entries, node.use);
   if (card === undefined) throw new Error(`The shared list has no entry named "${node.use}".`);
   return `${card.kind}:${node.use}`;
 }
@@ -240,7 +242,7 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
 /** Where the enclosing composite's slot content goes. It is drawn, and kept up to date, in the scope it was written in. */
 function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const fill = (where: Scope): SlotFill => {
-    const slot = where.slots[node.outlet ?? ''];
+    const slot = ownValue(where.slots, node.outlet ?? '');
     // An outlet that picks draws only the blocks the page keyed to this item (0057).
     const picked = node.pick === undefined ? undefined : resolveValue(node.pick, where);
     const given = slot === undefined || node.pick === undefined ? slot : { ...slot, nodes: slot.nodes.filter(one => typeof one.key === 'string' && one.key === String(picked)) };
@@ -296,7 +298,7 @@ function part(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
  * Hears the node's `on` events on these elements, once each. The handler reads the node and its scope as they are now.
  * `self` is the composition copy a composite's node draws: of the events compositions raise (0053), it hears only that copy's.
  */
-function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing: Drawing, own: boolean, self?: () => LocalFrame): (elements: readonly Node[]) => void {
+function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing: Drawing, own: boolean, self?: () => LocalFrame, raises?: () => ReadonlySet<string>): (elements: readonly Node[]) => void {
   const heard = new WeakMap<Node, Set<string>>();
   return elements => {
     for (const eventName of Object.keys(current().node.on ?? {})) {
@@ -308,13 +310,17 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
         names.add(eventName);
         element.addEventListener(eventName, event => {
           const { node, scope } = current();
-          const written = node.on?.[eventName];
+          const written = ownValue(node.on, eventName);
           // A coded block answers only its own event, not one that bubbled up from a block inside it.
           if (written === undefined || (own && event.target !== element)) return;
-          // An event a composition raised is heard only by the page that placed that copy of it.
+          // A page hears what a block or a behaviour raised, never the browser's own event of the same name, such as the
+          // `search` or `change` of a field inside: every raised event is a CustomEvent, and none of the browser's is.
+          if (!(event instanceof CustomEvent)) return;
+          // An event a composition raised is heard only by the page that placed that copy of it. A name the composition
+          // raises is heard from that raise alone, not also from a block inside it that names an event the same (0092).
           const raiser = raisedBy.get(event);
-          if (raiser !== undefined && (own || raiser !== self?.())) return;
-          const withEvent: Scope = { ...scope, event: event instanceof CustomEvent ? (event.detail as unknown) : undefined };
+          if (raiser !== undefined ? own || raiser !== self?.() : raises?.().has(eventName) === true) return;
+          const withEvent: Scope = { ...scope, event: event.detail as unknown };
           const origin = event.target instanceof Element ? event.target : element;
           // An action that runs for a while hands back its run, so a button can show that it is working until it ends.
           // For a press that has to wait (0075): the same event, read against the page as it is by then.
@@ -346,12 +352,17 @@ const isAction = (ref: OnRef): ref is ActionRef => typeof (ref as Partial<Action
  * Runs the steps of one event in the order written. Setting a local value, raising the composition's event and asking the
  * overlay stack stay in the page (0053) and happen at once. An action that hands back a run is waited for: the steps after it
  * run once it has worked, and not at all if it fails, so `["team.save", { "close": "edit" }]` closes only what was saved.
- * Each step reads the page as it is when it runs, so a raise after a set carries the new value. The whole run is handed back.
+ * Each step reads the page as it is when it runs, so a raise after a set carries the new value. The whole run is handed back,
+ * with what the page started for each raise (issue 368). An event no one ties to an action has nothing to hand back.
  */
 function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing, later?: () => Scope | undefined): Promise<unknown> | undefined {
+  // A raise does not hold up the steps after it, but the press that asked for it waits for what it started.
+  const raised: Promise<unknown>[] = [];
+  const whole = (run?: Promise<unknown>): Promise<unknown> | undefined => (raised.length === 0 ? run : Promise.allSettled(run === undefined ? raised : [...raised, run]));
   for (const [index, ref] of steps.entries()) {
     if (!isAction(ref)) {
-      answerOwn(ref, scope, drawing.overlays);
+      const run = answerOwn(ref, scope, drawing.overlays);
+      if (run !== undefined) raised.push(run);
       continue;
     }
     const work = (from: Scope): Record<string, unknown> => Object.fromEntries(Object.entries(ref.args ?? {}).map(([name, value]) => [name, resolveValue(value, from)]));
@@ -362,13 +373,13 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
     const run = drawing.onAction?.({ action: ref.action, args: work(scope), origin, ...(again === undefined ? {} : { again }) });
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
-    if (rest.length === 0) return run;
+    if (rest.length === 0) return whole(run);
     const after = run.then(() => (drawing.gone === true ? undefined : runSteps(rest, scope, origin, drawing, later)));
     // A failed action already says so where it runs; the steps after it are simply not taken.
     after.catch(() => undefined);
-    return after;
+    return whole(after);
   }
-  return undefined;
+  return whole();
 }
 
 /** A coded block: one element, made once. Its settings and words are set again when they change, and its slots kept up to date. */
@@ -382,14 +393,14 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const settings = new Map<string, unknown>();
   const words = new Map<string, string>();
   const slots = new Map<string, Group>();
-  const cardSlots = (): readonly string[] => drawing.source.entries[now.node.use ?? '']?.slots ?? [];
+  const cardSlots = (): readonly string[] => ownValue(drawing.source.entries, now.node.use ?? '')?.slots ?? [];
   /** An overlay with a handle is on the overlay stack, which says whether it is open (0053). */
   let stacked: ReturnType<typeof onStack> | undefined;
   const sync = (): void => {
     const props = settingsOf(now.node, now.scope);
     withVariant(props, now.node.use, drawing.source.variants);
     // An overlay with a handle is on the overlay stack, which alone says whether it is open (0053).
-    const key = stackKey(now.node, now.scope, drawing.source.entries[now.node.use ?? '']);
+    const key = stackKey(now.node, now.scope, ownValue(drawing.source.entries, now.node.use ?? ''));
     if (key !== undefined && drawing.overlays !== undefined) {
       (stacked ??= onStack(element, drawing.overlays)).sync(key, props['stacking'] === true);
       props['open'] = drawing.overlays.isOpen(key);
@@ -423,7 +434,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     const names = cardSlots();
     for (const [name, gone] of slots) if (!names.includes(name)) (drop(drawing, gone.nodes()), slots.delete(name));
     return names.flatMap(name => {
-      const written = now.node.slots?.[name] ?? [];
+      const written = ownValue(now.node.slots, name) ?? [];
       const at: Scope = { ...now.scope, place: `${now.scope.place ?? ''}.${name}` };
       const held = slots.get(name);
       if (held === undefined) slots.set(name, group(written, at, drawing));
@@ -506,7 +517,7 @@ function handHeld(element: Element, held: readonly Node[]): boolean {
 /** A composite: no element of its own. Its composition is drawn in a fresh scope of its own settings, words and slots. */
 function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   let now = { node, scope };
-  const card = (): NonNullable<WebDefinition['entries'][string]> => drawing.source.entries[now.node.use ?? ''] as NonNullable<WebDefinition['entries'][string]>;
+  const card = (): NonNullable<WebDefinition['entries'][string]> => ownValue(drawing.source.entries, now.node.use ?? '') as NonNullable<WebDefinition['entries'][string]>;
   /** The composite's own scope: its own settings and words, and nothing from the page around it. Shared state is left out on purpose. */
   const inner = (): Scope => {
     const props: Record<string, unknown> = {};
@@ -534,7 +545,7 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
   const inside = group(card().composition ?? [], inner(), drawing);
   drawn = inside;
   placeHandle(node, inside.nodes(), scope, drawing);
-  const hear = hearer(() => now, drawing, false, () => frame);
+  const hear = hearer(() => now, drawing, false, () => frame, () => raisedIn(card().composition));
   const print = (): string | undefined => now.node.print ?? (card().print === 'hidden' ? 'hide' : undefined);
   hear(inside.nodes());
   mark(inside.nodes(), now.node, true);
@@ -650,14 +661,18 @@ function markPrint(drawn: readonly Node[], print: string | undefined): void {
  * Until they have, the node is not drawn, so a part is never drawn half filled, such as a count with no number in it.
  * Its slots and `otherwise` wait with it; a node inside a slot waits only for what it reads itself. A failed call keeps its part empty: the page reads
  * `status.<name>` to draw a message in its place, and a busy part while it waits.
+ *
+ * Two nodes do not wait (0088): one whose data is already there, as while the next page of a list is on its way, and one that
+ * reads `status.<name>` too, because it says itself what it shows while there is no answer.
  */
 function waitsFor(node: CompositionNode, scope: Scope): string[] {
   const status = scope.status;
   if (status === undefined) return [];
   const names = new Set<string>();
-  for (const path of livePaths([node.each, node.when, node.props, node.text, node.reach])) {
+  const paths = livePaths([node.each, node.when, node.props, node.text, node.reach]);
+  for (const path of paths) {
     const [start, name = ''] = path.split('.');
-    if (start === 'data' && Object.hasOwn(status, name) && status[name] !== 'ready') names.add(name);
+    if (start === 'data' && Object.hasOwn(status, name) && status[name] !== 'ready' && !Object.hasOwn(scope.data, name) && !paths.includes(`status.${name}`)) names.add(name);
   }
   return [...names];
 }

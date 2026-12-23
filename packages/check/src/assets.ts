@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, deviceFont, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, findIcon, iconUses, ownValue, resolveToken, splitIconName } from '@inregister/definition';
-import type { Definition, FontAsset, IconSet } from '@inregister/definition';
-import { error, quoteList, warning } from './problem.ts';
+import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, deviceFont, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, childLists, findIcon, iconUses, ownValue, resolveToken, splitIconName } from '@inregister/definition';
+import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, PageCard } from '@inregister/definition';
+import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 
@@ -37,7 +37,7 @@ export const ICON_ATTRIBUTES: readonly string[] = ['d', 'cx', 'cy', 'r', 'rx', '
 const VALUE = /^[0-9a-zA-Z.,\s\-+()]*$/;
 
 export function checkAssets(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   // A set that is not the right shape cannot be read by the rules below, so it is left out of them, and only it: every
   // other set is still held to them, or one broken set would let a later set with a script in through the door.
   const readable: Record<string, IconSet> = {};
@@ -55,6 +55,7 @@ export function checkAssets(definition: Definition): Problem[] {
     checkBrand(definition, id, name, setNames, out);
   }
   checkUses(definition, brandSets, out);
+  checkPressed(definition, brandSets, out);
   return out;
 }
 
@@ -195,16 +196,51 @@ function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string
       const set = ownValue(definition.iconSets, setName);
       if (set === undefined || findIcon(definition, setName, use.name) !== undefined) continue;
       const near = closestNames(use.name, [...Object.keys(set.icons), ...Object.keys(set.aliases ?? {})]);
+      // A filled form is asked for by `mark: filled` (0083): the same symbol filled, so another symbol is no answer.
+      const plain = use.name.endsWith('-filled') ? use.name.slice(0, -'-filled'.length) : undefined;
       out.push(
         error(
           'IR803',
           `"${use.card}" asks for the icon "${use.name}", but brand "${brand}" uses the set "${setName}", which does not have it.`,
           use.file,
-          near.length > 0 ? `Use an icon every brand's set has. The closest in "${setName}" ${near.length === 1 ? 'is' : 'are'} ${quoteList(near)}. Or pin the icon to a set that has it, written "set:name".` : `Use an icon every brand's set has, or add "${use.name}" to "${setName}".`,
+          plain !== undefined && findIcon(definition, setName, plain) !== undefined
+            ? `Add "${use.name}" to "${setName}", the filled form of "${plain}", or take "mark" off and keep the tick.`
+            : near.length > 0 ? `Use an icon every brand's set has. The closest in "${setName}" ${near.length === 1 ? 'is' : 'are'} ${quoteList(near)}. Or pin the icon to a set that has it, written "set:name".` : `Use an icon every brand's set has, or add "${use.name}" to "${setName}".`,
         ),
       );
     }
   }
+}
+
+/**
+ * IR833: a toggle button marked `filled` shows pressed by the filled form of its symbol (0083), so the two must be drawn
+ * differently in every brand's set. Where they are the same, only the colour would change.
+ */
+function checkPressed(definition: Definition, brandSets: ReadonlyMap<string, string>, out: Problem[]): void {
+  const visit = (card: BlockCard | PageCard, nodes: readonly CompositionNode[], at: string): void => {
+    nodes.forEach((node, index) => {
+      const where = `${at}[${index}]`;
+      const icon = node.props?.['icon'];
+      if (node.use === 'toggle-button' && node.props?.['mark'] === 'filled' && typeof icon === 'string') {
+        const same = [...brandSets].find(([, set]) => {
+          const [one, two] = [findIcon(definition, set, icon), findIcon(definition, set, `${icon}-filled`)];
+          return one !== undefined && two !== undefined && JSON.stringify(one.nodes) === JSON.stringify(two.nodes);
+        });
+        if (same !== undefined) {
+          out.push(
+            error(
+              'IR833',
+              `"${card.name}" marks a "toggle-button" with the filled "${icon}", but brand "${same[0]}" draws "${icon}-filled" the same as "${icon}", so pressed and not pressed would differ only by colour.`,
+              `${where}.props.mark`,
+              `Draw "${icon}-filled" as a filled shape in that set, or take "mark" off and keep the tick.`,
+            ),
+          );
+        }
+      }
+      for (const [name, children] of childLists(node)) visit(card, children, `${where}.${name}`);
+    });
+  };
+  for (const card of Object.values(definition.entries)) visit(card, card.composition ?? [], `${card.file}: composition`);
 }
 
 function checkPin(definition: Definition, card: string, file: string, pinned: string, setName: string, name: string, out: Problem[]): void {
@@ -227,6 +263,7 @@ function checkPin(definition: Definition, card: string, file: string, pinned: st
 /**
  * Fonts.
  *
+ * IR833 a toggle button's filled symbol is drawn the same as its outlined one, so only the colour would change (0083)
  * IR811 a font is not the shape a font has
  * IR812 a face of a font names a file that is not stored
  * IR813 a face of a font is a file that cannot be read as a font
@@ -325,7 +362,7 @@ function readsAsFont(hash: string, path: string, measured: boolean): boolean {
 
 /** The registered fonts that are the shape of a font, with the problems found on the way. */
 export function checkFonts(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   const good: Record<string, FontAsset> = {};
   const families = new Map<string, string>();
   for (const [key, font] of Object.entries(definition.fonts)) {
@@ -367,19 +404,19 @@ function checkBrandFonts(definition: Definition, out: Problem[]): void {
     const file = `brands/${id}.css`;
     for (const role of ['heading', 'body'] as const) {
       const setting = `--font-${role}`;
-      const stack = ownValue(definition.brands[id] ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
+      const stack = ownValue(ownValue(definition.brands, id) ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
       // The device's own font is a choice the brand made: no file, nothing to measure, no weight to miss (0071).
-      if (stack === undefined || deviceFont(resolveToken(setting, definition.brands[id] ?? {}, definition.sharedTokens) ?? stack) !== undefined) continue;
+      if (stack === undefined || deviceFont(resolveToken(setting, ownValue(definition.brands, id) ?? {}, definition.sharedTokens) ?? stack) !== undefined) continue;
       const name = brandFont(definition, id, role);
       const family = firstFamily(stack);
       if (name === undefined) {
         out.push(warning('IR816', `Brand "${id}" draws its ${role} in "${family ?? stack}", which is not a registered font, so it looks different on each device.`, file, `Register "${family ?? 'the font'}" as a font with its WOFF2 files. If the site loads it itself, register it with "loaded": "site" and no faces. If the device\'s own interface font is what you want, put system-ui first. Or keep the system font and accept that it will differ between devices.`));
         continue;
       }
-      const font = definition.fonts[name];
+      const font = ownValue(definition.fonts, name);
       // A font the site loads itself has no faces here, so its weights cannot be known.
       if (font === undefined || font.loaded === 'site') continue;
-      const own = (setting: string): string | undefined => ownValue(definition.brands[id] ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
+      const own = (setting: string): string | undefined => ownValue(ownValue(definition.brands, id) ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
       // The body font is drawn at the weights the blocks name through utilities (`font-normal`, `font-medium`, `font-semibold`,
       // `font-bold`), and at `--button-weight`, since buttons are set in it.
       const wanted: [string, number][] =

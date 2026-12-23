@@ -5,6 +5,7 @@
  * items changed, so its ARIA stays true. They run in the order the node lists them, and the page's events wait until all
  * have run.
  */
+import { ownValue } from '../own.ts';
 import type { BehaviourUse, CompositionNode } from '@inregister/definition';
 import { registerBaseBehaviours } from '../behaviours/base.ts';
 import { behaviourNamed } from '../behaviours/behaviour.ts';
@@ -69,7 +70,7 @@ export const itemKeys = new WeakMap<Node, string>();
 /** The control a block's card names (0053): its own element for `self`, else the first element of that tag inside it. */
 export function controlIn(element: HTMLElement, source: WebDefinition): HTMLElement {
   const name = element.localName.startsWith('ir-') ? element.localName.slice(3) : '';
-  const tag = source.entries[name]?.control;
+  const tag = ownValue(source.entries, name)?.control;
   if (tag === undefined || tag === 'self') return element;
   return element.querySelector<HTMLElement>(tag) ?? element;
 }
@@ -91,8 +92,8 @@ function sameReads(one: Readonly<Record<string, unknown>> | undefined, two: Read
   if (one === undefined) return false;
   const names = new Set([...Object.keys(one), ...Object.keys(two)]);
   for (const name of names) {
-    const a = one[name];
-    const b = two[name];
+    const a = ownValue(one, name);
+    const b = ownValue(two, name);
     if (Array.isArray(a) && Array.isArray(b)) {
       if (a.length !== b.length || a.some((value, index) => !Object.is(value, b[index]))) return false;
     } else if (!Object.is(a, b)) return false;
@@ -163,10 +164,10 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
 
   /** What one use reads now: each bind resolved in the node's scope, a shared word as its words in the page's language, and a `parts` read as the elements that hold the part. */
   const readsOf = (use: BehaviourUse): Record<string, unknown> => {
-    const card = options.source().behaviours?.[use.use];
+    const card = ownValue(options.source().behaviours, use.use);
     const reads: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(use.with ?? {})) {
-      if (card?.reads[name]?.type === 'parts' && isBind(value) && value.$bind.startsWith('handle.')) reads[name] = partsNamed(state, now.scope, value.$bind.slice('handle.'.length), options.still);
+      if (ownValue(card?.reads, name)?.type === 'parts' && isBind(value) && value.$bind.startsWith('handle.')) reads[name] = partsNamed(state, now.scope, value.$bind.slice('handle.'.length), options.still);
       else if (isWordRef(value) && options.language !== undefined) reads[name] = resolveText(value, now.scope, options.language());
       else reads[name] = resolveValue(value, now.scope);
     }

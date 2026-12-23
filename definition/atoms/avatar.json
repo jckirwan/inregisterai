@@ -10,7 +10,11 @@
     "img": "The avatar is a circle that shows a picture or initials, and cuts it to a shape and size of its own. The image atom draws a picture with a backing and a link, which an avatar must not have."
   },
   "props": {
-    "src?": { "type": "string", "description": "The address of the picture. Without it the initials are shown." },
+    "src?": {
+      "type": "string",
+      "format": "address",
+      "description": "The address of the picture. Without it the initials are shown."
+    },
     "fill?": "scale:fill",
     "round?": "scale:radius",
     "width?": "scale:media",

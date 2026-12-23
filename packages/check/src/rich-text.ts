@@ -1,8 +1,8 @@
-import { childLists, isBind, isPage, isShaped } from '@inregister/definition';
+import { childLists, isBind, isPage, isShaped, ownValue } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { contentPath, valuesAt } from './pictures.ts';
 import type { ContentPath } from './pictures.ts';
-import { error } from './problem.ts';
+import { error, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -16,7 +16,7 @@ import type { Card } from './walk.ts';
  * IR224 a rich text link opens a new window, and the use gives no `newwindowlabel`
  */
 export function checkRichText(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   for (const card of allCards(definition)) {
     const visit = (nodes: readonly CompositionNode[], where: string, loops: Readonly<Record<string, ContentPath>>): void => {
       nodes.forEach((node, index) => {
@@ -61,7 +61,7 @@ function checkUse(definition: Definition, card: Card, node: CompositionNode, whe
   const from = contentPath(value.$bind, loops);
   if (isShaped(value) || from.path === undefined || !isPage(card) || card.content === undefined || card.content.handedIn === true) return;
   for (const language of definition.manifest.languages) {
-    if (valuesAt(definition.content[card.content.key]?.[language], from.path).some(found => opensNew(found.value))) {
+    if (valuesAt(ownValue(ownValue(definition.content, card.content.key), language), from.path).some(found => opensNew(found.value))) {
       report(` in the "${language}" content`);
       return;
     }

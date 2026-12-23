@@ -24,13 +24,18 @@ export const INVERSE_KEPT: Readonly<Record<string, string>> = {
  * What an inverse panel points the settings at, for everything inside it. Its fill is the brand's inverse panel (`--inverse-panel`,
  * the page's text colour unless the brand sets its own), and its words are the page's surface colour. The floors hold that pair in
  * every brand (4.5). Every colour a block draws on the panel, or draws its own box in, is pointed at one of the two, so words, edges,
- * fields, ticks and badges stay readable (WCAG 1.4.3 and 1.4.11). Muted words and error words take the words' colour too, because a
- * brand's own muted and red are not held readable on its panel; error words still say they are an error.
+ * fields, ticks and badges stay readable (WCAG 1.4.3 and 1.4.11). Muted, error, success and warning words take the words'
+ * colour too, because a brand's own muted, red, green and amber are not held readable on its panel; error words still say they
+ * are an error. A meter's and a progress bar's track, and the ring a spinner turns round, are a faint share of those words
+ * (the panel names them in `--ir-area-words`), so the part that says something stands out from it.
  *
  * Three colours keep a colour of the brand's own (0047): the accent is `--inverse-accent`, held to 4.5 on the panel; a card is
  * drawn on `--inverse-raised`, with the panel's words held to 4.5 on it; and the edge between parts is `--inverse-line`. A brand
  * that sets none of them draws the panel as before. Marks, avatars, tooltips and data colours keep their own colours: each is a pair
  * the floors hold, in a box of its own.
+ *
+ * A button that keeps its own fill keeps the page's tones for its words (the brand stylesheet does that), and every button with
+ * a fill or an edge is ringed in the panel's words (`--ir-area-ring`, issue 350), so its shape is seen on the panel.
  */
 export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
   '--color-surface': 'var(--inverse-panel)',
@@ -39,6 +44,8 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
   '--color-line': 'var(--inverse-line)',
   '--color-action': 'var(--ir-page-surface)',
   '--color-danger': 'var(--ir-page-surface)',
+  '--color-success': 'var(--ir-page-surface)',
+  '--color-warning': 'var(--ir-page-surface)',
   '--color-raised': 'var(--inverse-raised)',
   '--color-overlay': 'var(--inverse-panel)',
   '--color-secondary': 'var(--ir-page-surface)',
@@ -57,6 +64,8 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
   '--badge-surface': 'var(--inverse-panel)',
   '--badge-text': 'var(--ir-page-surface)',
   '--badge-border-color': 'var(--ir-page-surface)',
+  '--ir-area-ring': 'var(--rule-width) solid var(--ir-page-surface)',
+  '--ir-area-words': 'var(--ir-page-surface)',
 };
 
 /**

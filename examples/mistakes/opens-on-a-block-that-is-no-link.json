@@ -11,6 +11,7 @@
       "targets": { "web": "../../packages/web/src/blocks/badge.ts" },
       "text": {
         "label": { "shape": "plain", "required": true, "purpose": "What the badge says." },
+        "spokenlabel": { "shape": "plain", "required": false, "purpose": "What is said in place of the letters." },
         "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Says a new window opens." }
       },
       "props": {

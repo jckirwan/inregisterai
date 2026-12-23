@@ -50,6 +50,11 @@ export const take = (text: string, drawable: Drawable): { value: WebDefinition }
   } catch {
     return { cause: 'the message is not valid JSON' };
   }
-  const cause = drawable(value);
-  return cause === undefined ? { value: value as WebDefinition } : { cause };
+  try {
+    const cause = drawable(value);
+    return cause === undefined ? { value: value as WebDefinition } : { cause };
+  } catch {
+    // A definition so wrong that asking about it fails is not one to draw.
+    return { cause: 'the definition could not be read' };
+  }
 };

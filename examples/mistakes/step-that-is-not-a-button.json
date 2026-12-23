@@ -1,0 +1,52 @@
+{
+  "story": "An AI tool drew a step marker from words and a link. Only a button gets a number, a ring and a done check.",
+  "entries": [
+    {
+      "name": "tasks-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/tasks",
+      "purpose": "Shows a task.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "title": "string",
+          "intro": "string"
+        }
+      },
+      "composition": [
+        {
+          "page-shell": {
+            "main": [
+              {
+                "heading": {
+                  "rank": 1,
+                  "text": "@content.title"
+                }
+              },
+              {
+                "list": {
+                  "kind": "bare",
+                  "look": "steps",
+                  "children": [
+                    {
+                      "text": {
+                        "text": "@content.title"
+                      }
+                    },
+                    {
+                      "link": {
+                        "to": "/",
+                        "label": "@content.intro"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

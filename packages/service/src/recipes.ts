@@ -4,6 +4,7 @@
  * what it matches in shadcn/ui, MUI or MUI X, how close it measured, and notes. The service reads them so `find` and `get`
  * can give one to an AI tool, which then registers it with `register`.
  */
+import { ownValue } from '@inregister/definition';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -33,27 +34,52 @@ export interface RecipeFile {
   /** Why `parity` is null: what stops it being measured. */
   readonly reason?: string;
   readonly notes: string;
+  /** Block cards of other recipes that this one is made with, by name. */
+  readonly uses?: readonly string[];
+  /** What a site writes around the blocks, in the shape `register` takes: owners of state, calls, a page, words and content. */
+  readonly wiring?: Readonly<Record<string, unknown>>;
 }
 
 export interface Recipe extends RecipeFile {
-  /** The composition card as written (the shorthand), ready to hand to `register` as a card. */
+  /** The card as written (the shorthand), ready to hand to `register` as a card. */
   readonly card: Record<string, unknown>;
   /** The card's own words about what it does. */
   readonly purpose: string;
   readonly aliases: readonly string[];
+  /** Every other card to register with the main one: the rest of its folder, and what it `uses`. */
+  readonly parts: readonly Record<string, unknown>[];
 }
 
 /** Reads every recipe under `dir`. A folder without a card or a `recipe.json` is skipped. */
 export function loadRecipes(dir: string): Recipe[] {
   if (!existsSync(dir)) return [];
+  // Every block card of every recipe, so one recipe can name a block that another holds.
+  const cards = new Map<string, Record<string, unknown>>();
+  const read = (file: string): Record<string, unknown> => JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+  const own = new Map<string, string[]>();
+  for (const folder of readdirSync(dir).sort()) {
+    const blocks = join(dir, folder, 'blocks');
+    if (!existsSync(blocks)) continue;
+    const names = readdirSync(blocks).filter(file => file.endsWith('.json')).sort().map(file => file.slice(0, -'.json'.length));
+    for (const name of names) cards.set(name, read(join(blocks, `${name}.json`)));
+    own.set(folder, names);
+  }
+  // Other names on a variant set are for finding the recipe. The door takes none on a set, so what is handed out leaves them off.
+  const toSend = (card: Record<string, unknown>): Record<string, unknown> => {
+    if (card['kind'] !== 'variants') return card;
+    const { aliases: _aliases, ...rest } = card;
+    return rest;
+  };
   const out: Recipe[] = [];
   for (const name of readdirSync(dir).sort()) {
     const meta = join(dir, name, 'recipe.json');
     const card = join(dir, name, 'blocks', `${name}.json`);
     if (!existsSync(meta) || !existsSync(card)) continue;
     const file = JSON.parse(readFileSync(meta, 'utf8')) as RecipeFile;
-    const written = JSON.parse(readFileSync(card, 'utf8')) as Record<string, unknown>;
-    out.push({ ...file, name, card: written, purpose: typeof written['purpose'] === 'string' ? written['purpose'] : '', aliases: Array.isArray(written['aliases']) ? (written['aliases'] as string[]) : [] });
+    const written = read(card);
+    const others = [...new Set([...(own.get(name) ?? []), ...(file.uses ?? [])])].filter(one => one !== name);
+    const parts: Record<string, unknown>[] = others.flatMap(one => { const held = cards.get(one); return held === undefined ? [] : [toSend(held)]; });
+    out.push({ ...file, name, card: toSend(written), purpose: typeof written['purpose'] === 'string' ? written['purpose'] : '', aliases: Array.isArray(written['aliases']) ? (written['aliases'] as string[]) : [], parts });
   }
   return out;
 }
@@ -102,7 +128,7 @@ const LIBRARY_NAMES: Readonly<Record<string, string>> = { shadcn: 'shadcn/ui', m
 /** The matches of a recipe in one line: `shadcn/ui Dialog (18% apart), MUI Dialog (not measured)`. */
 export function matchLine(recipe: Recipe): string {
   if (recipe.matches.length === 0) return 'matches no shadcn/ui or MUI component';
-  return recipe.matches.map(match => `${LIBRARY_NAMES[match.library] ?? match.library} ${match.component}${match.parity === null ? ' (not measured)' : ` (${match.parity.visual}% apart, ${match.parity.behaviourDiffs} behaviour ${match.parity.behaviourDiffs === 1 ? 'difference' : 'differences'})`}`).join(', ');
+  return recipe.matches.map(match => `${ownValue(LIBRARY_NAMES, match.library) ?? match.library} ${match.component}${match.parity === null ? ' (not measured)' : ` (${match.parity.visual}% apart, ${match.parity.behaviourDiffs} behaviour ${match.parity.behaviourDiffs === 1 ? 'difference' : 'differences'})`}`).join(', ');
 }
 
 /** The first sentence of a purpose, for a list. */
@@ -123,7 +149,7 @@ export function formatRecipe(recipe: Recipe, registered: boolean): string {
   const matches = recipe.matches.map(match => {
     const figures = match.parity === null ? (match.reason === undefined ? 'not measured yet' : `not measured: ${match.reason}`) : `${match.parity.visual}% visual difference${match.parity.visualOpen === undefined ? '' : ` (${match.parity.visualOpen}% open)`}, ${match.parity.behaviourDiffs} behaviour differences${match.parity.gaps === undefined || match.parity.gaps.length === 0 ? '' : `, open gaps ${match.parity.gaps.join(', ')}`}`;
     const props = match.props === undefined ? [] : Object.entries(match.props).map(([from, to]) => `    ${from} -> ${to}`);
-    return [`- ${LIBRARY_NAMES[match.library] ?? match.library} ${match.component} (import from ${match.importFrom}): ${figures}.`, ...(props.length === 0 ? [] : ['  Settings:', ...props])].join('\n');
+    return [`- ${ownValue(LIBRARY_NAMES, match.library) ?? match.library} ${match.component} (import from ${match.importFrom}): ${figures}.`, ...(props.length === 0 ? [] : ['  Settings:', ...props])].join('\n');
   });
   return [
     `${recipe.name}: a recipe${registered ? ', already registered in this registry' : ', not registered in this registry'}.`,
@@ -131,8 +157,10 @@ export function formatRecipe(recipe: Recipe, registered: boolean): string {
     recipe.matches.length === 0 ? 'It matches no shadcn/ui or MUI component.' : 'It matches:',
     ...matches,
     recipe.notes,
-    registered ? 'To bring it up to date, send the card below again with register.' : 'To use it, send the card below with register, as one of "cards". It is made of atoms and behaviours the registry already has.',
+    registered ? 'To bring it up to date, send the card below again with register.' : 'To use it, send the card below with register, as one of "cards". It needs no code of its own.',
     'Card:',
     JSON.stringify(recipe.card, null, 2),
+    ...(recipe.parts.length === 0 ? [] : ['It is made with these cards too. Send them in "cards" with it:', ...recipe.parts.map(part => JSON.stringify(part, null, 2))]),
+    ...(recipe.wiring === undefined ? [] : ['Wiring: write these with your own names, in the same register call. The check refuses a piece left out and says how to add it.', JSON.stringify(recipe.wiring, null, 2)]),
   ].join('\n');
 }

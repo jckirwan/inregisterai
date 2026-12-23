@@ -30,6 +30,7 @@ const ITEM_FILES = [join('contract', 'calls.json'), join('contract', 'maps.json'
  */
 export function formatDefinition(root: string, options: FormatOptions = {}): FormatResult {
   const definition = loadDefinition(resolve(root));
+  if (definition.tooDeep !== undefined) throw new Error(`${definition.tooDeep.join(', ')} nests too deep to be rewritten. The check says what to do (IR182).`);
   const problems = [...definition.loadProblems];
   const folders = [...['atoms', 'blocks', 'compositions', 'pages'].map(folder => join(root, folder)), ...(definition.manifest.registerFrom ?? []).map(folder => resolve(root, folder))];
   const texts = new Map<string, string>();

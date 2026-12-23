@@ -1,4 +1,4 @@
-import { inAtomsFolder, stepSetting } from '@inregister/definition';
+import { SHIPPED_HELPERS, inAtomsFolder, stepSetting, variantKeys } from '@inregister/definition';
 import type { BlockCard, Definition, Floor, LibraryNote, OptionalSetting, PageCard } from '@inregister/definition';
 import { sharedList } from '../../generate/src/web.ts';
 import type { OutputFile } from '../../generate/src/index.ts';
@@ -52,6 +52,19 @@ export function requiredSettings(definition: Definition, styles: string): string
     .sort();
 }
 
+/**
+ * A card without the looks that variant sets registered here gave it (0063). A release ships no variant set, so a look left
+ * on the atom would name nothing, and a site could not register the recipe that gives it.
+ */
+function withoutRegisteredLooks<T extends BlockCard | PageCard>(card: T, definition: Definition): T {
+  const variant = card.props?.properties?.['variant'];
+  const given = new Set(Object.values(definition.variants ?? {}).filter(set => set.block === card.name).flatMap(variantKeys));
+  if (variant === undefined || given.size === 0) return card;
+  const { variant: _variant, ...others } = card.props?.properties ?? {};
+  const own = (variant.enum ?? []).filter(step => !given.has(String(step)));
+  return { ...card, props: { ...card.props, properties: own.length === 0 ? others : { ...others, variant: { ...variant, enum: own } } } };
+}
+
 function json(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
@@ -61,7 +74,8 @@ function json(value: unknown): string {
  * The atoms' cards (locked), the settings a brand must give and may give, the shared settings, the floors
  * that apply to those settings, the helpers, the formatters, what was left out on purpose, and the shared list for `find`.
  */
-export function libraryFiles(definition: Definition, styles: string): OutputFile[] {
+export function libraryFiles(built: Definition, styles: string): OutputFile[] {
+  const definition: Definition = { ...built, entries: Object.fromEntries(Object.entries(built.entries).map(([name, card]) => [name, withoutRegisteredLooks(card, built)])) };
   const blocks = productBlocks(definition);
   const required = requiredSettings(definition, styles);
   const known = new Set([...required, ...Object.keys(definition.sharedTokens), ...Object.keys(definition.optionalSettings)]);
@@ -78,7 +92,7 @@ export function libraryFiles(definition: Definition, styles: string): OutputFile
     { path: 'library/brands/floors.json', content: json(floors) },
     { path: 'library/brands/scales.json', content: json({ scales: definition.scales, renames: definition.renames }) },
     { path: 'library/brands/shared.css', content: `/* Settings every brand shares, from ${RELEASE.name} ${RELEASE.version}. A brand may not change these. */\n${shared.join('\n')}\n` },
-    { path: 'library/helpers.json', content: json(definition.helpers) },
+    { path: 'library/helpers.json', content: json(Object.fromEntries(Object.entries(definition.helpers).filter(([name]) => SHIPPED_HELPERS.includes(name)))) },
     // The formatters (0067): the product's one of each kind. A site's own words say the missing value and the ordinal forms.
     { path: 'library/formatters.json', content: json(definition.formatters ?? {}) },
     // A left-out entry may point at a recipe (0062). The library holds no recipe, so it keeps only the names that are in it.

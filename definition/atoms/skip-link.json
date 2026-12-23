@@ -7,7 +7,7 @@
   "targets": { "web": "../../packages/web/src/blocks/skip-link.ts" },
   "control": "a",
   "props": {
-    "to": { "type": "string", "description": "The \"anchor\" setting of the region to jump to." },
+    "to": { "type": "string", "format": "address", "description": "The \"anchor\" setting of the region to jump to." },
     "tap?": "scale:tap"
   },
   "text": {

@@ -4,7 +4,7 @@ import { drawIcon } from './icons.ts';
 /** `plain` is the old name for `bullets`. It stays until the check refuses old step names (0024). */
 const KINDS = ['bullets', 'numbered', 'bare', 'inline', 'plain'] as const;
 
-const LOOKS = ['none', 'trail', 'pages'] as const;
+const LOOKS = ['none', 'trail', 'pages', 'steps'] as const;
 
 const EDGES = ['words', 'icon-only', 'icon-only-narrow'] as const;
 
@@ -35,6 +35,14 @@ const TRAIL =
 const PAGES =
   "ir:flex-row ir:flex-wrap ir:items-center ir:gap-(--pages-gap) ir:[&>*]:list-none! ir:[&>:is(ir-text,ir-icon)]:inline-flex ir:[&>:is(ir-text,ir-icon)]:min-h-(--pages-size) ir:[&>:is(ir-text,ir-icon)]:min-w-(--pages-size) ir:[&>:is(ir-text,ir-icon)]:items-center ir:[&>:is(ir-text,ir-icon)]:justify-center ir:[&>ir-text_p]:text-ir-size-small ir:[&_a]:flex ir:[&_a]:min-h-(--pages-size) ir:[&_a]:min-w-(--pages-size) ir:[&_a]:items-center ir:[&_a]:justify-center ir:[&_a]:gap-(--pages-icon-padding) ir:[&_a]:rounded-(--pages-radius) ir:[&_a]:border-(length:--rule-width) ir:[&_a]:border-solid ir:[&_a]:border-transparent ir:[&_a]:px-(--pages-padding-inline) ir:[&_a:has(>[data-ir-chevron=back])]:ps-(--pages-icon-padding) ir:[&_a:has(>[data-ir-chevron=next])]:pe-(--pages-icon-padding) ir:[&_a>[data-ir-chevron]]:size-(--pages-icon-size) ir:[&>ir-icon_[data-ir-icon]]:size-(--pages-icon-size) ir:[&_a]:text-ir-size-small ir:[&_a]:font-(weight:--pages-weight) ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight ir:[&_a[aria-current=page]]:border-(--pages-current-edge) ir:[&_a[aria-current=page]]:bg-(--pages-current-surface) ir:[&_a[aria-current=page]]:font-(weight:--pages-current-weight) ir:[&_a[aria-current=page]]:text-ir-ink";
 
+/**
+ * The `steps` look (0087): the steps of a task as markers, as a stepper draws them. One line that wraps, with a short line in
+ * the brand's line colour between two steps. Each step's button says its number before its words, in a ring the size of a
+ * badge. The ring of the current step is filled. A button told it is `done` shows its check in place
+ * of its number. The number and the line are drawn by CSS, so nothing is added for a framework to trip on.
+ */
+const STEPS = 'ir:flex-row ir:flex-wrap ir:items-center ir:gap-ir-2 ir:[&>*]:list-none! ir:ir-steps';
+
 /** A link whose words are a plain number is a page; any other at an end is previous or next. */
 const NUMBER = /^\d+$/;
 
@@ -51,6 +59,8 @@ const SEPARATOR = 'irSeparator';
  * and reorder them. A marker comes from each item showing as a list item. A bare list keeps its role, so it is still a list.
  * An inline list puts its items in one line and its separator between them, never after the last; the check refuses a
  * separator on a list that is not inline (IR136).
+ *
+ * With the `steps` look the items are the steps of a task, each a button; a button that is done says so itself (0087).
  *
  * `look` gives a look to what is placed in it, from a closed list (0055). With `trail` the list is a trail of links: in one
  * line, with the brand's `next` symbol after every item but the last. The symbols are the list's own, marked
@@ -180,7 +190,7 @@ export class IrList extends IrBlock {
     }
     if (this.#inside !== undefined || typeof MutationObserver !== 'function') return;
     this.#inside = new MutationObserver(() => {
-      this.#chevrons();
+        this.#chevrons();
       this.#hideWords();
     });
     this.#inside.observe(this, { childList: true, subtree: true });
@@ -193,12 +203,12 @@ export class IrList extends IrBlock {
     const kind = this.choice('kind', KINDS, 'bullets');
     const numbered = kind === 'numbered';
     const marker = this.space(['markertone']);
-    const marks = trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replaceAll('text-ir-size-small', 'text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ${marker === '' ? 'ir:marker:text-ir-muted' : `ir:marker:text-[color:var(--ir-marker-tone)] ${marker}`} ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
+    const marks = look === 'steps' ? STEPS : trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replaceAll('text-ir-size-small', 'text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ${marker === '' ? 'ir:marker:text-ir-muted' : `ir:marker:text-[color:var(--ir-marker-tone)] ${marker}`} ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
     const size = this.scaleStep('size', '');
     const room = this.hasAttribute('gap') ? this.looks(['gap']) : 'ir:gap-ir-1';
     const leading = this.space(['leading']);
     const separatorTone = kind === 'inline' && look === 'none' ? this.space(['separatortone']) : '';
-    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail || pages ? '' : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${marks} ${separatorTone} ${this.looks(['tracking'])}`.trim());
+    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail || pages || look === 'steps' ? '' : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${marks} ${separatorTone} ${this.looks(['tracking'])}`.trim());
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
     const separator = kind === 'inline' && look === 'none' ? (this.getAttribute('separator') ?? '') : '';
     if (separator === '') this.style.removeProperty('--ir-separator');

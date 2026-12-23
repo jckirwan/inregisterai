@@ -3,6 +3,8 @@
 **Status:** Proposed, 2026-12-14. Asked for in issues [#142](https://github.com/jckirwan/inregisterai/issues/142), [#143](https://github.com/jckirwan/inregisterai/issues/143) and [#144](https://github.com/jckirwan/inregisterai/issues/144).
 **Box:** UI config and brand: base UI config (optional brand settings, floors, scales); Components: atoms (`list`), the block registry (`dialog`, `drawer`, `tabs`)
 
+**Partly replaced:** [0091](0091-a-dark-area-keeps-what-is-drawn-in-it-readable.md) replaces what this record says about success and warning words inside a panel.
+
 Extends [0041](0041-a-surface-for-one-use-and-settings-that-fight.md), which said that `inverse` is only the page's own two colours, and that a light panel whose colours are not the page's own needs new brand settings with floors, by a record. This is that record. It keeps [0024](0024-per-use-looks-are-named-steps.md): every new look on one use is a step of a scale or a fixed list.
 
 ## Context

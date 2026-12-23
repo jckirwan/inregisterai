@@ -235,6 +235,57 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 
 Disable a button, with its reason, when a person can do something to make it work, such as "Pick a row first".
 
+## A small mark that stays pressed
+
+`toggle-button` draws a star, a thumbs-down and the like. `mark: "filled"` draws the symbol's filled form while pressed, so pressed is never told by colour alone. The check refuses a use where only colour would change. Every value below is a step or a brand setting.
+
+A star: a muted outline, filled amber when pressed, nothing behind it.
+
+```json
+{ "toggle-button": { "label": "#star", "icon": "star", "mark": "filled", "wash": "clear", "outline": "none", "icontone": "muted", "pressedtone": "data-3", "iconsize": "small", "tap": "compact", "iconalone": true } }
+```
+
+A thumbs-down: a muted outline, filled in the text colour on a soft square when pressed.
+
+```json
+{ "toggle-button": { "label": "#notUseful", "icon": "thumbs-down", "mark": "filled", "wash": "clear", "outline": "none", "icontone": "muted", "pressedwash": "muted", "iconsize": "tiny", "tap": "compact", "iconalone": true } }
+```
+
+| Setting | What it says |
+|---|---|
+| `icontone` | The symbol's tone while not pressed |
+| `pressedtone` | The symbol's tone while pressed. Needs `mark: "filled"` and `wash: "clear"` |
+| `pressedwash` | The fill while pressed, in place of the chosen fill. Not with `pressedtone` |
+| `iconsize` | The symbol's size: `tiny` is 14px, `small` 16px, unless the brand says otherwise |
+| `wash`, `outline: "none"` | With `mark: "filled"` they hold pressed or not. With a tick, `wash` is the fill at rest and the chosen fill stays |
+
+The brand sets the looks: `--color-muted` (the grey symbol), `--data-3` (the amber, 3 to 1 on the page), `--wash-muted` (the soft square) and `--wash-muted-text` (the symbol on it), `--tap-compact: 24px` (the square; 24px is the least allowed), and `--toggle-hover-tint`, such as `8%`, for the light fill under a pointer. The check refuses a share that would lose the words or a symbol, on the page or in a dark area (IR505).
+
+In a dark area (an inverse panel, a band, a stack filled with the action colour) a toggle button with `wash: "clear"` draws its words, and a symbol in a data or disabled tone, in the area's words colour. The filled shape still says pressed.
+
+Two buttons that share one save, such as a star and a pass on one row, cannot both be held yet. What is missing is a step that runs when a raised or called action ends, whether it worked or failed.
+
+## A date, a range of dates, or a calendar
+
+| Need | Use |
+|---|---|
+| One date in a form | `date-field`. The browser's own control: a day, a month and a year typed in their own parts, and the picker the device shows |
+| A start and an end in a form | The `date-range` recipe, with the `calendar` recipe registered beside it |
+| One day from days where some are closed | The `calendar` recipe |
+
+```json
+{ "date-range": {
+  "startname": "arrive", "endname": "leave", "min": "2026-12-01",
+  "unavailable": "@data.stay.closed",
+  "label": "#stay.stay", "startlabel": "#stay.arrive", "endlabel": "#stay.leave", "open": "#stay.pickDates",
+  "previouslabel": "#stay.previousMonth", "nextlabel": "#stay.nextMonth", "previousreason": "#stay.firstMonth",
+  "startprompt": "#stay.pickFirst", "endprompt": "#stay.pickLast",
+  "on change": { "trip.setDates": { "start": "@event.start", "end": "@event.end" } }
+} }
+```
+
+`unavailable` is a list of `{ "date", "to", "reason" }`, where `to` ends a run of days. A date is its day alone, such as `2026-12-07`, with no time zone. The form sends it as it is, and the backend checks again that the days are free. To hold a `date-field` to the same list, show a `field-error` with `{ "@state.trip.day": "day-refusal", "in": "@data.stay.closed" }`. The reasoning is in [0086](decisions/0086-a-calendar-is-one-coded-grid-and-two-recipes.md).
+
 ## A dense filter panel and a wide table
 
 - A group with a small title and no frame: `field-group` with `look: bare`. The title is the brand's small text size, so a brand with 12px small text draws it at 12px.

@@ -1,0 +1,31 @@
+{
+  "story": "An AI tool marked the area a person looks in as theirs, but nothing signs anyone in, so it would never be cleared.",
+  "owners": {
+    "nearby": {
+      "purpose": "What is looked for near the person.",
+      "slices": {
+        "nearby": {
+          "purpose": "The area to look in.",
+          "shape": {
+            "area": "string"
+          },
+          "initial": {
+            "area": ""
+          },
+          "visitor": true
+        }
+      },
+      "actions": {
+        "nearby.set": {
+          "purpose": "Keeps the area.",
+          "takes": {
+            "area": "string"
+          },
+          "sets": {
+            "nearby.area": "@args.area"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { Call } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { changedKey, entryHash } from '@inregister/definition/plan';
@@ -68,13 +69,20 @@ export interface Cache {
   query(call: string, input?: unknown): QueryHandle;
   /** The answer, from the cache when it is new enough, fetched once when it is not. An old one is returned and fetched again in the background. */
   read(call: string, input?: unknown): Promise<unknown>;
-  /** Marks every entry of these calls old, and fetches again those someone is listening to. */
+  /** Keeps an answer that was fetched elsewhere, such as by the server that drew the page. False when it does not fit the call. */
+  prime(call: string, input: unknown, value: unknown): boolean;
+  /**
+   * Marks every entry of these calls old, and fetches again those someone is listening to. This is what a person's action
+   * asks for, so a failed entry is tried again at once and not after its wait.
+   */
   invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>): void;
   /**
    * Forgets every answer of these calls, at once (0060: sign-out). No value is kept, an answer still on its way is thrown
-   * away when it comes, and nothing is fetched again until someone asks.
+   * away when it comes, and nothing is fetched again until someone asks. With `asked`, a visitor has left or changed:
+   * every answer asked with any input goes as well, whoever asked, since the input may have held their value (0092).
+   * One of those that someone is still listening to is asked again once the state has settled.
    */
-  forget(calls: readonly string[]): void;
+  forget(calls: readonly string[], asked?: boolean): void;
   /** After a connection was lost: marks every entry of every call that declares `changes` old, because a signal may have been missed. */
   catchUp(): void;
   /** The registry's salt changed (it started again): every entry follows its key again under the new salt. A reconnect's `catchUp` covers any signal missed meanwhile. */
@@ -100,7 +108,7 @@ export function stableText(value: unknown): string {
   if (typeof value === 'object' && value !== null) {
     return `{${Object.keys(value)
       .sort()
-      .map(key => `${JSON.stringify(key)}:${stableText((value as Record<string, unknown>)[key])}`)
+      .map(key => `${JSON.stringify(key)}:${stableText(ownValue(value as Record<string, unknown>, key))}`)
       .join(',')}}`;
   }
   return JSON.stringify(value) ?? 'null';
@@ -213,6 +221,9 @@ export function createCache(options: CacheOptions): Cache {
     entry.unwatch?.();
     entry.unwatch = undefined;
     entries.delete(key);
+    // A handle may still hold it. It has no answer from here on: what forgets later would not find it (0092).
+    entry.turn += 1;
+    entry.snapshot = { status: 'pending', stale: false, fetching: false };
   };
 
   const entryFor = (call: string, input: unknown): Entry => {
@@ -312,14 +323,20 @@ export function createCache(options: CacheOptions): Cache {
 
   return {
     query(call, input) {
-      const entry = entryFor(call, input);
+      let held = entryFor(call, input);
       const key = keyOf(call, input);
+      // One entry answers a question at a time. A handle kept after its entry was let go goes by the one there now.
+      const current = (): Entry => (held = entries.get(key) ?? held);
       return {
-        get: () => entry.snapshot,
+        get: () => current().snapshot,
         subscribe(listener) {
+          const entry = current();
+          if (!entries.has(key)) {
+            entries.set(key, entry);
+            watch(entry);
+          }
           entry.listeners.add(listener);
           if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
-          entries.set(key, entry);
           // A failed entry is not asked again by each new listener: it waits out its back-off, then is tried once for all of them.
           if (entry.snapshot.status !== 'ready' || isOld(entry)) void fetchEntry(entry);
           return () => {
@@ -331,7 +348,7 @@ export function createCache(options: CacheOptions): Cache {
             scheduleDrop(key, entry);
           };
         },
-        refetch: () => void fetchEntry(entry),
+        refetch: () => void fetchEntry((held = entryFor(call, input))),
       };
     },
     async read(call, input) {
@@ -349,13 +366,28 @@ export function createCache(options: CacheOptions): Cache {
     invalidate(calls, where) {
       for (const [, entry] of entries) {
         if (!calls.includes(entry.call)) continue;
-        if (where !== undefined && !Object.entries(where).every(([field, wanted]) => (entry.input as Record<string, unknown> | undefined)?.[field] === wanted)) continue;
+        if (where !== undefined && !Object.entries(where).every(([field, wanted]) => ownValue(entry.input as Record<string, unknown> | undefined, field) === wanted)) continue;
+        if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
+        entry.retryTimer = undefined;
+        if (entry.snapshot.retryAt !== undefined) {
+          const { retryAt: _wait, ...rest } = entry.snapshot;
+          entry.snapshot = rest;
+        }
         markOld(entry);
       }
     },
-    forget(calls) {
+    prime(call, input, value) {
+      const known = callOf(call);
+      if (known === undefined || options.mayHold?.(call) === false || validate(value, known.returns, call).length > 0) return false;
+      const entry = entryFor(call, input);
+      entry.snapshot = { status: 'ready', value, at: now(), stale: false, fetching: false };
+      for (const listener of [...entry.listeners]) listener();
+      return true;
+    },
+    forget(calls, asked = false) {
       for (const [key, entry] of [...entries]) {
-        if (!calls.includes(entry.call)) continue;
+        const listed = calls.includes(entry.call);
+        if (!listed && !(asked && entry.input !== undefined && entry.input !== null)) continue;
         entry.turn += 1;
         entry.again = false;
         entry.inflight = undefined;
@@ -366,6 +398,12 @@ export function createCache(options: CacheOptions): Cache {
         if (entry.listeners.size === 0) {
           if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
           drop(key, entry);
+        } else if (!listed) {
+          // Asked again only if someone still listens once the page has taken the new state in: by then a question that
+          // held the visitor's value has been let go.
+          setTimeout(() => {
+            if (!closed && entries.get(key) === entry && entry.listeners.size > 0 && entry.snapshot.status === 'pending') void fetchEntry(entry);
+          }, 0);
         }
       }
     },

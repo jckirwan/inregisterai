@@ -1,10 +1,11 @@
-import { FONT_SYNTHESIS, PAPER, composite, contrastOfColours, measureContrast, parseColour, referencesIn, resolveToken } from '@inregister/definition';
+import { FONT_SYNTHESIS, PAPER, composite, contrastOfColours, measureContrast, parseColour, referencesIn, resolveToken, ownValue } from '@inregister/definition';
 import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
-import { error, quoteList, warning } from './problem.ts';
+import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { rowFloors } from './row-floors.ts';
+import { rowFloors, toggleHoverFloors } from './row-floors.ts';
+import { checkButtonFills } from './button-floors.ts';
 
 /**
  * Brands.
@@ -29,9 +30,10 @@ import { rowFloors } from './row-floors.ts';
  *       under 5mm, or a margin that is not one to four lengths (0032)
  * IR524 a toast time (`--notice-time`) is under 5s, or is not one plain time (#226)
  * IR525 a setting that holds the page (`--menu-hold-page`, `--select-hold-page`) is not hold or free (#280)
+ * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  */
 export function checkBrands(definition: Definition): Problem[] {
-  const out: Problem[] = [];
+  const out = problemList();
   checkSameList(definition, out);
   checkPointers('shared', definition.sharedTokens, {}, out);
   checkText('shared', definition.sharedTokens, out);
@@ -49,11 +51,14 @@ export function checkBrands(definition: Definition): Problem[] {
     // measured has been said once, not once more for every tint.
     const tinted: Problem[] = [];
     for (const floor of rows.floors) checkFloor(id, { ...tokens, ...rows.tints }, definition.sharedTokens, floor, tinted);
+    const hover = toggleHoverFloors(definition, tokens);
+    for (const floor of hover.floors) checkFloor(id, { ...tokens, ...hover.tints }, definition.sharedTokens, floor, tinted);
     out.push(...tinted.filter(problem => problem.code === 'IR505'));
     checkBackdrop(id, tokens, definition, out);
     checkPaper(id, tokens, definition, out);
     checkTimes(id, tokens, out);
   }
+  out.push(...checkButtonFills(definition));
   return out;
 }
 
@@ -264,7 +269,7 @@ function checkSameList(definition: Definition, out: Problem[]): void {
     for (const name of ownSettings(tokens)) setBy.set(name, [...(setBy.get(name) ?? []), id]);
   }
   for (const [id, tokens] of brands) {
-    const missing = [...setBy].filter(([name, ids]) => !(name in tokens) && ids.length * 2 >= brands.length).map(([name]) => name);
+    const missing = [...setBy].filter(([name, ids]) => !Object.hasOwn(tokens, name) && ids.length * 2 >= brands.length).map(([name]) => name);
     const extra = ownSettings(tokens).filter(name => (setBy.get(name)?.length ?? 0) * 2 < brands.length);
     const file = `brands/${id}.css`;
     if (missing.length > 0) {
@@ -278,7 +283,7 @@ function checkSameList(definition: Definition, out: Problem[]): void {
 
 /** With a released library, the list every brand must set comes from the library: it is what the locked blocks read. */
 function checkRequired(id: string, tokens: Tokens, definition: Definition, out: Problem[]): void {
-  const missing = definition.requiredSettings.filter(name => !(name in tokens) && !(name in definition.sharedTokens));
+  const missing = definition.requiredSettings.filter(name => !Object.hasOwn(tokens, name) && !Object.hasOwn(definition.sharedTokens, name));
   if (missing.length === 0) return;
   const file = `brands/${id}.css`;
   const from = definition.library === undefined ? 'the library' : `${definition.library.name} ${definition.library.version}`;
@@ -288,7 +293,7 @@ function checkRequired(id: string, tokens: Tokens, definition: Definition, out: 
 function checkPointers(id: string, tokens: Tokens, shared: Tokens, out: Problem[]): void {
   const file = `brands/${id}.css`;
   for (const [name, value] of Object.entries(tokens)) {
-    const unknown = referencesIn(value).filter(target => !(target in tokens) && !(target in shared));
+    const unknown = referencesIn(value).filter(target => !Object.hasOwn(tokens, target) && !Object.hasOwn(shared, target));
     if (unknown.length > 0) {
       const place = id === 'shared' ? 'the shared file' : `brand "${id}" or the shared file`;
       out.push(error('IR503', `"${name}" points at ${quoteList(unknown)}, which is not set in ${place}.`, `${file}: ${name}`, `Point at a setting in ${place}, or add the missing one.`));
@@ -302,7 +307,7 @@ function checkPointers(id: string, tokens: Tokens, shared: Tokens, out: Problem[
 
 /** The floor as this brand draws it: a setting left unset gives way to the one it follows, or the floor does not apply. */
 function drawnFloor(floor: Floor, tokens: Tokens, shared: Tokens): Floor | undefined {
-  const name = (setting: string): string | undefined => (resolveToken(setting, tokens, shared) === 'initial' ? floor.unset?.[setting] : setting);
+  const name = (setting: string): string | undefined => (resolveToken(setting, tokens, shared) === 'initial' ? ownValue(floor.unset, setting) : setting);
   const text = name(floor.text);
   const on = name(floor.on);
   return text === undefined || on === undefined ? undefined : { ...floor, text, on };
@@ -375,7 +380,7 @@ function printPixels(value: string): number | undefined {
   const text = value.trim();
   if (text === '0') return 0;
   const match = PRINT_LENGTH.exec(text);
-  return match === null ? undefined : Number(match[1]) * (PER_UNIT_PX[match[2] ?? ''] ?? Number.NaN);
+  return match === null ? undefined : Number(match[1]) * (ownValue(PER_UNIT_PX, match[2] ?? '') ?? Number.NaN);
 }
 
 /**
@@ -398,7 +403,7 @@ function checkPaper(id: string, tokens: Tokens, definition: Definition, out: Pro
     // A value the check cannot read is already warned about on screen (IR506, IR509).
     if (result.kind !== 'ratio' || result.ratio >= floor.min) continue;
     const key = `${textValue} on ${surfaceValue} at ${floor.min}`;
-    const printed = [floor.text, floor.on].some(name => tokens[name] !== paper[name]);
+    const printed = [floor.text, floor.on].some(name => ownValue(tokens, name) !== ownValue(paper, name));
     const seen = failed.get(key);
     if (seen === undefined) failed.set(key, { text: textValue, surface: surfaceValue, ratio: result.ratio, min: floor.min, floors: [floor], printed });
     else seen.floors.push(floor);

@@ -1,9 +1,10 @@
-import { childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate } from '@inregister/definition';
+import { bindProblem, childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate, ownValue, hasSlot } from '@inregister/definition';
 import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } from '@inregister/definition';
-import { error, plainIssues, quoteList } from './problem.ts';
+import { addressFields } from '@inregister/definition/address';
+import { error, plainIssues, quoteList, quoteNames } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
 import { formattedShape } from './formatters.ts';
+import { closestIn } from './lookup.ts';
 
 export type Card = BlockCard | PageCard;
 
@@ -36,12 +37,12 @@ export interface Visit {
 }
 
 function validStarts(scope: Scope): string[] {
-  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'handle', 'open', 'overlays'] : ['props', 'text', ...(scope.card.local === undefined ? [] : ['local']), ...((scope.card.slots ?? []).length === 0 ? [] : ['slots']), 'handle', 'open', 'overlays'];
+  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'address', 'handle', 'open', 'overlays'] : ['props', 'text', ...(scope.card.local === undefined ? [] : ['local']), ...((scope.card.slots ?? []).length === 0 ? [] : ['slots']), 'handle', 'open', 'overlays'];
   if (scope.event !== undefined) starts.push('event');
   return [...starts, ...Object.keys(scope.loops)];
 }
 
-function isOpen(schema: Schema | undefined): boolean {
+export function isOpen(schema: Schema | undefined): boolean {
   return schema !== undefined && schema.type === undefined && schema.enum === undefined;
 }
 
@@ -61,29 +62,29 @@ export function follow(base: Schema | undefined, rest: readonly string[], path: 
 }
 
 function describeChoices(base: Schema | undefined, what: string): string {
-  const names = Object.keys(base?.properties ?? {});
-  if (names.length === 0) return `Check the path against ${what}.`;
-  return `Check the path. ${what.charAt(0).toUpperCase()}${what.slice(1)} has ${quoteList(names)}.`;
+  const names = quoteNames(base?.properties);
+  if (names === '') return `Check the path against ${what}.`;
+  return `Check the path. ${what.charAt(0).toUpperCase()}${what.slice(1)} has ${names}.`;
 }
 
 function resolveData(scope: Scope, page: PageCard, rest: readonly string[], path: string): Resolved {
   const name = rest[0];
-  const item = name === undefined ? undefined : page.data?.[name];
+  const item = name === undefined ? undefined : ownValue(page.data, name);
   if (name === undefined || item === undefined) {
-    const listed = Object.keys(page.data ?? {});
+    const listed = quoteNames(page.data);
     return {
       ok: false,
       code: 'IR302',
       message: `"${path}" asks for data that "${page.name}" does not list.`,
-      fix: listed.length > 0 ? `Use one of ${quoteList(listed)}, or add the call to the page's data.` : `Add the call to the page's data first.`,
+      fix: listed !== '' ? `Use one of ${listed}, or add the call to the page's data.` : `Add the call to the page's data first.`,
     };
   }
   if (item.map !== undefined) {
     // The blocks see what the map gives, not the raw answer. A map that does not exist is IR635.
-    const map = scope.definition.contract.maps?.[item.map];
+    const map = ownValue(scope.definition.contract.maps, item.map);
     return map === undefined ? { ok: true, schema: undefined } : follow(map.shape, rest.slice(1), path, `what the map "${item.map}" gives`);
   }
-  const call = scope.definition.contract.calls[item.call];
+  const call = ownValue(scope.definition.contract.calls, item.call);
   if (call === undefined) return { ok: true, schema: undefined };
   return follow(call.returns, rest.slice(1), path, `what the call "${item.call}" returns`);
 }
@@ -94,7 +95,7 @@ export const CALL_STATUS: Schema = { enum: ['pending', 'ready', 'error'] };
 /** `status.<name>`: where the call behind `data.<name>` is, so a page can draw a busy part and a failure (#147). */
 function resolveStatus(page: PageCard, rest: readonly string[], path: string): Resolved {
   const name = rest[0];
-  if (name !== undefined && rest.length === 1 && page.data?.[name] !== undefined) return { ok: true, schema: CALL_STATUS };
+  if (name !== undefined && rest.length === 1 && ownValue(page.data, name) !== undefined) return { ok: true, schema: CALL_STATUS };
   const listed = Object.keys(page.data ?? {});
   return {
     ok: false,
@@ -104,9 +105,21 @@ function resolveStatus(page: PageCard, rest: readonly string[], path: string): R
   };
 }
 
+/** `address.<name>`: the page's path and query as the view is now, ready for another value of that name (0088). */
+function resolveAddress(scope: Scope, page: PageCard, rest: readonly string[], path: string): Resolved {
+  const listed = (page.address ?? []).flatMap(name => addressFields(ownValue(scope.definition.contract.state, name)?.address).map(field => field.name));
+  if (rest.length === 1 && listed.includes(rest[0] as string)) return { ok: true, schema: { type: 'string', format: 'path' } };
+  return {
+    ok: false,
+    code: 'IR302',
+    message: `"${path}" asks for a link from the address of "${page.name}", which keeps no "${rest.join('.')}" there.`,
+    fix: listed.length > 0 ? `Use one of ${quoteList(listed.map(name => `address.${name}`))}.` : 'List the slice in the page\'s "address", and give its field a name in the slice\'s "address".',
+  };
+}
+
 function resolveText(card: Card, rest: readonly string[], path: string): Resolved {
   const slot = rest[0];
-  if (rest.length === 1 && slot !== undefined && card.text?.[slot] !== undefined) return { ok: true, schema: { type: 'string' } };
+  if (rest.length === 1 && slot !== undefined && ownValue(card.text, slot) !== undefined) return { ok: true, schema: { type: 'string' } };
   const slots = Object.keys(card.text ?? {});
   return {
     ok: false,
@@ -130,7 +143,7 @@ function resolveState(scope: Scope, rest: readonly string[], path: string): Reso
   const slices = scope.definition.contract.state;
   const found = sliceOfPath(slices, rest.join('.'));
   const name = found?.slice;
-  const slice = name === undefined ? undefined : slices[name];
+  const slice = name === undefined ? undefined : ownValue(slices, name);
   if (name === undefined || slice === undefined) {
     const listed = Object.keys(slices);
     return {
@@ -172,13 +185,13 @@ function resolveHandle(scope: Scope, rest: readonly string[], path: string): Res
   const name = rest[0];
   const loops = name === undefined ? undefined : handles.get(name);
   if (name === undefined || rest.length !== 1 || loops === undefined) {
-    const listed = [...handles.keys()].map(handle => `handle.${handle}`);
+    const listed = quoteNames(handles, 'handle.');
     const asked = name ?? '';
     return {
       ok: false,
       code: 'IR304',
       message: rest.length > 1 ? `"${path}" points inside a part, but a handle gives only the part's id.` : `"${path}" points at a part called "${asked}", but "${card.name}" has no part with that handle.`,
-      fix: listed.length > 0 ? `Use one of ${quoteList(listed)}, or put "handle": "${asked}" on the part it means.` : `Put "handle": "${asked === '' ? 'title' : asked}" on the part it means, then point at it with "handle.${asked === '' ? 'title' : asked}".`,
+      fix: listed !== '' ? `Use one of ${listed}, or put "handle": "${asked}" on the part it means.` : `Put "handle": "${asked === '' ? 'title' : asked}" on the part it means, then point at it with "handle.${asked === '' ? 'title' : asked}".`,
     };
   }
   const here = Object.keys(scope.loops);
@@ -201,7 +214,7 @@ export function isOverlayCard(card: Card | undefined): boolean {
 /** The one overlay at the root of a composition, when it has exactly one: placed with a handle, the composition is that overlay. */
 export function rootOverlayOf(definition: Definition, card: Card | undefined): CompositionNode | undefined {
   if (card === undefined || card.kind !== 'composition' || isPage(card)) return undefined;
-  const roots = (card.composition ?? []).filter(node => node.use !== undefined && isOverlayCard(definition.entries[node.use]));
+  const roots = (card.composition ?? []).filter(node => node.use !== undefined && isOverlayCard(ownValue(definition.entries, node.use)));
   return roots.length === 1 ? roots[0] : undefined;
 }
 
@@ -213,7 +226,7 @@ export function overlayHandles(definition: Definition, card: Card): ReadonlyMap<
   const found = new Map<string, { placed: CompositionNode; overlay: CompositionNode }>();
   const walk = (nodes: readonly CompositionNode[]): void => {
     for (const node of nodes) {
-      const used = node.use === undefined ? undefined : definition.entries[node.use];
+      const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
       if (typeof node.handle === 'string' && !found.has(node.handle)) {
         const overlay = isOverlayCard(used) ? node : rootOverlayOf(definition, used);
         if (overlay !== undefined) found.set(node.handle, { placed: node, overlay });
@@ -229,7 +242,7 @@ export function overlayHandles(definition: Definition, card: Card): ReadonlyMap<
 function resolveLocal(scope: Scope, rest: readonly string[], path: string): Resolved {
   const card = scope.card;
   const name = rest[0];
-  const local = isPage(card) || name === undefined ? undefined : card.local?.[name];
+  const local = isPage(card) || name === undefined ? undefined : ownValue(card.local, name);
   // A local value written in another form has no shape to follow. IR350 refuses the card itself, so a read of it is let by here.
   if (local !== undefined && local.shape === undefined) return { ok: true, schema: undefined };
   if (local !== undefined) return follow(local.shape, rest.slice(1), path, `the local value "${name}"`);
@@ -265,7 +278,7 @@ function resolveOpen(scope: Scope, rest: readonly string[], path: string): Resol
 function resolveSlot(card: Card, rest: readonly string[], path: string): Resolved {
   const slots = card.slots ?? [];
   const name = rest[0];
-  if (name !== undefined && rest.length === 1 && slots.includes(name)) return { ok: true, schema: { type: 'boolean' } };
+  if (name !== undefined && rest.length === 1 && hasSlot(slots, name)) return { ok: true, schema: { type: 'boolean' } };
   return {
     ok: false,
     code: 'IR302',
@@ -281,8 +294,8 @@ const OVERLAYS: Schema = { type: 'object', properties: { open: { type: 'boolean'
 export function resolveBind(scope: Scope, path: string): Resolved {
   const [head = '', ...rest] = path.split('.');
   const card = scope.card;
-  if (head in scope.loops) {
-    const base = scope.loops[head];
+  if (Object.hasOwn(scope.loops, head)) {
+    const base = ownValue(scope.loops, head);
     return base === undefined ? { ok: true, schema: undefined } : follow(base, rest, path, `one "${head}"`);
   }
   if (head === 'event' && scope.event !== undefined) return follow(scope.event, rest, path, 'what the event carries');
@@ -295,6 +308,7 @@ export function resolveBind(scope: Scope, path: string): Resolved {
     if (head === 'content') return follow(card.content?.shape, rest, path, `the content of "${card.name}"`);
     if (head === 'data') return resolveData(scope, card, rest, path);
     if (head === 'status') return resolveStatus(card, rest, path);
+    if (head === 'address') return resolveAddress(scope, card, rest, path);
   } else {
     if (head === 'props') return follow(card.props, rest, path, `the settings of "${card.name}"`);
     if (head === 'text') return resolveText(card, rest, path);
@@ -333,14 +347,19 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
     return resolved.ok ? resolved.schema : undefined;
   }
   const helpers = scope.definition.helpers;
-  const helper = helpers[bind.via];
+  const helper = ownValue(helpers, bind.via);
   if (helper === undefined) {
-    const close = closestNames(String(bind.via), Object.keys(helpers));
+    const close = closestIn(scope.definition, String(bind.via), helpers);
     const fix =
       close.length > 0
-        ? `Use a helper that exists. The closest ${close.length === 1 ? 'is' : 'are'} ${quoteList(close)}. A new helper must be added to helpers.json first.`
-        : 'Add the helper to helpers.json first, with its shapes and worked cases.';
+        ? `Use a helper that exists. The closest ${close.length === 1 ? 'is' : 'are'} ${quoteList(close)}. If none fits, register one of your own first, as steps made of the product's helpers.`
+        : 'Use find to look for a helper. If none fits, register one of your own first, as steps made of the product\'s helpers, with its shapes and worked cases.';
     out.push(error('IR310', `"${bind.$bind}" is passed through a helper called "${String(bind.via)}", which does not exist.`, where, fix));
+    return undefined;
+  }
+  const much = bindProblem(bind, helpers);
+  if (much !== undefined && much.kind !== 'circle') {
+    out.push(error('IR324', `"${bind.$bind}" goes through helpers of your own inside each other, and ${much.kind === 'holds' ? `the answer could hold "${much.what ?? ''}" ${much.is} times over` : `comes to ${much.is} operations or more`}. The most is ${much.most}.`, where, 'Hand each helper plain values, and not what another one gave. Ask a backend, with a call, for anything larger.'));
     return undefined;
   }
   const value = resolved.ok && !isOpen(resolved.schema) ? resolved.schema : undefined;
@@ -354,7 +373,7 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
           'IR317',
           `"${bind.$bind}" is passed through the helper "${bind.via}", which takes ${shapeWord(helper.value)}, but "${bind.$bind}" is ${shapeWord(value)}.`,
           where,
-          `Bind a value that is ${shapeWord(helper.value)}, or use a helper that takes what "${bind.$bind}" is. Each helper says what it takes in docs/reference/helpers.md.`,
+          `Bind a value that is ${shapeWord(helper.value)}, or use a helper that takes what "${bind.$bind}" is. Each helper says what it takes: read it by name with get, or in docs/reference/helpers.md.`,
         ),
       );
     }
@@ -404,7 +423,7 @@ function mayBeFraction(scope: Scope, arg: unknown): boolean {
  * `most`. A fixed set of numbers stays one only when typed bounds hold every answer inside the set.
  */
 function plusGives(scope: Scope, args: Readonly<Record<string, unknown>>, value: Schema): Schema {
-  const fraction = ['by', 'least', 'most'].some(name => mayBeFraction(scope, args[name]));
+  const fraction = ['by', 'least', 'most'].some(name => mayBeFraction(scope, ownValue(args, name)));
   if (value.enum === undefined) return value.type === 'integer' && fraction ? { type: 'number' } : value;
   const set = value.enum;
   const { least, most } = args;
@@ -439,8 +458,8 @@ function checkKept(scope: Scope, bind: Bind, value: Schema, where: string, out: 
     out.push(error('IR311', message, `${where}.args.${arg}`, fix));
   };
   const hold = (arg: string, wanted: Schema): void => {
-    if (!(arg in args)) return;
-    const issues = handedIssues(scope, args[arg], wanted, arg);
+    if (!Object.hasOwn(args, arg)) return;
+    const issues = handedIssues(scope, ownValue(args, arg), wanted, arg);
     if (issues.length > 0) refuse(arg, `What is handed to the helper "${String(bind.via)}" does not fit "${bind.$bind}": ${plainIssues(issues)}.`, `Hand over a value of the shape "${bind.$bind}" holds.`);
   };
   if (bind.via === 'toggled' && value.items !== undefined) hold('item', value.items);
@@ -462,7 +481,7 @@ function checkKept(scope: Scope, bind: Bind, value: Schema, where: string, out: 
  * What is wrong with an arg as written, against what the helper takes. A list or a group may hold binds (0074): each is
  * read where it sits, and the plain parts beside it are held to the shape as any literal is.
  */
-function writtenIssues(scope: Scope, value: unknown, wanted: Schema, path: string, at: string, out: Problem[]): string[] {
+export function writtenIssues(scope: Scope, value: unknown, wanted: Schema, path: string, at: string, out: Problem[]): string[] {
   if (isBind(value)) {
     const given = bindShape(scope, value, at, out);
     return given === undefined ? [] : provides(given, wanted, path);
@@ -504,7 +523,7 @@ function checkFields(written: unknown, wanted: Schema, item: Schema, name: strin
   }
   if (Array.isArray(written)) written.forEach((one, index) => checkFields(one, wanted.items ?? {}, item, name, path, `${at}[${index}]`, out));
   else if (typeof written === 'object' && written !== null && !isBind(written)) {
-    for (const [key, inner] of Object.entries(written)) checkFields(inner, wanted.properties?.[key] ?? {}, item, name, path, `${at}.${key}`, out);
+    for (const [key, inner] of Object.entries(written)) checkFields(inner, ownValue(wanted.properties, key) ?? {}, item, name, path, `${at}.${key}`, out);
   }
 }
 
@@ -515,7 +534,7 @@ function checkHelperArgs(scope: Scope, bind: Bind, name: string, takes: Schema |
   const item = value?.type === 'array' && value.items?.type === 'object' && value.items.values === undefined && value.items.properties !== undefined ? value.items : undefined;
   for (const [arg, written] of Object.entries(args)) {
     const at = `${where}.args.${arg}`;
-    const wanted = known[arg];
+    const wanted = ownValue(known, arg);
     if (wanted === undefined) {
       if (isBind(written)) bindShape(scope, written, at, out);
       const names = Object.keys(known);
@@ -530,17 +549,17 @@ function checkHelperArgs(scope: Scope, bind: Bind, name: string, takes: Schema |
     if (item !== undefined) checkFields(written, wanted, item, name, bind.$bind, at, out);
   }
   for (const arg of takes?.required ?? []) {
-    if (!(arg in args)) out.push(error('IR311', `The helper "${name}" needs "${arg}", but it is not handed over.`, where, `Add "${arg}" to the bind's "args".`));
+    if (!Object.hasOwn(args, arg)) out.push(error('IR311', `The helper "${name}" needs "${arg}", but it is not handed over.`, where, `Add "${arg}" to the bind's "args".`));
   }
 }
 
 /** The shape a bind gives, without reporting anything. */
-function quietShape(scope: Scope, bind: Bind): Schema | undefined {
+export function quietShape(scope: Scope, bind: Bind): Schema | undefined {
   if (bind.as !== undefined) return { type: 'string' };
   const resolved = resolveBind(scope, bind.$bind);
   const value = resolved.ok ? resolved.schema : undefined;
   if (bind.via !== undefined) {
-    const helper = scope.definition.helpers[bind.via];
+    const helper = ownValue(scope.definition.helpers, bind.via);
     return helper === undefined ? undefined : helperGives(scope, bind, helper, isOpen(value) ? undefined : value);
   }
   return value;

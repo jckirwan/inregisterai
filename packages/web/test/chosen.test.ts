@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Browser, type Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
 import { loadDefinition } from '@inregister/definition';
 import { brandStylesheet } from '../../generate/src/web.ts';
 import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
@@ -108,7 +109,7 @@ describe('the colours of a chosen control (#360)', () => {
     const start = styles.indexOf('@utility ir-chosen-card {');
     const utility = styles.slice(start, styles.indexOf('\n@utility ', start + 1));
     // These stay the brand's own: the pick box keeps its colours, and the rest are a panel's alone.
-    const kept = ['--card-top-color', '--pick-surface', '--pick-line', '--button-surface', '--button-text', '--button-border-color', '--chosen-surface', '--chosen-text', '--chosen-line'];
+    const kept = ['--card-top-color', '--pick-surface', '--pick-line', '--button-surface', '--button-text', '--button-border-color', '--chosen-surface', '--chosen-text', '--chosen-line', '--ir-area-ring', '--ir-area-words'];
     for (const name of Object.keys(INVERSE_SWAPS).filter(one => !kept.includes(one))) expect([name, utility.includes(`  ${name}: var(`)]).toEqual([name, true]);
   });
 

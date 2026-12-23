@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { StateSlice } from '@inregister/definition';
 import { addressFields } from '@inregister/definition/address';
 import type { AddressField } from '@inregister/definition/address';
@@ -23,7 +24,7 @@ const RETRIES = 10;
 
 const isRecord = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value);
 const same = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
-const shapeOf = (slice: StateSlice, field: string): Shape | undefined => slice.shape.properties?.[field] ?? slice.shape.values;
+const shapeOf = (slice: StateSlice, field: string): Shape | undefined => ownValue(slice.shape.properties, field) ?? slice.shape.values;
 
 /** A visitor's own value never goes in an address (0073). The check refuses it; this holds it for a definition that was not checked. */
 function fieldsOf(slice: StateSlice | undefined): AddressField[] {
@@ -82,18 +83,18 @@ export function readAddress(slice: StateSlice, value: unknown, search: string): 
     for (const field of fields) {
       const found = use(field);
       if (found === undefined) delete next[field.field];
-      else if (!same(found, next[field.field])) next[field.field] = found;
+      else if (!same(found, ownValue(next, field.field))) next[field.field] = found;
     }
     return next;
   };
   let next = make(field => {
     const shape = shapeOf(slice, field.field);
     const all = params.getAll(field.name);
-    if (shape === undefined || all.length === 0) return initial[field.field];
+    if (shape === undefined || all.length === 0) return ownValue(initial, field.field);
     const found = fromAddress(all, shape, field);
-    return found !== undefined && validate(found, shape, field.field).length === 0 ? found : initial[field.field];
+    return found !== undefined && validate(found, shape, field.field).length === 0 ? found : ownValue(initial, field.field);
   });
-  if (validate(next, slice.shape, 'state').length > 0) next = make(field => initial[field.field]);
+  if (validate(next, slice.shape, 'state').length > 0) next = make(field => ownValue(initial, field.field));
   return same(next, before) ? before : next;
 }
 
@@ -101,7 +102,7 @@ export function readAddress(slice: StateSlice, value: unknown, search: string): 
 function toWords(slice: StateSlice, field: AddressField, value: unknown): string | undefined {
   const shape = shapeOf(slice, field.field);
   if (shape === undefined || value === undefined || validate(value, shape, field.field).length > 0) return undefined;
-  const initial = isRecord(slice.initial) ? slice.initial[field.field] : undefined;
+  const initial = isRecord(slice.initial) ? ownValue(slice.initial, field.field) : undefined;
   if (shape.type === 'array') {
     const items = tidy(value as unknown[]);
     return same(items, Array.isArray(initial) ? tidy(initial) : initial) ? undefined : joinList(items);
@@ -130,7 +131,7 @@ export function writeAddress(parts: readonly { readonly slice: StateSlice; reado
     .filter(segment => segment !== '' && !owned.has([...new URLSearchParams(segment).keys()][0] ?? ''));
   for (const { slice, value } of parts) {
     for (const field of fieldsOf(slice)) {
-      const words = toWords(slice, field, isRecord(value) ? value[field.field] : undefined);
+      const words = toWords(slice, field, isRecord(value) ? ownValue(value, field.field) : undefined);
       if (words !== undefined) kept.push(`${encode(field.name)}=${encode(words)}`);
     }
   }
@@ -153,6 +154,34 @@ export function stateForAddress(
     if (slice !== undefined && fieldsOf(slice).length > 0) next = withStateAt(next, name, readAddress(slice, stateAt(next, name), search));
   }
   return next;
+}
+
+/**
+ * For each name in a page's address, the page's path and query as the view is now, ready for another value of that name:
+ * `/books?q=sea&page=` for `page`. So a link to another page of a list keeps what it is narrowed and sorted by (0088). A
+ * page reads it as `address.<name>`. Names no slice owns stay as `search` has them.
+ */
+export function addressLinks(
+  definition: { readonly contract: { readonly state: Readonly<Record<string, StateSlice>> } },
+  page: { readonly route?: string; readonly address?: readonly string[] },
+  state: ContractState,
+  search = '',
+): Readonly<Record<string, string>> {
+  const { route } = page;
+  if (route === undefined) return {};
+  const parts = (page.address ?? []).flatMap(name => (Object.hasOwn(definition.contract.state, name) ? [{ name, slice: definition.contract.state[name] as StateSlice, value: stateAt(state, name) }] : []));
+  const links: Record<string, string> = {};
+  for (const { name, slice } of parts) {
+    for (const field of fieldsOf(slice)) {
+      const initial = isRecord(slice.initial) ? slice.initial[field.field] : undefined;
+      // The field itself is put back to its start, which is never written, and then named last.
+      const without = parts.map(part => (part.name === name && isRecord(part.value) ? { ...part, value: { ...part.value, [field.field]: initial } } : part));
+      const rest = new URLSearchParams(search);
+      const query = writeAddress(without, rest.has(field.name) ? search.replace(/^\?/, '').split('&').filter(segment => !new URLSearchParams(segment).has(field.name)).join('&') : search);
+      links[field.name] = `${route}${query === '' ? '?' : `${query}&`}${encode(field.name)}=`;
+    }
+  }
+  return links;
 }
 
 /** What the layer needs of a browser: where it is, its history, and `popstate`. The window fits this. */
@@ -199,7 +228,7 @@ export function createAddressKeeper(options: AddressOptions): AddressKeeper {
   let tries = 0;
 
   const listed = (): string[] => (page === undefined ? [] : (options.plan().pages[page]?.address ?? []).filter(name => Object.hasOwn(slices, name) && fieldsOf(slices[name]).length > 0));
-  const fieldsText = (name: string, value: unknown): string => JSON.stringify(fieldsOf(slices[name]).map(field => (isRecord(value) ? value[field.field] : undefined)));
+  const fieldsText = (name: string, value: unknown): string => JSON.stringify(fieldsOf(ownValue(slices, name)).map(field => (isRecord(value) ? ownValue(value, field.field) : undefined)));
 
   const stopRetry = (): void => {
     if (retry !== undefined) clearTimeout(retry);
@@ -210,7 +239,7 @@ export function createAddressKeeper(options: AddressOptions): AddressKeeper {
     stopRetry();
     // The site moved on and has not said where to yet: this address is not this page's.
     if (host.location.pathname !== path || seen.size === 0) return;
-    const parts = [...seen.keys()].map(name => ({ slice: slices[name] as StateSlice, value: stateAt(store.get(), name) }));
+    const parts = [...seen.keys()].map(name => ({ slice: ownValue(slices, name) as StateSlice, value: stateAt(store.get(), name) }));
     const next = writeAddress(parts, host.location.search);
     if (next === host.location.search) {
       tries = 0;
@@ -232,7 +261,7 @@ export function createAddressKeeper(options: AddressOptions): AddressKeeper {
   };
 
   const read = (name: string, value: unknown): unknown => {
-    const next = readAddress(slices[name] as StateSlice, value, host.location.search);
+    const next = readAddress(ownValue(slices, name) as StateSlice, value, host.location.search);
     seen.set(name, fieldsText(name, next));
     return next;
   };

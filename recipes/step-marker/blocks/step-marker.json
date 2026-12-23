@@ -1,0 +1,49 @@
+{
+  "name": "step-marker",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "The steps of a task as markers a person can press: each a number and its words, with a line to the next. A done step shows the brand's check in place of its number, and a screen reader hears the done word after its words. The step a person is at is filled and marked as the current step. Pressing one raises choose; the page sets current. Use step-list when the steps are only read. It is made of buttons in a list with the steps look, and mark-current.",
+  "aliases": ["progress-steps", "wizard-steps", "stepper"],
+  "props": {
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" }, "done": { "type": "boolean" } },
+        "required": ["key", "label"]
+      },
+      "description": "The steps in order, each with a key, its words and, once it is done, done."
+    },
+    "current": { "type": "string", "description": "The key of the step a person is at." }
+  },
+  "text": {
+    "done": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says after the words of a done step, such as \"Done\"."
+    }
+  },
+  "events": { "choose": { "key": "string" } },
+  "composition": [
+    {
+      "list": {
+        "kind": "bare",
+        "look": "steps",
+        "behaviours": [{ "mark-current": { "current": "@props.current", "kind": "step" } }],
+        "children": [
+          {
+            "button": {
+              "emphasis": "text",
+              "done": "@step.done",
+              "donelabel": "@text.done",
+              "label": "@step.label",
+              "each": "@props.steps as step",
+              "key": "@step.key",
+              "on press": { "raise": { "choose": { "key": "@step.key" } } }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

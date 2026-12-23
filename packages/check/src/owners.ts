@@ -1,10 +1,11 @@
-import { BUDGET_RANGE, DEFAULT_BUDGET, OWNER_FIELDS, WAIT_RANGE, isPage, ownerOfName, planOf, sliceOfPath, usedNames } from '@inregister/definition';
+import { BUDGET_RANGE, DEFAULT_BUDGET, OWNER_FIELDS, WAIT_RANGE, isPage, ownerOfName, planOf, sliceOfPath, usedNames, ownValue } from '@inregister/definition';
 import type { Definition, Owner, PageCard } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 import { withoutComments } from './registry.ts';
 import { allCards } from './walk.ts';
+import { closestIn, ownerOf } from './lookup.ts';
 
 /**
  * Owners of state (area 6, Contract).
@@ -112,7 +113,7 @@ function checkOwnerFile(definition: Definition, owner: Owner, out: Problem[]): v
       out.push(error('IR630', `The owner "${owner.name}" names its ${target} code as ${JSON.stringify(path)}, which ${problem}.`, `${owner.file}: code.${target}`, "Name a script file beside the owner's file or below it, such as \"signup.ts\"."));
     }
   }
-  for (const [target, text] of Object.entries(definition.ownerSources?.[owner.name] ?? {})) {
+  for (const [target, text] of Object.entries(ownValue(definition.ownerSources, owner.name) ?? {})) {
     const { files, unread } = unservedImports(text);
     if (files.length > 0) {
       out.push(error('IR631', `The ${target} code of the owner "${owner.name}" imports ${quoteList(files)}, but it stands alone at its own address and nothing beside it is served.`, `${owner.file}: code.${target}`, 'Take the import out and put what it brings into this file, or import a package by its name.'));
@@ -150,7 +151,7 @@ function checkOwnerNames(owner: Owner, out: Problem[]): void {
     if (parts.length > 2 || !parts.every(part => PLAIN_NAME.test(part))) {
       out.push(error('IR612', `The shared state name ${JSON.stringify(name)} is not a plain name.`, where, 'Rename it with letters and digits only, starting with a letter, and at most one dot, such as "cart" or "cart.draft".'));
     }
-    for (const field of Object.keys(owner.slices[name]?.shape.properties ?? {})) {
+    for (const field of Object.keys(ownValue(owner.slices, name)?.shape.properties ?? {})) {
       if (!PLAIN_NAME.test(field)) out.push(error('IR612', `The field name ${JSON.stringify(field)} in the shared state "${name}" is not a plain name.`, `${where}.${field}`, 'Rename it with letters and digits only, starting with a letter, such as "stepTwo".'));
     }
     if (owner.legacy === true) continue;
@@ -158,7 +159,7 @@ function checkOwnerNames(owner: Owner, out: Problem[]): void {
       out.push(error('IR626', `The owner "${owner.name}" publishes the state "${name}", which does not start with its name.`, where, `Rename it "${owner.name}" or "${owner.name}.<name>".`));
     }
     const [first = '', second] = parts;
-    if (second !== undefined && first in owner.slices && second in (owner.slices[first]?.shape.properties ?? {})) {
+    if (second !== undefined && Object.hasOwn(owner.slices, first) && Object.hasOwn(ownValue(owner.slices, first)?.shape.properties ?? {}, second)) {
       out.push(error('IR626', `The state "${name}" is also the field "${second}" of the state "${first}".`, where, `Rename one of them so a path such as "${name}" can only mean one thing.`));
     }
   }
@@ -199,8 +200,8 @@ function checkTiers(definition: Definition, out: Problem[]): void {
     return;
   }
   for (const name of listed as string[]) {
-    if (name in definition.owners && definition.owners[name]?.legacy !== true) continue;
-    const close = closestNames(name, Object.keys(definition.owners));
+    if (Object.hasOwn(definition.owners, name) && ownValue(definition.owners, name)?.legacy !== true) continue;
+    const close = closestIn(definition, name, definition.owners);
     out.push(error('IR617', `state/tiers.json lists "${name}" as always, but there is no owner called that.`, `${file}: always`, close.length > 0 ? `Use an owner that exists. The closest are ${quoteList(close)}.` : 'Add the owner as state/<owner>.json first.'));
   }
 }
@@ -228,7 +229,7 @@ function checkOtherState(definition: Definition, out: Problem[]): void {
     for (const [name, action] of Object.entries(owner.actions)) {
       for (const path of Object.keys(action.sets ?? {})) {
         const found = sliceOfPath(slices, path);
-        const holder = found === undefined ? undefined : slices[found.slice];
+        const holder = found === undefined ? undefined : ownValue(slices, found.slice);
         if (holder === undefined || holder.name === owner.name) continue;
         out.push(error('IR620', `The action "${name}" of "${owner.name}" sets "${path}", which belongs to "${holder.name}".`, `${owner.file}: actions.${name}.sets.${path}`, `Run an action of "${holder.name}" by name with "runs", or move the action to "${holder.name}".`));
       }
@@ -241,10 +242,10 @@ function checkRuns(definition: Definition, out: Problem[]): void {
     for (const [name, action] of Object.entries(owner.actions)) {
       for (const [index, run] of (action.runs ?? []).entries()) {
         const where = `${owner.file}: actions.${name}.runs.${index}`;
-        const other = Object.values(definition.owners).find(candidate => run.action in candidate.actions);
-        const target = other?.actions[run.action];
+        const other = ownerOf(definition, 'actions', run.action);
+        const target = ownValue(other?.actions, run.action);
         if (other === undefined || target === undefined) {
-          const close = closestNames(String(run.action), Object.keys(definition.contract.actions));
+          const close = closestIn(definition, String(run.action), definition.contract.actions);
           out.push(error('IR627', `The action "${name}" runs "${String(run.action)}", which does not exist.`, where, close.length > 0 ? `Run an action that exists. The closest are ${quoteList(close)}.` : 'Declare the action in another owner first.'));
         } else if (other.name === owner.name) {
           out.push(error('IR627', `The action "${name}" runs "${run.action}", which belongs to the same owner.`, where, 'Set the state directly if it is your own, and run only actions of other owners.'));
@@ -257,7 +258,7 @@ function checkRuns(definition: Definition, out: Problem[]): void {
 }
 
 /** The names a page shows or runs, at any depth, through the composites it uses. Found by reading what is written, not by drawing. */
-function namesOnPage(definition: Definition, page: PageCard): string[] {
+export function namesOnPage(definition: Definition, page: PageCard): string[] {
   const names = new Set<string>();
   const seen = new Set<string>();
   const read = (card: { readonly composition?: unknown }): void => {
@@ -270,11 +271,13 @@ function namesOnPage(definition: Definition, page: PageCard): string[] {
     seen.add(card.name);
     read(card);
     for (const used of usedNames(card.composition)) {
-      const inner = definition.entries[used];
+      const inner = ownValue(definition.entries, used);
       if (inner !== undefined) visit(inner);
     }
   };
   visit(page);
+  // What a call is asked with is read by the page too (0088).
+  for (const item of Object.values(page.data ?? {})) for (const match of JSON.stringify(item.input ?? {}).matchAll(/"\$bind":"state\.([^"]+)"/g)) names.add(match[1] ?? '');
   names.delete('');
   return [...names].sort();
 }
@@ -292,7 +295,7 @@ function checkPageActivation(definition: Definition, out: Problem[]): void {
     if (card.budget !== undefined && !inRange(card.budget.activates)) {
       out.push(error('IR623', `"${card.name}" has a budget of ${JSON.stringify(card.budget.activates)}, which is outside ${BUDGET_RANGE.min} to ${BUDGET_RANGE.max}.`, `${where}: budget.activates`, `Use a whole number from ${BUDGET_RANGE.min} to ${BUDGET_RANGE.max}.`));
     }
-    const entry = plan.pages[card.name];
+    const entry = ownValue(plan.pages, card.name);
     const activates = new Set(entry?.activates ?? []);
     for (const name of card.warms ?? []) {
       const owner = ownerOfName(plan.names, name);
@@ -301,7 +304,7 @@ function checkPageActivation(definition: Definition, out: Problem[]): void {
         ? `it also activates "${name}"`
         : plan.always.includes(owner)
           ? `the owner "${owner}" is always active`
-          : plan.owners[owner]?.hasCode === false
+          : ownValue(plan.owners, owner)?.hasCode === false
             ? `the owner "${owner}" has no code to download`
             : undefined;
       if (reason !== undefined) out.push(warning('IR618', `"${card.name}" warms "${name}", but ${reason}.`, `${where}: warms`, 'Take it out of "warms". There is nothing to download.'));

@@ -1,0 +1,15 @@
+{
+  "story": "An AI tool wrapped a line of text in a stack inside a stack, thirty-six times, as an old page's wrappers were. Everything that reads a page walks it, so one that nests without end would stop the service, a build or a site.",
+  "entries": [
+    {
+      "name": "wrapped-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/wrapped",
+      "purpose": "One line in far too many wrappers.",
+      "composition": [
+        {"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "stack", "slots": {"items": [{"use": "text", "text": {"text": {"$word": "nav.pricing"}}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}
+      ]
+    }
+  ]
+}

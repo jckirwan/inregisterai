@@ -7,17 +7,19 @@
  *   inregister format <definitionDir> [--long] [--check]
  *   inregister serve <definitionDir> [--out <generatedDir>] [--port <number>]   the registry as a local service, speaking MCP.
  *                                                                               With --port, pages as HTML5 and a web socket too
+ *   inregister draw <definition.json> --port <number> [--follow <registry>]    draws pages to HTML for a site's own server, on this
+ *                                                                               machine only, following the registry live (0085)
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CHECK_USAGE, runCheck } from '../../check/src/run.ts';
 import { FIND_USAGE, FORMAT_USAGE, GENERATE_USAGE, runFind, runFormat, runGenerate } from '../../generate/src/run.ts';
-import { SERVE_USAGE } from '../../service/src/usage.ts';
+import { DRAW_USAGE, SERVE_USAGE } from '../../service/src/usage.ts';
 import { RELEASE, STYLESHEET_FILE } from './library.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const USAGE = ['Usage:', ...[CHECK_USAGE, GENERATE_USAGE, `${FIND_USAGE}   (the list defaults to the library's own shared list)`, FORMAT_USAGE, SERVE_USAGE].map(line => `  inregister ${line}`)].join('\n');
+const USAGE = ['Usage:', ...[CHECK_USAGE, GENERATE_USAGE, `${FIND_USAGE}   (the list defaults to the library's own shared list)`, FORMAT_USAGE, SERVE_USAGE, DRAW_USAGE].map(line => `  inregister ${line}`)].join('\n');
 
 /**
  * The service is loaded only when it is asked for. It brings an MCP server and a database driver, which need a newer
@@ -35,6 +37,12 @@ async function serve(args: readonly string[]): Promise<number> {
   });
 }
 
+/** Loaded only when asked for, as the service is. */
+async function draw(args: readonly string[]): Promise<number> {
+  const { runDraw } = await import('../../service/src/draw-service.ts');
+  return runDraw(args, { drawerFile: join(HERE, 'web', 'draw-worker.js') });
+}
+
 function run(args: readonly string[]): number | Promise<number> {
   const [command, ...rest] = args;
   switch (command) {
@@ -48,6 +56,8 @@ function run(args: readonly string[]): number | Promise<number> {
       return runFormat(rest);
     case 'serve':
       return serve(rest);
+    case 'draw':
+      return draw(rest);
     default:
       throw new Error(command === undefined ? 'Say which command to run.' : `There is no command "${command}".`);
   }

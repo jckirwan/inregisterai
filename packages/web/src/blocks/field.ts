@@ -116,7 +116,8 @@ export abstract class IrField<C extends Control> extends IrBlock {
     const value = this.getAttribute('value');
     if (value === this.#applied) return;
     this.#applied = value;
-    if (value !== null) control.value = value;
+    // A date with one part cleared has no value. Writing that nothing back would clear the parts still typed (0086).
+    if (value !== null && control.value !== value) control.value = value;
   }
 }
 
