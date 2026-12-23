@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool asked for the reason of a disabled button to be on the right, a place that does not exist.",
+  "brands": {
+    "a": {
+      "--reason-place": "right"
+    }
+  }
+}

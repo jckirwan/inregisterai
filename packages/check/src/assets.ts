@@ -422,7 +422,7 @@ function checkBrandFonts(definition: Definition, out: Problem[]): void {
       const wanted: [string, number][] =
         role === 'heading'
           ? [['--heading-weight', settingWeight(own('--heading-weight'))]]
-          : [['normal text', 400], ['medium text', MEDIUM_WEIGHT], ['semibold text', SEMIBOLD_WEIGHT], ['bold text', BOLD_WEIGHT], ['--button-weight', settingWeight(own('--button-weight'))]];
+          : [['normal text', 400], ['medium text', MEDIUM_WEIGHT], ['semibold text', SEMIBOLD_WEIGHT], ['bold text', BOLD_WEIGHT], ['--button-weight', settingWeight(own('--button-weight'))], ['--chosen-weight', settingWeight(own('--chosen-weight'))]];
       for (const [what, weight] of wanted) {
         if (!Number.isFinite(weight) || coversWeight(font, weight)) continue;
         const has = font.faces.filter(face => face.style === 'normal').map(face => face.weight);

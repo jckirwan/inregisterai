@@ -102,7 +102,8 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Cards | `--card-border-width`, `--card-top-width`, `--card-top-color`, `--card-shadow` | The edge, a coloured band along a card's top, and its shadow |
 | Buttons | `--button-surface`, `--button-text`, `--button-border-width`, `--button-border-color`, `--button-shadow`, `--button-case`, `--button-tracking`, `--button-weight`, `--button-size` | A button's fill, label, edge and type |
 | Fields and ticks | `--field-surface`, `--field-line`, `--field-border-width`, `--pick-surface`, `--pick-line`, `--tier-border-width`, `--rule-width` | Text fields, the box of a checkbox, radio or switch, the edge round a plain card or group of fields and a spinner's ring, and ruled lines |
-| Chosen controls | `--chosen-surface`, `--chosen-text`, `--chosen-line` | A pressed toggle button, the chosen segment of a row and a picked card. Optional. Unset, they take the tick box's surface and edge and keep the words' colours. See [Chosen controls](#chosen-controls) |
+| Chosen controls | `--chosen-surface`, `--chosen-text`, `--chosen-line`, `--chosen-weight` | A pressed toggle button, the chosen segment of a row and a picked card. Optional. Unset, they take the tick box's surface and edge and keep the words' colours. See [Chosen controls](#chosen-controls) |
+| Resting toggle fill and reason place | `--toggle-surface`, `--reason-place` | The fill of a toggle button that is not pressed, and where a disabled button says why. Optional. See [Chosen controls](#chosen-controls) and Disabled |
 | Badges, marks, avatars, quotes | `--badge-*`, `--mark-surface`, `--mark-text`, `--avatar-surface`, `--avatar-text`, `--quote-style` | Small labels, highlighted words, initials and quoted words (`normal` or `italic`) |
 | Overlays | `--dialog-backdrop`, `--dialog-backdrop-cover`, `--tip-surface`, `--tip-text`, `--overlay-shadow`, `--highlight-surface` | What dims the page behind a dialog and how much, a tooltip, the shadow under a floating panel, and the fill behind a hovered or active row |
 | Motion | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | See below |
@@ -231,7 +232,7 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 - **Old names.** Text `tone: body` is now `tone: text`, and a heading's `display: true` is now `size: display`. The formatter rewrites both.
 - **Stacking.** The order is fixed by the product, not by a brand: the page, then sticky bars, badges, drawers, dialogs and toasts (`ir-layer-*` in `styles.css`). It is never a setting or a number on a page, because a brand that could reorder it would put a dialog behind a bar. A `bar` tells the page how much room it takes, so a focused control is never hidden under it (WCAG 2.4.11).
 - **Sheets.** A drawer with `side: bottom` or `side: top` may grow only as tall as `--sheet-max` (optional, 80dvh by default).
-- **Disabled.** A control with `disabled` stays in the Tab order and says `aria-disabled`. It ignores presses and typing, and shows its `reason` beside it, tied to it for a screen reader. It takes `--color-disabled` with a dashed edge, so it does not rest on colour (IR215 asks for the reason).
+- **Disabled.** A control with `disabled` stays in the Tab order and says `aria-disabled`. It ignores presses and typing, and shows its `reason` beside it, tied to it for a screen reader. It takes `--color-disabled` with a dashed edge, so it does not rest on colour (IR215 asks for the reason). A button or toggle button says it below. With `--reason-place: beside` it says it beside itself where the line has room, and below otherwise; the button is then as wide as its words.
 - **Output.** The web stylesheet has a class for each step (`.ir-gap-4{gap:var(--space-4)}`). The phone outputs get each scale as a typed list: `swift/Scales.swift`, `maui/Scales.cs` and `laravel/Scales.php`.
 
 ### Optional settings
@@ -261,6 +262,11 @@ The three sample brands each set their own motion values. The floors cannot meas
 | `--chosen-surface` | The fill of a pressed toggle button, the chosen segment of a row (`look: "segments"`, radios or toggle buttons) and a picked card | `--pick-surface` |
 | `--chosen-text` | The words and icons on them, and a focus ring drawn inside a chosen segment | The colours they have |
 | `--chosen-line` | Their edge | `--pick-line` |
+| `--chosen-weight` | The weight of the words of a chosen segment, a pressed toggle button and a picked day | 700 for a segment and a day; `--button-weight` for a toggle button on its own |
+
+A chosen control is also marked by its edge, fill or tick, so it never rests on colour, at any weight.
+
+`--toggle-surface` is the other side: the fill of a toggle button that is not pressed. Unset, it is the page's surface. The check holds words (4.5), disabled words (3) and the fill under a pointer on it. Inside a dark area, and on a picked card with `--chosen-text`, it is not drawn: the button takes the fill of the place it is in.
 
 A near-black chosen button with near-white words and no visible edge:
 

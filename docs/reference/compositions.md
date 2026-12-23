@@ -132,7 +132,7 @@ A button that opens a short note placed just under it, made of atoms and the dis
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [card](blocks.md#card), [text](blocks.md#text)
-- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `note` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.submits`
+- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `note` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.field`
 - **Defined in:** `definition/compositions/anchored-note.json`
 
 **Settings**
@@ -262,7 +262,7 @@ Slides shown one at a time, with previous and next buttons, a swipe, and a butto
 - **Other names:** `slideshow`, `slider-of-slides`
 - **Drawn by:** web
 - **Made from:** [region](blocks.md#region), [stack](blocks.md#stack), [button](blocks.md#button), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row)
-- **Parts a use can set:** `play` ([button](blocks.md#button)), `stage` ([stack](blocks.md#stack)), `controls` ([row](blocks.md#row)), `previous` ([button](blocks.md#button)), `next` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `play.submits`
+- **Parts a use can set:** `play` ([button](blocks.md#button)), `stage` ([stack](blocks.md#stack)), `controls` ([row](blocks.md#row)), `previous` ([button](blocks.md#button)), `next` ([button](blocks.md#button)). Write `<handle>.<setting>` on the use, such as `play.field`
 - **Defined in:** `recipes/carousel/blocks/carousel.json`
 
 **Settings**
@@ -718,7 +718,7 @@ A row of links that folds behind a menu button on a narrow screen, made of atoms
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [row](blocks.md#row), [link](blocks.md#link)
-- **Parts a use can set:** `toggle` ([button](blocks.md#button)), `links` ([row](blocks.md#row)). Write `<handle>.<setting>` on the use, such as `toggle.submits`
+- **Parts a use can set:** `toggle` ([button](blocks.md#button)), `links` ([row](blocks.md#row)). Write `<handle>.<setting>` on the use, such as `toggle.field`
 - **Defined in:** `definition/compositions/fold-links.json`
 
 **Settings**
@@ -749,7 +749,7 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 - **Other names:** `zoomable-image`, `image-viewer`, `picture-viewer`, `enlarge-image`
 - **Drawn by:** web
 - **Made from:** [layer](blocks.md#layer), [image](blocks.md#image), [button](blocks.md#button), [overlay](blocks.md#overlay), [stack](blocks.md#stack), [row](blocks.md#row)
-- **Parts a use can set:** `opener` ([button](blocks.md#button)), `view` ([overlay](blocks.md#overlay)), `close` ([button](blocks.md#button)), `full` ([image](blocks.md#image)). Write `<handle>.<setting>` on the use, such as `opener.submits`
+- **Parts a use can set:** `opener` ([button](blocks.md#button)), `view` ([overlay](blocks.md#overlay)), `close` ([button](blocks.md#button)), `full` ([image](blocks.md#image)). Write `<handle>.<setting>` on the use, such as `opener.field`
 - **Defined in:** `recipes/lightbox/blocks/lightbox.json`
 
 **Settings**
@@ -866,13 +866,14 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 - **Other names:** `action-menu`, `dropdown-menu`, `context-menu`, `kebab-menu`
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card), [stack](blocks.md#stack)
-- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `trigger.submits`
+- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `trigger.field`
 - **Defined in:** `recipes/menu/blocks/menu.json`
 
 **Settings**
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `field` | string |  | no | The name of the menu's button on the page, when it shows only a value, such as "Newest". A field-label with the same "for" must stand with it: a screen reader says the label and then the value. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `align` | any | `start`, `center`, `end` | no | Where the list lines up along its button: with its start, its middle or its end. The default is start. |
 | `side` | any | `below`, `end` | no | Where the list opens. Below, under its button, as a menu does. End, beside its button, as a submenu placed among another menu's items does: the arrow toward the end opens it and the arrow toward the start puts it away. The default is below. |
@@ -931,7 +932,7 @@ A button in a site's navigation that shows a panel of links under it, such as "G
 - **Other names:** `navigation-menu`, `nav-dropdown`, `mega-menu`, `link-panel`, `flyout-links`
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card), [list](blocks.md#list)
-- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.submits`
+- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.field`
 - **Defined in:** `recipes/nav-disclosure/blocks/nav-disclosure.json`
 
 **Settings**
@@ -1112,7 +1113,7 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 - **Other names:** `flyout`, `popout`, `disclosure-panel`
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card)
-- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.submits`
+- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.field`
 - **Defined in:** `recipes/popover/blocks/popover.json`
 
 **Settings**
@@ -1378,7 +1379,7 @@ A navigation down the side of a page, with its links in groups that have heading
 - **Other names:** `side-nav`, `side-navigation`, `nav-rail`, `left-nav`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [region](blocks.md#region)
-- **Parts a use can set:** `toggle` ([button](blocks.md#button)), `nav` ([region](blocks.md#region)). Write `<handle>.<setting>` on the use, such as `toggle.submits`
+- **Parts a use can set:** `toggle` ([button](blocks.md#button)), `nav` ([region](blocks.md#region)). Write `<handle>.<setting>` on the use, such as `toggle.field`
 - **Defined in:** `recipes/sidebar/blocks/sidebar.json`
 
 **Settings**

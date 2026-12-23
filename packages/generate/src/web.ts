@@ -32,10 +32,11 @@ export function webSettingName(name: string): string {
 
 /**
  * Brand settings the registry reads when it writes the stylesheet, not the page while it runs (#151). Setting one on a page
- * changes nothing: `--icon-set` picks which set's icons are shown, `--font-synthesis` is written as `font-synthesis`, and
+ * changes nothing: `--icon-set` picks which set's icons are shown, `--font-synthesis` is written as `font-synthesis`,
+ * `--reason-place` is written as what the stylesheet reads for it, and
  * `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--print-margin'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--print-margin', '--reason-place'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -60,6 +61,16 @@ function block(selector: string, tokens: Tokens): string {
 function synthesis(definition: Definition, brand: string): Tokens {
   const value = setting(definition, brand, '--font-synthesis')?.trim();
   return value === undefined || value === 'auto' || !FONT_SYNTHESIS.test(value) ? {} : { 'font-synthesis': value };
+}
+
+/**
+ * Where a disabled button's reason sits (`--reason-place`), as the stylesheet reads it: how the reason is displayed, the room
+ * after the button, and the width of a button that otherwise fills its place. Written for every brand, so a brand section
+ * inside another has its own.
+ */
+function reasonPlace(definition: Definition, brand: string): Tokens {
+  const beside = setting(definition, brand, '--reason-place')?.trim() === 'beside';
+  return { '--ir-reason-display': beside ? 'inline-block' : 'block', '--ir-reason-gap': beside ? 'var(--space-2)' : '0px', '--ir-reason-width': beside ? 'auto' : '100%' };
 }
 
 const FONT_ROLES = ['heading', 'body', 'code'] as const;
@@ -320,7 +331,7 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
     // The default brand applies to a page that sets none, and to a shadow-root part whose host sets none (0051).
     if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])', ':host(:not([data-brand]))');
     // A brand that takes a font from the shared settings still gets the fallback measured for its own way of drawing it.
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase), ...synthesis(definition, id) })}`);
+    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase), ...synthesis(definition, id), ...reasonPlace(definition, id) })}`);
   }
   if (sets.length > 0) {
     const rulesForSets = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
@@ -386,6 +397,11 @@ export function buttonStateRules(tones?: Scale): string {
     }),
     ...pageToneRules(tones),
     ...areaToggleRules(tones),
+    // A disabled button says why below it, or beside it where the line has room (`--reason-place`). Unlayered, so it wins over
+    // the classes the atom wrote.
+    ':is(ir-button,ir-toggle-button)>[data-ir-reason]{display:var(--ir-reason-display,block)}',
+    ':is(ir-button,ir-toggle-button)>button:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',
+    'ir-button>button.ir\\:w-full:has(+[data-ir-reason]){width:var(--ir-reason-width,100%)}',
     // A toggle button under a pointer takes a light fill: the brand's share of its own words colour, so it is light on a dark
     // area too. 0%, the default, draws nothing.
     '@media (hover:hover){ir-toggle-button>button:hover:not([aria-disabled="true"]):not(:disabled){background-image:linear-gradient(color-mix(in srgb,currentColor var(--toggle-hover-tint),transparent) 0 0)}}',

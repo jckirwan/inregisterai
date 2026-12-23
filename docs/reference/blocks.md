@@ -335,6 +335,7 @@ Starts an action when pressed.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `field` | string |  | no | The name of the button on the page, for a button that shows only a value, such as the button of a sort menu. A field-label with the same "for" must stand with it: a screen reader says the label and then the button's words. |
 | `submits` | boolean |  | no | Makes this the button that sends the form it sits in. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |

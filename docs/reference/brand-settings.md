@@ -281,6 +281,9 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--chosen-surface` | `initial` | The fill behind a chosen control: a pressed toggle button, the chosen segment of a row, and a picked card. Left unset, they take --pick-surface, the fill of a tick box. Set it to give the chosen control a fill of its own, such as a near-black one, and leave the tick boxes as they are. | `initial` | `initial` | `initial` |
 | `--chosen-text` | `initial` | The colour of the words and icons on a chosen control: a pressed toggle button, the chosen segment of a row, and a picked card. Left unset, they keep the colours they have. Set, every word in them takes this colour, and a picked card draws what it holds as an inverse panel does. It must reach 4.5 on the chosen fill. | `initial` | `initial` | `initial` |
 | `--chosen-line` | `initial` | The colour of the edge of a chosen control: a pressed toggle button, the chosen segment of a row, and a picked card. Left unset, it takes --pick-line, the outline of a tick box. Set it to draw the edge in the colour of the chosen fill. It must be seen on the page (3). | `initial` | `initial` | `initial` |
+| `--chosen-weight` | `initial` | How heavy the words of a chosen control are, as a font weight: the chosen segment of a row, a pressed toggle button and a picked day. Left unset, a segment and a day are bold (700) and a toggle button keeps --button-weight. A chosen control is also marked by its edge, fill or tick, so it never rests on colour. | `initial` | `initial` | `initial` |
+| `--toggle-surface` | `initial` | The fill of a toggle button that is not pressed. Left unset, it takes the page's surface. Words must reach 4.5 on it, and disabled words 3. It is not drawn inside a dark area or on a picked card, where the button takes the fill of the place it is in. | `initial` | `initial` | `initial` |
+| `--reason-place` | `below` | Where a disabled button or toggle button says why: below it (below, the default), or beside it where the line has room, and below it otherwise (beside). A button with its reason beside it is as wide as its words. | `below` | `below` | `below` |
 | `--term-width` | `12rem` | How wide the names column of a list of terms is on a wide container, such as 12rem. The definitions take the rest. | `12rem` | `12rem` | `12rem` |
 | `--menu-width-min` | `12rem` | The least width of a menu of actions, such as 12rem. A menu grows to fit its longest item. | `12rem` | `12rem` | `12rem` |
 | `--menu-list-width-min` | `var(--menu-width-min)` | The least width of a list of menu rows drawn on its own, a stack with the menu look. The default is the menu width. A brand whose menu card holds its own least width, and whose bare list should not widen it, sets 0px. | `12rem` | `12rem` | `12rem` |
@@ -602,6 +605,7 @@ A page may change a setting while it runs, on the element that carries `data-bra
 | `--font-synthesis` | Read when the stylesheet is written, so a page cannot change it |
 | `--icon-set` | Read when the stylesheet is written, so a page cannot change it |
 | `--print-margin` | Read when the stylesheet is written, so a page cannot change it |
+| `--reason-place` | Read when the stylesheet is written, so a page cannot change it |
 
 ## Readability floors
 
@@ -737,4 +741,7 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--button-warning-press-border-color` | `--color-surface` | 3 | non-text | The edge of a warning button while pressed must be visible on the page. | 6.01 | 5.91 | 7.82 |
 | `--slider-thumb-ring` | `--color-surface` | 3 | non-text | The ring round a slider's thumb shows where the value is, so it must be visible on the page. | 6.28 | 4.83 | 6.79 |
 | `--chosen-text` | `--chosen-surface` | 4.5 | text | Words and icons on a chosen control must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--color-text` | `--toggle-surface` | 4.5 | text | The words and symbol of a toggle button that is not pressed must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--color-muted` | `--toggle-surface` | 4.5 | text | Quiet words placed in a toggle button must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--color-disabled` | `--toggle-surface` | 3 | non-text | A disabled toggle button must still be seen on its fill. | not measurable | not measurable | not measurable |
 | `--chosen-line` | `--color-surface` | 3 | non-text | The edge of a chosen control, when a brand gives it a colour of its own, must be visible on the page. | not measurable | not measurable | not measurable |

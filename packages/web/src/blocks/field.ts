@@ -8,6 +8,11 @@ export const FIELD_BASE =
 /** A one-line field: the shared look with room above and below the words. */
 export const FIELD_CLASSES = `${FIELD_BASE} ir:py-ir-2`;
 
+/** The id a `field-label` takes, so a button it names can point at it. */
+export function labelId(field: string): string {
+  return `${field}-label`;
+}
+
 /** Draws what is typed in a step of the brand's face scale (issue 355), in place of the body face. */
 export function typedFace(control: HTMLElement, face: string): void {
   for (const name of [...control.classList]) if (name.startsWith('ir-face-')) control.classList.remove(name);
