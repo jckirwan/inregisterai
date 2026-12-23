@@ -9,6 +9,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Changed: what an existing site will see
 
 - **The steps after an action run only when it worked** ([0093](docs/decisions/0093-buttons-that-share-a-save-are-held-together.md), #370). An event written as `["team.save", { "close": "edit" }]` now stays open after a save that failed. Before, it closed. A raise still holds nothing up. **A React site hands back what `layer.run` answers from `onAction`**, or the later steps still run after a failure.
+- **A toggle button, switch or checkbox whose save did not work shows the page's data again** (0093, #370). Before, a star stayed lit after a save that failed. One tied to a local value, or with no action, stays as pressed.
+- With no contract layer, a promise from `onAction` that throws no longer reaches the console as an unhandled error from a switch, a checkbox or a field, as it already did not from a button. Log it where the call is made.
 
 ### Added
 

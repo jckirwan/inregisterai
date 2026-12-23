@@ -71,9 +71,10 @@ export function localFrame(card: () => Card, changed: () => void, raiseOn: () =>
 
 /**
  * Answers an `on` entry that is not an action: sets local values, raises the composition's event, or asks the overlay stack.
- * `scope` is where the node is written, with what the event carried. A raise hands back the run of what the page started for it.
+ * `scope` is where the node is written, with what the event carried. A raise hands back the run of what the page started for it,
+ * which says whether it all worked.
  */
-export function answerOwn(ref: Exclude<OnRef, ActionRef>, scope: Scope, stack: OverlayStack | undefined): Promise<void> | undefined {
+export function answerOwn(ref: Exclude<OnRef, ActionRef>, scope: Scope, stack: OverlayStack | undefined): Promise<boolean> | undefined {
   if ('set' in ref) {
     for (const [path, value] of Object.entries(ref.set)) if (path.startsWith('local.')) scope.local?.set(path.slice('local.'.length), resolveValue(value, scope));
     return;

@@ -34,6 +34,11 @@ export abstract class IrTick extends IrBlock {
   /** What the `change` event carries as `value`. */
   protected abstract read(input: HTMLInputElement): unknown;
 
+  /** Shows on or off without telling the page, as when a save did not work (0093). */
+  protected show(on: boolean): void {
+    if (this.#input !== undefined) this.#input.checked = on;
+  }
+
   /** Lets a block add to the real input, such as a role. */
   protected dress(_input: HTMLInputElement): void {}
 
