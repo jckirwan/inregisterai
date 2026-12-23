@@ -1,3 +1,4 @@
+import { ownValue } from '@inregister/definition';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -290,7 +291,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
               const projects = await Projects.open({
                 root: resolve(env['INREGISTER_PROJECTS_DIR'] ?? join(tmpdir(), 'inregister-projects')),
                 library,
-                brand: { id: registry.definition.manifest.defaultBrand, name: registry.definition.manifest.brandNames[registry.definition.manifest.defaultBrand] ?? registry.definition.manifest.defaultBrand, css: readFileSync(brandFile, 'utf8') },
+                brand: { id: registry.definition.manifest.defaultBrand, name: ownValue(registry.definition.manifest.brandNames, registry.definition.manifest.defaultBrand) ?? registry.definition.manifest.defaultBrand, css: readFileSync(brandFile, 'utf8') },
                 ...(store === undefined ? {} : { store }),
                 hosts,
                 behindProxy,

@@ -6,8 +6,14 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## 0.12.0 - Unreleased
 
+**Move a site to 0.12.0 before its registry takes its first helper of its own** ([0084](docs/decisions/0084-a-sites-own-helper-is-steps-not-code.md)). An older release cannot draw a page that uses one. The registry says so when it takes the first.
+
 ### Added
 
+- **A helper of your own** ([0084](docs/decisions/0084-a-sites-own-helper-is-steps-not-code.md), #335). A name for steps made of the product's helpers, in `helpers.json` or sent with `register` in `helpers`. No code: the door runs its worked cases, holds it to limits, and a site following live gets it with no redeploy. `find` and `get` now give helpers too, the site's own first. New refusals: IR322 to IR327. **Move a site to this release before its registry takes its first one:** an older release cannot run it, and a page that uses it will not draw. See [a helper of your own](docs/definition-format.md#a-helper-of-your-own).
+- **`contains`, and helpers that compare groups, stay quick on odd data** (#335). Ten thousand small groups against one of 100,000 fields took 15 seconds, and a very long search in long words took 6. Both now take a small part of a second.
+- **IR184** refuses a card with no purpose in words, or a part nothing could read. One such card made `find` fail for everyone, and it now gets past a bad card already on disk.
+- **IR661 reads the name of a field too.** A helper told to read a field whose name is made while the page runs counts as a secret on its way to an address. Type the name in. So does a group with a secret field, compared whole with another.
 - **A step marker** ([0087](docs/decisions/0087-a-step-marker-is-a-list-look-and-slides-move-only-when-asked.md), #341). `list` takes `look: "steps"`, holding buttons only (IR183), and `button` takes `done` and `donelabel`. The `step-marker` recipe is pressable numbered steps with lines between them, a check for a done step and `aria-current="step"`.
 - **Carousel motion** (#341). A `slides` behaviour and a `carousel` recipe: previous, next, a swipe, a slide between panels, and a timed move that is off until a person presses play. It waits under the pointer and focus, and nothing moves for a person who asked for less motion. A `playing` that nothing can turn off is refused (IR153), and so is a previous, next or play part that is not a button (IR151). The same holds for the parts `fold-when-narrow`, `pick-option`, `menu-role` and `dialog-role` wait to be pressed.
 - **Experimental: a site may be fixed at build time** ([0089](docs/decisions/0089-a-site-may-be-fixed-at-build-time.md), #365). With `fixedAtBuild` in `inregister.json`, `generate` writes the cards and stylesheet rules the site's pages reach. It is off unless asked for, and refused on a site that follows a registry live, which stays the normal way, by `generate` and by `inregister draw --follow`. It stops brand and word changes too, though it trims neither. It may change or go.
@@ -33,6 +39,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Changed
 
+- **The registry refuses a part of a change it does not know** (IR900, #335), inside `edits`, `remove`, `assets` and each asset too. It used to say "accepted", raise the version and write nothing. So is a change that would write nothing, and taking out a name that is not there.
 - `carousel` and `slideshow` are no longer other names of the left-out `auto-playing-carousel`.
 - `find` answers more of a person's words first: a call to action or filled section is `stack`, a star, favourite or bookmark is `toggle-button`, and a stepper is the `step-marker` recipe or `list`. `stepper` is no longer another name of `number-field`.
 - IR803 for a filled form a set lacks asks for that symbol filled, not another symbol.
@@ -42,6 +49,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- **A name every object has, such as `constructor`, is a name nobody gave** (#335), in the check, the registry and the page. Sixteen helpers threw while a page was drawn when a backend's answer had a field called `toString`; a bind to `props.constructor` passed the check.
+- **A secret field read by name through a helper cannot reach the address** (IR661, #335), such as `{ "@local.form": "at", "key": "token" }`. The check now looks at the field a helper is told to read.
+- **Long lists are quick in `kept`, `dropped`, `added`, `ordered`, `holds-all` and `holds-part`** (#335). Ten thousand items against ten thousand took one to six seconds, and now take a few thousandths.
 - **`get` gives everything `find` names.** A behaviour, a formatter or a name left out on purpose used to answer that there is no such entry. Each now comes with its card and, for the first two, one use. `find` names formatters too.
 - **A button with a tone can be read in an inverse panel and in a band** (#350). A second, quiet or text button keeps its own fill there, so its tone is now the page's, not the dark area's light words.
 - **A button's shape is seen in an inverse panel and in a band** (#350). Every button with a fill or an edge is ringed there in the area's words, as thick as `--rule-width`. This changes how those buttons look in dark areas on existing sites. A block of your own that swaps colours sets `--ir-area-ring` to get the same ([guide](docs/brands.md#a-dark-area)).

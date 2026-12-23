@@ -13,6 +13,7 @@ import { checkPicks } from './picks.ts';
 import { checkReach } from './reach.ts';
 import { checkDuplicates } from './duplicates.ts';
 import { checkFields } from './fields.ts';
+import { checkForms } from './forms.ts';
 import { checkHelpers } from './helpers.ts';
 import { checkFormatters } from './formatters.ts';
 import type { Problem } from './problem.ts';
@@ -47,8 +48,10 @@ function assetProblems(definition: Definition): Problem[] {
  * Checks a whole definition against every rule.
  * Returns what is wrong, in plain words. An empty list means the definition is good.
  */
-export function check(definition: Definition): Problem[] {
+export function check(given: Definition): Problem[] {
+  const { problems: forms, readable: definition } = checkForms(given);
   const problems = [
+    ...forms,
     ...checkStructure(definition),
     ...checkBehaviours(definition),
     ...checkOneOf(definition),

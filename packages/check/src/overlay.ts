@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, MOST_NESTED, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, nestsPast, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
+import { LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom, ownValue, MOST_NESTED, nestsPast } from '@inregister/definition';
 import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, VariantCard, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
@@ -97,7 +97,7 @@ function mergedDeep<T>(
 ): Record<string, Record<string, T>> {
   const result: Record<string, Record<string, T>> = {};
   for (const [key, inner] of Object.entries(base)) result[key] = { ...inner };
-  for (const [key, inner] of Object.entries(changes ?? {})) result[key] = merged(result[key], inner);
+  for (const [key, inner] of Object.entries(changes ?? {})) result[key] = merged(ownValue(result, key), inner);
   return result;
 }
 
@@ -114,7 +114,7 @@ function overlayEntries(definition: Definition, overlay: Overlay, file: string, 
     entries[card.name] = { ...(expandCardShapes(written) as unknown as CardInFile), file };
     added.push(card.name);
   }
-  for (const name of added) entries[name] = expandCardComposition(entries[name] as unknown as WrittenCard, entries) as unknown as BlockCard | PageCard;
+  for (const name of added) entries[name] = expandCardComposition(ownValue(entries, name) as unknown as WrittenCard, entries) as unknown as BlockCard | PageCard;
   return entries;
 }
 
@@ -157,7 +157,7 @@ function overlayOwners(definition: Definition, overlay: Overlay, file: string): 
   }
   const lay = (kind: 'slices' | 'actions', changes: Readonly<Record<string, unknown>> | undefined): void => {
     for (const [item, value] of Object.entries(changes ?? {})) {
-      const holder = Object.values(owners).find(owner => item in owner[kind]);
+      const holder = Object.values(owners).find(owner => Object.hasOwn(owner[kind], item));
       if (value === null) {
         if (holder === undefined) continue;
         const { [item]: _gone, ...rest } = holder[kind];
@@ -276,8 +276,8 @@ export function applyOverlay(definition: Definition, given: Overlay, file: strin
 /** Whether an overlay's behaviour card names other code than the card it replaces, or is taken away. */
 export function targetsChanged(definition: Definition, overlay: Overlay, name: string): boolean {
   if (overlay.behaviours === undefined || !Object.hasOwn(overlay.behaviours, name)) return false;
-  const given = overlay.behaviours[name];
-  return given === null || given === undefined || JSON.stringify(sortedTargets(given.targets)) !== JSON.stringify(sortedTargets(definition.behaviours?.[name]?.targets));
+  const given = ownValue(overlay.behaviours, name);
+  return given === null || given === undefined || JSON.stringify(sortedTargets(given.targets)) !== JSON.stringify(sortedTargets(ownValue(definition.behaviours, name)?.targets));
 }
 
 function sortedTargets(targets: Readonly<Record<string, string>> | undefined): [string, string][] {
@@ -285,5 +285,9 @@ function sortedTargets(targets: Readonly<Record<string, string>> | undefined): [
 }
 
 export function readOverlay(file: string): Overlay {
-  return JSON.parse(readFileSync(file, 'utf8')) as Overlay;
+  const overlay = JSON.parse(readFileSync(file, 'utf8')) as Overlay;
+  if (overlay.helpers === undefined) return overlay;
+  // Helpers may be in the shorthand, as in helpers.json. Read here, once: words that start with an escaped @ must not be read twice.
+  const gone = Object.entries(overlay.helpers).filter(([, helper]) => helper === null);
+  return { ...overlay, helpers: { ...Object.fromEntries(gone), ...expandItems(Object.fromEntries(Object.entries(overlay.helpers).filter(([, helper]) => helper !== null)), 'helpers.json') } };
 }

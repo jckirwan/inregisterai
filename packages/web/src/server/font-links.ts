@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { WebFonts } from '../definition.ts';
 
 const escape = (text: string): string => text.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
@@ -20,7 +21,7 @@ function foreignOrigin(base: string, pageOrigin: string | undefined): string | u
  * Put these before the stylesheet.
  */
 export function fontHeadTags(fonts: WebFonts | undefined, brand: string, pageOrigin?: string): string {
-  const urls = fonts?.preload?.[brand] ?? [];
+  const urls = ownValue(fonts?.preload, brand) ?? [];
   if (fonts === undefined || urls.length === 0) return '';
   const origin = foreignOrigin(fonts.base, pageOrigin);
   const tags = origin === undefined ? [] : [`<link rel="preconnect" href="${escape(origin)}" crossorigin>`];

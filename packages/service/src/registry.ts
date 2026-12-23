@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { LEGACY_OWNER, MOST_NESTED, nestsPast, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys } from '@inregister/definition';
+import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, nestsTooDeep, unsafeBrandText } from '../../check/src/index.ts';
@@ -87,6 +87,8 @@ export interface Change {
   readonly actions?: Readonly<Record<string, Json>>;
   /** Calls, by name. `null` removes one. */
   readonly calls?: Readonly<Record<string, Json>>;
+  /** The site's own helpers (0084), by name with a dot in it: steps made of the product's helpers. `null` removes one. */
+  readonly helpers?: Readonly<Record<string, Json>>;
   /**
    * The owner's locks, in locks.json (0053, answer 6): locks[composition]["<handle>.<setting>"] = why it is locked. Each
    * composition given replaces its locks; `null` lifts them all. Only the maintainer may send this, because a lock any
@@ -157,6 +159,82 @@ export type FileAnswer =
   | { readonly accepted: true; readonly file: string; /** The type of the file, which ends its address: `woff2`, `png`, `jpg`, `webp`, `avif` or `svg`. */ readonly type: string; /** False when these bytes were already stored. */ readonly created: boolean; readonly version: number }
   | { readonly accepted: false; /** The HTTP status that fits: 413 too large, 415 not a font or an image, 500 could not be written. */ readonly status: 413 | 415 | 500; readonly message: string };
 
+/**
+ * The parts a change is made of, and what the parts that have parts of their own are made of. The types are tied to
+ * `Change`, so a part added there and not here does not compile. The door holds what it is sent to this one shape.
+ */
+const EDIT_PARTS = { card: true, at: true, replace: true, before: true, after: true, append: true, slot: true, remove: true } as const satisfies Record<keyof Required<Edit>, true>;
+const REMOVE_PARTS = { words: true, assets: true, files: true } as const satisfies Record<keyof Required<NonNullable<Change['remove']>>, true>;
+const ASSET_PARTS = { iconSets: true, fonts: true, images: true } as const satisfies Record<keyof Required<NonNullable<Change['assets']>>, true>;
+const CHANGE_PARTS = {
+  cards: true,
+  edits: EDIT_PARTS,
+  removeCards: true,
+  languages: true,
+  words: true,
+  remove: REMOVE_PARTS,
+  content: true,
+  brands: true,
+  assets: ASSET_PARTS,
+  owners: true,
+  tiers: true,
+  state: true,
+  actions: true,
+  calls: true,
+  helpers: true,
+  locks: true,
+} as const satisfies Record<keyof Required<Change>, true | Readonly<Record<string, true>>>;
+
+/** What is said about a part the door does not know, here and by the MCP tool's own reading of what it is sent. */
+export function unknownPart(part: string, known: readonly string[], inside?: string): { message: string; fix: string } {
+  const place = inside === undefined ? 'a change' : `"${inside}"`;
+  return { message: `"${part}" is not a part the door knows in ${place}, so nothing would be kept of it.`, fix: `Take "${part}" out. ${inside === undefined ? 'A change' : `"${inside}"`} takes ${known.join(', ')}.` };
+}
+
+/** Every part of a change, or of one of its parts, that the door does not know. */
+function unknownParts(change: object, parts: Readonly<Record<string, true | Readonly<Record<string, true>>>> = CHANGE_PARTS, inside?: string): Problem[] {
+  return Object.entries(change).flatMap(([part, value]) => {
+    if (!Object.hasOwn(parts, part)) {
+      const said = unknownPart(part, Object.keys(parts), inside);
+      return [refusal(said.message, inside === undefined ? '(the change)' : `(the change): ${inside}`, said.fix)];
+    }
+    const own = ownValue(parts, part);
+    if (own === undefined || own === true) return [];
+    return (Array.isArray(value) ? (value as unknown[]) : [value]).flatMap(one => (isObject(one) ? unknownParts(one as object, own, part) : []));
+  });
+}
+
+/** The place of a name no map can hold: setting it changes what the map is, and the name itself is lost. */
+function lostName(value: unknown, at = '(the change)'): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  if (Object.hasOwn(value, '__proto__')) return at;
+  for (const [name, one] of Object.entries(value)) {
+    const found = lostName(one, `${at}.${name}`);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** Names a change takes out with `null` that are not there to take out. A word is there when any language has it. */
+function absentNames(change: Change, before: Definition): Problem[] {
+  const { shared, ...brands } = change.brands ?? {};
+  const anyWord = Object.assign({}, ...Object.values(before.words)) as Readonly<Record<string, unknown>>;
+  const maps: [Readonly<Record<string, unknown>> | undefined, Readonly<Record<string, unknown>>, string][] = [
+    ...Object.entries(change.words ?? {}).map(([language, words]): [typeof words, typeof anyWord, string] => [words, anyWord, `words.${language}`]),
+    [shared, before.sharedTokens, 'brands.shared'],
+    ...Object.entries(brands).map(([brand, settings]): [typeof settings, Readonly<Record<string, unknown>>, string] => [settings, ownValue(before.brands, brand) ?? {}, `brands.${brand}`]),
+    [change.owners, before.owners, 'owners'],
+    [change.state, before.contract.state, 'state'],
+    [change.actions, before.contract.actions, 'actions'],
+    [change.calls, before.contract.calls, 'calls'],
+    [change.helpers, before.helpers, 'helpers'],
+    [change.locks, before.locks ?? {}, 'locks'],
+  ];
+  return maps.flatMap(([given, held, where]) =>
+    Object.entries(given ?? {}).flatMap(([name, value]) => (value === null && !Object.hasOwn(held, name) ? [refusal(`There is no "${name}" in ${where} to take out.`, `${where}: ${name}`, 'Leave it out of the change, or give the name as it is registered.')] : [])),
+  );
+}
+
 const refusal = (message: string, where: string, fix?: string): Problem => ({ code: 'IR900', severity: 'error', message, where, ...(fix === undefined ? {} : { fix }) });
 /** A variant set the door takes is written here, and only a set written here may be replaced through the door. */
 const variantFile = (name: string): string => join('variants', `${name}.json`);
@@ -170,12 +248,12 @@ const MAX_SETTINGS_IN_VARIANT = 32;
 function withoutSets(candidate: Definition, before: Definition, gone: ReadonlySet<string>): Definition {
   const names = new Map<string, Set<string>>();
   for (const name of gone) {
-    const set = before.variants?.[name];
+    const set = ownValue(before.variants, name);
     if (set !== undefined) names.set(set.block, new Set([...(names.get(set.block) ?? []), ...variantKeys(set)]));
   }
   const entries = { ...candidate.entries };
   for (const [block, taken] of names) {
-    const card = entries[block];
+    const card = ownValue(entries, block);
     const have = card?.props?.properties?.['variant'];
     if (card === undefined || have === undefined) continue;
     const left = ((have.enum ?? []) as readonly string[]).filter(step => !taken.has(step));
@@ -205,7 +283,7 @@ function outlineOf(nodes: readonly CompositionNode[], cards: Definition['entries
     const { slots: _slots, otherwise: _otherwise, ...own } = node;
     const use = node.use ?? '';
     const short = use === '' ? undefined : shortenNode(own, cards);
-    const body = isObject(short) && use in short ? short[use] : undefined;
+    const body = isObject(short) && Object.hasOwn(short, use) ? ownValue(short, use) : undefined;
     const written = node.outlet !== undefined ? `outlet ${node.outlet}` : isObject(body) && Object.keys(body).length > 0 ? JSON.stringify(body) : '';
     lines.push(`${'  '.repeat(depth)}${address}  ${node.use ?? ''}${written === '' ? '' : `  ${written}`}`.trimEnd());
     outlineOf(childLists(node).flat(), cards, address, depth + 1, lines);
@@ -366,6 +444,26 @@ export class Registry {
     return { ...result, ...(formatters.length === 0 ? {} : { formatters }), found: result.found.map(item => (this.outsideRelease(item.name) ? { ...item, outsideRelease: true as const } : item)) };
   }
 
+  /** The helpers a search names, or whose first sentence has most of its words: the best few, the site's own first (0084). */
+  findHelpers(words: string): { readonly name: string; readonly own: boolean; readonly purpose: string; readonly takes: readonly string[] }[] {
+    this.#catchUp();
+    const split = (text: string): string[] => text.toLowerCase().split(/[^a-z0-9]+/).filter(word => word !== '');
+    const wanted = split(words).filter(word => word.length > 2);
+    return Object.entries(this.#definition.helpers)
+      .map(([name, card]) => {
+        const purpose = (typeof card.purpose === 'string' ? card.purpose : '').split(/(?<=\.)\s/)[0] ?? '';
+        const about = new Set(split(purpose));
+        // Its own name always gives it, however short: `or` has too few letters to be a word of a search.
+        const named = words.trim().toLowerCase() === name ? Infinity : wanted.filter(word => split(name).some(part => part.startsWith(word))).length;
+        const told = wanted.filter(word => about.has(word) || about.has(`${word}s`)).length;
+        return { named, told, item: { name, own: !SHIPPED_HELPERS.includes(name), purpose, takes: Object.keys(card.takes?.properties ?? {}) } };
+      })
+      .filter(({ named, told }) => named > 0 || told > wanted.length / 2)
+      .sort((a, b) => 2 * b.named + b.told - (2 * a.named + a.told) || Number(b.item.own) - Number(a.item.own) || a.item.name.localeCompare(b.item.name))
+      .slice(0, 5)
+      .map(({ item }) => item);
+  }
+
   /** The variant sets (0063) whose name, block, purpose or variant names have every word of the search, for `find`. */
   findVariants(words: string): { readonly name: string; readonly block: string; readonly purpose: string; readonly variants: readonly string[] }[] {
     this.#catchUp();
@@ -380,7 +478,7 @@ export class Registry {
    * locked blocks. From source, the release is the product's own `atoms/` folder, and the rest came by `registerFrom`.
    */
   outsideRelease(name: string): boolean {
-    const card = this.#definition.entries[name];
+    const card = ownValue(this.#definition.entries, name);
     if (card === undefined || card.kind !== 'coded' || this.#definition.locked.includes(name)) return false;
     return this.#definition.locked.length > 0 || !inAtomsFolder(card.file);
   }
@@ -392,13 +490,13 @@ export class Registry {
   lookWords(queries: readonly string[]): { readonly key: string; readonly text: unknown; readonly missing: readonly string[] }[] {
     this.#catchUp();
     const { words, manifest } = this.#definition;
-    const said = words[manifest.defaultLanguage] ?? {};
+    const said = ownValue(words, manifest.defaultLanguage) ?? {};
     const keys = new Set<string>();
     for (const query of queries) {
       const prefix = query.endsWith('*') ? query.slice(0, -1) : query.endsWith('.') ? query : undefined;
       for (const key of Object.keys(said)) if (prefix === undefined ? key === query : key.startsWith(prefix)) keys.add(key);
     }
-    return [...keys].sort().map(key => ({ key, text: said[key], missing: Object.keys(words).filter(language => words[language]?.[key] === undefined) }));
+    return [...keys].sort().map(key => ({ key, text: ownValue(said, key), missing: Object.keys(words).filter(language => ownValue(ownValue(words, language), key) === undefined) }));
   }
 
   /** The behaviours, formatters and names left out on purpose that have this name. `get` gives the first where no block has it. */
@@ -417,7 +515,10 @@ export class Registry {
     if (entry === undefined) {
       // A variant set (0063) is read by its name like any card. It is never locked here: the door replaces only the ones it wrote.
       const set = at === undefined || at === '' ? (Object.hasOwn(this.#definition.variants ?? {}, name) ? this.#definition.variants?.[name] : undefined) : undefined;
-      if (set === undefined) return undefined;
+      if (set === undefined) {
+        const helper = at === undefined || at === '' ? ownValue(this.#definition.helpers, name) : undefined;
+        return helper === undefined ? undefined : { name, file: `helpers.json: ${name}`, locked: SHIPPED_HELPERS.includes(name), card: shortenItems({ [name]: helper as unknown as Json })[name] };
+      }
       const { file: setFile, ...setCard } = set;
       return { name, file: setFile, locked: false, card: setCard as unknown as Json };
     }
@@ -431,8 +532,8 @@ export class Registry {
     }
     const lines: string[] = [];
     outlineOf(composition, this.#definition.entries, '', 0, lines);
-    const said = this.#definition.words[this.#definition.manifest.defaultLanguage] ?? {};
-    const words = Object.fromEntries([...wordKeys(composition)].sort().map(key => [key, said[key] ?? null]));
+    const said = ownValue(this.#definition.words, this.#definition.manifest.defaultLanguage) ?? {};
+    const words = Object.fromEntries([...wordKeys(composition)].sort().map(key => [key, ownValue(said, key) ?? null]));
     return {
       name,
       file,
@@ -456,18 +557,25 @@ export class Registry {
       ...Object.entries(given).filter(([part, value]) => part !== 'cards' && nestsPast(value, MOST_NESTED)).map(([part]) => `(the change): ${part}`),
     ];
     if (deep.length > 0) return { accepted: false, version: this.#version, problems: deep.map(nestsTooDeep), written: [] };
+    const lost = lostName(given);
+    const unknown = lost === undefined ? unknownParts(given) : [refusal('"__proto__" cannot be a name, so what it holds would not be kept.', lost, 'Give it another name.')];
+    if (unknown.length > 0) return { accepted: false, version: this.#version, problems: unknown, written: [] };
     const languages = [...before.manifest.languages, ...(given.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
-    const refused: Problem[] = [];
+    const refused: Problem[] = absentNames(given, before);
     // `remove.words` is the same as a null for the key in every language, so it takes the same road through the check.
-    const defaults = before.words[before.manifest.defaultLanguage] ?? {};
+    const defaults = ownValue(before.words, before.manifest.defaultLanguage) ?? {};
     const gone = given.remove?.words ?? [];
     for (const key of gone) {
-      if (defaults[key] === undefined) refused.push(refusal(`There is no word called "${key}" to remove.`, `words/${before.manifest.defaultLanguage}.json: ${key}`, 'Use get on a page to see the words it uses.'));
+      if (ownValue(defaults, key) === undefined) refused.push(refusal(`There is no word called "${key}" to remove.`, `words/${before.manifest.defaultLanguage}.json: ${key}`, 'Use get on a page to see the words it uses.'));
     }
     const change: Change =
       gone.length === 0
         ? given
-        : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...given.words?.[language], ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
+        : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...ownValue(given.words, language), ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
+    for (const [name, card] of Object.entries(change.helpers ?? {})) {
+      if (SHIPPED_HELPERS.includes(name)) refused.push(refusal(`"${name}" is one of the product's helpers, so it cannot be changed or taken out.`, `helpers.json: ${name}`, 'Use it as it is, or make your own from it, under a name with a dot such as "stock.tone".'));
+      else if (card !== null && !isObject(card)) refused.push(refusal(`The helper "${name}" is not a card.`, `helpers.json: ${name}`, 'Give { "purpose", "value", "takes", "returns", "steps", "gives", "cases" }, or null to take it out.'));
+    }
     const written: string[] = [];
     const cards = new Map<string, WrittenCard>();
     // A behaviour's card (0053). Its code is never sent through the door: it lives in a folder named in "registerFrom".
@@ -484,7 +592,7 @@ export class Registry {
     // An owner's code runs on every site that activates it, so only the maintainer may add it, point it elsewhere or take it away (record 0034).
     if (options.maintainer !== true) {
       for (const [name, value] of Object.entries(change.owners ?? {})) {
-        const had = before.owners[name]?.code;
+        const had = ownValue(before.owners, name)?.code;
         const wants = isObject(value) ? (value as Record<string, unknown>)['code'] : undefined;
         if (stableJson(had) !== stableJson(wants)) {
           refused.push({ code: 'IR902', severity: 'error', message: `Only the maintainer may change the code of the owner "${name}", which runs on every site that activates it.`, where: `state/${name}.json: code`, fix: `Leave "code" as it is in this change, and ask the maintainer (on a project, one of its owners) to make the code change while signed in.` });
@@ -499,11 +607,11 @@ export class Registry {
     }
     for (const name of Object.keys(change.owners ?? {})) {
       if (!OWNER_NAME.test(name) || name === 'tiers' || name === LEGACY_OWNER) refused.push(refusal(`"${name}" cannot be the name of an owner.`, `state/${name}.json`, 'Use letters and digits only, starting with a letter, such as "cart". "tiers" and "app" are taken.'));
-      else if (change.owners?.[name] !== null && !isObject(change.owners?.[name])) refused.push(refusal(`The owner "${name}" must be an object, with its slices and actions.`, `state/${name}.json`));
+      else if (ownValue(change.owners, name) !== null && !isObject(ownValue(change.owners, name))) refused.push(refusal(`The owner "${name}" must be an object, with its slices and actions.`, `state/${name}.json`));
     }
     for (const kind of ['state', 'actions'] as const) {
       for (const name of Object.keys(change[kind] ?? {})) {
-        const holder = Object.values(before.owners).find(owner => owner.legacy !== true && name in owner[kind === 'state' ? 'slices' : 'actions']);
+        const holder = Object.values(before.owners).find(owner => owner.legacy !== true && Object.hasOwn(owner[kind === 'state' ? 'slices' : 'actions'], name));
         if (holder !== undefined) refused.push(refusal(`"${name}" belongs to the owner "${holder.name}", so it is changed there.`, `${holder.file}: ${name}`, `Send the change in "owners", as "${holder.name}".`));
       }
     }
@@ -521,7 +629,7 @@ export class Registry {
       if (name === '') refused.push(refusal('A card needs a name.', '(the change)'));
       else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be changed.`, name, 'Register a card of your own with another name.'));
       else if (given['kind'] === 'behaviour') {
-        const had = before.behaviours?.[name];
+        const had = ownValue(before.behaviours, name);
         const file = had?.file ?? join('behaviours', `${name}.json`);
         const targets = isObject(given['targets']) ? (given['targets'] as Record<string, unknown>) : {};
         // A behaviour's code runs on every site that uses it, so only the maintainer may name it or point it elsewhere, as with an owner's code (IR902).
@@ -538,7 +646,7 @@ export class Registry {
         if (unsafe.length === 0) behaviourCards.set(name, given);
       }
       else if (given['kind'] === 'provider') {
-        const had = before.providers?.[name];
+        const had = ownValue(before.providers, name);
         const file = had?.file ?? join('providers', `${name}.json`);
         const targets = isObject(given['targets']) ? (given['targets'] as Record<string, unknown>) : {};
         if (options.maintainer !== true && (had === undefined || stableJson(had.targets) !== stableJson(targets))) {
@@ -561,7 +669,7 @@ export class Registry {
       else cards.set(name, given);
     }
     for (const edit of change.edits ?? []) {
-      const entry = before.entries[edit.card];
+      const entry = ownValue(before.entries, edit.card);
       const current = cards.get(edit.card) ?? (entry === undefined ? undefined : (({ file: _file, ...rest }) => rest as unknown as WrittenCard)(entry));
       if (current === undefined || before.locked.includes(edit.card) || !Array.isArray(current['composition'])) {
         refused.push(refusal(`There is no page or composite called "${edit.card}" to change.`, edit.card, 'Use find to look for it, or register it whole.'));
@@ -578,13 +686,13 @@ export class Registry {
     const goneSets = new Set<string>();
     for (const name of change.removeCards ?? []) {
       const set = Object.hasOwn(before.variants ?? {}, name) ? before.variants?.[name] : undefined;
-      if (before.entries[name] === undefined && set !== undefined) {
+      if (ownValue(before.entries, name) === undefined && set !== undefined) {
         if (set.file === variantFile(name)) goneSets.add(name);
         else refused.push(refusal(`The variant set "${name}" comes from ${set.file}, not from a register call, so it cannot be removed here.`, name));
         continue;
       }
       for (const own of Object.values(before.variants ?? {})) if (own.block === name && own.file === variantFile(own.name)) goneSets.add(own.name);
-      if (before.entries[name] === undefined) refused.push(refusal(`There is no entry called "${name}" to remove.`, name));
+      if (ownValue(before.entries, name) === undefined) refused.push(refusal(`There is no entry called "${name}" to remove.`, name));
       else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be removed.`, name));
     }
     for (const language of Object.keys(change.words ?? {})) {
@@ -627,7 +735,7 @@ export class Registry {
     const lockedAssets = new Set(before.lockedAssets ?? []);
     for (const name of change.remove?.assets ?? []) {
       const kind = Object.hasOwn(before.fonts, name) ? 'fonts' : Object.hasOwn(before.iconSets, name) ? 'iconSets' : Object.hasOwn(before.images, name) ? 'images' : undefined;
-      const file = kind === undefined ? undefined : before[kind][name]?.file;
+      const file = kind === undefined ? undefined : ownValue<{ readonly file?: string }>(before[kind], name)?.file;
       const path = file === undefined ? undefined : this.#ownAssetPath(join(this.root, file), 'assets');
       if (kind === undefined) refused.push(refusal(`There is no font, icon set or image called "${name}" to remove.`, `assets/${name}.json`, 'Run the check: IR830 names each asset nothing uses.'));
       else if (path === undefined || lockedAssets.has(name) || name === before.baseIconSet) refused.push(refusal(`"${name}" is not this definition's own asset, so it cannot be removed here.`, file ?? name));
@@ -644,7 +752,7 @@ export class Registry {
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
 
     // Where each card lives, so the check can name the file.
-    const fileOf = (name: string, card: WrittenCard): string => before.entries[name]?.file ?? join(card['level'] === 'page' ? 'pages' : 'compositions', `${name}.json`);
+    const fileOf = (name: string, card: WrittenCard): string => ownValue(before.entries, name)?.file ?? join(card['level'] === 'page' ? 'pages' : 'compositions', `${name}.json`);
     const shapeProblems: string[] = [];
     const contract = {
       calls: this.#items(change.calls, 'calls', shapeProblems),
@@ -669,6 +777,7 @@ export class Registry {
       ...(change.owners === undefined ? {} : { owners: change.owners }),
       ...(change.tiers === undefined ? {} : { tiers: change.tiers }),
       ...(change.locks === undefined ? {} : { locks: change.locks }),
+      ...(change.helpers === undefined ? {} : { helpers: this.#items(change.helpers, 'helpers', shapeProblems) }),
       contract,
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');
@@ -680,7 +789,7 @@ export class Registry {
     // A font a brand still draws in would only bring a warning (IR816), so the door refuses its removal itself.
     const drawn = new Set(Object.values([candidate.sharedTokens, ...Object.values(candidate.brands)]).flatMap(tokens => Object.entries(tokens).flatMap(([setting, value]) => (setting.startsWith('--font-') ? [firstFamily(value)] : []))));
     for (const gone of goneAssets.filter(gone => gone.kind === 'fonts')) {
-      const family = before.fonts[gone.name]?.family;
+      const family = ownValue(before.fonts, gone.name)?.family;
       if (family !== undefined && drawn.has(family)) refused.push(refusal(`The font "${gone.name}" cannot be removed: a brand still draws in "${family}".`, gone.path, `Put another family first in that brand's --font-* setting in the same change, then remove "${gone.name}".`));
     }
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
@@ -694,7 +803,7 @@ export class Registry {
 
     // Small edits add up: a card is held to the same depth as it will be written, or it could not be read again.
     for (const name of cards.keys()) {
-      const written = candidate.entries[name];
+      const written = Object.hasOwn(candidate.entries, name) ? candidate.entries[name] : undefined;
       if (written === undefined) continue;
       const { file, ...long } = written;
       if (nestsPast(long, MOST_NESTED) && nestsPast(shortenCard(long as unknown as WrittenCard, candidate.entries), MOST_NESTED)) refused.push(nestsTooDeep(file));
@@ -712,20 +821,22 @@ export class Registry {
     ];
     if (added.length > 0) return { accepted: false, version: this.#version, problems: added, written: [] };
     const warnings = after.filter(problem => problem.severity === 'warning' && !this.#checked().some(old => sameProblem(old, problem)));
-    if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [] };
+    // The door cannot see which release a site runs, so it says it once, with the first helper.
+    const hasOwn = (definition: Definition): boolean => Object.keys(definition.helpers).some(name => !SHIPPED_HELPERS.includes(name));
+    if (hasOwn(candidate) && !hasOwn(before)) warnings.push({ ...refusal('This is the first helper of your own here. A site that follows this registry must run release 0.12.0 or later, or a page that uses one will not draw.', 'helpers.json', 'Move each site to 0.12.0 before a page uses it.'), severity: 'warning' });
 
-    // Accepted: work out every write and removal first, then put them all in place or none of them.
+    // Accepted: work out every write and removal first, then put them all in place or none of them. A dry run stops before that.
     const writes = new Map<string, string>();
     const removals: string[] = [];
     for (const [name, card] of cards) {
-      const { file: _file, ...long } = candidate.entries[name] as Card;
+      const { file: _file, ...long } = ownValue(candidate.entries, name) as Card;
       writes.set(fileOf(name, card), print(shortenCard(long as unknown as WrittenCard, candidate.entries)));
     }
     for (const [name, card] of variantCards) writes.set(variantFile(name), print(card as unknown as Json));
-    for (const [name, card] of providerCards) writes.set(before.providers?.[name]?.file ?? join('providers', `${name}.json`), print(card as unknown as Json));
-    for (const [name, card] of behaviourCards) writes.set(before.behaviours?.[name]?.file ?? join('behaviours', `${name}.json`), print(card as unknown as Json));
+    for (const [name, card] of providerCards) writes.set(ownValue(before.providers, name)?.file ?? join('providers', `${name}.json`), print(card as unknown as Json));
+    for (const [name, card] of behaviourCards) writes.set(ownValue(before.behaviours, name)?.file ?? join('behaviours', `${name}.json`), print(card as unknown as Json));
     for (const name of change.removeCards ?? []) {
-      const file = before.entries[name]?.file;
+      const file = ownValue(before.entries, name)?.file;
       if (file !== undefined) removals.push(file);
     }
     for (const name of goneSets) removals.push(variantFile(name));
@@ -735,7 +846,7 @@ export class Registry {
     }
     const split = existsSync(join(this.root, 'words', before.manifest.defaultLanguage)) && !existsSync(join(this.root, 'words', `${before.manifest.defaultLanguage}.json`));
     for (const [language, changed] of Object.entries(change.words ?? {})) {
-      const all = candidate.words[language] ?? {};
+      const all = ownValue(candidate.words, language) ?? {};
       if (!split && !existsSync(join(this.root, 'words', language))) {
         writes.set(join('words', `${language}.json`), `${JSON.stringify(all, null, 2)}\n`);
         continue;
@@ -765,21 +876,34 @@ export class Registry {
       const own = kind === 'calls' ? candidate.contract.calls : kind === 'state' ? (candidate.owners[LEGACY_OWNER]?.slices ?? {}) : (candidate.owners[LEGACY_OWNER]?.actions ?? {});
       writes.set(join('contract', `${kind}.json`), print(shortenItems(own as unknown as Record<string, Json>)));
     }
+    if (change.helpers !== undefined) {
+      // Only what was sent changes: the file may be missing, or hold the product's own as well.
+      const path = join(this.root, 'helpers.json');
+      const held = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, Json>) : {};
+      const sent = Object.fromEntries(Object.keys(change.helpers).flatMap(name => (Object.hasOwn(candidate.helpers, name) ? [[name, candidate.helpers[name] as Json]] : [])));
+      const kept = Object.fromEntries(Object.entries(held).filter(([name]) => !Object.hasOwn(change.helpers ?? {}, name)));
+      writes.set('helpers.json', print({ ...kept, ...shortenItems(sent) }));
+    }
     for (const [name, value] of Object.entries(change.owners ?? {})) {
       const path = join('state', `${name}.json`);
-      const owner = candidate.owners[name];
+      const owner = ownValue(candidate.owners, name);
       if (value === null || owner === undefined) {
         if (existsSync(join(this.root, path))) removals.push(path);
       } else writes.set(path, print(ownerToFile(owner) as unknown as Json));
     }
     if (change.tiers !== undefined) {
-      if (change.tiers === null) removals.push(TIERS_FILE);
+      if (change.tiers === null) {
+        if (existsSync(join(this.root, TIERS_FILE))) removals.push(TIERS_FILE);
+      }
       else writes.set(TIERS_FILE, print(change.tiers));
     }
     if (change.locks !== undefined) {
       if (candidate.locks !== undefined) writes.set(LOCKS_FILE, print(candidate.locks as Json));
       else if (existsSync(join(this.root, LOCKS_FILE))) removals.push(LOCKS_FILE);
     }
+
+    if (writes.size + removals.length === 0) return { accepted: false, version: this.#version, problems: [refusal('There is nothing in this change to register, so nothing was written.', '(the change)', `Send at least one thing to add, change or take out. A change takes ${Object.keys(CHANGE_PARTS).join(', ')}.`)], written: [] };
+    if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [] };
 
     const adding = { bytes: [...writes.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0), files: [...writes.keys()].filter(path => !existsSync(join(this.root, path))).length };
     const full = this.#options.room?.(adding);
@@ -884,7 +1008,7 @@ export class Registry {
     const file = createHash('sha256').update(bytes).digest('hex');
     const path = `assets/files/${file}.${type}`;
     const target = join(this.root, path);
-    if (this.#definition.assetFiles[file] !== undefined && existsSync(target)) return { accepted: true, file, type, created: false, version: this.#version };
+    if (ownValue(this.#definition.assetFiles, file) !== undefined && existsSync(target)) return { accepted: true, file, type, created: false, version: this.#version };
     const full = this.#options.room?.({ bytes: bytes.length, files: 1 });
     if (full !== undefined) return { accepted: false, status: 413, message: full };
     const temp = join(dirname(target), `.ir-tmp-${process.pid}-file`);
@@ -1005,7 +1129,7 @@ export class Registry {
   #newBehaviourCode(before: Definition, cards: ReadonlyMap<string, WrittenCard>): Record<string, Record<string, string>> {
     const sources: Record<string, Record<string, string>> = {};
     for (const [name, card] of cards) {
-      const had = before.behaviours?.[name];
+      const had = ownValue(before.behaviours, name);
       const targets = (isObject(card['targets']) ? card['targets'] : {}) as Record<string, string>;
       if (stableJson(had?.targets ?? {}) === stableJson(targets)) continue;
       const folder = dirname(resolve(this.root, had?.file ?? join('behaviours', `${name}.json`)));
@@ -1018,7 +1142,7 @@ export class Registry {
   #providerCode(before: Definition, cards: ReadonlyMap<string, WrittenCard>): Record<string, Record<string, string>> {
     const sources: Record<string, Record<string, string>> = {};
     for (const [name, card] of cards) {
-      const folder = dirname(resolve(this.root, before.providers?.[name]?.file ?? join('providers', `${name}.json`)));
+      const folder = dirname(resolve(this.root, ownValue(before.providers, name)?.file ?? join('providers', `${name}.json`)));
       const targets = (isObject(card['targets']) ? card['targets'] : {}) as Record<string, string>;
       sources[name] = Object.fromEntries(Object.entries(targets).flatMap(([target, path]) => (existsSync(resolve(folder, path)) ? [[target, readFileSync(resolve(folder, path), 'utf8')]] : [])));
     }
@@ -1027,7 +1151,7 @@ export class Registry {
 
   #items(items: Readonly<Record<string, Json>> | undefined, kind: string, problems: string[]): Record<string, Json> {
     const given = Object.entries(items ?? {});
-    const kept = expandItems(Object.fromEntries(given.filter(([, item]) => item !== null)), `contract/${kind}.json`, problems);
+    const kept = expandItems(Object.fromEntries(given.filter(([, item]) => item !== null)), kind === 'helpers' ? 'helpers.json' : `contract/${kind}.json`, problems);
     return { ...Object.fromEntries(given.filter(([, item]) => item === null)), ...kept };
   }
 
@@ -1109,11 +1233,11 @@ export class Registry {
       else if (what === 'after') found.list.splice(found.index + 1, 0, placed as CompositionNode);
       else if (what === 'append') {
         const parent = found.list[found.index] as CompositionNode & { slots?: Record<string, CompositionNode[]> };
-        const slots = entries[parent.use ?? '']?.slots ?? [];
+        const slots = ownValue(entries, parent.use ?? '')?.slots ?? [];
         const slot = edit.slot ?? (slots.length === 1 ? slots[0] : undefined);
         if (slot === undefined || !slots.includes(slot)) return `"${parent.use ?? ''}" has ${slots.length === 0 ? 'no slots' : `the slots ${slots.join(', ')}`}. Say which with "slot".`;
         const slotsNow = { ...(parent.slots ?? {}) };
-        slotsNow[slot] = [...(slotsNow[slot] ?? []), placed as CompositionNode];
+        slotsNow[slot] = [...(ownValue(slotsNow, slot) ?? []), placed as CompositionNode];
         found.list[found.index] = { ...parent, slots: slotsNow };
       } else found.list.splice(found.index, 1);
     }
@@ -1131,7 +1255,7 @@ function locksThatBreak(given: NonNullable<Change['locks']>, before: Definition,
   for (const [composition, settings] of Object.entries(given)) {
     if (!isObject(settings as Json)) continue;
     for (const key of Object.keys(settings as Record<string, string>)) {
-      if (before.locks?.[composition]?.[key] !== undefined) continue;
+      if (ownValue(ownValue(before.locks, composition), key) !== undefined) continue;
       // The check says `"<card>" sets "<key>" on "<composition>", which ...`, or `... which reaches "<key>", locked ...`.
       const users = [
         ...new Set(

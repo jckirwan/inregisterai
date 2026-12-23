@@ -1,3 +1,4 @@
+import { ownValue } from './own.ts';
 import { parseScreenSteps } from './responsive.ts';
 import type { Schema } from './types.ts';
 
@@ -86,7 +87,7 @@ export function provides(given: Schema, wanted: Schema, path = ''): string[] {
     const givenRequired = new Set(given.required ?? []);
     for (const [key, wantedProp] of Object.entries(wanted.properties ?? {})) {
       const needed = (wanted.required ?? []).includes(key);
-      const givenProp = givenProps[key];
+      const givenProp = ownValue(givenProps, key);
       const inner = path === '' ? key : `${path}.${key}`;
       if (givenProp === undefined) {
         if (needed) problems.push(`"${inner}" is needed, but is not there`);
@@ -120,7 +121,7 @@ export function schemaAt(schema: Schema | undefined, segments: readonly string[]
       continue;
     }
     if (current.type !== 'object') return undefined;
-    current = current.properties?.[segment] ?? current.values;
+    current = ownValue(current.properties, segment) ?? current.values;
   }
   return current;
 }

@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { StateSlice } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { stateAt, withStateAt } from './store.ts';
@@ -71,7 +72,7 @@ function changes(name: string, was: unknown, now: unknown): Shared {
   if (!isRecord(was) || !isRecord(now)) return { name, value: now };
   const keys = Object.keys(now);
   if (Object.keys(was).some(key => !Object.hasOwn(now, key))) return { name, value: now };
-  return { name, fields: Object.fromEntries(keys.filter(key => !Object.is(was[key], now[key])).map(key => [key, now[key]])) };
+  return { name, fields: Object.fromEntries(keys.filter(key => !Object.is(ownValue(was, key), ownValue(now, key))).map(key => [key, ownValue(now, key)])) };
 }
 
 /** Keeps and shares slices as they join. See `createKeeper`. */

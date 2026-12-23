@@ -1,4 +1,4 @@
-import { ALLOWED_HEADERS, isAllowedHeader, isBind, isPage, isShaped, provides, schemaAt, sliceOfPath, STATE_KEEPS, validate } from '@inregister/definition';
+import { ALLOWED_HEADERS, isAllowedHeader, isBind, isPage, isShaped, provides, schemaAt, sliceOfPath, STATE_KEEPS, validate, ownValue } from '@inregister/definition';
 import type { Action, Bind, Call, Definition, PageCard, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -74,7 +74,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
         out.push(error('IR628', `The call "${name}" has a "changes" whose "by" is not a list of field names.`, `${where}.changes.by`, 'Write "changes": { "by": ["teamId"] }, or an empty list for "all of it".'));
       } else {
         for (const field of by) {
-          if (call.takes?.properties?.[field] === undefined) {
+          if (ownValue(call.takes?.properties, field) === undefined) {
             out.push(error('IR628', `The call "${name}" says its entries are picked out by "${field}", but what it takes has no "${field}".`, `${where}.changes.by`, `List only fields from what "${name}" takes${call.takes === undefined ? ', which is nothing' : ''}.`));
           }
         }
@@ -90,7 +90,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
   for (const owner of Object.values(definition.owners)) {
     for (const [name, action] of Object.entries(owner.actions)) {
       const where = `${owner.file}: ${name}`;
-      const call = action.call === undefined ? undefined : calls[action.call];
+      const call = action.call === undefined ? undefined : ownValue(calls, action.call);
       if (call !== undefined && call.backend.method === READS) {
         for (const [path, value] of Object.entries(action.sets ?? {})) {
           if (!isBind(value) || !value.$bind.startsWith('result.')) continue;
@@ -98,7 +98,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
         }
       }
       for (const wanted of action.invalidates ?? []) {
-        const target = calls[wanted];
+        const target = ownValue(calls, wanted);
         if (target === undefined) {
           out.push(error('IR622', `The action "${name}" says it makes "${wanted}" out of date, but there is no call named that.`, `${where}.invalidates`, missingCallFix(definition, wanted)));
         } else if (target.backend.method !== READS) {
@@ -114,7 +114,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
 
 /** The file the owner of this slice, or action, is written in. */
 function fileOf(definition: Definition, kind: 'slices' | 'actions', name: string): string {
-  return Object.values(definition.owners).find(owner => name in owner[kind])?.file ?? 'contract/state.json';
+  return Object.values(definition.owners).find(owner => Object.hasOwn(owner[kind], name))?.file ?? 'contract/state.json';
 }
 
 /** How each slice of shared state is kept and shared must be something every target knows how to do. */
@@ -136,10 +136,10 @@ function checkSlices(definition: Definition, out: Problem[]): void {
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
 
 function backendFor(definition: Definition, callName: string): Operation | undefined {
-  const call = definition.contract.calls[callName];
+  const call = ownValue(definition.contract.calls, callName);
   // A call to another API has no backend description to compare with.
   if (call === undefined || call.backend.api !== undefined) return undefined;
-  return definition.contract.backend.paths[call.backend.path]?.[call.backend.method.toLowerCase()];
+  return ownValue(ownValue(definition.contract.backend.paths, call.backend.path), call.backend.method.toLowerCase());
 }
 
 function pagesUsing(definition: Definition, callName: string): string[] {
@@ -162,7 +162,7 @@ function checkCalls(definition: Definition, out: Problem[]): void {
     const address = `${call.backend.method} ${call.backend.path}`;
     for (const blank of call.backend.path.matchAll(/\{([^}]*)\}/g)) {
       const field = blank[1] ?? '';
-      const named = call.takes?.properties?.[field];
+      const named = ownValue(call.takes?.properties, field);
       if (call.fixed !== undefined && Object.hasOwn(call.fixed, field)) continue;
       if (named === undefined || !(call.takes?.required ?? []).includes(field)) {
         out.push(
@@ -262,7 +262,7 @@ function checkFixed(name: string, call: Call, where: string, out: Problem[]): vo
       out.push(error('IR634', `The call "${name}" sends the secret "${secret}" as the fixed value "${field}", which would put it in the address or the body.`, at, `Send a secret only in a header, such as "headers": { "Authorization": { "$secret": "${secret}", "prefix": "Bearer " } }.`));
     } else if (isObjectValue && providedKind(value) !== 'setting') {
       out.push(error('IR634', `The fixed value "${field}" of the call "${name}" is an object that is not a setting.`, at, 'Use a plain value (text, a number, yes or no, or a list of them), or { "$setting": "<name>" }.'));
-    } else if (call.takes?.properties?.[field] !== undefined) {
+    } else if (ownValue(call.takes?.properties, field) !== undefined) {
       out.push(error('IR634', `The call "${name}" fixes "${field}" and also takes it, so it is not clear which is sent.`, at, `Take "${field}" out of what "${name}" takes, or out of "fixed".`));
     }
   }
@@ -315,7 +315,7 @@ function checkReferences(definition: Definition, out: Problem[]): void {
 function checkMaps(definition: Definition, out: Problem[]): void {
   const maps = definition.contract.maps ?? {};
   for (const [name, map] of Object.entries(maps)) {
-    if (definition.contract.calls[map.from] === undefined) {
+    if (ownValue(definition.contract.calls, map.from) === undefined) {
       out.push(error('IR635', `The map "${name}" turns the answer of "${map.from}", but there is no call named that.`, `contract/maps.json: ${name}.from`, missingCallFix(definition, map.from)));
     }
   }
@@ -345,12 +345,12 @@ function checkNames(definition: Definition, out: Problem[]): void {
   for (const card of allCards(definition)) {
     if (!isPage(card)) continue;
     for (const [name, item] of Object.entries(card.data ?? {})) {
-      if (calls[item.call] !== undefined) continue;
+      if (ownValue(calls, item.call) !== undefined) continue;
       out.push(error('IR604', `"${card.name}" gets its "${name}" data from a call named "${item.call}", which does not exist.`, `${card.file}: data.${name}`, missingCallFix(definition, item.call)));
     }
   }
   for (const [name, action] of Object.entries(definition.contract.actions)) {
-    if (action.call === undefined || calls[action.call] !== undefined) continue;
+    if (action.call === undefined || ownValue(calls, action.call) !== undefined) continue;
     out.push(error('IR605', `The action "${name}" is carried out by a call named "${action.call}", which does not exist.`, `${fileOf(definition, 'actions', name)}: ${name}`, missingCallFix(definition, action.call)));
   }
 }
@@ -361,7 +361,7 @@ function stateField(definition: Definition, action: string, path: string, where:
   const found0 = sliceOfPath(slices, path);
   const sliceName = found0?.slice ?? path.split('.')[0] ?? '';
   const rest = found0?.rest ?? path.split('.').slice(1);
-  const slice = slices[sliceName];
+  const slice = ownValue(slices, sliceName);
   if (slice === undefined) {
     const close = closestNames(sliceName, Object.keys(slices));
     const fix = close.length > 0 ? `Use shared state that exists. The closest are ${quoteList(close)}.` : 'Add the state to an owner in state/<owner>.json first.';
@@ -392,7 +392,7 @@ function setShape(definition: Definition, name: string, action: Action, bind: Bi
   }
   if (head === 'result') {
     if (action.call === undefined) return refuse(`The action "${name}" sets state from "${path}", but it makes no call, so there is no result.`, 'Add "call" to the action, or bind to "args." in its place.');
-    const call = definition.contract.calls[action.call];
+    const call = ownValue(definition.contract.calls, action.call);
     // A call that does not exist is reported as IR605.
     if (call === undefined) return undefined;
     const found = follow(call.returns, rest, path, `what the call "${action.call}" returns`);
@@ -418,15 +418,15 @@ function checkSets(definition: Definition, out: Problem[]): void {
 /** If the backend drops or renames a field a screen uses, this names the screen. */
 function checkPageAgainstBackend(definition: Definition, page: PageCard, out: Problem[]): void {
   walkCard(definition, page, ({ node, where }) => {
-    const used = node.use === undefined ? undefined : definition.entries[node.use];
+    const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
     if (used === undefined) return;
     for (const [prop, value] of Object.entries(node.props ?? {})) {
-      const wanted = used.props?.properties?.[prop];
+      const wanted = ownValue(used.props?.properties, prop);
       // A value passed through a helper is the helper's own answer, not the backend's data.
       if (wanted === undefined || !isBind(value) || isShaped(value) || !value.$bind.startsWith('data.')) continue;
       const [, dataName = '', ...rest] = value.$bind.split('.');
       // A map's answer is its own shape, not the backend's.
-      const callName = page.data?.[dataName]?.map === undefined ? page.data?.[dataName]?.call : undefined;
+      const callName = ownValue(page.data, dataName)?.map === undefined ? ownValue(page.data, dataName)?.call : undefined;
       const backend = callName === undefined ? undefined : backendFor(definition, callName);
       const given = schemaAt(backend?.returns, rest);
       if (callName === undefined || given === undefined) continue;

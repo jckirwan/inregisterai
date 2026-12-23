@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import { pictureAddressProblem } from '../address.ts';
 import { currentDefinition } from '../defaults.ts';
 import type { WebDefinition, WebImage } from '../definition.ts';
@@ -5,7 +6,7 @@ import type { WebDefinition, WebImage } from '../definition.ts';
 /** The words for one language, falling back to the language without its region (`pt` for `pt-BR`), then the default language. */
 function wordsFor(definition: WebDefinition, language: string): Readonly<Record<string, unknown>> {
   const words = definition.words;
-  return words[language] ?? words[language.split('-')[0] ?? ''] ?? words[definition.manifest.defaultLanguage] ?? {};
+  return ownValue(words, language) ?? ownValue(words, language.split('-')[0] ?? '') ?? ownValue(words, definition.manifest.defaultLanguage) ?? {};
 }
 
 function pass(target: Element, name: string, value: string | number | undefined): void {
@@ -30,13 +31,13 @@ export function registeredPictures(name: string, language: string, shape: string
   const items = definition?.images?.items;
   const image: WebImage | undefined = items !== undefined && Object.hasOwn(items, name) ? items[name] : undefined;
   if (definition === undefined || image === undefined) return { missing: 'name' };
-  const word = image.alt === undefined ? undefined : wordsFor(definition, language)[image.alt];
+  const word = image.alt === undefined ? undefined : ownValue(wordsFor(definition, language), image.alt);
   const alt = image.decorative === true ? '' : typeof word === 'string' ? word : '';
   if (image.decorative !== true && alt === '') return { missing: 'alt' };
   const keys = Object.keys(image.variants);
   return {
     pictures: keys.map(key => {
-      const variant = image.variants[key];
+      const variant = ownValue(image.variants, key);
       const picture = document.createElement('img');
       picture.className = keys.length > 1 ? `ir-img-${name}-${key} ${shape} ir:max-w-full` : `ir:block ${shape} ir:max-w-full`;
       picture.alt = alt;

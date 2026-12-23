@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import type { WebCard, WebDefinition } from '../definition.ts';
 import { findPage } from '../lookup.ts';
 import { stateReads } from './render-page.ts';
@@ -33,7 +34,7 @@ export function cardsReached(source: Pick<WebDefinition, 'entries'>, start: WebC
     const uses = new Set<string>();
     walk(order[at]?.composition ?? [], uses, new Set());
     for (const name of uses) {
-      const card = source.entries[name];
+      const card = ownValue(source.entries, name);
       if (card === undefined || seen.has(name)) continue;
       seen.add(name);
       order.push(card);
@@ -53,18 +54,18 @@ export function pageFingerprint(
   const cards = cardsReached(source, page);
   const words = new Set<string>();
   for (const card of cards) walk(card.composition ?? [], new Set(), words);
-  const spoken = source.words[language] ?? {};
-  const slices = Object.fromEntries(stateReads(page).map(path => path.split('.')[0] ?? '').map(name => [name, source.contract.state[name]]));
+  const spoken = ownValue(source.words, language) ?? {};
+  const slices = Object.fromEntries(stateReads(page).map(path => path.split('.')[0] ?? '').map(name => [name, ownValue(source.contract.state, name)]));
   return JSON.stringify({
     cards: cards.slice().sort((a, b) => a.name.localeCompare(b.name)),
-    words: Object.fromEntries([...words].sort().map(key => [key, spoken[key]])),
-    content: page.content === undefined ? undefined : source.content[page.content.key]?.[language],
+    words: Object.fromEntries([...words].sort().map(key => [key, ownValue(spoken, key)])),
+    content: page.content === undefined ? undefined : ownValue(ownValue(source.content, page.content.key), language),
     manifest: { defaultLanguage: source.manifest.defaultLanguage, rightToLeft: source.manifest.rightToLeft, brands: source.manifest.brands },
     // Icons are drawn from the bundle, so a live change to one redraws the open pages. A bundle with none leaves this out.
     icons: source.icons,
     // Images are drawn from the bundle too, and their alt text is shared words, so a swapped logo or a changed alt redraws open pages.
     images: source.images,
-    imageWords: Object.fromEntries(Object.values(source.images?.items ?? {}).flatMap(image => (image.alt === undefined ? [] : [[image.alt, spoken[image.alt]] as const]))),
+    imageWords: Object.fromEntries(Object.values(source.images?.items ?? {}).flatMap(image => (image.alt === undefined ? [] : [[image.alt, ownValue(spoken, image.alt)] as const]))),
     slices,
   });
 }

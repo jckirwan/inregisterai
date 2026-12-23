@@ -1,17 +1,10 @@
+import { ownValue } from './own.ts';
 import { handledParts } from './registry.ts';
 import { childLists, isBind } from './types.ts';
 import type { BlockCard, CompositionNode, Definition, IconNode, IconSet, PageCard } from './types.ts';
 
 /** The icons coded blocks draw for themselves, such as a close cross or an open arrow. Every brand's set must have them. */
 export const BLOCK_ICONS = ['close', 'down', 'check', 'warning', 'person', 'next', 'back', 'info', 'add', 'menu', 'zoom-in', 'external-link'] as const;
-
-/**
- * A value a record holds as its own, never one every object inherits. Icon and set names come from pages, so a name such
- * as "constructor" or "__proto__" must find nothing, not a built-in function.
- */
-export function ownValue<T>(record: Readonly<Record<string, T>> | undefined, key: string): T | undefined {
-  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
-}
 
 /** An icon found in a set: the set, the set's own name for it, and how to draw it. */
 export interface FoundIcon {
@@ -61,19 +54,22 @@ export function brandIconSet(definition: Definition, brand: string): string {
 /**
  * The names a value given to an icon setting can be, read in the card that writes it. A name typed in is itself. A setting
  * of the card with a fixed list can be any of the list. A setting of the card that takes an icon is checked where the card
- * is used, with what is given there, so it adds nothing here. The `or` and `match` helpers can give what they name.
+ * is used, with what is given there, so it adds nothing here. The `or` and `match` helpers can give what they name,
+ * and a site's own helper (0084) any name of the fixed list it says it gives.
  * Undefined when the name cannot be known.
  */
-function iconNames(card: BlockCard | PageCard, value: unknown): readonly string[] | undefined {
+function iconNames(card: BlockCard | PageCard, value: unknown, helpers: Definition['helpers']): readonly string[] | undefined {
   if (typeof value === 'string') return value === '' ? [] : [value];
   if (!isBind(value) || value.as !== undefined) return undefined;
   const either = (...values: readonly unknown[]): readonly string[] | undefined => {
-    const names = values.map(one => iconNames(card, one));
+    const names = values.map(one => iconNames(card, one, helpers));
     return names.every(one => one !== undefined) ? names.flat() : undefined;
   };
   if (value.via === 'match') return either(value.args?.['then'], value.args?.['else']);
+  const gives = value.via === undefined ? undefined : ownValue(helpers, value.via);
+  if (gives?.steps !== undefined) return gives.returns.enum?.every(one => typeof one === 'string') === true ? (gives.returns.enum as readonly string[]).filter(one => one !== '') : undefined;
   if (value.via !== undefined && value.via !== 'or') return undefined;
-  const own = value.$bind.startsWith('props.') ? card.props?.properties?.[value.$bind.slice('props.'.length)] : undefined;
+  const own = value.$bind.startsWith('props.') ? ownValue(card.props?.properties, value.$bind.slice('props.'.length)) : undefined;
   const given = own?.format === 'icon' ? [] : own?.enum?.every(one => typeof one === 'string') === true ? (own.enum as readonly string[]).filter(one => one !== '') : undefined;
   if (value.via === undefined) return given;
   const otherwise = either(value.args?.['else']);
@@ -91,21 +87,21 @@ export function iconUses(definition: Definition): { readonly card: string; reado
       // A toggle button marked by its filled symbol draws that symbol too (0083), so every brand's set must have it, and a
       // release must carry it. A name that cannot be known here has no filled form to look for.
       if (use === 'toggle-button' && settings?.['mark'] === 'filled' && settings['icon'] !== undefined) {
-        const names = iconNames(card, settings['icon']);
+        const names = iconNames(card, settings['icon'], definition.helpers);
         for (const name of names === undefined || names.length === 0 ? [undefined] : names.map(one => `${one}-filled`)) found.push({ card: card.name, file: card.file, name, value: settings['icon'] });
       }
-      const used = use === undefined ? undefined : definition.entries[use];
+      const used = use === undefined ? undefined : ownValue(definition.entries, use);
       for (const [prop, schema] of Object.entries(used?.props?.properties ?? {})) {
-        const value = settings?.[prop];
+        const value = ownValue(settings, prop);
         if (schema.format !== 'icon' || value === undefined) continue;
-        const names = iconNames(card, value);
+        const names = iconNames(card, value, definition.helpers);
         for (const name of names ?? [undefined]) found.push({ card: card.name, file: card.file, name, value });
       }
     };
     const visit = (nodes: readonly CompositionNode[]): void => {
       for (const node of nodes) {
         take(node.use, node.props);
-        const used = node.use === undefined ? undefined : definition.entries[node.use];
+        const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
         if (node.reach !== undefined && used?.composition !== undefined) {
           const parts = handledParts(used.composition);
           for (const [handle, settings] of Object.entries(node.reach)) take(parts.get(handle)?.use, settings);

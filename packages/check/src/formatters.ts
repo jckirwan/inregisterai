@@ -1,4 +1,4 @@
-import { DURATION_UNITS, FORMATTER_ARGS, FORMATTER_DISPLAYS, FORMATTER_KINDS, FORMATTER_SETTINGS, LIST_JOINS, MISSING_WORD } from '@inregister/definition';
+import { DURATION_UNITS, FORMATTER_ARGS, FORMATTER_DISPLAYS, FORMATTER_KINDS, FORMATTER_SETTINGS, LIST_JOINS, MISSING_WORD, ownValue } from '@inregister/definition';
 import type { Bind, Definition, Formatter, FormatterKind, Schema } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -186,7 +186,7 @@ export function formPickerOf(values: Readonly<Record<string, unknown>>): string 
 export function shownAsPlace(definition: Definition, value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return false;
   const name = (value as { as?: unknown }).as;
-  return typeof name === 'string' && definition.formatters?.[name]?.kind === 'ordinal';
+  return typeof name === 'string' && ownValue(definition.formatters, name)?.kind === 'ordinal';
 }
 
 /**
@@ -202,7 +202,7 @@ export function wordsPickedByPlace(definition: Definition): Set<string> {
       const values = record['values'];
       if (typeof record['$word'] === 'string' && record['select'] === undefined && typeof values === 'object' && values !== null) {
         const pick = formPickerOf(values as Record<string, unknown>);
-        if (pick !== undefined && shownAsPlace(definition, (values as Record<string, unknown>)[pick])) found.add(record['$word']);
+        if (pick !== undefined && shownAsPlace(definition, ownValue(values as Record<string, unknown>, pick))) found.add(record['$word']);
       }
       for (const inner of Object.values(record)) walk(inner);
     }
