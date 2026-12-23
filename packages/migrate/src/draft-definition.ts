@@ -11,11 +11,13 @@ import type { CardDraft } from './cards.ts';
 import { composeTodo, draftCompositions } from './compose.ts';
 import type { CompositionDraft } from './compose.ts';
 import { libraryUsesIn, localValuesIn, matchUses, readMatches, stateTodo, swapTodo } from './libraries.ts';
-import { callsJson, callsLeftOut, draftCalls, readSources } from './contract.ts';
+import { redact } from './address.ts';
+import { readApi } from './api.ts';
+import { callsJson, callsLeftOut, draftCalls } from './contract.ts';
 import type { CallDraft } from './contract.ts';
 import { draftWords } from './draft.ts';
 import type { FindingsFile } from './findings.ts';
-import { filesUnder, findReleases, importSourceFolders, isInside, isSource, libraryFolder, ProjectError, projectLines, readProjectConfig, tokenFiles } from './project.ts';
+import { filesUnder, findReleases, importSourceFolders, isApiSource, isInside, isSource, laravelComposer, libraryFolder, pathAliases, ProjectError, projectLines, readProjectConfig, tokenFiles } from './project.ts';
 import { raiseToFloors, readMuiThemes, readThemeSettings } from './mui-theme.ts';
 import type { Raised, ThemeSetting } from './mui-theme.ts';
 import { callTodo, componentTodo, makeTodo, todoMarkdown } from './todo.ts';
@@ -80,7 +82,9 @@ function write(file: string, text: string): void {
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 /** Writes a draft definition from a scan and the project it scanned, then runs the check on it and writes what it refuses as a to-do list. */
-export function draftDefinition(file: FindingsFile, options: DraftOptions): DraftResult {
+export function draftDefinition(scanned: FindingsFile, options: DraftOptions): DraftResult {
+  // An address with a password or a key in it is never carried into what is written, even from an older scan.
+  const file: FindingsFile = { ...scanned, findings: scanned.findings.map(f => (f.kind === 'hand-written-call' ? { ...f, what: redact(f.what) } : f)) };
   const project = resolve(options.project);
   const out = resolve(options.out);
   if (!existsSync(project)) throw new ProjectError(`There is no project folder at ${project}.`);
@@ -119,9 +123,14 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   const cards = matchCards(readLibrary(libraryPaths), list);
   mkdirSync(join(out, 'atoms'), { recursive: true });
 
-  // Contract: RTK Query endpoints and calls the scan found written by hand.
+  // Contract: the calls read from the site's own API layer, and those the scan found written by hand.
+  const api = readApi(
+    filesUnder(project, isApiSource).map(path => ({ file: relative(project, path), text: readFileSync(path, 'utf8') })),
+    pathAliases(project).map(alias => ({ prefix: alias.prefix, folders: alias.folders.map(folder => relative(project, folder)) })),
+    laravelComposer(project),
+  );
   const readLines = (path: string): readonly string[] | undefined => projectLines(project, path);
-  const calls = draftCalls(readSources(filesUnder(project, isSource)), file, readLines);
+  const calls = draftCalls(api.calls, file, readLines);
   const callsNotDrafted = callsLeftOut(file, readLines);
   write(join(out, 'contract', 'calls.json'), json(callsJson(calls)));
 
@@ -148,7 +157,7 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   const problems = check(loadDefinition(out));
   // shadcn/ui and MUI components the site uses, and the recipe that stands in for each. The mapping is the recipes' own matches.
   const swaps = options.recipes === undefined ? [] : matchUses(filesUnder(project, isSource).flatMap(path => libraryUsesIn(relative(project, path), readFileSync(path, 'utf8'))), readMatches(resolve(options.recipes)));
-  const todo = [...makeTodo(problems, file), ...swapTodo(swaps), ...stateTodo(options.recipes === undefined ? [] : filesUnder(project, isSource).flatMap(path => localValuesIn(relative(project, path), readFileSync(path, 'utf8')))), ...composeTodo(compositions, file), ...callTodo(callsNotDrafted), ...componentTodo(cards, file, path => relative(project, path))].sort(
+  const todo = [...makeTodo(problems, file), ...swapTodo(swaps), ...stateTodo(options.recipes === undefined ? [] : filesUnder(project, isSource).flatMap(path => localValuesIn(relative(project, path), readFileSync(path, 'utf8')))), ...composeTodo(compositions, file), ...callTodo(callsNotDrafted), ...api.items, ...componentTodo(cards, file, path => relative(project, path))].sort(
     (a, b) => b.clears - a.clears || b.where.length - a.where.length || a.code.localeCompare(b.code),
   );
   write(join(out, 'TODO.md'), todoMarkdown(todo));

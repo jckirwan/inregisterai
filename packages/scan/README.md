@@ -12,6 +12,8 @@ Scan a React codebase for design-system drift. It reads your code as text and te
 - accessibility gaps, such as an unlabelled field
 - host overrides: your own CSS restyling a shared component, or setting a design token, from outside the one place that holds it (when you name the components and tokens)
 
+It also says in one line how the code reaches its backend, such as `axios, TanStack Query`.
+
 Nothing is uploaded. It needs no install and no account.
 
 ## Run it
@@ -182,6 +184,7 @@ Two settings make that kind steadier for a ratchet. `copies.minWords` is the sma
 | `fromSharedList` | Of the controls and sections on screen, the share that come from your shared components, from 0 to 1 |
 | `colours` | Distinct colours typed in, and how many groups of near-identical ones there are |
 | `allowedOverrides[]` | Host rules your settings keep on purpose: `file`, `line`, `selector` and `reason`. Left out when there are none |
+| `apiTools[]` | The tools seen reaching a backend, such as `axios` or `RTK Query`. Left out when none is seen |
 
 The kinds are `hand-rolled-control`, `typed-in-colour`, `typed-in-words`, `hand-written-call`, `likely-copy`, `accessibility-gap`, `overrides`, `hand-rolled-overlay` (a dialog put on screen by hand), `hand-rolled-behaviour` (Escape, arrow or Tab keys handled in code), `local-ui-state` (open, shown or selected state held by hand) and `hand-formatted-value` (money, numbers, dates or lists formatted in code, digits chosen with `toFixed`, or a unit such as `%`, `$` or `h` joined to a value by hand).
 

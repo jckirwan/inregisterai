@@ -114,12 +114,34 @@ The draft is built on the product's release, so `find` and `get` on it see the r
 | `words/en.json` | Words typed into screens, with keys like `invite-modal.send-invite`. Words the scan cut short are read back in full from the source. Words that cannot be read back exactly, such as words with a value in the middle, are left out |
 | `blocks/` | Empty. The shared library's exports (`--library`, or the config's package entries and the folders its `shared.importSources` name: a relative path, an alias from the tsconfig, or `@/` and `~/` for `src/`) are matched with `find` against the release's shared list, or `--against` a definition. A match uses the shared block. Everything else goes on the to-do list, because a card that points at a React component can never pass the check |
 | `compositions/` | One composition for each file where the scan found an overlay, key handling or local state done by hand, never a new coded block. A hand-built overlay becomes an `overlay` with the handles `window` and `title` and the `dismiss` and `trap-focus` behaviours. State held by hand becomes a value under `local`. Behaviours the scan saw with no overlay to hold them, and values formatted in code (the content layer's formatters are not built yet), go on the to-do list as `behaviour` and `format` items |
-| `contract/calls.json` | RTK Query endpoints in the source, and calls the scan found written by hand. When the scan kept no address for a call, it is read again from the call's line in the source; a call whose address is held in a name goes on the to-do list (code `call`) with the reason |
+| `contract/calls.json` | RTK Query endpoints, calls on axios and ofetch instances and `@wordpress/api-fetch`, and calls the scan found written by hand: each with its method, its path and what fills the blanks in the path. See [How a site reaches its backend](#how-a-site-reaches-its-backend). When the scan kept no address for a call, it is read again from the call's line in the source; a call that cannot be read with certainty goes on the to-do list with the reason |
 | `TODO.md`, `todo.json` (`swap` items) | With `--recipes recipes`, the shadcn/ui and MUI components the site imports (`@/components/ui/*`, any alias, and `@mui/material`) are matched to the recipe that stands in for each, from the `matches` in every `recipe.json`, and listed as `swap` items, most uses first. A use no recipe covers is listed too. Nothing is rewritten, and no number from either library is read: a site's own theme is its own |
 | `brands/draft.css` (MUI theme) | The values a site gives `createTheme` or `extendTheme` (`palette` colours, `typography.fontFamily` and `fontSize`, `shape.borderRadius`) are read from its own source into brand settings, in a section that says where each came from. Only literals the site wrote are read: a variable or a call is skipped, a dark theme is left out, and MUI's defaults are never filled in. A setting the token files already give stays. A value under a floor (words under 4.5 to 1 on the page or a raised surface, an edge under 3 to 1, body text under 14px) is raised to the nearest value that passes, and the draft and the command name each one |
-| `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), and each hand-written call that could not be drafted (code `call`), most findings first. Each item points at real findings |
+| `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), each hand-written call that could not be drafted (code `call`), and each way the site reaches its backend (code `api`), most findings first. Each item points at real findings, and an `api` item at places in the source |
 
 The draft will not pass the check yet. The to-do list is the way there.
+
+## How a site reaches its backend
+
+The draft reads the site's imports and calls, and puts one `api` item on the to-do list for each recipe that applies:
+
+| Seen | Recipe |
+|---|---|
+| RTK Query | `api-rtk-query` |
+| Redux thunks (`createAsyncThunk`, `redux-thunk`) | `api-redux` |
+| Apollo Client | `api-apollo` |
+| urql, graphql-request, a GraphQL document or a `/graphql` address | `api-graphql` |
+| TanStack Query, SWR, ofetch and `$fetch` | `api-query-functions` |
+| axios | `api-axios` |
+| Pinia stores that fetch | `api-vue` |
+| Inertia, `laravel-vite-plugin`, the Sanctum cookie call, or a `composer.json` (in the folder or the one above) that requires `laravel/framework` | `api-laravel` |
+| The WordPress REST API (`/wp-json/`, `rest_route=`, `@wordpress/api-fetch`, `wpapi`) | `api-wordpress` |
+| MSAL, next-auth, OpenID Connect libraries | `sign-in-oidc` |
+| passport-saml and other SAML libraries | `sign-in-saml` |
+
+Only what is certain goes into the contract. A call whose method or address is not written out, an address joined to a value with `+`, and an endpoint that runs its own function are listed with the reason. So are query values and body fields, because their types are not known. GraphQL operations are listed as reads and writes, and are not written into the contract yet. When the site names one backend address, the item says to give it to `createClient` as `baseUrl`. When it names more than one, those calls are listed, to be added as APIs in `contract/apis.json`.
+
+No header, token or password is copied from the source. A call whose address carries a name and a password, or a part that looks like a key, is left out of the contract.
 
 ## Fix what has one right answer
 
