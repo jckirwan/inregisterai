@@ -71,6 +71,10 @@ describe('a container takes a frame step and padding per screen (#127)', () => {
     for (const one of ['ir-paddinginline-2', 'ir:md:ir-paddinginline-4', 'ir:2xl:ir-paddinginline-6']) expect(seen.layout['containerFrame']).toContain(one);
   });
 
+  test('a step between two others is taken per screen as well (#369)', () => {
+    for (const one of ['ir-paddingblock-2-5', 'ir:md:ir-paddingblock-3-5', 'ir-paddinginline-2', 'ir:md:ir-paddinginline-1-5']) expect(seen.layout['containerHalfSteps']).toContain(one);
+  });
+
   test('a value that is not steps per screen adds nothing', () => {
     expect((seen.layout['containerBadSteps'] ?? []).filter(one => one.includes('padding'))).toEqual([]);
   });

@@ -62,6 +62,7 @@ const layout = {
   columnsFrame: classes(block('columns', { columns: '1 md:2', frame: 'wide', gap: '2 lg:4', paddinginline: '3 md:5' })),
   containerDefault: classes(block('container')),
   containerFrame: classes(block('container', { frame: 'narrow', paddinginline: '2 md:4 2xl:6' })),
+  containerHalfSteps: classes(block('container', { paddingblock: '2-5 md:3-5', paddinginline: '2 md:1-5' })),
   containerBadSteps: classes(block('container', { paddinginline: '2 md:20px' })),
   textDefault: classes(block('text', { text: 'words' }).querySelector('p')),
   textNarrow: classes(block('text', { text: 'words', measure: 'narrow' }).querySelector('p')),

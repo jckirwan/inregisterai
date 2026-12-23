@@ -154,6 +154,26 @@ describe('small looks of the controls (issue 369)', () => {
     await page.close();
   });
 
+  test('a row with no density leaves the density of a button in it, whichever is drawn first', async () => {
+    const page = await open('plain');
+    const kept = await page.evaluate(() => {
+      const place = document.querySelector('[data-brand]')!;
+      const button = document.createElement('ir-button');
+      button.setAttribute('label', 'Save');
+      button.setAttribute('density', 'compact');
+      place.append(button);
+      const row = document.createElement('ir-row');
+      row.append(button);
+      place.append(row);
+      const has = () => button.querySelector('button')!.classList.contains('ir-density-compact');
+      const first = has();
+      row.setAttribute('density', 'roomy');
+      return [first, button.querySelector('button')!.classList.contains('ir-density-roomy')];
+    });
+    expect(kept).toEqual([true, true]);
+    await page.close();
+  });
+
   test('with nothing set, each draws as before', async () => {
     const page = await open('plain');
     const surface = await style(page, '[data-brand]', '--color-surface');

@@ -195,6 +195,7 @@ export abstract class IrBlock extends HTMLElement {
   protected readonly handsOn: boolean = false;
 
   #guarded = false;
+  #dressed = false;
   #reasonId = '';
   #tap = '';
 
@@ -221,16 +222,21 @@ export abstract class IrBlock extends HTMLElement {
     }
     // Most blocks in a long list declare neither, and are not searched for controls (issue 362).
     if (!own.includes('density') && !own.includes('disabled')) return;
+    const step = own.includes('density') ? this.scaleStep('density', '') : '';
+    const off = own.includes('disabled') && this.flag('disabled');
+    // Nor is one that has no step and is not disabled, and never was: there is nothing to put on it or take off.
+    this.#dressed ||= step !== '' || off;
+    if (!this.#dressed) return;
     const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea')];
     if (own.includes('density')) {
-      const step = this.scaleStep('density', '');
       for (const control of controls) {
         for (const name of [...control.classList].filter(one => one.startsWith('ir-density-'))) control.classList.remove(name);
         if (step !== '') control.classList.add(`ir-density-${step}`);
       }
     }
     if (!own.includes('disabled')) return;
-    if (!this.#guarded) {
+    // Listened for from the first time it is disabled: a long table has hundreds of buttons that never are.
+    if (off && !this.#guarded) {
       this.#guarded = true;
       // Captured on the block, so a press or a key is stopped before it reaches the control or anything listening to it.
       for (const type of ['click', 'keydown', 'mousedown', 'beforeinput', 'paste', 'drop']) {
@@ -252,7 +258,6 @@ export abstract class IrBlock extends HTMLElement {
         }, true);
       }
     }
-    const off = this.flag('disabled');
     const reason = this.getAttribute('reason') ?? '';
     let note = this.querySelector<HTMLElement>(':scope > [data-ir-reason]');
     if (off && reason !== '') {
@@ -371,15 +376,15 @@ export abstract class IrBlock extends HTMLElement {
   }
 
   /**
-   * The classes for a step given per screen, such as `"5 lg:6"`: step 5, then step 6 from Tailwind's lg screen up (0040).
+   * The classes for a step given per screen, such as `"5 lg:6"`: step 5, then step 6 from Tailwind's lg screen up (0040). A step may be one between, such as `2-5`.
    * The brand stylesheet has a class for each step at each screen size. Anything that is not steps and screen sizes adds nothing.
    */
   protected perScreen(name: string): string {
     const parts = (this.getAttribute(name) ?? '').trim().split(/\s+/);
     const [first = '', ...rest] = parts;
-    const plain = /^(\d+|[a-z][a-z0-9]*(-[a-z0-9]+)*)$/;
+    const plain = /^(\d+(?:-\d+)?|[a-z][a-z0-9]*(-[a-z0-9]+)*)$/;
     if (rest.length === 0 || !plain.test(first)) return '';
-    const sized = rest.map(part => /^(sm|md|lg|xl|2xl):(\d+|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/.exec(part));
+    const sized = rest.map(part => /^(sm|md|lg|xl|2xl):(\d+(?:-\d+)?|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/.exec(part));
     if (sized.some(match => match === null)) return '';
     return [`ir-${name}-${first}`, ...sized.map(match => `ir:${match?.[1] ?? ''}:ir-${name}-${match?.[2] ?? ''}`)].join(' ');
   }

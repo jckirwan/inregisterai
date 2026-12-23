@@ -27,6 +27,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- **A button keeps its own `density` inside a `row` with none** (#369). The row could take the step's height off it, depending on which was drawn first.
+- **A step between two others works per screen** (#369), such as `"2-5 md:3"`. The check took it and nothing was drawn.
 - **An empty `field-error` draws nothing** (#369). It drew its symbol, and took a line's height, with nothing to say.
 
 ## 0.12.0 - 2026-12-23
