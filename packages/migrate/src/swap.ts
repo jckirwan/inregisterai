@@ -226,6 +226,8 @@ interface File {
   readonly imported: ReadonlyMap<string, string>;
   /** Whether the site's own file for this part was read and draws no heading. */
   readonly noHeading: (part: string) => boolean;
+  /** Whether the site's own file for this component gives the prop a default of its own. */
+  readonly ownDefault: (prop: string) => boolean;
 }
 
 /** What one use becomes: the spans it replaces, and the imported names that may no longer be needed. */
@@ -348,7 +350,11 @@ function mapProps(file: File, tag: Tag, rule: SwapRule, skip: string | undefined
     if (step === undefined || !/^\d+$/.test(step)) return { reason: `A Stack with no ${prop} has no gap, and no brand space step measures 0px, so the use is left alone.` };
     out.push(`${map.to}="${step}"`);
   }
-  for (const [prop, map] of Object.entries(rule.attributes)) if (!seen.has(prop) && map.whenAbsent !== undefined) out.push(...written(map, map.whenAbsent));
+  for (const [prop, map] of Object.entries(rule.attributes)) {
+    if (seen.has(prop) || map.whenAbsent === undefined) continue;
+    if (map.ownDefault === true && file.ownDefault(prop)) return { reason: `The site's own component gives ${prop} a default of its own, so what one with no ${prop} does is not certain, and the use is left alone.` };
+    out.push(...written(map, map.whenAbsent));
+  }
   for (const [k, v] of Object.entries(rule.set ?? {})) out.push(`${k}="${v}"`);
   // The elements stand in the order the rule names the props, whatever order the source wrote them in.
   const order = Object.keys(rule.attributes);
@@ -627,9 +633,13 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
   const react = context.react ?? reactMajor(project);
   const ctx: SwapContext = { ...(spacingPx === undefined ? {} : { spacingPx }), ...(react === undefined ? {} : { react }) };
   /** The site's own files for one shadcn/ui module, such as `components/ui/card.tsx`, say what each part draws. */
-  const drawsNoHeading = (module: string, part: string): boolean => {
+  const ownFiles = (module: string): { text: string }[] => {
     const base = /(?:^|\/)(components\/ui\/[\w-]+)$/.exec(module)?.[1];
-    const own = base === undefined ? [] : sources.filter(s => relative(project, s.path).split('\\').join('/').replace(/\.[jt]sx?$/, '').endsWith(base));
+    return base === undefined ? [] : sources.filter(s => relative(project, s.path).split('\\').join('/').replace(/\.[jt]sx?$/, '').endsWith(base));
+  };
+  const setsDefault = (module: string, prop: string): boolean => ownFiles(module).some(({ text }) => new RegExp(`(?<![\\w.-])${escape(prop)}\\s*=\\s*(?:\\{[^}\n]*)?["']|(?<![\\w.-])${escape(prop)}\\s*=\\s*["']`).test(text));
+  const drawsNoHeading = (module: string, part: string): boolean => {
+    const own = ownFiles(module);
     return (
       own.length > 0 &&
       own.every(({ text }) => {
@@ -663,7 +673,7 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
       // Its parts are the other names from the same place: one file of shadcn/ui, or MUI names that start with its own.
       const family = new Map(uses.filter(u => u.library === entry.use.library && u.name !== entry.use.name && (u.library === 'shadcn' ? u.module === entry.use.module : u.name.startsWith(entry.use.name))).map(u => [u.local ?? u.name, u.name]));
       const labels = new Map(uses.filter(u => u.library === entry.use.library).map(u => [u.name, u.local ?? u.name]));
-      const reading: File = { noHeading: part => drawsNoHeading(entry.use.module, part), text, typed: /\.tsx?$/.test(file), labels, context: ctx, steps, family, root: name, imported: new Map(uses.filter(u => u.library === entry.use.library).map(u => [u.local ?? u.name, u.name])) };
+      const reading: File = { noHeading: part => drawsNoHeading(entry.use.module, part), ownDefault: prop => setsDefault(entry.use.module, prop), text, typed: /\.tsx?$/.test(file), labels, context: ctx, steps, family, root: name, imported: new Map(uses.filter(u => u.library === entry.use.library).map(u => [u.local ?? u.name, u.name])) };
       const opening = new RegExp(`<${escape(name)}(?=[\\s/>])`, 'g');
       for (let m = opening.exec(text); m !== null; m = opening.exec(text)) {
         const rule = entry.swap;

@@ -119,6 +119,15 @@ describe('a shadcn/ui Button with no type sends the form it is in, so the atom s
   });
 });
 
+describe('a site whose own Button is type="button" unless told', () => {
+  test.each(['type = "button"', 'type={props.type ?? "button"}', "type={type || 'button'}"])('%s: one with no type stays', own => {
+    stays(shadcn('Button', '<Button>Go</Button>'), 'type', { 'components/ui/button.tsx': `export const Button = ({ ...props }) => <button ${own} />;\n` });
+  });
+  test('one that says submit still moves', () => {
+    moves(shadcn('Button', '<Button type="submit">Go</Button>'), 'submits="true"', { 'components/ui/button.tsx': 'export const Button = ({ type = "button" }) => null;\n' });
+  });
+});
+
 describe('a click handler that does not read the event moves to the press', () => {
   test.each(['() => close()', 'async () => { await save(); }', '() => setOpen(true)'])('onClick={%s}', handler => {
     moves(shadcn('Button', `<Button type="button" onClick={${handler}}>Go</Button>`), `onpress={${handler}}`);

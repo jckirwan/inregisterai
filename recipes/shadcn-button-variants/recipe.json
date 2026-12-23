@@ -58,7 +58,8 @@
             "nothing": [
               "button"
             ],
-            "whenAbsent": "true"
+            "whenAbsent": "true",
+            "ownDefault": true
           },
           "onClick": {
             "to": "onpress",

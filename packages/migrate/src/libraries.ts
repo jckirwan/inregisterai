@@ -81,6 +81,8 @@ export interface SwapAttribute {
   readonly scale?: 'spacing';
   /** The value written when the prop is absent, where the library's default look is not the atom's. */
   readonly whenAbsent?: string;
+  /** `whenAbsent` speaks for the library's own component. A site whose copy gives the prop a default of its own is left alone. */
+  readonly ownDefault?: boolean;
   /** The prop goes and nothing is written: any value of it, or only the values listed, as written in the source. */
   readonly drop?: 'any' | readonly string[];
   /** A string, copied: a literal, or an expression that can only be a string. */
@@ -200,7 +202,7 @@ export function readSwapRule(raw: unknown, variants?: unknown): SwapRule | undef
     if (one.whenAbsent !== undefined && (typeof one.whenAbsent !== 'string' || !VALUE.test(one.whenAbsent))) return undefined;
     const looks = one.variant === true ? looksOf(variants, [...Object.values(values), ...(typeof one.whenAbsent === 'string' ? [one.whenAbsent] : [])]) : undefined;
     if (one.variant === true && looks === undefined) return undefined;
-    attributes[prop] = { to: one.to, ...(child === undefined ? {} : { child }), ...(extra.copy === true ? { copy: true } : {}), ...(extra.number === true ? { number: true } : {}), ...(Object.keys(also).length === 0 ? {} : { also }), ...(extra.nothing === undefined ? {} : { nothing: extra.nothing as string[] }), ...(typeof extra.state === 'string' ? { state: extra.state } : {}), ...(extra.handler === undefined ? {} : { handler: extra.handler as 'input' | 'value' | 'second' | 'press' }), ...(looks === undefined ? {} : { variant: true, looks }), ...(one.scale === 'spacing' ? { scale: 'spacing' as const } : {}), ...(one.values === undefined ? {} : { values }), ...(one.flag === true ? { flag: true } : {}), ...(typeof one.whenAbsent === 'string' ? { whenAbsent: one.whenAbsent } : {}) };
+    attributes[prop] = { to: one.to, ...((one as { ownDefault?: unknown }).ownDefault === true ? { ownDefault: true } : {}), ...(child === undefined ? {} : { child }), ...(extra.copy === true ? { copy: true } : {}), ...(extra.number === true ? { number: true } : {}), ...(Object.keys(also).length === 0 ? {} : { also }), ...(extra.nothing === undefined ? {} : { nothing: extra.nothing as string[] }), ...(typeof extra.state === 'string' ? { state: extra.state } : {}), ...(extra.handler === undefined ? {} : { handler: extra.handler as 'input' | 'value' | 'second' | 'press' }), ...(looks === undefined ? {} : { variant: true, looks }), ...(one.scale === 'spacing' ? { scale: 'spacing' as const } : {}), ...(one.values === undefined ? {} : { values }), ...(one.flag === true ? { flag: true } : {}), ...(typeof one.whenAbsent === 'string' ? { whenAbsent: one.whenAbsent } : {}) };
   }
   const set = fixedOf(r.set);
   if (set === undefined) return undefined;
