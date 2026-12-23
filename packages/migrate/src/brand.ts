@@ -5,8 +5,47 @@ import { plainPath } from './mui-theme.ts';
 import type { Raised, ThemeSetting } from './mui-theme.ts';
 import type { FindingsFile } from './findings.ts';
 
-const DECLARATION = /(--[\w-]+)\s*:\s*([^;{}]+);/g;
+const DECLARATION = /^\s*(--[\w-]+)\s*:\s*([^{}]+)$/;
 const IMPORT = /@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?[^;]*;/g;
+
+/** Where a rule applies: the whole site, one part of it, or another look of it, such as dark or print, which is never the brand. */
+type Scope = 'site' | 'part' | 'other';
+
+/** The scope of the rule a prelude opens, inside a rule of scope `within`. */
+function scopeOf(prelude: string, within: Scope): Scope {
+  if (within === 'other') return 'other';
+  const text = prelude.trim().toLowerCase().replace(/:not\([^()]*\)/g, '');
+  // One selector of a list that is not dark is enough: `:root, .dark` sets the ordinary look too.
+  const ordinary = text.split(',').map(one => one.trim()).filter(one => !/(?:^|[^a-z])(?:dark|night)(?![a-z])/.test(one) && !/^@media\b.*\bprint\b/.test(one));
+  if (ordinary.length === 0) return 'other';
+  if (/^@(?:layer|theme|supports)\b/.test(text)) return within;
+  return within === 'site' && ordinary.some(one => /^(?::root|:host|html|body|\*|&)$/.test(one)) ? 'site' : 'part';
+}
+
+/** Every custom property a sheet sets, in order, with the scope it is set in. Text in quotes is never taken for a rule. */
+function declarations(css: string): { name: string; value: string; scope: Scope }[] {
+  const found: { name: string; value: string; scope: Scope }[] = [];
+  const open: Scope[] = [];
+  let from = 0;
+  const end = (at: number): void => {
+    const m = DECLARATION.exec(css.slice(from, at));
+    if (m !== null) found.push({ name: m[1] ?? '', value: (m[2] ?? '').trim(), scope: open.at(-1) ?? 'site' });
+  };
+  for (let at = 0; at < css.length; at++) {
+    const c = css[at];
+    if (c === '"' || c === "'") {
+      for (at++; at < css.length && css[at] !== c && css[at] !== '\n'; at++) if (css[at] === '\\') at++;
+    } else if (c === '{') {
+      open.push(scopeOf(css.slice(from, at), open.at(-1) ?? 'site'));
+      from = at + 1;
+    } else if (c === ';' || c === '}') {
+      end(at);
+      if (c === '}') open.pop();
+      from = at + 1;
+    }
+  }
+  return found;
+}
 
 /** The files an `@import` names on this machine: a path starting with `.` or `/`. A web address or a package name is not followed. */
 function localImport(from: string, target: string): string | undefined {
@@ -19,10 +58,12 @@ function localImport(from: string, target: string): string | undefined {
 /**
  * Every custom property the token CSS sets, and every file that was read to find them.
  * A local `@import` is followed, once for each file, and what it brings in comes before the file's own settings, as in a browser.
- * A later setting wins over an earlier one.
+ * A later setting wins over an earlier one. What the site sets for itself wins over what it sets for one part, and what it
+ * sets for another look, such as dark or print, is left out: a brand is one look, the ordinary one.
  */
 export function readTokenFiles(files: readonly string[]): { tokens: Map<string, string>; read: string[] } {
-  const tokens = new Map<string, string>();
+  const site = new Map<string, string>();
+  const part = new Map<string, string>();
   const read: string[] = [];
   const seen = new Set<string>();
   const visit = (file: string): void => {
@@ -37,16 +78,14 @@ export function readTokenFiles(files: readonly string[]): { tokens: Map<string, 
       if (next !== undefined) visit(next);
     }
     const own = text.replace(IMPORT, '');
-    DECLARATION.lastIndex = 0;
-    for (let m = DECLARATION.exec(own); m !== null; m = DECLARATION.exec(own)) {
-      const value = (m[2] ?? '').trim();
+    for (const { name, value, scope } of declarations(own)) {
       // A value with a comment mark left in it (the comments were taken out above, so it is unclosed or stray) could open or close a
       // comment in a file written from it. It is refused here, so tokens, mapped names and fix all get the same guarantee.
-      if (!/\/\*|\*\//.test(value)) tokens.set(m[1] ?? '', value);
+      if (scope !== 'other' && !/\/\*|\*\//.test(value)) (scope === 'site' ? site : part).set(name, value);
     }
   };
   for (const file of files) visit(file);
-  return { tokens, read };
+  return { tokens: new Map([...part, ...site]), read };
 }
 
 /** Every custom property the token CSS sets, following local imports. A later file wins over an earlier one. */

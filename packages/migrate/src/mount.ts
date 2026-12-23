@@ -25,6 +25,9 @@ const LOCKS: readonly (readonly [file: string, manager: Manager])[] = [
   ['bun.lockb', 'bun'],
 ];
 
+/** The lockfile a package manager starts when there is none. */
+const newLock = (manager: Manager): string => LOCKS.find(([, of]) => of === manager)![0];
+
 export interface Mount {
   /** The mount folder, from the site's root, with forward slashes. */
   readonly folder: string;
@@ -32,8 +35,8 @@ export interface Mount {
   readonly typescript: boolean;
   /** How the release is added, or undefined when the site already has it installed. */
   readonly install?: { readonly manager: Manager; readonly spec: string; readonly files: readonly string[] };
-  /** The entry this run adds the import to, with what it will hold. */
-  readonly entry?: { readonly file: string; readonly before: string; readonly after: string; readonly added: readonly string[] };
+  /** The entry this run adds the import to. `into` adds it to the entry's text, as the run's other changes leave that. */
+  readonly entry?: { readonly file: string; readonly before: string; readonly into: (text: string) => string; readonly added: readonly string[] };
   /** The lines the person adds, when the entry is not certain. */
   readonly byHand: readonly string[];
   /** The atoms the folder imports, by name. */
@@ -60,7 +63,7 @@ function readPackage(root: string): Pack | undefined {
   }
 }
 
-/** The package manager the site uses, by its lockfile, here or in a folder above it (a workspace). */
+/** The package manager the site uses, by its lockfile, here or in a folder above it (a workspace), named from the site. */
 export function packageManager(root: string, pack: Pack): { manager: Manager; lock?: string } | { why: string } {
   const named = /^(npm|pnpm|yarn|bun)@/.exec(pack.packageManager ?? '')?.[1] as Manager | undefined;
   for (let folder = resolve(root); ; folder = dirname(folder)) {
@@ -69,7 +72,7 @@ export function packageManager(root: string, pack: Pack): { manager: Manager; lo
       const managers = [...new Set(locks.map(([, manager]) => manager))];
       const lock = locks.find(([, manager]) => manager === (named ?? managers[0]));
       if (lock === undefined || (managers.length > 1 && named === undefined)) return { why: `There are lockfiles of ${managers.join(' and ')}, so the package manager is not certain.` };
-      return { manager: lock[1], ...(folder === resolve(root) ? { lock: lock[0] } : {}) };
+      return { manager: lock[1], lock: shown(resolve(root), join(folder, lock[0])) };
     }
     if (existsSync(join(folder, '.git')) || dirname(folder) === folder) return { manager: named ?? 'npm' };
   }
@@ -113,6 +116,14 @@ export function inMountFolder(root: string, file: string): boolean {
   return ['src/inregister', 'inregister'].some(folder => file.startsWith(`${folder}/`) && ['mount.ts', 'mount.tsx', 'mount.js', 'mount.jsx'].some(name => existsSync(join(root, folder, name)) && readFileSync(join(root, folder, name), 'utf8').startsWith(OURS)));
 }
 
+/** The release's folder, where the site would resolve it from: its own `node_modules`, or one above it in a workspace. */
+export function installedRelease(root: string, names: readonly string[] = [PACKAGE]): string | undefined {
+  for (let folder = resolve(root); ; folder = dirname(folder)) {
+    const found = names.map(name => join(folder, 'node_modules', ...name.split('/'))).find(path => existsSync(join(path, 'package.json')));
+    if (found !== undefined || dirname(folder) === folder) return found;
+  }
+}
+
 /** The atoms the folder of an earlier run imports already. */
 const imported = (text: string): string[] => [...text.matchAll(/release\/blocks\/([a-z0-9-]+)'/g)].map(match => match[1]!);
 
@@ -136,13 +147,12 @@ export function planMount(root: string, atoms: readonly string[], options: Mount
   if (!again && own.some(file => /['"](?:@inregister(?:ai)?\/release|[^'"\n]*inregister[^'"\n]*\/web\/)/.test(readFileSync(file, 'utf8'))))
     return { why: 'The site imports the release itself already, so how it mounts it is left as it is.' };
 
-  const installed = existsSync(join(root, 'node_modules', ...PACKAGE.split('/'), 'package.json'));
   let install: Mount['install'];
-  if (!installed) {
+  if (installedRelease(root) === undefined) {
     const found = packageManager(root, pack);
     if ('why' in found) return { why: found.why };
     const from = options.releasePackage === undefined ? `npm:@inregisterai/release@${RELEASE_VERSION}` : `file:${resolve(options.releasePackage)}`;
-    install = { manager: found.manager, spec: `${PACKAGE}@${from}`, files: ['package.json', ...(found.lock === undefined ? [] : [found.lock])] };
+    install = { manager: found.manager, spec: `${PACKAGE}@${from}`, files: ['package.json', found.lock ?? newLock(found.manager)] };
   }
 
   const define = `${folder}/${framework === 'next' ? `define.${typescript ? 'ts' : 'js'}` : main.slice(folder.length + 1)}`;
@@ -157,9 +167,9 @@ export function planMount(root: string, atoms: readonly string[], options: Mount
   if (file !== undefined) {
     const before = readText(root, file);
     if (!holds(before)) {
-      if (framework !== 'next') entry = { file, before, after: withImport(before, line(file)), added: [line(file)] };
+      if (framework !== 'next') entry = { file, before, into: text => withImport(text, line(file)), added: [line(file)] };
       else if (before.split('</body>').length === 2)
-        entry = { file, before, after: withImport(before.replace(/([ \t]*)<\/body>/, (_all, indent: string) => `${indent}  <InRegisterAiMount />\n${indent}</body>`), line(file)), added: [line(file), '<InRegisterAiMount />   (just before </body>)'] };
+        entry = { file, before, into: text => withImport(text.replace(/([ \t]*)<\/body>/, (_all, indent: string) => `${indent}  <InRegisterAiMount />\n${indent}</body>`), line(file)), added: [line(file), '<InRegisterAiMount />   (just before </body>)'] };
     }
   }
   if (entry === undefined && !own.some(path => holds(readFileSync(path, 'utf8'))))
@@ -190,17 +200,8 @@ export function mountFiles(mount: Mount): Map<string, string> {
   ]);
 }
 
-/** Yarn 2 and later write `__metadata:` in their lockfile, and take other flags than Yarn 1. */
-function newerYarn(root: string): boolean {
-  for (let folder = resolve(root); ; folder = dirname(folder)) {
-    const lock = join(folder, 'yarn.lock');
-    if (existsSync(join(folder, '.yarnrc.yml')) || (existsSync(lock) && readFileSync(lock, 'utf8').includes('__metadata:'))) return true;
-    if (existsSync(lock) || existsSync(join(folder, '.git')) || dirname(folder) === folder) return false;
-  }
-}
-
 /** One exact version, and no install script of any package: the release has none, and this run does not start the others. */
-export function installArgs(root: string, install: NonNullable<Mount['install']>): string[] {
+export function installArgs(install: NonNullable<Mount['install']>, yarn?: number): string[] {
   switch (install.manager) {
     case 'npm':
       return ['install', '--save-exact', '--ignore-scripts', install.spec];
@@ -209,19 +210,46 @@ export function installArgs(root: string, install: NonNullable<Mount['install']>
     case 'bun':
       return ['add', '--exact', '--ignore-scripts', install.spec];
     case 'yarn':
-      return ['add', '--exact', newerYarn(root) ? '--mode=skip-build' : '--ignore-scripts', install.spec];
+      return ['add', '--exact', yarn === 1 ? '--ignore-scripts' : '--mode=skip-build', install.spec];
+  }
+}
+
+/**
+ * The major version of the very yarn that will run. Yarn 1 does not know `--mode` and runs install scripts all the same, so
+ * the flag is chosen by what runs and not by the site's files. Asking may start a yarn the site ships, so only after the yes.
+ */
+function yarnMajor(root: string, program: string): number | undefined {
+  try {
+    const said = execFileSync(program, ['--version'], { cwd: root, env: programEnv(root), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60_000 });
+    const major = /^(\d+)\.\d+\.\d+\S*$/.exec(said.trim())?.[1];
+    // `yarn add --mode` came with Yarn 3.
+    return major === undefined || major === '0' || major === '2' ? undefined : Number(major);
+  } catch {
+    return undefined;
   }
 }
 
 /** Adds the release with the site's own package manager. Every part is one argument; there is no shell. */
 export function installRelease(root: string, install: NonNullable<Mount['install']>): void {
-  // The package manager writes these itself, so they are checked first as every other write is.
-  for (const file of install.files) canWrite(root, join(root, file));
-  const args = installArgs(root, install);
+  // The package manager writes these itself, so they are checked first as every other write is. A lockfile may be above the site.
+  for (const file of install.files) {
+    const path = resolve(root, file);
+    canWrite(isInside(root, path) ? root : dirname(path), path);
+  }
   const script = install.manager === 'npm' ? npmScript(root) : undefined;
   const program = script === undefined ? findProgram(install.manager, root) : process.execPath;
   if (program === undefined) throw new ProjectError(`${install.manager} was not found outside this folder.`);
+  const yarn = install.manager === 'yarn' ? yarnMajor(root, program) : undefined;
+  if (install.manager === 'yarn' && yarn === undefined) throw new ProjectError(`this yarn did not say it is a version that can be told to run no install scripts, so nothing was installed. Add it yourself, then scan and run this again: yarn add --exact ${/\s/.test(install.spec) ? `"${install.spec}"` : install.spec}`);
+  const args = installArgs(install, yarn);
   execFileSync(program, script === undefined ? args : [script, ...args], { cwd: root, env: programEnv(root), stdio: ['ignore', 'pipe', 'pipe'], timeout: 300_000 });
+}
+
+/** Remembers the files an install may write, and answers later with the ones that are no longer the same. */
+export function watchInstall(root: string, install: NonNullable<Mount['install']>): () => string[] {
+  const held = (file: string): string | undefined => (existsSync(join(root, file)) ? readFileSync(join(root, file), 'base64') : undefined);
+  const before = new Map([...new Set([...install.files, newLock(install.manager)])].map(file => [file, held(file)]));
+  return () => [...before].filter(([file, was]) => held(file) !== was).map(([file]) => file);
 }
 
 /**
@@ -230,7 +258,8 @@ export function installRelease(root: string, install: NonNullable<Mount['install
  * name is then the site's, and nothing here changes what the site's own styles draw.
  */
 export function brandStylesheet(root: string, brandCss: string, scratch: string): string {
-  const release = join(root, 'node_modules', ...PACKAGE.split('/'));
+  const release = installedRelease(root);
+  if (release === undefined) throw new ProjectError(`${PACKAGE} is not in node_modules, here or above.`);
   const definition = join(scratch, 'brand-definition');
   const out = join(scratch, 'brand-out');
   const put = (file: string, text: string): void => {
@@ -257,7 +286,7 @@ export function brandStylesheet(root: string, brandCss: string, scratch: string)
   return css;
 }
 
-/** Writes the folder, and the entry when it is certain. `scratch` holds what `brandStylesheet` left there. */
+/** Writes the folder. The entry is one of the run's planned changes. `scratch` holds what `brandStylesheet` left there. */
 export function writeMount(root: string, mount: Mount, brand: string | undefined, scratch: string): void {
   const at = (name: string): string => join(root, mount.folder, name);
   for (const [name, text] of mountFiles(mount)) writeInside(root, at(name), text);
@@ -266,11 +295,10 @@ export function writeMount(root: string, mount: Mount, brand: string | undefined
     const types = readFileSync(join(scratch, 'elements.d.ts'), 'utf8');
     if (mount.typescript && types !== '') writeInside(root, at('elements.d.ts'), types);
   }
-  if (mount.entry !== undefined) writeInside(root, join(root, mount.entry.file), mount.entry.after);
 }
 
-/** Every file of the site a mount writes, so each is checked before any is written. */
+/** Every file of the mount folder, so each is checked before any is written. */
 export function mountTargets(mount: Mount): string[] {
-  return [...[...mountFiles(mount).keys(), 'brands.css', 'elements.d.ts'].map(name => `${mount.folder}/${name}`), ...(mount.entry === undefined ? [] : [mount.entry.file])];
+  return [...mountFiles(mount).keys(), 'brands.css', 'elements.d.ts'].map(name => `${mount.folder}/${name}`);
 }
 

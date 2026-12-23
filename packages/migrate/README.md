@@ -21,7 +21,7 @@ The second command reads `drift-scan/findings.json`, finds your token files and 
 | `--no-install` | Never adds the release to the site. Uses the site cannot draw are held back |
 | `--release-package <tarball>` | Installs this release, not the one on npm |
 
-A library component is swapped only when your site can draw the element that replaces it. When your site has no runtime, the plan says so and the same yes adds it: the release (`@inregisterai/release`, installed as `@inregister/release` with your own package manager), a `src/inregister/` folder that loads the stylesheets and defines the atoms used, and the import in your app's entry when it is certain. `--no-install` leaves it out, and those uses are held back. `--release-package <tarball>` installs a release you packed yourself. See [migrating](../../docs/migrating.md).
+A library component is swapped only when your site can draw the element that replaces it. When your site has no runtime, the plan says so and the same yes adds it: the release (`@inregisterai/release`, installed as `@inregister/release` with your own package manager), a `src/inregister/` folder that loads the stylesheets and defines the atoms used, and the import in your app's entry when it is certain. A site that draws on a server, such as one on Next.js, keeps its components. `--no-install` leaves it out, and those uses are held back. `--release-package <tarball>` installs a release you packed yourself. See [migrating](../../docs/migrating.md).
 
 ## The commands one at a time
 

@@ -1,15 +1,15 @@
 /** What `migrate` with no command finds out about the site it is run in. It only reads, apart from running the scan as its own process. */
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { filesUnder, findReleases, isCss, isInside, isSource, ProjectError } from './project.ts';
 import { parseFindings } from './findings.ts';
-import { inMountFolder } from './mount.ts';
-import { findProgram, npmScript, programEnv } from './safe.ts';
+import { inMountFolder, installedRelease } from './mount.ts';
+import { findProgram, npmScript, plain, programEnv } from './safe.ts';
 import type { FindingsFile } from './findings.ts';
 
-/** The scanner this version of migrate runs when the site has none installed. Exact, so a re-scan does not change under a person. */
-export const SCAN_VERSION = '0.4.0';
+/** The scanner this version of migrate runs when the site has none installed. Exact, so a re-scan does not change under a person, and the version of packages/scan. */
+export const SCAN_VERSION = '0.5.0';
 
 export interface Site {
   /** The folder migrate runs in, which is where the scan was run: it holds `drift-scan/`. */
@@ -32,12 +32,12 @@ export function readSite(root: string): Site {
   if (!existsSync(file)) throw new ProjectError(`There is no drift-scan/findings.json here. From the site's own folder, run:\n\n  ${scanFirst}\n\n(Name the folder your source is in, if it is not src.) Then run this again.`);
   const read = parseFindings(readFileSync(file, 'utf8'));
   const folder = resolve(root, read.folder);
-  if (!isInside(root, folder)) throw new ProjectError(`The scan was of ${folder}, which is not inside this folder. Run the scan from the site's own folder:\n\n  ${scanFirst}`);
-  if (!existsSync(folder)) throw new ProjectError(`The scan was of ${read.folder}, which is not here. Run it again from the site's own folder:\n\n  ${scanFirst}`);
+  if (!isInside(root, folder)) throw new ProjectError(`The scan was of ${plain(folder)}, which is not inside this folder. Run the scan from the site's own folder:\n\n  ${scanFirst}`);
+  if (!existsSync(folder)) throw new ProjectError(`The scan was of ${plain(read.folder)}, which is not here. Run it again from the site's own folder:\n\n  ${scanFirst}`);
   const scanned = slashes(relative(root, folder));
   const at = statSync(file).mtimeMs;
   const newer = filesUnder(folder, name => isSource(name) || isCss(name)).find(path => statSync(path).mtimeMs > at);
-  if (newer !== undefined) throw new ProjectError(`The scan is older than the source: ${slashes(relative(root, newer))} changed after it. Run the scan again, then this:\n\n  npx @inregisterai/scan ${scanned === '' ? '.' : scanned}`);
+  if (newer !== undefined) throw new ProjectError(`The scan is older than the source: ${plain(slashes(relative(root, newer)))} changed after it. Run the scan again, then this:\n\n  npx @inregisterai/scan ${scanned === '' ? '.' : plain(scanned)}`);
   const findings = read.findings.map(one => ({ ...one, file: scanned === '' ? one.file : `${scanned}/${one.file}` })).filter(one => !inMountFolder(root, one.file));
   return { root, scanned, findings: { folder: read.folder, findings } };
 }
@@ -54,8 +54,7 @@ export function findTokenFiles(root: string): string[] {
  * only swapped when the release is in the site, something defines the blocks, both stylesheets are loaded and the block is imported.
  */
 export function drawable(root: string): (tag: string) => boolean {
-  const installed = ['@inregister', '@inregisterai'].some(scope => existsSync(join(root, 'node_modules', scope, 'release')));
-  if (!installed && findReleases(root).length === 0) return () => false;
+  if (installedRelease(root, ['@inregister/release', '@inregisterai/release']) === undefined && findReleases(root).length === 0) return () => false;
   const text = filesUnder(root, name => isSource(name) || isCss(name) || name.endsWith('.html'))
     .filter(notVendor(root))
     .map(path => readFileSync(path, 'utf8'))
@@ -82,26 +81,35 @@ function plainReports(root: string): void {
   const reports = join(root, 'drift-scan');
   if (!existsSync(reports)) return;
   if (!isInside(realpathSync(root), realpathSync(reports))) throw new ProjectError('drift-scan leads outside this folder, so nothing is written there.');
-  for (const name of readdirSync(reports)) if (lstatSync(join(reports, name)).isSymbolicLink()) throw new ProjectError(`drift-scan/${name} is a symbolic link, so the scan was not run again.`);
+  for (const name of readdirSync(reports)) if (lstatSync(join(reports, name)).isSymbolicLink()) throw new ProjectError(`drift-scan/${plain(name)} is a symbolic link, so the scan was not run again.`);
+}
+
+/**
+ * Fetches the scanner into a folder of this run's own, and answers with its program. npm reads the settings of the folder it
+ * works in, and a site's could name a program for it to start (`script-shell`), so it does not work in the site.
+ */
+function fetchedScan(root: string, scratch: string): string {
+  const folder = join(scratch, 'scanner');
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'package.json'), '{ "private": true }\n');
+  const script = npmScript(root);
+  const program = script === undefined ? findProgram('npm', root) : process.execPath;
+  if (program === undefined) throw new ProjectError('npm was not found outside this folder.');
+  const args = ['install', '--prefix', folder, '--ignore-scripts', '--no-audit', '--no-fund', `@inregisterai/scan@${SCAN_VERSION}`];
+  execFileSync(program, script === undefined ? args : [script, ...args], { cwd: folder, env: programEnv(root), stdio: ['ignore', 'ignore', 'pipe'], timeout: 300_000 });
+  return join(folder, 'node_modules', '@inregisterai', 'scan', 'dist', 'cli.js');
 }
 
 /**
  * Scans the site again, in a process of its own (0026: migrate never imports the scanner). Every part is one argument; there
- * is no shell. The scanner installed in the site is the one program of the site's that is run, and only after the person has
- * said yes to the changes.
+ * is no shell, and node runs the scanner itself. The scanner installed in the site is the one program of the site's that is
+ * run, and only after the person has said yes to the changes.
  */
-export function rescan(site: Site): void {
+export function rescan(site: Site, scratch: string): void {
   plainReports(site.root);
   const folder = site.scanned === '' ? '.' : site.scanned.startsWith('-') ? `./${site.scanned}` : site.scanned;
-  const run = (command: string, args: readonly string[]): void => void execFileSync(command, args, { cwd: site.root, env: programEnv(site.root), stdio: ['ignore', 'ignore', 'pipe'] });
-  const own = installedScan(site.root);
-  if (own !== undefined) return run(process.execPath, [own, folder]);
-  const args = ['exec', '--yes', `--package=@inregisterai/scan@${SCAN_VERSION}`, '--', 'inregisterai-scan', folder];
-  const script = npmScript(site.root);
-  if (script !== undefined) return run(process.execPath, [script, ...args]);
-  const npm = findProgram('npm', site.root);
-  if (npm === undefined) throw new ProjectError('npm was not found outside this folder.');
-  run(npm, args);
+  const scanner = installedScan(site.root) ?? fetchedScan(site.root, scratch);
+  execFileSync(process.execPath, [scanner, folder], { cwd: site.root, env: programEnv(site.root), stdio: ['ignore', 'ignore', 'pipe'] });
 }
 
 /**
