@@ -167,6 +167,16 @@ describe('the run with the built packages', () => {
     expect(again.out).toContain('Nothing to change.');
   }, 120_000);
 
+  test('a site drawn on a server is given no runtime, and each use stays with the reason', () => {
+    const root = site({ ...VITE, 'package.json': '{ "name": "my-shop", "private": true, "dependencies": { "next": "16.0.0", "react": "19.0.0" } }\n' });
+    const run = migrate(root, '--yes', '--release-package', tarball);
+    expect(run.out).toContain('Library components that move to atoms: 0');
+    expect(read(root, 'src/App.tsx')).toContain('<Button variant="outline">');
+    expect(existsSync(join(root, 'src', 'inregister'))).toBe(false);
+    expect(read(root, 'package.json')).not.toContain('release');
+    expect(read(root, 'drift-scan/left-to-do.md')).toContain('draws on a server');
+  }, 120_000);
+
   test('when the install fails, the swaps are held back and the other fixes are made', () => {
     const root = site(VITE);
     const run = migrate(root, '--yes', '--release-package', join(packages, 'not-there.tgz'));

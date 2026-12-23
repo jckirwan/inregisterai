@@ -13,9 +13,11 @@ import { readTag } from './codemods.ts';
 import type { Attr, Edit } from './codemods.ts';
 import type { FileChange, FixResult } from './fix.ts';
 import { libraryUsesIn, matchUses, partsOf } from './libraries.ts';
+import { losesItsLook } from './kept.ts';
 import { readMuiThemes } from './mui-theme.ts';
 import type { RecipeMatch, SwapAttribute, SwapRule } from './libraries.ts';
 import { filesUnder, isSource } from './project.ts';
+import { callsServerDrawing, serverFramework } from './server-drawn.ts';
 
 /** A use that was left alone, and why. */
 export interface SwapLeft {
@@ -63,6 +65,8 @@ export interface SwapContext {
   readonly spacingPx?: number;
   /** The major version of the site's React. Read from the nearest package.json when not given. */
   readonly react?: number;
+  /** Whether a server draws the site's pages. Read from the nearest package.json when not given. */
+  readonly server?: boolean;
 }
 
 /** The brand's space steps by size in px: `--space-3: 12px` is `12 -> '3'`. Only plain numbered steps, in px or rem. */
@@ -236,6 +240,8 @@ interface File {
 interface Done {
   readonly spans: Span[];
   readonly gone: Set<string>;
+  /** Where the site's own content stands inside an atom. */
+  readonly kept: [number, number][];
 }
 
 type Tag = NonNullable<ReturnType<typeof readTag>>;
@@ -555,6 +561,7 @@ function element(file: File, at: number, name: string, whole: SwapRule, parts: R
       done.spans.push({ from: at, to: close.end, text: open(rule.tag, [...out, ...lifted], true) });
       return undefined;
     }
+    if (rule.tag.startsWith('ir-')) done.kept.push([tag.end, close.at]);
     // An opening tag written over several lines keeps them, after the new one.
     done.spans.push({ from: at, to: tag.end, text: open(rule.tag, [...out, ...lifted], false) }, { from: close.at, to: close.end, text: `</${rule.tag}>` });
     return undefined;
@@ -623,6 +630,9 @@ function dropImport(lines: readonly string[], name: string, edits: Map<number, s
   }
 }
 
+/** Why nothing moves on a site drawn on a server. */
+const ON_A_SERVER = 'This site draws on a server. An atom that wakes before React has taken over the page, or a Suspense boundary in it, makes React throw that part away and draw it again, so the use is left alone.';
+
 /** Works out every swap in one project, without writing anything. A project and the recipes' matches in, the changes and the uses left alone out. */
 export function planSwaps(project: string, matches: readonly RecipeMatch[], context: SwapContext = {}): FixResult & { readonly leftUses: readonly SwapLeft[] } {
   const changes: FileChange[] = [];
@@ -633,6 +643,7 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
   const spacings = sources.flatMap(({ path, text }) => (text.includes('createTheme') ? readMuiThemes(relative(project, path), text) : [])).flatMap(t => (t.values.get('palette.mode') === 'dark' ? [] : [t.values.get('spacing')])).filter((v): v is number => typeof v === 'number' && v > 0);
   const spacingPx = context.spacingPx ?? spacings.at(-1);
   const react = context.react ?? reactMajor(project);
+  const server = (context.server ?? serverFramework(project)) || sources.some(({ text }) => callsServerDrawing(text));
   const ctx: SwapContext = { ...(spacingPx === undefined ? {} : { spacingPx }), ...(react === undefined ? {} : { react }) };
   /** The site's own files for one shadcn/ui module, such as `components/ui/card.tsx`, say what each part draws. */
   const ownFiles = (module: string): { text: string }[] => {
@@ -659,7 +670,7 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
     const entries = matchUses(uses, matches);
     if (!entries.some(e => e.recipe !== undefined)) continue;
     const original = text.split('\n');
-    const replacements: Span[] = [];
+    let planned: { at: number; name: string; library: 'shadcn' | 'mui'; done: Done }[] = [];
     /** Where each use left alone starts, so one that another use then takes away is not reported. */
     const leftAt: [number, SwapLeft][] = [];
     const gone = new Set<string>();
@@ -685,16 +696,29 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
           if (tag !== undefined) wholes.push([m.index, close?.end ?? tag.end]);
         }
         if (taken.some(([from, to]) => m !== null && m.index >= from && m.index < to)) continue;
-        const done: Done = { spans: [], gone: new Set() };
-        const reason = element(reading, m.index, name, rule, undefined, done);
+        const done: Done = { spans: [], gone: new Set(), kept: [] };
+        const reason = element(reading, m.index, name, rule, undefined, done) ?? (server ? ON_A_SERVER : undefined);
         if (reason !== undefined) leftAt.push([m.index, { file, line: lineAt(m.index), name: entry.use.name, reason }]);
         else {
-          replacements.push(...done.spans);
-          for (const n of done.gone) gone.add(n);
+          planned.push({ at: m.index, name: entry.use.name, library: entry.use.library, done });
           if (rule.labelledBy !== undefined) taken.push(...done.spans.filter(x => x.text === '').map(x => [x.from, x.to] as [number, number]));
         }
       }
     }
+    // What stays inside an atom must draw the same there. One use that stays may be inside another, so it is asked until nothing more stays.
+    for (;;) {
+      const spans = planned.flatMap(one => one.done.spans);
+      const replaced = (at: number): boolean => spans.some(s => at >= s.from && at < s.to);
+      const stays = planned.flatMap(one => {
+        const lost = one.done.kept.map(([from, to]) => losesItsLook(text, from, to, one.library, replaced)).find(found => found !== undefined);
+        return lost === undefined ? [] : [{ one, lost }];
+      });
+      if (stays.length === 0) break;
+      for (const { one, lost } of stays) leftAt.push([one.at, { file, line: lineAt(one.at), name: one.name, reason: `The atom's reset would take the margin, padding, border or type off ${lost} inside it, so the use is left alone.` }]);
+      planned = planned.filter(one => !stays.some(s => s.one === one));
+    }
+    const replacements = planned.flatMap(one => one.done.spans);
+    for (const one of planned) for (const n of one.done.gone) gone.add(n);
     // A part with no whole around it in this file (handed in from another, say) cannot be rewritten on its own.
     for (const use of uses) {
       const whole = matches.find(m => m.library === use.library && m.component !== use.name && (use.library === 'mui' ? use.name.startsWith(m.component) : use.module.endsWith(m.importFrom.slice(m.importFrom.indexOf('components/ui/')))) && partsOf(m.swap).has(use.name));

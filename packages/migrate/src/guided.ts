@@ -19,6 +19,7 @@ import type { ProjectConfig } from './project.ts';
 import { drawable, findTokenFiles, holdsFiles, readSite, rescan, uncommitted } from './site.ts';
 import type { Site } from './site.ts';
 import { planSwaps, reactMajor } from './swap.ts';
+import { serverFramework } from './server-drawn.ts';
 import { canWrite, writeInside } from './safe.ts';
 import { brandStylesheet, installRelease, mountTargets, planMount, writeMount } from './mount.ts';
 import type { Mount, MountPlan } from './mount.ts';
@@ -156,9 +157,9 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   const can = drawable(root);
   const source = join(copy, site.scanned);
   const spaces = [...tokenCopies, ...filesUnder(source, isCss)];
-  // The copy has no package.json, so the React version is read from the site.
+  // The copy has no package.json, so the React version, and whether a server draws the site, are read from the site.
   const react = reactMajor(resolve(root, site.scanned));
-  const context = { brand: spaces, ...(react === undefined ? {} : { react }) };
+  const context = { brand: spaces, server: serverFramework(resolve(root, site.scanned)), ...(react === undefined ? {} : { react }) };
   const everything = planSwaps(source, matches, context);
   const fixed = read();
   const restore = (): void => {

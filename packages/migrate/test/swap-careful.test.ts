@@ -159,3 +159,62 @@ describe('a CardTitle that the site draws as a heading stays one', () => {
     moves(source, '<ir-text weight="semibold" text={"Plan"} />', { 'components/ui/card.tsx': CARD('div') });
   });
 });
+
+describe("an atom's reset reaches what a page puts inside it (0076), so content with a look of its own keeps its Card", () => {
+  const card = (inside: string) => `import { Avatar } from '@/components/ui/avatar';\nimport { Button } from '@/components/ui/button';\nimport { Card, CardContent } from '@/components/ui/card';\nexport const A = ({ children, n }) => <Card><CardContent>${inside}</CardContent></Card>;\n`;
+  test.each([
+    '<div className="p-6 mt-4 border">x</div>',
+    '<div className="space-y-4">x</div>',
+    '<div className="sm:px-2">x</div>',
+    '<div className="panel">x</div>',
+    '<div className={cn("flex", wide)}>x</div>',
+    '<div style={{ padding: 4 }}>x</div>',
+    '<h3 className="font-semibold">x</h3>',
+    '<img className="h-40" src="/a.png" />',
+    '<div {...rest}>x</div>',
+    '<Avatar />',
+    '<Chart />',
+    '{children}',
+    '{n > 1 && <p className="mt-2">x</p>}',
+    '<Button className="w-full">Go</Button>',
+    '<ul><li><Card><div className="p-2">x</div></Card></li></ul>',
+  ])('%s stays', inside => {
+    stays(card(inside), "atom's reset");
+  });
+  test.each(['Words and {n}', '<p>x</p>', '<div className="flex sm:grid-cols-2 items-center gap-2"><span className="text-sm text-muted-foreground">x</span></div>', '<>x</>', '<ir-badge label="x" />', '<Button>Go</Button>', '{n > 1 && <p>x</p>}'])('%s moves', inside => {
+    const { after, reasons } = swap(card(inside));
+    expect(reasons).toEqual([]);
+    expect(after).toContain('<ir-card>');
+  });
+  test('what is inside a Card that stays still moves by itself', () => {
+    const { after } = swap(card('<div className="p-6"><Button>Go</Button></div>'));
+    expect(after).toContain('<Card><CardContent><div className="p-6"><ir-button');
+    expect(after).toContain("import { Card, CardContent } from '@/components/ui/card';");
+  });
+
+  test('an accordion item and a MUI layout hold page content too', () => {
+    const item = (inside: string) => `import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';\nexport const A = () => <Accordion type="multiple"><AccordionItem value="a"><AccordionTrigger>One</AccordionTrigger><AccordionContent>${inside}</AccordionContent></AccordionItem></Accordion>;\n`;
+    stays(item('<div className="p-6">x</div>'), "atom's reset");
+    expect(swap(item('<p>x</p>')).after).toContain('<ir-disclosure');
+    // MUI brings no reset, so a bare paragraph there still has the browser's margins to lose.
+    for (const inside of ['<p>x</p>', '<div className="flex">x</div>', '<Chip />']) stays(mui('Card', `<Card>${inside}</Card>`), "atom's reset");
+    moves(mui('Card', '<Card><div>x</div></Card>'), '<ir-card><div>x</div></ir-card>');
+  });
+});
+
+describe('a site drawn on a server keeps its components, as an atom that wakes before React has hydrated breaks the page', () => {
+  const page = shadcn('Button', '<Button>Go</Button>');
+  const pack = (name: string) => JSON.stringify({ dependencies: { react: '^19.0.0', [name]: '1.0.0' } });
+  test.each(['next', 'gatsby', 'astro', '@remix-run/react', '@react-router/node', '@tanstack/react-start'])('%s', name => {
+    stays(page, 'draws on a server', { 'package.json': pack(name) });
+  });
+  test.each(["hydrateRoot(document, <A />);", "ReactDOM.hydrate(<A />, at);", "renderToPipeableStream(<A />);"])('its own %s', call => {
+    stays(page, 'draws on a server', { 'src/entry.tsx': `${call}\n` });
+  });
+  test('a package.json that cannot be read says nothing, so it stays', () => {
+    stays(page, 'draws on a server', { 'package.json': '{' });
+  });
+  test('a site drawn in the browser alone moves', () => {
+    moves(page, '<ir-button', { 'src/main.tsx': 'createRoot(at).render(<A />);\n' });
+  });
+});

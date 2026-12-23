@@ -25,13 +25,13 @@ It prints a plan of under 40 lines and writes the whole diff to `drift-scan/plan
 
 1. It adds `@inregister/release` (on npm, `@inregisterai/release`, at one exact version) with your own package manager, found by your lockfile. It does not run a shell.
 2. It writes `src/inregister/`: a `mount` file that loads `ir-atoms.css` and the brand, and imports and defines only the atoms your screens now use; `brands.css`, written by the release from the draft brand; and, for TypeScript, the element types.
-3. It adds the import to your app's entry when the entry is certain: a Vite app with one module script in `index.html`, Create React App's `src/index`, or the Next.js app router's root layout. Otherwise it shows the line, and the elements stay empty until you add it.
+3. It adds the import to your app's entry when the entry is certain: a Vite app with one module script in `index.html`, or Create React App's `src/index`. Otherwise it shows the line, and the elements stay empty until you add it.
 
 The brand's settings sit in the `inregister` cascade layer, so a custom property your own CSS declares under the same name stays yours.
 
 If the install fails, or you pass `--no-install`, the swaps are held back, the other fixes are still made, and `left-to-do.md` lists the steps. A site that already imports the release itself is left as it is. `--swap` makes the change before the site is ready. `--release-package <tarball>` installs a release you packed yourself, such as a build that is not on npm.
 
-Two limits. On Next.js the atoms are defined in the browser, so the server's HTML shows them empty until then. And the mounted brand is one look: it does not follow your own dark mode.
+Two limits. A site that draws on a server, such as one on Next.js, keeps its components, and the release is not added to it. An atom draws its own elements when it wakes, and React throws away a part of the page that changed before it took over. Waiting for the page is not enough, since React takes over what is inside a `Suspense` boundary later. The other fixes are still made, and `--swap` does not change this. And the mounted brand is one look: it does not follow your own dark mode.
 
 **What the run trusts.** Nothing of your site's is run before you say yes. It writes only inside your site, never through a link, and finds `git` and your package manager outside your site's folders. After the yes, your package manager runs with your site's own settings for it, and runs no install scripts.
 
@@ -203,6 +203,8 @@ A use with a class (`className`, `cn()`), `sx`, `style`, a spread, or a value th
 - A MUI `Divider` whose file does not show it stands in no list, since in a list or menu it is a list item.
 - MUI `Typography` takes the colour around it and `ir-text` does not. It moves when its `color` maps, or when everything around it in the file is a plain element with no class or colour.
 - A `CardTitle` the site's own `components/ui/card` draws as a heading, or one whose file cannot be read.
+- A `Card`, `Stack` or `Accordion` that holds content with a look of its own. The atoms' reset reaches what is inside an atom ([0076](decisions/0076-the-stylesheet-asks-for-one-mark-above-an-element.md)), so it would take the content's margin, padding and border. It moves when it holds only words, atoms, plain elements, and, in a shadcn site, Tailwind classes the reset does not touch, such as `flex` and `gap-2`. A component of the site's own inside, or `{children}`, keeps it.
+- Anything on a site that draws on a server: one with Next.js, Gatsby, Astro, Remix, React Router's framework, TanStack Start or Vike, or one that calls `hydrateRoot` or draws to a string or a stream itself.
 - A click handler moves to the atom's `onpress` only as an arrow that takes nothing, such as `onClick={() => close()}`, and only on a site with React 19. Any handler that may read the event stays.
 
 A shadcn `Button` with no `type` sends the form it is in, so its `ir-button` says `submits`. Those stay as findings for the scan. A word typed into a child is written as a JSON string, never raw, and a library import nothing else uses is taken out.

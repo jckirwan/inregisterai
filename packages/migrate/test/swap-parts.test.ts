@@ -82,11 +82,11 @@ describe('shadcn Card and its parts', () => {
     expect(after).not.toContain('components/ui/card');
   });
 
-  test('a card inside that cannot move stays, with its import, while the outer one moves', () => {
+  test('a card inside that cannot move keeps the outer one too, whose reset would reach it', () => {
     const { after, reasons } = run("import { Card, CardContent } from '@/components/ui/card';", 'export const A = () => <Card><CardContent><Card className="p-0"><CardContent>a</CardContent></Card></CardContent></Card>;');
-    expect(after).toContain('<ir-card><div><Card className="p-0"><CardContent>a</CardContent></Card></div></ir-card>');
+    expect(after).toContain('<Card><CardContent><Card className="p-0"><CardContent>a</CardContent></Card></CardContent></Card>');
     expect(after).toContain("import { Card, CardContent } from '@/components/ui/card';");
-    expect(reasons).toEqual([expect.stringContaining('className')]);
+    expect(reasons).toEqual([expect.stringContaining('className'), expect.stringContaining("atom's reset")]);
   });
 
   test.each([
@@ -137,9 +137,9 @@ describe('MUI Card', () => {
   const IMPORT = "import { Card, CardActions, CardContent, CardHeader, CardMedia } from '@mui/material';";
 
   test('a header given as props becomes words inside, and the body and actions move', () => {
-    const { after, plan } = run(IMPORT, 'export const A = ({ n, go }) => (', '  <Card variant="outlined">', '    <CardHeader subheader={String(n)} title="Plan" />', '    <CardContent>a</CardContent>', '    <CardActions><button onClick={go}>Go</button></CardActions>', '  </Card>', ');');
+    const { after, plan } = run(IMPORT, 'export const A = ({ n, go }) => (', '  <Card variant="outlined">', '    <CardHeader subheader={String(n)} title="Plan" />', '    <CardContent>a</CardContent>', '    <CardActions><span onClick={go}>Go</span></CardActions>', '  </Card>', ');');
     expect(plan.leftUses).toEqual([]);
-    expect(flat(after)).toContain('<div><ir-text weight="semibold" text={"Plan"} /><ir-text tone="muted" size="small" text={String(n)} /></div>\n<div>a</div>\n<ir-row align="center" gap="2"><button onClick={go}>Go</button></ir-row>');
+    expect(flat(after)).toContain('<div><ir-text weight="semibold" text={"Plan"} /><ir-text tone="muted" size="small" text={String(n)} /></div>\n<div>a</div>\n<ir-row align="center" gap="2"><span onClick={go}>Go</span></ir-row>');
     expect(after).toContain("import { CardMedia } from '@mui/material';");
   });
 
@@ -211,11 +211,11 @@ describe('MUI Accordion', () => {
   ];
 
   test('each becomes a disclosure: the words are the summary, and the wrapper and arrow go with their imports', () => {
-    const { after, plan } = run(...IMPORTS, 'export const A = () => (', '  <Accordion defaultExpanded>', '    <AccordionSummary expandIcon={<ExpandMoreIcon />}>', '      <Typography>Delivery</Typography>', '    </AccordionSummary>', '    <AccordionDetails><p>Two days.</p></AccordionDetails>', '  </Accordion>', ');');
+    const { after, plan } = run(...IMPORTS, 'export const A = () => (', '  <Accordion defaultExpanded>', '    <AccordionSummary expandIcon={<ExpandMoreIcon />}>', '      <Typography>Delivery</Typography>', '    </AccordionSummary>', '    <AccordionDetails><div>Two days.</div></AccordionDetails>', '  </Accordion>', ');');
     expect(plan.leftUses).toEqual([]);
     expect(flat(after)).toBe(flat(`export const A = () => (
   <ir-disclosure open="true" summary={"Delivery"}>
-    <div><p>Two days.</p></div>
+    <div><div>Two days.</div></div>
   </ir-disclosure>
 );`));
   });
