@@ -4,7 +4,7 @@
   "steps": {
     "files": {
       "title": "Todo empieza con archivos.",
-      "body": "Una página es un archivo pequeño. Nombra los bloques que usa. Dice de dónde vienen sus palabras y sus datos. Esta es la página de precios, recortada. Un valor enlazado empieza por @, y una palabra compartida por #.",
+      "body": "Una página es un archivo pequeño. Nombra los bloques que usa. Dice de dónde vienen sus palabras y sus datos. Esta es la página de precios, recortada. Un valor enlazado empieza por @, y una palabra compartida por #. Una empresa puede dar nombre a su propia forma de calcular un valor. Es una lista de pasos, nunca código.",
       "code": "{\n  \"name\": \"pricing-page\",\n  \"route\": \"/demo/pricing\",\n  \"content\": { \"key\": \"pricing\" },\n  \"data\": { \"plans\": { \"call\": \"plans.list\" } },\n  \"composition\": [\n    { \"demo-shell\": [\n      { \"pricing-table\": {\n        \"plans\": \"@data.plans\",\n        \"chosenPlan\": \"@state.session.chosenPlan\",\n        \"title\": \"@content.title\",\n        \"intro\": \"@content.intro\",\n        \"chooseLabel\": \"#plans.choose\"\n      } }\n    ] }\n  ]\n}"
     },
     "check": {
@@ -30,7 +30,7 @@
     },
     "doorway": {
       "title": "Una sola puerta al servidor.",
-      "body": "Una pantalla pide una llamada por su nombre. Nunca escribe la llamada. Cada llamada está escrita una sola vez, en un solo archivo. Esta es la entrada de la lista de planes. Una llamada que necesita un token va con el mismo nombre a una pasarela, que añade el token en el servidor.",
+      "body": "Una pantalla pide una llamada por su nombre. Nunca escribe la llamada. Cada llamada está escrita una sola vez, en un solo archivo. Esta es la entrada de la lista de planes. Una llamada que necesita un token va con el mismo nombre a una pasarela, que añade el token en el servidor. El backend puede buscar, ordenar y paginar una lista larga, y la dirección guarda tu lugar.",
       "code": "\"plans.list\": {\n  \"purpose\": \"The plans someone can choose from.\",\n  \"backend\": { \"method\": \"GET\", \"path\": \"/v2/pricing/plans\" },\n  \"returns\": [{ \"id\": \"string\", \"name\": \"string\", \"features\": [\"string\"] }]\n}"
     },
     "fit": {

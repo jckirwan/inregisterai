@@ -1,4 +1,4 @@
-import { childLists, resolveToken } from '@inregister/definition';
+import { childLists, resolveToken, stepSetting } from '@inregister/definition';
 import type { CompositionNode, Definition, Floor, Tokens } from '@inregister/definition';
 import { allCards } from './walk.ts';
 
@@ -27,6 +27,26 @@ function asked(definition: Definition): { readonly tones: boolean; readonly hove
   return { tones, hover };
 }
 
+/** The words and fill of each dark area (0091): an inverse panel, a section filled with the action colour, and a strong band. */
+const DARK: readonly (readonly [string, string])[] = [['--color-surface', '--inverse-panel'], ['--wash-action-text', '--wash-action'], ['--button-text', '--button-surface']];
+
+/** The tones any toggle button gives its symbol. */
+function symbolTones(definition: Definition): string[] {
+  const found = new Set<string>();
+  const visit = (nodes: readonly CompositionNode[]): void => {
+    for (const node of nodes) {
+      for (const name of node.use === 'toggle-button' ? ['icontone', 'pressedtone'] : []) {
+        const step = node.props?.[name];
+        const scale = definition.scales['tone'];
+        if (typeof step === 'string' && scale !== undefined) found.add(stepSetting(scale, step));
+      }
+      for (const [, children] of childLists(node)) visit(children);
+    }
+  };
+  for (const card of allCards(definition)) visit(card.composition ?? []);
+  return [...found];
+}
+
 /**
  * The floors a toggle button under a pointer is held to (0083): the brand's share of its words colour over each surface, and
  * over the chosen fill. None for a brand that draws no such fill, so what is already held is not said twice.
@@ -48,6 +68,13 @@ export function toggleHoverFloors(definition: Definition, brand: Tokens): { read
     const on = hovered(surface);
     for (const text of ['--color-text', '--color-muted']) floors.push({ text, on, min: 4.5, kind: 'text', why });
     floors.push({ text: '--chosen-line', on, min: 3, kind: 'non-text', why, unset: { '--chosen-line': '--pick-line' } });
+    for (const text of symbolTones(definition)) floors.push({ text, on, min: 3, kind: 'non-text', why });
+  }
+  // In a dark area the words and every symbol take the area's words, so that one pair is measured under the same fill.
+  for (const [text, fill] of DARK) {
+    const on = `a toggle button under a pointer on ${fill}`;
+    tints[on] = `color-mix(in srgb, var(${text}) var(--toggle-hover-tint), var(${fill}))`;
+    floors.push({ text, on, min: 4.5, kind: 'text', why });
   }
   return { tints, floors };
 }

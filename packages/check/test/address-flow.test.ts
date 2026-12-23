@@ -82,6 +82,7 @@ function refused({ actions = {}, nodes = [], cards = [], code = false, change, a
       d['contract'].calls[name] = { purpose: 'Test.', backend: { method, path }, returns, ...more };
       d['contract'].backend.paths[path] = { [method.toLowerCase()]: { returns } };
     };
+    d['contract'].apis = { ...d['contract'].apis, account: { purpose: 'Accounts.', base: { $setting: 'account.url' }, session: { source: 'visitor-session' } } };
     call('me.save', 'POST', '/me');
     call('me.mine', 'GET', '/mine', { visitor: true, changes: { by: [] } });
     call('public.list', 'GET', '/public', { changes: { by: [] } });

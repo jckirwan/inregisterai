@@ -4,7 +4,7 @@
   "steps": {
     "files": {
       "title": "It starts as files.",
-      "body": "A page is one small file. It names the blocks it uses. It says where its words and its data come from. This is the pricing page, trimmed. A bound value starts with @, and a shared word with #.",
+      "body": "A page is one small file. It names the blocks it uses. It says where its words and its data come from. This is the pricing page, trimmed. A bound value starts with @, and a shared word with #. A company can name its own way to work a value out. It is a list of steps, never code.",
       "code": "{\n  \"name\": \"pricing-page\",\n  \"route\": \"/demo/pricing\",\n  \"content\": { \"key\": \"pricing\" },\n  \"data\": { \"plans\": { \"call\": \"plans.list\" } },\n  \"composition\": [\n    { \"demo-shell\": [\n      { \"pricing-table\": {\n        \"plans\": \"@data.plans\",\n        \"chosenPlan\": \"@state.session.chosenPlan\",\n        \"title\": \"@content.title\",\n        \"intro\": \"@content.intro\",\n        \"chooseLabel\": \"#plans.choose\"\n      } }\n    ] }\n  ]\n}"
     },
     "check": {
@@ -30,7 +30,7 @@
     },
     "doorway": {
       "title": "One doorway to the backend.",
-      "body": "A screen asks for a call by its name. It never writes the call itself. Each call is written down once, in one file. This is the entry for the list of plans. A call that needs a token goes by the same name to a gateway, which adds the token on the server.",
+      "body": "A screen asks for a call by its name. It never writes the call itself. Each call is written down once, in one file. This is the entry for the list of plans. A call that needs a token goes by the same name to a gateway, which adds the token on the server. The backend can search, sort and page a long list, and the address keeps your place.",
       "code": "\"plans.list\": {\n  \"purpose\": \"The plans someone can choose from.\",\n  \"backend\": { \"method\": \"GET\", \"path\": \"/v2/pricing/plans\" },\n  \"returns\": [{ \"id\": \"string\", \"name\": \"string\", \"features\": [\"string\"] }]\n}"
     },
     "fit": {

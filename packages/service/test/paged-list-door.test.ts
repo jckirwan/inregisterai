@@ -68,4 +68,21 @@ describe('the paged list at the door', () => {
     const problem = answer.problems.find(one => one.code === code);
     expect(problem?.fix).toBeString();
   });
+
+  // A signed-in person's own list: their rows, searched, sorted and paged by their API.
+  test('the same over a signed-in visitor\'s call is refused, marked or not, with how to split it', () => {
+    const errors = (marked: boolean): [string, string | undefined][] => {
+      const registry = fresh();
+      const sent = change(registry, wiring => {
+        (wiring['calls'] as Record<string, { visitor?: boolean }>)['books.search']!.visitor = true;
+        if (marked) (wiring.owners.books.slices.books as { visitor?: boolean }).visitor = true;
+      });
+      return registry
+        .register(sent)
+        .problems.filter(one => one.severity === 'error')
+        .map(one => [one.code, one.fix]);
+    };
+    expect(errors(false)).toContainEqual(['IR661', expect.stringContaining('use two slices')]);
+    expect(errors(true)).toContainEqual(['IR661', expect.stringContaining('use two slices')]);
+  });
 });

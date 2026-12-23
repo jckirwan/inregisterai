@@ -356,6 +356,32 @@ export const CASES: readonly Case[] = [
     },
   },
   {
+    name: 'popover: put away when Tab leaves it, and focus stays where it went',
+    page: {
+      ...base,
+      name: 'k-popover-leave',
+      route: '/k-popover-leave',
+      composition: [
+        { use: 'popover', text: { label: 'Open popover' }, slots: { body: [{ use: 'button', text: { label: 'Inside button' } }] } },
+        { use: 'button', text: { label: 'After' } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await settle(page);
+      for (let i = 0; i < 4 && !/After/.test(await focus(page)); i++) {
+        await page.keyboard.press('Tab');
+        await settle(page);
+      }
+      await expectFocus(page, 'Tab past the panel', /After/, said);
+      const open = await page.evaluate(() => document.querySelector('ir-button button[aria-expanded="true"]') !== null);
+      if (open) said.push('the panel is still open over the page');
+      return said;
+    },
+  },
+  {
     name: 'disabled items: a menu that starts with one is crossed by every key, and the item says why',
     page: {
       ...base,
@@ -729,17 +755,16 @@ export const CASES: readonly Case[] = [
       name: 'k-two-open',
       route: '/k-two-open',
       composition: [
-        { use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }] } },
-        { use: 'popover', text: { label: 'Open popover' }, slots: { body: [{ use: 'text', text: { text: 'Inside words' } }] } },
+        // One inside the other: two apart cannot both stay open, since the first is put away when focus leaves it.
+        { use: 'popover', text: { label: 'Open popover' }, slots: { body: [{ use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }] } }] } },
       ],
     },
     async run(page) {
       const said: string[] = [];
       const expanded = (): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('ir-button button[aria-expanded="true"]')].map(button => button.textContent?.trim() ?? ''));
+      await page.getByRole('button', { name: 'Open popover' }).click();
+      await settle(page);
       await page.getByRole('button', { name: 'Actions' }).click();
-      // By the keyboard, so no press outside puts the menu away first.
-      await page.getByRole('button', { name: 'Open popover' }).focus();
-      await page.keyboard.press('Enter');
       await settle(page);
       const both = await expanded();
       if (both.length !== 2) return [`both should be open first, saw ${both.join(', ')}`];
@@ -748,7 +773,7 @@ export const CASES: readonly Case[] = [
       await settle(page);
       const one = await expanded();
       if (one.length !== 1) said.push(`one Escape left ${one.length} open: ${one.join(', ')}`);
-      else if (!/Actions/.test(one[0] ?? '')) said.push(`the wrong one was closed: still open ${one[0]}`);
+      else if (!/Open popover/.test(one[0] ?? '')) said.push(`the wrong one was closed: still open ${one[0]}`);
       return said;
     },
   },

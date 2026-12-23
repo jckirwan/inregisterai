@@ -93,6 +93,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0089](0089-a-site-may-be-fixed-at-build-time.md) | Proposed, experimental: a site may say it is fixed at build time (`fixedAtBuild`), and then ships the cards and stylesheet rules its pages reach. Following a registry live stays the normal way, and the two are refused together. The registry, `find` and `get` stay whole | Components: page registry, block registry. Releases |
 | [0090](0090-a-section-filled-with-the-action-colour.md) | Proposed: a section may be filled with the action colour, as the `action` step of the wash scale, with a floor. The other looks of #340 are built already, are a recipe, or are left out | UI config and brand: base UI config; Components: atoms |
 | [0091](0091-a-dark-area-keeps-what-is-drawn-in-it-readable.md) | Proposed: in a dark area a button that keeps its own fill keeps the page's tone, buttons are ringed in the area's words, success and warning take those words, and what a brand can still break is refused (IR528) | UI config and brand: base UI config; Components: atoms |
+| [0092](0092-the-check-follows-a-visitors-value-and-the-page-goes-by-the-mark.md) | Proposed: the check follows a visitor's value through a definition, and a slice it can reach must be marked `visitor` (IR670). The page goes by the mark, and forgets every answer asked with any input when a visitor leaves | State: API, UI only, the state registry (its door) |
 
 ## Adding one
 

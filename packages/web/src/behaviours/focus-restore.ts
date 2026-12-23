@@ -2,7 +2,7 @@ import { partAt, tabbable, truth, type Behaviour } from './behaviour.ts';
 
 /**
  * `focus-restore`: notes the control that had focus when `active` turns true, and puts focus back there when it turns
- * false, if that control is still on the page. It follows the last focus outside the atom too, so a behaviour before it
+ * false, if that control is still on the page and focus has not moved on to something else outside the atom. It follows the last focus outside the atom too, so a behaviour before it
  * that moved focus inside first changes nothing. With `into`, it also moves focus into the atom when `active` turns true:
  * to the part `to` points at (the one stop of a grid or list in it, such as the picked day of a calendar, or the first thing
  * to press), else to the atom's control
@@ -45,6 +45,9 @@ export const behaviour: Behaviour = {
           back = null;
           // After every behaviour on the atom has run, and after a modal window has closed, so focus can leave it.
           queueMicrotask(() => {
+            // A person who has already moved on, past the atom, keeps their place.
+            const at = doc.activeElement;
+            if (at !== null && at !== doc.body && at !== to && !element.contains(at)) return;
             if (to?.isConnected === true && to.closest('[inert]') === null) to.focus();
           });
         }

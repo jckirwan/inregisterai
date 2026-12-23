@@ -1,8 +1,10 @@
-/** The page `dark-area.test.ts` loads in Chromium: every button on the page, in an inverse panel, in a band and in a filled section. */
+/** The page `dark-area.test.ts` loads in Chromium: every button and toggle button on the page, in an inverse panel, in a band and in a filled section. */
 import { defineBlocks } from '../../src/index.ts';
+import { registerOwnBlocks } from '../../../../generated/web/registered.ts';
 import { paintSurface } from '../../src/blocks/panel.ts';
 import '../../../../registered/band/web.ts';
 
+registerOwnBlocks();
 defineBlocks();
 
 export const TONES = ['', 'text', 'muted', 'secondary', 'action', 'accent', 'danger', 'success', 'warning'];
@@ -67,6 +69,43 @@ function marks(area: string): HTMLElement[] {
   ];
 }
 
+/**
+ * Toggle buttons (0083): the plain one, a clear wash with words, and the star and the thumbs-down, each pressed and not.
+ * A disabled tone and a data tone are the two tones no dark area swaps.
+ */
+const STAR = { icon: 'star', mark: 'filled', wash: 'clear', outline: 'none', iconalone: 'true' };
+const TOGGLES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  plain: {},
+  clear: { wash: 'clear', outline: 'none' },
+  symbol: { ...STAR, iconalone: 'false' },
+  star: { ...STAR, icontone: 'muted', pressedtone: 'data-3' },
+  data: { ...STAR, icontone: 'data-3', pressedtone: 'disabled' },
+  down: { ...STAR, icontone: 'muted', pressedwash: 'muted' },
+};
+
+function toggles(area: string): HTMLElement[] {
+  return Object.entries(TOGGLES).flatMap(([name, settings]) =>
+    ['false', 'true'].map(pressed => {
+      const toggle = document.createElement('ir-toggle-button');
+      for (const [key, value] of Object.entries({ label: 'Go', pressed, ...settings })) toggle.setAttribute(key, value);
+      toggle.id = `${area}-toggle-${name}-${pressed}`;
+      return toggle;
+    }),
+  );
+}
+
+/** A dark area inside another, so the inner one is light again, and the other way round. */
+function inversePanel(area: string, children: readonly HTMLElement[]): HTMLElement {
+  const holder = document.createElement('div');
+  const inner = document.createElement('div');
+  paintSurface(holder, inner, 'inverse', '');
+  inner.style.backgroundColor = 'var(--color-surface)';
+  inner.style.color = 'var(--color-text)';
+  inner.append(...children);
+  holder.append(inner);
+  return holder;
+}
+
 const holder = document.createElement('div');
 const panel = document.createElement('div');
 paintSurface(holder, panel, 'inverse', '');
@@ -74,20 +113,33 @@ paintSurface(holder, panel, 'inverse', '');
 panel.style.backgroundColor = 'var(--color-surface)';
 panel.style.color = 'var(--color-text)';
 holder.append(panel);
-panel.append(...buttons('panel'), ...marks('panel'));
+panel.append(...buttons('panel'), ...marks('panel'), ...toggles('panel'));
 
 const band = (tone: string): HTMLElement => {
   const element = document.createElement('ir-band');
   element.setAttribute('tone', tone);
-  element.append(...buttons(`band${tone}`), ...marks(`band${tone}`));
+  element.append(...buttons(`band${tone}`), ...marks(`band${tone}`), ...toggles(`band${tone}`));
   return element;
 };
 
 const filled = document.createElement('ir-stack');
 filled.setAttribute('wash', 'action');
-filled.append(...buttons('filled'), ...marks('filled'));
+filled.append(...buttons('filled'), ...marks('filled'), ...toggles('filled'));
+
+const nest = (tag: string, name: string, value: string, children: readonly HTMLElement[]): HTMLElement => {
+  const element = document.createElement(tag);
+  element.setAttribute(name, value);
+  element.append(...children);
+  return element;
+};
+const nested = [
+  nest('ir-band', 'tone', 'strong', [nest('ir-band', 'tone', 'inverse', toggles('inversebandinstrong'))]),
+  nest('ir-band', 'tone', 'plain', [inversePanel('', toggles('panelinplainband'))]),
+  inversePanel('', [nest('ir-stack', 'wash', 'action', toggles('filledinpanel'))]),
+  nest('ir-stack', 'wash', 'action', [nest('ir-band', 'tone', 'inverse', toggles('inversebandinfilled'))]),
+];
 
 const page = document.createElement('div');
-page.append(...buttons('page'), ...marks('page'));
-document.body.append(page, holder, band('inverse'), band('strong'), filled);
+page.append(...toggles('page'),...buttons('page'), ...marks('page'));
+document.body.append(page, holder, band('inverse'), band('strong'), filled, ...nested);
 document.body.dataset.ready = 'true';

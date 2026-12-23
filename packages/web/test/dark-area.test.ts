@@ -25,6 +25,8 @@ beforeAll(async () => {
   const built = Bun.spawnSync(['bun', 'build', join(import.meta.dir, 'dom', 'dark-area-entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
   if (built.exitCode !== 0) throw new Error(built.stderr.toString());
   const definition = loadDefinition(join(ROOT, 'definition'));
+  // A light fill under a pointer, as a site may ask of a toggle button (0083), as strong as the check lets each brand have it.
+  for (const [brand, tint] of [['a', '4%'], ['b', '2%'], ['c', '4%']] as const) Object.assign(definition.brands[brand] ?? {}, { '--toggle-hover-tint': tint });
   const sheets: Record<string, string> = { '/brands.css': brandStylesheet(definition), '/atoms.css': await blocksStylesheet(SOURCE, blockElementNames(definition), []) };
   server = Bun.serve({
     port: 0,
@@ -76,12 +78,12 @@ function measure(page: Page): Promise<{ words: number; edge: number; lined: bool
 }
 
 /** Puts every button in a state at once, as the browser's own tools do: a real pointer over each waits for the page to be still. */
-async function hold(page: Page, state: (typeof STATES)[number]): Promise<void> {
+async function hold(page: Page, state: (typeof STATES)[number], selector = 'ir-button button'): Promise<void> {
   const tools = await page.context().newCDPSession(page);
   await tools.send('DOM.enable');
   await tools.send('CSS.enable');
   const { root } = await tools.send('DOM.getDocument', { depth: 0 });
-  const { nodeIds } = await tools.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: 'ir-button button' });
+  const { nodeIds } = await tools.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector });
   const forcedPseudoClasses = state === 'rest' ? [] : state === 'hover' ? ['hover'] : ['hover', 'active'];
   await Promise.all(nodeIds.map(nodeId => tools.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses })));
 }
@@ -163,6 +165,41 @@ function contrast(one: readonly number[], two: readonly number[]): number {
   return (Math.max(light(one), light(two)) + 0.05) / (Math.min(light(one), light(two)) + 0.05);
 }
 
+/** Every toggle button's words and symbol below their floor, on the button as it is drawn now. */
+async function faintToggles(page: Page, ids: readonly string[]): Promise<{ id: string; words: number; symbol: number; filled: boolean }[]> {
+  return page.evaluate(wanted => wanted.map(id => {
+    const button = document.querySelector<HTMLElement>(`#${id} button`)!;
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const over = (colour: string, under: number[]): number[] => {
+      context.fillStyle = `rgb(${under.join(' ')})`;
+      context.fillRect(0, 0, 1, 1);
+      context.fillStyle = colour;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const light = (rgb: number[]): number => {
+      const [r, g, b] = rgb.map(value => value / 255).map(value => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (one: number[], two: number[]): number => (Math.max(light(one), light(two)) + 0.05) / (Math.min(light(one), light(two)) + 0.05);
+    const under: string[] = [];
+    for (let element = button.parentElement; element !== null; element = element.parentElement) under.unshift(getComputedStyle(element).backgroundColor);
+    const style = getComputedStyle(button);
+    let fill = over(style.backgroundColor, under.reduce((below, colour) => over(colour, below), [255, 255, 255]));
+    // The light fill under a pointer is a picture of one colour, laid over the fill.
+    const tint = /linear-gradient\((.*?) 0(?:px|%)/.exec(style.backgroundImage)?.[1];
+    if (tint !== undefined) fill = over(tint, fill);
+    const icon = button.querySelector<HTMLElement>('[data-ir-icon]');
+    const word = [...button.querySelectorAll<HTMLElement>(':scope > span:not([data-ir-icon])')].find(one => getComputedStyle(one).position !== 'absolute');
+    return {
+      id,
+      words: word === undefined ? 21 : ratio(over(getComputedStyle(word).color, fill), fill),
+      symbol: icon === null ? 21 : ratio(over(getComputedStyle(icon).color, fill), fill),
+      filled: tint !== undefined,
+    };
+  }), ids);
+}
+
 /** Every pair below its floor in one brand. */
 async function unreadable(brand: string): Promise<string[]> {
   const page = await browser.newPage();
@@ -185,6 +222,19 @@ async function unreadable(brand: string): Promise<string[]> {
       if (words < 4.5) failed.push(`${name}: words ${words.toFixed(2)}`);
       if ((FILLED.includes(emphasis) || (emphasis === 'secondary' && lined)) && edge < 3) failed.push(`${name}: edge ${edge.toFixed(2)}`);
     });
+  }
+  const toggles = await page.$$eval('ir-toggle-button', all => all.map(one => one.id));
+  expect(toggles.length).toBeGreaterThan(90);
+  for (const state of ['rest', 'hover'] as const) {
+    await hold(page, state, 'ir-toggle-button button');
+    const seen = await faintToggles(page, toggles);
+    // The fill under a pointer was really drawn.
+    expect(seen.every(one => one.filled === (state === 'hover'))).toBe(true);
+    for (const { id, words, symbol } of seen) {
+      const name = `${brand} ${id.replaceAll('-', ' ')} ${state}`;
+      if (words < 4.5) failed.push(`${name}: words ${words.toFixed(2)}`);
+      if (symbol < 3) failed.push(`${name}: symbol ${symbol.toFixed(2)}`);
+    }
   }
   // The states were really held: every sample brand fills some button differently under a pointer.
   expect(fills['hover']).not.toBe(fills['rest']);

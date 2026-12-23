@@ -29,6 +29,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **A card skipped while off screen** ([0083](docs/decisions/0083-marks-in-a-long-list.md), #368). The `skip-offscreen` behaviour, on the cards of a long list, sets `content-visibility: auto` once a card has been drawn and keeps its height, so the page's height does not move. Print draws every card. It is off unless a composition names it, and only a framed card takes it (IR157).
 - **A toggle button waits for its own save** (#368). While the action its `change` runs is under way, it takes no second press, and after the brand's short wait says `aria-busy` and `aria-disabled`, with focus kept and nothing drawn differently. A button already did this, with a spinner. No setting is needed, and `disabled` with a `reason` stays for a control that cannot be used.
 - **A star and a thumbs-down can be drawn** ([0083](docs/decisions/0083-marks-in-a-long-list.md), #368). `toggle-button` takes `iconsize`, `icontone` (the symbol not pressed), `pressedtone` (pressed) and `pressedwash` (the pressed fill). The icon scale gains `tiny` (`--icon-size-tiny`, 14px), both icon sets gain `thumbs-down-filled`, and the new brand setting `--toggle-hover-tint` fills a toggle button lightly under a pointer. Nothing changes until it is asked for.
+- **A panel closes when focus leaves it** (#368). A popover, menu, select, navigation panel or date range no longer stays over the page after Tab has moved past it, and focus stays where it went.
+- **A toggle button reads in a dark area** (#368). With `wash: "clear"`, its words, and a symbol in a data or disabled tone, take the area's words colour in an inverse panel, a band and a stack filled with the action colour.
 - **A clear wash clears a pressed filled mark** (#368). With `mark: "filled"`, `wash` and `outline: "none"` now hold while pressed too. Before, the chosen fill was drawn over them.
 - **A button inside a composition waits for its save** (#368). When a composition raises an event and the page ties it to an action, the run comes back to the button, toggle button or form that was pressed, through any depth of compositions. It is held and takes no second press. Before, it did not wait. An event no one ties to an action waits for nothing, as before.
 - **A small toggle button with an icon alone** (#368). With `iconalone` at the compact density, or with a `tap` step, it is a square of that height, down to 24px where the brand asks for it.
@@ -66,6 +68,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A button held while its action runs keeps saying `aria-disabled` when it is drawn again in the meantime.
 - A table a server drew is taken over with its rows, so a later change of rows no longer leaves empty ones beside the new.
 - An action that makes a failed call out of date asks it again at once.
+- When a signed-in visitor leaves, the public parts of a page stay while they are asked for again. `prime` does not take a visitor's answer.
+- When a signed-in visitor leaves or changes, the cache forgets every answer asked with any input, such as one a `useQuery` of your own asked with their value. Public answers asked with no input stay ([0092](docs/decisions/0092-the-check-follows-a-visitors-value-and-the-page-goes-by-the-mark.md)).
+- A signed-in person's own list can be written with the `paged-list` recipe as two slices: what is pressed in the address, what is typed in a marked slice. See the [guide](docs/paged-lists.md#a-signed-in-persons-own-list).
+- A visitor who leaves takes the page's typed words with them on a page drawn with `drawPage` too, and from every query handle a site's own code holds.
+- A composition that raises an event is heard once, from its raise, not also from the block inside it.
+- A composition's event may share a name with one of the browser's, such as `search` or `change`: the page now hears only what a block or behaviour raised. Before, the field inside could also run the page's action, with no values.
+- A page drawn inside React keeps its rows while the next answer loads, with the new `usePageData` hook.
 
 ### Upgrading from 0.11
 
@@ -74,9 +83,10 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `--pick-line` is now held to 3 to 1 on `--color-raised` and `--color-overlay` as well. If IR505 names it there, change one of the two colours.
 - A badge of one letter needs a `spokenlabel` (IR225).
 - A `toggle-button` with `mark: "none"` and a `wash` is refused (IR136). Keep the tick, or give it an `icon` and `mark: "filled"`.
+- A slice that can be given a visitor's value must say `"visitor": true` (IR670). It is an error, and the fix it prints is the line to add. A marked slice is emptied when the visitor leaves, and may not have an `address`. So is any slice that words typed on a page that needs them signed in, or for their call, can reach. A mark with no visitor's session to sign out of is refused (IR671).
 - A part that `fold-when-narrow`, `pick-option`, `menu-role` or `dialog-role` waits to be pressed must be a button (IR151). Put the handle on a `button`.
 
-## 0.11.0 - Unreleased
+## 0.11.0 - 2026-12-23
 
 ### Added
 

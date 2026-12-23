@@ -103,7 +103,7 @@ When a visitor leaves, `ir-page` takes off what it drew for them, and what they 
 
 ## Sign-out
 
-`layer.visitor.signOut()` first forgets the visitor here and in your other tabs, then ends the session at the adapter that issued it, clears the cookie, and forgets every answer of a visitor call and every slice marked `"visitor": true`, in every tab. Public answers stay.
+`layer.visitor.signOut()` first forgets the visitor here and in your other tabs, then ends the session at the adapter that issued it, clears the cookie, and forgets every answer of a visitor call and every slice marked `"visitor": true`, in every tab. It also forgets every answer asked with any input, since the input may have held their value: those still on screen are asked again. Public answers asked with no input stay. The same happens when someone else signs in.
 
 If your adapter throws, this browser is still signed out, but the session may still be live. `signOut()` rejects and the gateway logs it. Revoke the session where it was made.
 
@@ -112,6 +112,12 @@ A kept slice marked `"visitor": true` is shown after a reload only once the gate
 Once a visitor is confirmed, a press on a block works its binds out again, so "add" adds to the kept list; what was typed or ticked stays as it was. It fails and asks to try again when the block is gone, or when the event carries a list and what the block shows has changed. `layer.run` with values you worked out yourself fails the same way in a site with a visitor slice, unless you give `again: () => args`. With no args it runs.
 
 Kept slices marked `"visitor": true` have the subject of their visitor beside them, in each storage area: one for `keep: "tab"`, one for `keep: "browser"`. A slice is read, or written, only when its own area names the confirmed visitor. Data kept before there was a marker per area is removed. When someone else signs in on the same browser, or the gateway gives no subject, they are forgotten before any page reads them.
+
+## What holds a visitor's value is marked
+
+A slice that can be given a visitor's value must say `"visitor": true`, or the check refuses it (IR670). Their value is what a visitor's call answers, what a marked slice holds, and what a call asked with either answers. The check follows it through `sets`, `runs`, event args, local values, raises and the fields sent with a call. A marked slice is kept for one visitor, emptied when they leave, and may not have an `address`. Words typed on a page that needs a signed-in visitor, or typed for a visitor's call, are theirs too: any slice they reach is marked. A switch or a pick is not typing. A mark needs an API with a visitor's session, or nothing is ever cleared (IR671). For a list of their own that is searched and paged, see [a signed-in person's own list](paged-lists.md#a-signed-in-persons-own-list).
+
+This covers the definition. A value your own code copies out of a slice or an answer, into its own storage or an unmarked slice, is yours to clear.
 
 ## An adapter
 

@@ -3,7 +3,7 @@ import type { StateSlice } from '@inregister/definition';
 import { ownerOfName, sliceOfPath } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
 import { closestOf } from './closest.ts';
-import { createKeeper, readKept } from './keep.ts';
+import { createKeeper, insideOf, readKept } from './keep.ts';
 import { initialState, stateAt, withStateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
 
@@ -157,7 +157,8 @@ export function createActivation(options: ActivationOptions): Activation {
   const warm = options.warm ?? defaultWarm;
   const idle = options.idle ?? defaultIdle;
   const throwOnDrawing = options.throwOnDrawing ?? underTest();
-  const keeper = createKeeper(store, keepAs, mayKeep, tag);
+  const inside = insideOf(slices);
+  const keeper = createKeeper(store, keepAs, mayKeep, tag, inside);
   const listeners = new Set<(report: Report) => void>();
   const order: string[] = [];
   const activeSet = new Set<string>();
@@ -190,7 +191,7 @@ export function createActivation(options: ActivationOptions): Activation {
       const slice = ownValue(own, name) as StateSlice;
       if (stateAt(next, name) !== undefined) continue;
       const initial = initialState({ [name]: slice });
-      const starting = mayKeep(name) ? readKept({ [name]: slice }, initial, keepAs) : initial;
+      const starting = mayKeep(name) ? readKept({ [name]: slice }, initial, keepAs, inside) : initial;
       const value = stateAt(starting, name);
       next = withStateAt(next, name, options.joining === undefined ? value : options.joining(name, value));
     }

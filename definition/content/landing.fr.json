@@ -56,7 +56,7 @@
     "items": [
       {
         "title": "Lisible dans chaque marque.",
-        "text": "La vérification mesure 68 paires de texte sur fond dans chaque marque, à l'écran et à nouveau sur papier. En dessous de 4,5 pour 1, la marque est refusée, avant qu'une page ne la porte."
+        "text": "La vérification mesure 86 paires de texte sur fond dans chaque marque, à l'écran et à nouveau sur papier. En dessous de 4,5 pour 1, la marque est refusée, avant qu'une page ne la porte."
       },
       {
         "title": "Rien ne part sans ses mots.",
@@ -133,7 +133,7 @@
     "items": [
       {
         "name": "N'importe quel framework, un seul jeu de blocs.",
-        "text": "Chaque bloc est un élément web standard. Une app React, une app Vue et une page serveur simple utilisent les mêmes, sans enveloppe à tenir à jour."
+        "text": "Chaque bloc est un élément web standard. Une app React, une app Vue et une page serveur simple utilisent les mêmes, sans enveloppe à tenir à jour. Un serveur dans n'importe quel langage peut demander une page et recevoir son HTML, dessiné avec ses propres données."
       },
       {
         "name": "Une marque tient en un attribut.",
@@ -200,7 +200,7 @@
     "items": [
       {
         "title": "La valeur, ce sont les règles.",
-        "text": "La vérification compte 166 règles, chacune avec une correction claire, écrites pour qu'un agent puisse agir sur un refus dans le même tour. Un registre fait maison commence sans aucune."
+        "text": "La vérification compte plus de 270 règles, chacune avec une correction claire, écrites pour qu'un agent puisse agir sur un refus dans le même tour. Un registre fait maison commence sans aucune."
       },
       {
         "title": "Ce doit être la seule porte.",
@@ -222,7 +222,7 @@
     "steps": [
       {
         "title": "Construisez la version.",
-        "text": "C'est un dossier : l'exécution web, 84 blocs, la vérification et le service de registre. Un site se construit avec Node 18. Le service tourne sur Node 20.",
+        "text": "C'est un dossier : l'exécution web, 69 blocs, la vérification et le service de registre. Un site se construit avec Node 18. Le service tourne sur Node 20.",
         "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
       },
       {
