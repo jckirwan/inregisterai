@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { renderMarkdown } from './markdown.ts';
 import { renderReport } from './report.ts';
 import type { CheckLine, FolderRow } from './report.ts';
@@ -147,19 +146,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Imports a workspace package by name, or from its folder when the workspace has not been linked yet. */
+/**
+ * Imports a package that sits beside the scanner's own source in this repository, or null. Nothing is looked for from the
+ * current folder or the scanned one, so a scan never runs a file of the project it reads. The published package has none.
+ */
 async function importPackage(name: string): Promise<Record<string, unknown> | null> {
-  const entry = resolve('packages', name, 'src', 'index.ts');
-  const places: readonly string[] = [`@inregister/${name}`, ...(existsSync(entry) ? [pathToFileURL(entry).href] : [])];
-  for (const place of places) {
-    try {
-      const loaded: unknown = await import(place);
-      if (isRecord(loaded)) return loaded;
-    } catch {
-      // Not there, or not ready. The next place is tried, and the caller copes with nothing.
-    }
+  if (!import.meta.url.endsWith('/packages/scan/src/cli.ts')) return null;
+  const entry = new URL(`../../${name}/src/index.ts`, import.meta.url);
+  if (!existsSync(entry)) return null;
+  try {
+    const loaded: unknown = await import(entry.href);
+    return isRecord(loaded) ? loaded : null;
+  } catch {
+    return null;
   }
-  return null;
 }
 
 /** Runs the definition's own check when `@inregister/check` exists. Quietly gives `null` when it does not. */

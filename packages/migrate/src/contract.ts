@@ -74,7 +74,9 @@ function addressAt(lines: readonly string[], line: number): HandCall {
 export function readHandCall(finding: FindingRow, read: (file: string) => readonly string[] | undefined = () => undefined): HandCall {
   const m = HAND.exec(finding.what);
   const written = m?.[2] ?? '';
-  const said = m === null || written.endsWith('...') ? undefined : handCall(m[1] ?? 'GET', written, true);
+  // Dots at the end of a path say it was cut short. After a `?` they stand for a value, and the path is whole.
+  const cut = written.endsWith('...') && !written.includes('?');
+  const said = m === null || cut ? undefined : handCall(m[1] ?? 'GET', written, true);
   // An address ending in `/` may be joined to a value, which only the source shows.
   if (said !== undefined && !('reason' in said) && !written.endsWith('/')) return said;
   const lines = read(finding.file);

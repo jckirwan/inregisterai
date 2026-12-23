@@ -2,12 +2,19 @@
 
 const WITH_SCRIPT_BLOCKS = /\.(?:vue|svelte)$/i;
 
-/** Blanks all but what is in `<script>`, keeping every newline so line numbers stay true. */
+/** Blanks all but what is in `<script>`, keeping every newline so line numbers stay true. Walks forward once. */
 function onlyScript(source: string): string {
   const out = source.replace(/[^\n]/g, ' ').split('');
-  for (const match of source.matchAll(/(<script\b[^>]*>)([\s\S]*?)<\/script>/gi)) {
-    const from = match.index + (match[1] ?? '').length;
-    for (let i = 0; i < (match[2] ?? '').length; i++) out[from + i] = source.charAt(from + i);
+  const open = /<script\b/gi;
+  const close = /<\/script>/gi;
+  while (open.exec(source) !== null) {
+    const start = source.indexOf('>', open.lastIndex);
+    if (start === -1) break;
+    close.lastIndex = start;
+    const end = close.exec(source);
+    if (end === null) break;
+    for (let i = start + 1; i < end.index; i++) out[i] = source.charAt(i);
+    open.lastIndex = close.lastIndex;
   }
   return out.join('');
 }
@@ -43,11 +50,12 @@ export function partsAt(code: string, open: number): string[] | undefined {
   const parts: string[] = [];
   let depth = 0;
   let from = open + 1;
-  for (let i = open; i < code.length && i < open + 4000; i++) {
+  const end = Math.min(code.length, open + 4000);
+  for (let i = open; i < end; i++) {
     const char = code.charAt(i);
     if (char === '"' || char === "'" || char === '`') {
       let j = i + 1;
-      while (j < code.length && code.charAt(j) !== char) j += code.charAt(j) === '\\' ? 2 : 1;
+      while (j < end && code.charAt(j) !== char) j += code.charAt(j) === '\\' ? 2 : 1;
       i = j;
     } else if (char === '(' || char === '[' || char === '{') depth += 1;
     else if (char === ')' || char === ']' || char === '}') {
@@ -81,10 +89,23 @@ export function fieldsOf(expression: string | undefined): ReadonlyMap<string, st
   return fields;
 }
 
+let lines: { readonly code: string; readonly ends: readonly number[] } | undefined;
+
+/** The line an offset is on. The newlines of the last file asked about are kept, so each ask is a short search. */
 export function lineAt(code: string, offset: number): number {
-  let line = 1;
-  for (let i = code.indexOf('\n'); i !== -1 && i < offset; i = code.indexOf('\n', i + 1)) line += 1;
-  return line;
+  if (lines?.code !== code) {
+    const ends: number[] = [];
+    for (let i = code.indexOf('\n'); i !== -1; i = code.indexOf('\n', i + 1)) ends.push(i);
+    lines = { code, ends };
+  }
+  let low = 0;
+  let high = lines.ends.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((lines.ends[middle] ?? 0) < offset) low = middle + 1;
+    else high = middle;
+  }
+  return low + 1;
 }
 
 /** What a file imports: the name it is given here, the name it had there (`default` for a default import) and the module. */
@@ -94,7 +115,7 @@ export interface Import {
   readonly module: string;
 }
 
-const IMPORT = /^[ \t]*(?:import|export)\b([^'"`;()]*?)\bfrom\s*['"]([^'"\n]+)['"]|^[ \t]*import\s*['"]([^'"\n]+)['"]|(?<![\w$.'"`])(?:require|import)\s*\(\s*['"]([^'"\n]+)['"]/gm;
+const IMPORT = /^[ \t]*(?:import|export)\b([^'"`;()=]{0,2000}?)\bfrom\s*['"]([^'"\n]+)['"]|^[ \t]*import\s*['"]([^'"\n]+)['"]|(?<![\w$.'"`])(?:require|import)\s*\(\s*['"]([^'"\n]+)['"]/gm;
 
 export interface Imported {
   readonly module: string;

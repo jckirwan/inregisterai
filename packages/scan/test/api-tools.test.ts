@@ -89,10 +89,13 @@ describe('a key that is part of a path', () => {
   const ORDINARY = ['/posts/my-first-post-2024', '/users/12345678901234567890', '/a/internationalisation-and-localisation', '/v2/organisation-members/${userAccount2Identifier}'];
 
   test.each(PARTS)('%s is written as ...', part => {
-    expect(redactAddress(`https://example.com/hooks/${part}/send?page=2`)).toBe('https://example.com/hooks/.../send?page=2');
+    expect(redactAddress(`https://example.com/hooks/${part}/send?page=2`)).toBe('https://example.com/hooks/.../send?page=...');
     expect(redactAddress(`/hooks/${part}`)).toBe('/hooks/...');
   });
   test.each(ORDINARY)('%s is left as it is', path => expect(redactAddress(path)).toBe(path));
+  test('a query keeps its names and none of its values', () => {
+    expect(redactAddress('/a?access=example-secret&credential=example-secret&page=2#tab=example-secret')).toBe('/a?access=...&credential=...&page=...#tab=...');
+  });
   test('a long host is not a part of the path', () => expect(redactAddress('https://build-0000-example-host-a1b2c3.example.com/a')).toBe('https://build-0000-example-host-a1b2c3.example.com/a'));
   test('no output of a scan holds it, and the key of the finding is made from the line, not the sentence', () => {
     const dir = project({ 'a.ts': `fetch('https://example.com/hooks/${PARTS[0]}');\n` });

@@ -27,7 +27,7 @@ const PATH = /^\/(?:[A-Za-z0-9_\-.~:@/]|\{[A-Za-z_$][\w$]*\})*$/;
  * A part cut short has an end that cannot be seen, so a shorter one counts and nothing is taken for a slug.
  */
 function isKey(part: string, cut = false): boolean {
-  const written = part.replace(/\$\{[^}]*\}?|\{[^}]*\}/g, '');
+  const written = part.replace(/\$\{[^{}]*\}?|\{[^{}]*\}/g, '');
   if (written.length < (cut ? 8 : 20) || !/[A-Za-z]/.test(written) || !/\d/.test(written)) return false;
   return cut || !written.split('-').every(piece => /^(?:[A-Za-z]*|\d{1,4})$/.test(piece));
 }
@@ -72,20 +72,29 @@ export function readAddress(content: string, template: boolean): AddressRead {
   return { path, ...(origin === undefined ? {} : { origin }), blanks, query };
 }
 
-/** The path of one address found in a sentence, with each key in it replaced by `...`. The full stops after it are kept. */
-function redactPath(address: string): string {
-  const [, origin = '', path = '', rest = ''] = /^((?:[a-z][a-z\d+.-]*:)?\/\/[^/?#]*)?((?:\$\{[^}]*\}|[^?#])*)(.*)$/is.exec(address) ?? [];
-  const stops = rest === '' ? (/\.*$/.exec(path)?.[0] ?? '') : '';
-  const parts = path.slice(0, path.length - stops.length).split('/');
-  // Three dots say the address was cut short, so its last part may be the start of a key.
-  const clean = parts.map((part, i) => (isKey(part, stops.length >= 3 && i === parts.length - 1) ? '...' : part)).join('/');
-  return `${origin}${clean}${stops}${rest}`;
+/**
+ * One address found in a sentence, with no key in its path and no value in its query or after its `#`. The names stay, and
+ * so do the full stops after it. Three of them say the address was cut short, so its last part may be the start of a key.
+ */
+function redactOne(address: string): string {
+  let end = address.length;
+  while (address.charAt(end - 1) === '.') end -= 1;
+  const stops = address.slice(end);
+  const [, origin = '', path = '', rest = ''] = /^((?:[a-z][a-z\d+.-]*:)?\/\/[^/?#]*)?((?:\$\{[^{}]*\}|[^?#])*)([\s\S]*)$/i.exec(address.slice(0, end)) ?? [];
+  const parts = path.split('/');
+  const cut = rest === '' && stops.length >= 3;
+  const clean = parts.map((part, i) => (isKey(part, cut && i === parts.length - 1) ? '...' : part)).join('/');
+  const tail = rest
+    .replace(/=[^&#]*/g, '=...')
+    .split(/([?&#/=])/)
+    .map(part => (isKey(part) ? '...' : part))
+    .join('');
+  // A replaced value already ends in dots, so only the sentence's own full stop follows it.
+  const after = tail.endsWith('=...') ? (stops.length % 3 === 1 ? '.' : '') : stops;
+  return `${origin}${clean}${tail}${after}`;
 }
 
-/** A name, a password or a key in any address inside a sentence, taken out. */
+/** A name, a password, a key or a query value in any address inside a sentence, taken out. */
 export function redact(text: string): string {
-  return text
-    .replace(/(\/\/)[^/\s"'`?#]*@/g, '$1')
-    .replace(/(?<=^|[\s"'`(])(?:(?:[a-z][a-z\d+.-]*:)?\/\/|\/)[^\s"'`]*/gi, redactPath)
-    .replace(/([?&][^=&\s"'`]*(?:key|token|secret|password|passwd|pwd|auth|sig|session|code)[^=&\s"'`]*=)[^&\s"'`]*[^&\s"'`.]/gi, '$1...');
+  return text.replace(/(\/\/)[^/\s"'`?#]*@/g, '$1').replace(/(?<=^|[\s"'`(])(?:(?:[a-z][a-z\d+.-]*:)?\/\/|\/)[^\s"'`]*/gi, redactOne);
 }
