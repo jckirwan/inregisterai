@@ -1,0 +1,13 @@
+{
+  "name": "api-rtk-query",
+  "kind": "api",
+  "purpose": "Sends contract calls through the RTK Query endpoints a site already has, so its own baseQuery, queryFn and transformResponse still run.",
+  "matches": [
+    { "library": "@reduxjs/toolkit", "importFrom": "@reduxjs/toolkit/query" },
+    { "library": "@reduxjs/toolkit", "importFrom": "@reduxjs/toolkit/query/react" }
+  ],
+  "parity": null,
+  "reason": "It sends calls and draws nothing, so there is nothing to measure.",
+  "files": ["connector.ts", "mark-old.ts"],
+  "notes": "Needs @reduxjs/toolkit 2.16 or newer, for api.util.removeQueryData. Route each call to one endpoint. Do not route an endpoint that uses merge, or an infinite query. mark-old.ts is only needed while old RTK Query mutations still change data."
+}
