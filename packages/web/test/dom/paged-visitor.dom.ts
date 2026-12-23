@@ -128,6 +128,28 @@ report['drawnBefore'] = input().value;
 await third.visitor.signOut();
 await settle();
 report['drawnAfter'] = input().value;
+// A handle whose drawing has left the page draws nothing back, whatever it is told.
+const { forgetPage } = await import('../../src/render/render-page.ts');
+who = 'ana';
+await third.visitor.check();
+const host = document.createElement('div');
+document.body.append(host);
+const data = { books: { rows: [{ key: '1', cells: ['ana row 9', 'x', '2000'] }], total: 1, pages: 1 } };
+const given = { definition: built as never, page: 'books-page', language: 'en', data, status: { books: 'ready' as const } };
+const gone = drawPage(host, { ...given, state: third.state.get() });
+await settle();
+forgetPage(host);
+gone.update({ ...third.state.get() });
+gone.loaded(data, { books: 'ready' }, { ...third.state.get() });
+await settle();
+report['forgotten'] = host.textContent ?? '';
+// One drawn again on the same element is the one that hears, for the old handle too.
+const first = drawPage(host, { ...given, state: third.state.get() });
+forgetPage(host);
+drawPage(host, { ...given, data: {}, status: { books: 'pending' }, state: third.state.get() });
+first.update({ ...third.state.get() });
+await settle();
+report['movedOn'] = /ana row 9/.test(host.textContent ?? '');
 report['errors'] = [...new Set(errors)];
 console.log(JSON.stringify(report));
 process.exit(0);

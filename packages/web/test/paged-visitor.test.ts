@@ -25,6 +25,8 @@ test('signing out leaves no rows and no words of the last visitor, and a page pa
     askedForBen: ['ben  3', 'ben  1'],
     drawnBefore: 'ana private words',
     drawnAfter: '',
+    forgotten: '',
+    movedOn: false,
     linkSignedOut: { rows: null, address: '/books?sort=year&page=2', q: '', typed: '', page: 2 },
     linkSignedIn: { rows: 'ana row 2', address: '/books?sort=year&page=2', q: '', typed: '', page: 2 },
     // The recipe's page does not say it needs a signed-in visitor, so the call is tried and says why it was not made.

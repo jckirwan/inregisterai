@@ -214,6 +214,12 @@ function comparedWhole(bind: Bind, shape: (path: string) => Schema | undefined, 
   return NONE;
 }
 
+/** The product's controls with an input that a person sets by pressing or picking, never by typing. */
+const PICKED: readonly string[] = ['checkbox', 'radio', 'switch', 'slider', 'colour-field'];
+
+/** Does a person type in this block? A company's own block with an input counts, since its card cannot say otherwise. */
+const types = (card: BlockCard): boolean => (card.control === 'input' || card.control === 'textarea') && !PICKED.includes(card.name);
+
 /** Follows every route a value can take. Gives the marks that reach a state path. */
 export function traceValues(definition: Definition): (path: string) => Marks {
   const slices = definition.contract.state;
@@ -451,7 +457,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
     for (const handle of linked) scope.links.write('link', handle, holds);
     holds = union(holds, ...[...linked, ...(node.handle === undefined ? [] : [node.handle])].map(handle => scope.links.read('link', handle)));
     if (!isComposition) holds = tie(settings, holds, scope.ties);
-    const typing = !isComposition && card !== undefined && !isPage(card) && (card.control === 'input' || card.control === 'textarea');
+    const typing = !isComposition && card !== undefined && !isPage(card) && types(card);
     const typedHere: Marks = typing || (composition !== undefined && typesInto(composition)) ? new Map([...marked('typed', 'what a person typed'), ...(env.private === true ? marked('private', 'what is typed on a page that needs a signed-in visitor') : NONE)]) : NONE;
     // An action is given every named field around the press, whatever its args say (`collectFields`).
     if (Object.hasOwn(settings, 'name')) {
@@ -503,7 +509,7 @@ export function traceValues(definition: Definition): (path: string) => Marks {
   const typesInto = (card: BlockCard, seen: readonly string[] = []): boolean => {
     const within = (node: CompositionNode): boolean => {
       const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
-      if (used !== undefined && !isPage(used) && (used.control === 'input' || used.control === 'textarea')) return true;
+      if (used !== undefined && !isPage(used) && types(used)) return true;
       if (used !== undefined && !isPage(used) && used.kind === 'composition' && !seen.includes(used.name) && typesInto(used, [...seen, card.name])) return true;
       return [...Object.values(node.slots ?? {}).flat(), ...(node.otherwise ?? [])].some(within);
     };

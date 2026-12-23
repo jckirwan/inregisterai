@@ -289,6 +289,9 @@ export function forgetPage(target: HTMLElement): void {
   // Its overlays leave the stack, so none opens again in the next drawing.
   held.drawing.overlays?.prune(within);
   letGo(held.root.nodes());
+  // A handle to this drawing may still be held: it keeps nothing of what was shown.
+  held.live = { state: {}, data: {}, status: {} };
+  held.content = undefined;
   mounted.delete(target);
   target.replaceChildren();
 }
@@ -386,11 +389,19 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   }
 
   let now = held;
+  /** What a later drawing is made with: never what was handed to this one, which a handle would otherwise hold on to. */
+  const { address: _address, data: _data, status: _status, state: _state, content: _content, ...again } = options;
+  const ownContent = options.content === undefined ? {} : { content: options.content };
+  /** Only a drawing that is on the page is brought up to date: the current one of the same page, or none. */
+  const drawnNow = (): boolean => {
+    const there = mounted.get(target);
+    if (there !== undefined && there.page === page.name) now = there;
+    return there === now;
+  };
   /** Drawn from nothing when the visitor who was shown has left, with what is given now. */
   const redrawn = (next: ContractState, nextData: Readonly<Record<string, unknown>>, status: Readonly<Record<string, CallStatus>>): boolean => {
-    if (departuresIn(next) === now.left || mounted.get(target) !== now) return false;
-    const { address: _first, ...rest } = options;
-    drawPage(target, { ...rest, state: next, data: nextData, status });
+    if (departuresIn(next) === now.left) return false;
+    drawPage(target, { ...again, ...ownContent, state: next, data: nextData, status });
     now = mounted.get(target) ?? now;
     return true;
   };
@@ -398,11 +409,13 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     page,
     update(next) {
       // With new state alone there is no telling whose the data is, so none is carried.
-      if (Object.is(now.live.state, next) || redrawn(next, {}, statusOf(page, {}))) return;
+      if (!drawnNow() || Object.is(now.live.state, next) || redrawn(next, {}, statusOf(page, {}))) return;
       now.live = { ...now.live, state: next };
       refresh(target, now);
     },
-    loaded(nextData, status, state = now.live.state) {
+    loaded(nextData, status, handed) {
+      if (!drawnNow()) return;
+      const state = handed ?? now.live.state;
       if (Object.is(now.live.data, nextData) && Object.is(now.live.status, status) && Object.is(now.live.state, state)) return;
       if (redrawn(state, nextData, status)) return;
       now.live = { state, data: nextData, status };

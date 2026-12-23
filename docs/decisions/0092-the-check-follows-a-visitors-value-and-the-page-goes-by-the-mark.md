@@ -16,16 +16,33 @@ The page tried to work this out for itself, by following copies from one slice t
 - **When a visitor leaves or changes, the cache forgets every answer of a visitor's call, and every answer asked with any input, whoever asked.** No caller says which answers are theirs, so none can forget to. A public call asked with no input answers everyone alike and stays. One someone still listens to is asked again once the state has settled. A page's public rows stay on screen meanwhile.
 
 - **A marked slice never stands in the address, and every field of it, listed or not, is theirs.** A list of the visitor's own, searched and paged by its API, is two slices: page, size and order, which are pressed, in an unmarked slice with an address; what is typed, in a marked one. IR666 asks for the address only for what is unmarked. `past` carries a number from their answer, so such a list answers it with page 1. The check's refusals say this.
-- **What is typed is theirs where it could outlast them** (IR670): words typed on a page that needs a signed-in visitor, into a slice that is kept in the browser or asked with, and words typed into a slice a visitor's own call is asked with. A press is not typing.
-- **A marked slice named inside a kept, unmarked one is refused** (IR670). A kept slice is written whole.
+- **A private value may reach only a marked slice, whatever the slice is used for** (IR670). Private is what a visitor's call answers, what a marked slice holds, and what a person types on a page that needs a signed-in visitor. Sign-out empties marked slices only, so a slice that is merely shown would keep it too. Words typed into a slice that a visitor's own call is asked with are theirs on any page. A press or a pick is not typing: a switch, a tick box, a radio, a slider, a colour and a list of choices set nothing private by themselves.
+- **A marked slice named inside a kept or shared, unmarked one is refused** (IR670), since such a slice is written and sent whole. The keeper also leaves the marked one out of what it writes, sends and reads back, so it holds for a definition nobody checked.
 - **A mark needs a visitor's session** (IR671). With none, no one signs out and nothing is cleared.
 - **A page drawn from state, with no layer, goes by the same count.** The visitor's slice carries how many have left, and `drawPage` starts again when it moves, so a host cannot forget to.
 - **A composition's event carries what its raise hands over.** A name the composition raises is heard from that raise only, never also from a block inside that names an event the same, so the check follows nothing else. A name it lists and never raises is the block's own event, passed on as before.
+
+## Where a slice's value goes, and what holds it
+
+| Place | What holds it |
+|---|---|
+| Drawn on the page | `ir-page` and `drawPage` start the page again when a visitor leaves, with its typed words, local values and open overlays. A marked slice is emptied first |
+| A drawing that was replaced | Its handle keeps no state, data or content, and draws nothing: it moves to the current drawing of the same page, or does nothing |
+| Kept in the browser | A marked slice is taken out at sign-out, and read back only for the visitor it was kept for (0075). An unmarked one can hold nothing private (IR670). A marked one inside another is left out of it |
+| Shared between tabs | Sent with whose it is, and ignored by a tab with anyone else. The rest as above |
+| Sent with a call or an action | A visitor's call is made only while they are signed in. A marked slice is empty after sign-out. An action begun for one visitor is dropped for the next |
+| In the address | A marked slice has none (IR661). No private value reaches an unmarked field by any route the check can follow (IR661). What was pressed stays after sign-out, in the address and in history |
+| In the query cache | Every answer of a visitor's call, and every answer asked with any input, is forgotten. An entry the cache let go holds no answer, whoever still has its handle |
+| Kept aside for the same visitor | Typed words, when a session runs out: in memory, for the same visitor only, for 15 minutes (0075) |
+| Answers carried into the next drawing | Each goes with whose it was, and is dropped once they have left |
+| HTML a server drew | **Not held.** A site's server that draws a visitor's data into a page sends it as private and not to be stored. The browser shows it until the page's script has asked who is signed in |
+| A site's own code, and the browser's own memory of forms | **Not held** |
 
 ## Consequences
 
 - A definition that passed before may now be refused. It was keeping a visitor's value past their sign-out.
 - After sign-out the address may still hold the page number and the order the last person pressed. They say nothing about anyone.
+- On a page that needs a signed-in visitor, anything typed goes to a marked slice, a search of public things included. So its words are not in the address, and a link to such a search opens without them.
 - The trace errs towards refusing: a control that shows any of a visitor's data makes what it says theirs.
 - A public question with an input is asked again after a sign-out. That is one call for each one on screen.
 - **Not held: a site's own code that copies a value out by hand.** A component or an owner's code that reads a marked slice or a visitor's answer and writes it elsewhere, into its own storage, a module variable or an unmarked slice, is outside the definition, and the check cannot read it. Nor is a question such code still holds with the old value and asks again.

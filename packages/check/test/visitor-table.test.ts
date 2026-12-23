@@ -95,6 +95,7 @@ const theirs = (more: Loose = {}): Loose => slice({ visitor: true, ...more });
 const safe: [string, Row][] = [
   ['theme: a signed-in header shows the visitor\'s name and raises "dark"', { nodes: [themed] }],
   ['theme: pressed on a signed-in page, kept in the browser', { signedIn: true, nodes: [button('theme.set', { x: 'dark' })] }],
+  ['settings: a switch, a tick box and a pick on a signed-in page', { signedIn: true, nodes: ['switch', 'checkbox', 'slider'].map(use => ({ use, props: { name: 'x' }, text: { label: title }, on: { change: { action: 'theme.set', args: { x: 'dark' } } } })) }],
   ['theme: typed on a public page', { nodes: [typed('theme.set')] }],
   ['public search beside a signed-in header', { nodes: [themed, card(field({}, 'word'), button('plain.look'))] }],
   ['public search on a card beside a prefilled profile card', { nodes: [card(field({ props: { value: theirName } })), card(button('plain.look', { word: 'all' }))] }],
@@ -115,6 +116,8 @@ const unsafe: [string, string, Row][] = [
   ['profile: a field of a marked slice copied into an unmarked one', 'IR670', { slices: { mine: theirs() }, nodes: [button('plain.keep', { x: bind('state.mine.x') })] }],
   ['profile: a key of a marked map copied into an unmarked slice', 'IR670', { slices: { mine: { purpose: 'Test.', shape: { type: 'object', values: words }, initial: {}, visitor: true } }, nodes: [button('plain.keep', { x: bind('state.mine.anyone') })] }],
   ['cart: a marked draft inside a cart kept in the browser', 'IR670', { slices: { cart: slice({ keep: 'browser' }), 'cart.draft': theirs() } }],
+  ['cart: a marked draft inside a cart shared with other tabs', 'IR670', { slices: { cart: slice({ shareAcrossTabs: true }), 'cart.draft': theirs() } }],
+  ['profile: typed on a signed-in page into a slice that is only shown', 'IR670', { signedIn: true, nodes: [typed('plain.keep'), { use: 'text', text: { text: bind('state.plain.x') } }] }],
   ['orders: their own list searched by an unmarked slice', 'IR670', { asked: { q: bind('state.plain.x') }, nodes: [typed('plain.keep'), ...shown] }],
   ['orders: one marked slice for the whole list, in the address', 'IR661', { slices: { plain: theirs({ address: { x: 'x' } }) } }],
   ['orders: a number of theirs raised into the address', 'IR661', { nodes: [button('pages.turn', { at: bind('data.mine.count') })] }],

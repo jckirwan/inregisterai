@@ -25,7 +25,7 @@ import { allCards } from './walk.ts';
  * IR655 a session puts its token in a header that is not on the allowlist (headers of APIs and calls: contract.ts)
  * IR656 a call to a site-token API does more than read: anyone who can reach the gateway could make it with the site's token
  * IR670 a slice that is not marked `visitor` would outlive their sign-out with something of theirs in it: a visitor's value,
- *       words typed on their page or for their call, or a marked slice kept inside it (0092)
+ *       words typed on a signed-in page or for their call, or a marked slice kept inside it (0092)
  * IR671 something is marked `visitor` and no API has a visitor's session, so no one ever signs out and nothing is cleared
  */
 export function checkSession(definition: Definition, out: Problem[]): void {
@@ -39,21 +39,21 @@ export function checkSession(definition: Definition, out: Problem[]): void {
   checkVisitorValues(definition, out);
 }
 
-/** The slices the pages' calls are asked with, and whether one of those calls is the visitor's own. */
-function askedWith(definition: Definition): ReadonlyMap<string, boolean> {
-  const found = new Map<string, boolean>();
+/** The slices the pages' visitor calls are asked with. */
+function askedOfTheirs(definition: Definition): ReadonlySet<string> {
+  const found = new Set<string>();
   // The longest name first, so a slice named inside another is found before it.
   const names = Object.keys(definition.contract.state).sort((a, b) => b.length - a.length);
-  const read = (value: unknown, theirs: boolean): void => {
+  const read = (value: unknown): void => {
     if (typeof value !== 'object' || value === null) return;
     const bound = (value as { $bind?: unknown }).$bind;
-    if (typeof bound !== 'string') return void Object.values(value).forEach(one => read(one, theirs));
+    if (typeof bound !== 'string') return void Object.values(value).forEach(read);
     const name = names.find(one => bound === `state.${one}` || bound.startsWith(`state.${one}.`));
-    if (name !== undefined) found.set(name, theirs || found.get(name) === true);
+    if (name !== undefined) found.add(name);
   };
   for (const card of allCards(definition)) {
     if (!isPage(card)) continue;
-    for (const item of Object.values(card.data ?? {})) read(item.input, isVisitorCall(definition, ownValue(definition.contract.calls, item.call)));
+    for (const item of Object.values(card.data ?? {})) if (isVisitorCall(definition, ownValue(definition.contract.calls, item.call))) read(item.input);
   }
   return found;
 }
@@ -74,16 +74,15 @@ function checkVisitorValues(definition: Definition, out: Problem[]): void {
     out.push(error('IR671', 'Something is marked "visitor", and no API takes a visitor\'s session. No one can sign out, so what is marked is never cleared.', 'contract/apis.json', 'Give the API that knows the visitor "session": { "source": "visitor-session" }, or "provider" with a registered adapter, or take the "visitor" marks out.'));
   }
   const trace = traceValues(definition);
-  const asked = askedWith(definition);
+  const asked = askedOfTheirs(definition);
   const fileOf = (name: string): string => Object.values(definition.owners).find(owner => name in owner.slices)?.file ?? 'contract/state.json';
   for (const [name, slice] of Object.entries(slices)) {
     const file = fileOf(name);
     const fix = `Add "visitor": true to "${name}" in ${file}.`;
-    const kept = slice.keep === 'tab' || slice.keep === 'browser';
     if (slice.visitor === true) {
-      // A kept slice is written whole, what is named inside it included, and only a marked one is taken out at sign-out.
-      const around = Object.keys(slices).find(other => name.startsWith(`${other}.`) && slices[other]?.visitor !== true && (slices[other]?.keep === 'tab' || slices[other]?.keep === 'browser'));
-      if (around !== undefined) out.push(error('IR670', `The shared state "${name}" is named inside "${around}", which is kept in the browser and is not marked, so theirs would be written with it.`, `${file}: ${name}`, `Give "${name}" a name that is not inside "${around}".`));
+      // A kept or shared slice is written whole, what is named inside it included, and only a marked one is emptied at sign-out.
+      const around = Object.keys(slices).find(other => name.startsWith(`${other}.`) && slices[other]?.visitor !== true && (slices[other]?.keep === 'tab' || slices[other]?.keep === 'browser' || slices[other]?.shareAcrossTabs === true));
+      if (around !== undefined) out.push(error('IR670', `The shared state "${name}" is named inside "${around}", which is kept in the browser or shared with other tabs and is not marked, so theirs would go with it.`, `${file}: ${name}`, `Give "${name}" a name that is not inside "${around}".`));
       continue;
     }
     const found = trace(name);
@@ -93,7 +92,7 @@ function checkVisitorValues(definition: Definition, out: Problem[]): void {
     const split = slice.address === undefined ? fix : `${fix.replace(/\.$/, '')}, only if it has no "address". ${SPLIT_A_PRIVATE_LIST}`;
     if (from !== undefined) {
       out.push(error('IR670', `The shared state "${name}" can be given a visitor's value (${from.why}), and is not marked as theirs. It would stay after they sign out, and be there for the next person.`, from.at ?? `${file}: ${name}`, split));
-    } else if ((found.has('private') && (kept || asked.has(name))) || (found.has('typed') && asked.get(name) === true)) {
+    } else if (found.has('private') || (found.has('typed') && asked.has(name))) {
       out.push(error('IR670', `The shared state "${name}" takes words typed ${found.has('private') ? 'on a page that needs a signed-in visitor' : 'for a call of the visitor\'s own'}, and is not marked as theirs. What one person typed would be there for the next.`, `${file}: ${name}`, split));
     }
   }

@@ -97,6 +97,8 @@ On the page, three things change from the recipe:
 - `past` goes to page 1, typed in: `"on past": { "books.toPage": { "page": 1 } }`. The number `past` carries comes from their data, so it never goes in the address.
 - Add `"needs": "signed-in"`.
 
+A list of public things on a page that needs a signed-in visitor is split the same way: what is typed there is theirs, so the search words are not in its address.
+
 A filter by something of theirs, such as a customer, is typed or picked from their data, so it goes in the marked slice too.
 
 When the visitor leaves, the marked slice goes back to its start, and the rows, the count and the words are gone. The page number, the order and the size stay. They say nothing about anyone. If the next person has fewer pages, the list goes to page 1.

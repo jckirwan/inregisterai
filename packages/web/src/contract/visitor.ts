@@ -1,7 +1,7 @@
 import { ownValue } from '../own.ts';
 import type { Api, Call, StateSlice } from '@inregister/definition';
 import type { Cache } from './cache.ts';
-import { forgetKept, readKept } from './keep.ts';
+import { forgetKept, insideOf, readKept } from './keep.ts';
 import { stateAt, withStateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
 
@@ -355,7 +355,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       // the status. A slice that joins later reads its own.
       const next = withStateAt(store.get(), VISITOR_SLICE, at('signed-in'));
       const here = Object.fromEntries(visitorSlices.filter(name => stateAt(next, name) !== undefined).map(name => [name, ownValue(slices, name) as StateSlice]));
-      store.set(readKept(here, next, keepAs));
+      store.set(readKept(here, next, keepAs, insideOf(slices)));
     }
     // Other tabs are told of a new visitor. What one of them said is passed on only when the answer differs, and once.
     if (told === undefined) {

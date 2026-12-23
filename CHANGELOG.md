@@ -79,7 +79,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `--pick-line` is now held to 3 to 1 on `--color-raised` and `--color-overlay` as well. If IR505 names it there, change one of the two colours.
 - A badge of one letter needs a `spokenlabel` (IR225).
 - A `toggle-button` with `mark: "none"` and a `wash` is refused (IR136). Keep the tick, or give it an `icon` and `mark: "filled"`.
-- A slice that can be given a visitor's value must say `"visitor": true` (IR670). It is an error, and the fix it prints is the line to add. A marked slice is emptied when the visitor leaves, and may not have an `address`. So is a slice that keeps or is asked with words typed on a page that needs them signed in, or for their call. A mark with no visitor's session to sign out of is refused (IR671).
+- A slice that can be given a visitor's value must say `"visitor": true` (IR670). It is an error, and the fix it prints is the line to add. A marked slice is emptied when the visitor leaves, and may not have an `address`. So is any slice that words typed on a page that needs them signed in, or for their call, can reach. A mark with no visitor's session to sign out of is refused (IR671).
 - A part that `fold-when-narrow`, `pick-option`, `menu-role` or `dialog-role` waits to be pressed must be a button (IR151). Put the handle on a `button`.
 
 ## 0.11.0 - Unreleased
