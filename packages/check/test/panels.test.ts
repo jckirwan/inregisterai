@@ -135,6 +135,11 @@ describe('overlay looks as steps (#142, #143, #144, record 0047)', () => {
     expect(withProps('tabs', { gap: '0 md:2' })).toEqual([]);
   });
 
+  test("a fill under a pointer that a toggle button's words or symbol would be lost in, on the page or a dark area, is refused (IR505)", () => {
+    const found = checkWith(definition => void Object.assign(definition.brands['b'] ?? {}, { '--toggle-hover-tint': '8%' })).filter(problem => problem.code === 'IR505');
+    expect(found.map(problem => problem.message.match(/"(--[\w-]+)".*? on "([^"]+)"/)?.slice(1).join(' on '))).toEqual(['--data-3 on a toggle button under a pointer on --color-surface', '--button-text on a toggle button under a pointer on --button-surface']);
+  });
+
   test("a toggle button's symbol may take a data colour: a symbol needs 3 to 1, not the 4.5 of words", () => {
     expect(withProps('toggle-button', { icon: 'star', mark: 'filled', wash: 'clear', pressedtone: 'data-3' })).not.toContain('IR513');
     expect(withProps('toggle-button', { icon: 'star', wash: 'clear', icontone: 'data-3' })).not.toContain('IR513');
