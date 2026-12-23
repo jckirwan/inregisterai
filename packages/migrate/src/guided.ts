@@ -2,7 +2,7 @@
  * `migrate` with no command. It works everything out on a copy of the site, shows what it would do, asks once, writes, scans
  * again and says what is left. The steps are draft, fix and swap, as the commands of the same names run them.
  */
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { draftDefinition } from './draft-definition.ts';
@@ -19,6 +19,9 @@ import type { ProjectConfig } from './project.ts';
 import { drawable, findTokenFiles, holdsFiles, readSite, rescan, uncommitted } from './site.ts';
 import type { Site } from './site.ts';
 import { planSwaps, reactMajor } from './swap.ts';
+import { canWrite, writeInside } from './safe.ts';
+import { brandStylesheet, installRelease, mountTargets, planMount, writeMount } from './mount.ts';
+import type { Mount, MountPlan } from './mount.ts';
 import type { SwapLeft } from './swap.ts';
 
 export interface GuidedOptions {
@@ -30,21 +33,35 @@ export interface GuidedOptions {
   readonly allowDirty?: boolean;
   /** Swap library components even when the site cannot draw the `ir-` elements yet. */
   readonly swapAnyway?: boolean;
+  /** Never add the release to the site: hold swaps back as if it could not be added. */
+  readonly noInstall?: boolean;
+  /** A release tarball or folder to install, in place of the one on npm. */
+  readonly releasePackage?: string;
   /** Asks the one question. Left out when there is no terminal. */
   readonly ask?: (question: string) => Promise<string>;
   readonly say?: (line: string) => void;
 }
 
-interface Plan {
-  readonly draft: DraftResult;
+/** The changes to the site's source, with the runtime as it will be. */
+interface Changes {
   readonly changed: readonly { file: string; before: string; after: string }[];
-  readonly fix: FixResult;
   /** Uses moved to each `ir-` element. */
   readonly moved: ReadonlyMap<string, number>;
   /** Uses written although the site cannot draw the element yet, as `--swap` asks. */
   readonly empty: number;
   /** Uses that would move if the site could draw the element. */
   readonly held: ReadonlyMap<string, number>;
+}
+
+interface Plan extends Changes {
+  readonly draft: DraftResult;
+  readonly fix: FixResult;
+  /** What it takes to put the runtime in the site, when it can be done. */
+  readonly mount?: Mount;
+  /** Why it cannot, when the site needs it. */
+  readonly noMount?: string;
+  /** The changes when the runtime is not added after all. */
+  readonly without: Changes;
   readonly swapLeft: readonly SwapLeft[];
   /** shadcn/ui and MUI imports with no rule to rewrite them, by file. */
   readonly noRule: readonly { file: string; name: string; recipe?: string }[];
@@ -137,36 +154,68 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   // Then the swaps, on the files as the fixes left them.
   const matches = readMatches(options.recipes);
   const can = drawable(root);
-  const ready = matches.map(match => (options.swapAnyway === true || tagsOf(match).every(can) ? match : (({ swap: _, ...rest }) => rest)(match)));
   const source = join(copy, site.scanned);
   const spaces = [...tokenCopies, ...filesUnder(source, isCss)];
   // The copy has no package.json, so the React version is read from the site.
   const react = reactMajor(resolve(root, site.scanned));
   const context = { brand: spaces, ...(react === undefined ? {} : { react }) };
   const everything = planSwaps(source, matches, context);
-  const swaps = planSwaps(source, ready, context);
-  const moved = new Map<string, number>();
-  const held = new Map<string, number>();
   const fixed = read();
+  const restore = (): void => {
+    for (const [path, text] of fixed) writeFileSync(path, text);
+  };
   writeFixes(source, everything);
   const all = new Map<string, number>();
   for (const [path, text] of read()) added(fixed.get(path) ?? '', text, all);
-  for (const [path, text] of fixed) writeFileSync(path, text);
-  writeFixes(source, swaps);
-  const after = read();
-  for (const [path, text] of after) added(fixed.get(path) ?? '', text, moved);
-  for (const [tag, n] of all) if (n > (moved.get(tag) ?? 0)) held.set(tag, n - (moved.get(tag) ?? 0));
+  restore();
 
-  const changed = [...after]
-    .filter(([path, text]) => text !== before.get(path))
-    .map(([path, text]) => ({ file: relative(copy, path).split('\\').join('/'), before: before.get(path) ?? '', after: text }))
-    .sort((a, b) => a.file.localeCompare(b.file));
+  /** The changes when the site can draw what `draws` says it can. */
+  const withSwaps = (draws: (tag: string) => boolean): Changes => {
+    const ready = matches.map(match => (options.swapAnyway === true || tagsOf(match).every(draws) ? match : (({ swap: _, ...rest }) => rest)(match)));
+    writeFixes(source, planSwaps(source, ready, context));
+    const after = read();
+    const moved = new Map<string, number>();
+    for (const [path, text] of after) added(fixed.get(path) ?? '', text, moved);
+    const held = new Map<string, number>();
+    for (const [tag, n] of all) if (n > (moved.get(tag) ?? 0)) held.set(tag, n - (moved.get(tag) ?? 0));
+    const changed = [...after]
+      .filter(([path, text]) => text !== before.get(path))
+      .map(([path, text]) => ({ file: relative(copy, path).split('\\').join('/'), before: before.get(path) ?? '', after: text }))
+      .sort((a, b) => a.file.localeCompare(b.file));
+    restore();
+    const empty = [...moved].reduce((n, [tag, count]) => n + (draws(tag) ? 0 : count), 0);
+    return { changed, moved, empty, held };
+  };
+
+  // A site that cannot draw what would move is given the runtime, when that can be done.
+  const atoms = [...all.keys()].filter(tag => !can(tag)).map(tag => tag.replace(/^ir-/, ''));
+  const mounting: MountPlan = options.noInstall === true ? atoms.length > 0 ? { why: 'You asked for nothing to be installed.' } : {} : planMount(root, atoms, options.releasePackage === undefined ? {} : { releasePackage: options.releasePackage });
+  const without = withSwaps(can);
+  const chosen = mounting.mount === undefined ? without : withSwaps(tag => can(tag) || mounting.mount!.atoms.includes(tag.replace(/^ir-/, '')));
   const at = (file: string): string => (site.scanned === '' ? file : `${site.scanned}/${file}`);
+  writeFixes(source, everything);
   const noRule = matchUses(filesUnder(source, isSource).flatMap(path => libraryUsesIn(at(relative(source, path).split('\\').join('/')), readFileSync(path, 'utf8'))), matches)
     .filter(entry => entry.swap === undefined && entry.part !== true)
     .map(entry => ({ file: entry.use.file, name: entry.use.name, ...(entry.recipe === undefined ? {} : { recipe: entry.recipe }) }));
-  const empty = [...moved].reduce((n, [tag, count]) => n + (can(tag) ? 0 : count), 0);
-  return { draft: { ...draft, out }, changed, fix, moved, empty, held, swapLeft: everything.leftUses.map(l => ({ ...l, file: at(l.file) })), noRule };
+  return {
+    draft: { ...draft, out },
+    ...chosen,
+    fix,
+    without,
+    ...(mounting.mount === undefined ? (mounting.why === undefined ? {} : { noMount: mounting.why }) : { mount: mounting.mount }),
+    swapLeft: everything.leftUses.map(l => ({ ...l, file: at(l.file) })),
+    noRule,
+  };
+}
+
+/** The lines that say what mounting the runtime will do. */
+function mountSummary(mount: Mount): string[] {
+  const lines = [''];
+  if (mount.install !== undefined) lines.push(`Would add ${mount.install.spec} with ${mount.install.manager}, to ${mount.install.files.join(' and ')}.`);
+  lines.push(`Would write ${mount.folder}/: it imports and defines ${mount.atoms.map(a => `ir-${a}`).join(', ')}, and holds the brand's stylesheet.`);
+  if (mount.entry !== undefined) lines.push(`Would add to ${mount.entry.file}:`, ...mount.entry.added.map(line => `  ${line}`));
+  if (mount.byHand.length > 0) lines.push('Your entry is not certain. Add this yourself, or the new elements are empty boxes:', ...mount.byHand.map(line => `  ${line}`));
+  return lines;
 }
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
@@ -185,6 +234,8 @@ function summary(site: Site, result: Plan, writesDraft: boolean, out: string): s
   lines.push('', `Library components that move to atoms: ${total(result.moved)}${result.moved.size === 0 ? '' : ` (${list(result.moved)})`}.`, `Findings with one right answer, which would be fixed: ${fixed}.`);
   if (result.empty > 0) lines.push(`Warning: ${plural(result.empty, 'of these draws', 'of these draw')} nothing. They are empty boxes until the site has the release. drift-scan/left-to-do.md says how.`);
   if (total(result.held) > 0) lines.push(`Held back: ${plural(total(result.held), 'use')} (${list(result.held)}). The site cannot draw them yet, and they would be empty boxes. See drift-scan/left-to-do.md.`);
+  if (result.noMount !== undefined) lines.push(`The release is not added: ${result.noMount}`);
+  if (result.mount !== undefined) lines.push(...mountSummary(result.mount));
   const kinds = new Map<string, number>();
   const cleared = new Set(result.fix.changes.flatMap(c => c.findings));
   for (const one of site.findings.findings) kinds.set(one.kind, (kinds.get(one.kind) ?? 0) + 1);
@@ -202,6 +253,16 @@ function summary(site: Site, result: Plan, writesDraft: boolean, out: string): s
 const question = (files: number, draft: boolean): string =>
   files === 0 ? 'Write the draft definition? Your site is not changed. [y/N] ' : `Change ${plural(files, 'file')}${draft ? ' and write the draft definition' : ''}? [y/N] `;
 
+/** The draft brand the site's stylesheet is written from: the person's own draft when there is one and it is whole, else a fresh one. */
+function brandFor(site: Site, options: GuidedOptions, scratch: string, out: string): string {
+  const own = join(out, 'brands', 'draft.css');
+  // A draft made before the release was there has no starter, so it cannot be a whole brand.
+  if (existsSync(own) && readFileSync(own, 'utf8').includes('Starter: not from your site.')) return readFileSync(own, 'utf8');
+  const fresh = join(scratch, 'brand-draft');
+  draftInto(site, options, scratch, fresh);
+  return readFileSync(join(fresh, 'brands', 'draft.css'), 'utf8');
+}
+
 /** Runs the whole migration. Answers with the exit code. */
 export async function runGuided(options: GuidedOptions): Promise<number> {
   const say = options.say ?? ((line: string) => console.log(line));
@@ -212,24 +273,26 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
   const writesDraft = !holdsFiles(out);
   const scratch = mkdtempSync(join(tmpdir(), 'inregister-migrate-'));
   try {
-    const result = plan(site, options, out, scratch);
+    const planned = plan(site, options, out, scratch);
+    let result = planned;
     const reports = join(root, 'drift-scan');
     // Line numbers are those of the files as they are now, so the uses left alone are read from the site each time.
     const todo = (findings: Site['findings']): void => {
       const source = join(root, site.scanned);
       const swapLeft = planSwaps(source, readMatches(options.recipes), { brand: filesUnder(source, isCss) }).leftUses.map(l => ({ ...l, file: site.scanned === '' ? l.file : `${site.scanned}/${l.file}` }));
-      writeFileSync(join(reports, 'left-to-do.md'), leftToDo({ findings, swapLeft, noRule: result.noRule, fixLeft: result.fix.left, held: result.held, draft: holdsFiles(out) ? out : undefined, scanned: site.scanned }));
+      writeInside(root, join(reports, 'left-to-do.md'), leftToDo({ findings, swapLeft, noRule: result.noRule, fixLeft: result.fix.left, held: result.held, draft: holdsFiles(out) ? out : undefined, scanned: site.scanned }));
     };
     for (const line of summary(site, result, writesDraft, out)) say(line);
-    writeFileSync(join(reports, 'plan.diff'), result.changed.map(one => unifiedDiff(one.file, one.before, one.after)).join(''));
+    writeInside(root, join(reports, 'plan.diff'), result.changed.map(one => unifiedDiff(one.file, one.before, one.after)).join(''));
     todo(site.findings);
 
     if (result.changed.length === 0 && !writesDraft) {
       say('Nothing to change. What is left is in drift-scan/left-to-do.md.');
       return 0;
     }
-    const dirty = uncommitted(root, result.changed.map(one => one.file));
-    const blocked = options.allowDirty !== true && (dirty === undefined || dirty.length > 0) && result.changed.length > 0;
+    const touched = [...result.changed.map(one => one.file), ...(result.mount === undefined ? [] : [...mountTargets(result.mount), ...(result.mount.install?.files ?? [])])];
+    const dirty = uncommitted(root, touched);
+    const blocked = options.allowDirty !== true && (dirty === undefined || dirty.length > 0) && touched.length > 0;
     const whyBlocked = dirty === undefined ? 'This folder is not in git, so a change could not be undone.' : `These files have work that is not committed: ${dirty.slice(0, 5).join(', ')}${dirty.length > 5 ? ` and ${dirty.length - 5} more` : ''}.`;
     if (blocked) {
       say(`${whyBlocked} Nothing was changed. Commit first, or add --allow-dirty.`);
@@ -247,12 +310,42 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     }
 
     // A file may have changed while the question waited.
-    const paths = result.changed.map(one => {
-      const path = projectFile(root, one.file);
-      if (path === undefined || readFileSync(path, 'utf8') !== one.before) throw new ProjectError(`${one.file} changed after the plan was made, so nothing was written. Run the scan again, then this.`);
-      return { path, after: one.after };
-    });
-    for (const { path, after } of paths) writeFileSync(path, after);
+    const stillAsPlanned = (changes: Changes['changed']): { path: string; after: string }[] =>
+      changes.map(one => {
+        const path = projectFile(root, one.file);
+        if (path === undefined || readFileSync(path, 'utf8') !== one.before) throw new ProjectError(`${one.file} changed after the plan was made, so nothing was written. Run the scan again, then this.`);
+        const named = join(root, one.file);
+        canWrite(root, named);
+        return { path: named, after: one.after };
+      });
+    stillAsPlanned(result.changed);
+    let brand: string | undefined;
+    if (result.mount !== undefined) {
+      const mount = result.mount;
+      for (const file of mountTargets(mount)) canWrite(root, join(root, file));
+      if (mount.entry !== undefined && readFileSync(join(root, mount.entry.file), 'utf8') !== mount.entry.before) throw new ProjectError(`${mount.entry.file} changed after the plan was made, so nothing was written. Run this again.`);
+      try {
+        if (mount.install !== undefined) {
+          say(`Adding ${mount.install.spec} with ${mount.install.manager}.`);
+          installRelease(root, mount.install);
+        }
+        if (!mount.again || !existsSync(join(root, mount.folder, 'brands.css'))) brand = brandStylesheet(root, brandFor(site, options, scratch, out), scratch);
+      } catch (error) {
+        const why = error instanceof Error ? ((error as { stderr?: Buffer }).stderr?.toString().split('\n').filter(Boolean).slice(-3).join(' ') || error.message.split('\n')[0]!) : String(error);
+        say(`The release could not be added: ${why}`);
+        const { empty } = result.without;
+        say(empty > 0 ? `You asked for --swap, so ${plural(empty, 'use')} still ${empty === 1 ? 'moves' : 'move'}, and will be an empty box until the site has the release. drift-scan/left-to-do.md says how.` : 'Swaps are held back. The other fixes are made.');
+        const { mount: _mount, ...rest } = result;
+        result = { ...rest, ...result.without };
+      }
+    }
+    const paths = stillAsPlanned(result.changed);
+    for (const { path, after } of paths) writeInside(root, path, after);
+    if (result.mount !== undefined) {
+      writeMount(root, result.mount, brand, scratch);
+      say(`Wrote ${result.mount.folder}/${result.mount.entry === undefined ? '' : ` and added its import to ${result.mount.entry.file}`}.`);
+      if (result.mount.byHand.length > 0) for (const line of ['Add this yourself, or the new elements are empty boxes:', ...result.mount.byHand.map(one => `  ${one}`)]) say(line);
+    }
     if (writesDraft) {
       draftInto(site, options, scratch, out);
       say(`Wrote the draft definition to ${out}.`);

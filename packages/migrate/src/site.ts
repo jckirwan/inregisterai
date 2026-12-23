@@ -1,9 +1,11 @@
 /** What `migrate` with no command finds out about the site it is run in. It only reads, apart from running the scan as its own process. */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { filesUnder, findReleases, isCss, isInside, isSource, ProjectError } from './project.ts';
 import { parseFindings } from './findings.ts';
+import { inMountFolder } from './mount.ts';
+import { findProgram, npmScript, programEnv } from './safe.ts';
 import type { FindingsFile } from './findings.ts';
 
 /** The scanner this version of migrate runs when the site has none installed. Exact, so a re-scan does not change under a person. */
@@ -36,7 +38,7 @@ export function readSite(root: string): Site {
   const at = statSync(file).mtimeMs;
   const newer = filesUnder(folder, name => isSource(name) || isCss(name)).find(path => statSync(path).mtimeMs > at);
   if (newer !== undefined) throw new ProjectError(`The scan is older than the source: ${slashes(relative(root, newer))} changed after it. Run the scan again, then this:\n\n  npx @inregisterai/scan ${scanned === '' ? '.' : scanned}`);
-  const findings = read.findings.map(one => ({ ...one, file: scanned === '' ? one.file : `${scanned}/${one.file}` }));
+  const findings = read.findings.map(one => ({ ...one, file: scanned === '' ? one.file : `${scanned}/${one.file}` })).filter(one => !inMountFolder(root, one.file));
   return { root, scanned, findings: { folder: read.folder, findings } };
 }
 
@@ -75,33 +77,75 @@ function installedScan(root: string): string | undefined {
   }
 }
 
-/** npm's own script, so it can be run by Node with no shell on any system. */
-function npmScript(): string | undefined {
-  const near = dirname(process.execPath);
-  return [process.env['npm_execpath'], join(near, 'node_modules', 'npm', 'bin', 'npm-cli.js'), join(near, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js')].find(path => path !== undefined && path.endsWith('npm-cli.js') && existsSync(path));
+/** Refuses a reports folder the scanner could be led out of: it writes there itself, so no file in it may be a link. */
+function plainReports(root: string): void {
+  const reports = join(root, 'drift-scan');
+  if (!existsSync(reports)) return;
+  if (!isInside(realpathSync(root), realpathSync(reports))) throw new ProjectError('drift-scan leads outside this folder, so nothing is written there.');
+  for (const name of readdirSync(reports)) if (lstatSync(join(reports, name)).isSymbolicLink()) throw new ProjectError(`drift-scan/${name} is a symbolic link, so the scan was not run again.`);
 }
 
-/** Scans the site again, in a process of its own (0026: migrate never imports the scanner). Every part is one argument; there is no shell. */
+/**
+ * Scans the site again, in a process of its own (0026: migrate never imports the scanner). Every part is one argument; there
+ * is no shell. The scanner installed in the site is the one program of the site's that is run, and only after the person has
+ * said yes to the changes.
+ */
 export function rescan(site: Site): void {
+  plainReports(site.root);
   const folder = site.scanned === '' ? '.' : site.scanned.startsWith('-') ? `./${site.scanned}` : site.scanned;
-  const run = (command: string, args: readonly string[]): void => void execFileSync(command, args, { cwd: site.root, stdio: ['ignore', 'ignore', 'pipe'] });
+  const run = (command: string, args: readonly string[]): void => void execFileSync(command, args, { cwd: site.root, env: programEnv(site.root), stdio: ['ignore', 'ignore', 'pipe'] });
   const own = installedScan(site.root);
   if (own !== undefined) return run(process.execPath, [own, folder]);
-  const npm = npmScript();
   const args = ['exec', '--yes', `--package=@inregisterai/scan@${SCAN_VERSION}`, '--', 'inregisterai-scan', folder];
-  if (npm !== undefined) run(process.execPath, [npm, ...args]);
-  else run('npm', args);
+  const script = npmScript(site.root);
+  if (script !== undefined) return run(process.execPath, [script, ...args]);
+  const npm = findProgram('npm', site.root);
+  if (npm === undefined) throw new ProjectError('npm was not found outside this folder.');
+  run(npm, args);
 }
 
-/** The files among these with work git does not hold yet, or undefined when the folder is not in git and nothing can be said. */
+/**
+ * The files among these with work git does not hold yet, or undefined when the folder is not in git and nothing can be said.
+ *
+ * A repository's own config can name programs for `git status` to run. The file system monitor and the hooks are turned off,
+ * and so is every filter driver the repository (not the person) sets up. Submodules are not entered, since each has a config
+ * of its own, and nothing is fetched.
+ */
 export function uncommitted(root: string, files: readonly string[]): string[] | undefined {
   if (files.length === 0) return [];
+  const git = findProgram('git', root);
+  if (git === undefined) return undefined;
+  const env = { ...programEnv(root), GIT_OPTIONAL_LOCKS: '0', GIT_NO_LAZY_FETCH: '1' };
+  const run = (args: readonly string[]): string => execFileSync(git, args, { cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const off = ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-c', 'protocol.allow=never'];
   try {
-    const out = execFileSync('git', ['--literal-pathspecs', 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all', '--ignored', '--', ...files], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    for (const name of repositoryFilters(run)) off.push('-c', `filter.${name}.clean=`, '-c', `filter.${name}.smudge=`, '-c', `filter.${name}.process=`, '-c', `filter.${name}.required=false`);
+    const out = run([...off, '--literal-pathspecs', 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all', '--ignored', '--ignore-submodules=all', '--', ...files]);
     return out.split('\0').filter(Boolean).map(line => line.slice(3));
   } catch {
     return undefined;
   }
+}
+
+/** The filter drivers set in the repository's own config. Reading the config runs nothing. A name `-c` cannot carry stops the run. */
+function repositoryFilters(run: (args: readonly string[]) => string): string[] {
+  let out: string;
+  try {
+    out = run(['config', '--show-scope', '--null', '--name-only', '--get-regexp', '^filter\\..*\\.(clean|smudge|process|required)$']);
+  } catch (error) {
+    // git answers 1 when no setting matches. Anything else means the config could not be read.
+    if ((error as { status?: number }).status === 1) return [];
+    throw error;
+  }
+  const parts = out.split('\0');
+  const names = new Set<string>();
+  for (let i = 0; i + 1 < parts.length; i += 2) {
+    if (parts[i] !== 'local' && parts[i] !== 'worktree') continue;
+    const name = parts[i + 1]!.replace(/^filter\./, '').replace(/\.(clean|smudge|process|required)$/, '');
+    if (name.includes('=')) throw new ProjectError('The repository sets up a git filter that cannot be turned off.');
+    names.add(name);
+  }
+  return [...names];
 }
 
 /** A folder that exists and holds anything. */

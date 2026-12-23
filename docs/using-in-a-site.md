@@ -38,6 +38,39 @@ The release needs Node 20 or later, and its `package.json` says so in `engines`.
 
 A site can keep the release in its own folder (say `vendor/inregister`) or install it as a package. In its own folder, a framework's compiler reads every file again. The build names no private class member `#_`, because Next.js's compiler refuses one in a class with a static field. The release test holds that, and a Next.js 15 build of a page that imports `web/core.js` from such a folder passes. Load the blocks in the browser only (for example with `import()` inside an effect), since they extend `HTMLElement`.
 
+## From npm
+
+The release is published as `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
+
+```sh
+npm install --save-exact @inregister/release@npm:@inregisterai/release@0.13.1
+```
+
+pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --exact`) take the same spec. It leaves this in `package.json`:
+
+```json
+"@inregister/release": "npm:@inregisterai/release@0.13.1"
+```
+
+So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
+
+Until the first publish, nothing answers to that name on npm. Make the package yourself and install its tarball:
+
+```sh
+bun packages/release/build.ts out
+cd out && npm pack
+```
+
+### Publish the package
+
+The maintainer publishes by hand, from a real terminal (npm's two-step sign-in needs one). The version is the runtime's own, in `packages/web/src/release.ts`, so raise it there for any change a site can see. npm accepts each version once.
+
+1. On a clean checkout of `main`, run `bun install`, then `bun packages/release/build.ts`. It writes `packages/release/dist/`, with `LICENSE`, `NOTICE` and `THIRD-PARTY-NOTICES.txt`, and prints a size report.
+2. `cd packages/release/dist`, then `npm pack --dry-run` and read the list of files.
+3. `npm login`, with an account that may publish in the `@inregisterai` scope.
+4. `npm publish --access public`.
+5. Publish `@inregisterai/migrate` after it (`bun packages/migrate/build.ts`), never before: `migrate` installs the release of the version it was built with.
+
 ## Start a site's definition
 
 A site has its own definition folder. Its `inregister.json` names the release's library:

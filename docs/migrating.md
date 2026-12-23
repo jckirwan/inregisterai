@@ -19,7 +19,19 @@ The second command finds `drift-scan/findings.json`. It says what to run if it i
 
 It prints a plan of under 40 lines and writes the whole diff to `drift-scan/plan.diff`. In a terminal it asks once. With no terminal it changes nothing unless you add `--yes`. It will not write over uncommitted work, or in a folder that is not in git, unless you add `--allow-dirty`. After writing, it scans again, checks that the fixed findings are gone, and writes `drift-scan/left-to-do.md`: what is left, by file, ready for an AI tool with the `migrate-finding` prompt.
 
-**Drawing the new elements.** An `ir-` element with nothing registered is an empty box. So a swap is made only when your site has the release, imports and defines the blocks, and loads `ir-atoms.css` and `brands.css`. Otherwise the plan counts the uses as held back, and `left-to-do.md` lists the steps. The release is not on npm yet: see [using it in a site](using-in-a-site.md). `--swap` makes the change before the site is ready.
+**Drawing the new elements.** An `ir-` element with nothing registered is an empty box. When your site has no runtime, the plan says what it will add, and the same yes does it:
+
+1. It adds `@inregister/release` (on npm, `@inregisterai/release`, at one exact version) with your own package manager, found by your lockfile. It does not run a shell.
+2. It writes `src/inregister/`: a `mount` file that loads `ir-atoms.css` and the brand, and imports and defines only the atoms your screens now use; `brands.css`, written by the release from the draft brand; and, for TypeScript, the element types.
+3. It adds the import to your app's entry when the entry is certain: a Vite app with one module script in `index.html`, Create React App's `src/index`, or the Next.js app router's root layout. Otherwise it shows the line, and the elements stay empty until you add it.
+
+The brand's settings sit in the `inregister` cascade layer, so a custom property your own CSS declares under the same name stays yours.
+
+If the install fails, or you pass `--no-install`, the swaps are held back, the other fixes are still made, and `left-to-do.md` lists the steps. A site that already imports the release itself is left as it is. `--swap` makes the change before the site is ready. `--release-package <tarball>` installs a release you packed yourself, which is the way until the first publish.
+
+Two limits. On Next.js the atoms are defined in the browser, so the server's HTML shows them empty until then. And the mounted brand is one look: it does not follow your own dark mode.
+
+**What the run trusts.** Nothing of your site's is run before you say yes. It writes only inside your site, never through a link, and finds `git` and your package manager outside your site's folders. After the yes, your package manager runs as it would if you ran it, with your site's own settings for it.
 
 The rest of this page is each step on its own. It runs from a copy of this repository, or as `npx @inregisterai/migrate <command>`.
 
@@ -109,6 +121,7 @@ The draft is built on the product's release, so `find` and `get` on it see the r
 
 | In the draft | Comes from |
 |---|---|
+| `brands/draft.css`, the starter part | Every setting the release's blocks read that the site does not give, from a starter: InRegisterAi's sample brand whose page colour is nearest the site's, as the release carries it (`library/starter/`). They are under a comment that says so. Fonts are the system's. Where the site gives an action colour, the parts that used the sample's follow it. In a shadcn theme, `--muted`, `--accent` and `--secondary` are fills, so their `--color-` aliases are not taken for the brand settings of those names, which colour words. The check then judges the whole brand: a value it refuses is moved until it passes, a starter value before one of the site's, and the page colour never. Each move is written beside its setting, and the command names each of the site's values that moved. So a draft brand passes with nothing done by hand |
 | `brands/draft.css` | The app's own token CSS (`--tokens`, or the `tokens.css` paths of `drift-scan.config.json`). A local `@import` in a token file is followed, once for each file, and the draft lists every file it read. Where the site names its colours as most themes do (`--foreground`, `--background`, `--primary`, `--muted-foreground`, `--border`, `--destructive`, `--card`, `--popover`, `--ring`), the draft sets the matching brand setting from it and lists each one as a comment line, so you can delete it. A setting the site already sets is never overridden. Colours typed in with no name are listed, commented out, for you to name |
 | `inregister.json` | The manifest, naming the release's library as `library` |
 | `words/en.json` | Words typed into screens, with keys like `invite-modal.send-invite`. Words the scan cut short are read back in full from the source. Words that cannot be read back exactly, such as words with a value in the middle, are left out |
@@ -119,7 +132,7 @@ The draft is built on the product's release, so `find` and `get` on it see the r
 | `brands/draft.css` (MUI theme) | The values a site gives `createTheme` or `extendTheme` (`palette` colours, `typography.fontFamily` and `fontSize`, `shape.borderRadius`) are read from its own source into brand settings, in a section that says where each came from. Only literals the site wrote are read: a variable or a call is skipped, a dark theme is left out, and MUI's defaults are never filled in. A setting the token files already give stays. A value under a floor (words under 4.5 to 1 on the page or a raised surface, an edge under 3 to 1, body text under 14px) is raised to the nearest value that passes, and the draft and the command name each one |
 | `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), each hand-written call that could not be drafted (code `call`), and each way the site reaches its backend (code `api`), most findings first. Each item points at real findings, and an `api` item at places in the source |
 
-The draft will not pass the check yet. The to-do list is the way there.
+The brand passes the check. The rest of the draft may not yet: the to-do list is the way there.
 
 ## How a site reaches its backend
 

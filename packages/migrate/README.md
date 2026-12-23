@@ -18,8 +18,10 @@ The second command reads `drift-scan/findings.json`, finds your token files and 
 | `--swap` | Swaps library components even when the site cannot draw the new elements yet |
 | `--out <folder>` | Where the draft definition goes. Default: `<site>-inregister`, beside the site |
 | `--recipes <folder>` | Uses these recipes, not the ones in the package |
+| `--no-install` | Never adds the release to the site. Uses the site cannot draw are held back |
+| `--release-package <tarball>` | Installs this release, not the one on npm |
 
-A library component is swapped only when your site can draw the element that replaces it: the release is in the site, the blocks are imported and defined, and `ir-atoms.css` and `brands.css` are loaded. The release is not on npm yet, so [using it in a site](../../docs/using-in-a-site.md) says how to make one. Until then the plan counts those uses as held back.
+A library component is swapped only when your site can draw the element that replaces it. When your site has no runtime, the plan says so and the same yes adds it: the release (`@inregisterai/release`, installed as `@inregister/release` with your own package manager), a `src/inregister/` folder that loads the stylesheets and defines the atoms used, and the import in your app's entry when it is certain. `--no-install` leaves it out, and those uses are held back. `--release-package <tarball>` installs a release you packed yourself. See [migrating](../../docs/migrating.md).
 
 ## The commands one at a time
 

@@ -6,6 +6,10 @@ It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
 
 ### Added
 
+- The run adds the runtime to a site that has none, after the same yes: the release with the site's own package manager, a `src/inregister/` folder, and the import in the app's entry when it is certain.
+- `draft` writes a whole brand: the site's settings, and a starter's for the rest, marked, with the readability floors held.
+- A repository cannot choose what the run writes or runs: no write goes through a link or outside the site, programs are found outside the site's folders, and `git status` runs no monitor, hook or filter the repository sets.
+
 - `draft` follows local `@import`s in the token files, once each, and says which files it read.
 - `draft` gives brand settings from well-known colour names (`--foreground` for `--color-text`, and so on), and lists each mapping in the draft so it can be undone.
 - `draft` writes hand-written calls into the contract even when the scan kept no address (it is read from the call's line), and lists the ones it cannot read on the to-do list with the reason.

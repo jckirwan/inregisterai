@@ -1,4 +1,5 @@
 /** `drift-scan/left-to-do.md`: what `migrate` did not do, page by page, in words an AI tool can act on (0027). */
+import { RELEASE_VERSION } from '../../web/src/release.ts';
 import type { FindingRow, FindingsFile } from './findings.ts';
 import type { SwapLeft } from './swap.ts';
 
@@ -43,10 +44,12 @@ export function leftToDo(input: LeftInput): string {
     '',
     'An `ir-` element with nothing registered is an empty box. `migrate` swaps a library component only when it finds all of these:',
     '',
-    '1. The release in the site. It is not on npm yet. Make it from a copy of the InRegisterAi repository with `bun run release`, copy `dist/release` into the site as `vendor/inregister`, and add `"@inregister/release": "file:./vendor/inregister"` to `package.json`.',
+    'Run `npx @inregisterai/migrate` in the site\'s folder and say yes: it adds the release, writes `src/inregister/` and does the steps below. To do them by hand:',
+    '',
+    `1. The release in the site: \`npm install --save-exact @inregister/release@npm:@inregisterai/release@${RELEASE_VERSION}\`, or your package manager\'s own add with the same spec.`,
     '2. The blocks imported and defined, once, in the browser: `import "@inregister/release"`, or one import for each block, then `customElements.define` for each of `registeredBlocks()`, or `defineBlocks()`.',
-    '3. The stylesheet `@inregister/release/web/ir-atoms.css`, loaded.',
-    '4. A brand stylesheet `brands.css`, loaded after it, written by `node vendor/inregister/cli.mjs generate <definition> <folder>`. The check must pass first. A brand sets every setting in `library/brands/required.json`, so start from a sample brand and put the draft\'s settings over it.',
+    '3. The stylesheet `@inregister/release/ir-atoms.css`, loaded.',
+    '4. A brand stylesheet `brands.css`, loaded after it, written by `npx inregister generate <definition> <folder>`. The check must pass first. A brand sets every setting in `library/brands/required.json`, and the draft\'s `brands/draft.css` already does.',
     '5. For TypeScript, the element types: `/// <reference types="@inregister/release/react" />`.',
     '',
     'The full steps are in docs/using-in-a-site.md of the InRegisterAi repository.',

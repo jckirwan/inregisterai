@@ -125,7 +125,7 @@ describe('migrate with no command', () => {
     expect(todo).toContain('migrate-finding');
     expect(todo).toContain(`## ${PAGE}`);
     expect(todo).toContain('className is written on the element');
-    expect(todo).toContain('bun run release');
+    expect(todo).toContain('@inregister/release@npm:@inregisterai/release@');
     expect(existsSync(`${root}-inregister/TODO.md`)).toBe(true);
 
     writeFileSync(`${root}-inregister/TODO.md`, 'mine\n');
@@ -137,22 +137,32 @@ describe('migrate with no command', () => {
 
   test('holds a swap back when the site cannot draw the element, unless told', () => {
     const root = site(SHADCN);
-    const run = migrate(root, '--yes');
+    const run = migrate(root, '--yes', '--no-install');
     expect(run.code).toBe(0);
     expect(run.out).toContain('Held back: 1 use (1 to ir-button)');
+    expect(run.out).toContain('You asked for nothing to be installed.');
     expect(read(root, PAGE)).toContain('<Button variant="outline">');
     expect(read(root, 'drift-scan/left-to-do.md')).toContain('Held back until then: 1 to `ir-button`');
     git(root, 'commit', '-qam', 'colour');
-    expect(migrate(root, '--yes', '--swap').code).toBe(0);
+    expect(migrate(root, '--yes', '--swap', '--no-install').code).toBe(0);
     expect(read(root, PAGE)).toContain('<ir-button emphasis="secondary"');
   });
 
   test('a swap the site cannot draw yet is said on screen, and no line counts nothing', () => {
     const root = site(SHADCN);
-    const run = migrate(root, '--yes', '--swap', '--allow-dirty');
+    const run = migrate(root, '--yes', '--swap', '--no-install', '--allow-dirty');
     expect(run.out).toContain('empty boxes until the site has the release');
     expect(run.out).not.toContain('0 of 0');
     expect(read(root, 'drift-scan/left-to-do.md')).toContain('## Do this in order');
+  });
+
+  test('a swap asked for is not called held back when the release cannot be added', () => {
+    const root = site(SHADCN);
+    const run = migrate(root, '--yes', '--swap', '--allow-dirty', '--release-package', 'file:/nowhere/at-all.tgz');
+    expect(run.out).toContain('The release could not be added');
+    expect(run.out).not.toContain('held back');
+    expect(run.out).toContain('an empty box until the site has the release');
+    expect(read(root, PAGE)).toContain('<ir-button');
   });
 
   test('refuses to write over uncommitted work, unless told', () => {
