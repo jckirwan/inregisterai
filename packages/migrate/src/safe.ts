@@ -110,5 +110,19 @@ export function npmScript(project: string): string | undefined {
   );
 }
 
+/** Site text for a terminal: no control character, so a file name cannot hide a line, move the cursor or turn the text round. */
+export const plain = (text: string): string =>
+  text
+    .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
+    .replace(/[\t\n\r]+/g, ' ')
+    .replace(/[\p{Cc}\u200e\u200f\u2028-\u202e\u2066-\u2069]/gu, '');
+
+/** Why a program or a step failed, in one line: the end of what it wrote, without npm's note of where its log is. */
+export function reasonOf(error: unknown): string {
+  const wrote = (error as { stderr?: Buffer } | undefined)?.stderr?.toString() ?? '';
+  const lines = wrote.split('\n').filter(line => line.trim() !== '' && !/complete log of this run|\.log$/.test(line));
+  return lines.slice(-3).join(' ') || (error instanceof Error ? error.message.split('\n')[0]! : String(error));
+}
+
 /** A path from the project's root, with forward slashes, for a message. */
 export const shown = (project: string, path: string): string => relative(project, path).split('\\').join('/');

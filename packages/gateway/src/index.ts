@@ -326,10 +326,11 @@ export function limitCallers(clientOf: (request: Request) => string, most: numbe
 
 /**
  * Does a server that decodes this path once, and takes a backslash for a slash, find a `.` or `..` step in it? Such a path
- * may lead out of the API's address, so nothing is sent to it. Only the bytes that matter are decoded, so no text can fail.
+ * may lead out of the API's address, so nothing is sent to it. Some servers drop what follows a `;` in a step before they
+ * read it, so `..;a` is a `..` step too. Only the bytes that matter are decoded, so no text can fail.
  */
 function hasDotStep(path: string): boolean {
-  return path.replace(/%2e/gi, '.').replace(/%2f/gi, '/').replace(/%5c/gi, '/').split(/[\\/]/).some(step => step === '.' || step === '..');
+  return path.replace(/%2e/gi, '.').replace(/%2f/gi, '/').replace(/%5c/gi, '/').split(/[\\/]/).some(step => /^\.\.?(?:;|%3b|$)/i.test(step));
 }
 
 type Provided = { readonly $setting?: string; readonly $secret?: string; readonly prefix?: string };

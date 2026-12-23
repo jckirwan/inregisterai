@@ -14,6 +14,7 @@ import { slotsToEntries } from './entries.ts';
 import { upgradeDefinition } from './upgrade.ts';
 import { groupSidebars } from './sidebar-groups.ts';
 import { runGuided } from './guided.ts';
+import { plain } from './safe.ts';
 import { bundledRecipes } from './recipes-folder.ts';
 
 const USAGE = [
@@ -39,7 +40,8 @@ function jsonFilesUnder(folder: string, prefix: string): string[] {
 }
 
 function fail(message: string): never {
-  console.error(message);
+  // A message may name a file of the site's.
+  console.error(message.split('\n').map(plain).join('\n'));
   process.exit(2);
 }
 
