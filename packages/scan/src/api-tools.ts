@@ -56,7 +56,7 @@ function scriptOf(file: string, source: string): string {
 }
 
 /** Cheap words one of which every sign needs, so most files are not looked at twice. */
-const WORTH_A_LOOK = /\bimport\b|\brequire\b|\$fetch|sanctum|wp-json|rest_route/;
+const WORTH_A_LOOK = /reduxjs|redux-thunk|apollo|urql|graphql-request|axios|[-/]query\b|['"]swr\b|fetch['"]|\$fetch|pinia|inertiajs|sanctum|wordpress|wpapi|wp-json|rest_route|msal|auth|saml|oidc|openid|keycloak/;
 
 /** The tools one file shows, in the order of the table. */
 export function apiToolsIn(file: string, source: string): string[] {
