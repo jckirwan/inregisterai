@@ -277,6 +277,7 @@
   --ir-was-highlight-surface: var(--highlight-surface);
   --ir-was-field-surface: var(--field-surface);
   --ir-was-badge-surface: var(--badge-surface);
+  --ir-was-link-line-colour: var(--link-line-colour, currentColor);
   & > * {
     --color-text: var(--chosen-text, var(--ir-was-color-text));
     --color-muted: var(--chosen-text, var(--ir-was-color-muted));
@@ -298,6 +299,7 @@
     --highlight-surface: var(--ir-chosen-fill, var(--ir-was-highlight-surface));
     --field-surface: var(--ir-chosen-fill, var(--ir-was-field-surface));
     --badge-surface: var(--ir-chosen-fill, var(--ir-was-badge-surface));
+    --link-line-colour: var(--chosen-text, var(--ir-was-link-line-colour));
   }
 }
 

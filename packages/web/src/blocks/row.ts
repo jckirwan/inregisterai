@@ -2,6 +2,7 @@ import { IrBlock, reflect } from './base.ts';
 
 const SPREADS = ['start', 'center', 'end', 'apart', 'around', 'evenly'] as const;
 const GROWS = ['none', 'first', 'second', 'third', 'last'] as const;
+const PUSHES = ['none', 'last-end'] as const;
 const ALIGNS = ['start', 'center', 'end', 'baseline', 'stretch'] as const;
 
 const SPREAD_CLASSES: Readonly<Record<(typeof SPREADS)[number], string>> = {
@@ -119,11 +120,13 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
 
 /**
  * `ir-row`: places blocks side by side when its own box is wide enough, and stacks them when it is not.
- * Props: `spread`, `align`, `grow`, `narrow`, `gap`, `gapinline`, `gapblock`, `fit`, `look`, `padding`, `paddinginline`, `paddingblock`, `tap`, `density`, `overflow`, `numbers`, `tabpadding`, `numbergap`, `numbertone`. Slot: `items` (its children).
+ * Props: `spread`, `align`, `grow`, `push`, `narrow`, `gap`, `gapinline`, `gapblock`, `fit`, `look`, `padding`, `paddinginline`, `paddingblock`, `tap`, `density`, `overflow`, `numbers`, `tabpadding`, `numbergap`, `numbertone`. Slot: `items` (its children).
  *
  * `spread` says where the items sit along the row and how the room left over is shared (start, center, end, apart, around,
  * evenly). `align` says how they line up across it; left out, it follows `grow`. `spread` and a growing item fight, because
  * the item takes the room spread would share out, so the check refuses the two together (IR136).
+ *
+ * `push: last-end` sets the last item at the end of the line it is on, with no empty block to push it (issue 369).
  *
  * The row is a size container, so it takes the width its parent gives it (`w-full`). Without that it would measure zero inside another row or a centred stack.
  * With `fit` it is as wide as what it holds instead, and is no size container (0055): a group inside a row, such
@@ -135,11 +138,12 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'narrow', 'gap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
+  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
 
   declare spread: string;
   declare align: string;
   declare grow: string;
+  declare push: string;
   declare narrow: string;
   declare gap: string;
   declare fit: string;
@@ -201,7 +205,7 @@ export class IrRow extends IrBlock {
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.
     const box = this.flag('fit') ? 'ir:flex-none ir:w-fit ir:max-w-full' : 'ir:@container ir:w-full ir:max-w-full';
     this.paint(
-      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]} ${each}`,
+      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.choice('push', PUSHES, 'none') === 'last-end' ? 'ir:*:last:ms-auto' : ''} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]} ${each}`,
     );
   }
 }

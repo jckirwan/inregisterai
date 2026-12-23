@@ -26,6 +26,13 @@
     },
     "look?": { "enum": ["link", "button"], "description": "Drawn as words with a line under them, or like a button." },
     "emphasis?": "scale:emphasis",
+    "density?": "scale:density",
+    "gap?": "scale:space",
+    "align?": {
+      "enum": ["center", "start"],
+      "description": "Where words that wrap sit. Start sets them at the start, with the icon beside their first line. Center is the default and draws the link as it always was."
+    },
+    "tone?": "scale:tone",
     "download?": {
       "type": "boolean",
       "description": "Asks the browser to save the file rather than show it. Browsers only do this for files on the same site."
@@ -77,6 +84,27 @@
       "why": "Emphasis is how loud a button is, so it is drawn only on the button look."
     },
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
+    {
+      "if": "density",
+      "needs": { "look": "button" },
+      "why": "Density is how tall a control is drawn, so only the button look takes it."
+    },
+    {
+      "if": "density",
+      "refuses": "tap",
+      "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall it is drawn."
+    },
+    {
+      "if": "gap",
+      "needs": ["icon", "opens"],
+      "why": "It is the room between the words and the symbol after them, so it needs one."
+    },
+    { "if": "tone", "refuses": { "look": "button" }, "why": "A button takes its colours from its emphasis." },
+    {
+      "if": "tone",
+      "refuses": { "underline": "none" },
+      "why": "A toned link keeps its line, so colour alone never marks it (WCAG 1.4.1)."
+    },
     {
       "if": { "show": "icon-only" },
       "needs": "icon",

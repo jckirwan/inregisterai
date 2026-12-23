@@ -65,7 +65,8 @@ export function printOverrides(definition: Pick<Definition, 'floors'>): Tokens {
     if (floor.kind === 'non-text') edges.add(floor.text);
     else words.add(floor.text);
   }
-  const out: Record<string, string> = { '--color-surface': PAPER, '--color-text': 'var(--print-ink)', ...INVERSE_ON_PAPER, ...CHOSEN_ON_PAPER };
+  // A line under a link follows its words on paper: a brand's own line colour is for its screen surfaces.
+  const out: Record<string, string> = { '--color-surface': PAPER, '--color-text': 'var(--print-ink)', '--link-line-colour': 'currentColor', ...INVERSE_ON_PAPER, ...CHOSEN_ON_PAPER };
   for (const name of surfaces) {
     if (Object.hasOwn(out, name) || words.has(name) || edges.has(name)) continue;
     out[name] = PAPER;

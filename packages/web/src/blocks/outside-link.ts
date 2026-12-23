@@ -15,11 +15,36 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
 /** The button look with a size of words of its own, so the brand's button size does not fight it. */
 const SIZED_BUTTON = `${BUTTON_FRAME} ir:min-h-ir-tap ir:py-ir-2 ir:no-underline`;
 
-/** The line under a link's words: the brand's rule width, set below the words by a step of space. */
-const UNDERLINE = 'ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--link-underline-offset)';
+/** The line under a link's words: the brand's rule width and line colour, set below the words by a step of space. */
+const UNDERLINE = 'ir:underline ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset)';
+
+/**
+ * With `align: start` the link is a grid of one row, so words that wrap start at the start and a symbol can sit beside the first
+ * of their lines, while a single line still stands in the middle of the link's height.
+ */
+function startAligned(classes: string): string {
+  return `${classes.replace('ir:inline-flex ', 'ir:inline-grid ir:grid-flow-col ir:content-center ').replace('ir:items-center', 'ir:items-start').replace('ir:justify-center', 'ir:justify-start').replace('ir:text-center', '')} ir:justify-start ir:text-start`;
+}
+
+/** The margin that stands a symbol in the middle of the first line of words. */
+const FIRST_LINE = 'ir:mt-[max(0px,calc((1lh-var(--icon-size))/2))]';
+
+/**
+ * The button look at a density step, with the room `button` takes at that step: the step's own height, the brand's button
+ * padding for the emphasis, and the compact button's size of words. So the two stand the same height side by side.
+ */
+function stepped(step: string, emphasis: string, sized: boolean): string {
+  const compact = step === 'compact';
+  const down = emphasis === 'secondary' ? 'ir:py-ir-button-y-secondary' : 'ir:py-ir-button-y';
+  const across = emphasis === 'quiet' ? 'ir:px-ir-button-x-quiet' : emphasis === 'secondary' ? 'ir:px-ir-button-x-secondary' : 'ir:px-ir-button-x';
+  const room = emphasis === 'text' ? (compact ? '' : 'ir:min-h-ir-tap ir:py-ir-2') : `${compact ? 'ir:px-ir-button-x-compact' : across} ${down}`;
+  const words = sized ? '' : compact ? 'ir:text-(length:--button-size-compact)' : 'ir:text-ir-size-button';
+  return `${BUTTON_FRAME} ${words} ${room} ir:no-underline ir-density-${step}`;
+}
 
 /**
  * `ir-outside-link`: goes to an address on another site, or gets a file. Props: `href`, `look`, `emphasis`, `download`,
+ * `density`, `gap`, `align`, `tone`,
  * `opens`, `size`, `weight`, `face`, `case`, `underline`, `icon`, `iconplace`, `iconsize`, `icontone`, `show`, `cover` and
  * `cardhover`. Text slots: `label`, `newwindowlabel`. Slot: `picture`, one `image`.
  *
@@ -28,6 +53,10 @@ const UNDERLINE = 'ir:underline ir:decoration-(length:--rule-width) ir:underline
  * the link with no `href`, with a warning on the console. With `look` set to `button` it is drawn like a button, at the
  * step of `emphasis` it is given, and it still goes somewhere: it is a link, not a button. Emphasis is drawn only on the
  * button look; the check refuses it on the link look (IR136).
+ *
+ * With `density` the button look is as tall as a `button` at that step. `gap` is the room between the words and the symbol
+ * beside them, `align: start` sets wrapped words at the start with the symbol beside their first line, and `tone` colours the
+ * link look's words as it does on `link`.
  *
  * With `show` set to `icon-only` the words are hidden from the eye and stay for a screen reader, so the link is still named
  * by them, and it is at least the brand's tap size each way. With no icon the words are shown, so the link is never empty.
@@ -48,13 +77,16 @@ const UNDERLINE = 'ir:underline ir:decoration-(length:--rule-width) ir:underline
  * tone scales for the icon alone.
  */
 export class IrOutsideLink extends IrBlock {
-  static readonly observedAttributes = ['label', 'href', 'look', 'emphasis', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap'] as const;
 
   declare label: string;
   declare href: string;
   declare look: string;
   declare emphasis: string;
   declare download: string;
+  declare density: string;
+  declare gap: string;
+  declare align: string;
   declare opens: string;
   declare newwindowlabel: string;
   declare size: string;
@@ -109,18 +141,30 @@ export class IrOutsideLink extends IrBlock {
     const heavy = ['bold', 'heavy'].includes(this.scaleStep('weight', ''));
     const lined = look === 'link' && !(heavy && this.choice('underline', ['line', 'none'] as const, 'line') === 'none');
     const type = look === 'link' ? `ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''}` : '';
-    const steps = `${type} ${this.looks(['size', 'weight', 'face'])} ${this.letterCase()} ${lined ? UNDERLINE : ''}`;
-    const room = iconOnly ? 'ir:min-w-ir-tap ir:justify-center ir:px-ir-2' : bare ? '' : look === 'button' ? 'ir:w-full ir:px-ir-4' : '';
-    const base = look === 'button' && this.scaleStep('size', '') !== '' ? SIZED_BUTTON : LOOK_CLASSES[look];
-    link.className = `${base} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]} ${steps}`.replace(/\s+/g, ' ').trim();
+    const steps = `${type} ${this.looks(['size', 'weight', 'face', 'tone', 'gap'])} ${this.letterCase()} ${lined ? UNDERLINE : ''}`;
+    const density = look === 'button' ? this.scaleStep('density', '') : '';
+    const sized = this.scaleStep('size', '') !== '';
+    // At a density step the room comes from the step, so only the width is added here.
+    const room = iconOnly ? 'ir:min-w-ir-tap ir:justify-center ir:px-ir-2' : bare ? '' : look === 'button' ? `ir:w-full ${density === '' ? 'ir:px-ir-4' : ''}` : '';
+    const own = density !== '' ? stepped(density, this.scaleStep('emphasis', ''), sized) : look === 'button' && sized ? SIZED_BUTTON : LOOK_CLASSES[look];
+    // A tone takes the place of the words' own colour.
+    const base = look === 'link' && this.scaleStep('tone', '') !== '' ? own.replace(' ir:text-ir-ink', '') : own;
+    const drawn = `${base} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]} ${steps}`;
+    const start = !iconOnly && this.choice('align', ['center', 'start'] as const, 'center') === 'start';
+    link.className = (start ? startAligned(drawn) : drawn).replace(/\s+/g, ' ').trim();
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));
     // The icon's own size and tone. A tone is held readable on the brand's surfaces, so it is not drawn on a filled button.
     const filled = look === 'button' && ['', 'primary', 'danger', 'success', 'warning'].includes(this.scaleStep('emphasis', ''));
     for (const part of words) if (part instanceof HTMLElement && part.hasAttribute('data-ir-icon')) stepIcon(part, this.scaleStep('iconsize', ''), filled ? '' : this.scaleStep('icontone', ''));
+    if (start) for (const part of words) if (part instanceof HTMLElement && part.hasAttribute('data-ir-icon')) part.classList.add('ir:self-start', FIRST_LINE);
     // Icon only: the words sit in a span that only a screen reader finds, so the link is named by them.
     if (iconOnly) for (const part of words) if (part instanceof HTMLElement && !part.hasAttribute('data-ir-icon')) part.className = 'ir:sr-only';
     // A new window is told in words for a screen reader, and shown by the brand's symbol where the use has no icon of its own.
-    if (fresh) words.push(...(icon === '' ? [newWindowIcon()] : []), newWindowWords(this));
+    if (fresh) {
+      const symbol = icon === '' ? newWindowIcon() : undefined;
+      if (start) symbol?.classList.add('ir:self-start', FIRST_LINE);
+      words.push(...(symbol === undefined ? [] : [symbol]), newWindowWords(this));
+    }
     link.replaceChildren(...words);
   }
 
