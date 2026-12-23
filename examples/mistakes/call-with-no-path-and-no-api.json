@@ -1,0 +1,16 @@
+{
+  "story": "A GraphQL call says it reads, and not which API it goes to, so no connector can be found for it.",
+  "contract": {
+    "calls": {
+      "shop.search": {
+        "purpose": "Finds books.",
+        "backend": {
+          "reads": true
+        },
+        "returns": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

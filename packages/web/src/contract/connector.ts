@@ -10,6 +10,7 @@ export interface ConnectorRequest {
   readonly name: string;
   /** The API it goes to, or left out for the app's own backend. */
   readonly api?: string;
+  /** For a call that names only its API, such as a GraphQL one, this is `POST`, `url` is the API's address, and `body` is the whole input. */
   readonly method: string;
   /** The whole address, with the query string. */
   readonly url: string;

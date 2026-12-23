@@ -26,6 +26,7 @@ export type { Drawable, Keeper } from './last-good.ts';
 export { resolveBind,resolveText, resolveValue } from './render/resolve.ts';
 export type { Language, Scope } from './render/resolve.ts';
 
+export type { Connector, ConnectorRequest } from './contract/connector.ts';
 export { createContractLayer } from './contract/layer.ts';
 export type { Plan } from '@inregister/definition/plan';
 export type { ActionOutcome, ContractClient, ContractLayer, ContractLayerOptions, RunRequest } from './contract/layer.ts';

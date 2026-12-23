@@ -33,6 +33,8 @@ interface AnyCall extends SessionClient {
   call(name: string, input?: unknown, init?: { signal?: AbortSignal }): Promise<unknown>;
 }
 
+const isEmptyAnswer = (value: unknown): boolean => typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 0;
+
 /** What became of an action that was asked for. */
 export type ActionOutcome =
   | { readonly action: string; readonly status: 'done'; readonly result: unknown }
@@ -386,6 +388,12 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       // A visitor who was here and left makes this the old visitor's answer: nothing of it is set or run (0060, 0075).
       // Finding that no one was ever signed in changes no one.
       if (changed()) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
+      // A success with no body arrives as an empty answer. When the call promises more, nothing is set from what is missing.
+      const promised = ownValue(calls, known.call)?.returns;
+      if (promised !== undefined && isEmptyAnswer(result)) {
+        const missing = validate(result, promised, known.call);
+        if (missing.length > 0) return tell({ action, status: 'failed', error: new Error(`The answer of "${known.call}" is empty, which does not fit what the call returns: ${missing.slice(0, 3).join('; ')}.`) });
+      }
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
       if (turns.get(action) === turn) state.set(applySets(state.get(), known.sets, { args, result }));
       // The answers this action made old are marked so, and fetched again where someone is listening.
