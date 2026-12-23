@@ -9,10 +9,10 @@ It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
 - **`migrate` with no command**: a plan, one question, the changes, a second scan and a to-do list in `drift-scan/left-to-do.md`. The recipes come in the package.
 - Swap rules for one-part and many-part shadcn/ui and MUI components, such as cards, accordions and form fields, with their names, state and handlers. A component is swapped only when it is certain, and the rest are listed with the reason.
 - The draft names the API or sign-in recipe for each way the site reaches its backend, and drafts the calls it can read with certainty. A part of an address that looks like a key is written as `...`.
-- `--no-install` adds nothing to the site. `--release-package <tarball>` installs a release you packed. An install runs no install scripts.
+- `--no-install` adds nothing to the site. `--release-package <tarball>` installs a release you packed. An install runs no install scripts: Yarn is asked its version first, and nothing is installed when it cannot be told.
 - The run adds the runtime to a site that has none, after the same yes: the release with the site's own package manager, a `src/inregister/` folder, and the import in the app's entry when it is certain.
 - `draft` writes a whole brand: the site's settings, and a starter's for the rest, marked, with the readability floors held.
-- A repository cannot choose what the run writes or runs: no write goes through a link or outside the site, programs are found outside the site's folders, and `git status` runs no monitor, hook or filter the repository sets.
+- A repository cannot choose what the run writes or runs: no write goes through a link or outside the site, programs are found outside the site's folders, and `git status` runs no monitor, hook or filter the repository sets. The scanner for the second scan is fetched outside the site, so the site's npm settings are not read. Control characters in file names are not printed.
 
 - `draft` follows local `@import`s in the token files, once each, and says which files it read.
 - `draft` gives brand settings from well-known colour names (`--foreground` for `--color-text`, and so on), and lists each mapping in the draft so it can be undone.

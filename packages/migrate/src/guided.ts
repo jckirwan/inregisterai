@@ -16,11 +16,11 @@ import type { RecipeMatch } from './libraries.ts';
 import { unifiedDiff } from './line-diff.ts';
 import { filesUnder, findReleases, importSourceFolders, isCss, isInside, isSource, projectFile, ProjectError, readProjectConfig } from './project.ts';
 import type { ProjectConfig } from './project.ts';
-import { drawable, findTokenFiles, holdsFiles, readSite, rescan, uncommitted } from './site.ts';
+import { drawable, findTokenFiles, holdsFiles, readSite, rescan, SCAN_VERSION, uncommitted } from './site.ts';
 import type { Site } from './site.ts';
 import { planSwaps, reactMajor } from './swap.ts';
-import { canWrite, writeInside } from './safe.ts';
-import { brandStylesheet, installRelease, mountTargets, planMount, writeMount } from './mount.ts';
+import { canWrite, plain, reasonOf, writeInside } from './safe.ts';
+import { brandStylesheet, installRelease, mountTargets, planMount, watchInstall, writeMount } from './mount.ts';
 import type { Mount, MountPlan } from './mount.ts';
 import type { SwapLeft } from './swap.ts';
 
@@ -200,12 +200,20 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   return {
     draft: { ...draft, out },
     ...chosen,
+    changed: withEntry(chosen.changed, mounting.mount?.entry),
     fix,
     without,
     ...(mounting.mount === undefined ? (mounting.why === undefined ? {} : { noMount: mounting.why }) : { mount: mounting.mount }),
     swapLeft: everything.leftUses.map(l => ({ ...l, file: at(l.file) })),
     noRule,
   };
+}
+
+/** The planned changes with the entry's import among them, added to the entry as the swaps and fixes leave it. */
+function withEntry(changed: Changes['changed'], entry: Mount['entry']): Changes['changed'] {
+  if (entry === undefined) return changed;
+  const own = changed.find(one => one.file === entry.file) ?? { file: entry.file, before: entry.before, after: entry.before };
+  return [...changed.filter(one => one !== own), { ...own, after: entry.into(own.after) }].sort((a, b) => a.file.localeCompare(b.file));
 }
 
 /** The lines that say what mounting the runtime will do. */
@@ -265,13 +273,19 @@ function brandFor(site: Site, options: GuidedOptions, scratch: string, out: stri
 
 /** Runs the whole migration. Answers with the exit code. */
 export async function runGuided(options: GuidedOptions): Promise<number> {
-  const say = options.say ?? ((line: string) => console.log(line));
+  const print = options.say ?? ((line: string) => console.log(line));
+  const say = (line: string): void => print(plain(line));
   const root = resolve(options.root);
   const site = readSite(root);
   const out = resolve(options.out ?? join(dirname(root), `${basename(root)}-inregister`));
   if (isInside(root, out)) throw new ProjectError(`The draft must not be written inside the site (${root}). Choose another folder with --out.`);
   const writesDraft = !holdsFiles(out);
   const scratch = mkdtempSync(join(tmpdir(), 'inregister-migrate-'));
+  let altered = (): string[] => [];
+  const sayAltered = (): void => {
+    const files = altered();
+    if (files.length > 0) say(`${files.join(' and ')} ${files.length === 1 ? 'was' : 'were'} changed by adding the release, and ${files.length === 1 ? 'is' : 'are'} left that way.`);
+  };
   try {
     const planned = plan(site, options, out, scratch);
     let result = planned;
@@ -313,7 +327,7 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     const stillAsPlanned = (changes: Changes['changed']): { path: string; after: string }[] =>
       changes.map(one => {
         const path = projectFile(root, one.file);
-        if (path === undefined || readFileSync(path, 'utf8') !== one.before) throw new ProjectError(`${one.file} changed after the plan was made, so nothing was written. Run the scan again, then this.`);
+        if (path === undefined || readFileSync(path, 'utf8') !== one.before) throw new ProjectError(`${plain(one.file)} changed after the plan was made, so no source file was written. Run the scan again, then this.`);
         const named = join(root, one.file);
         canWrite(root, named);
         return { path: named, after: one.after };
@@ -323,16 +337,16 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     if (result.mount !== undefined) {
       const mount = result.mount;
       for (const file of mountTargets(mount)) canWrite(root, join(root, file));
-      if (mount.entry !== undefined && readFileSync(join(root, mount.entry.file), 'utf8') !== mount.entry.before) throw new ProjectError(`${mount.entry.file} changed after the plan was made, so nothing was written. Run this again.`);
       try {
         if (mount.install !== undefined) {
           say(`Adding ${mount.install.spec} with ${mount.install.manager}.`);
+          altered = watchInstall(root, mount.install);
           installRelease(root, mount.install);
         }
         if (!mount.again || !existsSync(join(root, mount.folder, 'brands.css'))) brand = brandStylesheet(root, brandFor(site, options, scratch, out), scratch);
       } catch (error) {
-        const why = error instanceof Error ? ((error as { stderr?: Buffer }).stderr?.toString().split('\n').filter(Boolean).slice(-3).join(' ') || error.message.split('\n')[0]!) : String(error);
-        say(`The release could not be added: ${why}`);
+        say(`The release could not be added: ${reasonOf(error)}`);
+        sayAltered();
         const { empty } = result.without;
         say(empty > 0 ? `You asked for --swap, so ${plural(empty, 'use')} still ${empty === 1 ? 'moves' : 'move'}, and will be an empty box until the site has the release. drift-scan/left-to-do.md says how.` : 'Swaps are held back. The other fixes are made.');
         const { mount: _mount, ...rest } = result;
@@ -357,10 +371,12 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     }
     say(`Changed ${plural(paths.length, 'file')}. Scanning again.`);
     try {
-      rescan(site);
+      rescan(site, scratch);
     } catch (error) {
-      say(`The changes are written, but the scan could not run again: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`);
-      say(`Run npx @inregisterai/scan ${site.scanned === '' ? '.' : site.scanned} to see where the site stands.`);
+      const fixed = new Set(result.fix.expected);
+      todo({ ...site.findings, findings: site.findings.findings.filter(f => f.key === undefined || !fixed.has(f.key)) });
+      say(`The changes are written. The second scan was not made: ${reasonOf(error)}`);
+      say(`To make it, run npx @inregisterai/scan@${SCAN_VERSION} ${site.scanned === '' ? '.' : site.scanned}. Until then drift-scan/left-to-do.md has the line numbers of the first scan.`);
       return 2;
     }
     const now = readSite(root);
@@ -376,6 +392,9 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     say(`Scan now: ${now.findings.findings.length} findings, ${site.findings.findings.length} before.${confirmed}${fresh.length > 0 ? ` More than before: ${fresh.join(', ')}. See drift-scan/left-to-do.md.` : ''}`);
     say('What is left, and what the site still needs to draw the new elements, is in drift-scan/left-to-do.md.');
     return check.stillThere.length > 0 ? 1 : 0;
+  } catch (error) {
+    sayAltered();
+    throw error;
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

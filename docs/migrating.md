@@ -23,17 +23,17 @@ It prints a plan of under 40 lines and writes the whole diff to `drift-scan/plan
 
 **Drawing the new elements.** An `ir-` element with nothing registered is an empty box. When your site has no runtime, the plan says what it will add, and the same yes does it:
 
-1. It adds `@inregister/release` (on npm, `@inregisterai/release`, at one exact version) with your own package manager, found by your lockfile. It does not run a shell.
+1. It adds `@inregister/release` (on npm, `@inregisterai/release`, at one exact version) with your own package manager, found by your lockfile. It does not run a shell. In a workspace the lockfile above your site changes, and the plan names it. Yarn is asked its version after your yes, since Yarn 1 and later ones take other flags. If it does not answer with a version that can be told to run no install scripts, nothing is installed, and the run prints the command for you.
 2. It writes `src/inregister/`: a `mount` file that loads `ir-atoms.css` and the brand, and imports and defines only the atoms your screens now use; `brands.css`, written by the release from the draft brand; and, for TypeScript, the element types.
 3. It adds the import to your app's entry when the entry is certain: a Vite app with one module script in `index.html`, Create React App's `src/index`, or the Next.js app router's root layout. Otherwise it shows the line, and the elements stay empty until you add it.
 
 The brand's settings sit in the `inregister` cascade layer, so a custom property your own CSS declares under the same name stays yours.
 
-If the install fails, or you pass `--no-install`, the swaps are held back, the other fixes are still made, and `left-to-do.md` lists the steps. A site that already imports the release itself is left as it is. `--swap` makes the change before the site is ready. `--release-package <tarball>` installs a release you packed yourself, such as a build that is not on npm.
+If the install fails, or you pass `--no-install`, the swaps are held back, the run names `package.json` and the lockfile if they were changed, the other fixes are still made, and `left-to-do.md` lists the steps. A site that already imports the release itself is left as it is. `--swap` makes the change before the site is ready. `--release-package <tarball>` installs a release you packed yourself, such as a build that is not on npm.
 
 Two limits. On Next.js the atoms are defined in the browser, so the server's HTML shows them empty until then. And the mounted brand is one look: it does not follow your own dark mode.
 
-**What the run trusts.** Nothing of your site's is run before you say yes. It writes only inside your site, never through a link, and finds `git` and your package manager outside your site's folders. After the yes, your package manager runs with your site's own settings for it, and runs no install scripts.
+**What the run trusts.** Nothing of your site's is run before you say yes. It writes only inside your site, never through a link, and finds `git` and your package manager outside your site's folders. After the yes, your package manager runs with your site's own settings for it, and runs no install scripts. The second scan uses the scanner installed in your site, or fetches the one version this release of migrate names into a folder of its own, where your site's npm settings are not read. If it cannot be fetched, your changes stay, and the run says how to make the scan.
 
 The rest of this page is each step on its own. It runs from a copy of this repository, or as `npx @inregisterai/migrate <command>`.
 

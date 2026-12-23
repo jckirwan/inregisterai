@@ -46,28 +46,24 @@ describe('working out a mount', () => {
     expect(packageManager(both, { packageManager: 'yarn@4.0.0' })).toEqual({ manager: 'yarn', lock: 'yarn.lock' });
     const workspace = temp();
     put(workspace, { 'pnpm-lock.yaml': '', 'apps/web/package.json': '{}' });
-    expect(packageManager(join(workspace, 'apps', 'web'), {})).toEqual({ manager: 'pnpm' });
+    expect(packageManager(join(workspace, 'apps', 'web'), {})).toEqual({ manager: 'pnpm', lock: '../../pnpm-lock.yaml' });
   });
 
   // Each line was tried with the real tool: pnpm refuses `--exact`, and Yarn 2 and later refuse `--ignore-scripts`.
   test('every package manager is given flags it knows, one exact version and no install scripts', () => {
-    const args = (manager: 'npm' | 'pnpm' | 'yarn' | 'bun', files: Record<string, string> = {}, inside = ''): string => {
-      const root = temp();
-      put(root, files);
-      return installArgs(join(root, inside), { manager, spec: 'x@1.0.0', files: [] }).join(' ');
-    };
+    const args = (manager: 'npm' | 'pnpm' | 'yarn' | 'bun', yarn?: number): string => installArgs({ manager, spec: 'x@1.0.0', files: [] }, yarn).join(' ');
     expect(args('npm')).toBe('install --save-exact --ignore-scripts x@1.0.0');
     expect(args('pnpm')).toBe('add --save-exact --ignore-scripts x@1.0.0');
     expect(args('bun')).toBe('add --exact --ignore-scripts x@1.0.0');
-    expect(args('yarn', { 'yarn.lock': '# yarn lockfile v1\n' })).toBe('add --exact --ignore-scripts x@1.0.0');
-    expect(args('yarn', { 'yarn.lock': '__metadata:\n  version: 8\n', 'apps/web/package.json': '{}' }, 'apps/web')).toBe('add --exact --mode=skip-build x@1.0.0');
+    expect(args('yarn', 1)).toBe('add --exact --ignore-scripts x@1.0.0');
+    expect(args('yarn', 4)).toBe('add --exact --mode=skip-build x@1.0.0');
   });
 
   test('a Vite entry gets one line, under the comments it opens with, and the exact version', () => {
     const root = temp();
     put(root, VITE);
     const { mount } = planMount(root, ['button']);
-    expect(mount?.entry?.after).toBe("// The app.\nimport './inregister/mount';\nimport './index.css';\n");
+    expect(mount?.entry?.into(VITE['src/main.tsx'])).toBe("// The app.\nimport './inregister/mount';\nimport './index.css';\n");
     expect(mount?.install?.spec).toMatch(/^@inregister\/release@npm:@inregisterai\/release@\d+\.\d+\.\d+$/);
     expect(mount?.byHand).toEqual([]);
   });
@@ -75,12 +71,15 @@ describe('working out a mount', () => {
   test('Create React App and the Next app router have certain entries too', () => {
     const cra = temp();
     put(cra, { 'package.json': '{ "dependencies": { "react-scripts": "5" } }', 'src/index.js': "import React from 'react';\n" });
-    expect(planMount(cra, ['button']).mount?.entry).toMatchObject({ file: 'src/index.js', after: "import './inregister/mount';\nimport React from 'react';\n" });
+    const entry = planMount(cra, ['button']).mount?.entry;
+    expect(entry?.file).toBe('src/index.js');
+    expect(entry?.into(read(cra, 'src/index.js'))).toBe("import './inregister/mount';\nimport React from 'react';\n");
     const next = temp();
     put(next, { 'package.json': '{ "dependencies": { "next": "16" } }', 'tsconfig.json': '{}', 'app/layout.tsx': "import './globals.css';\n\nexport default function L({ children }) {\n  return (\n    <html>\n      <body>{children}\n      </body>\n    </html>\n  );\n}\n" });
     const mount = planMount(next, ['button']).mount!;
-    expect(mount.entry?.after).toStartWith("import InRegisterAiMount from '../inregister/mount';\nimport './globals.css';");
-    expect(mount.entry?.after).toContain('  <InRegisterAiMount />\n      </body>');
+    const after = mount.entry?.into(read(next, 'app/layout.tsx'));
+    expect(after).toStartWith("import InRegisterAiMount from '../inregister/mount';\nimport './globals.css';");
+    expect(after).toContain('  <InRegisterAiMount />\n      </body>');
   });
 
   test('an entry that is not certain is left to the person, with the line to add', () => {
@@ -119,7 +118,8 @@ const migrate = (root: string, ...args: string[]) => {
 function site(files: Record<string, string>): string {
   const root = join(temp(), 'my shop');
   put(root, { '.gitignore': 'node_modules\ndrift-scan\n', ...files });
-  const installed = join(root, 'node_modules', '@inregisterai', 'scan');
+  // Above the site, where an install in the site does not take it away.
+  const installed = join(root, '..', 'node_modules', '@inregisterai', 'scan');
   mkdirSync(installed, { recursive: true });
   execFileSync('cp', ['-R', join(packages, 'scan', 'dist'), join(packages, 'scan', 'package.json'), installed]);
   git(root, 'init', '-q');
