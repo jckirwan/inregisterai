@@ -292,7 +292,7 @@ The report has one line, such as `Ways of reaching a backend seen: axios, TanSta
 
 Vue files are read whole, so a `fetch` or `axios` call in `<script>` is reported like any other.
 
-A name and password in an address, and the value of a query field named like a key or a token, are never written into a finding.
+A name and password in an address, the value of a query field named like a key or a token, and a part of a path that looks like a key (a long mix of letters and numbers that is not a slug) are never written into a finding. The part is written as `...`.
 
 ## Scan a codebase that is not InRegisterAi
 

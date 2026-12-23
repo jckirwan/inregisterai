@@ -1,9 +1,11 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { scan } from '../src/scan.ts';
 import { apiToolsIn } from '../src/api-tools.ts';
+import { redactAddress } from '../src/contract.ts';
+import { withKeys } from '../src/keys.ts';
 
 const CLI = resolve(import.meta.dir, '..', 'src', 'cli.ts');
 const made: string[] = [];
@@ -79,5 +81,28 @@ describe('the tools a site reaches its backend with', () => {
     expect(out).not.toContain('example-secret');
     expect(out).not.toContain('someone:');
     expect(out).toContain('https://example.com/a');
+  });
+});
+
+describe('a key that is part of a path', () => {
+  const PARTS = ['not-a-real-key-000000000000', '00000000-0000-0000-0000-00000000000a', 'notARealKey0000000000000'];
+  const ORDINARY = ['/posts/my-first-post-2024', '/users/12345678901234567890', '/a/internationalisation-and-localisation', '/v2/organisation-members/${userAccount2Identifier}'];
+
+  test.each(PARTS)('%s is written as ...', part => {
+    expect(redactAddress(`https://example.com/hooks/${part}/send?page=2`)).toBe('https://example.com/hooks/.../send?page=2');
+    expect(redactAddress(`/hooks/${part}`)).toBe('/hooks/...');
+  });
+  test.each(ORDINARY)('%s is left as it is', path => expect(redactAddress(path)).toBe(path));
+  test('a long host is not a part of the path', () => expect(redactAddress('https://build-0000-example-host-a1b2c3.example.com/a')).toBe('https://build-0000-example-host-a1b2c3.example.com/a'));
+  test('no output of a scan holds it, and the key of the finding is made from the line, not the sentence', () => {
+    const dir = project({ 'a.ts': `fetch('https://example.com/hooks/${PARTS[0]}');\n` });
+    const found = scan(dir, []).findings;
+    expect(JSON.stringify(found)).not.toContain(PARTS[0]!);
+    expect(found[0]?.what).toContain('https://example.com/hooks/...');
+    expect(withKeys(dir, found, '1')[0]?.key).toBe(withKeys(dir, [{ ...found[0]!, what: 'another sentence' }], '1')[0]?.key);
+    const out = project({});
+    const run = Bun.spawnSync(['bun', CLI, dir], { cwd: out });
+    const written = ['findings.json', 'findings.md', 'index.html'].map(f => readFileSync(join(out, 'drift-scan', f), 'utf8')).join('') + run.stdout.toString();
+    expect(written).not.toContain(PARTS[0]!);
   });
 });

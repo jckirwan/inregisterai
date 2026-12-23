@@ -45,9 +45,21 @@ export function readRtkEndpoints(source: string): KnownCall[] {
   return calls;
 }
 
-/** An address with nothing secret in it: no name and password before the host, and no value of a query field named like a key. */
+/**
+ * Whether one part of a path is a key, as a webhook or a bot carries it: a long mix of letters and numbers that is not
+ * a slug, whose hyphenated pieces are all words or short numbers. A value filled in by the code is not counted.
+ */
+function isKey(part: string): boolean {
+  const written = part.replace(/\$\{[^}]*\}?|\{[^}]*\}/g, '');
+  if (written.length < 20 || !/[A-Za-z]/.test(written) || !/\d/.test(written)) return false;
+  return !written.split('-').every(piece => /^(?:[A-Za-z]*|\d{1,4})$/.test(piece));
+}
+
+/** An address with nothing secret in it: no name and password before the host, no key in its path, and no value of a query field named like a key. */
 export function redactAddress(address: string): string {
-  return address
+  const [, origin = '', path = '', rest = ''] = /^((?:[a-z][a-z\d+.-]*:)?\/\/[^/?#]*)?((?:\$\{[^}]*\}|[^?#])*)(.*)$/is.exec(address) ?? [];
+  const clean = path.split('/').map(part => (isKey(part) ? '...' : part)).join('/');
+  return `${origin}${clean}${rest}`
     .replace(/^([a-z][a-z\d+.-]*:)?\/\/[^/?#]*@/i, '$1//')
     .replace(/([?&#][^=&#]*(?:key|token|secret|password|passwd|pwd|auth|sig|session|code)[^=&#]*=)[^&#]*/gi, '$1...');
 }

@@ -21,8 +21,18 @@ export const UNREADABLE_VALUE = 'its address holds a value the draft cannot name
 
 const NAME = /^(?:(?:encodeURIComponent|String)\(\s*)?(?:[A-Za-z_$][\w$]*(?:\?\.|\.))*([A-Za-z_$][\w$]*)\s*\)?$/;
 const PATH = /^\/(?:[A-Za-z0-9_\-.~:@/]|\{[A-Za-z_$][\w$]*\})*$/;
-/** A long mix of letters and numbers in one part of a path is how a webhook or a bot carries its key. */
-const looksLikeKey = (segment: string): boolean => segment.length >= 20 && /[A-Za-z]/.test(segment) && /\d/.test(segment) && !segment.includes('{') && !/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(segment);
+/**
+ * Whether one part of a path is a key, as a webhook or a bot carries it: a long mix of letters and numbers that is not
+ * a slug, whose hyphenated pieces are all words or short numbers. A value filled in by the code is not counted.
+ * A part cut short has an end that cannot be seen, so a shorter one counts and nothing is taken for a slug.
+ */
+function isKey(part: string, cut = false): boolean {
+  const written = part.replace(/\$\{[^}]*\}?|\{[^}]*\}/g, '');
+  if (written.length < (cut ? 8 : 20) || !/[A-Za-z]/.test(written) || !/\d/.test(written)) return false;
+  return cut || !written.split('-').every(piece => /^(?:[A-Za-z]*|\d{1,4})$/.test(piece));
+}
+
+const LOOKS_LIKE_A_KEY = 'part of its address looks like a key, which belongs in no file: keep it on the server';
 
 /** `content` is what stands between the quotes; `template` says they were backticks, so `${...}` is a value. */
 export function readAddress(content: string, template: boolean): AddressRead {
@@ -56,14 +66,26 @@ export function readAddress(content: string, template: boolean): AddressRead {
   if (!PATH.test(path)) return { reason: UNREADABLE_VALUE };
   const blanks = [...path.matchAll(/\{([^}]*)\}/g)].map(match => match[1] ?? '');
   if (new Set(blanks).size !== blanks.length) return { reason: 'two values in its address have the same name' };
-  if (path.split('/').some(looksLikeKey)) return { reason: 'part of its address looks like a key, which belongs in no file: keep it on the server' };
+  // `...` is what a key was replaced with when the sentence was written.
+  if (path.split('/').some(part => part === '...' || isKey(part))) return { reason: LOOKS_LIKE_A_KEY };
   const query = [...new Set(rest.join('?').split('&').map(pair => pair.split('=')[0] ?? '').filter(name => /^[A-Za-z_][\w-]{0,40}$/.test(name)))];
   return { path, ...(origin === undefined ? {} : { origin }), blanks, query };
+}
+
+/** The path of one address found in a sentence, with each key in it replaced by `...`. The full stops after it are kept. */
+function redactPath(address: string): string {
+  const [, origin = '', path = '', rest = ''] = /^((?:[a-z][a-z\d+.-]*:)?\/\/[^/?#]*)?((?:\$\{[^}]*\}|[^?#])*)(.*)$/is.exec(address) ?? [];
+  const stops = rest === '' ? (/\.*$/.exec(path)?.[0] ?? '') : '';
+  const parts = path.slice(0, path.length - stops.length).split('/');
+  // Three dots say the address was cut short, so its last part may be the start of a key.
+  const clean = parts.map((part, i) => (isKey(part, stops.length >= 3 && i === parts.length - 1) ? '...' : part)).join('/');
+  return `${origin}${clean}${stops}${rest}`;
 }
 
 /** A name, a password or a key in any address inside a sentence, taken out. */
 export function redact(text: string): string {
   return text
     .replace(/(\/\/)[^/\s"'`?#]*@/g, '$1')
+    .replace(/(?<=^|[\s"'`(])(?:(?:[a-z][a-z\d+.-]*:)?\/\/|\/)[^\s"'`]*/gi, redactPath)
     .replace(/([?&][^=&\s"'`]*(?:key|token|secret|password|passwd|pwd|auth|sig|session|code)[^=&\s"'`]*=)[^&\s"'`]*[^&\s"'`.]/gi, '$1...');
 }

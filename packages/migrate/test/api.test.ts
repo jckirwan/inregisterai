@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { checkContract } from '../../check/src/contract.ts';
 import { loadDefinition } from '../../definition/src/index.ts';
+import { readHandCall } from '../src/contract.ts';
 import { draftDefinition } from '../src/draft-definition.ts';
 import { parseFindings } from '../src/findings.ts';
 
@@ -189,5 +190,38 @@ describe('hostile source', () => {
     expect(d.written).not.toContain('someone:');
     expect(d.written).not.toContain('Injected');
     expect(d.paths).toEqual(['GET /x', 'GET https://example.com/c']);
+  });
+});
+
+describe('a key that is part of a path', () => {
+  const HYPHENS = 'not-a-real-key-000000000000';
+  const UUID = '00000000-0000-0000-0000-00000000000a';
+  const d = draft(
+    {
+      'src/a.ts': `fetch('https://example.com/hooks/${HYPHENS}/send');\nfetch('/reset/${UUID}');\nfetch('/posts/my-first-post-2024');\n`,
+      'src/b.ts': `import axios from 'axios';\nconst a = axios.create();\na.get('/hooks/${UUID}');\n`,
+    },
+    [
+      { file: 'src/a.ts', line: 1, what: `A backend call written by hand with fetch: GET https://example.com/hooks/${HYPHENS}/send.` },
+      { file: 'src/a.ts', line: 2, what: `A backend call written by hand with fetch: GET /reset/${UUID}.` },
+      { file: 'src/a.ts', line: 3, what: 'A backend call written by hand with fetch: GET /posts/my-first-post-2024.' },
+    ],
+  );
+  test('it reaches no written file, and an ordinary slug is still drafted', () => {
+    expect(d.written).not.toContain(HYPHENS);
+    expect(d.written).not.toContain(UUID);
+    expect(d.written).toContain('https://example.com/hooks/.../send');
+    expect(d.paths).toEqual(['GET /posts/my-first-post-2024']);
+  });
+  test('it is taken out as the findings are read, so every list built from them is clean, keys and all', () => {
+    const row = { kind: 'hand-written-call', file: 'a.ts', line: 1, instead: 'x', key: 'abc' };
+    const read = (what: string) => parseFindings(JSON.stringify({ formatVersion: 1, findings: [{ ...row, what }] })).findings[0];
+    expect(read(`A backend call written by hand with fetch: GET /hooks/${HYPHENS}.`)).toMatchObject({ what: 'A backend call written by hand with fetch: GET /hooks/....', key: 'abc' });
+    // An older scan cut a long address short, part of the way through the key.
+    expect(read('A backend call written by hand with fetch: GET https://example.com/hooks/not-a-real-key-0000...')?.what).not.toContain('not-a-real');
+  });
+  test('an address the scan already cut the key out of is not drafted with the dots in it', () => {
+    const call = { kind: 'hand-written-call', file: 'a.ts', line: 1, what: 'A backend call written by hand with fetch: GET /hooks/.../send.', instead: 'x' } as never;
+    expect(readHandCall(call)).toHaveProperty('reason');
   });
 });
