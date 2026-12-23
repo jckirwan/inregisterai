@@ -244,6 +244,7 @@ describe('the trace ends in good time, and says so when it cannot', () => {
 
   test.each([
     ['a composition that places the last one twice', () => twice(16, one => one)],
+    ['the same at 40 levels', () => twice(40, one => one)],
     ['two outlets', () => outlets(14, one => one)],
     ['400 chained actions', () => chain(400)],
   ])('%s is followed', (_name, shape) => {

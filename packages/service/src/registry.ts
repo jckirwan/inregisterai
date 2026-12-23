@@ -851,7 +851,9 @@ export class Registry {
       return { accepted: false, version: this.#version, problems: [refusal(`This change has more than ${MOST_FOUND} problems, too many to list.`, '(the change)', 'Send a few of its cards first, with the words and calls they need. Put right what the check says of them, then send the rest in parts.')], written: [] };
     }
     const old = new Set(this.#checked().map(problemKey));
-    const fresh = after.filter(problem => problem.severity === 'error' && !old.has(problemKey(problem)));
+    // A definition with more to follow than the check can is not read to the end (IR672), so what a change adds may be missed.
+    // While it stays so, that problem refuses every change, though it is not new.
+    const fresh = after.filter(problem => problem.severity === 'error' && (problem.code === 'IR672' || !old.has(problemKey(problem))));
     const added = [
       ...shapeProblems.map(problem => refusal(problem, '(the change)')),
       ...this.#writingProblems(cards, candidate),

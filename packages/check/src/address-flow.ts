@@ -119,7 +119,7 @@ class Places {
 }
 
 /** A dotted path and every path around it, the whole of the root first. */
-const prefixes = (path: string): readonly string[] => (path === '' ? [''] : ['', ...path.split('.').map((_, at, parts) => parts.slice(0, at + 1).join('.'))]);
+const prefixes = (path: string): readonly string[] => (path === '' ? [''] : ['', ...String(path).split('.').map((_, at, parts) => parts.slice(0, at + 1).join('.'))]);
 
 /**
  * The most work one trace does before the change is refused (IR672). A drawn node counts for four and an action for one, so
@@ -603,16 +603,26 @@ export function traceValues(definition: Definition): Trace {
     return walk(card.composition ?? [], inner, child, drawn);
   };
 
-  /** Does a composition hold a control a person types in? An event it passes on unraised may carry what was typed. */
-  const typesInto = (card: BlockCard, seen: readonly string[] = []): boolean => {
-    const within = (node: CompositionNode): boolean => {
+  /**
+   * Does a composition hold a control a person types in, itself or in one it uses? An event it passes on unraised may carry
+   * what was typed. Worked out once for each composition, by going over every composition it reaches, each once.
+   */
+  const typesInto = once((card: BlockCard): boolean => {
+    const reached = new Set([card]);
+    let typed = false;
+    const within = (node: CompositionNode): void => {
+      spend(1);
       const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
-      if (used !== undefined && !isPage(used) && types(used)) return true;
-      if (used !== undefined && !isPage(used) && used.kind === 'composition' && !seen.includes(used.name) && typesInto(used, [...seen, card.name])) return true;
-      return [...Object.values(node.slots ?? {}).flat(), ...(node.otherwise ?? [])].some(within);
+      if (used !== undefined && !isPage(used)) {
+        if (types(used)) typed = true;
+        if (used.kind === 'composition') reached.add(used);
+      }
+      for (const one of [...Object.values(node.slots ?? {}).flat(), ...(node.otherwise ?? [])]) within(one);
     };
-    return (card.composition ?? []).some(within);
-  };
+    // A set gains members while it is gone over, and each is gone over once, a composition that holds itself included.
+    for (const one of reached) for (const node of one.composition ?? []) within(node);
+    return typed;
+  });
 
   const links = new Map<string, Places>();
   const linksFor = (instance: string): Places => {

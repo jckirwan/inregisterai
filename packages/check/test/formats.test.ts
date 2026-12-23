@@ -80,7 +80,7 @@ describe('formats', () => {
       if (to !== undefined) (to as { format?: string }).format = 'rout';
     });
     expect(codes(problems)).toEqual(['IR116']);
-    expect(problems[0]?.fix).toBe('Use one of "route", "brand", "field", "columns", "icon", "image", "path", "column-steps", "field-of-value" and "changing", or remove "format".');
+    expect(problems[0]?.fix).toBe('Use one of "route", "brand", "field", "columns", "icon", "image", "path", "column-steps", "field-of-value", "changing" and "address", or remove "format".');
   });
 
   test('IR116 a format on a setting that is not a string', () => {
