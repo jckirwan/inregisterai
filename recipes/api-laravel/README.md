@@ -8,7 +8,9 @@ import { laravelConnector } from './connector.ts';
 const client = createClient({ baseUrl: '/api', connector: laravelConnector() });
 ```
 
-It sends `Accept: application/json`. Before the first write it asks `/sanctum/csrf-cookie`, sends the `XSRF-TOKEN` cookie back decoded as `X-XSRF-TOKEN`, and after a 419 asks once more and sends the write once more. A refusal is a `LaravelError` with `status` (401, 403, 419, 422, 429), `errors` for a 422 and `retryAfter` for a 429. A 204 answers `{}`. It keeps no answer. Register it only for your own Laravel: it sends your token.
+It sends `Accept: application/json`. Before the first write it asks `/sanctum/csrf-cookie`, sends the `XSRF-TOKEN` cookie back decoded as `X-XSRF-TOKEN`, and after a 419 asks once more and sends the write once more. A refusal is a `LaravelError` with `status` (401, 403, 419, 422, 429), `errors` for a 422 and `retryAfter` for a 429. A 204 answers `{}`. It keeps no answer.
+
+It sends only to the page's own origin, or the one you name with `origin: 'https://api.example.com'` (exact match). Anything else throws before a request goes out, `csrfCookie` too. It follows no redirect. So another API registered to it by mistake gets no token and no cookies.
 
 ## Before and after
 
@@ -64,7 +66,7 @@ Clear the slice in `updates.save`'s own `sets`, so a save that works removes the
 
 ## Signed-in sites
 
-- **Same origin, or subdomains of one domain.** Sanctum's SPA sign-in uses Laravel's own session cookie. Make login and logout ordinary calls. On subdomains use `laravelConnector({ credentials: 'include' })`, and set `SESSION_DOMAIN`, `SANCTUM_STATEFUL_DOMAINS` and `supports_credentials`.
+- **Same origin, or subdomains of one domain.** Sanctum's SPA sign-in uses Laravel's own session cookie. Make login and logout ordinary calls. On subdomains use `laravelConnector({ origin: 'https://api.example.com', credentials: 'include' })`, and set `SESSION_DOMAIN`, `SANCTUM_STATEFUL_DOMAINS` and `supports_credentials`.
 - **Pages with `needs: "signed-in"`, or no token or cookie in reach of the page.** Give the API `session: { "source": "visitor-session" }`. The calls then go through your gateway, not this connector. The gateway sends a bearer token, not Laravel's cookie, so issue a Sanctum API token at sign-in, keep it with `sessionCookie()`, and give a `visitor` adapter that checks it. Through the gateway arrays are written `ids=1&ids=2` and booleans `true`: name a list field `ids[]` and use `0 | 1`. A 422's field messages and a 204 do not pass through it.
 
 ## Inertia and Livewire
