@@ -261,7 +261,7 @@ export class IrTable extends IrBlock {
       this.#held = 1;
       return;
     }
-    const settings = `${stuck} ${this.flag('pagescroll')}`;
+    const settings = `${stuck} ${this.flag('pagescroll')} ${this.#asked()}`;
     const changed = settings !== this.#fitted;
     this.#fitted = settings;
     if (this.#watch !== undefined) {
