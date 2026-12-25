@@ -141,3 +141,22 @@ describe('a tone on a link in a side navigation', () => {
     await page.close();
   });
 });
+
+describe('words in a washed stack', () => {
+  const stack = (props: Record<string, unknown>) => [use('stack', props, {}, { items: [words('one'), use('card', {}, {}, { body: [words('two')] })] })];
+  for (const wash of ['muted', 'danger', 'success', 'warning']) {
+    test(`take the ${wash} wash's words colour when asked, and the page's otherwise`, async () => {
+      let page = await open(stack({ wash }));
+      expect(await colour(page, 'ir-stack ir-text p')).toBe(await resolved(page, 'ir-stack', 'var(--color-text)'));
+      await page.close();
+      page = await open(stack({ wash, washwords: true }));
+      const said = await resolved(page, 'body', `var(--wash-${wash}-text)`);
+      expect(await colour(page, 'ir-stack ir-text p')).toBe(said);
+      expect(await colour(page, 'ir-card ir-text p')).toBe(said);
+      await page.$eval('ir-stack', e => e.removeAttribute('washwords'));
+      await page.waitForTimeout(50);
+      expect(await colour(page, 'ir-stack ir-text p')).toBe(await resolved(page, 'body', 'var(--color-text)'));
+      await page.close();
+    });
+  }
+});

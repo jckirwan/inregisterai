@@ -2146,11 +2146,14 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 | `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
+| `washwords` | boolean |  | no | With wash, words and everything else inside take the wash's words colour (--wash-warning-text for warning, and so on), as they do in a stack filled with the action wash, and what has a surface of its own, such as a field, a card or a main button, takes the fill and the words. A tone written inside is not drawn. Without it they keep the page's colours. The action and scrim washes always do this. |
 | `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `washwords` needs `wash`. It takes its colour from the wash, so it does nothing without one.
+- `washwords` cannot go with `wash: clear`. A clear wash has no fill, so nothing inside has a fill of its own to be read on.
 - `edge` needs `look: side` or `look: rail`. Only a side or a rail has a line at its end, so it does nothing without one.
 - `look: sections` cannot go with `gap`. The sections look takes its room from the brand's section rhythm, so a gap on the use would fight it.
 
