@@ -34,6 +34,12 @@ describe('a divider and a tag take a tone', () => {
     lacks('dividerTyped', /^ir-tone-|#/);
   });
 
+  test('a dashed line is cut into dashes, in the line colour or a tone, and code takes a weight', () => {
+    has('dividerDashed', 'ir:ir-rule-dashed');
+    has('dividerDashedTone', 'ir:ir-rule-tone-dashed', 'ir-tone-accent');
+    has('codeWeight', 'ir-weight-bold');
+  });
+
   test('a tag in a tone draws its words and edge in the tone, with no fill', () => {
     has('tagTone', 'ir:ir-frame-badge-tone', 'ir-tone-accent');
     lacks('tagTone', /^ir:(bg-ir-badge-surface|text-ir-badge-ink|ir-frame-badge)$/);

@@ -150,6 +150,7 @@ const SHIPPED = [
   'not',
   'or',
   'ordered',
+  'page-range',
   'page-step',
   'page-window',
   'picture-file',

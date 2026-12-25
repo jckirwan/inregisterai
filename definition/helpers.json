@@ -546,6 +546,31 @@
       { "value": "2026-12-25", "args": { "in": null }, "gives": "" }
     ]
   },
+  "page-range": {
+    "purpose": "The first or the last record a page shows, for a range line in a pager such as \"11-20 of 95\". The value is the page, counted from 1. Put each end in a blank of one word, such as \"{from}-{to} of {count}\". With nothing to show both are 0, and a page past the end is the last page.",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "size": { "description": "How many records are on a page." },
+        "total": { "description": "How many records there are." },
+        "end": {
+          "type": "string",
+          "enum": ["first", "last"],
+          "description": "Which end of the range. The default is first."
+        }
+      },
+      "required": ["size", "total"]
+    },
+    "returns": "integer",
+    "cases": [
+      { "value": 1, "args": { "size": 10, "total": 100 }, "gives": 1 },
+      { "value": 1, "args": { "size": 10, "total": 100, "end": "last" }, "gives": 10 },
+      { "value": 10, "args": { "size": 10, "total": 95 }, "gives": 91 },
+      { "value": 12, "args": { "size": 10, "total": 95, "end": "last" }, "gives": 95 },
+      { "value": 1, "args": { "size": 10, "total": 0 }, "gives": 0 },
+      { "value": null, "args": { "size": "25", "total": 30, "end": "last" }, "gives": 25 }
+    ]
+  },
   "page-step": {
     "purpose": "The page before or after one, held between the first and the last, as the previous and next buttons of a grid move. Pages count from 1.",
     "takes": {
