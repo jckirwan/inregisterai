@@ -1286,6 +1286,33 @@
   border-width: var(--button-secondary-border-width);
 }
 
+/* The colour behind what a card holds, for a label resting on the edge of a see-through field. */
+ir-card.ir\:bg-ir-raised {
+  --ir-under: var(--color-raised);
+}
+ir-card.ir\:bg-ir-surface {
+  --ir-under: var(--color-surface);
+}
+ir-card.ir\:bg-ir-overlay {
+  --ir-under: var(--color-overlay);
+}
+ir-card.ir\:bg-ir-chosen-surface {
+  --ir-under: var(--chosen-surface, var(--pick-surface));
+}
+
+/*
+ * A label resting on a field's edge hides the line behind its words and nothing more: above the edge what is behind the field
+ * shows, and below it the field's surface, over the card's where the field's own is see-through (`--ir-under`).
+ */
+:is(.ir-label-on-edge, .ir-labels-on-edge > ir-text:first-child) {
+  background-image: linear-gradient(transparent calc(50% - 1px), var(--field-surface) 0), linear-gradient(transparent calc(50% - 1px), var(--ir-under, var(--color-surface)) 0);
+}
+@media (forced-colors: active) {
+  :is(.ir-label-on-edge, .ir-labels-on-edge > ir-text:first-child) {
+    background: Canvas;
+  }
+}
+
 /* A dashed second button, as a dashed card: at least the rule width, so a brand with no button edge still shows the dashes. */
 .ir-secondary-edge.ir-edge-dashed {
   border-style: dashed;

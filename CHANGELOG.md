@@ -78,6 +78,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A label resting on a field's edge paints only behind its words below the edge, in the field's own surface, so a card of another colour shows above it (`text-field`, `select`, `label-raised`, #375).
 - A see-through button fill is measured only in a dark area that a button of its emphasis can be inside, by any slot or composition (IR528). A button placed there later is refused then (#375).
 - An icon set with an icon that cannot be read is refused by that icon's name and its fault (IR809), and by nothing that calls the set unregistered (#375).
 - A command's report read through a pipe is whole, its last line included, whatever its length: the release's `cli.mjs`, `@inregisterai/scan` and `@inregisterai/migrate` (#375).

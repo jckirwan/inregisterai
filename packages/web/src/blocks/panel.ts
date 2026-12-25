@@ -68,6 +68,8 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
   '--link-line-colour': 'currentColor',
   '--ir-area-ring': 'var(--rule-width) solid var(--ir-page-surface)',
   '--ir-area-words': 'var(--ir-page-surface)',
+  // A card's colour round this area is not behind what is in it.
+  '--ir-under': 'initial',
 };
 
 /**

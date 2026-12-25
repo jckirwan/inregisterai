@@ -46,11 +46,26 @@ afterAll(async () => {
   rmSync(out, { recursive: true, force: true });
 });
 
-async function open(field: 'filled' | 'clear' = 'filled'): Promise<Page> {
+async function open(field: 'filled' | 'clear'): Promise<Page> {
   const page = await browser.newPage();
   await page.goto(`http://localhost:${server.port}/?field=${field}`);
   await page.waitForSelector('body[data-ready]');
   return page;
+}
+
+/** The colour drawn at a label's start, inside its room beside the words, some pixels above or below the field's edge. */
+async function drawnAt(page: Page, block: string, offset: number): Promise<string> {
+  const box = (await page.locator(`${block} label`).boundingBox())!;
+  const shot = await page.screenshot({ clip: { x: box.x + 1, y: box.y + box.height / 2 + offset, width: 1, height: 1 } });
+  return page.evaluate(async url => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement('canvas').getContext('2d')!;
+    canvas.drawImage(image, 0, 0);
+    const [r, g, b] = canvas.getImageData(0, 0, 1, 1).data;
+    return `rgb(${r}, ${g}, ${b})`;
+  }, `data:image/png;base64,${shot.toString('base64')}`);
 }
 
 describe('a card', () => {
@@ -59,4 +74,21 @@ describe('a card', () => {
     expect(await page.$eval('#dashed', element => [getComputedStyle(element).borderTopStyle, getComputedStyle(element).borderTopWidth])).toEqual(['dashed', '1px']);
     await page.close();
   });
+
+  for (const block of ['#field', '#chooser']) {
+    test(`a label on the edge of ${block} paints no patch of the page over it`, async () => {
+      const page = await open('filled');
+      // Above the edge the card shows; below it, the field's own surface.
+      expect(await drawnAt(page, block, -4)).toBe(CARD);
+      expect(await drawnAt(page, block, 4)).toBe('rgb(255, 255, 255)');
+      await page.close();
+    });
+
+    test(`over a see-through ${block} the card shows on both sides`, async () => {
+      const page = await open('clear');
+      expect(await drawnAt(page, block, -4)).toBe(CARD);
+      expect(await drawnAt(page, block, 4)).toBe(CARD);
+      await page.close();
+    });
+  }
 });
