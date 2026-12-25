@@ -83,6 +83,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'pagination-to-a-script.json': ['IR137'],
   // One word is a number and one is no step of the column scale, so the one rule names both.
   'table-widths-typed-in.json': ['IR176'],
+  'grid-column-that-fits.json': ['IR176'],
+  'current-page-words-lost.json': ['IR505'],
   // The bare grid of days with its month typed in: the fix leads to the calendar (0086).
   'days-with-no-way-on.json': ['IR181'],
   'days-bound-to-a-month-nothing-sets.json': ['IR181'],

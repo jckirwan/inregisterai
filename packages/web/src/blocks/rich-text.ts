@@ -90,7 +90,7 @@ function asRichText(value: unknown, warn: (message: string) => void): RichBlock[
 }
 
 /** The look of a link inside rich text: the same as the `link` atom's. */
-const LINK_LOOK = 'ir:ir-focus ir:text-ir-ink ir:underline ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset)';
+const LINK_LOOK = 'ir:ir-focus ir:underline ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset)';
 
 /** The look of a list inside rich text: the same as the `list` atom's. */
 const LIST_LOOK = 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-1 ir:ps-ir-5 ir:marker:text-ir-muted';
@@ -117,12 +117,14 @@ interface OpenList {
  * Every word is drawn as plain text, so nothing in the content can become markup. A link to an address
  * that is not safe is drawn as plain words, with a warning on the console. A link with `opens: new` follows the rules of
  * `outside-link`: `rel="noopener noreferrer"`, the brand's new window symbol, and the words of the `newwindowlabel` text slot.
+ * `tone` is a step of the tone scale for every word: paragraphs, headings, items and links. A link keeps its line under it, so
+ * it is still known as a link when its colour is that of the words round it (WCAG 1.4.1).
  * `iconsize` and `icontone` are steps of the icon and tone scales for that symbol, as on `outside-link`. A picture is a registered image, named, or
  * a picture from content under the rules of 0031; one that cannot be drawn draws nothing, with a warning. What the source had and rich-text cannot draw is marked
  * `leftOut` in the value, and is said once on the console.
  */
 export class IrRichText extends IrBlock {
-  static readonly observedAttributes = ['value', 'size', 'leading', 'newwindowlabel', 'iconsize', 'icontone', 'picturebacking', 'picturepadding', 'pictureround', 'pictureedge'] as const;
+  static readonly observedAttributes = ['value', 'size', 'tone', 'leading', 'newwindowlabel', 'iconsize', 'icontone', 'picturebacking', 'picturepadding', 'pictureround', 'pictureedge'] as const;
 
   #value: unknown;
   /** Whether the block has been given a value, and drawn it, at least once. */
@@ -150,7 +152,7 @@ export class IrRichText extends IrBlock {
     if (this.value === undefined && !this.#given && this.childNodes.length > 0) return;
     this.#given = this.value !== undefined || this.#given;
     const size = this.scaleStep('size', '');
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-3 ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:text-ir-ink ${this.space(['leading'])}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-3 ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${this.#tone() || 'ir:text-ir-ink'} ${this.space(['leading'])}`);
     const said = new Set<string>();
     const warn = (message: string): void => {
       if (said.has(message)) return;
@@ -189,6 +191,11 @@ export class IrRichText extends IrBlock {
     const again = (): void => holdOtherBrands(this, false);
     if (branded && this.isConnected) again();
     followBrand(this, branded ? again : undefined);
+  }
+
+  /** The class of the tone every word takes, or nothing. */
+  #tone(): string {
+    return this.space(['tone']);
   }
 
   /**
@@ -238,7 +245,7 @@ export class IrRichText extends IrBlock {
       if (level === undefined) warn(`InRegisterAi: rich-text was given a heading of level ${JSON.stringify(block.heading)}. Only 2 to 6 are drawn as headings, so it is drawn as a paragraph.`);
       else {
         const heading = document.createElement(`h${level}`);
-        heading.className = `ir-type-heading ir:leading-tight ir:text-ir-ink ${HEADING_SIZE[level]}`;
+        heading.className = `ir-type-heading ir:leading-tight ${this.#tone() === '' ? 'ir:text-ir-ink ' : ''}${HEADING_SIZE[level]}`;
         this.#parts(heading, block, warn);
         return heading;
       }
@@ -306,7 +313,7 @@ export class IrRichText extends IrBlock {
       }
       const link = document.createElement('a');
       link.href = part.link.trim();
-      link.className = LINK_LOOK;
+      link.className = LINK_LOOK.replace('ir:underline', `${this.#tone() || 'ir:text-ir-ink'} ir:underline`);
       link.append(node);
       const fresh = opensNew(this, part.opens);
       markOpens(link, fresh);

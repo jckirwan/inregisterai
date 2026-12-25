@@ -4,6 +4,20 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Added
+
+- `--table-cell-padding-inline` says how much room is at the sides of a table's cells and heads. The default is the third space step, as before (#375).
+- `table`: `widths` takes `fit`, a column no wider than what is in it, such as one of tick boxes, and `rest`, one with no width of its own. `cut` lists columns whose words end in an ellipsis and are whole again on focus or a press ([0118](docs/decisions/0118-a-cut-cell-shows-its-words-when-reached.md), proposed, #375).
+- The `pagination-range` recipe: which records are shown, such as "1-5 of 10", with previous and next (#375).
+- `rich-text` takes `tone`, for every word in it. A link takes the tone and keeps its line (#375).
+- `--pages-current-text` colours the words of the page being shown in a pager. The check holds it at 4.5 on `--pages-current-surface` (IR505). The default is the text colour, as before (#375).
+- `divider` takes `direction: down`, a line from top to bottom, and the `timeline` recipe uses it between its markers (#375).
+- `scroll-box` takes `contentwidth`, the least width of what is in it, and `height: all`, so a group of rows in a card scrolls sideways on a phone (#375).
+- `--table-head-size` says how big the words of a table's heads are, and `--display-wrap: wrap` stops a heading at display size balancing its lines. The defaults draw as before (#375).
+- Fixed: a value the check knows is a whole number is taken where a behaviour reads a number (IR151) (#375).
+
 ## 0.16.0 - 2026-12-25
 
 ### Added

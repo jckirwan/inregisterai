@@ -610,6 +610,11 @@ Two buttons that share one save, such as a star and a pass on one row, cannot bo
 - An outside link beside a button: give both the same `density`. With words that wrap, `align: start`; `gap` is the room before its symbol.
 - A sorted plain table: `sortcolumn` and `direction` say `aria-sort` on that head. `rowheader` makes the first column head each row; `rowheadercolumn` names another column.
 - A head that explains itself: a `row` holding the head's words and a `popover` with `trigger.iconframe`, `trigger.icon` and `trigger.emphasis: text`. It opens on a press, so keys and touch reach it. A `title` attribute does not, and a `tooltip` needs a pointer or keyboard focus.
+- A column of tick boxes, and a column of long names: `"widths": "fit regular rest", "cut": "2"` on the `table`. The tick boxes take only their own room. The names end in an ellipsis, and are whole while the table has the keyboard's focus or the cell is pressed ([0118](decisions/0118-a-cut-cell-shows-its-words-when-reached.md)).
+- A table with a pager that says "1-5 of 10": the `pagination-range` recipe under it. Its line is a word of your own, such as `"orders.range": "{from}-{to} of {total}"`, in every language, its ends filled by the `page-range` helper.
+- A group of rows in a card that scrolls sideways on a phone: `scroll-box` with `look: bare`, `height: all` and a `contentwidth`, in a `card` with `padding: 0`. It has a name and takes focus, so the arrow keys move it. For facts in rows and columns use a `table`, which does this by itself.
+- A line down between the markers of a timeline: the `timeline` recipe, or `divider` with `direction: down` under each marker, in a `stack` with `align: center`, in a `row` with `align: stretch` and `narrow: keep`.
+- A muted note with a link in it: `rich-text` with `tone: muted`. The link keeps its line.
 - A table the page scrolls: `stickyheads` with `pagescroll`. From 48rem of width up, the page scrolls both ways and the heads stop under a sticky `bar`. The bar stays at the top but moves sideways with the page. Under 48rem the table scrolls in its own box, so the page reflows (WCAG 1.4.10). Nothing round the table may clip or scroll.
 
 ## Test a block

@@ -1,0 +1,7 @@
+{
+  "name": "timeline",
+  "matches": [],
+  "parity": null,
+  "reason": "The parity harness has no page for a timeline",
+  "notes": "Not measured against another library. Each tone is also said in the item's words, since a screen reader does not say a marker."
+}

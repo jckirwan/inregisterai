@@ -1,10 +1,10 @@
 import { IrBlock, reflect } from './base.ts';
 
 /** The look of the box. Every value is a brand setting. */
-const BOX = 'ir:block ir:max-h-ir-scroll ir:min-w-0 ir:overflow-auto ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]';
+const BOX = 'ir:min-w-0 ir:overflow-auto ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]';
 
 const LOOKS = ['framed', 'bare'] as const;
-const HEIGHTS = ['max', 'rest'] as const;
+const HEIGHTS = ['max', 'rest', 'all'] as const;
 /** It takes what the others in its column leave, in place of growing to the brand's greatest height. */
 const REST = 'ir:ir-rest';
 
@@ -26,11 +26,14 @@ const FADE =
   "ir:after:pointer-events-none ir:after:sticky ir:after:bottom-0 ir:after:-mx-ir-3 ir:after:-mt-ir-5 ir:after:block ir:after:h-ir-5 ir:after:bg-linear-to-t ir:after:from-(--ir-fade) ir:after:to-transparent ir:after:content-[''] ir:data-ir-end:after:invisible";
 
 /**
- * `ir-scroll-box`: an area that scrolls inside itself. Props: `look`, `height`, `follow`, `fade` (a step of the surface scale: the surface the box sits on, for a
+ * `ir-scroll-box`: an area that scrolls inside itself. Props: `look`, `height`, `contentwidth`, `follow`, `fade` (a step of the surface scale: the surface the box sits on, for a
  * fade above its end). Text slot: `label` (required). Slot: `body` (its children).
  *
  * A box that scrolls must be reachable from the keyboard, and something that can be reached must have a name.
  * So the label is required, and it is what a screen reader calls the area. How tall the box may grow is a setting.
+ *
+ * With `contentwidth`, a step of the frame scale, what is in it is at least that wide, so a group of rows scrolls sideways on a
+ * phone and does not squeeze. With `height: all` it is as tall as what is in it, so it scrolls sideways only.
  *
  * With `look: bare`, it has no frame and no room of its own.
  *
@@ -41,7 +44,7 @@ const FADE =
  * goes once the box is scrolled to its end, and is not drawn when everything fits.
  */
 export class IrScrollBox extends IrBlock {
-  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height'] as const;
+  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height', 'contentwidth'] as const;
 
   declare fade: string;
   declare label: string;
@@ -100,7 +103,10 @@ export class IrScrollBox extends IrBlock {
   protected override update(): void {
     const fade = this.scaleStep('fade', '');
     const look = this.choice('look', LOOKS, 'framed');
-    const sized = this.choice('height', HEIGHTS, 'max') === 'rest' ? `${BOX} ${REST}` : BOX;
+    const height = this.choice('height', HEIGHTS, 'max');
+    // One column, at least the step asked for wide, so the box scrolls sideways where it is narrower.
+    const wide = this.space(['contentwidth']);
+    const sized = `${wide === '' ? 'ir:block' : `ir:grid ir:ir-content-wide ${wide}`} ${height === 'all' ? '' : 'ir:max-h-ir-scroll '}${BOX}${height === 'rest' ? ` ${REST}` : ''}`;
     const box = `${sized} ${LOOK_CLASSES[look]}`;
     // The fade reaches past the room of the box to its edges. A bare box has none, so its fade stays as wide as what it holds.
     this.paint(fade === '' ? box : `${box} ir-fade-${fade} ${look === 'bare' ? FADE.replace('ir:after:-mx-ir-3 ', '') : FADE}`);

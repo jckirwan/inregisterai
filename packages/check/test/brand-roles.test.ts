@@ -77,3 +77,19 @@ describe('a tinted status label', () => {
     }
   });
 });
+
+describe('the current page in a pager with words of its own', () => {
+  test('light words on a dark fill pass, though the words are lost on the page', () => {
+    expect(codes(set({ '--pages-current-surface': '#101418', '--pages-current-text': '#ffffff' }))).toEqual([]);
+  });
+
+  test('IR505 when they are lost on the fill, or on the page with no fill', () => {
+    const at = 'brands/a.css: --pages-current-text on --pages-current-surface';
+    expect(wheres({ '--pages-current-surface': '#101418', '--pages-current-text': '#222222' })).toEqual([at]);
+    expect(wheres({ '--pages-current-text': '#ffffff' })).toEqual([at]);
+  });
+
+  test('left unset, the text colour is held on the fill, as it always was', () => {
+    expect(wheres({ '--pages-current-surface': '#101418' })).toEqual(['brands/a.css: --color-text on --pages-current-surface']);
+  });
+});

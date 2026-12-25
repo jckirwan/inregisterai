@@ -375,7 +375,7 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
     if (isBind(value)) {
       const shape = bindShape(scope, value, at, out);
       const kind = shape?.type;
-      if (kind !== undefined && kind !== read.type && !(read.type === 'string' && (kind === 'number' || kind === 'integer'))) out.push(error('IR151', `"${card.name}" hands "${behaviour.name}" the value at "${value.$bind}" as "${name}", which is a ${String(kind)}, not a ${read.type}.`, at, `Bind "${name}" to a ${read.type}.`));
+      if (kind !== undefined && kind !== read.type && !(read.type === 'number' && kind === 'integer') && !(read.type === 'string' && (kind === 'number' || kind === 'integer'))) out.push(error('IR151', `"${card.name}" hands "${behaviour.name}" the value at "${value.$bind}" as "${name}", which is a ${String(kind)}, not a ${read.type}.`, at, `Bind "${name}" to a ${read.type}.`));
       continue;
     }
     // A shared word fits a read of words: a string with no fixed list of values (#227). The text check finds a word that is missing.

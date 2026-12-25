@@ -2,7 +2,7 @@
   "name": "table",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words.",
+  "purpose": "Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block; the sides of every cell and head are --table-cell-padding-inline. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words. A column of tick boxes is fit in widths, so it is no wider than a box. A column of long names has a step in widths and is listed in cut, so its words end in an ellipsis.",
   "aliases": [
     "table-density",
     "compact-table",
@@ -12,7 +12,12 @@
     "grid-table",
     "sticky-column",
     "frozen-column",
-    "pinned-column"
+    "pinned-column",
+    "fixed-column-width",
+    "truncated-cell",
+    "ellipsis-cell",
+    "checkbox-column",
+    "table-head-size"
   ],
   "targets": { "web": "../../packages/web/src/blocks/table.ts" },
   "control": "table",
@@ -85,7 +90,11 @@
     "widths?": {
       "type": "string",
       "format": "column-steps",
-      "description": "The width of each column from the first, written with spaces as steps of the column scale, such as \"narrow wide wide regular\". A grid with columns is drawn in fixed columns, and the rest of the width is left empty."
+      "description": "The width of each column from the first, written with spaces as steps of the column scale, such as \"narrow wide wide regular\". Two more words are allowed: fit, a column no wider than what is in it, such as one of tick boxes, and rest, a column with no width of its own, which takes what the others leave. A column is never narrower than its longest word, unless it is listed in cut. A grid with columns is drawn in fixed columns, takes no fit, and leaves the rest of the width empty."
+    },
+    "cut?": {
+      "type": "string",
+      "description": "The columns whose text and links are one line cut with an ellipsis, counted from 1 and written with spaces, such as \"2 4\". Give each a step in widths, or rest. The full words show while the cell has focus, in every cut cell while the table's own box has the keyboard's focus, and in a cell that is pressed. A screen reader always reads them, and paper shows them."
     },
     "nowrap?": {
       "type": "boolean",
@@ -120,6 +129,11 @@
       "if": "paddingblock",
       "refuses": { "look": "grid" },
       "why": "The grid look takes its row height from the brand's grid settings."
+    },
+    {
+      "if": "cut",
+      "needs": "widths",
+      "why": "The words are cut at the width of their column, so say how wide the columns are."
     }
   ],
   "text": {

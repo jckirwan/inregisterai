@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 55 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 57 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -38,6 +38,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [pagination](#pagination) | block | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. A navigation holding a list with the pages look, and mark-current on the link in the current place. Give the links in order: previous, the pages, next. For a range line such as "11-20 of 95", put a text beside it with the word "{from}-{to} of {count}", its two ends from the page-range helper. |
 | [pagination-buttons](#pagination-buttons) | block | Pages turned by buttons, for a list that changes in place with no address of its own, such as rows in a panel or a window: previous and next, the first and last pages, the ones beside the current page and a gap where pages are left out, with the page being shown marked as the current page. Give it count and current; a press raises change with the page asked for, and the page sets current. Small round page buttons are the brand's: --pages-size (24px or more), --pages-radius, --pages-icon-size and, for arrows as wide as the numbers, a small --pages-padding-inline. They size page buttons and links alone, so no brand of their own is needed. When each page has an address, use pagination-pages, whose links work without script and keep the Back button honest. |
 | [pagination-pages](#pagination-pages) | block | Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one, and pagination-buttons for pages with no address. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current. For a range line such as "11-20 of 95", put a text beside it with the word "{from}-{to} of {count}", its two ends from the page-range helper. |
+| [pagination-range](#pagination-range) | block | A short pager: which records are shown, such as "1-5 of 10", with previous and next. Give it the page, how many records a page holds and how many there are. A press raises change with the page asked for, and the page sets it. The line is a word of your own with its blanks filled, so each language puts it in its own order: { "#orders.range": { "from": { "@state.orders.page": "page-range", "size": 5, "total": "@data.orders.total" }, "to": { the same with "end": "last" }, "total": "@data.orders.total" } }. On the first page previous is a dimmed symbol that cannot be pressed, and on the last page next is, so nothing moves. For numbered pages use pagination-pages or pagination-buttons. |
 | [person-row](#person-row) | block | One person in a team, with their role. |
 | [plan-card](#plan-card) | block | Shows one plan and lets the person choose it. |
 | [popover](#popover) | block | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Its panel is a dialog named by the button. Opening it moves focus into the panel, and Escape or a press away closes it, and focus goes back to the button. Any setting of its button is set on the use as trigger.<setting> (in the long form, under reach): an icon alone is trigger.icon with trigger.iconalone, its words kept as its name, and another look is trigger.emphasis, trigger.size, trigger.outline or, for the icon, trigger.iconsize. An avatar opens it from a card holding the avatar and the popover with trigger.cover. So two that differ only in the button's look are one composition, never a copy. It is made of a button and a card, with the disclose, dialog-role, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. The panel may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds. |
@@ -60,6 +61,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [tab-set](#tab-set) | block | One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. A page that gives selected owns which tab is chosen, and sets it from choose; left out, the set keeps its own choice. A panel says its body words, and holds any blocks the page places in panels with that tab's key. |
 | [tabs](#tabs) | block | A row of tabs that chooses one panel to show out of several. Give it its tabs, each with a key and its words, and place the blocks of each panel in panels with that tab's key. The Left and Right keys move to the next tab and choose it, turning round in a language read right to left, and Home and End go to the first and last. A page that gives selected owns which tab is chosen and sets it from change; left out, the tabs keep their own choice, starting at the first. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. A row with the tabs or pills look, buttons, and the select-one and roving-focus behaviours. Use an accordion when the sections may stay open together. |
 | [team-list](#team-list) | block | Lists the people in a team and lets someone invite another. |
+| [timeline](#timeline) | block | What happened, in order, down a line: each item a marker with a line to the next, its words, and a time and a note where it has them. The line runs between two markers and never after the last. A marker is the brand's symbol for the item's tone and a screen reader skips it, so say in the words what the tone means, such as Failed. It is made of a bare list, a row for each item, and a divider that runs down. For a marker of your own, such as an avatar, or other parts, such as a card, copy its row into a list of your own. |
 | [toast](#toast) | block | A short note that a thing is done, such as "Saved", shown in a corner of the screen over the page, with an action such as "Undo" beside it. It goes by itself after the brand's --notice-time, which no brand may set under the product's least, and waits while the pointer is over it or focus is in it, so a person reading it or about to press its action is never cut off. Its close button puts it away at once. A screen reader says it politely, without moving focus, from a live region that is on the page before it shows. It is for news a person can miss: what it says must also be on the page or where its action leads, and a message that needs an answer is an alert or a dialog. The page owns whether it shows: set shown, and hear dismiss, with the reason time or close, to set it back. It is made of a stack with the notices look and the live-region behaviour, holding a card with the timed-dismiss behaviour, its words, the page's action and a close button. |
 | [toggle-group](#toggle-group) | block | A few toggle buttons joined in one row, of which at most one is pressed, such as left, centre and right alignment. Give it toggle-button blocks. Each is a real button that says whether it is pressed, with its own stop for the Tab key, and the pressed one is marked by a tick and a heavier edge as well as by colour. Pressing one unpresses the others and raises pick with its key and place, or an empty key when none is left pressed. Each button still raises its own change. With keep, one always stays pressed. Use segmented when the arrow keys should move the choice and the set is one stop for the Tab key. A row with the segments look and the press-one behaviour. |
 | [tooltip](#tooltip) | block | A short note that shows while the thing it describes is pointed at or has keyboard focus, such as what an icon button does. It holds words only, never something to press: use a popover for that. Focus shows it at once, and a resting pointer after the brand's --tip-wait. It stays while the pointer moves onto it, and Escape puts it away. A screen reader reads it after the control's own name. It is drawn on the brand's --tip-surface with --tip-text, in the browser's top layer above what it describes, in the middle of it and the brand's --tip-offset away, or below when there is no room. It is as wide as its words up to the brand's --tip-width-max, then they wrap. It is made of a row holding what it describes and a card with the tip look, with the hover-tip and anchor-position behaviours. |
@@ -1123,6 +1125,39 @@ Page links made from a number of pages and the page being shown, with previous a
 |---|---|
 | `past` | `page`: integer |
 
+### pagination-range
+
+A short pager: which records are shown, such as "1-5 of 10", with previous and next. Give it the page, how many records a page holds and how many there are. A press raises change with the page asked for, and the page sets it. The line is a word of your own with its blanks filled, so each language puts it in its own order: { "#orders.range": { "from": { "@state.orders.page": "page-range", "size": 5, "total": "@data.orders.total" }, "to": { the same with "end": "last" }, "total": "@data.orders.total" } }. On the first page previous is a dimmed symbol that cannot be pressed, and on the last page next is, so nothing moves. For numbered pages use pagination-pages or pagination-buttons.
+
+- **Level:** block
+- **Other names:** `range-pager`, `table-pager`, `rows-shown`, `previous-next`, `records-range`, `1-5-of-10`, `table-pagination`
+- **Drawn by:** web
+- **Made from:** [region](blocks.md#region), [row](blocks.md#row), [text](blocks.md#text), [list](blocks.md#list), [icon](blocks.md#icon), [button](blocks.md#button)
+- **Defined in:** `recipes/pagination/blocks/pagination-range.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `page` | number |  | yes | The page being shown, counted from 1. |
+| `size` | number |  | yes | How many records a page holds. |
+| `total` | number |  | yes | How many records there are. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the navigation, such as "Pages of orders". |
+| `range` | with blanks | yes | Which records are shown, such as "{from}-{to} of {total}". Its two ends come from the page-range helper. |
+| `previous` | plain | yes | The name of the button to the page before. Only its symbol is drawn. |
+| `next` | plain | yes | The name of the button to the page after. Only its symbol is drawn. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `page`: integer |
+
 ### person-row
 
 One person in a team, with their role.
@@ -1744,6 +1779,23 @@ Lists the people in a team and lets someone invite another.
 | `title` | plain | yes | The headline. |
 | `inviteLabel` | plain | yes | Label for the invite field. |
 | `inviteButton` | plain | yes | What the invite button says. |
+
+### timeline
+
+What happened, in order, down a line: each item a marker with a line to the next, its words, and a time and a note where it has them. The line runs between two markers and never after the last. A marker is the brand's symbol for the item's tone and a screen reader skips it, so say in the words what the tone means, such as Failed. It is made of a bare list, a row for each item, and a divider that runs down. For a marker of your own, such as an avatar, or other parts, such as a card, copy its row into a list of your own.
+
+- **Level:** block
+- **Other names:** `activity-feed`, `history`, `event-list`, `timeline-connector`, `audit-trail`, `vertical-steps`
+- **Drawn by:** web
+- **Made from:** [list](blocks.md#list), [row](blocks.md#row), [stack](blocks.md#stack), [icon](blocks.md#icon), [divider](blocks.md#divider), [text](blocks.md#text), [date-time](blocks.md#date-time)
+- **Defined in:** `recipes/timeline/blocks/timeline.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `entries` | list of { key: string, tone: any, title: string, date?: string, note?: string } |  | yes | What happened, in the order it is drawn, each with a key, a tone and its words. The tone picks the marker: the brand's symbol for it, in its colour. Date is the moment in the standard form, such as 2026-12-07T09:30:00Z, written as the page's language writes it. Note is a longer line under the words. |
+| `show` | any | `date`, `time`, `both` | no | What is written of each date. The default is date. |
 
 ### toast
 

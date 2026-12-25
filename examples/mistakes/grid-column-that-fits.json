@@ -1,0 +1,37 @@
+{
+  "story": "An AI tool asked for a tick box column that fits in a table drawn as a grid, whose columns are fixed, so it cannot be as narrow as what is in it.",
+  "entries": [
+    {
+      "name": "grid-fit-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/grid-fit",
+      "purpose": "Shows a grid with a column that is asked to fit.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "table",
+                "props": {
+                  "look": "grid",
+                  "widths": "fit wide"
+                },
+                "text": {
+                  "caption": {
+                    "$word": "nav.pricing"
+                  }
+                },
+                "slots": {
+                  "headers": [],
+                  "cells": []
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
