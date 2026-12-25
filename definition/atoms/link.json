@@ -10,6 +10,7 @@
     "nav-item-count",
     "link-with-badge",
     "count-after-words",
+    "nav-badge-colour",
     "filled-icon-when-current",
     "active-nav-icon"
   ],
@@ -65,6 +66,7 @@
       "enum": ["end", "words"],
       "description": "Where the count sits: at the end of the line, as in a side navigation, or right after the words. The default is end."
     },
+    "badgetone?": "scale:wash",
     "tap?": "scale:tap",
     "reach?": {
       "enum": ["tap", "words"],
@@ -78,6 +80,7 @@
     { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
     { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },
     { "if": "badgeplace", "needs": "badgecount", "why": "It places a count, so there must be one." },
+    { "if": "badgetone", "needs": "badgecount", "why": "It colours a count, so there must be one." },
     { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." },
     {
       "if": { "opens": "new" },

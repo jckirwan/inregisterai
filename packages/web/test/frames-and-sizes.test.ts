@@ -52,6 +52,15 @@ async function open(html: string, brand = 'a'): Promise<Page> {
 
 const style = (page: Page, selector: string, property: string): Promise<string> => page.$eval(selector, (element, name) => getComputedStyle(element).getPropertyValue(name), property);
 
+function contrast(one: string, two: string): number {
+  const light = (colour: string): number => {
+    const scale = colour.startsWith('color(') ? 1 : 255;
+    const [r, g, b] = (colour.replace('color(srgb', '').match(/[\d.]+/g) ?? []).slice(0, 3).map(value => Number(value) / scale).map(value => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  return (Math.max(light(one), light(two)) + 0.05) / (Math.min(light(one), light(two)) + 0.05);
+}
+
 const box = (page: Page, selector: string): Promise<{ x: number; y: number; width: number; height: number }> =>
   page.$eval(selector, element => {
     const { x, y, width, height } = element.getBoundingClientRect();
@@ -136,4 +145,26 @@ describe('a date field and a time field beside a typed field', () => {
       await page.close();
     }
   }, 30_000);
+});
+
+describe('the count on a link', () => {
+  const link = (tone: string): string => `<ir-link id="${tone || 'none'}" to="/i" label="Inbox" badgecount="3" badgelabel="unread" ${tone ? `badgetone="${tone}"` : ''}></ir-link>`;
+  const html = ['', 'action', 'danger', 'success', 'warning'].map(link).join('');
+
+  test('takes a tone, its words readable on it on a light side and a dark one', async () => {
+    for (const brand of BRANDS) {
+      const page = await open(`<ir-stack id="light">${html}</ir-stack>`, brand);
+      const dark = await open(`<ir-stack surface="inverse">${html}</ir-stack>`, brand);
+      for (const side of [page, dark]) {
+        const plain = await style(side, '#none [data-ir-count]', 'background-color');
+        for (const tone of ['action', 'danger', 'success', 'warning']) {
+          const fill = await style(side, `#${tone} [data-ir-count]`, 'background-color');
+          expect(fill).not.toBe(plain);
+          expect(contrast(await style(side, `#${tone} [data-ir-count]`, 'color'), fill)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      await page.close();
+      await dark.close();
+    }
+  }, 60_000);
 });
