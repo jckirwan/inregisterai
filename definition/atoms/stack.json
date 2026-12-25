@@ -20,7 +20,7 @@
   "targets": { "web": "../../packages/web/src/blocks/stack.ts" },
   "control": "self",
   "props": {
-    "gap?": "scale:space",
+    "gap?": "scale:space per screen",
     "push?": "none | last-down",
     "align?": "start | center per screen",
     "look?": {

@@ -12,7 +12,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Room and lines a brand sets where today's look is the default (#375), in Chromium. */
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const SOURCE = join(import.meta.dir, '..', 'src');
-const PAGE = '<ir-table id="plain" caption="Plans"><span data-ir-slot="headers">Name</span><span data-ir-slot="cells">One</span></ir-table><ir-region id="side" kind="navigation" look="side" label="Menu"><ir-link to="/a" label="Reports" icon="house"></ir-link></ir-region>';
+const PAGE = '<ir-table id="plain" caption="Plans"><span data-ir-slot="headers">Name</span><span data-ir-slot="cells">One</span></ir-table><ir-region id="side" kind="navigation" look="side" label="Menu"><ir-link to="/a" label="Reports" icon="house"></ir-link></ir-region><ir-stack id="stack" gap="2 lg:6"><ir-text text="One"></ir-text><ir-text text="Two"></ir-text></ir-stack>';
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -84,5 +84,23 @@ describe('the room inside an item of a side navigation', () => {
     expect(await start(set)).toBe(16);
     await today.close();
     await set.close();
+  });
+});
+
+describe('the gap of a stack', () => {
+  test('takes a step for each screen size', async () => {
+    const narrow = await open('today', 600);
+    const wide = await open('today', 1280);
+    const step = (page: Page, name: string): Promise<string> => page.evaluate(one => {
+      const probe = document.body.appendChild(document.createElement('div'));
+      probe.style.width = `var(${one})`;
+      const width = getComputedStyle(probe).width;
+      probe.remove();
+      return width;
+    }, name);
+    expect(await style(narrow, '#stack', 'row-gap')).toBe(await step(narrow, '--space-2'));
+    expect(await style(wide, '#stack', 'row-gap')).toBe(await step(wide, '--space-6'));
+    await narrow.close();
+    await wide.close();
   });
 });
