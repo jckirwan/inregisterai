@@ -13,6 +13,9 @@ const REDRAW: unique symbol = Symbol('inregister.redraw');
 /** What each block was handed as a property that no attribute can hold: a list or an object. */
 const handed = new WeakMap<HTMLElement, Map<string, unknown>>();
 
+/** Whether a block still keeps a list or object it was handed, so the page knows to clear it. */
+export const holdsHanded = (element: Element, name: string): boolean => handed.get(element as HTMLElement)?.has(name) === true;
+
 /** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
 const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
 

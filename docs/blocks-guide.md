@@ -237,6 +237,7 @@ A setting whose shape is a list or an object, such as `rows` above, arrives as a
 - List the setting in `observedAttributes`, `declare` it, and call `reflect`. Do not give it a class field with a value, or a setter of your own.
 - Read `this.rows` in `update()`. A new value draws the atom again. So does a value set before the element was defined.
 - Set a new list, not the same one changed in place: `chart.rows = [...chart.rows, row]`.
+- When the page takes the value away, such as when a visitor signs out, the property is cleared and the atom is drawn again. `this.rows` is empty text then, as before the first value, so keep the `Array.isArray` test and keep no copy of your own.
 - A server's HTML does not hold it. The atom is drawn when the browser hands it over.
 
 ### On a server

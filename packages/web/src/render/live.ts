@@ -35,6 +35,7 @@ import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
 import { followPress, followSaid } from './put-back.ts';
 import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf, withVariant } from './resolve.ts';
+import { holdsHanded } from '../blocks/base.ts';
 import type { Language, LocalFrame, Scope, SlotFill } from './resolve.ts';
 
 /** A block raised an event, and the page asks for a named action. */
@@ -418,12 +419,12 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     }
     for (const [name, resolved] of Object.entries(props)) {
       if (settings.has(name) && same(settings.get(name), resolved)) continue;
-      setProp(element, name, resolved);
+      setProp(element, name, resolved, settings.get(name));
       settings.set(name, resolved);
     }
     for (const name of [...settings.keys()]) {
       if (Object.hasOwn(props, name)) continue;
-      setProp(element, name, undefined);
+      setProp(element, name, undefined, settings.get(name));
       settings.delete(name);
     }
     const text = now.node.text ?? {};
@@ -626,8 +627,14 @@ function same(one: unknown, two: unknown): boolean {
   }
 }
 
-/** Sets one setting on a coded block's element. An attribute is written only when it says something new (issue 184). */
-function setProp(element: Element, name: string, value: unknown): void {
+/**
+ * Sets one setting on a coded block's element. An attribute is written only when it says something new (issue 184). A list
+ * or object is a property, so when the value goes, or turns into text, the property is cleared too: taking the attribute off
+ * would leave the block showing what it had, such as the rows of a visitor who signed out.
+ */
+function setProp(element: Element, name: string, value: unknown, before?: unknown): void {
+  const wasHeld = (typeof before === 'object' && before !== null) || holdsHanded(element, name);
+  if (wasHeld && (typeof value !== 'object' || value === null)) Reflect.set(element, name, null);
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') setAttribute(element, name, String(value));
   else if (value === undefined || value === null) {
     if (element.hasAttribute(name)) element.removeAttribute(name);

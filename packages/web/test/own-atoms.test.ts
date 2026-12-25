@@ -29,3 +29,41 @@ describe('a new brand', () => {
     expect([seen['otherKey'], seen['removed']]).toEqual([0, 0]);
   });
 });
+
+describe('a bound list that is then cleared', () => {
+  let cleared: Record<string, Record<string, unknown[]>>;
+  beforeAll(() => {
+    const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'own-atoms-cleared.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
+    expect(run.stderr.toString()).toBe('');
+    cleared = JSON.parse(run.stdout.toString().trim().split('\n').at(-1) ?? '{}') as typeof cleared;
+  }, 60_000);
+
+  const full = ['secret,rows', ['secret', 'rows'], null];
+  /** `reflect` gives empty text for a setting with nothing; an accessor of the author's own is given null. */
+  const empty = [['', '', null], ['', '', null]];
+
+  test('is shown first', () => {
+    expect(cleared['null']?.['before']).toEqual([full, full]);
+  });
+
+  test('by null or by nothing, leaves the atom empty and holding nothing', () => {
+    expect([cleared['null']?.['after'], cleared['undefined']?.['after']]).toEqual([empty, empty]);
+  });
+
+  test('by text, shows the text and not the list', () => {
+    expect((cleared['text']?.['after'] as unknown[][]).map(one => one[0])).toEqual(['none', '']);
+  });
+
+  test('behind a `when` that turned off, is gone and comes back empty', () => {
+    expect(cleared['when']).toEqual({ gone: [], back: empty });
+  });
+
+  test('of an item that goes, goes with it, and a row that takes its key starts empty', () => {
+    expect(cleared['each']?.['oneGone']).toEqual([['two', ['two'], null], ['two', ['two'], null]]);
+    expect(cleared['each']?.['reused']).toEqual(empty);
+  });
+
+  test('emptied as a sign-out empties it, is not on the page or on the atoms that showed it', () => {
+    expect(cleared['signOut']).toEqual({ page: empty, elements: [['', ''], ['', '']] });
+  });
+});
