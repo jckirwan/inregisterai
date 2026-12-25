@@ -1447,9 +1447,21 @@ input[type='range'][data-ir-disabled] {
   block-size: calc(100dvh - var(--ir-bar-top, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* A bar in the column beside it is not over this one, so it leaves no room for that bar. */
-  &:has(~ * > ir-bar:not([stick="bottom"])) {
+  /* A bar in the column beside it, however deep, is not over this one, so it leaves no room for that bar. */
+  &:has(~ * ir-bar:not([stick="bottom"])) {
     --ir-bar-top: 0px;
+  }
+}
+
+/*
+ * A box that takes what the others in its stack leave. Only a stack as tall as the screen has a height to share, so anywhere
+ * else the box keeps its usual height, up to the brand's --scroll-max, and what is in it is never squeezed away.
+ */
+@utility ir-rest {
+  ir-stack:is([height='stays'], [height='screen']) > & {
+    flex: 1 1 0px;
+    min-block-size: 0;
+    max-block-size: none;
   }
 }
 

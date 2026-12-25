@@ -1991,7 +1991,7 @@ An area that scrolls inside itself. With follow it starts at its end and stays t
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `look` | any | `framed`, `bare` | no | How the box is drawn. Framed, the default, has an edge and room inside it. Bare has neither, so a list in it is flush with what is round it, such as a list of chats in a side column; its focus ring, and the rings of what is in it, are drawn inside. |
-| `height` | any | `max`, `rest` | no | How tall the box is. Max, the default, is as tall as what is in it up to the brand's --scroll-max. Rest is what the others in its stack leave, whatever it holds: the messages of a chat between its head and its composer. Put it straight in a stack with height stays or screen. |
+| `height` | any | `max`, `rest` | no | How tall the box is. Max, the default, is as tall as what is in it up to the brand's --scroll-max. Rest is what the others in its stack leave, whatever it holds: the messages of a chat between its head and its composer. Put it straight in a stack with height stays or screen; anywhere else it is as tall as max. |
 | `fade` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `follow` | boolean |  | no | Starts scrolled to its end and stays there as rows are added or words grow, unless the person has scrolled up; scrolling back to the end follows again. For a chat or a log. To have new rows read out too, add the live-region behaviour. |
 

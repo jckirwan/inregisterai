@@ -240,7 +240,7 @@ Refused. Nothing was written.
 - IR505 brands/a.css: --button-text on --button-surface: In brand "a" ... Fix: Pick a darker or lighter colour ...
 ```
 
-A refusal is marked as an error in the MCP answer. A new problem is one that was not there before: problems already in the definition do not block a change that adds none. Warnings are returned with an accepted change. Problems found before the check, such as an unknown brand or language, a card with no name, or a bad address in an edit, carry the code `IR900`.
+A refusal is marked as an error in the MCP answer. A new problem is one that was not there before: problems already in the definition do not block a change that adds none. When the cards you sent still have errors from before, such as from a file changed by hand, the answer says accepted and lists them as `standing`. Warnings are returned with an accepted change. Problems found before the check, such as an unknown brand or language, a card with no name, or a bad address in an edit, carry the code `IR900`.
 
 Without a sign-in, a hosted registry answers a `register` call with `401` and a `WWW-Authenticate` header that points a tool at the sign-in. A tool with a sign-in token that is no longer valid gets `401` with `error="invalid_token"`.
 

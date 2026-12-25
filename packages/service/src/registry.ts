@@ -116,6 +116,11 @@ export interface Answer {
   readonly written: readonly string[];
   /** Cards a recipe in this change is made with that the registry already had. They were left as they are. */
   readonly kept?: readonly string[];
+  /**
+   * Errors in the cards this accepted change wrote that were in the definition before it, such as from a file changed by hand.
+   * A change is refused only for errors it adds, so these are said here, or "accepted" would read as "nothing is wrong".
+   */
+  readonly standing?: readonly Problem[];
 }
 
 export interface Got {
@@ -976,6 +981,9 @@ export class Registry {
     ];
     if (added.length > 0) return { accepted: false, version: this.#version, problems: added, written: [] };
     const warnings = after.filter(problem => problem.severity === 'warning' && !old.has(problemKey(problem)));
+    const wrote = [...cards].map(([name, card]) => fileOf(name, card));
+    const left = after.filter(problem => problem.severity === 'error' && wrote.some(file => problem.where.startsWith(file)));
+    const standing = left.length === 0 ? {} : { standing: left };
     // The door cannot see which release a site runs, so it says it once, with the first helper.
     const hasOwn = (definition: Definition): boolean => Object.keys(definition.helpers).some(name => !SHIPPED_HELPERS.includes(name));
     if (hasOwn(candidate) && !hasOwn(before)) warnings.push({ ...refusal('This is the first helper of your own here. A site that follows this registry must run release 0.12.0 or later, or a page that uses one will not draw.', 'helpers.json', 'Move each site to 0.12.0 before a page uses it.'), severity: 'warning' });
@@ -1059,7 +1067,7 @@ export class Registry {
     }
 
     if (writes.size + removals.length === 0) return { accepted: false, version: this.#version, problems: [refusal('There is nothing in this change to register, so nothing was written.', '(the change)', `Send at least one thing to add, change or take out. A change takes ${Object.keys(CHANGE_PARTS).join(', ')}.`)], written: [] };
-    if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [] };
+    if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [], ...standing };
 
     const adding = { bytes: [...writes.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0), files: [...writes.keys()].filter(path => !existsSync(join(this.root, path))).length };
     const full = this.#options.room?.(adding);
@@ -1078,7 +1086,7 @@ export class Registry {
       }
     }
     this.#postGenerate();
-    return { accepted: true, version: this.#version, problems: warnings, written };
+    return { accepted: true, version: this.#version, problems: warnings, written, ...standing };
   }
 
   /** What stops each brand the definition does not have from being added. */

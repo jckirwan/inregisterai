@@ -23,7 +23,7 @@
     },
     "height?": {
       "enum": ["max", "rest"],
-      "description": "How tall the box is. Max, the default, is as tall as what is in it up to the brand's --scroll-max. Rest is what the others in its stack leave, whatever it holds: the messages of a chat between its head and its composer. Put it straight in a stack with height stays or screen."
+      "description": "How tall the box is. Max, the default, is as tall as what is in it up to the brand's --scroll-max. Rest is what the others in its stack leave, whatever it holds: the messages of a chat between its head and its composer. Put it straight in a stack with height stays or screen; anywhere else it is as tall as max."
     },
     "fade?": "scale:surface",
     "follow?": {

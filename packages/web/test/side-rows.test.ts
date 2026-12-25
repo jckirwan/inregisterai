@@ -268,3 +268,48 @@ describe('a link drawn as a button in a side navigation', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('a box that takes the rest, and a side that stays', () => {
+  const many = (count: number) => Array.from({ length: count }, (_, at) => words(`Line ${at}`));
+  const rest = (look = 'framed') => use('scroll-box', { height: 'rest', look }, { label: 'Lines' }, { body: many(60) });
+  test.each(['framed', 'bare'])('a %s box outside a stack with a height is as tall as one that takes no rest', async look => {
+    const places: Record<string, (inner: unknown) => unknown> = {
+      'a plain stack': inner => use('stack', {}, {}, { items: [words('Head'), inner] }),
+      'a stack in a screen': inner => use('stack', { height: 'screen' }, {}, { items: [use('stack', {}, {}, { items: [inner] })] }),
+      columns: inner => use('columns', { count: 2 }, {}, { items: [words('Side'), inner] }),
+    };
+    for (const [place, put] of Object.entries(places)) {
+      const usual = await open([put(use('scroll-box', { look }, { label: 'Lines' }, { body: many(60) }))]);
+      const page = await open([put(rest(look))]);
+      const height = (await box(page, 'ir-scroll-box')).height;
+      expect(height, place).toBeGreaterThan(100);
+      expect(height, place).toBe((await box(usual, 'ir-scroll-box')).height);
+      await usual.close();
+      await page.close();
+    }
+  }, 20_000);
+
+  test.each(['screen', 'stays'])('straight in a stack with height %s it fills what is left', async height => {
+    const page = await open([use('stack', { height }, {}, { items: [words('Head'), rest()] })]);
+    expect((await box(page, 'ir-scroll-box')).height).toBeGreaterThan(550);
+    await page.close();
+  });
+
+  test('a bar deep in the column beside a side that stays does not push the side down, and one over both does', async () => {
+    const side = use('stack', { look: 'side', height: 'stays' }, {}, { items: [words('Side')] });
+    const bar = use('bar', { stick: 'top' }, {}, { items: [words('Bar')] });
+    const top = async (composition: readonly unknown[]) => {
+      const page = await open(composition);
+      await page.evaluate(() => scrollTo(0, 400));
+      await page.waitForTimeout(100);
+      const at = await page.locator('ir-stack[look=side]').evaluate(element => [getComputedStyle(element).top, element.getBoundingClientRect().height] as const);
+      await page.close();
+      return at;
+    };
+    const beside = (inner: readonly unknown[]) => use('row', { grow: 'second', align: 'start' }, {}, { items: [side, use('stack', {}, {}, { items: [use('stack', { surface: 'page', round: 'card' }, {}, { items: inner })] })] });
+    expect(await top([beside([bar, ...many(80)])])).toEqual(['0px', 700]);
+    const [over, height] = await top([bar, beside(many(80))]);
+    expect(Number.parseFloat(over)).toBeGreaterThan(10);
+    expect(height).toBeLessThan(700);
+  });
+});

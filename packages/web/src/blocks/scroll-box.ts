@@ -6,7 +6,7 @@ const BOX = 'ir:block ir:max-h-ir-scroll ir:min-w-0 ir:overflow-auto ir:[scrollb
 const LOOKS = ['framed', 'bare'] as const;
 const HEIGHTS = ['max', 'rest'] as const;
 /** It takes what the others in its column leave, in place of growing to the brand's greatest height. */
-const REST = 'ir:grow ir:basis-0 ir:min-h-0 ir:max-h-none';
+const REST = 'ir:ir-rest';
 
 /**
  * Framed has an edge and room inside it. Bare has neither, so what is in it is flush with its sides: its own ring and the rings
@@ -100,7 +100,7 @@ export class IrScrollBox extends IrBlock {
   protected override update(): void {
     const fade = this.scaleStep('fade', '');
     const look = this.choice('look', LOOKS, 'framed');
-    const sized = this.choice('height', HEIGHTS, 'max') === 'rest' ? `${BOX.replace('ir:max-h-ir-scroll ', '')} ${REST}` : BOX;
+    const sized = this.choice('height', HEIGHTS, 'max') === 'rest' ? `${BOX} ${REST}` : BOX;
     const box = `${sized} ${LOOK_CLASSES[look]}`;
     // The fade reaches past the room of the box to its edges. A bare box has none, so its fade stays as wide as what it holds.
     this.paint(fade === '' ? box : `${box} ir-fade-${fade} ${look === 'bare' ? FADE.replace('ir:after:-mx-ir-3 ', '') : FADE}`);

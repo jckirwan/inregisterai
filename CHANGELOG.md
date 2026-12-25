@@ -24,13 +24,15 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The count on a `link` takes `badgetone`, a step of the wash scale (#375).
 - `date-field` and `time-field` take `paddingblock` and `size`, and the `combobox` recipe takes them too, so they stand as tall as a `text-field` (#375).
 - `find` leads to a search button of a set width with a key hint, which blocks already draw (#375).
-- A `scroll-box` takes `height: rest`, the room the others in its stack leave, such as a chat between its head and its composer (#375).
+- A `scroll-box` takes `height: rest`, the room the others in its stack leave, such as a chat between its head and its composer. It needs a stack with height stays or screen round it; anywhere else it is as tall as `max` (#375).
 - A `scroll-box` takes `look: bare`, with no edge and no room, its focus rings drawn inside (#375).
 - `bar` takes `hug`: it is only as wide as what it holds, so a help or source link or one button stays at a corner of the screen while the page scrolls ([0113](docs/decisions/0113-a-bar-may-hold-a-corner.md), proposed, #375).
 - `button` takes `badgetone`, a step of the washes for its count alone, on a `menu` and a `popover` too, such as a red count beside status badges that keep their own look (#375).
 - IR219 for an icon in an `outside-link` picture slot says to write `icon` with `show: icon-only`, and the card and `find` say the same (#375).
 - The `row` card says a text with `truncate` in the growing item is cut on one line, with `narrow: keep` to hold the row on one line (#375).
 - Fixed: a picture in a `layer` with `fit: cover`, and no ratio or maxheight, fills the layer when something beside it is taller (#375).
+- `register` says which errors are still in the cards it accepted, when they were in the definition before the change, such as from a file changed by hand. The answer has them as `standing` (#375).
+- Fixed: a side that stays (`stack {height: "stays"}`) leaves no room for a sticky bar anywhere inside the column beside it, not only straight in it (#375).
 - Fixed: an `outside-link` drawn as a button keeps its button look in a navigation bar and in a side navigation, where its words could be unreadable on its fill (#375).
 - `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).
 - The `shortcut` behaviour: keys such as `Mod+K` press a button, told to assistive tools. The check refuses keys without Mod, Control, Alt or Meta (IR159) (#375).
