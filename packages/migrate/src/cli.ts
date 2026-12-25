@@ -64,6 +64,9 @@ function flags(args: readonly string[], switches: readonly string[]): { position
   return { positional, values, on };
 }
 
+// A pipe is written after the command ends on some systems, so an exit would cut the report short. Writes wait instead.
+for (const stream of [process.stdout, process.stderr]) (stream as { _handle?: { setBlocking?(on: boolean): void } })._handle?.setBlocking?.(true);
+
 const argv = process.argv.slice(2);
 // With no command, the whole migration: the first word is then an option or nothing.
 const guided = argv.length === 0 || (argv[0] as string).startsWith('-');

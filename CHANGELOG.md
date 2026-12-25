@@ -77,6 +77,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A command's report read through a pipe is whole, its last line included, whatever its length: the release's `cli.mjs`, `@inregisterai/scan` and `@inregisterai/migrate` (#375).
 - A followed brand shows on a page however its brand stylesheet is loaded: linked, imported or bundled, with its settings in the `inregister` layer or in none. A custom property the site's own CSS sets over the stylesheet stays the site's ([guide](docs/using-in-a-site.md#following-only-the-brand), #375).
 - A list or object handed to a site's own atom stays one, set before or after the element is defined, and is cleared when the page's value goes, such as at sign-out (#375).
 - `web/registered.ts` and the runtime import on a server with no DOM (#375).
