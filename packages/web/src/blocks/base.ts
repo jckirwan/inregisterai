@@ -57,12 +57,17 @@ export abstract class IrBlock extends ElementBase {
     // on the page (`drawsOnConnect`), or when the language around it is not the one it drew in. Any later move draws it again.
     const early = this.#early;
     this.#early = false;
-    this.#upgrade();
+    // A block drawn off the page took its properties and its mark there, and is dressed already unless it draws again now.
+    // Each row a table brings back connects thousands of them at once (issue 362).
+    if (!early) {
+      this.#upgrade();
+      markAtom(this);
+    }
     this.#ready = true;
-    markAtom(this);
     if (this.drawsOnBrand) watchBrand(this, block => (block as IrBlock)[REDRAW]());
-    if (!early || this.drawsOnConnect || this.#languageMoved()) this.update();
-    this.#settle();
+    const draws = !early || this.drawsOnConnect || this.#languageMoved();
+    if (draws) this.update();
+    if (draws || this.#madeBlocks) this.#settle();
     this.#hand();
     // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
     if (!this.#watched && typeof MutationObserver !== 'undefined') {
@@ -132,6 +137,8 @@ export abstract class IrBlock extends ElementBase {
   [EARLY](language: string | undefined): void {
     if (this.#ready || this.isConnected) return;
     this.#upgrade();
+    // Marked off the page, so the browser has no style to work out again for the mark when the block goes on.
+    markAtom(this);
     this.#given = language;
     this.#ready = true;
     this.#early = true;
@@ -139,8 +146,15 @@ export abstract class IrBlock extends ElementBase {
     this.#settle();
     this.#hand();
     // A block this one made for itself, such as a navbar's region, draws off the page too, outer ones first.
-    for (const inner of this.querySelectorAll('*')) if (inner instanceof IrBlock) inner[EARLY](language);
+    for (const inner of this.querySelectorAll('*')) {
+      if (!(inner instanceof IrBlock)) continue;
+      this.#madeBlocks = true;
+      inner[EARLY](language);
+    }
   }
+
+  /** Whether blocks were inside when it drew off the page. Their controls were drawn after it was dressed, so it is dressed again. */
+  #madeBlocks = false;
 
   /** The language the page drawer said the block is drawn in, for a block drawn before it is on the page. */
   #given: string | undefined;
@@ -292,7 +306,8 @@ export abstract class IrBlock extends ElementBase {
         if (step !== '') control.classList.add(`ir-density-${step}`);
       }
     }
-    if (!own.disabled) return;
+    // Every button of a table has a density and none of them is disabled: with nothing to take off either, that is all.
+    if (!own.disabled || (!off && !this.#guarded && this.querySelector('[data-ir-disabled], :scope > [data-ir-reason]') === null)) return;
     // Listened for from the first time it is disabled: a long table has hundreds of buttons that never are.
     if (off && !this.#guarded) {
       this.#guarded = true;
@@ -428,6 +443,8 @@ export abstract class IrBlock extends ElementBase {
   protected space(names: readonly string[]): string {
     return names
       .map(name => {
+        // Left out, as most are: read once, not once as a step and once as steps per screen (issue 362).
+        if (!this.hasAttribute(name)) return '';
         const step = this.scaleStep(name, '');
         return step === '' ? this.perScreen(name) : `ir-${name}-${step}`;
       })
@@ -440,7 +457,11 @@ export abstract class IrBlock extends ElementBase {
    * The brand stylesheet has a class for each step at each screen size. Anything that is not steps and screen sizes adds nothing.
    */
   protected perScreen(name: string): string {
-    const parts = (this.getAttribute(name) ?? '').trim().split(/\s+/);
+    const written = this.getAttribute(name);
+    // Nearly every setting of nearly every block is left out or one step, and neither is per screen: there is nothing to split
+    // or to match. A block asks for many settings and a long table has thousands of blocks (issue 362).
+    if (written === null || !/\s/.test(written)) return '';
+    const parts = written.trim().split(/\s+/);
     const [first = '', ...rest] = parts;
     const plain = /^(\d+(?:-\d+)?|[a-z][a-z0-9]*(-[a-z0-9]+)*)$/;
     if (rest.length === 0 || !plain.test(first)) return '';

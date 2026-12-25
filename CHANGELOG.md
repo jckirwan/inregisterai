@@ -154,6 +154,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A `stack` with `height: screen` that holds a `spacer` is hidden at the widths its `screens` leave out (#375).
 - A `list`'s own `gap` holds in a side navigation (`region` with `look: side`); it was always 0 (#375).
 - A `card` in a `bar` that holds a `row` is as wide as what it holds; it shrank to its padding (#375).
+- Faster: the rows a long table brings back are made with less work (#362, #375).
 
 ## 0.15.0 - 2026-12-25
 

@@ -22,6 +22,8 @@ const CLASSES = {
  */
 export function placeByScreen<T extends string>(host: HTMLElement, name: string, allowed: readonly T[], place: Place<T>): { first: T | undefined; classes: string; stepped: boolean } {
   const written = host.getAttribute(name) ?? '';
+  // Left out, as on nearly every block of a long list, and no variables of an earlier value to take away: nothing to work out.
+  if (written === '' && !host.hasAttribute('style')) return { first: undefined, classes: '', stepped: false };
   const read = /\s/.test(written.trim()) ? parseScreenSteps(written, allowed) : undefined;
   const value = read !== undefined && 'value' in read ? read.value : undefined;
   const properties = Object.keys(place) as (keyof typeof CLASSES)[];
