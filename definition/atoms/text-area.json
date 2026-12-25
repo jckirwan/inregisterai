@@ -23,6 +23,11 @@
   },
   "events": { "change": { "value": "string" } },
   "text": {
+    "placeholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A short example shown in the empty box. It is not the name of the field: a field-label names it."
+    },
     "reason": {
       "shape": "plain",
       "required": false,
