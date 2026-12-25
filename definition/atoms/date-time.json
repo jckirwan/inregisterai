@@ -2,8 +2,8 @@
   "name": "date-time",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A date or time, written the way the page's language writes it.",
-  "aliases": ["timestamp", "time"],
+  "purpose": "A date or time, written the way the page's language writes it, with the month in full. For a short form, such as \"25 Dec 2026\", \"Dec 25\" or \"3:40 PM\", show words with the date, day-month or time formatter; for \"2 hours ago\" the relative-time formatter.",
+  "aliases": ["timestamp", "time", "short-date", "date-format"],
   "targets": { "web": "../../packages/web/src/blocks/date-time.ts" },
   "control": "time",
   "props": {
