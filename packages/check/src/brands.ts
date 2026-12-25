@@ -32,6 +32,7 @@ import { checkButtonFills } from './button-floors.ts';
  * IR524 a toast time (`--notice-time`) is under 5s, or is not one plain time (#226)
  * IR525 a setting that holds the page (`--menu-hold-page`, `--select-hold-page`) is not hold or free (#280)
  * IR529 `--reason-place` is not below or beside
+ * IR531 a `--site-*-hsl` setting is not three HSL numbers, which the site wraps in `hsl()` (0099)
  * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  */
 export function checkBrands(definition: Definition): Problem[] {
@@ -42,12 +43,14 @@ export function checkBrands(definition: Definition): Problem[] {
   checkSynthesis('shared', definition.sharedTokens, out);
   checkHolds('shared', definition.sharedTokens, out);
   checkReasonPlace('shared', definition.sharedTokens, out);
+  checkParts('shared', definition.sharedTokens, {}, out);
   const rows = rowFloors(definition);
   for (const [id, tokens] of Object.entries(definition.brands)) {
     checkText(id, tokens, out);
     checkSynthesis(id, tokens, out);
     checkHolds(id, tokens, out);
     checkReasonPlace(id, tokens, out);
+    checkParts(id, tokens, definition.sharedTokens, out);
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out);
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
@@ -252,6 +255,21 @@ function checkSynthesis(id: string, tokens: Tokens, out: Problem[]): void {
 
 /** The settings that say whether an open box holds the page: one for each kind of box that holds it (#280). */
 const HOLD_SETTING = /^--[a-z]+-hold-page$/;
+
+const HSL_PARTS = /^\d*\.?\d+(deg)?\s+\d*\.?\d+%\s+\d*\.?\d+%$/;
+
+/** IR531: a site wraps these in `hsl()` where it reads them, so a whole colour there draws nothing on every screen at once. */
+function checkParts(id: string, tokens: Tokens, shared: Tokens, out: Problem[]): void {
+  const file = `brands/${id}.css`;
+  for (const name of Object.keys(tokens)) {
+    if (!/^--site-.*-hsl$/.test(name)) continue;
+    const value = resolveToken(name, tokens, shared);
+    // A value that cannot be worked out is told by its pointers.
+    if (value === undefined || HSL_PARTS.test(value.trim())) continue;
+    const place = id === 'shared' ? 'the shared file' : `brand "${id}"`;
+    out.push(error('IR531', `In ${place}, "${name}" is "${value}", which is not three HSL numbers. The site reads it as hsl(var(...)), so this would draw nothing.`, `${file}: ${name}`, `Write "${name}" as a hue and two percentages, such as 221 83% 53%, with no hsl() and no commas.`));
+  }
+}
 
 /** IR529: where a reason sits takes only below or beside, so a typo is not drawn as below without anyone choosing it. */
 function checkReasonPlace(id: string, tokens: Tokens, out: Problem[]): void {

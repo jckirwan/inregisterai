@@ -22,13 +22,20 @@ function scopeOf(prelude: string, within: Scope): Scope {
   return within === 'site' && ordinary.some(one => /^(?::root|:host|html|body|\*|&)$/.test(one)) ? 'site' : 'part';
 }
 
-/** The brand's name for one of the site's own settings (record 0099): `--primary` is `--site-primary`. */
-export const siteName = (name: string): string => `--site-${name.slice(2)}`;
+/** Three bare numbers, which a site wraps in `hsl()`. */
+export const PARTS = /^\d*\.?\d+(deg)?\s+\d*\.?\d+%\s+\d*\.?\d+%$/;
+
+/**
+ * The brand's name for one of the site's own settings (record 0099): `--primary` is `--site-primary`. Three numbers for
+ * `hsl()` say so, as `--site-primary-hsl`, and the check holds them to that form. A whole value whose name ends the same
+ * way is renamed, so it is not held to it.
+ */
+export const siteName = (name: string, parts = false): string => `--site-${name.slice(2)}${parts ? '-hsl' : name.endsWith('-hsl') ? '-colour' : ''}`;
 
 /** What a connected line says the site's value is: the fallback of `var(--site-name, value)`. Any other value is itself. */
 export function unwrapSite(name: string, value: string): string {
   const head = /^var\(\s*(--[\w-]+)\s*,\s*/.exec(value);
-  return head !== null && head[1] === siteName(name) && value.endsWith(')') ? value.slice(head[0].length, -1).trim() : value;
+  return head !== null && (head[1] === siteName(name) || head[1] === siteName(name, true)) && value.endsWith(')') ? value.slice(head[0].length, -1).trim() : value;
 }
 
 /** Every custom property a sheet sets, in order, with the scope it is set in. Text in quotes is never taken for a rule. */

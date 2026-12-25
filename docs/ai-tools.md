@@ -86,12 +86,13 @@ These are the rules to give an agent. They are short on purpose.
 
 1. **Find before building.** Call `find` with what you need, such as `download link`, before making anything. The block or composition may already exist. A name people use for it may be on the card as another name: `find modal` answers `dialog`.
 2. **Read before editing.** Call `get` on the page or composition. It returns an outline with an address on every placed block. Make edits at those addresses. Do not send a whole card when a small edit will do.
-3. **Register instead of editing files.** Call `register` with the change. It is checked before anything is written. Do not edit the definition files by hand, and there is no need to run the check afterwards: an accepted change has passed it.
-4. **Send words with their translations.** A new word needs its text in every language, in the same change. A page never holds words typed in: use `#key` for a shared word, or `@content.x` for page content.
-5. **Use brand settings, never values.** A colour, size or timing is a setting in a brand, never typed into a block or a page.
-6. **One call can carry several parts.** New words and the edit that uses them go together. A change is all or nothing.
-7. **Read a refusal and fix it.** Do not retry the same change. See below.
-8. **Know the limit.** `register` changes pages, compositions, words, brands, content and contract items. It does not write code for a new coded block. That is registered from a folder (see [the blocks guide](blocks-guide.md)).
+3. **Name a recipe, do not copy it.** `register` takes `{ "recipes": ["dialog", { "name": "data-grid", "as": "orders-grid" }] }`. The answer says what each one takes.
+4. **Register instead of editing files.** Call `register` with the change. It is checked before anything is written. Do not edit the definition files by hand, and there is no need to run the check afterwards: an accepted change has passed it.
+5. **Send words with their translations.** A new word needs its text in every language, in the same change. A page never holds words typed in: use `#key` for a shared word, or `@content.x` for page content.
+6. **Use brand settings, never values.** A colour, size or timing is a setting in a brand, never typed into a block or a page.
+7. **One call can carry several parts.** New words and the edit that uses them go together. A change is all or nothing.
+8. **Read a refusal and fix it.** Do not retry the same change. See below.
+9. **Know the limit.** `register` changes pages, compositions, words, brands, content and contract items. It does not write code for a new coded block. That is registered from a folder (see [the blocks guide](blocks-guide.md)).
 
 A short prompt that works well in a project's `CLAUDE.md` or rules file:
 

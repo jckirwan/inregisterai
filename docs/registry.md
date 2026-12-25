@@ -211,6 +211,7 @@ Hand over a change. It is checked first. A change that would add a problem is re
 
 | Input | What it is |
 |---|---|
+| `recipes` | [Recipes](recipes.md) to register by name, each a name or `{ "name", "as" }`: `["dialog", { "name": "data-grid", "as": "orders-grid" }]`. The registry reads each card and the cards it is made with from its own recipes, and checks them as it checks `cards`. A card of yours with a needed name wins, and one already registered is left as it is. Refused: an unknown name (the answer gives the nearest), a taken name, and an API or sign-in recipe. Another name takes none of the recipe's other names. A second copy of a registered card under another name is refused as a duplicate (IR403). The answer lists the settings, words, slots and events of each |
 | `edits` | A list of small changes inside an existing page or composition. Each has `card`, `at` (an address from the outline, or `""` for the top list) and exactly one of `replace`, `before`, `after`, `append` (with `slot` for a block with several slots) or `remove: true` |
 | `cards` | Whole pages or compositions, new or replacing one of the same name. They must have `kind: "composition"`. A coded block cannot be registered here. An API or sign-in recipe is refused: its code goes in the site. A variant set is a card too, with `kind: "variants"` ([variants](variants.md)): it is written to `variants/<name>.json`, `find` lists it and `get` reads it. Only a set registered this way can be replaced |
 | `removeCards` | Names of pages or compositions to remove |

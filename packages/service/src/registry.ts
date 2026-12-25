@@ -23,8 +23,9 @@ import { writeGenerated } from '../../generate/src/index.ts';
 import { sharedList } from '../../generate/src/web.ts';
 import { findCodeRecipes, loadCodeRecipes } from './code-recipes.ts';
 import type { CodeRecipe } from './code-recipes.ts';
-import { findRecipes, loadRecipes, recipeFolders } from './recipes.ts';
-import type { Recipe } from './recipes.ts';
+import { findRecipes, loadRecipes, recipeFolders, unpackRecipes } from './recipes.ts';
+import type { Recipe, RecipeByName } from './recipes.ts';
+import { closestIn } from '../../check/src/lookup.ts';
 
 type Json = unknown;
 type Card = BlockCard | PageCard;
@@ -51,6 +52,8 @@ export interface Edit {
 
 /** What is handed to the registry. Every part may be left out. Shapes and placed blocks may be in the shorthand. */
 export interface Change {
+  /** Recipes (0062) to register by name, optionally under another name. The door reads each card itself. */
+  readonly recipes?: readonly (string | RecipeByName)[];
   /** Whole pages and composites. A card with the name of an existing one replaces it. */
   readonly cards?: readonly WrittenCard[];
   /** Small changes inside existing pages and composites. They are applied in order. */
@@ -107,6 +110,8 @@ export interface Answer {
   readonly problems: readonly Problem[];
   /** The definition's files that were written or removed, relative to the definition folder. */
   readonly written: readonly string[];
+  /** Cards a recipe in this change is made with that the registry already had. They were left as they are. */
+  readonly kept?: readonly string[];
 }
 
 export interface Got {
@@ -159,6 +164,8 @@ const POST_GENERATE_MS = 120_000;
  * process, so what is over this is refused before anything reads it.
  */
 export const MAX_CHANGE_CARDS = 2_000;
+/** The most recipes one change may name. A name is a few bytes and becomes whole cards, so it is counted before any is read. */
+export const MAX_CHANGE_RECIPES = 100;
 export const MAX_CHANGE_BYTES = 8 * 1024 * 1024;
 /** How many errors a change may add, and how many letters all its problems may hold, before the check stops. */
 const MOST_FOUND = 10_000;
@@ -188,6 +195,7 @@ const EDIT_PARTS = { card: true, at: true, replace: true, before: true, after: t
 const REMOVE_PARTS = { words: true, assets: true, files: true } as const satisfies Record<keyof Required<NonNullable<Change['remove']>>, true>;
 const ASSET_PARTS = { iconSets: true, fonts: true, images: true } as const satisfies Record<keyof Required<NonNullable<Change['assets']>>, true>;
 const CHANGE_PARTS = {
+  recipes: { name: true, as: true },
   cards: true,
   edits: EDIT_PARTS,
   removeCards: true,
@@ -371,6 +379,7 @@ export class Registry {
   #version = 1;
   #recipes: readonly Recipe[] | undefined;
   #codeRecipes: readonly CodeRecipe[] | undefined;
+  #names: string[] | undefined;
   #stamp = 0;
   readonly #outDir: string | undefined;
   readonly #runPostGenerate: boolean;
@@ -591,9 +600,25 @@ export class Registry {
    * Checks a change, and writes it when it adds no problem. With `dryRun` nothing is written either way.
    * A change is all or nothing: one part that is refused refuses the whole change.
    */
-  register(given: Change, options: { dryRun?: boolean; who?: string; maintainer?: boolean } = {}): Answer {
+  register(sent_: Change, options: { dryRun?: boolean; who?: string; maintainer?: boolean } = {}): Answer {
     this.#catchUp();
     const before = this.#definition;
+    if (Array.isArray(sent_.recipes) && sent_.recipes.length > MAX_CHANGE_RECIPES) {
+      return { accepted: false, version: this.#version, problems: [refusal(`This change names ${sent_.recipes.length} recipes. The most in one change is ${MAX_CHANGE_RECIPES}.`, '(the change)', 'Send them in parts, one after another.')], written: [] };
+    }
+    // Recipes named in the change become cards first, so every check below is the one a hand-written card gets.
+    const unpacked = unpackRecipes(sent_, {
+      recipes: this.recipes,
+      isCode: name => this.codeRecipe(name) !== undefined,
+      has: name => Object.hasOwn(before.entries, name) || Object.hasOwn(before.variants ?? {}, name),
+      near: name => closestIn(before, name, (this.#names ??= this.recipes.map(recipe => recipe.name))),
+    });
+    if (unpacked.problems.length > 0) return { accepted: false, version: this.#version, problems: unpacked.problems.map(one => refusal(one.message, one.where, one.fix)), written: [] };
+    const answer = this.#write(unpacked.change, before, options);
+    return unpacked.kept.length === 0 ? answer : { ...answer, kept: unpacked.kept };
+  }
+
+  #write(given: Change, before: Definition, options: { dryRun?: boolean; who?: string; maintainer?: boolean }): Answer {
     // First of all, before anything walks the change: one that nests too deep would end the service, or hold it for minutes (IR182).
     const deep = [
       ...(given.cards ?? []).filter(card => nestsPast(card, MOST_NESTED)).map(card => String(card['name'])),

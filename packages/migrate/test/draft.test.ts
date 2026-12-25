@@ -6,6 +6,7 @@ import { draftDefinition, draftWords, FindingsError, parseFindings, ProjectError
 import { readRtkEndpoints, callName, readHandCall } from '../src/contract.ts';
 import { kebab, matchCards, readLibrary } from '../src/cards.ts';
 import { sharedList } from '../../generate/src/web.ts';
+import { check } from '../../check/src/index.ts';
 import { loadDefinition } from '../../definition/src/index.ts';
 import { libraryFiles } from '../../release/src/library.ts';
 import { fullWords } from '../src/draft.ts';
@@ -153,7 +154,7 @@ describe('draftDefinition on a small project', () => {
   test('writes brand, words, blocks, contract and a to-do list', () => {
     expect(readFileSync(join(out, 'brands', 'draft.css'), 'utf8')).toContain('--site-brand-blue: #2447F9;');
     expect(readFileSync(join(out, 'brands', 'draft.css'), 'utf8')).toContain('/* --palette-draft-1: #123456; 1 finding */');
-    expect(JSON.parse(readFileSync(join(out, 'words', 'en.json'), 'utf8'))).toEqual({ 'app.hello-there': 'Hello there' });
+    expect(JSON.parse(readFileSync(join(out, 'words', 'en.json'), 'utf8'))).toEqual({ 'format.missing': 'Not known', 'app.hello-there': 'Hello there' });
     expect(existsSync(join(out, 'atoms', 'gizmo.json'))).toBe(false);
     expect(Object.keys(JSON.parse(readFileSync(join(out, 'contract', 'calls.json'), 'utf8')))).toEqual(['plans.get']);
     expect(existsSync(join(out, 'TODO.md'))).toBe(true);
@@ -162,7 +163,7 @@ describe('draftDefinition on a small project', () => {
     expect(result.todo.length).toBeGreaterThan(0);
     const clears = result.todo.map(t => t.clears);
     expect(clears).toEqual([...clears].sort((a, b) => b - a));
-    expect(result.todo.every(t => /^IR\d{3}$/.test(t.code) || t.code === 'component' || t.code === 'api')).toBe(true);
+    expect(result.todo.every(t => /^IR\d{3}$/.test(t.code) || t.code === 'component' || t.code === 'api' || t.code === 'backend')).toBe(true);
     expect(result.todo.find(t => t.code === 'component')?.message).toMatch(/^Gizmo has no block/);
   });
   test('writes no card that cannot pass the check', () => {
@@ -355,5 +356,36 @@ describe('shared components named by importSources', () => {
   test('their components are drafted, the same as package exports', () => {
     expect(result.cards.map(c => c.export.name).sort()).toEqual(['Button', 'Chart', 'Gizmo']);
     expect(result.todo.filter(t => t.code === 'component').map(t => t.message.split(' ')[0]).sort()).toEqual(['Button', 'Chart', 'Gizmo']);
+  });
+});
+
+describe('the draft of a site that calls its backend', () => {
+  const project = temp();
+  const lib = join(project, 'node_modules', '@inregister', 'release');
+  const styles = readFileSync(join(ROOT, 'packages', 'web', 'src', 'styles.css'), 'utf8');
+  for (const f of libraryFiles(loadDefinition(join(ROOT, 'definition')), styles)) put(lib, { [f.path]: String(f.content) });
+  put(project, {
+    'src/App.tsx': "export const load = () => fetch('/api/orders');\nexport const save = () => fetch('/api/orders', { method: 'POST' });\n",
+  });
+  const out = join(temp(), 'draft');
+  draftDefinition(
+    parseFindings(make([row('hand-written-call', 'src/App.tsx', 'A backend call written by hand with fetch: GET /api/orders.', 1), row('hand-written-call', 'src/App.tsx', 'A backend call written by hand with fetch: POST /api/orders.', 2)])),
+    { project, out },
+  );
+  const errors = (): string[] => check(loadDefinition(out)).flatMap(p => (p.severity === 'error' ? [`${p.code} ${p.message}`] : []));
+
+  test('passes the check, with the methods and paths and nothing guessed', () => {
+    const backend = JSON.parse(readFileSync(join(out, 'contract', 'backend.json'), 'utf8')) as { todo: string; paths: unknown };
+    expect(backend.paths).toEqual({ '/api/orders': { get: { returns: {} }, post: { returns: {} } } });
+    expect(backend.todo).toStartWith('TODO');
+    expect(errors()).toEqual([]);
+  });
+
+  test('a call can then say what it returns, with backend.json still unfilled', () => {
+    const calls = join(out, 'contract', 'calls.json');
+    const held = JSON.parse(readFileSync(calls, 'utf8')) as Record<string, Record<string, unknown>>;
+    held['orders.get'] = { ...held['orders.get'], returns: { type: 'array', items: { type: 'string' } } };
+    writeFileSync(calls, JSON.stringify(held));
+    expect(errors()).toEqual([]);
   });
 });

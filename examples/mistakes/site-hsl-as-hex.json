@@ -1,0 +1,8 @@
+{
+  "story": "Someone changed a site's colour in the registry and wrote a hex, where the site wraps three numbers in hsl().",
+  "brands": {
+    "a": { "--site-primary-hsl": "#1d4ed8" },
+    "b": { "--site-primary-hsl": "221 83% 53%" },
+    "c": { "--site-primary-hsl": "221 83% 53%" }
+  }
+}

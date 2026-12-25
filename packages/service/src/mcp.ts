@@ -8,7 +8,7 @@ import * as z from 'zod/v4';
 import { formatFound } from '../../generate/src/find.ts';
 import { print, printDefault, ownValue } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
-import { unknownPart } from './registry.ts';
+import { MAX_CHANGE_RECIPES, unknownPart } from './registry.ts';
 import type { Change, Registry } from './registry.ts';
 import { migrationSteps, screenSteps } from './migrate.ts';
 import { formatPart } from './parts.ts';
@@ -81,6 +81,11 @@ const image = closed({
 });
 
 const changeShape = {
+  recipes: z
+    .array(z.union([z.string(), closed({ name: z.string(), as: z.string().optional().describe('Your own name for it') })]))
+    .max(MAX_CHANGE_RECIPES)
+    .optional()
+    .describe('Recipes to register by name, such as ["dialog", { "name": "data-grid", "as": "orders-grid" }]. The registry adds their cards and what they are made with. Never copy a recipe\'s card back'),
   edits: z
     .array(
       closed({
@@ -156,7 +161,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'get',
     {
       description:
-        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card, to send with register. For an api or sign-in recipe: its purpose, README and files, to add to the code of the site. For a behaviour or a formatter: its card and one use. For a helper: its shapes, worked cases and, for one of the site\'s own, its steps. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
+        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card. register takes a recipe by name, in "recipes". For an api or sign-in recipe: its purpose, README and files, to add to the code of the site. For a behaviour or a formatter: its card and one use. For a helper: its shapes, worked cases and, for one of the site\'s own, its steps. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
       inputSchema: z.object({
         names: z.array(z.string()).optional(),
         words: z.array(z.string()).optional().describe('Look up words instead: a whole key such as "nav.pricing", or a start such as "nav." or "nav.*". Gives the text and the languages that lack it. Use this in place of opening the words file'),
@@ -260,8 +265,16 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       if (said !== '' && Object.values(change).every(part => part === undefined)) return text(said);
       const answer = registry.register(change as Change, { ...(options.who === undefined ? {} : { who: options.who }), ...(options.maintainer === true ? { maintainer: true } : {}) });
       if (answer.accepted) options.log?.(`mcp: ${options.who ?? 'someone'} registered version ${answer.version}, writing ${answer.written.join(', ')}`);
-      if (!answer.accepted) return text(`Refused. ${said === '' ? 'Nothing was written.' : `The files stay stored (${stored.join(', ')}); nothing else was written.`}\n${problemLines(answer.problems)}`, true);
-      const warnings = answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`;
+      const asked = (change as Change).recipes ?? [];
+      if (!answer.accepted) {
+        const wired = asked.map(one => (typeof one === 'string' ? one : one.name)).filter(name => registry.recipe(name)?.wiring !== undefined);
+        const wiring = wired.length === 0 ? '' : `\nA recipe here is wired with pieces of your own, sent in the same call: get ${wired.map(name => `"${name}"`).join(', ')} shows them.`;
+        return text(`Refused. ${said === '' ? 'Nothing was written.' : `The files stay stored (${stored.join(', ')}); nothing else was written.`}\n${problemLines(answer.problems)}${wiring}`, true);
+      }
+      // What each recipe registered takes, so writing a screen with it needs no second read.
+      const takes = asked.map(one => (typeof one === 'string' ? one : (one.as ?? one.name))).map(name => formatFound({ query: name, found: registry.find(name).found.filter(item => item.name === name), leftOut: [] }));
+      const kept = answer.kept === undefined ? '' : `\nAlready here, so left as they are: ${answer.kept.join(', ')}.`;
+      const warnings = `${kept}${takes.map(one => `\n${one}`).join('')}${answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`}`;
       return text(`Accepted. The registry is at version ${answer.version}. ${said === '' ? '' : `${said} `}Wrote ${answer.written.join(', ')}.${warnings}`);
     },
   );

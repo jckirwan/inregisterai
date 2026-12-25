@@ -2,17 +2,21 @@
  * `migrate` with no command. It works everything out on a copy of the site, shows what it would do, asks once, writes, scans
  * again and says what is left. The steps are draft, fix and swap, as the commands of the same names run them.
  */
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import { readTokenFiles, siteName } from './brand.ts';
-import { connectFiles, withSiteSettings } from './connect.ts';
+import { readTokenFiles } from './brand.ts';
+import { planMuiConnect, PROVIDER } from './connect-mui.ts';
+import type { MuiConnect } from './connect-mui.ts';
+import { connectFiles, meaningOf, withSiteSettings } from './connect.ts';
+import type { ConnectPlan } from './connect.ts';
 import { draftDefinition } from './draft-definition.ts';
 import type { DraftResult } from './draft-definition.ts';
 import { importLineFor, PLAIN_TAG } from './codemods.ts';
 import { planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions, FixResult } from './fix.ts';
-import { leftToDo } from './left-to-do.ts';
+import { leftToDoFiles, REST_FILE } from './left-to-do.ts';
+import type { Connected } from './left-to-do.ts';
 import { libraryUsesIn, matchUses, readMatches } from './libraries.ts';
 import type { RecipeMatch } from './libraries.ts';
 import { unifiedDiff } from './line-diff.ts';
@@ -23,7 +27,7 @@ import type { Site } from './site.ts';
 import { planSwaps, reactMajor } from './swap.ts';
 import { serverFramework } from './server-drawn.ts';
 import { canWrite, plain, reasonOf, writeInside } from './safe.ts';
-import { brandStylesheet, canFollow, installRelease, mountTargets, planMount, registryAddress, watchInstall, writeMount } from './mount.ts';
+import { brandStylesheet, canFollow, installRelease, mountFolder, mountTargets, planMount, registryAddress, watchInstall, writeMount } from './mount.ts';
 import type { Mount, MountPlan } from './mount.ts';
 import type { SwapLeft } from './swap.ts';
 
@@ -69,6 +73,10 @@ interface Plan extends Changes {
   readonly without: Changes;
   /** The settings this run connects to the brand, and those that stay. Empty when the site gets no brand stylesheet. */
   readonly connect: { readonly added: readonly string[]; readonly held: number; readonly joined: number; readonly left: readonly { name: string; reason: string }[] };
+  /** Every setting that could read the brand, the ones connected before included. */
+  readonly settings: ConnectPlan['connected'];
+  /** The swap of the MUI provider, when it is made, or why it is not. */
+  readonly mui: MuiConnect;
   readonly swapLeft: readonly SwapLeft[];
   /** shadcn/ui and MUI imports with no rule to rewrite them, by file. */
   readonly noRule: readonly { file: string; name: string; recipe?: string }[];
@@ -202,7 +210,9 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   // A site that cannot draw what would move is given the runtime, when that can be done.
   const atoms = [...all.keys()].filter(tag => !can(tag)).map(tag => tag.replace(/^ir-/, ''));
   const connects = connect.added.length > 0;
-  const wants = atoms.length > 0 || connects || options.registry !== undefined;
+  const mui = planMui(root);
+  const themes = mui.edit !== undefined;
+  const wants = atoms.length > 0 || connects || themes || options.registry !== undefined;
   const mounting: MountPlan =
     options.noInstall === true
       ? wants
@@ -210,6 +220,7 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
         : {}
       : planMount(root, atoms, {
           connect: connects,
+          theme: themes,
           ...(options.releasePackage === undefined ? {} : { releasePackage: options.releasePackage }),
           ...(options.registry === undefined ? {} : { registry: options.registry }),
         });
@@ -223,7 +234,9 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   return {
     draft: { ...draft, out },
     ...chosen,
-    changed: withEntry(chosen.changed, mounting.mount?.entry),
+    changed: withEntry(withEntry(chosen.changed, mounting.mount === undefined ? undefined : mui.edit), mounting.mount?.entry),
+    settings: connect.connected,
+    mui,
     fix,
     without,
     connect: {
@@ -238,7 +251,26 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   };
 }
 
-/** The planned changes with the entry's import among them, added to the entry as the swaps and fixes leave it. */
+/** The swap of the site's one MUI provider, read from the site's own source. */
+function planMui(root: string): MuiConnect {
+  const files = filesUnder(root, isSource)
+    .filter(path => !/(^|[\\/])(vendor|\.next)[\\/]/.test(relative(root, path)) && projectFile(root, relative(root, path)) !== undefined)
+    .map(path => ({ file: relative(root, path).split('\\').join('/'), text: readFileSync(path, 'utf8') }));
+  const plan = planMuiConnect(files, { folder: mountFolder(root), next: nextSite(root) });
+  // A release that is there and cannot follow a registry would leave the provider asking for what it has not got.
+  return plan.edit !== undefined && !canFollow(root) ? { why: 'The release this site has cannot follow a registry yet.' } : plan;
+}
+
+function nextSite(root: string): boolean {
+  try {
+    const pack = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { dependencies?: object; devDependencies?: object };
+    return 'next' in { ...pack.dependencies, ...pack.devDependencies };
+  } catch {
+    return false;
+  }
+}
+
+/** The planned changes with one more edit among them (the entry's import, or the MUI provider), made to the file as the others leave it. */
 function withEntry(changed: Changes['changed'], entry: Mount['entry']): Changes['changed'] {
   if (entry === undefined) return changed;
   const own = changed.find(one => one.file === entry.file) ?? { file: entry.file, before: entry.before, after: entry.before };
@@ -251,6 +283,7 @@ function mountSummary(mount: Mount): string[] {
   if (mount.install !== undefined) lines.push(`Would add ${mount.install.spec} with ${mount.install.manager}, to ${mount.install.files.join(' and ')}. It uses this site's own ${mount.install.manager} settings, and runs no install scripts.`);
   const atoms = mount.atoms.length === 0 ? "it holds the brand's stylesheet and loads it" : `it imports and defines ${mount.atoms.map(a => `ir-${a}`).join(', ')}, and holds the brand's stylesheet`;
   lines.push(`Would write ${mount.folder}/: ${atoms}.`);
+  if (mount.theme === true) lines.push(`It would hold ${PROVIDER}, which lays the brand's changes over your MUI theme.`);
   if (mount.registry !== '') lines.push(`It would follow the brand of ${mount.registry}.`);
   if (mount.entry !== undefined) lines.push(`Would add to ${mount.entry.file}:`, ...mount.entry.added.map(line => `  ${line}`));
   if (mount.byHand.length > 0) lines.push(mount.atoms.length === 0 ? 'Your entry is not certain. Add this yourself, first of its imports, or the brand is not loaded:' : 'Your entry is not certain. Add this yourself, or the new elements are empty boxes:', ...mount.byHand.map(line => `  ${line}`));
@@ -284,6 +317,8 @@ function summary(site: Site, result: Plan, writesDraft: boolean, out: string): s
   }
   const fixed = result.fix.changes.reduce((n, c) => n + c.findings.length, 0);
   lines.push(...connectSummary(result.connect));
+  if (result.mui.edit !== undefined) lines.push('', ...(result.mount === undefined ? ['Your MUI theme is not connected, since the release is not added.'] : [`Would connect your MUI theme, in ${result.mui.edit.file}:`, ...result.mui.edit.added.map(line => `  ${line}`)]));
+  if (result.mui.why !== undefined) lines.push('', `Your MUI theme is not connected: ${result.mui.why}`);
   lines.push('', `Library components that move to atoms: ${total(result.moved)}${result.moved.size === 0 ? '' : ` (${list(result.moved)})`}.`, `Findings with one right answer, which would be fixed: ${fixed}.`);
   if (result.empty > 0) lines.push(`Warning: ${plural(result.empty, 'of these draws', 'of these draw')} nothing. They are empty boxes until the site has the release. drift-scan/left-to-do.md says how.`);
   if (total(result.held) > 0) lines.push(`Held back: ${plural(total(result.held), 'use')} (${list(result.held)}). The site cannot draw them yet, and they would be empty boxes. See drift-scan/left-to-do.md.`);
@@ -324,6 +359,41 @@ function withSiteNames(site: Site, options: GuidedOptions, brand: string): strin
   return withSiteSettings(brand, connectFiles(sheets, site.root)).css;
 }
 
+/**
+ * The site's settings for the work list. `applied` says this run's changes are written: before that, only what an earlier
+ * run connected reads the brand.
+ */
+function connectedFor(result: Plan, applied: boolean): Connected {
+  const now = result.settings.filter(one => (applied && result.mount !== undefined) || !result.connect.added.includes(one.name));
+  const joined = now.filter(one => result.draft.connect.joined.includes(one.name)).map(one => one.name);
+  const own = now
+    .filter(one => !joined.includes(one.name))
+    .map(one => {
+      const setting = meaningOf(one.name);
+      const moved = result.draft.moved.find(move => move.setting === setting);
+      const why = one.parts
+        ? `held as ${one.site}, three numbers for hsl(). A product setting is a whole colour, so these are not joined to one`
+        : moved !== undefined
+          ? `held as ${one.site} at ${one.value}. The check moved ${moved.setting} from ${moved.was} to ${moved.now}, so joining them would change the look`
+          : `held as ${one.site} at ${one.value}`;
+      return { name: one.name, why };
+    });
+  const left = result.connect.left.map(one => ({ name: one.name, why: one.reason }));
+  const theme = result.mui.why ?? (result.mui.edit !== undefined && result.mount === undefined ? 'The release is not added.' : undefined);
+  return { joined, own, left: [...left, ...(theme === undefined ? [] : [{ name: 'MUI theme', why: theme }])] };
+}
+
+/** Writes the work list, and its second file for a big site. An earlier run's second file is removed when there is none. */
+function writeTodo(root: string, reports: string, files: { readonly top: string; readonly rest?: string }): void {
+  writeInside(root, join(reports, 'left-to-do.md'), files.top);
+  const rest = join(reports, REST_FILE);
+  if (files.rest !== undefined) writeInside(root, rest, files.rest);
+  else if (lstatSync(rest, { throwIfNoEntry: false })?.isFile() === true && readFileSync(rest, 'utf8').startsWith('# Left to do, the rest')) {
+    canWrite(root, rest);
+    rmSync(rest);
+  }
+}
+
 /** Runs the whole migration. Answers with the exit code. */
 export async function runGuided(options: GuidedOptions): Promise<number> {
   const print = options.say ?? ((line: string) => console.log(line));
@@ -345,10 +415,11 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     let result = planned;
     const reports = join(root, 'drift-scan');
     // Line numbers are those of the files as they are now, so the uses left alone are read from the site each time.
+    let applied = false;
     const todo = (findings: Site['findings']): void => {
       const source = join(root, site.scanned);
       const swapLeft = planSwaps(source, readMatches(options.recipes), { brand: filesUnder(source, isCss) }).leftUses.map(l => ({ ...l, file: site.scanned === '' ? l.file : `${site.scanned}/${l.file}` }));
-      writeInside(root, join(reports, 'left-to-do.md'), leftToDo({ findings, swapLeft, noRule: result.noRule, fixLeft: result.fix.left, held: result.held, draft: holdsFiles(out) ? out : undefined, scanned: site.scanned }));
+      writeTodo(root, reports, leftToDoFiles({ findings, swapLeft, noRule: result.noRule, fixLeft: result.fix.left, held: result.held, draft: holdsFiles(out) ? out : undefined, scanned: site.scanned, recipes: options.recipes, connected: connectedFor(result, applied) }));
     };
     for (const line of summary(site, result, writesDraft, out)) say(line);
     writeInside(root, join(reports, 'plan.diff'), result.changed.map(one => unifiedDiff(one.file, one.before, one.after)).join(''));
@@ -400,7 +471,7 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
         // An earlier run's stylesheet is kept, unless it lacks a name this run connects.
         const sheet = join(root, mount.folder, 'brands.css');
         const held = mount.again && existsSync(sheet) ? readFileSync(sheet, 'utf8') : undefined;
-        if (held === undefined || result.connect.added.some(name => !held.includes(`${siteName(name)}:`))) brand = brandStylesheet(root, brandFor(site, options, scratch, out), scratch);
+        if (held === undefined || result.settings.some(one => result.connect.added.includes(one.name) && !held.includes(`${one.site}:`))) brand = brandStylesheet(root, brandFor(site, options, scratch, out), scratch);
       } catch (error) {
         say(`The release could not be added: ${reasonOf(error)}`);
         sayAltered();
@@ -412,6 +483,7 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     }
     const paths = stillAsPlanned(result.changed);
     for (const { path, after } of paths) writeInside(root, path, after);
+    applied = true;
     if (result.mount !== undefined) {
       writeMount(root, result.mount, brand, scratch);
       say(`Wrote ${result.mount.folder}/${result.mount.entry === undefined ? '' : ` and added its import to ${result.mount.entry.file}`}.`);
