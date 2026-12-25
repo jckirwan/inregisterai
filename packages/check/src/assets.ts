@@ -53,6 +53,8 @@ export function checkAssets(definition: Definition): Problem[] {
   const readable: Record<string, IconSet> = {};
   for (const [key, set] of Object.entries(definition.iconSets)) if (checkSetHeader(definition, key, set, out)) readable[key] = set;
   const setNames = Object.keys(definition.iconSets);
+  // Registered, and already refused by name: nothing below says it is missing or lacks an icon.
+  const unreadable = new Set(setNames.filter(name => !Object.hasOwn(readable, name)));
   for (const set of Object.values(readable)) {
     checkSet(set, out);
     checkAliases(set, out);
@@ -61,10 +63,11 @@ export function checkAssets(definition: Definition): Problem[] {
   const brandSets = new Map<string, string>();
   for (const id of Object.keys(definition.brands)) {
     const name = brandIconSet(definition, id);
+    if (unreadable.has(name)) continue;
     brandSets.set(id, name);
-    checkBrand(definition, id, name, setNames, out);
+    checkBrand(definition, id, name, setNames.filter(one => !unreadable.has(one)), out);
   }
-  checkUses(definition, brandSets, out);
+  checkUses(definition, brandSets, unreadable, out);
   checkPressed(definition, brandSets, out);
   return out;
 }
@@ -98,6 +101,17 @@ function allFaint(nodes: readonly unknown[]): boolean {
   return parts.some(([, attrs]) => 'opacity' in attrs) && !parts.some(([, attrs]) => Number(attrs['opacity'] ?? 1) === 1);
 }
 
+/** What keeps one icon from being read as drawing elements, or undefined when it can be. */
+function iconShapeFault(nodes: unknown): string | undefined {
+  if (!Array.isArray(nodes)) return 'is not a list of drawing elements';
+  for (const node of nodes as readonly unknown[]) {
+    if (!Array.isArray(node) || node.length !== 2 || typeof node[0] !== 'string' || !isRecord(node[1])) return 'has a drawing element that is not a tag and its attributes';
+    const other = Object.entries(node[1]).find(([, value]) => typeof value !== 'string');
+    if (other !== undefined) return `gives "${other[0]}" a value that is not text`;
+  }
+  return undefined;
+}
+
 /** What is wrong with the shape of a set, one short phrase each. */
 function shapeProblems(set: unknown): string[] {
   if (!isRecord(set)) return ['is not an object'];
@@ -111,8 +125,8 @@ function shapeProblems(set: unknown): string[] {
   if (!isRecord(icons)) found.push('has "icons" that is not an object of icons');
   else {
     for (const [name, nodes] of Object.entries(icons)) {
-      const ok = Array.isArray(nodes) && nodes.every(node => Array.isArray(node) && node.length === 2 && typeof node[0] === 'string' && isRecord(node[1]) && Object.values(node[1]).every(value => typeof value === 'string'));
-      if (!ok) found.push(`has an icon "${name}" that is not a list of [tag, attributes] with text values`);
+      const fault = iconShapeFault(nodes);
+      if (fault !== undefined) found.push(`has an icon "${name}" that ${fault}`);
     }
   }
   const aliases = set['aliases'];
@@ -139,7 +153,8 @@ function checkSetHeader(definition: Definition, key: string, set: IconSet, out: 
   const shape = shapeProblems(set);
   if (shape.length > 0) {
     const more = shape.length > 1 ? ` It has ${shape.length - 1} more shape problem${shape.length > 2 ? 's' : ''}.` : '';
-    out.push(error('IR809', `The icon set "${name}" ${shape[0]}.${more}`, file, 'An icon set has "kind": "icon-set", a "style" of "line" or "fill", a "viewBox" of four numbers, a "licence", "icons" as lists of [tag, attributes], and optional "aliases" and "flip".'));
+    const icon = /^has an icon "(.*?)" that /.exec(shape[0]!)?.[1];
+    out.push(error('IR809', `The icon set "${name}" ${shape[0]}.${more}`, icon === undefined ? file : `${file}: icons.${icon}`, 'An icon set has "kind": "icon-set", a "style" of "line" or "fill", a "viewBox" of four numbers, a "licence", "icons" as lists of [tag, attributes], and optional "aliases" and "flip".'));
   }
   return shape.length === 0;
 }
@@ -194,7 +209,7 @@ function checkBrand(definition: Definition, id: string, name: string, setNames: 
   }
 }
 
-function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string>, out: Problem[]): void {
+function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string>, unreadable: ReadonlySet<string>, out: Problem[]): void {
   for (const use of iconUses(definition)) {
     if (use.name === undefined) {
       out.push(
@@ -209,7 +224,7 @@ function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string
     }
     const split = splitIconName(use.name);
     if (split.set !== undefined) {
-      checkPin(definition, use.card, use.file, use.name, split.set, split.name, out);
+      if (!unreadable.has(split.set)) checkPin(definition, use.card, use.file, use.name, split.set, split.name, out);
       continue;
     }
     for (const [brand, setName] of brandSets) {

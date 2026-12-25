@@ -46,7 +46,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer: a path on this site such as /assets/product-1.webp, or an https: address on a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. It keeps the file's own colours, so a symbol in several colours, such as a flag or a company's logo, is a registered image drawn at width icon, in place of an icon, which takes one colour. A real colour that comes from data, such as a product's, is a small round picture of it (round full, width icon or avatar) with the colour's name as its alt text. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height and placed in its box. It draws no link of its own: a picture that opens its full size is the linked-image recipe, an outside-link holding an image. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
-| [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a Sale badge on the corner of a product photo (the image in fill, a badge in top-start, with hug and inset), a status dot on an avatar (bottom-end) or an edit button on a cover photo. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. For words over a picture, such as a hero image or a picture card, put the picture first and over it a stack with wash scrim, push last-down and padding, holding the words: the scrim keeps them readable over any picture. |
+| [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a Sale badge on the corner of a product photo (the image in fill, a badge in top-start, with hug and inset), a status dot on an avatar (bottom-end) or an edit button on a cover photo. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. For words over a picture, such as a hero image or a picture card, put the picture first and over it a stack with wash scrim, push last-down and padding, holding the words: the scrim keeps them readable over any picture. For a caption bar the width of the picture, put that stack in bottom and give stretch. |
 | [layers-picture](#layers-picture) | atom | A picture of how the system fits together: four layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
 | [link](#link) | atom | Goes to another page. |
 | [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size. For the steps of a task a person presses, use the step-marker recipe, and for a long list an API pages, the paged-list recipe. |
@@ -1158,7 +1158,7 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `name` | string (image) |  | no |  |
-| `picture` | { src: string (address), alt: string, width?: number, height?: number } |  | no | A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048). Its address is a path on this site that starts with one /, or https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both. |
+| `picture` | { src: string (address), alt: string, width?: number, height?: number } |  | no | A picture from content or from a call's answer, bound whole with $bind and never typed in (0031, 0048): a composition takes it as one setting, "photo": "picture", and writes "@props.photo", never its src and alt one by one. Its address is a path on this site that starts with one /, or https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both. |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
@@ -1223,11 +1223,11 @@ A keyboard key, such as Enter.
 
 ### layer
 
-Draws blocks on top of each other in one place, such as a Sale badge on the corner of a product photo (the image in fill, a badge in top-start, with hug and inset), a status dot on an avatar (bottom-end) or an edit button on a cover photo. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. For words over a picture, such as a hero image or a picture card, put the picture first and over it a stack with wash scrim, push last-down and padding, holding the words: the scrim keeps them readable over any picture.
+Draws blocks on top of each other in one place, such as a Sale badge on the corner of a product photo (the image in fill, a badge in top-start, with hug and inset), a status dot on an avatar (bottom-end) or an edit button on a cover photo. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. For words over a picture, such as a hero image or a picture card, put the picture first and over it a stack with wash scrim, push last-down and padding, holding the words: the scrim keeps them readable over any picture. For a caption bar the width of the picture, put that stack in bottom and give stretch.
 
 - **Level:** atom
 - **Web element:** `<ir-layer>`, exported as `IrLayer`
-- **Other names:** `zstack`, `stack-on-top`, `stack-over`, `badge-on-photo`, `sale-badge`, `corner-badge`, `status-dot-on-avatar`, `button-on-cover`, `scrim`, `overlay-on-image`, `text-over-image`, `hero-image`
+- **Other names:** `zstack`, `stack-on-top`, `stack-over`, `badge-on-photo`, `sale-badge`, `corner-badge`, `status-dot-on-avatar`, `caption-bar`, `full-width-caption`, `button-on-cover`, `scrim`, `overlay-on-image`, `text-over-image`, `hero-image`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/layer.json`
@@ -1239,6 +1239,7 @@ Draws blocks on top of each other in one place, such as a Sale badge on the corn
 | `hug` | boolean |  | no | With true it is as wide as what it holds, not the whole width of its place, so what sits at a corner sits on the corner of what it holds, such as a button on a picture. A width step, when one is given, wins over it, so a composition may hand on a width that is sometimes left out. |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 | `inset` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `stretch` | boolean |  | no | With true what is in the top or the bottom slot takes the whole width, such as a caption bar along the foot of a picture or a bar along its head, standing back by inset. Left out, it is as wide as its words. It does nothing for the other slots. |
 | `overhang` | boolean |  | no | A block at a corner is moved so its middle sits on the corner of what it marks, as a count sits on the corner of an icon, instead of sitting inside the corner. |
 
 **Slots:** `fill`, `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, `bottom-end`
@@ -2364,7 +2365,7 @@ A line or paragraph of text.
 
 - **Level:** atom
 - **Web element:** `<ir-text>`, exported as `IrText`
-- **Other names:** `paragraph`, `body-text`
+- **Other names:** `paragraph`, `body-text`, `keep-two-lines`, `equal-height-summaries`
 - **Drawn by:** web
 - **Control:** `<p>`, made once and kept
 - **Defined in:** `definition/atoms/text.json`
@@ -2387,10 +2388,12 @@ A line or paragraph of text.
 | `struck` | boolean |  | no | Draws the words struck through, for words that no longer hold, such as an old price. Give strucklabel with it: a screen reader hears those words first. |
 | `measure` | any | `narrow`, `regular`, `wide`, `none` | no |  |
 | `unseen` | boolean |  | no | The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required. |
+| `keeplines` | boolean |  | no | With clamp, keeps room for that many lines when the words fill fewer, so titles or summaries in a row of cards line up. |
 | `reserve` | boolean |  | no | Keeps one line of the text's own line height when its words are empty, such as a change a card has not got, so a row of cards stays even. While it is empty it is hidden from a screen reader. Use it in place of a word of only spaces, which the check refuses (IR218). |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `keeplines` needs `clamp`. It keeps room for the lines of a clamp, so it does nothing without one.
 - `struck` needs `strucklabel`. A line through words says nothing to a screen reader, so words say what it means.
 - `strucklabel` needs `struck`. The words are read out only before struck words.
 

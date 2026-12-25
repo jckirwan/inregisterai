@@ -78,9 +78,9 @@ const SECTIONS = 'ir:gap-(--section-gap) ir:[&>ir-heading+*]:mt-[calc(var(--sect
  */
 const NAMED = 'ir:relative ir:[&>ir-text:first-child]:absolute ir:[&>ir-text:first-child]:z-10 ir:[&>ir-text:first-child]:pointer-events-none ir:[&>ir-text:first-child]:start-(--field-padding-inline) ir:[&>ir-text:first-child]:ms-(--field-border-width) ir:[&>ir-text:first-child]:-translate-y-1/2 ir:[&>ir-text:first-child]:origin-left ir:[&>ir-text:first-child>*]:text-ir-size-body!';
 const RESTING = `${NAMED} ir:[&>ir-text:first-child]:top-[calc(var(--field-height)/2)] ir:[&>ir-text:first-child>*]:text-ir-muted! ir:[&>ir-button>button>span:first-child]:opacity-0`;
-const RAISED = `${NAMED} ir:[&>ir-text:first-child]:top-0 ir:[&>ir-text:first-child]:scale-75 ir:[&>ir-text:first-child]:bg-ir-surface ir:[&>ir-text:first-child]:px-ir-1`;
+const RAISED = `${NAMED} ir:[&>ir-text:first-child]:top-0 ir:[&>ir-text:first-child]:scale-75 ir-labels-on-edge ir:[&>ir-text:first-child]:px-ir-1`;
 
-const SIDE = 'ir:h-full ir:w-full ir:max-w-(--sidebar-width) ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
+const SIDE = 'ir:h-full ir:w-full ir:max-w-(--sidebar-width) ir:[ir-row>&]:shrink-0 ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
 
 /** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {

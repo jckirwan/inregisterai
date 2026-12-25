@@ -42,6 +42,13 @@ describe('menus and choices are compositions of atoms and behaviours (#227, 0053
     expect(seen['tick']).toEqual({ on: 'Status bar', checked: true, open: true });
   });
 
+  test('picking a radio closes the menu, the one already picked too; keepopen keeps it, and a box always does', () => {
+    expect(seen['pickRadio']).toEqual({ closed: true, checked: true, back: true });
+    expect(seen['pickAgain']).toEqual({ closed: true, checked: true, back: true });
+    expect(seen['pickKept']).toEqual({ closed: false, checked: true, back: false });
+    expect(seen['tickClick']).toEqual({ closed: false });
+  });
+
   test('Right on a submenu button opens it beside at its first item; Left puts it away and goes back, keeping the menu open', () => {
     expect(seen['submenu']).toEqual({ button: 'More tools', haspopup: 'menu', opened: 'true', at: 'Save page' });
     expect(seen['submenuBack']).toEqual({ closed: true, at: 'More tools', outerOpen: true });

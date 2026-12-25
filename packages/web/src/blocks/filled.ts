@@ -18,6 +18,7 @@ const swaps = (fill: string, words: string): Readonly<Record<string, string>> =>
   '--nav-current-surface': 'initial',
   '--nav-current-text': 'initial',
   '--nav-current-mark': 'initial',
+  '--ir-under': 'initial',
 });
 
 export const FILLED_SWAPS = swaps('var(--wash-action)', 'var(--wash-action-text)');

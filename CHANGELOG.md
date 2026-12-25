@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- The check warns (IR533) about a tone on something in a stack with `"wash": "action"` or `"scrim"`, which takes the fill's words colour instead ([0090](docs/decisions/0090-a-section-filled-with-the-action-colour.md), #375).
 - In a dark area (an inverse panel, a section filled with the action colour, a scrim) the chosen tab, the current page number and the line under a table's heads take the area's colours (#375).
 - An avatar or a flag that opens a menu is a `card` holding it and a `menu` whose button covers the card, tried by pointer and keyboard. The blocks guide has the card and `find` leads to it (#375).
 - `file-field` with `drawn: button` takes `icon`, and `iconalone` for the icon alone with the button words as its name (#375).
@@ -28,7 +29,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `text-area` takes a `placeholder`, as `text-field` does (#375).
 - `columns` takes `proportions: side:rest`: a side column of the brand's `--sidebar-width` beside one that takes the rest (#375).
 - The blocks guide has worked cards for these, and says a submit button stays on while the form says what is missing (#375).
-- The atoms stylesheet's budget is 231 KiB, up from 229 (#375).
+- The atoms stylesheet's budget is 233 KiB, up from 229 (#375).
 - A data colour refused as a shape (IR505) now says what to do instead: a darker step, or for a pale label a `wash` with an edge (#375).
 - An icon in a site's own set may have faint parts: `opacity` from 0.2 to 1, with at least one part at full strength ([0109](docs/decisions/0109-an-icon-may-have-a-faint-part.md), proposed, #375).
 - Words over a picture: `wash: scrim` on a `stack` placed over a picture in a `layer`, with `--wash-scrim-color`, `--wash-scrim-strength` and `--wash-scrim-text`, held readable over a pure white and a pure black picture ([0107](docs/decisions/0107-words-over-a-picture-go-on-a-scrim.md), proposed). `find` answers "scrim", "overlay on image", "text over image" and "hero image" (#375).
@@ -49,6 +50,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - Rules on a field: `text-field` takes `minlength`, `maxlength` and `digits`, and the words `invalid` for what a person is told ([0105](docs/decisions/0105-rules-on-a-field-are-settings-the-browser-checks.md), proposed, [guide](docs/using-in-a-site.md#rules-on-a-field), #375).
 - A picture from content or a call's answer may be a path on this site, such as `/assets/product-1.webp`, with no host listed. IR832 is retired ([0101](docs/decisions/0101-small-display-parts.md), proposed, #375).
+- A bind or a word inside a written-out setting, such as a picture built field by field, is refused (IR105) with how to hand it on whole. It used to be accepted by an open shape and draw nothing (#375).
+- Picking a radio in a `menu` closes it, as any choice does. `keepopen: true` keeps it open; a checkbox always does (#375).
+- `columns` in a `bar` takes the line, so buttons in a row inside it are no longer drawn with no width (#375).
+- A side column (`look: side` or `rail`) beside wide content in a row keeps its width (#375).
+- `layer` takes `stretch: true`: what is in its top or bottom slot takes the whole width, as a caption bar does (#375).
+- `text` takes `keeplines: true` with `clamp`: it keeps room for that many lines, so cards in a row line up (#375).
+- The padding of a `bar` may change by screen, such as `"2 lg:4"` (#375).
 - Short dates and times: a `date` kind of formatter, and the formatters `date` ("25 Dec 2026"), `day-month` ("Dec 25") and `time` ("3:40 PM"). "2 hours ago" is `relative-time`, as before (#375).
 - `inline-code` takes a `weight`, `divider` takes `line: dashed`, and the helper `page-range` gives the first and last record of a page, for a line such as "11-20 of 95" (#375).
 - The brand setting `--tip-width-max` sets how wide a tooltip's note grows before it wraps. It falls back to `--overlay-width-max`, as before (#375).
@@ -89,6 +97,11 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A label resting on a field's edge paints only behind its words below the edge, in the field's own surface, so a card of another colour shows above it (`text-field`, `select`, `label-raised`, #375).
+- A see-through button fill is measured only in a dark area that a button of its emphasis can be inside, by any slot or composition (IR528). A button placed there later is refused then (#375).
+- An icon set with an icon that cannot be read is refused by that icon's name and its fault (IR809), and by nothing that calls the set unregistered (#375).
+- A command's report read through a pipe is whole, its last line included, whatever its length: the release's `cli.mjs`, `@inregisterai/scan` and `@inregisterai/migrate` (#375).
+- A followed brand shows on a page however its brand stylesheet is loaded: linked, imported or bundled, with its settings in the `inregister` layer or in none. A custom property the site's own CSS sets over the stylesheet stays the site's ([guide](docs/using-in-a-site.md#following-only-the-brand), #375).
 - A list or object handed to a site's own atom stays one, set before or after the element is defined, and is cleared when the page's value goes, such as at sign-out (#375).
 - `web/registered.ts` and the runtime import on a server with no DOM (#375).
 - `serve --out` writes what `generate` does: when it starts, and after files change by hand (#375).

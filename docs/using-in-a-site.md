@@ -622,7 +622,9 @@ const stop = followBrand('https://registry.example.com', {
 
 - `onBrand` is the one option. It is called after each change, and at once when a change is already held. `read` gives the resolved value of a setting on the page.
 - Callers of one address share one connection. `stop()` stops, and takes the live look away when the last caller has stopped. On a server it does nothing.
-- The brand's settings sit in the `inregister` cascade layer. A custom property your own CSS declares under the same name wins.
+- However the page loads `brands.css` (`migrate`'s own, `web/brands.css` in a `<link>`, a CSS `@import`, a bundler or Next.js), it follows. A copy in no layer takes the new values where it stands, so what your CSS beats, it still beats.
+- The live settings sit in the `inregister` cascade layer. A custom property your own CSS declares under the same name, in no layer, wins.
+- A `brands.css` from another origin needs `crossorigin="anonymous"` on its `<link>`, and CORS from that origin, so the page can read it.
 - A content security policy needs the registry in `connect-src`, as `wss://` (`ws://` for a local one).
 - It needs no inline style: the sheet is a constructed one the document adopts. Only a browser without constructed sheets gets one `<style>` element.
 - The first view is the brand the site was built with, so the site still draws with the registry down.

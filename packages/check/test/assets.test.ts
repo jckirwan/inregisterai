@@ -173,6 +173,23 @@ describe('assets', () => {
     expect(codes(problems)).toEqual(['IR807']);
   });
 
+  test('a set a brand uses with one broken icon is refused by that icon and its fault, and not as unregistered', () => {
+    for (const [nodes, said] of [
+      [[['circle', { cx: 12 }]], 'gives "cx" a value that is not text'],
+      [[['path', { d: 'M3 3h18' }, []]], 'has a drawing element that is not a tag and its attributes'],
+      ['M3 3h18', 'is not a list of drawing elements'],
+    ] as const) {
+      const problems = checkWith(d => {
+        const set = structuredClone(d.iconSets['material']!) as { name: string; icons: Record<string, unknown> };
+        set.icons.close = nodes;
+        d.iconSets['material'] = set as never;
+      });
+      expect(codes(problems)).toEqual(['IR809']);
+      expect(problems[0]?.message).toBe(`The icon set "material" has an icon "close" that ${said}.`);
+      expect(problems[0]?.where).toBe('assets/material.json: icons.close');
+    }
+  });
+
   test('IR802 a brand names a set that is not registered', () => {
     const problems = checkWith(d => {
       (d.brands.b as Record<string, string>)['--icon-set'] = 'nowhere';

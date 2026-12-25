@@ -18,6 +18,8 @@ setDefaultTimeout(60_000);
 const ROOT = realpathSync(join(import.meta.dir, '..', '..', '..'));
 const sample = loadDefinition(join(ROOT, 'definition'));
 const COPIED = layerRootSettings(brandStylesheet(sample));
+/** `web/brands.css` as `generate` writes it: no layer. */
+const WRITTEN = brandStylesheet(sample);
 const sheet = (colour: string): string => {
   const changed = structuredClone(sample);
   Object.assign(changed.brands['a']!, { '--color-action': colour });
@@ -53,6 +55,10 @@ beforeAll(async () => {
   });
   const files: Record<string, [string, string]> = {
     '/brands.css': [COPIED, 'text/css'],
+    '/written.css': [WRITTEN, 'text/css'],
+    // As a bundler joins it with the site's own, and as a stylesheet imports it.
+    '/bundle.css': [`:root { --color-action: #333333; }\n${WRITTEN}\n:root { --scroll-max: 99px; }\np { color: var(--color-action) }`, 'text/css'],
+    '/import.css': ["@import url('/written.css');", 'text/css'],
     // The site's own name for a setting the brand also sets, and its own use of the brand.
     '/site.css': [':root{--scroll-max:99px}p{color:var(--color-action)}', 'text/css'],
   };
@@ -64,7 +70,8 @@ beforeAll(async () => {
       const file = files[path];
       if (file !== undefined) return new Response(file[0], { headers: { 'content-type': file[1] } });
       const csp = search === '?old' ? "script-src 'self'" : "default-src 'self'; style-src 'self'; connect-src ws: http:";
-      return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Brand</title>${search === '?bare' ? '' : '<link rel="stylesheet" href="/brands.css">'}<link rel="stylesheet" href="/site.css"></head><body><p>Words</p><script type="module" src="/app.js"></script></body></html>`, {
+      const first = search === '?bare' ? '' : `<link rel="stylesheet" href="/${search.startsWith('?copy=') ? search.slice(6) : 'brands.css'}">`;
+      return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Brand</title>${first}<link rel="stylesheet" href="/site.css"></head><body><p>Words</p><script type="module" src="/app.js"></script></body></html>`, {
         headers: { 'content-type': 'text/html', 'content-security-policy': csp },
       });
     },
@@ -128,6 +135,38 @@ describe('followBrand', () => {
     expect(await colourOf(page)).toBe(before);
     expect(await page.evaluate(() => document.adoptedStyleSheets.length)).toBe(0);
     expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  for (const [how, query] of [['linked', 'written.css'], ['bundled with the site\'s own', 'bundle.css'], ['imported', 'import.css']] as const) {
+    test(`a copy written in no layer follows too: ${how}`, async () => {
+      first = sheet('#ff0000');
+      const { page, errors } = await open(`?copy=${query}`);
+      const before = await colourOf(page);
+      await follow(page, `http://localhost:${fake.port}`);
+      await becomes(page, 'rgb(255, 0, 0)');
+      // The site's own name for a setting is still the site's.
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--scroll-max'))).toBe('99px');
+      send(sheet('#00ff00'));
+      await becomes(page, 'rgb(0, 255, 0)');
+      await page.evaluate(() => (window as any).stop());
+      expect(await colourOf(page)).toBe(before);
+      expect(errors).toEqual([]);
+      await page.close();
+    });
+  }
+
+  test('a copy that arrives after the change, or is installed by script, follows too', async () => {
+    first = sheet('#ff0000');
+    const { page, errors } = await open('?bare');
+    await follow(page, `http://localhost:${fake.port}`);
+    await becomes(page, 'rgb(255, 0, 0)');
+    await page.evaluate(() => new Promise(done => document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/written.css', onload: done }))));
+    await becomes(page, 'rgb(255, 0, 0)');
+    await page.evaluate(() => document.head.querySelector('link[href="/written.css"]')!.remove());
+    await page.evaluate(written => (window as any).installBlocksStylesheet({ css: ':root{--ir-release:"x"}', brands: written, mode: 'production' }), WRITTEN);
+    expect(await colourOf(page)).toBe('rgb(255, 0, 0)');
+    expect(errors.filter(text => !text.includes('release x'))).toEqual([]);
     await page.close();
   });
 

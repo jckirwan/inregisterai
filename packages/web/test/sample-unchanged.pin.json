@@ -1,11 +1,11 @@
 {
   "atoms-page": {
     "requests": [],
-    "html": "3b9ef7a02f72fc521d4dda1fb1c368e5eb9a48972842cbe69731025cfb1b09b8"
+    "html": "f1e6608d117a767ebab75418fe6ba98304c1bd458c8703156db4efbc0c31311f"
   },
   "home-page": {
     "requests": [],
-    "html": "a8c7555d3edfe008652cea217d32169cb0704b49b3ad7225d786bb508ff8ffcc"
+    "html": "7d7ca48ba2e7e1c1cb3dc0b355e830f9455d9e2da3460b5b69568fcd8c69f289"
   },
   "how-it-works-page": {
     "requests": [
@@ -24,23 +24,23 @@
         "credentials": null
       }
     ],
-    "html": "6416131cacd768107a5728b6a484d1d9250c884fb0f9830c2821a94759223237"
+    "html": "64712d8eff5a241647ec5400681ace6c735ac1ce411a088ca328dc4b53f38e93"
   },
   "landing-page": {
     "requests": [],
-    "html": "adae37916d1e53576b2f41fd4fd68c8ed08dcb230f1d0af2cdd684ee66956785"
+    "html": "1f2de71fb0b374ee0880abf169abc2959a0c66771f9fb0864ed69e3e70b4510b"
   },
   "pricing-page": {
     "requests": [],
-    "html": "11a4c74763db64bc4155a605f7be7d83f5c136f11ec60a72efae3e423b737ff4"
+    "html": "ab2965c0693d918899ce0ec9e761987f8bfb146eccee5c6b96b98e8632fd27f1"
   },
   "starting-from-a-scan-page": {
     "requests": [],
-    "html": "95a69e325ccb40d82115032e8a78390f563fa4c161c0546b94785e6dfc04c18e"
+    "html": "dbf114730e53b28bda520a94930040d76d2b3c13fe6f6af69d56f6fa550a98dd"
   },
   "team-page": {
     "requests": [],
-    "html": "85662d4a64c288a1ac67a4048e5d52d975823750e4367b8fd928364c213fef0d"
+    "html": "d7ae9f48280ec9d8768d28a627e3301b6813d64bb1bbc05491ce2d8e7895d683"
   },
   "state": [
     "atoms",

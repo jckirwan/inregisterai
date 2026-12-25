@@ -63,6 +63,12 @@ function run(args: readonly string[]): number | Promise<number> {
   }
 }
 
+// A pipe is written after the command ends on some systems, so an exit would cut the report short. Writes wait instead.
+// Not for the commands that stay up: their reader may be slow, and a write must not stop the service.
+if (!['serve', 'draw'].includes(process.argv[2] ?? '')) {
+  for (const stream of [process.stdout, process.stderr]) (stream as { _handle?: { setBlocking?(on: boolean): void } })._handle?.setBlocking?.(true);
+}
+
 try {
   process.exit(await run(process.argv.slice(2)));
 } catch (problem) {
