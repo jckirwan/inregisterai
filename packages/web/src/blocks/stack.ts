@@ -80,7 +80,8 @@ const NAMED = 'ir:relative ir:[&>ir-text:first-child]:absolute ir:[&>ir-text:fir
 const RESTING = `${NAMED} ir:[&>ir-text:first-child]:top-[calc(var(--field-height)/2)] ir:[&>ir-text:first-child>*]:text-ir-muted! ir:[&>ir-button>button>span:first-child]:opacity-0`;
 const RAISED = `${NAMED} ir:[&>ir-text:first-child]:top-0 ir:[&>ir-text:first-child]:scale-75 ir-labels-on-edge ir:[&>ir-text:first-child]:px-ir-1`;
 
-const SIDE = 'ir:h-full ir:w-full ir:max-w-(--sidebar-width) ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
+// Its width is the sidebar's, not a share of its place, so a column or a row that holds it is that wide too.
+const SIDE = 'ir:h-full ir:w-(--sidebar-width) ir:max-w-full ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
 
 /** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {

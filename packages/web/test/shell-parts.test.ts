@@ -85,3 +85,19 @@ describe('a side column that stays', () => {
     await page.close();
   });
 });
+
+describe('a side bar', () => {
+  test('in a column of a row is the sidebar width, with no spacer', async () => {
+    for (const main of ['<ir-stack><ir-text text="Words"></ir-text></ir-stack>', '']) {
+      const page = await open(`<ir-row align="start"><ir-stack><ir-stack id="side" look="side"><ir-link to="/a" label="Home"></ir-link></ir-stack></ir-stack>${main}</ir-row>`);
+      expect((await box(page, '#side')).width).toBe(256);
+      await page.close();
+    }
+  });
+
+  test('is no wider than its place', async () => {
+    const page = await open('<ir-stack look="side" id="side"><ir-text text="x"></ir-text></ir-stack>', 200);
+    expect((await box(page, '#side')).width).toBe(200);
+    await page.close();
+  });
+});

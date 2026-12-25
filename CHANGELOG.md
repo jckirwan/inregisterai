@@ -130,6 +130,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A `row` in a card that sits in a row or a centred stack no longer wraps its words one letter at a time. `fit` is not needed for that (#375).
 - A `stack` with `look: side` and `height: stays` is the height of the window; the side look's own height won (#375).
 - A `bar` in the column beside a `stack` with `height: stays` no longer pushes that stack down by the bar's height (#375).
+- A `stack` with `look: side` or `rail` is the brand's sidebar width when a column inside a `row` holds it; it was as narrow as its words (#375).
 
 ## 0.15.0 - 2026-12-25
 
