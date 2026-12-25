@@ -117,7 +117,8 @@ export interface Answer {
   /** Cards a recipe in this change is made with that the registry already had. They were left as they are. */
   readonly kept?: readonly string[];
   /**
-   * Errors in the cards this accepted change wrote that were in the definition before it, such as from a file changed by hand.
+   * Errors in the files this accepted change wrote, and after a brand change in any brand file, that were in the definition
+   * before it, such as from a file changed by hand.
    * A change is refused only for errors it adds, so these are said here, or "accepted" would read as "nothing is wrong".
    */
   readonly standing?: readonly Problem[];
@@ -981,9 +982,6 @@ export class Registry {
     ];
     if (added.length > 0) return { accepted: false, version: this.#version, problems: added, written: [] };
     const warnings = after.filter(problem => problem.severity === 'warning' && !old.has(problemKey(problem)));
-    const wrote = [...cards].map(([name, card]) => fileOf(name, card));
-    const left = after.filter(problem => problem.severity === 'error' && wrote.some(file => problem.where.startsWith(file)));
-    const standing = left.length === 0 ? {} : { standing: left };
     // The door cannot see which release a site runs, so it says it once, with the first helper.
     const hasOwn = (definition: Definition): boolean => Object.keys(definition.helpers).some(name => !SHIPPED_HELPERS.includes(name));
     if (hasOwn(candidate) && !hasOwn(before)) warnings.push({ ...refusal('This is the first helper of your own here. A site that follows this registry must run release 0.12.0 or later, or a page that uses one will not draw.', 'helpers.json', 'Move each site to 0.12.0 before a page uses it.'), severity: 'warning' });
@@ -1065,6 +1063,12 @@ export class Registry {
       if (candidate.locks !== undefined) writes.set(LOCKS_FILE, print(candidate.locks as Json));
       else if (existsSync(join(this.root, LOCKS_FILE))) removals.push(LOCKS_FILE);
     }
+
+    // Older errors where this change writes are said. A brand change touches the brands' rules too, such as floors.json,
+    // where an error may wait for the very settings that were sent, such as the colours of a step added by hand.
+    const touched = [...writes.keys(), ...(change.brands === undefined ? [] : ['brands/'])];
+    const left = after.filter(problem => problem.severity === 'error' && touched.some(file => problem.where.startsWith(file)));
+    const standing = left.length === 0 ? {} : { standing: left };
 
     if (writes.size + removals.length === 0) return { accepted: false, version: this.#version, problems: [refusal('There is nothing in this change to register, so nothing was written.', '(the change)', `Send at least one thing to add, change or take out. A change takes ${Object.keys(CHANGE_PARTS).join(', ')}.`)], written: [] };
     if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [], ...standing };

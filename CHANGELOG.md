@@ -6,6 +6,10 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## Unreleased
 
+### Fixed
+
+- `register` lists errors from before the change in every file it writes, not only in cards. After a brand change that takes in `brands/floors.json`, so a step added by hand with no floor is no longer passed over in silence (#375).
+
 ### Changed
 
 - The atoms' stylesheet is about 9 KB smaller, and matches the same elements with the same weight. The reset's selectors and the spaces are written shorter, and its budget comes down from 233 to 226 KiB (#375).
