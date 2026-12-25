@@ -401,8 +401,10 @@ export function tailwindPreset(webSource: string): string {
  * To 229 KiB for what five rebuilt apps could not say (issue 375): a look of its own for the chosen tab, a table's head, a link
  * card and a button's corner, places by screen width (0102), things inside a field's box, labels inside a select, and dashes.
  * About 10 KB of rules, each with the same repeated phrase, which is about 1 KB more to download once compressed.
+ * To 231 KiB for choices an app could not draw (issue 375): a radio drawn as a card, a control at the end of its line, and a
+ * side column of the sidebar width. About 2 KB of rules, where about 1 KB was left.
  */
-export const STYLESHEET_BUDGET = 229 * 1024;
+export const STYLESHEET_BUDGET = 231 * 1024;
 
 /**
  * What stops a atoms stylesheet from shipping (record 0051): an `@import` (the sheet is one file, parsed once per page, and a

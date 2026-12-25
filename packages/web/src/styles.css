@@ -852,6 +852,23 @@
   }
 }
 
+/* A radio drawn as a card to pick (#375). Chosen is a thicker edge and heavier words, so it never rests on colour, and the card does not change size. */
+@utility ir-pick-card {
+  border: var(--tier-border-width) solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+  &:has(input:checked) {
+    border-width: calc(var(--tier-border-width) * 2 + 1px);
+    border-color: var(--chosen-line, var(--pick-line));
+    padding: calc(var(--space-3) - var(--tier-border-width) - 1px);
+    font-weight: var(--chosen-weight, 700);
+  }
+  &:has(input:focus-visible) {
+    outline: var(--tier-border-width) solid var(--color-text);
+    outline-offset: 2px;
+  }
+}
+
 @utility ir-switch {
   appearance: none;
   position: relative;

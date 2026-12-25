@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing.",
-  "aliases": ["toggle"],
+  "aliases": ["toggle", "settings-row", "setting-switch"],
   "targets": { "web": "../../packages/web/src/blocks/switch.ts" },
   "control": "input",
   "props": {
@@ -24,6 +24,10 @@
     "gap?": "scale:space",
     "tap?": "scale:tap",
     "track?": "scale:edge",
+    "controlplace?": {
+      "enum": ["start", "end"],
+      "description": "Where the control sits. With end the label comes first and the control is at the end of the whole line, as in a list of settings. A field-hint with the same \"for\", placed after it, is the line of help under the label. The default is start."
+    },
     "labelunseen?": {
       "type": "boolean",
       "description": "The label is read aloud and not drawn, so only the switch shows, as the switch in a row of a table. It still names the switch for a screen reader, and the switch keeps its tap size."
