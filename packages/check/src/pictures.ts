@@ -147,7 +147,7 @@ function checkUse(definition: Definition, use: Use, hosts: readonly string[], ou
   }
   if (picture === undefined) return;
   if (!isBind(picture)) {
-    out.push(error('IR826', `"${use.card.name}" types a picture straight into "${block}". A picture's address comes from content, never from a page.`, `${at}.picture`, 'Put the picture (its src and alt) in the page\'s content and write "picture": { "$bind": "content.<field>" }. Or register the image and give its "name".'));
+    out.push(error('IR826', `"${use.card.name}" types a picture straight into "${block}". A picture's address comes from content, never from a page.`, `${at}.picture`, 'Put the picture (its src and alt) in the page\'s content and write "picture": "@content.<field>". In a composition, take the whole picture as one setting, "photo": "picture", write "picture": "@props.photo", and let the page bind it. Or register the image and give its "name".'));
     return;
   }
   const from = contentPath(picture.$bind, use.loops);
