@@ -477,6 +477,8 @@ function inCells(blocks: readonly HTMLElement[]): HTMLElement[][] {
     } else if (before !== undefined) before.push(block);
     else ahead.push(block);
   }
+  // With no other block there is nothing to stay with, and a window must not be lost.
+  if (ahead.length > 0) cells.push(ahead);
   return cells;
 }
 
