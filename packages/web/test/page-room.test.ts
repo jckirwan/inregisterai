@@ -42,11 +42,11 @@ afterAll(async () => {
   rmSync(out, { recursive: true, force: true });
 });
 
-async function open(composition: readonly unknown[], dir: 'ltr' | 'rtl' = 'ltr'): Promise<Page> {
-  const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+async function open(composition: readonly unknown[], dir: 'ltr' | 'rtl' = 'ltr', frame: 'full' | 'plain' = 'full', width = 1000): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width, height: 700 } });
   await page.goto(`http://localhost:${server.port}/`);
   await page.waitForFunction(() => Reflect.get(window, 'ready') === true);
-  const card = { name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition };
+  const card = { name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', frame, composition };
   await page.evaluate(one => (Reflect.get(window, 'mountPage') as (card: unknown) => void)(one), card);
   if (dir === 'rtl') await page.evaluate(() => document.querySelector('[data-ir-page]')!.setAttribute('dir', 'rtl'));
   return page;
@@ -130,6 +130,34 @@ describe('a row in a box as wide as what it holds', () => {
   test('a row whose width its parent gives is still a size container', async () => {
     const page = await open([card([row([words('One')])])]);
     expect(await page.$eval('ir-row', element => getComputedStyle(element).containerType)).toBe('inline-size');
+    await page.close();
+  });
+});
+
+describe('a column that takes the screen\'s height', () => {
+  const tall = (items: readonly unknown[], props: Record<string, unknown> = {}) => ({ use: 'stack', props: { height: 'screen', ...props }, slots: { items } });
+  const middle = [{ use: 'spacer' }, words('In the middle'), { use: 'spacer' }];
+
+  test('takes it where no page does, and spacers centre what it holds', async () => {
+    const page = await open([{ use: 'container', slots: { body: [tall(middle)] } }], 'ltr', 'plain');
+    expect((await box(page, 'ir-stack')).height).toBe(700);
+    const text = await box(page, 'ir-text');
+    expect(Math.abs(text.y + text.height / 2 - 350)).toBeLessThan(2);
+    await page.close();
+  });
+
+  test('two halves side by side both fill it, a card stretched to its row too', async () => {
+    const page = await open([{ use: 'columns', props: { proportions: '1:1', gap: '0' }, slots: { items: [tall(middle), card(middle)] } }], 'ltr', 'plain');
+    const half = await box(page, 'ir-card');
+    expect(half.height).toBeGreaterThanOrEqual(700);
+    const text = await box(page, 'ir-text', 1);
+    expect(Math.abs(text.y + text.height / 2 - (half.y + half.height / 2))).toBeLessThan(2);
+    await page.close();
+  });
+
+  test('a stack with no height is as tall as what it holds', async () => {
+    const page = await open([{ use: 'stack', slots: { items: [words('One')] } }]);
+    expect((await box(page, 'ir-stack')).height).toBeLessThan(100);
     await page.close();
   });
 });

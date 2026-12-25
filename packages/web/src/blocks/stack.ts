@@ -6,6 +6,7 @@ import { FILLED_SWAPS } from './filled.ts';
 const OLD_GAPS: Readonly<Record<string, string>> = { small: '2', regular: '3', large: '5' };
 const PUSHES = ['none', 'last-down'] as const;
 const ALIGNS = ['start', 'center'] as const;
+const HEIGHTS = ['auto', 'screen'] as const;
 
 // Centre puts each block in the middle and centres its words.
 const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
@@ -80,9 +81,9 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   sections: SECTIONS,
 };
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `padding`, `paddinginline`, `paddingblock`, `wash`. Slot: `items` (its children). */
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `height`, `padding`, `paddinginline`, `paddingblock`, `wash`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'padding', 'paddinginline', 'paddingblock', 'wash'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'height', 'padding', 'paddinginline', 'paddingblock', 'wash'] as const;
 
   declare gap: string;
   declare push: string;
@@ -97,7 +98,7 @@ export class IrStack extends IrBlock {
     const look = this.choice('look', LOOKS, 'none');
     const filled = this.scaleStep('wash', '') === 'action';
     // The sections look takes its room from the brand's rhythm, not a step.
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${this.looks(['wash'])} ${LOOK_CLASSES[look]} ${filled ? 'ir:[print-color-adjust:exact]' : ''}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${this.looks(['wash'])} ${LOOK_CLASSES[look]} ${this.choice('height', HEIGHTS, 'auto') === 'screen' ? 'ir:min-h-dvh' : ''} ${filled ? 'ir:[print-color-adjust:exact]' : ''}`);
     // A wash of the action colour is dark or strong, so what is in it takes the colours that read on it (0090).
     // Taken away only where they were given: a long table draws thousands of stacks, and nearly none is filled.
     if (filled) for (const [name, value] of Object.entries(FILLED_SWAPS)) this.style.setProperty(name, value);

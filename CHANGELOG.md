@@ -17,6 +17,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The check refuses a `--site-*-hsl` setting that is not three HSL parts (IR531, #375).
 - `migrate --registry <address>` has the site follow that registry's brand (#375).
 - The check refuses a call with no `returns` (IR674), and warns when `contract/backend.json` says `"returns": {}` for an operation a call uses (IR675).
+- `stack` takes `height: screen`: it is at least as tall as the screen, for a column on a plain page or each of two halves side by side. A spacer that fills then centres what it holds (#375).
 
 ### Changed
 
