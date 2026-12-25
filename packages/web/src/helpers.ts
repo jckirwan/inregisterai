@@ -341,7 +341,7 @@ export const HELPERS = {
     spend(8 * base.length);
     // The label is the number itself: the page shows it through a formatter, so a language with its own digits writes them (0067).
     const link = (page: number): { key: string; label: number; to: string } => ({ key: String(page), label: page, to: `${base}${page}` });
-    const runs = pageRuns(current, count, Number(args['run']) === 4 ? 4 : 5);
+    const runs = pageRuns(current, count, asNumber(args['run']) === 4 ? 4 : 5);
     switch (args['part']) {
       case 'first':
         return runs.first.map(link);
