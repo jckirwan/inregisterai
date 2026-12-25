@@ -77,6 +77,8 @@ try {
     document.body.append(page);
     await settle();
     await settle();
+    // A long page is drawn in steps (0121): it is whole once this mark has gone.
+    while (page.hasAttribute('data-ir-drawing')) await settle();
     // Each atom marks itself for the stylesheet (record 0076, after the pin). Without the marks, the HTML is the pinned one.
     report[name] = { requests: [...requests], html: page.outerHTML.replaceAll(' data-ir-atom=""', '') };
     page.remove();

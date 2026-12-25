@@ -21,6 +21,7 @@ import type { Card } from './walk.ts';
  * IR527 `smallWords` in inregister.json is written so it allows nothing: no reason, or no size under 12px
  * IR516 a step is not written in the unit its scale asks for (a line height in pixels, a letter spacing not in em)
  * IR128 two sticky bars on the same edge of one page
+ * IR188 a bar with nothing behind it holds something with no fill of its own
  * IR130 a block whose code drags, with no non-drag way to do the same declared on its card
  * IR129 clamp or truncate on a block whose full words must be read
  * IR132 a link that takes a tone but is not underlined
@@ -62,6 +63,7 @@ export function checkScales(definition: Definition): Problem[] {
   out.push(...checkLooks(definition));
   out.push(...checkDataText(definition));
   out.push(...checkBars(definition));
+  out.push(...checkBareBars(definition));
   out.push(...checkUnusedSiteSteps(definition));
   return out;
 }
@@ -636,6 +638,23 @@ function checkBars(definition: Definition): Problem[] {
         return;
       }
       out.push(error('IR128', `"${card.name}" has two bars held to the ${edge} edge. The second would sit over the first.`, `${visit.where}`, `Keep one bar on each edge. Put both rows inside one bar, or hold this one to the ${edge === 'top' ? 'bottom' : 'top'} with "stick".`));
+    });
+  }
+  return out;
+}
+
+/** IR188: a `bare` bar (0122) draws nothing behind what it holds, so all of it must be filled buttons, readable over any page. */
+function checkBareBars(definition: Definition): Problem[] {
+  const out = problemList();
+  for (const card of allCards(definition)) {
+    walkCard(definition, card, visit => {
+      const { props, slots } = visit.node;
+      if (visit.node.use !== 'bar' || props?.['bare'] === undefined || props['bare'] === false) return;
+      for (const held of slots?.['body'] ?? []) {
+        // The fill must be written, since a button that shows only its icon has none unless it is asked for.
+        if (held.use === 'button' && held.props?.['emphasis'] === 'primary' && held.props['wash'] === undefined) continue;
+        out.push(error('IR188', `"${card.name}" has a bar with nothing behind it that holds ${held.use === undefined ? 'something else' : `"${held.use}"`} with no fill of its own. What scrolls under it would show through its words.`, visit.where, 'Give a button there "emphasis": "primary" and no "wash", or take "bare" off the bar.'));
+      }
     });
   }
   return out;

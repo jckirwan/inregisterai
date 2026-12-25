@@ -1,6 +1,6 @@
 # 0116. An underlined row of tabs and a solid fill have settings of their own
 
-**Status:** Proposed, 2026-12-26. Asked for in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
+**Status:** Accepted, 2026-12-26. Asked for in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
 **Box:** UI config and brand: base UI config; Components: atoms (`row`, `icon`, `stack`)
 
 ## Context

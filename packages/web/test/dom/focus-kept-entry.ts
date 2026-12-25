@@ -7,5 +7,8 @@ defineBlocks();
 const definition = await (await fetch('/definition.json')).json();
 const host = document.createElement('div');
 document.body.append(host);
-drawPage(host, { page: new URL(location.href).pathname.slice(1), definition });
+const draw = (): unknown => drawPage(host, { page: new URL(location.href).pathname.slice(1), definition });
+draw();
+// The page drawn again, as a change that arrives on its own does.
+Object.assign(window, { again: draw });
 document.body.dataset.ready = 'true';

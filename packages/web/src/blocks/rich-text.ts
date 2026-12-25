@@ -3,6 +3,7 @@ import { IrBlock } from './base.ts';
 import { stepIcon } from './icons.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 import { contentPicture, followBrand, holdOtherBrands, registeredPictures } from './pictures.ts';
+import { onceWhole } from './once-whole.ts';
 import type { ContentPicture } from './pictures.ts';
 
 /**
@@ -189,7 +190,7 @@ export class IrRichText extends IrBlock {
   #holdOtherBrands(): void {
     const branded = this.querySelector('img[class*="ir-img-"]') !== null;
     const again = (): void => holdOtherBrands(this, false);
-    if (branded && this.isConnected) again();
+    if (branded && this.isConnected) onceWhole(this, again);
     followBrand(this, branded ? again : undefined);
   }
 

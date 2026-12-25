@@ -1,6 +1,6 @@
 # 0117. A field may have no edge when its words show, and a code in boxes is one field
 
-**Status:** Proposed, 2026-12-26 (#375). Replaces the proposal in [0104](0104-a-one-time-code-in-separate-boxes.md), of which nothing was built
+**Status:** Accepted, 2026-12-26 (#375). Replaces the proposal in [0104](0104-a-one-time-code-in-separate-boxes.md), of which nothing was built
 
 **Box:** Components: atoms. UI config and brand: base UI config.
 

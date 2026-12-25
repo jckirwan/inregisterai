@@ -208,7 +208,7 @@ describe('the release stylesheet', () => {
     // a sticky bar, and the scope.
     const names = (layer.nodes ?? []).map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type === 'rule' ? node.selector : node.type));
     expect(names.slice(0, 2)).toEqual([':where([data-ir-atom]),:where([data-ir-page])', '@layer first']);
-    expect(names).toContain('html:has(ir-bar)');
+    expect(names).toContain("html[style*='--ir-bar-']");
     expect(names).toContain(':where([data-ir-page])');
     expect((layer.nodes?.[0] as postcss.Rule).toString()).toMatch(new RegExp(`--ir-release:\\s*"${RELEASE_VERSION.replaceAll('.', '\\.')}"`));
     expect(css).not.toContain('--tw-');
@@ -257,7 +257,7 @@ describe('the release stylesheet', () => {
     expect(flat).toMatch(/@layer first \{\[hidden\]:where\(\[data-ir-atom\],\[data-ir-page\]\)[^{]*\{ display: none!important; \}/);
     expect(flat).toContain('--animate-spin: ir-tw-spin 1s');
     expect(flat).toContain('@keyframes ir-tw-spin');
-    expect(flat).toContain('html:has(ir-bar) { scroll-padding-block-start: var(--ir-bar-top, 0px); }');
+    expect(flat).toContain("html[style*='--ir-bar-'] { scroll-padding-block-start: var(--ir-bar-top, 0px); }");
   });
 
   test('splits a selector where its pseudo-element starts, past escapes, strings and brackets', () => {

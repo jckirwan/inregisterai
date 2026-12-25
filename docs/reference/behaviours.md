@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 34 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 35 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -35,6 +35,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [press-one](#press-one) | Makes the atom a named group of toggle buttons of which at most one is pressed, as a text editor's alignment buttons. Each stays a real button that says whether it is pressed, with its own stop for the Tab key. Pressing one tells the others they are not pressed and raises choose; pressing the pressed one again leaves none pressed, unless keep is set. Use pick-one over radios when the arrow keys should move the choice and the set is one stop for the Tab key. |
 | [reorder](#reorder) | Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a press on a move button in an item (an icon-button with move set to up or down) moves it one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes, and the keys in the new order; the page or the composition changes the list. A move button that would move its item off an end goes inert in its place, so nothing shifts. Focus stays on the control that was used, or the other move button of the same item when that one is now at an end, and the item slides into place with the brand's motion, at once for a person who asked for less. |
 | [roving-focus](#roving-focus) | Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. A disabled item is not skipped: it takes focus as any other does, is read as disabled with its reason, and cannot be pressed. |
+| [scroll-to-top](#scroll-to-top) | A press on the button goes to the top of the page, and the keyboard's place goes there too. The button is out of sight and out of the Tab order while the page is at its top, or within half a screen of it, and it keeps its room, so nothing moves as it comes and goes. Put it on one button in a bar with hug and stick bottom, last on the page. The back-to-top recipe is that button, ready made. |
 | [select-one](#select-one) | Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader. A window that resets its tabs each time it opens asks the tab list with an ir-first event, and the first tab is chosen and raised as choose (0057). A lazy picture in a hidden panel waits until its panel is shown. |
 | [shortcut](#shortcut) | Gives a button a keyboard shortcut, such as Ctrl or Command K to open a search. The keys press the button from anywhere on the page, so the shortcut does what the button does and nothing more. It always holds Mod, Control, Alt or Meta, so a key typed on its own does nothing. With Mod, Control or Meta it also works while a person types in a field, but for the keys a field uses itself (A, C, V, X, Y, Z, B, I, U, the arrows, Backspace, Delete and Enter) and a key the field has taken; with Alt alone it leaves a field be. The same keys close the dialog or drawer the button opened. Behind any other dialog or drawer it does nothing. It tells assistive tools the keys. |
 | [skip-offscreen](#skip-offscreen) | Skips drawing a card while it is off screen, so a long list of cards sorts and filters quickly. The card is drawn once as usual, then keeps the height it had while skipped, so the page's height does not move. Find in page, the Tab key and a screen reader still reach everything in it, and print draws every card. Put it on the cards of a long list, in a column or a grid that gives them their width. Leave it off a short list, and off a card whose contents draw outside its box, such as a badge hung over a corner, which would be cut. |
@@ -827,6 +828,22 @@ Makes the items of the atom one stop for the Tab key. The arrow keys move betwee
 |---|---|---|
 | 2.1.1 Keyboard | Every item is reached with the arrow keys, Home and End. |  |
 | 2.4.3 Focus Order | The set is one stop in the Tab key's path, so a person passes it with one press. |  |
+
+## scroll-to-top
+
+A press on the button goes to the top of the page, and the keyboard's place goes there too. The button is out of sight and out of the Tab order while the page is at its top, or within half a screen of it, and it keeps its room, so nothing moves as it comes and goes. Put it on one button in a bar with hug and stick bottom, last on the page. The back-to-top recipe is that button, ready made.
+
+- **Other names:** `back-to-top`, `jump-to-top`, `return-to-top`, `scroll-up`
+- **Defined in:** `definition/behaviours/scroll-to-top.json`
+- **Sits on:** an atom whose control is `button`
+- **Focus:** To the page itself, so the next Tab goes to the first thing on it.
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.4.3 Focus Order | Focus goes to the top with the page, and is not left on a button that has gone out of sight. |  |
+| 2.1.1 Keyboard | It is a button, so Enter and Space press it. |  |
 
 ## select-one
 

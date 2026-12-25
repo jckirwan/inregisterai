@@ -1,6 +1,6 @@
 # 0103. Where a disabled button's reason shows, when there is no room for it
 
-**Status:** Proposed. Choice 2 is built, 2026-12-26, in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
+**Status:** Accepted, 2026-12-26. Choice 2 is built, in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
 **Box:** Components: atoms (`button`, `toggle-button`)
 
 ## Context

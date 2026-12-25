@@ -1,0 +1,34 @@
+{
+  "name": "back-to-top",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "An arrow at the bottom corner of the screen that goes back to the top of the page. It shows once a person has gone down more than half a screen. Put it last on a page, or in the frame round every page. It takes the bottom edge, so a page that has it has no other bar there.",
+  "aliases": ["scroll-to-top", "to-top-button", "jump-to-top"],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says, such as 'Back to top'. Required, because the button shows only an arrow."
+    }
+  },
+  "composition": [
+    {
+      "bar": {
+        "stick": "bottom",
+        "hug": true,
+        "bare": true,
+        "children": [
+          {
+            "button": {
+              "move": "up",
+              "iconframe": "padded",
+              "emphasis": "primary",
+              "label": "@text.label",
+              "behaviours": ["scroll-to-top"]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

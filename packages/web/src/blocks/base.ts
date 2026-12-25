@@ -1,4 +1,5 @@
 import { nextId } from './ids.ts';
+import { onceWhole } from './once-whole.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
 import { EARLY } from './early.ts';
@@ -67,8 +68,16 @@ export abstract class IrBlock extends ElementBase {
     this.#ready = true;
     if (this.drawsOnBrand) watchBrand(this, block => (block as IrBlock)[REDRAW]());
     const draws = !early || this.drawsOnConnect || this.#languageMoved();
+    this.#whole = this.getAttribute('reason') === null;
     if (draws) this.update();
+    // Where a reason shows is read from the brand around the block, which a block drawn off the page did not have (0120).
     if (draws || this.#madeBlocks) this.#settle();
+    if (!this.#whole) {
+      onceWhole(this, () => {
+        this.#whole = true;
+        this.#settle();
+      });
+    }
     this.#hand();
     // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
     if (!this.#watched && typeof MutationObserver !== 'undefined') {
@@ -189,6 +198,11 @@ export abstract class IrBlock extends ElementBase {
     this[REDRAW]();
   }
 
+  /** Draws the block again and dresses it, as a changed setting does. `update` alone leaves a disabled control half undone (issue 375). */
+  protected redraw(): void {
+    this[REDRAW]();
+  }
+
   [REDRAW](): void {
     if (!this.#ready) return;
     this.update();
@@ -264,11 +278,20 @@ export abstract class IrBlock extends ElementBase {
   #guarded = false;
   #dressed = false;
   #reasonId = '';
+  /** Whether the page round the block is whole, so its brand can be asked without the page being styled for each block. */
+  #whole = true;
   #tip: ReasonTip | undefined;
 
-  /** Whether a disabled block has no room for its reason, as a button drawn as its icon alone: it is then shown on request (0103). */
+  /** Whether a disabled block shows its reason on request: the brand says so in force here (`--reason-place: request`, 0120). */
   protected get reasonOnRequest(): boolean {
-    return false;
+    if (!this.#whole) return this.#tip !== undefined;
+    return typeof getComputedStyle === 'function' && getComputedStyle(this).getPropertyValue('--ir-reason-request').trim() === '1';
+  }
+
+  /** What the box with the reason opens beside: the button, the tick with its words, or the field's own control. */
+  #pressed(): HTMLElement | null {
+    const tick = this.querySelector(':scope > label > input')?.parentElement;
+    return this.querySelector<HTMLElement>(':scope > button') ?? tick ?? this.querySelector<HTMLElement>('input, select, textarea, summary');
   }
 
   #tap = '';
@@ -283,7 +306,7 @@ export abstract class IrBlock extends ElementBase {
    * After each draw, a block that declares `disabled`, `density` or `tap` is dressed for them.
    *
    * A disabled control is not the browser's `disabled`, which cannot be focused and so cannot say why. It has `aria-disabled`,
-   * stays in the Tab order, ignores presses and typing, and stops only the keys that would act on it (issue 359), and shows its `reason` beside it, or on request where it is drawn as its icon alone (0103), and ties the reason to the control, so
+   * stays in the Tab order, ignores presses and typing, and stops only the keys that would act on it (issue 359), and shows its `reason` beside it, or on request (0103, 0120), and ties the reason to the control, so
    * a screen reader says it with the control (WCAG 2.2). Its colours are the brand's disabled colour, in `styles.css`.
    * A density step sets the least height of the control the block drew.
    * A tap step sets the least size of what a person presses in this one use: its class on the block sets `--tap-min` for
@@ -346,14 +369,21 @@ export abstract class IrBlock extends ElementBase {
       note ??= document.createElement('span');
       note.dataset['irReason'] = '';
       note.id = this.#reasonId;
-      if (this.reasonOnRequest) this.#tip ??= new ReasonTip(this, note, () => this.querySelector(':scope > button'));
+      // A brand can change where the reason shows while the page is open.
+      watchBrand(this, block => (block as IrBlock)[REDRAW]());
+      // A field that drew its parts again made a new note, and the box was on the old one.
+      if (this.#tip !== undefined && this.#tip.note !== note) this.#tip = this.#tip.stop();
+      if (this.reasonOnRequest) this.#tip ??= new ReasonTip(this, note, () => this.#pressed());
       else {
         this.#tip = this.#tip?.stop();
         note.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
       }
       // Only what changed is touched, so a redraw takes nothing out and puts nothing back (issue 184).
       if (note.textContent !== reason) note.textContent = reason;
-      if (this.lastElementChild !== note) this.append(note);
+      if (this.lastElementChild !== note) {
+        this.#tip?.close();
+        this.append(note);
+      }
     } else {
       this.#tip = this.#tip?.stop();
       note?.remove();

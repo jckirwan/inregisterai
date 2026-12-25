@@ -1,6 +1,6 @@
 # 0115. A panel has a shadow, and a side column a named width
 
-**Status:** Proposed, 2026-12-26 (#375). Adds to [0040](0040-layout-steps-per-screen-and-motion-on-view.md) and [0102](0102-places-and-room-that-differ-by-width-and-side.md).
+**Status:** Accepted, 2026-12-26 (#375). Adds to [0040](0040-layout-steps-per-screen-and-motion-on-view.md) and [0102](0102-places-and-room-that-differ-by-width-and-side.md).
 
 **Box:** Components: atoms (stack, card, columns, row, region); UI config and brand: base UI config (the maxwidth scale).
 

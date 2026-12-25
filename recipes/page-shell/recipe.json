@@ -5,6 +5,7 @@
   "reason": "shadcn/ui and MUI ship no page frame, so there is no pair to measure",
   "notes": "The frame the product's own site puts round every page: a skip link, a navigation bar with the site's links, and the main region its slot fills. It was a template until record 0066 left three levels; it is now a block a site registers, and each page fills its main slot. Its words are the site's own, under nav in the site's words, so a site that registers it writes those words or changes the card. Its links and its logo are the product site's too: put your own routes and picture in the card before you send it, or the check refuses the ones you do not have.",
   "uses": [
+    "back-to-top",
     "navbar"
   ]
 }

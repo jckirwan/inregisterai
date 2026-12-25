@@ -66,12 +66,22 @@ function synthesis(definition: Definition, brand: string): Tokens {
 /**
  * Where a disabled button's reason sits (`--reason-place`), as the stylesheet reads it: how the reason is displayed, the room
  * after the button, and the width of a button that otherwise fills its place. Written for every brand, so a brand section
- * inside another has its own.
+ * inside another has its own. With `request` in any brand (0120), each brand also says whether its reasons are shown on request.
  */
 function reasonPlace(definition: Definition, brand: string): Tokens {
-  const beside = setting(definition, brand, '--reason-place')?.trim() === 'beside';
+  const place = setting(definition, brand, '--reason-place')?.trim();
+  const beside = place === 'beside';
+  const request = place === 'request';
   return {
-    '--ir-reason-display': beside ? 'inline-block' : 'block',
+    ...(someOnRequest(definition)
+      ? {
+          // The line until the block turns it into the box, so nothing moves as a page wakes.
+          '--ir-reason-request': request ? '1' : '0',
+          '--ir-reason-line': request ? 'none' : 'block',
+          '--ir-reason-radio': beside ? 'inline-block' : 'block',
+        }
+      : {}),
+    '--ir-reason-display': request ? 'none' : beside ? 'inline-block' : 'block',
     '--ir-reason-gap': beside ? 'var(--space-2)' : '0px',
     '--ir-reason-width': beside ? 'auto' : '100%',
     // A typed field, whose block turns into a row that wraps.
@@ -82,6 +92,20 @@ function reasonPlace(definition: Definition, brand: string): Tokens {
     '--ir-reason-box': beside ? '1 1 var(--max-width-narrow)' : '0 1 auto',
   };
 }
+
+/** Whether any brand shows a disabled control's reason on request. With none, the stylesheet has not one byte for it. */
+function someOnRequest(definition: Definition): boolean {
+  return definition.manifest.brands.some(id => setting(definition, id, '--reason-place')?.trim() === 'request');
+}
+
+/**
+ * A field's reason, and a disclosure's, are blocks by a class, so a brand that asks on request has to take them out of the line.
+ * A radio keeps its line (0120). A note that is the box already, a popover, is left to the browser.
+ */
+const ON_REQUEST_RULES: readonly string[] = [
+  ':is(ir-text-field,ir-text-area,ir-number-field,ir-date-field,ir-time-field,ir-select,ir-slider,ir-disclosure)>[data-ir-reason]:not([popover]){display:var(--ir-reason-line,block)}',
+  'ir-radio>[data-ir-reason]:not([popover]){display:var(--ir-reason-radio,block)}',
+];
 
 /** The typed fields whose box can stand beside the reason it is off. */
 const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):has(>[data-ir-reason]):not([hidden])';
@@ -373,7 +397,7 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   if (pictures !== '') parts.push(inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules(definition.scales['tone'])}${smallLeadingRules(definition)}${steps}`));
+  if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${smallLeadingRules(definition)}${steps}`));
   parts.push(canvasRules(definition));
   // Print last, so paper's values follow each brand's own (0032).
   parts.push(printStylesheet(definition));
@@ -391,17 +415,21 @@ const CANVAS = '[data-ir-canvas]';
  * The document canvas behind a framed page, in the page's surface (issue 146), so nothing of another colour shows past the page's
  * edge or when it is pulled past its end. A page in the brand of the document reads the brand's setting. A page in a brand set
  * on a section inside the document cannot pass its setting up, so each brand's surface is written out here, as the brand
- * resolves it. Not important: a site's own rule for its document still wins, and a page set to plain with no backdrop paints nothing.
+ * resolves it. The drawer writes the page's brand on the root (`data-ir-behind`). The stylesheet looks for the page itself only
+ * where scripts are off, since a root that asks what it holds is styled again, with all that inherits from it, at every small
+ * change (issue 375). Not important: a site's own rule for its document still wins, and a page set to plain with no backdrop paints nothing.
  */
 export function canvasRules(definition: Definition): string {
   const { manifest, brands, sharedTokens } = definition;
-  const rules = [`:root:has(${CANVAS}){background-color:var(--color-surface)}`];
+  const rules = [':root[data-ir-behind]{background-color:var(--color-surface)}'];
+  const still = [`:root:has(${CANVAS}){background-color:var(--color-surface)}`];
   for (const id of manifest.brands) {
     const surface = resolveToken('--color-surface', brands[id] ?? {}, sharedTokens);
     if (surface === undefined) continue;
-    rules.push(`:root:has(${CANVAS}:is([data-brand="${id}"],[data-brand="${id}"] *)){background-color:${webSettingValue(surface)}}`);
+    rules.push(`:root[data-ir-behind="${id}"]{background-color:${webSettingValue(surface)}}`);
+    still.push(`:root:has(${CANVAS}:is([data-brand="${id}"],[data-brand="${id}"] *)){background-color:${webSettingValue(surface)}}`);
   }
-  return `/* The document canvas behind a framed page, in the page's surface. */\n@layer ${BLOCKS_LAYER} {\n${rules.join('\n')}\n}\n`;
+  return `/* The document canvas behind a framed page, in the page's surface. */\n@layer ${BLOCKS_LAYER} {\n${rules.join('\n')}\n@media (scripting: none) {\n${still.join('\n')}\n}\n}\n`;
 }
 
 /** What a button's fill, words and edge read under a pointer and while pressed. */
@@ -413,7 +441,7 @@ const BUTTON_STATE_PARTS = { surface: 'background-color', text: 'color', 'border
  * emphasis classes and are more particular than them, so the state wins. A disabled or working button (`aria-disabled`) keeps
  * its look. Hover is only for a pointer that can hover, so a tap on a phone does not leave a button looking hovered.
  */
-export function buttonStateRules(tones?: Scale): string {
+export function buttonStateRules(tones?: Scale, onRequest = false): string {
   const read = (state: string): string => Object.entries(BUTTON_STATE_PARTS).map(([part, property]) => `${property}:var(--ir-button-${state}-${part})`).join(';');
   const defaults = ['hover', 'press'].flatMap(state => Object.keys(BUTTON_STATE_PARTS).map(part => `--ir-button-${state}-${part}:var(${webSettingName(`--button-${state}-${part}`)})`));
   return [
@@ -442,7 +470,8 @@ export function buttonStateRules(tones?: Scale): string {
     ':is(ir-button,ir-toggle-button)>button:has(+[data-ir-reason]:not([popover])){margin-inline-end:var(--ir-reason-gap,0px)}',
     'ir-button>button.ir\\:w-full:has(+[data-ir-reason]:not([popover])){width:var(--ir-reason-width,100%)}',
     // The same for a tick or a switch, after its words.
-    ':is(ir-checkbox,ir-radio,ir-switch)>[data-ir-reason]{display:var(--ir-reason-display,block)}',
+    `:is(ir-checkbox,ir-radio,ir-switch)>[data-ir-reason]${onRequest ? ':not([popover])' : ''}{display:var(--ir-reason-display,block)}`,
+    ...(onRequest ? ON_REQUEST_RULES : []),
     ':is(ir-checkbox,ir-radio,ir-switch)>label:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',
     // A typed field's box gives up room for its reason where the line has it, and keeps at least the width of the brand's
     // narrow step. A select's arrow sits at the end of its block, and a field that opens a list or holds its label lays itself

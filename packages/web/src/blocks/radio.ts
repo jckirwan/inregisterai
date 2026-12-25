@@ -19,6 +19,11 @@ export class IrRadio extends IrTick {
   declare checked: string;
   declare field: string;
 
+  /** A set of radios is one stop in the Tab order, so not every one can be reached: its reason stays in its line (0120). */
+  protected override get reasonOnRequest(): boolean {
+    return false;
+  }
+
   protected override readonly type = 'radio';
   protected override readonly drawnAs = 'ir:ir-focus ir:size-ir-radio ir:shrink-0 ir:cursor-pointer ir:accent-ir-action';
 

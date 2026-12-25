@@ -18,13 +18,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, Page, WebSocketRoute } from 'playwright';
-import { CHALLENGE_PATH, MITIGATED_HEADER, judgePage } from './challenge.ts';
+import { CHALLENGE_PATH, MITIGATED_HEADER, isChallenge, judgePage } from './challenge.ts';
 import type { Seen } from './challenge.ts';
 
 /** How long the main content may stay empty, such as while the next page loads, before it counts as blank. */
 const BLANK_FOR = 1_500;
 /** How long to wait for first paint, and for the registry's first values. Nothing waits longer. */
 const FIRST_WAIT = 30_000;
+/** How long a page the host challenged may take to draw all the same. A challenge that is not passed at once never is. */
+const CHALLENGED_WAIT = 5_000;
 /** The keys the site follows from the start. */
 const FIRST_KEYS = ['definition', 'brands', 'plan'] as const;
 /** A key no site follows. A value for it must be ignored. */
@@ -210,10 +212,11 @@ async function openPage(browser: Browser, options: SiteOptions, label: string): 
 
 /** Waits for first paint and the registry's first values. Every wait has a time limit, and says what it waited for. */
 async function settle(page: Page, watch: Watch, options: SiteOptions, label: string): Promise<void> {
+  const wait = watch.seen.some(isChallenge) ? CHALLENGED_WAIT : FIRST_WAIT;
   try {
-    await page.waitForFunction(() => (Reflect.get(window, '__liveSite') as { painted?: boolean } | undefined)?.painted === true, undefined, { timeout: FIRST_WAIT });
+    await page.waitForFunction(() => (Reflect.get(window, '__liveSite') as { painted?: boolean } | undefined)?.painted === true, undefined, { timeout: wait });
   } catch {
-    watch.seen.push({ kind: 'nothing-drawn', text: `${label}: nothing was drawn within ${FIRST_WAIT / 1000} seconds` });
+    watch.seen.push({ kind: 'nothing-drawn', text: `${label}: nothing was drawn within ${wait / 1000} seconds` });
     return;
   }
   const deadline = Date.now() + FIRST_WAIT;

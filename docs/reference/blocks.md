@@ -75,7 +75,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [status-dot](#status-dot) | atom | A small mark for online, away or offline. The marks differ in shape, never in colour alone. |
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
 | [switch](#switch) | atom | Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing. With tone its track is that colour while on. |
-| [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block; the sides of every cell and head are --table-cell-padding-inline. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words. A column of tick boxes is fit in widths, so it is no wider than a box. A column of long names has a step in widths and is listed in cut, so its words end in an ellipsis. |
+| [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. Where the columns would squeeze there, such as names that wrap, give minwidth a step of the frame scale: the table is at least that wide, so it scrolls sideways in its box and the page does not. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block; the sides of every cell and head are --table-cell-padding-inline. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words. A column of tick boxes is fit in widths, so it is no wider than a box. A column of long names has a step in widths and is listed in cut, so its words end in an ellipsis. |
 | [tag](#tag) | atom | A label. Without anything inside it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. What the page puts in its end slot is drawn inside it after the words, such as the remove button of the removable-tag recipe. |
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
@@ -264,11 +264,18 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 |---|---|---|---|---|
 | `stick` | any | `top`, `bottom` | no |  |
 | `hug` | boolean |  | no |  |
+| `bare` | boolean |  | no | Nothing is drawn behind what the bar holds, so the page shows round it. Only with hug, and only for filled buttons: each brings its own surface, so it stays readable over anything that scrolls under it. |
 | `edge` | any | `line`, `none` | no | Whether a rule divides the bar from the page. The default is line. |
 | `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `bare` needs `hug`. A bar across the page needs its own surface, or the page shows through behind its words.
+- `bare` cannot go with `surface`. Bare leaves out the box that surface would colour.
+- `bare` cannot go with `edge`. Bare leaves out the box that edge would draw a line on.
 
 **Slots:** `body`
 
@@ -2313,11 +2320,11 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 
 ### table
 
-Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block; the sides of every cell and head are --table-cell-padding-inline. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words. A column of tick boxes is fit in widths, so it is no wider than a box. A column of long names has a step in widths and is listed in cut, so its words end in an ellipsis.
+Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. Where the columns would squeeze there, such as names that wrap, give minwidth a step of the frame scale: the table is at least that wide, so it scrolls sideways in its box and the page does not. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block; the sides of every cell and head are --table-cell-padding-inline. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words. A column of tick boxes is fit in widths, so it is no wider than a box. A column of long names has a step in widths and is listed in cut, so its words end in an ellipsis.
 
 - **Level:** atom
 - **Web element:** `<ir-table>`, exported as `IrTable`
-- **Other names:** `table-density`, `compact-table`, `cell-padding`, `select-all-rows`, `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`, `fixed-column-width`, `truncated-cell`, `ellipsis-cell`, `checkbox-column`, `table-head-size`
+- **Other names:** `table-density`, `compact-table`, `cell-padding`, `select-all-rows`, `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`, `fixed-column-width`, `truncated-cell`, `ellipsis-cell`, `checkbox-column`, `table-head-size`, `table-min-width`, `wide-table-on-a-phone`
 - **Drawn by:** web
 - **Control:** `<table>`, made once and kept
 - **Defined in:** `definition/atoms/table.json`

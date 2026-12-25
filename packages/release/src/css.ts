@@ -255,7 +255,8 @@ function unspaced(layer: postcss.AtRule): void {
  *   copy or a copy of another release on the page (record 0051).
  *
  * What only names a thing (`@property`, `@keyframes`) stays at the top. The one rule for the page's `html` is kept to a page with a
- * sticky bar (`html:has(ir-bar)`), and reads only the blocks' own settings.
+ * sticky bar (the bar writes its height on `html`, and a rule that asked `html` whether it holds a bar would have the whole page styled again at
+ * every small change, issue 375), and reads only the blocks' own settings.
  */
 export function scopedToBlocks(css: string, tags: readonly string[], release: string = RELEASE_VERSION): string {
   const root = postcss.parse(withTailwindNamesRenamed(css));
@@ -271,7 +272,7 @@ export function scopedToBlocks(css: string, tags: readonly string[], release: st
       continue;
     }
     if (node.type === 'rule' && node.selectors.every(selector => selector.trim() === 'html')) {
-      node.selectors = ['html:has(ir-bar)'];
+      node.selectors = ["html[style*='--ir-bar-']"];
       layer.append(node);
       continue;
     }

@@ -19,6 +19,10 @@
   "props": {
     "stick?": "top | bottom",
     "hug?": "boolean",
+    "bare?": {
+      "type": "boolean",
+      "description": "Nothing is drawn behind what the bar holds, so the page shows round it. Only with hug, and only for filled buttons: each brings its own surface, so it stays readable over anything that scrolls under it."
+    },
     "edge?": {
       "enum": ["line", "none"],
       "description": "Whether a rule divides the bar from the page. The default is line."
@@ -28,6 +32,15 @@
     "paddinginline?": "scale:space per screen",
     "paddingblock?": "scale:space per screen"
   },
+  "together": [
+    {
+      "if": "bare",
+      "needs": "hug",
+      "why": "A bar across the page needs its own surface, or the page shows through behind its words."
+    },
+    { "if": "bare", "refuses": "surface", "why": "Bare leaves out the box that surface would colour." },
+    { "if": "bare", "refuses": "edge", "why": "Bare leaves out the box that edge would draw a line on." }
+  ],
   "children": "free",
   "slots": ["body"],
   "print": "hidden"

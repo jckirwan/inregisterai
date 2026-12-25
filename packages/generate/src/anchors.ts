@@ -13,7 +13,7 @@
  * | `:root`, `html`, `body` | `:host` |
  * | `[data-brand="x"]` | `:host([data-brand="x"])` |
  * | `:root:not([data-brand])` | `:host(:not([data-brand]))` |
- * | `:root:has(...)`, `html:has(...)` | none: the rule styles the document itself (its canvas, its scroll padding), not a part |
+ * | `:root:has(...)`, `html:has(...)`, `:root[data-ir-behind]`, `html[style*='--ir-bar-']` | none: the rule styles the document itself (its canvas, its scroll padding), not a part |
  *
  * There is no dark-mode attribute in the product: a dark look is a brand of its own (with its `--color-scheme` setting), chosen
  * by `data-brand`, and `prefers-color-scheme` is a media query, which reaches into a shadow root as it is.
@@ -56,7 +56,7 @@ function anchorOf(selector: string): Anchor {
   const after = compound.slice(root[0].length);
   if (after === '') return { kind: 'twin', twin: `:host${rest}` };
   if (after === ':not([data-brand])') return { kind: 'twin', twin: `:host(:not([data-brand]))${rest}` };
-  if (/^:has\(.*\)$/.test(after) && root[0] !== 'body') return { kind: 'document-only' };
+  if (/^(?::has\(.*\)|\[style\*=(["'])--ir-bar-\1\]|\[data-ir-behind(?:="[^"]*")?\])$/.test(after) && root[0] !== 'body') return { kind: 'document-only' };
   return { kind: 'unknown', anchor: compound };
 }
 

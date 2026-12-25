@@ -348,6 +348,8 @@ export class IrPage extends ElementBase {
           ...(state === undefined ? {} : { state }),
           ...(language === null ? {} : { language }),
           onAction: request => this.#ask(request),
+          // What was typed goes back into the page as soon as it is drawn, so then every field is there at once.
+          inSteps: this.#typed === undefined,
         });
       // While drawing, nothing may activate: reading is all a page does until an event or an effect asks.
       this.#drawn = this.#contract === undefined ? draw() : this.#contract.whileDrawing(draw);

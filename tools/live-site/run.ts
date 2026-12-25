@@ -1,5 +1,5 @@
 /**
- * `bun run live-site [--url <address>] [--seconds <n>]`: the site, following a registry over `/live`, in a real browser.
+ * `bun run live-site [--url <address> [--registry <address>]] [--seconds <n>]`: the site, following a registry over `/live`, in a real browser.
  *
  * Every other gate builds the site without INREGISTER_URL, so it never follows a registry. This one does:
  *
@@ -17,7 +17,9 @@
  *
  * A page the host's bot protection challenged (on Vercel, platform mitigation: `x-vercel-mitigated: challenge`) is not
  * failed: it is a warning, "the host challenged the watcher, not checked", and the page is skipped. When every page was
- * challenged, it says so clearly and still exits 0, since nothing about the site was seen. See challenge.ts.
+ * challenged, nothing about the site was seen. With `--registry` it then builds this commit's site here, following the
+ * registry at that address, and watches that: what a visitor gets, but for the host. Without it, it fails, since a check
+ * that saw nothing must not pass. See challenge.ts.
  *
  * With `--url` it builds and starts nothing: it watches the site at that address for about `--seconds` (30 by default),
  * loading every route and walking between them, and fails the same way. The deploy workflow runs it against the live
@@ -40,9 +42,11 @@ const option = (name: string): string | undefined => {
   return at === -1 ? undefined : args[at + 1];
 };
 const url = option('--url');
+const liveRegistry = option('--registry');
 const seconds = Number(option('--seconds') ?? 30);
 if (!Number.isFinite(seconds) || seconds <= 0) throw new Error('--seconds needs a number above zero.');
 if (args.includes('--url') && (url === undefined || !/^https?:\/\//.test(url))) throw new Error('--url needs an address such as https://www.inregisterai.dev.');
+if (args.includes('--registry') && (url === undefined || liveRegistry === undefined || !/^https?:\/\//.test(liveRegistry))) throw new Error('--registry needs the address of the registry the site at --url follows.');
 const log = (line: string): void => console.log(line);
 
 const started: Bun.Subprocess[] = [];
@@ -102,14 +106,31 @@ function signalledCalls(): string[] {
     .map(([name]) => name);
 }
 
-async function watchDeployed(address: string): Promise<SiteResult> {
+/** Builds the site to follow a registry and serves it on this machine. Gives its address, or nothing when it did not build. */
+async function serveSite(registryUrl: string): Promise<string | undefined> {
+  const build = Bun.spawn(['bun', 'run', '--cwd', 'apps/react-demo', 'build'], { cwd: root, env: { ...process.env, INREGISTER_URL: registryUrl }, stdout: 'ignore', stderr: 'inherit' });
+  started.push(build);
+  if ((await build.exited) !== 0) return undefined;
+  const sitePort = await freePort();
+  const server = Bun.spawn(['bun', 'packages/web/mock/serve.ts', 'apps/react-demo/dist', String(sitePort)], { cwd: root, stdin: 'ignore', stdout: 'pipe', stderr: 'inherit' });
+  started.push(server);
+  const base = `http://localhost:${sitePort}`;
+  await says(server, server.stdout, base, 'The preview server');
+  log(`The site is at ${base}, following ${registryUrl}.`);
+  return base;
+}
+
+/** The site at an address, or this commit's site built here when `followed` names the registry it must hear from. */
+async function watchDeployed(address: string, followed?: string): Promise<SiteResult> {
+  const base = followed === undefined ? address : await serveSite(followed);
+  if (base === undefined) return { failures: ['The site did not build.'], challenged: [], pages: 0 };
   const routes = pageRoutes(resolve(root, 'definition'));
   // Each route is loaded once, then walked to and back: about the time asked for in all.
   const stay = Math.max(500, Math.round((seconds * 1000) / (routes.length * 3 + 1)));
-  log(`Watching ${address} for about ${seconds} seconds (${routes.length} routes).`);
+  log(`Watching ${base} for about ${seconds} seconds (${routes.length} routes).`);
   const browser = await chromium.launch();
   try {
-    return await checkSite(browser, { base: address, routes, poke: false, needLive: false, stay, log, bypass: process.env['VERCEL_AUTOMATION_BYPASS_SECRET'] });
+    return await checkSite(browser, { base, routes, poke: false, needLive: followed !== undefined, stay, log, bypass: followed === undefined ? process.env['VERCEL_AUTOMATION_BYPASS_SECRET'] : undefined });
   } finally {
     await browser.close();
   }
@@ -129,15 +150,8 @@ async function buildAndWatch(): Promise<SiteResult> {
   log(`The registry is at ${registryUrl}.`);
 
   // 2. The site, built to follow it.
-  const build = Bun.spawn(['bun', 'run', '--cwd', 'apps/react-demo', 'build'], { cwd: root, env: { ...process.env, INREGISTER_URL: registryUrl }, stdout: 'ignore', stderr: 'inherit' });
-  started.push(build);
-  if ((await build.exited) !== 0) return { failures: ['The site did not build.'], challenged: [], pages: 0 };
-  const sitePort = await freePort();
-  const server = Bun.spawn(['bun', 'packages/web/mock/serve.ts', 'apps/react-demo/dist', String(sitePort)], { cwd: root, stdin: 'ignore', stdout: 'pipe', stderr: 'inherit' });
-  started.push(server);
-  const base = `http://localhost:${sitePort}`;
-  await says(server, server.stdout, base, 'The preview server');
-  log(`The site is at ${base}, following ${registryUrl}.`);
+  const base = await serveSite(registryUrl);
+  if (base === undefined) return { failures: ['The site did not build.'], challenged: [], pages: 0 };
 
   // 3. The pages, while the backend says its data changed on every page.
   const calls = signalledCalls();
@@ -171,16 +185,22 @@ async function buildAndWatch(): Promise<SiteResult> {
 
 let code = 1;
 try {
-  const { failures, challenged, pages } = url === undefined ? await buildAndWatch() : await watchDeployed(url);
+  let seen = url === undefined ? await buildAndWatch() : await watchDeployed(url);
+  const shut = ({ failures, challenged, pages }: SiteResult): boolean => failures.length === 0 && pages > 0 && challenged.length === pages;
+  if (url !== undefined && liveRegistry !== undefined && shut(seen)) {
+    console.warn(`WARNING: the host challenged the watcher on every page (${seen.pages} of ${seen.pages}), so ${url} itself was not seen. This is the host's bot protection, not the site. This commit's site is built here instead, following ${liveRegistry}.`);
+    seen = await watchDeployed(url, liveRegistry);
+  }
+  const { failures, challenged, pages } = seen;
   for (const failure of failures) console.error(`FAIL ${failure}`);
   if (failures.length === 0) {
-    if (pages > 0 && challenged.length === pages) {
-      console.warn(`WARNING: the host challenged the watcher on every page (${pages} of ${pages}), so nothing about the site was checked. This is the host's bot protection, not the site. Exiting 0.`);
+    if (shut(seen)) {
+      console.error(`FAIL the host challenged the watcher on every page (${pages} of ${pages}), so nothing about the site was checked. Give --registry to watch this commit's site here instead.`);
     } else {
       if (challenged.length > 0) console.warn(`WARNING: the host challenged the watcher on ${challenged.length} of ${pages} pages, which were skipped, not checked.`);
       log('The site stayed drawn while it followed its registry: no page errors, no console errors, no blank pages.');
+      code = 0;
     }
-    code = 0;
   }
 } catch (problem) {
   console.error(problem instanceof Error ? problem.message : String(problem));
