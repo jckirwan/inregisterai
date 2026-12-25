@@ -62,7 +62,7 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
     // Entering the page is an effect, so the owners it lists activate here. Drawing only reads.
     const page = findPage(definition, { route });
     if (page !== undefined) layer.enter(page.name);
-    drawn.current = layer.whileDrawing(() => drawPage(element, { definition, route, language, data, status, state: layer.state.get(), onAction: request => runAction(dispatch, request) }));
+    drawn.current = layer.whileDrawing(() => drawPage(element, { definition, route, language, data, status, state: layer.state.get(), inSteps: true, onAction: request => runAction(dispatch, request) }));
     // This app owns the document, so the document says what the page says: its language and direction (WCAG 3.1.1)
     // and a title of its own (WCAG 2.4.2). The renderer only sets lang on the page's own box, because a page may be
     // drawn into part of someone else's document.

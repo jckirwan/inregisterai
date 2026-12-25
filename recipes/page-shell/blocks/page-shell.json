@@ -2,7 +2,7 @@
   "name": "page-shell",
   "level": "block",
   "kind": "composition",
-  "purpose": "The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it.",
+  "purpose": "The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. An arrow at the bottom corner goes back to the top.",
   "slots": ["main"],
   "composition": [
     {
@@ -27,10 +27,18 @@
             }
           },
           {
-            "region": {
-              "kind": "main",
-              "anchor": "main",
-              "children": [{ "stack": { "gap": 5, "children": [{ "outlet": "main" }] } }]
+            "stack": {
+              "gap": 0,
+              "children": [
+                {
+                  "region": {
+                    "kind": "main",
+                    "anchor": "main",
+                    "children": [{ "stack": { "gap": 5, "children": [{ "outlet": "main" }] } }]
+                  }
+                },
+                { "back-to-top": { "label": "#nav.top" } }
+              ]
             }
           }
         ]

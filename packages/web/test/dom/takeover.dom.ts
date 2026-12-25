@@ -76,6 +76,8 @@ try {
   page.setAttribute('route', '/');
   document.body.append(page);
   await settle();
+  // A long page is drawn in steps (0121): it is whole once this mark has gone.
+  while (page.hasAttribute('data-ir-drawing')) await settle();
   report['irPageEqual'] = await watch(page, () => {
     page.definition = asSent(built);
   });

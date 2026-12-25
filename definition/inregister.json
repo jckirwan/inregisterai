@@ -15,6 +15,7 @@
     "../registered",
     "../recipes/accordion/blocks",
     "../recipes/alert/blocks",
+    "../recipes/back-to-top/blocks",
     "../recipes/breadcrumb/blocks",
     "../recipes/calendar/blocks",
     "../recipes/carousel/blocks",

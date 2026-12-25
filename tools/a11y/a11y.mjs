@@ -46,7 +46,7 @@ async function open(route, width, brand = 'a', lang = 'en') {
   if (lang !== 'en') await page.selectOption('select[name=language]', lang);
   // The page has been drawn again in this brand and language: the document says the language, and the page sits in the brand.
   // The page draws before its calls answer (0046), so it is measured once none is still on its way.
-  await page.waitForFunction(([brand, lang]) => { const drawn = document.querySelector(`[data-brand="${brand}"] [data-ir-page]`); return document.documentElement.lang === lang && (drawn?.childElementCount ?? 0) > 0 && !drawn.hasAttribute('data-ir-waiting'); }, [brand, lang]);
+  await page.waitForFunction(([brand, lang]) => { const drawn = document.querySelector(`[data-brand="${brand}"] [data-ir-page]`); return document.documentElement.lang === lang && (drawn?.childElementCount ?? 0) > 0 && !drawn.hasAttribute('data-ir-waiting') && !drawn.hasAttribute('data-ir-drawing'); }, [brand, lang]);
   await scrollAll(page);
   return { ctx, page };
 }
@@ -844,6 +844,7 @@ if (runs('layout')) {
         await page.waitForSelector('select[name=brand]');
         if (brand !== 'a') await page.selectOption('select[name=brand]', brand);
         await page.waitForFunction((brand) => (document.querySelector(`[data-brand="${brand}"] [data-ir-page]`)?.childElementCount ?? 0) > 0, brand);
+        await page.waitForSelector('[data-ir-page]:not([data-ir-drawing])');
         await page.waitForSelector('[data-ir-page] ir-date-field input');
         const seen = await page.evaluate(() => [...document.querySelectorAll('[data-ir-page] :is(ir-text-field, ir-number-field, ir-text-area, ir-select, ir-date-field, ir-time-field, ir-file-field, ir-colour-field, ir-slider)')].map((block) => {
           const control = block.querySelector('input, select, textarea');
@@ -877,6 +878,7 @@ if (runs('motion')) {
     page.setDefaultTimeout(STUCK);
     started(`/atoms motion ${reducedMotion} (motion)`);
     await page.goto(BASE + '/atoms');
+    await page.waitForSelector('[data-ir-page]:not([data-ir-drawing])');
     await page.waitForSelector(STAGGERED, { state: 'attached' });
     const read = () =>
       page.evaluate((selector) =>

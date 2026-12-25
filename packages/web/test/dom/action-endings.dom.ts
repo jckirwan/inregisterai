@@ -92,6 +92,8 @@ document.body.append(element);
 
 const wait = (ms = 0): Promise<void> => new Promise(done => setTimeout(done, ms));
 await wait(50);
+// A long page is drawn in steps (0121): it is whole once this mark has gone.
+while (element.hasAttribute('data-ir-drawing')) await wait(10);
 
 // Every redraw of every block, and every change to the page, by the row it is in.
 const rowsDrawn = [...element.querySelectorAll('ir-row')];

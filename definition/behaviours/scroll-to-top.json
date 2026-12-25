@@ -1,0 +1,14 @@
+{
+  "name": "scroll-to-top",
+  "kind": "behaviour",
+  "purpose": "A press on the button goes to the top of the page, and the keyboard's place goes there too. The button is out of sight and out of the Tab order while the page is at its top, or within half a screen of it, and it keeps its room, so nothing moves as it comes and goes. Put it on one button in a bar with hug and stick bottom, last on the page. The back-to-top recipe is that button, ready made.",
+  "aliases": ["back-to-top", "jump-to-top", "return-to-top", "scroll-up"],
+  "targets": { "web": "../../packages/web/src/behaviours/scroll-to-top.ts" },
+  "attachesTo": ["button"],
+  "reads": {},
+  "focus": "To the page itself, so the next Tab goes to the first thing on it.",
+  "wcag": [
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "Focus goes to the top with the page, and is not left on a button that has gone out of sight." },
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "It is a button, so Enter and Space press it." }
+  ]
+}

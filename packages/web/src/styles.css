@@ -1462,6 +1462,15 @@ input[type='range'][data-ir-disabled] {
   color: var(--ir-required-mark-color, currentColor);
 }
 
+/* A button that goes to the top of the page, while the page is there (0122), and the page as it takes the keyboard's place. */
+[data-ir-at-top] {
+  visibility: hidden;
+}
+
+[data-ir-page]:focus {
+  outline: none;
+}
+
 /*
  * A card the `skip-offscreen` behaviour has measured is not drawn while it is off screen, and keeps the height it had, then
  * the height the browser last drew it at (0083). On screen only, so print draws every card.

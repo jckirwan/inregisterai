@@ -1,0 +1,7 @@
+{
+  "name": "back-to-top",
+  "matches": [],
+  "parity": null,
+  "reason": "shadcn/ui and MUI ship no back-to-top button, so there is no pair to measure",
+  "notes": "A button in a bar at the bottom corner, with the scroll-to-top behaviour. A site sets its look with the button's own settings in the card."
+}
