@@ -131,7 +131,7 @@ function checkOwnerFile(definition: Definition, owner: Owner, out: Problem[]): v
         `${owner.file}: ${field}`,
         registryOnly
           ? 'Take it out. Tiers are set in state/tiers.json, and a page lists what it activates and warms on its own card.'
-          : `Take it out. An owner's file has ${quoteList(OWNER_FIELDS)}.`,
+          : `${closestNames(field, OWNER_FIELDS, 1).map(near => `Use "${near}" in place of "${field}", or take it out.`)[0] ?? 'Take it out.'} An owner's file has ${quoteList(OWNER_FIELDS)}.`,
       ),
     );
   }
@@ -151,7 +151,7 @@ function checkOwnerNames(owner: Owner, out: Problem[]): void {
     if (parts.length > 2 || !parts.every(part => PLAIN_NAME.test(part))) {
       out.push(error('IR612', `The shared state name ${JSON.stringify(name)} is not a plain name.`, where, 'Rename it with letters and digits only, starting with a letter, and at most one dot, such as "cart" or "cart.draft".'));
     }
-    for (const field of Object.keys(ownValue(owner.slices, name)?.shape.properties ?? {})) {
+    for (const field of Object.keys(ownValue(owner.slices, name)?.shape?.properties ?? {})) {
       if (!PLAIN_NAME.test(field)) out.push(error('IR612', `The field name ${JSON.stringify(field)} in the shared state "${name}" is not a plain name.`, `${where}.${field}`, 'Rename it with letters and digits only, starting with a letter, such as "stepTwo".'));
     }
     if (owner.legacy === true) continue;
@@ -159,7 +159,7 @@ function checkOwnerNames(owner: Owner, out: Problem[]): void {
       out.push(error('IR626', `The owner "${owner.name}" publishes the state "${name}", which does not start with its name.`, where, `Rename it "${owner.name}" or "${owner.name}.<name>".`));
     }
     const [first = '', second] = parts;
-    if (second !== undefined && Object.hasOwn(owner.slices, first) && Object.hasOwn(ownValue(owner.slices, first)?.shape.properties ?? {}, second)) {
+    if (second !== undefined && Object.hasOwn(owner.slices, first) && Object.hasOwn(ownValue(owner.slices, first)?.shape?.properties ?? {}, second)) {
       out.push(error('IR626', `The state "${name}" is also the field "${second}" of the state "${first}".`, where, `Rename one of them so a path such as "${name}" can only mean one thing.`));
     }
   }

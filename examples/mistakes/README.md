@@ -81,6 +81,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `state-name-in-two-owners.json` | A name is provided by the session owner and by the old central file | IR614 (and IR625) |
 | `page-activates-unknown-name.json` | A page activates a name no owner declares | IR615 |
 | `owner-makes-itself-eager.json` | An owner's file names its own tier | IR616 |
+| `slice-says-start.json` | A slice says `start` where it says `initial` | IR676 |
 | `tiers-names-no-owner.json` | The tiers file lists an owner that does not exist | IR617 |
 | `action-sets-other-owners-state.json` | An action changes another owner's state | IR620 |
 | `owner-wait-too-short.json` | An owner waits 10 milliseconds | IR623 |
