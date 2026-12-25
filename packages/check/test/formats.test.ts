@@ -120,7 +120,7 @@ describe('the how-it-works content', () => {
   });
 });
 
-describe('rules on a field need their words (0104)', () => {
+describe('rules on a field need their words (0105)', () => {
   const field = (props: Record<string, unknown>, invalid?: typeof label): CompositionNode => ({ use: 'text-field', props: { name: 'code', ...props }, text: { label, ...(invalid === undefined ? {} : { invalid }) } });
 
   test('minlength or digits with no invalid words is refused', () => {

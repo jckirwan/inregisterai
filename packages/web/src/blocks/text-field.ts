@@ -69,7 +69,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  *
  * `autocomplete` says what the field asks for, such as `name` or `organization`, so a browser or password manager can fill it in.
  *
- * `minlength`, `maxlength` and `digits` are rules the browser holds the field to (0104). `invalid` is what it says when
+ * `minlength`, `maxlength` and `digits` are rules the browser holds the field to (0105). `invalid` is what it says when
  * what was typed does not fit them, or the kind.
  *
  * `field` gives the field a name on the page, so a `field-hint` or `field-error` can be tied to it.

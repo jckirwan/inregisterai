@@ -1,5 +1,5 @@
 /**
- * The rules a text field holds what is typed to (0104): the input's own attributes, and the page's words for a value that
+ * The rules a text field holds what is typed to (0105): the input's own attributes, and the page's words for a value that
  * does not fit. In a fake DOM (happy-dom). Run by `field-rules.test.ts`. Prints one JSON line.
  */
 import { join } from 'node:path';

@@ -104,7 +104,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0101](0101-small-display-parts.md) | Proposed, #375: a picture may be a path on this site; a `date` formatter writes short dates and times; a row may overlap its items; a colour from data is shown as a picture, never a setting. Changes a line each of 0031, 0048 and 0067 | Components: atoms; Content: formatters |
 | [0102](0102-places-and-room-that-differ-by-width-and-side.md) | Proposed, #375: `spread` and `align` may differ by screen size, such as `center lg:start`, and `paddingstart` and `paddingend` give room above or below only | Components: atoms; the check |
 | [0103](0103-where-a-disabled-buttons-reason-shows.md) | Proposed, nothing built: a button drawn as its icon alone would show why it is off on hover, focus or press | Components: atoms |
-| [0104](0104-rules-on-a-field-are-settings-the-browser-checks.md) | Proposed: `text-field` takes `minlength`, `maxlength` and `digits`, checked by the browser, with the `invalid` words as the message; no pattern setting. Builds part of constraints from 0054 | State: constraints; messages |
+| [0105](0105-rules-on-a-field-are-settings-the-browser-checks.md) | Proposed: `text-field` takes `minlength`, `maxlength` and `digits`, checked by the browser, with the `invalid` words as the message; no pattern setting. Builds part of constraints from 0054 | State: constraints; messages |
 
 ## Adding one
 

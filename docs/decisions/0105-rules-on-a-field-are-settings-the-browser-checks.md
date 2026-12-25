@@ -1,4 +1,4 @@
-# 0104. Rules on a field are settings the browser checks
+# 0105. Rules on a field are settings the browser checks
 
 **Status:** Proposed, 2026-12-25, #375. Builds part of the constraints box of [0054](0054-a-fourth-layer-content-language-and-region.md)
 **Box:** State: constraints; Content, language and region: messages; Components: atoms (`text-field`)
