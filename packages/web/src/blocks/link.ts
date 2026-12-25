@@ -2,6 +2,7 @@ import { isSafeAddress } from '../address.ts';
 import { routeOf } from '../routing.ts';
 import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
+import { onAddress } from './address-watch.ts';
 import { withIcon } from './icons.ts';
 import { NAV_ITEM, NAV_LINE } from './nav-look.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
@@ -45,6 +46,27 @@ export class IrLink extends IrBlock {
   declare newwindowlabel: string;
 
   #watched: HTMLAnchorElement | undefined;
+  #stop: (() => void) | undefined;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Whoever moves the address, a link, Back or the site's own router, the current item follows it.
+    this.#stop ??= onAddress(this.ownerDocument.defaultView, () => this.#mark());
+  }
+
+  disconnectedCallback(): void {
+    this.#stop?.();
+    this.#stop = undefined;
+  }
+
+  /** `aria-current` for the address as it is now. One owner per ARIA attribute (0055): a behaviour such as mark-current says so on the link. */
+  #mark(): void {
+    const link = this.#watched;
+    if (link === undefined || this.dataset.irCurrentBy !== undefined) return;
+    const to = link.getAttribute('href');
+    if (to !== null && to !== '' && routeOf(to) === routeOf(this.ownerDocument.location.pathname)) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
 
   protected override update(): void {
     // With reach set to words it is only as tall as its words, held by the spacing exception the gate measures (0048).
@@ -58,12 +80,6 @@ export class IrLink extends IrBlock {
     const to = safe ? asked : null;
     if (to === null || to === '') link.removeAttribute('href');
     else link.setAttribute('href', to.trim());
-    // One owner per ARIA attribute (0055): a behaviour that marks the current item, such as mark-current, says so on the
-    // link with `data-ir-current-by`, and the link then leaves `aria-current` to it.
-    if (this.dataset.irCurrentBy === undefined) {
-      if (to !== null && to !== '' && routeOf(to) === routeOf(this.ownerDocument.location.pathname)) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    }
     // A link keeps its underline whatever its tone, so colour alone never marks it (WCAG 1.4.1). One exception (0065): inside a
     // `<nav>` the brand's `--nav-link-line-colour` may say `transparent`, since a link in a navigation is known by where it sits.
     // The rule is CSS keyed on the navigation element, so the link reads nothing around it.
@@ -76,8 +92,10 @@ export class IrLink extends IrBlock {
     // A new window is told in words for a screen reader, and shown by the brand's symbol where the use has no icon of its own.
     if (fresh) words.push(...(icon === '' ? [newWindowIcon()] : []), newWindowWords(this));
     link.replaceChildren(...words);
-    if (this.#watched !== link) {
-      this.#watched = link;
+    const first = this.#watched !== link;
+    this.#watched = link;
+    this.#mark();
+    if (first) {
       // A client router listens for `navigate` and takes the link. A plain click is the only one offered: new tab, middle click and the like stay the browser's.
       link.addEventListener('click', event => {
         const route = this.getAttribute('to') ?? '';
