@@ -108,6 +108,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A stack with the `side` or `rail` look takes `edge: none`, for no line down its end (#375).
 - `link` takes `badgeplace: words`, to set its `badgecount` right after the words instead of at the end of the line (#375).
 - `--nav-current-weight`: the weight of the current item of a side navigation, semibold unless a brand says otherwise (#375).
+- The definition format guide says how two parts change order by screen: each order written once, with `screens`. There is no order setting, since what is read would come apart from what is seen (WCAG 1.3.2, 2.4.3) (#375).
 
 ### Changed
 

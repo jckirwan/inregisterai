@@ -221,3 +221,22 @@ describe('the current item of a side navigation', () => {
     await page.close();
   });
 });
+
+/** The docs' way to put two parts in another order on a phone: each order written once, each shown at its own widths. */
+describe('two parts in another order by screen', () => {
+  const links = (name: string) => use('link', { to: `/${name}` }, { label: name });
+  const two = [
+    { ...use('row', {}, {}, { items: [words('Page 2 of 5'), links('Next')] }), screens: 'max-md' },
+    { ...use('row', {}, {}, { items: [links('Next'), words('Page 2 of 5')] }), screens: 'md' },
+  ];
+  for (const [width, order] of [[390, ['Page 2 of 5', 'Next']], [1000, ['Next', 'Page 2 of 5']]] as const) {
+    test(`at ${width}px is read in the order it is seen, and once`, async () => {
+      const page = await open(two, {}, width);
+      const heard = await page.locator('body').ariaSnapshot();
+      expect(heard.match(/Page 2 of 5/g)).toHaveLength(1);
+      expect(heard.match(/link "Next"/g)).toHaveLength(1);
+      expect(heard.indexOf(order[0])).toBeLessThan(heard.indexOf(order[1]));
+      await page.close();
+    });
+  }
+});
