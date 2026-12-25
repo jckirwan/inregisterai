@@ -5,6 +5,7 @@ import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { lineFloors } from './line-floors.ts';
+import { navFloors } from './nav-floors.ts';
 import { tickFloors, tickUses } from './tick-floors.ts';
 import { fieldLookFloors } from './field-look-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
@@ -74,6 +75,7 @@ export function checkBrands(definition: Definition): Problem[] {
     for (const floor of [...definition.floors, ...fields]) checkFloor(id, tokens, definition.sharedTokens, floor, out);
     // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
     for (const floor of lineFloors(definition, tokens)) if (resolveToken(floor.on, tokens, definition.sharedTokens) !== undefined) checkFloor(id, tokens, definition.sharedTokens, floor, out);
+    for (const floor of navFloors(definition, tokens)) checkFloor(id, tokens, definition.sharedTokens, floor, out);
     // A tint is made of colours the floors above already read, so only a failed floor is news here: a colour that cannot be
     // measured has been said once, not once more for every tint.
     const tinted: Problem[] = [];

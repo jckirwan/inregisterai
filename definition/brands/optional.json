@@ -863,6 +863,10 @@
     "purpose": "The fill of the current item of a navigation on the inverse surface. Left unset, the panel, so the mark and the weight say it.",
     "default": "initial"
   },
+  "--inverse-nav-current-mark": {
+    "purpose": "The mark down the start edge of the current item of a side navigation on the inverse surface, such as a bright line in a dark side bar. Left unset, the words' colour there. It must be seen (3) on the item's fill. transparent draws no mark, and then the fill must be seen (3) on the panel, so something always shows the current page.",
+    "default": "initial"
+  },
   "--inverse-line": {
     "purpose": "The colour of edges and rules between parts inside an inverse panel, such as a card's edge. The default is the page's muted colour.",
     "default": "var(--color-muted)"

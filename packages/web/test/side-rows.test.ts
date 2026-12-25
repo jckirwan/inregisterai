@@ -222,6 +222,21 @@ describe('the current item of a side navigation', () => {
   });
 });
 
+describe('the mark of the current item in a dark side navigation (0114)', () => {
+  const pages = use('region', { kind: 'navigation', look: 'side' }, { label: 'Pages' }, { body: [link('Here', { to: '/' }), link('there')] });
+  test.each(['side', 'rail'])('in a %s it is the words\' colour until the brand says another, and a light side beside it is left alone', async look => {
+    const inside = look === 'rail' ? link('Here', { to: '/', icon: 'menu', iconalone: true }) : pages;
+    const page = await open([use('stack', { look, surface: 'inverse' }, {}, { items: [inside] }), use('stack', { look }, {}, { items: [inside] })]);
+    const marks = (): Promise<string[]> => page.$$eval('a[aria-current=page]', all => all.map(element => getComputedStyle(element).boxShadow));
+    const words = await page.$eval('a[aria-current=page]', element => getComputedStyle(element).color);
+    const [dark, light] = await marks();
+    expect(dark).toBe(`${words} 3px 0px 0px 0px inset`);
+    await page.addStyleTag({ content: '[data-brand]{--inverse-nav-current-mark:rgb(255, 180, 0)}' });
+    expect(await marks()).toEqual(['rgb(255, 180, 0) 3px 0px 0px 0px inset', light!]);
+    await page.close();
+  });
+});
+
 /** The docs' way to put two parts in another order on a phone: each order written once, each shown at its own widths. */
 describe('two parts in another order by screen', () => {
   const links = (name: string) => use('link', { to: `/${name}` }, { label: name });

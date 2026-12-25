@@ -97,7 +97,7 @@ const INVERSE_OWN: Readonly<Record<string, string>> = {
   '--button-quiet-press-text': 'var(--inverse-quiet-hover-text)',
   '--nav-current-surface': 'var(--inverse-nav-current-surface)',
   '--nav-current-text': 'initial',
-  '--nav-current-mark': 'initial',
+  '--nav-current-mark': 'var(--inverse-nav-current-mark)',
   '--color-muted': 'var(--inverse-muted, var(--ir-page-surface))',
 };
 
