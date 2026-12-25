@@ -32,7 +32,8 @@ describe('a button inside a composition waits for its save (issue 368)', () => {
     expect([seen['Quiet'], seen['Quiet deep']]).toEqual([{ held: false, calls: 0 }, { held: false, calls: 0 }]);
   });
 
-  test('nothing is said on the console', () => {
-    expect(seen.errors.filter(said => !said.includes('given no plan'))).toEqual([]);
+  test('nothing but the saves that failed is said on the console', () => {
+    // The saves that fail on purpose say so (#375).
+    expect(seen.errors.filter(said => !said.includes('given no plan') && !/the action "rows\.\w+" was not done: The API failed/.test(said))).toEqual([]);
   });
 });

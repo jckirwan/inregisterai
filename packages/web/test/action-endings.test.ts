@@ -56,6 +56,7 @@ describe('the steps after an action run only when it worked (0093)', () => {
   });
 });
 
-test('nothing is said on the console', () => {
-  expect(seen.errors.filter(said => !said.includes('given no plan'))).toEqual([]);
+test('nothing but the actions that failed is said on the console', () => {
+  // An action that failed says so (#375). Those are the only other words.
+  expect(seen.errors.filter(said => !said.includes('given no plan') && !/the action "rows\.\w+" (was not done|failed)/.test(said))).toEqual([]);
 });

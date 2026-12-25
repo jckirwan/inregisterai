@@ -433,6 +433,16 @@ These go to standard error when a hosted service starts (`--public`).
 | `/health` says `ok: false` with a `reason` (`503`) | The definition the registry loaded fails the check, such as a composition or recipe file missing from the image. The deploy workflow stops before the site is deployed, and a host that checks `/health` keeps the previous version running. Fix what `reason` names (run `bun run check` on the same files), and deploy again |
 | `auth: a sign-in change was NOT saved: ...` or a save that failed | The database is not reachable. The change holds until restart |
 
+## A press does nothing
+
+An action that was asked for and not done is always said on the console, and `onOutcome` hears it.
+
+| You see | Cause | Fix |
+|---|---|---|
+| `the action "x" was not done: the field "email" is not valid` | A field around the press is empty though the call needs it, or does not fit its own rules. No call was made. The browser shows its message on the field | Fill the field. To send an empty value on purpose, give it in the action's `args` (`""` is a value and is sent), or make it optional in the call's `takes` (`"email?"`) so the backend can say what is wrong |
+| `the action "x" was not done:` and an error | The client or a connector threw | Read the error |
+| `the action "x" was not done: there is no action by that name` | A name that is not in `contract/actions.json`, or a call and no client | Fix the name, or give the layer its `client` |
+
 ## Signing in and writing
 
 | You see | Cause | Fix |
