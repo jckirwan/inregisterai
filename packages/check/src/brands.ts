@@ -7,7 +7,7 @@ import type { Problem } from './problem.ts';
 import { lineFloors } from './line-floors.ts';
 import { navFloors } from './nav-floors.ts';
 import { tickFloors, tickUses } from './tick-floors.ts';
-import { fieldLookFloors } from './field-look-floors.ts';
+import { fieldLookFloors, fieldZoom } from './field-look-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
 import { worstOverAnything } from './behind.ts';
@@ -40,6 +40,7 @@ import { WASH_DIRECTIONS, washPoints } from './wash-gradient.ts';
  * IR532 `--required-mark` is not none, asterisk or asterisk-danger
  * IR534 the action wash's gradient cannot be drawn or measured: its direction is not listed, or a colour is not solid (0111)
  * IR531 a `--site-*-hsl` setting is not three HSL numbers, which the site wraps in `hsl()` (0099)
+ * IR535 (warning) a field's own size is under 16px on a phone, where an iPhone zooms in (0117); it is raised in field-look-floors.ts
  * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  * IR533 (warning) a tone in a filled stack, which is not drawn there (0090); it is raised in button-floors.ts
  */
@@ -53,6 +54,7 @@ export function checkBrands(definition: Definition): Problem[] {
   checkHolds('shared', definition.sharedTokens, out);
   checkReasonPlace('shared', definition.sharedTokens, out);
   checkRequiredMark('shared', definition.sharedTokens, out);
+  checkSmallLeading('shared', definition.sharedTokens, definition.sharedTokens, out);
   checkParts('shared', definition.sharedTokens, {}, out);
   checkWashParts('shared', definition.sharedTokens, definition.sharedTokens, new Set(), out);
   const rows = rowFloors(definition);
@@ -68,6 +70,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkHolds(id, own, out);
     checkReasonPlace(id, own, out);
     checkRequiredMark(id, own, out);
+    checkSmallLeading(id, own, definition.sharedTokens, out);
     checkParts(id, tokens, definition.sharedTokens, out);
     checkWashParts(id, tokens, definition.sharedTokens, taken, out);
     checkRequired(id, tokens, definition, out);
@@ -89,7 +92,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkPaper(id, tokens, definition, out);
     checkTimes(id, tokens, out);
   }
-  out.push(...checkButtonFills(definition));
+  out.push(...checkButtonFills(definition), ...fieldZoom(definition));
   return out;
 }
 
@@ -380,6 +383,14 @@ function checkRequiredMark(id: string, tokens: Tokens, out: Problem[]): void {
   const file = id === 'shared' ? 'brands/shared.css' : `brands/${id}.css`;
   const place = id === 'shared' ? 'the shared settings' : `brand "${id}"`;
   out.push(error('IR532', `In ${place}, "--required-mark" is "${value}", which is not none, asterisk or asterisk-danger.`, `${file}: --required-mark`, 'Write asterisk or asterisk-danger to mark the label of a required field, or none (or leave "--required-mark" out).'));
+}
+
+/** IR516 for the line height of small words: a plain number, so it follows their size, and never so small that lines meet. */
+function checkSmallLeading(id: string, tokens: Tokens, shared: Tokens, out: Problem[]): void {
+  const value = Object.hasOwn(tokens, '--small-leading') ? resolveToken('--small-leading', tokens, shared)?.trim() : undefined;
+  if (value === undefined || value === 'initial' || (/^\d*\.?\d+$/.test(value) && Number(value) >= 1)) return;
+  const place = id === 'shared' ? 'the shared settings' : `brand "${id}"`;
+  out.push(error('IR516', `In ${place}, "--small-leading" is "${value}", which is not a plain number of 1 or more, so it would not follow the size of the words.`, `brands/${id}.css: --small-leading`, 'Write the line height divided by the size of the words, such as 1.43 for 20px lines of 14px words.'));
 }
 
 /** IR525: a setting that holds the page takes only hold or free, so a typo never holds the page without anyone choosing it. */

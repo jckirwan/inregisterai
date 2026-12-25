@@ -1,6 +1,6 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_CLASSES, fieldLook, floatingLabel, markRequired, typedFace, wireControl } from './field.ts';
+import { FIELD_CLASSES, fieldLook, floatingLabel, markRequired, reaches, typedFace, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 
 /** Room at the end of a field that opens a list, so typed words never run under its arrow. */
@@ -13,6 +13,11 @@ const ROOM = 'ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]';
 const BOX = 'ir:ir-frame-field ir:flex ir:w-full ir:min-w-0 ir:min-h-ir-field ir:items-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:has-[[data-ir-affix=end]_button]:pe-ir-1';
 const IN_BOX = 'ir:min-w-0 ir:flex-1 ir:self-stretch ir:border-0 ir:bg-transparent ir:px-0 ir:outline-none ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2';
 const ENDS = ['start', 'end'] as const;
+
+/** The one input of a code drawn in boxes (0117). It lies over the boxes, and `[data-ir-code]` in the stylesheet sets one digit in the middle of each. */
+const IN_CODE = 'ir:absolute ir:inset-y-0 ir:start-0 ir:p-0 ir:tabular-nums ir:border-0 ir:bg-transparent ir:outline-none ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
+const CODE_BOX = 'ir:ir-frame-field ir:min-w-0 ir:flex-1 ir:min-h-ir-field ir:rounded-ir-control ir:bg-ir-field-surface';
+const MOST_BOXES = 12;
 
 /** Where the label sits: above the field, or inside it as a floating label that lifts onto the border once the field has focus or words. */
 const PLACES = ['above', 'inside', 'raised'] as const;
@@ -57,7 +62,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
 
 /**
  * `ir-text-field`: one line of typed input with a real `<label>` tied to the `<input>`.
- * Slots: `start` and `end`. Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `minlength`, `maxlength`, `digits`, `maxwidth`, `gap`, `size`, `tracking`, `face`, `labelunseen`. Text slots: `label` (required), `placeholder`, `invalid`.
+ * Slots: `start` and `end`. Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `minlength`, `maxlength`, `digits`, `maxwidth`, `gap`, `size`, `tracking`, `face`, `labelunseen`, `fullwidth`, `boxes`. Text slots: `label` (required), `placeholder`, `invalid`.
  * Event: `change` with `{ value }`.
  *
  * `value` is what the field holds to start with. It is handed to the input only when the page changes it, so what a person
@@ -85,10 +90,13 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * unit in words, or a button such as one that shows a password. Words there are read with the field. A label inside a field
  * with something at its start is always up, since its resting place is taken.
  *
+ * With `boxes` (0117) a code of `maxlength` digits is drawn in that many boxes. It is still one input, so a paste, a code the
+ * phone offers, the arrows and a screen reader all work as in any field.
+ *
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes'] as const;
 
   declare label: string;
   declare name: string;
@@ -101,7 +109,8 @@ export class IrTextField extends IrBlock {
   #input: HTMLInputElement | undefined;
   #arrow: HTMLElement | undefined;
   #box: HTMLDivElement | undefined;
-  #framed = false;
+  #code: HTMLDivElement | undefined;
+  #framed = 'field';
   #ends: Record<(typeof ENDS)[number], HTMLSpanElement> | undefined;
   #own = '';
   #floating = false;
@@ -168,6 +177,54 @@ export class IrTextField extends IrBlock {
     this.#box.className = step === '' ? BOX : `${BOX} ir-density-${step}`;
   }
 
+  /**
+   * Draws `count` empty boxes with the one input over them. The boxes are a picture, hidden from a screen reader, which meets
+   * one field. A code is written from left to right in every language.
+   */
+  #spread(input: HTMLInputElement, count: number): void {
+    if (this.#code === undefined) {
+      const code = document.createElement('div');
+      code.setAttribute('data-ir-field-box', '');
+      code.setAttribute('data-ir-code', '');
+      code.className = 'ir:relative ir:flex ir:max-w-full ir:gap-ir-2 ir:rounded-ir-control';
+      code.dir = 'ltr';
+      // Only digits go in, so a letter never takes a box and a code copied with a space or a hyphen lands whole.
+      input.addEventListener('beforeinput', event => {
+        if (this.#framed === 'code' && event.inputType === 'insertText' && /\D/.test(event.data ?? '')) event.preventDefault();
+      });
+      input.addEventListener('paste', event => {
+        const words = event.clipboardData?.getData('text') ?? '';
+        const digits = words.replace(/\D/g, '');
+        if (this.#framed !== 'code' || input.readOnly || digits === words) return;
+        event.preventDefault();
+        // The browser puts them in as if they were typed, so it still stops at the last box, undoes, and says the field changed.
+        if (digits !== '') document.execCommand('insertText', false, digits);
+      });
+      this.#code = code;
+    }
+    const code = this.#code;
+    if (input.parentElement !== code) {
+      code.replaceChildren(input);
+      this.append(code);
+    }
+    while (code.childElementCount - 1 > count) code.lastElementChild?.remove();
+    while (code.childElementCount - 1 < count) {
+      const box = document.createElement('span');
+      box.setAttribute('aria-hidden', 'true');
+      code.append(box);
+    }
+    // A box is as wide as the brand's fields are tall, or less where the row is narrower. A digit's room is its box and the gap after it.
+    code.style.setProperty('container-type', 'inline-size');
+    code.style.setProperty('width', `calc(${count} * (var(--field-height) + var(--space-2)) - var(--space-2))`);
+    input.style.setProperty('--ir-pitch', `calc((100cqi + var(--space-2)) / ${count})`);
+    input.style.setProperty('width', 'calc(100% + var(--ir-pitch))');
+    // Off, each box has the dashed edge every disabled control has.
+    const off = this.flag('disabled');
+    for (const box of code.querySelectorAll('span')) box.className = off ? `${CODE_BOX} ir:border-dashed` : CODE_BOX;
+    if (off) code.style.setProperty('--field-line', 'var(--color-disabled)');
+    else code.style.removeProperty('--field-line');
+  }
+
   /** A floating label rests in the field and lifts onto its border while the field has focus or words. A label above the field does not move. */
   #lift(): void {
     const label = this.#label;
@@ -204,7 +261,7 @@ export class IrTextField extends IrBlock {
     // With no label drawn, the grid's empty first row would still keep its gap, so a field that opens a list has none.
     const unseen = this.flag('labelunseen');
     const apart = unseen && expands ? '' : `${this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : ''} ${this.space(['gap'])}`;
-    this.paint(`${expands ? 'ir:grid ir:min-w-0' : 'ir:flex ir:min-w-0 ir:flex-col'} ${apart} ${inside ? 'ir:relative' : ''} ${this.space(['maxwidth'])}`);
+    this.paint(`${expands ? 'ir:grid ir:min-w-0' : 'ir:flex ir:min-w-0 ir:flex-col'} ${apart} ${inside ? 'ir:relative' : ''} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.replaceChildren();
@@ -221,7 +278,9 @@ export class IrTextField extends IrBlock {
       if (this.querySelector(':scope > [data-ir-slot]') !== null) this.update();
     });
     // The input is made once and kept: when the words come back, the same one goes back (0053).
-    if (!boxed && this.#label !== undefined && this.#input !== undefined && this.#input.parentElement !== this) this.replaceChildren(this.#label, this.#input, ...(expands && this.#arrow !== undefined ? [this.#arrow] : []));
+    const cells = this.flag('boxes') && !boxed ? Math.min(MOST_BOXES, this.count('maxlength') ?? 0) : 0;
+    const spread = cells > 0 && this.#code?.parentElement === this && this.#input?.parentElement === this.#code;
+    if (!boxed && !spread && this.#label !== undefined && this.#input !== undefined && this.#input.parentElement !== this) this.replaceChildren(this.#label, this.#input, ...(expands && this.#arrow !== undefined ? [this.#arrow] : []));
     if (this.#label === undefined || this.#input === undefined) {
       this.#own = nextId('ir-text-field');
       const label = document.createElement('label');
@@ -240,7 +299,7 @@ export class IrTextField extends IrBlock {
       this.prepend(label, input);
       // A server's box goes too: what was in it is already held, and goes in the new one.
       this.querySelector(':scope > [data-ir-field-box]')?.remove();
-      this.#framed = false;
+      this.#framed = 'field';
       this.#label = label;
       this.#input = input;
     }
@@ -250,13 +309,18 @@ export class IrTextField extends IrBlock {
       this.#box.replaceWith(this.#input);
       this.#box.replaceChildren();
     }
+    if (cells > 0) this.#spread(this.#input, cells);
+    else if (this.#code !== undefined) {
+      this.#code.remove();
+      for (const name of ['--ir-pitch', 'width']) this.#input.style.removeProperty(name);
+    }
     // The box carries the edge, so the input in it takes none of the field's own look. Its classes for a face, a size, room
     // and density are added below and by the base, so only the frame is swapped, and only when it changes.
-    if (this.#framed !== boxed) {
-      this.#framed = boxed;
-      for (const name of FIELD_CLASSES.split(' ')) this.#input.classList.remove(name);
-      for (const name of IN_BOX.split(' ')) this.#input.classList.remove(name);
-      for (const name of (boxed ? IN_BOX : FIELD_CLASSES).split(' ')) this.#input.classList.add(name);
+    const frame = boxed ? 'box' : cells > 0 ? 'code' : 'field';
+    if (this.#framed !== frame) {
+      this.#framed = frame;
+      for (const name of `${FIELD_CLASSES} ${IN_BOX} ${IN_CODE}`.split(' ')) this.#input.classList.remove(name);
+      for (const name of (boxed ? IN_BOX : cells > 0 ? IN_CODE : FIELD_CLASSES).split(' ')) this.#input.classList.add(name);
     }
     // The page's own name for the field wins. Without one the field names itself.
     const id = this.getAttribute('field') || this.#own;

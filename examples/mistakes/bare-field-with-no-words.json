@@ -1,0 +1,69 @@
+{
+  "story": "An AI tool took the edge off a search field and gave it no example words, so an empty one cannot be seen.",
+  "entries": [
+    {
+      "name": "links-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/links",
+      "purpose": "Lists where to read more.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "stack",
+                "slots": {
+                  "items": [
+                    {
+                      "use": "heading",
+                      "props": {
+                        "rank": 1
+                      },
+                      "text": {
+                        "text": {
+                          "$bind": "content.title"
+                        }
+                      }
+                    },
+                    {
+                      "use": "text-field",
+                      "props": {
+                        "name": "q",
+                        "look": "bare"
+                      },
+                      "text": {
+                        "label": {
+                          "$bind": "content.intro"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -56,6 +56,16 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `outside-link` takes `iconframe`, and `button` and `outside-link` take `round` for that frame, so an icon alone may be a circle (#375).
 - The wash scale has `solid`, a flat fill of the action colour beside an action wash that is a gradient, and a framed `icon` takes `fill`, a data colour (#375).
 
+## Unreleased
+
+### Added
+
+- A field takes `fullwidth`: in a row it is as wide as its `maxwidth` step, such as a 250px filter, in place of only as wide as what it holds ([0117](docs/decisions/0117-looks-of-a-field-with-less-drawn.md), proposed, #375).
+- `text-field`, `text-area` and `select` take `look: bare`, with no edge and no fill at rest, for a composer in a panel or a small list of choices. The first two need a `placeholder` with it (IR136) (#375).
+- `text-field` takes `boxes`: a one-time code drawn in one box for each digit. It is still one field, so a paste, a code the phone offers and a screen reader work as before (#375).
+- `select`, `text-area` and `number-field` take `size`, by screen, as `text-field` does, and the `combobox` recipe's `size` may differ by screen. The check warns (IR535) about a field whose own size is under 16px on a phone, where an iPhone zooms in (#375).
+- `--small-leading` is the line height of field labels, hints, errors, reasons and button words, a plain number such as 1.43. Unset, nothing changes (#375).
+
 ## 0.16.0 - 2026-12-25
 
 ### Added

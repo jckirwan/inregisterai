@@ -1,6 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
-import type { Definition } from '@inregister/definition';
-import { checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import type { CompositionNode, Definition } from '@inregister/definition';
+import { checkPage, checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
@@ -31,5 +31,43 @@ describe('a field with a look of its own', () => {
     const found = set('filled', dark);
     expect(found.map(one => one.code)).toContain('IR505');
     expect(found.map(one => one.where)).toContain('brands/a.css: --color-text on --field-filled-surface');
+  });
+});
+
+const field = (use: string, props: Record<string, unknown>, words: Record<string, unknown> = {}): CompositionNode =>
+  ({ use, props: { name: 'n', field: 'n', ...props }, text: { ...(use === 'text-field' ? { label: { $word: 'nav.pricing' } } : {}), ...words } }) as CompositionNode;
+const named = (use: string, props: Record<string, unknown>, words?: Record<string, unknown>): CompositionNode[] => [
+  ...(use === 'text-field' ? [] : [{ use: 'field-label', props: { for: 'n' }, text: { text: { $word: 'nav.pricing' } } } as CompositionNode]),
+  field(use, props, words),
+];
+const WORD = { $word: 'nav.pricing' };
+
+describe('a field with less drawn (0117)', () => {
+  test('IR136: a bare field to type in needs a placeholder, and a select does not', () => {
+    for (const use of ['text-field', 'text-area']) {
+      expect(codes(checkPage(named(use, { look: 'bare' })))).toEqual(['IR136']);
+      expect(codes(checkPage(named(use, { look: 'bare' }, { placeholder: WORD })))).toEqual([]);
+    }
+    expect(codes(checkPage(named('select', { look: 'bare' })))).toEqual([]);
+  });
+
+  test('IR136: fullwidth needs a step, and boxes need digits and how many', () => {
+    expect(codes(checkPage(named('text-field', { fullwidth: true })))).toEqual(['IR136']);
+    expect(codes(checkPage(named('text-field', { fullwidth: true, maxwidth: 'regular' })))).toEqual([]);
+    expect(codes(checkPage(named('text-field', { boxes: true })))).toEqual(['IR136', 'IR136']);
+    const code = { boxes: true, digits: true, maxlength: 6, autocomplete: 'one-time-code' };
+    expect(codes(checkPage(named('text-field', code, { invalid: WORD })))).toEqual([]);
+    expect(codes(checkPage(named('text-field', { ...code, labelplace: 'inside' }, { invalid: WORD })))).toEqual(['IR136']);
+  });
+
+  test('IR535: a size under 16px on a phone is warned of, and one from a size up is not', () => {
+    const found = checkPage(named('select', { size: 'small' }));
+    expect(found.map(one => [one.code, one.severity])).toEqual([['IR535', 'warning']]);
+    expect(found[0]?.message).toContain('13px in brand "a"');
+    expect(codes(checkPage(named('text-field', { size: 'lede md:small' })))).toEqual([]);
+  });
+
+  test('IR516: the line height of small words is a plain number of 1 or more', () => {
+    for (const [value, said] of [['20px', ['IR516']], ['0.8', ['IR516']], ['1.43', []], ['initial', []]] as const) expect([value, codes(set(undefined, { '--small-leading': value }))]).toEqual([value, [...said]]);
   });
 });

@@ -27,7 +27,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [colour-field](#colour-field) | atom | Pick a colour. It uses the browser's own colour control. |
 | [columns](#columns) | atom | Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion, or a side column of a set width beside the rest, from a screen size it names, one of which may stay in view while the other scrolls. Its widest and its space may be steps that change with the screen. |
 | [container](#container) | atom | Holds what is inside to a set width, centred: stepping up at Tailwind's breakpoints like Tailwind's container, or to a step of the brand's frame scale, the width a design measures. Its padding may change with the screen. |
-| [date-field](#date-field) | atom | A field for one date. It is the first choice for a date in a form: the browser's own control, where a person types the day, the month and the year each in its own part, or opens the picker their device shows. For a start and an end, use the date-range recipe. To pick from days where some are closed, use the calendar recipe. |
+| [date-field](#date-field) | atom | A field for one date. It is the first choice for a date in a form: the browser's own control, where a person types the day, the month and the year each in its own part, or opens the picker their device shows. For a start and an end, use the date-range recipe. To pick from days where some are closed, use the calendar recipe. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535). |
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it, with the month in full. For a short form, such as "25 Dec 2026", "Dec 25" or "3:40 PM", show words with the date, day-month or time formatter; for "2 hours ago" the relative-time formatter. |
 | [day-grid](#day-grid) | atom | The days of one month, to pick one day or a first and a last. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field. |
 | [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow and which way it points, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. For an arrow that points right while closed and down while open, the brand sets --disclosure-arrow-turn to -90deg and --disclosure-arrow-open-turn to 0deg. |
@@ -53,7 +53,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [masonry](#masonry) | atom | Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks. |
 | [meter](#meter) | atom | A reading within a known range, such as storage used. |
 | [mosaic](#mosaic) | atom | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
-| [number-field](#number-field) | atom | A field for a number. |
+| [number-field](#number-field) | atom | A field for a number. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535). |
 | [option](#option) | atom | One choice inside a select, a list of suggestions or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a combobox it is a row: the words typed so far are drawn heavier, and the chosen one has a tick. |
 | [option-group](#option-group) | atom | A named group of options, such as buttons or ticks, that a listbox, a menu or a pick-one behaviour can sit on. It lays its options out one under another or side by side, and a screen reader says its name when focus enters it. It is a group until a behaviour tells it otherwise: the behaviour sets its role, and the group never takes it back. It holds no choice of its own and moves no focus. |
 | [outside-link](#outside-link) | atom | Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. For an icon as the whole link, such as a source code mark, write icon and show icon-only, with no picture: the label still names it. A round one is look button with iconframe square, and round set to round where the brand's buttons are not. |
@@ -79,9 +79,9 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [tag](#tag) | atom | A label. Without anything inside it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. What the page puts in its end slot is drawn inside it after the words, such as the remove button of the removable-tag recipe. |
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
-| [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
-| [text-field](#text-field) | atom | One line of typed input, such as a name or a search box. It is drawn filled, or with only a line under it, by brand settings: --field-surface is its fill, --field-border-width "0 0 1px 0" leaves only the line below, and --field-line is that line, which the check holds at 3 to 1. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it. |
-| [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. |
+| [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535). |
+| [text-field](#text-field) | atom | One line of typed input, such as a name or a search box. It is drawn filled, or with only a line under it, by brand settings: --field-surface is its fill, --field-border-width "0 0 1px 0" leaves only the line below, and --field-line is that line, which the check holds at 3 to 1. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535). |
+| [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535). |
 | [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. It is also a star, favourite or bookmark that stays on. |
 | [video](#video) | atom | A video, with captions. |
 | [wordmark](#wordmark) | atom | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
@@ -680,7 +680,7 @@ Holds what is inside to a set width, centred: stepping up at Tailwind's breakpoi
 
 ### date-field
 
-A field for one date. It is the first choice for a date in a form: the browser's own control, where a person types the day, the month and the year each in its own part, or opens the picker their device shows. For a start and an end, use the date-range recipe. To pick from days where some are closed, use the calendar recipe.
+A field for one date. It is the first choice for a date in a form: the browser's own control, where a person types the day, the month and the year each in its own part, or opens the picker their device shows. For a start and an end, use the date-range recipe. To pick from days where some are closed, use the calendar recipe. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535).
 
 - **Level:** atom
 - **Web element:** `<ir-date-field>`, exported as `IrDateField`
@@ -703,9 +703,14 @@ A field for one date. It is the first choice for a date in a form: the browser's
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
 
 **Words**
 
@@ -1474,7 +1479,7 @@ A picture: a mosaic of square tiles that start a little out of line and settle i
 
 ### number-field
 
-A field for a number.
+A field for a number. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535).
 
 - **Level:** atom
 - **Web element:** `<ir-number-field>`, exported as `IrNumberField`
@@ -1499,8 +1504,14 @@ A field for a number.
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
 
 **Words**
 
@@ -2031,11 +2042,11 @@ An area that scrolls inside itself. With follow it starts at its end and stays t
 
 ### select
 
-Pick one from a list. To start with nothing chosen and no words, give value "" and no placeholder.
+Pick one from a list. To start with nothing chosen and no words, give value "" and no placeholder. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535).
 
 - **Level:** atom
 - **Web element:** `<ir-select>`, exported as `IrSelect`
-- **Other names:** `dropdown`, `picker`, `empty-select`, `blank-select`, `nothing-selected`
+- **Other names:** `dropdown`, `picker`, `empty-select`, `blank-select`, `nothing-selected`, `borderless-select`
 - **Drawn by:** web
 - **Control:** `<select>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -2053,11 +2064,14 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
-| `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
+| `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill at rest, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. |
 | `labelplace` | any | `inside`, `raised` | no | Draws the label word in the select's own box, as a text field with labelplace inside does: it rests while the placeholder is picked and lifts onto the border once there is a choice. Raised keeps it on the border whatever is picked, so a select whose value is empty shows its label lifted, and its placeholder. It is then the select's name, so use no field-label for it. Left out, name the select with a field-label above it. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
 - `labelplace` needs `label`. There must be words to place inside.
 - `label` needs `labelplace`. A select draws its label only inside its box. Above it, use a field-label.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
@@ -2468,11 +2482,11 @@ A line or paragraph of text.
 
 ### text-area
 
-Several lines of typed input. It grows with what is typed.
+Several lines of typed input. It grows with what is typed. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535).
 
 - **Level:** atom
 - **Web element:** `<ir-text-area>`, exported as `IrTextArea`
-- **Other names:** `textarea`, `multiline-field`
+- **Other names:** `textarea`, `multiline-field`, `composer-field`
 - **Drawn by:** web
 - **Control:** `<textarea>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -2489,7 +2503,14 @@ Several lines of typed input. It grows with what is typed.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
-| `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
+| `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill at rest, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
+- `look: bare` needs `placeholder`. A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11).
 
 **Words**
 
@@ -2506,11 +2527,11 @@ Several lines of typed input. It grows with what is typed.
 
 ### text-field
 
-One line of typed input, such as a name or a search box. It is drawn filled, or with only a line under it, by brand settings: --field-surface is its fill, --field-border-width "0 0 1px 0" leaves only the line below, and --field-line is that line, which the check holds at 3 to 1. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it.
+One line of typed input, such as a name or a search box. It is drawn filled, or with only a line under it, by brand settings: --field-surface is its fill, --field-border-width "0 0 1px 0" leaves only the line below, and --field-line is that line, which the check holds at 3 to 1. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535).
 
 - **Level:** atom
 - **Web element:** `<ir-text-field>`, exported as `IrTextField`
-- **Other names:** `input`, `text-input`, `textbox`, `search-box`, `search-field`, `filter-field`, `input-group`, `input-adornment`, `password-field`, `field-validation`, `read-only-field`, `one-time-code`, `otp`, `verification-code`, `filled-field`, `underline-input`, `underlined-field`, `standard-field`
+- **Other names:** `input`, `text-input`, `textbox`, `search-box`, `search-field`, `filter-field`, `input-group`, `input-adornment`, `password-field`, `field-validation`, `read-only-field`, `one-time-code`, `otp`, `verification-code`, `filled-field`, `underline-input`, `underlined-field`, `standard-field`, `pin-input`, `code-boxes`, `borderless-input`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -2528,6 +2549,7 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 | `minlength` | number |  | no | The fewest characters that may be typed, such as 7 for a password. The browser refuses fewer when the form is sent, and says the invalid words. It needs them. |
 | `maxlength` | number |  | no | The most characters that may be typed. The browser stops typing there. |
 | `digits` | boolean |  | no | Only the digits 0 to 9 may be typed, and a phone shows its number keys. For a code or a number that is not counted with, such as six digits with minlength and maxlength both 6. It needs the invalid words. |
+| `boxes` | boolean |  | no | Draws a code in one box for each digit, such as six for maxlength 6, up to 12. It is still one field: a paste lands whole, a phone offers the code from the message, the arrows and Backspace move as in any field, and a screen reader hears one field with one name. Give it autocomplete one-time-code. For the code as each digit is typed, add the live-value behaviour. |
 | `suggestions` | string |  | no | The "name" setting of a suggestions block whose choices the field offers as you type. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. A brand may mark its label (--required-mark). |
 | `expands` | boolean |  | no | The field opens a list of choices, as a combobox's does: the brand's down symbol is drawn at its end, hidden from a screen reader, with room so typed words never run under it. |
@@ -2537,7 +2559,8 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 | `tap` | any | `compact`, `roomy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
-| `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
+| `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
+| `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill at rest, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the field shows, such as the two ends of a range under one title. The label is still required, and still names the field. A placeholder shows what goes in it. |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `labelsize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
@@ -2551,6 +2574,16 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
+- `look: bare` needs `placeholder`. A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11).
+- `boxes` needs `digits`. Digits are all one width, so each can sit in the middle of its box.
+- `boxes` needs `maxlength`. It is how many boxes there are.
+- `boxes` cannot go with `placeholder`. The boxes are drawn empty, one digit wide, so there is no room for an example.
+- `boxes` cannot go with `tracking`. The digits are set one in each box, and this would move them out.
+- `boxes` cannot go with `density`. The boxes are as tall as the brand's fields, so this would do nothing.
+- `boxes` cannot go with `paddingblock`. The boxes are as tall as the brand's fields, so this would do nothing.
+- `boxes` cannot go with `expands`. A code opens no list of choices.
+- `boxes` cannot go with `labelplace: inside` or `labelplace: raised`. A label inside would lie over the boxes.
 - `minlength` needs `invalid`. A rule needs words that say it.
 - `digits` needs `invalid`. A rule needs words that say it.
 - `digits` cannot go with `kind: email` or `kind: url` or `kind: password`. An address or a password is not digits alone.
@@ -2581,7 +2614,7 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 
 ### time-field
 
-A field for a time. It uses the browser's own time control.
+A field for a time. It uses the browser's own time control. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as "lede md:small"; the check warns (IR535).
 
 - **Level:** atom
 - **Web element:** `<ir-time-field>`, exported as `IrTimeField`
@@ -2604,9 +2637,14 @@ A field for a time. It uses the browser's own time control.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
 
 **Words**
 

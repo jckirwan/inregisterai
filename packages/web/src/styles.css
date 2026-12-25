@@ -1424,6 +1424,22 @@ input[type='range'][data-ir-disabled] {
   background-color: transparent;
 }
 
+/*
+ * A one-time code in boxes (0117): one input laid over a row of empty boxes. Each digit has a box and the gap after it for its
+ * room, so the letter spacing is that room less the digit. The input is one box longer than the row, so the last digit's room
+ * never makes it scroll. The boxes get narrower where the row does. The block sets the widths, which follow how many boxes there are.
+ */
+[data-ir-code] {
+  overflow: clip;
+  > input {
+    padding-left: calc((var(--ir-pitch) - var(--space-2) - 1ch) / 2);
+    letter-spacing: calc(var(--ir-pitch) - 1ch);
+  }
+  &:has(> [aria-invalid='true']) {
+    --field-line: var(--color-danger);
+  }
+}
+
 /* The mark on a required field's label, when the brand has one (`--required-mark`). Its span is hidden from a screen reader. */
 [data-ir-required]::after {
   content: var(--ir-required-mark, none);

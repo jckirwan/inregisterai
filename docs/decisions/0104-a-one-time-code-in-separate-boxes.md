@@ -1,6 +1,6 @@
 # 0104. A one-time code in separate boxes needs a behaviour
 
-**Status:** Proposed, 2026-12-25, #375. Nothing built
+**Status:** Replaced by [0117](0117-looks-of-a-field-with-less-drawn.md), 2026-12-26. Proposed 2026-12-25, #375. Nothing was built
 **Box:** Components: behaviours and the behaviour registry ([0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md))
 
 ## Context

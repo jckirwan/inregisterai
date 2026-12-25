@@ -1,0 +1,69 @@
+{
+  "story": "An AI tool made the words of a field small on every screen, so an iPhone zooms the page in when a person enters it.",
+  "entries": [
+    {
+      "name": "links-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/links",
+      "purpose": "Lists where to read more.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "stack",
+                "slots": {
+                  "items": [
+                    {
+                      "use": "heading",
+                      "props": {
+                        "rank": 1
+                      },
+                      "text": {
+                        "text": {
+                          "$bind": "content.title"
+                        }
+                      }
+                    },
+                    {
+                      "use": "text-field",
+                      "props": {
+                        "name": "q",
+                        "size": "small"
+                      },
+                      "text": {
+                        "label": {
+                          "$bind": "content.intro"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

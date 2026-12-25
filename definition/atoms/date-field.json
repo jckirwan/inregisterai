@@ -2,7 +2,7 @@
   "name": "date-field",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A field for one date. It is the first choice for a date in a form: the browser's own control, where a person types the day, the month and the year each in its own part, or opens the picker their device shows. For a start and an end, use the date-range recipe. To pick from days where some are closed, use the calendar recipe.",
+  "purpose": "A field for one date. It is the first choice for a date in a form: the browser's own control, where a person types the day, the month and the year each in its own part, or opens the picker their device shows. For a start and an end, use the date-range recipe. To pick from days where some are closed, use the calendar recipe. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as \"lede md:small\"; the check warns (IR535).",
   "aliases": ["date-picker", "datepicker", "date-input", "date-of-birth", "birthday", "segmented-date"],
   "targets": { "web": "../../packages/web/src/blocks/date-field.ts" },
   "control": "input",
@@ -22,6 +22,10 @@
     },
     "tap?": "scale:tap",
     "maxwidth?": "scale:maxwidth",
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does."
+    },
     "look?": {
       "enum": ["outlined", "filled", "underlined"],
       "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
@@ -29,6 +33,13 @@
     "paddingblock?": "scale:space",
     "size?": "scale:size per screen"
   },
+  "together": [
+    {
+      "if": "fullwidth",
+      "needs": "maxwidth",
+      "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
+    }
+  ],
   "events": { "change": { "value": "string" } },
   "text": {
     "reason": {

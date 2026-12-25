@@ -86,6 +86,18 @@ function reasonPlace(definition: Definition, brand: string): Tokens {
 /** The typed fields whose box can stand beside the reason it is off. */
 const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):has(>[data-ir-reason]):not([hidden])';
 
+/** The small words whose line height a brand sets: what names a field or is said about it, and what is on a button. */
+const SMALL_WORDS = ':where(ir-field-label,ir-text-field)>label,:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
+
+/**
+ * The line height of small words (`--small-leading`), written only when a brand sets it, so a brand that does not has not one
+ * byte more. It weighs one element: more than a button's own reset, and less than a leading step on one block.
+ */
+function smallLeadingRules(definition: Definition): string {
+  const set = definition.manifest.brands.some(id => (setting(definition, id, '--small-leading')?.trim() ?? 'initial') !== 'initial');
+  return set ? `${SMALL_WORDS}{line-height:var(--small-leading,inherit)}\n` : '';
+}
+
 /** The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. */
 function requiredMark(definition: Definition, brand: string): Tokens {
   const mark = setting(definition, brand, '--required-mark')?.trim() ?? 'none';
@@ -361,7 +373,7 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   if (pictures !== '') parts.push(inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules(definition.scales['tone'])}${steps}`));
+  if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules(definition.scales['tone'])}${smallLeadingRules(definition)}${steps}`));
   parts.push(canvasRules(definition));
   // Print last, so paper's values follow each brand's own (0032).
   parts.push(printStylesheet(definition));

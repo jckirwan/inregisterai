@@ -17,16 +17,24 @@ const FIELD_LOOKS: Readonly<Record<string, Readonly<Record<string, string>>>> = 
   outlined: { '--field-surface': 'var(--color-surface)', '--field-border-width': 'var(--rule-width)' },
   filled: { '--field-surface': 'var(--ir-chosen-fill, var(--field-filled-surface))', '--field-border-width': LINE_UNDER },
   underlined: { '--field-surface': 'transparent', '--field-border-width': LINE_UNDER, '--radius-control': '0px' },
+  // No edge at rest (0117). The edge keeps its width, so the field is as tall as the rest, and comes back under a pointer, in use and for an error.
+  bare: { '--field-surface': 'transparent', '--field-line': 'transparent' },
 };
 
 export function fieldLook(holder: HTMLElement): void {
   const settings = FIELD_LOOKS[holder.getAttribute('look') ?? ''] ?? {};
-  for (const name of ['--field-surface', '--field-border-width', '--radius-control']) {
+  for (const name of ['--field-surface', '--field-border-width', '--radius-control', '--field-line']) {
     const value = Object.hasOwn(settings, name) ? settings[name] : undefined;
     if (value !== undefined) holder.style.setProperty(name, value);
     else if (holder.style.getPropertyValue(name) !== '') holder.style.removeProperty(name);
   }
 }
+
+/**
+ * The width of a field: at most a step of the brand's maxwidth scale (issue 228). In a row a field is only as wide as what it
+ * holds, so with `fullwidth` it asks for all the room and stops at its step. It still gives way where the row is narrower.
+ */
+export const reaches = (step: string, full: boolean): string => (full ? `${step} ir:w-full` : step);
 
 /** The id a `field-label` takes, so a button it names can point at it. */
 export function labelId(field: string): string {
@@ -208,7 +216,7 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
 
   protected override update(): void {
     // A maxwidth step stops the field short of its row, at the brand's step (issue 228). With none it takes the whole width.
-    this.paint(`ir:block ir:min-w-0 ${this.space(['maxwidth'])}`);
+    this.paint(`ir:block ir:min-w-0 ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     fieldLook(this);
     const input = this.control();
     input.className = this.drawnAs;
