@@ -15,6 +15,10 @@
       "type": "string",
       "description": "Disclosures with the same group open one at a time. It is the browser's own name for a details element."
     },
+    "disabled?": {
+      "type": "boolean",
+      "description": "It cannot be opened or closed. It stays in the Tab order and says why, in its reason."
+    },
     "tap?": "scale:tap"
   },
   "text": {
@@ -22,6 +26,11 @@
       "shape": "plain",
       "required": true,
       "purpose": "What is pressed to open or close it. Required, because nothing else names the control."
+    },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
   "slots": ["body"],

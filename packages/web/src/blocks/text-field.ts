@@ -34,6 +34,7 @@ const PURPOSES = [
   'username',
   'new-password',
   'current-password',
+  'one-time-code',
   'street-address',
   'postal-code',
   'country-name',
@@ -84,7 +85,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen'] as const;
 
   declare label: string;
   declare name: string;
@@ -263,6 +264,7 @@ export class IrTextField extends IrBlock {
     this.#lift();
     this.#input.name = this.getAttribute('name') ?? '';
     this.#input.required = this.flag('required');
+    this.pass(this.#input, 'readonly', this.flag('readonly') ? 'readonly' : null);
     this.#input.classList.toggle('ir:row-start-2', expands && !boxed);
     this.#input.classList.toggle('ir:col-start-1', expands && !boxed);
     this.#input.classList.toggle(ROOM, expands && !boxed);

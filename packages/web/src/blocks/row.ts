@@ -2,7 +2,7 @@ import { IrBlock, reflect } from './base.ts';
 import { placeByScreen } from './place.ts';
 
 const SPREADS = ['start', 'center', 'end', 'apart', 'around', 'evenly'] as const;
-const GROWS = ['none', 'first', 'second', 'third', 'last'] as const;
+const GROWS = ['none', 'first', 'second', 'third', 'last', 'ends'] as const;
 const PUSHES = ['none', 'last-end'] as const;
 const ALIGNS = ['start', 'center', 'end', 'baseline', 'stretch'] as const;
 
@@ -23,6 +23,8 @@ const GROW_CLASSES: Readonly<Record<(typeof GROWS)[number], { readonly grow: str
   second: { grow: 'ir:*:nth-2:grow', align: 'ir:items-center' },
   third: { grow: 'ir:*:nth-3:grow', align: 'ir:items-center' },
   last: { grow: 'ir:*:last:grow', align: 'ir:items-center' },
+  // The first and the last share the room, as two lines either side of a few words.
+  ends: { grow: 'ir:*:first:grow ir:*:last:grow', align: 'ir:items-center' },
 };
 
 const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {

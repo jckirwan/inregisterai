@@ -31,14 +31,14 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it, with the month in full. For a short form, such as "25 Dec 2026", "Dec 25" or "3:40 PM", show words with the date, day-month or time formatter; for "2 hours ago" the relative-time formatter. |
 | [day-grid](#day-grid) | atom | The days of one month, to pick one day or a first and a last. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field. |
 | [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. |
-| [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. |
+| [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as "or continue with", place a divider, a text and a divider in a row with grow ends and narrow keep. |
 | [drift-picture](#drift-picture) | atom | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. |
 | [field-group](#field-group) | atom | A set of fields that belong together, with a title. |
 | [field-hint](#field-hint) | atom | A line of help under a field. It is read out with the field. |
 | [field-label](#field-label) | atom | Names a field. Read aloud by screen readers. |
 | [figure](#figure) | atom | A picture or chart with its caption. |
-| [file-field](#file-field) | atom | Choose a file to send. It uses the browser's own file control. |
+| [file-field](#file-field) | atom | Choose a file to send. It uses the browser's own file control. With drawn set to button it is a button with your words in place of the browser's field, such as Upload a picture, the chosen file's name after it. |
 | [form](#form) | atom | Gathers fields and sends them. Pressing Enter in a field sends it. It checks its fields first: a required field left empty, or an email that is not one, holds the send and the browser says why, so submit is raised only for a form that passes. One button with submits is enough to save, and on submit may also set a value or close a window. Never two Save buttons swapped by when. |
 | [heading](#heading) | atom | A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader. |
 | [highlight](#highlight) | atom | Marks words as found or important. |
@@ -64,14 +64,14 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [radio](#radio) | atom | One choice out of a few. Radios with the same name work as a set. |
 | [ratio-box](#ratio-box) | atom | Keeps a fixed shape, such as 16 by 9. |
 | [region](#region) | atom | A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. |
-| [rich-text](#rich-text) | atom | Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. Its pictures may share one look: a backing, room round them, a corner and an edge. |
+| [rich-text](#rich-text) | atom | Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. With overlap small pictures sit partly over each other, such as the people on a task. |
 | [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. |
 | [select](#select) | atom | Pick one from a list. |
 | [skip-link](#skip-link) | atom | Lets a keyboard user jump past the navigation. |
 | [slider](#slider) | atom | A value picked along a line. |
 | [spacer](#spacer) | atom | Pushes blocks apart. With size fill, or no size, it takes the room left over in a row or a stack. Placed straight in the list of a page with the full frame, it takes the room left of the screen's height: one puts what follows at the foot, two put what is between them in the middle. |
-| [stack](#stack) | atom | Places blocks one under another. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. |
+| [stack](#stack) | atom | Places blocks one under another. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end. |
 | [status-dot](#status-dot) | atom | A small mark for online, away or offline. The marks differ in shape, never in colour alone. |
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
 | [switch](#switch) | atom | Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing. |
@@ -790,6 +790,7 @@ Words that open to show more. The browser's own details and summary, so it works
 |---|---|---|---|---|
 | `open` | boolean |  | no | Whether it is open. The page can change it at any time, and the person opening or closing it sets it too; that is raised as change. |
 | `group` | string |  | no | Disclosures with the same group open one at a time. It is the browser's own name for a details element. |
+| `disabled` | boolean |  | no | It cannot be opened or closed. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
@@ -797,6 +798,7 @@ Words that open to show more. The browser's own details and summary, so it works
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `summary` | plain | yes | What is pressed to open or close it. Required, because nothing else names the control. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Slots:** `body`
 
@@ -810,7 +812,7 @@ Words that open to show more. The browser's own details and summary, so it works
 
 ### divider
 
-A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title.
+A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as "or continue with", place a divider, a text and a divider in a row with grow ends and narrow keep.
 
 - **Level:** atom
 - **Web element:** `<ir-divider>`, exported as `IrDivider`
@@ -986,11 +988,11 @@ A picture or chart with its caption.
 
 ### file-field
 
-Choose a file to send. It uses the browser's own file control.
+Choose a file to send. It uses the browser's own file control. With drawn set to button it is a button with your words in place of the browser's field, such as Upload a picture, the chosen file's name after it.
 
 - **Level:** atom
 - **Web element:** `<ir-file-field>`, exported as `IrFileField`
-- **Other names:** `file-upload`, `upload`
+- **Other names:** `file-upload`, `upload`, `file-button`, `upload-button`, `choose-file`, `file-chooser`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -1004,8 +1006,21 @@ Choose a file to send. It uses the browser's own file control.
 | `name` | string |  | yes | The name the value is sent under. |
 | `accept` | string |  | no | The kinds of file allowed, such as image/* or .pdf. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `drawn` | any | `field`, `button` | no | How it is drawn. Field, the default, is the browser's own file control. Button draws a button with the button words in its place. It still is the file control, so a press, Enter and Space open the chooser. |
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `drawn: button` needs `button`. A button with no words says nothing, to the eye or to a screen reader.
+- `emphasis` needs `drawn: button`. Only the button look has an emphasis.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `button` | plain | no | What the button says, with drawn set to button. It names the control, after a field label when there is one. |
 
 **Events**
 
@@ -1825,11 +1840,11 @@ A named part of a page: header, navigation, main, side, footer, search, or a sec
 
 ### rich-text
 
-Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. Its pictures may share one look: a backing, room round them, a corner and an edge.
+Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge.
 
 - **Level:** atom
 - **Web element:** `<ir-rich-text>`, exported as `IrRichText`
-- **Other names:** `rich-text-field`, `formatted-text`, `prose`
+- **Other names:** `rich-text-field`, `formatted-text`, `prose`, `link-among-words`, `inline-link`, `terms-and-privacy`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/rich-text.json`
@@ -1864,7 +1879,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 - **Level:** atom
 - **Web element:** `<ir-row>`, exported as `IrRow`
-- **Other names:** `hstack`, `inline`, `avatar-group`, `avatar-stack`, `overlapping-pictures`, `facepile`
+- **Other names:** `hstack`, `inline`, `avatar-group`, `avatar-stack`, `overlapping-pictures`, `facepile`, `divider-with-words`, `labelled-divider`, `or-divider`, `or-continue-with`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/row.json`
@@ -1875,7 +1890,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 |---|---|---|---|---|
 | `spread` | any | `start`, `center`, `end`, `apart`, `around`, `evenly`, or one per screen such as `"center lg:start"` | no | Where the items sit along the row and how the room left over is shared: at the start, in the centre or at the end, or spread apart (the first and last at the edges), around (equal room round each item) or evenly (equal room between each item and the edges). The default is start. It fights grow, because a growing item takes the room spread would share out. |
 | `align` | any | `start`, `center`, `end`, `baseline`, `stretch`, or one per screen such as `"center lg:start"` | no | How the items line up across the row: by their tops, their middles, their bottoms, the first line of their words, or stretched to the tallest. Left out, a row with grow set to first lines up by the bottoms (a field beside its button) and any other row by the middles. |
-| `grow` | any | `none`, `first`, `second`, `third`, `last` | no | Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). The default is none. |
+| `grow` | any | `none`, `first`, `second`, `third`, `last`, `ends` | no | Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). With ends the first and the last item share it, so a few words sit between two dividers, as "or continue with" does; give that row narrow keep. The default is none. |
 | `narrow` | any | `stack`, `wrap`, `keep` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps. |
 | `push` | any | `none`, `last-end` | no | With last-end the last item sits at the end of the line it is on, such as a close button after a few words. No empty block is needed to push it, so nothing takes a line of its own when the row wraps. The default is none. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
@@ -1904,9 +1919,9 @@ Places blocks side by side when there is room, and stacks them when there is not
 - `overlap` cannot go with `narrow`. Overlapping items always stay on one line.
 - `overlap` cannot go with `look`. A look lays the row out its own way, and would not overlap anything.
 - `density` cannot go with `tap`. Both set the least height of the same controls, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall a control is drawn.
-- `spread` cannot go with `grow: first` or `grow: second` or `grow: third` or `grow: last`. A growing item takes the room that spread would share out, so only one of them can say where the items sit.
+- `spread` cannot go with `grow: first` or `grow: second` or `grow: third` or `grow: last` or `grow: ends`. A growing item takes the room that spread would share out, so only one of them can say where the items sit.
 - `push: last-end` cannot go with `spread: center` or `spread: end` or `spread: apart` or `spread: around` or `spread: evenly`. Pushing the last item takes the room that spread would share out, so only one of them can say where the items sit.
-- `push: last-end` cannot go with `grow: first` or `grow: second` or `grow: third` or `grow: last`. A growing item takes all the room left, so there is none to push the last item with.
+- `push: last-end` cannot go with `grow: first` or `grow: second` or `grow: third` or `grow: last` or `grow: ends`. A growing item takes all the room left, so there is none to push the last item with.
 - `overflow` needs `look: tabs` or `look: pills` or `look: track`. Only a row of tabs scrolls sideways; any other row wraps or stacks by its narrow setting.
 - `numbers` needs `look: tabs` or `look: pills` or `look: track`. Numbers are drawn before the words of tabs, and only a row of tabs holds tabs.
 - `tabpadding` needs `look: tabs` or `look: pills` or `look: track`. The tab padding is the room to each side of a tab's words, and only a row of tabs holds tabs.
@@ -2041,8 +2056,15 @@ A value picked along a line.
 | `min` | number |  | no |  |
 | `max` | number |  | no |  |
 | `step` | number |  | no |  |
+| `disabled` | boolean |  | no | The slider cannot be moved. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -2069,11 +2091,11 @@ Pushes blocks apart. With size fill, or no size, it takes the room left over in 
 
 ### stack
 
-Places blocks one under another. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill.
+Places blocks one under another. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end.
 
 - **Level:** atom
 - **Web element:** `<ir-stack>`, exported as `IrStack`
-- **Other names:** `vstack`, `column`, `filled-section`, `call-to-action`
+- **Other names:** `vstack`, `column`, `filled-section`, `call-to-action`, `chat-bubble`, `bubble`, `chat-message`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/stack.json`
@@ -2093,6 +2115,7 @@ Places blocks one under another. With wash set to action it is a section filled 
 | `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2397,7 +2420,7 @@ One line of typed input, such as a name or a search box. Its label is read aloud
 
 - **Level:** atom
 - **Web element:** `<ir-text-field>`, exported as `IrTextField`
-- **Other names:** `input`, `text-input`, `textbox`, `search-box`, `search-field`, `filter-field`, `input-group`, `input-adornment`, `password-field`
+- **Other names:** `input`, `text-input`, `textbox`, `search-box`, `search-field`, `filter-field`, `input-group`, `input-adornment`, `password-field`, `read-only-field`, `one-time-code`, `otp`, `verification-code`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -2410,13 +2433,14 @@ One line of typed input, such as a name or a search box. Its label is read aloud
 | `name` | string |  | yes |  |
 | `value` | string |  | no | What the field holds to start with. What a person types is kept until the page gives a new value. |
 | `kind` | any | `text`, `email`, `search`, `tel`, `url`, `password` | no |  |
-| `autocomplete` | any | `name`, `given-name`, `family-name`, `organization`, `organization-title`, `email`, `tel`, `url`, `username`, `new-password`, `current-password`, `street-address`, `postal-code`, `country-name`, `off` | no | What the field asks for, so the browser can fill it in (WCAG 1.3.5). Use it for any field that asks about the person: their name, company, email or phone. A kind of email, tel, url or password already sets one. |
+| `autocomplete` | any | `name`, `given-name`, `family-name`, `organization`, `organization-title`, `email`, `tel`, `url`, `username`, `new-password`, `current-password`, `one-time-code`, `street-address`, `postal-code`, `country-name`, `off` | no | What the field asks for, so the browser can fill it in (WCAG 1.3.5). Use it for any field that asks about the person: their name, company, email or phone. Use one-time-code for a code sent to them: a phone then offers it from the message. A kind of email, tel, url or password already sets one. |
 | `field` | string |  | no | The name of the field on the page. A field-hint or field-error with the same "for" is tied to it. |
 | `suggestions` | string |  | no | The "name" setting of a suggestions block whose choices the field offers as you type. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. A brand may mark its label (--required-mark). |
 | `expands` | boolean |  | no | The field opens a list of choices, as a combobox's does: the brand's down symbol is drawn at its end, hidden from a screen reader, with room so typed words never run under it. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `readonly` | boolean |  | no | The words can be read, selected and copied, and not changed. Use it for a value a person may not edit, such as a key to copy. Disabled is for a control that cannot be used at all. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |

@@ -3,7 +3,18 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "Places blocks side by side when there is room, and stacks them when there is not. With overlap small pictures sit partly over each other, such as the people on a task.",
-  "aliases": ["hstack", "inline", "avatar-group", "avatar-stack", "overlapping-pictures", "facepile"],
+  "aliases": [
+    "hstack",
+    "inline",
+    "avatar-group",
+    "avatar-stack",
+    "overlapping-pictures",
+    "facepile",
+    "divider-with-words",
+    "labelled-divider",
+    "or-divider",
+    "or-continue-with"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/row.ts" },
   "control": "self",
   "props": {
@@ -18,8 +29,8 @@
       "description": "How the items line up across the row: by their tops, their middles, their bottoms, the first line of their words, or stretched to the tallest. Left out, a row with grow set to first lines up by the bottoms (a field beside its button) and any other row by the middles."
     },
     "grow?": {
-      "enum": ["none", "first", "second", "third", "last"],
-      "description": "Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). The default is none."
+      "enum": ["none", "first", "second", "third", "last", "ends"],
+      "description": "Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). With ends the first and the last item share it, so a few words sit between two dividers, as \"or continue with\" does; give that row narrow keep. The default is none."
     },
     "narrow?": {
       "enum": ["stack", "wrap", "keep"],
@@ -80,7 +91,7 @@
     },
     {
       "if": "spread",
-      "refuses": { "grow": ["first", "second", "third", "last"] },
+      "refuses": { "grow": ["first", "second", "third", "last", "ends"] },
       "why": "A growing item takes the room that spread would share out, so only one of them can say where the items sit."
     },
     {
@@ -90,7 +101,7 @@
     },
     {
       "if": { "push": "last-end" },
-      "refuses": { "grow": ["first", "second", "third", "last"] },
+      "refuses": { "grow": ["first", "second", "third", "last", "ends"] },
       "why": "A growing item takes all the room left, so there is none to push the last item with."
     },
     {

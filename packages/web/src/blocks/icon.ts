@@ -10,8 +10,8 @@ const TONES = ['none', 'info', 'success', 'warning', 'danger'] as const;
  */
 const TONE_LOOK: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, { readonly icon: string; readonly colour: string }>> = {
   info: { icon: 'info', colour: 'ir:text-ir-muted' },
-  success: { icon: 'check', colour: 'ir:text-ir-action' },
-  warning: { icon: 'warning', colour: 'ir:text-ir-ink' },
+  success: { icon: 'check', colour: 'ir:text-(--color-success)' },
+  warning: { icon: 'warning', colour: 'ir:text-(--color-warning)' },
   danger: { icon: 'close', colour: 'ir:text-ir-danger' },
 };
 
@@ -38,7 +38,7 @@ export class IrIcon extends IrBlock {
     const tone = this.choice('tone', TONES, 'none');
     const look = tone === 'none' ? undefined : TONE_LOOK[tone];
     // With cardhover the icon reacts when the card it sits in is hovered or has focus inside it.
-    this.paint(`ir:inline-block ir:leading-none ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]} ${look?.colour ?? ''}`);
+    this.paint(`ir:inline-block ir:shrink-0 ir:leading-none ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]} ${look?.colour ?? ''}`);
     const box = this.inner('span');
     // A framed icon sits in a soft square or circle (the brand's avatar shape), the way a feature or an empty page shows its symbol.
     box.className = this.getAttribute('framed') === 'true' ? 'ir:inline-flex ir:size-12 ir:items-center ir:justify-center ir:rounded-ir-avatar ir:bg-ir-highlight ir:align-middle ir:text-ir-ink' : 'ir:inline-flex ir:align-middle';

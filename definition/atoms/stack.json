@@ -2,8 +2,8 @@
   "name": "stack",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Places blocks one under another. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill.",
-  "aliases": ["vstack", "column", "filled-section", "call-to-action"],
+  "purpose": "Places blocks one under another. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end.",
+  "aliases": ["vstack", "column", "filled-section", "call-to-action", "chat-bubble", "bubble", "chat-message"],
   "targets": { "web": "../../packages/web/src/blocks/stack.ts" },
   "control": "self",
   "props": {
@@ -34,7 +34,8 @@
     "paddingblock?": "scale:space",
     "paddingstart?": "scale:space",
     "paddingend?": "scale:space",
-    "wash?": "scale:wash"
+    "wash?": "scale:wash",
+    "round?": "scale:radius"
   },
   "slots": ["items"],
   "children": "free",
