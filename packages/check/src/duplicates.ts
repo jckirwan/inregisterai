@@ -1,7 +1,7 @@
 import { childLists, isPage } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { error, problemList } from './problem.ts';
-import { partsOf } from './reach.ts';
+import { partsOf as handledPartsOf } from './reach.ts';
 import type { Problem } from './problem.ts';
 import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -123,7 +123,7 @@ function distinctHint(card: Card, other: Card): string {
 
 /** Said when the composite names its parts: another look of a part is set on the use, so it needs no copy (0053). */
 function partHint(composite: Card): string {
-  const [handle] = partsOf(composite).keys();
+  const [handle] = handledPartsOf(composite).keys();
   return handle === undefined ? '' : ` A different look for one of its parts is set on the use, as "${handle}.<setting>", so it needs no copy.`;
 }
 
