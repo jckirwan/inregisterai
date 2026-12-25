@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 54 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 55 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -36,7 +36,8 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [navbar](#navbar) | block | The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it. |
 | [page-shell](#page-shell) | block | The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. |
 | [pagination](#pagination) | block | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. A navigation holding a list with the pages look, and mark-current on the link in the current place. Give the links in order: previous, the pages, next. For a range line such as "11-20 of 95", put a text beside it with the word "{from}-{to} of {count}", its two ends from the page-range helper. |
-| [pagination-pages](#pagination-pages) | block | Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current. For a range line such as "11-20 of 95", put a text beside it with the word "{from}-{to} of {count}", its two ends from the page-range helper. |
+| [pagination-buttons](#pagination-buttons) | block | Pages turned by buttons, for a list that changes in place with no address of its own, such as rows in a panel or a window: previous and next, the first and last pages, the ones beside the current page and a gap where pages are left out, with the page being shown marked as the current page. Give it count and current; a press raises change with the page asked for, and the page sets current. When each page has an address, use pagination-pages, whose links work without script and keep the Back button honest. |
+| [pagination-pages](#pagination-pages) | block | Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one, and pagination-buttons for pages with no address. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current. For a range line such as "11-20 of 95", put a text beside it with the word "{from}-{to} of {count}", its two ends from the page-range helper. |
 | [person-row](#person-row) | block | One person in a team, with their role. |
 | [plan-card](#plan-card) | block | Shows one plan and lets the person choose it. |
 | [popover](#popover) | block | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Its panel is a dialog named by the button. Opening it moves focus into the panel, and Escape or a press away closes it, and focus goes back to the button. Any setting of its button is set on the use as trigger.<setting> (in the long form, under reach): an icon alone is trigger.icon with trigger.iconalone, its words kept as its name, and another look is trigger.emphasis, trigger.size or trigger.outline. So two that differ only in the button's look are one composition, never a copy. It is made of a button and a card, with the disclose, dialog-role, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. The panel may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds. |
@@ -1034,9 +1035,49 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 
 **Slots:** `items`
 
+### pagination-buttons
+
+Pages turned by buttons, for a list that changes in place with no address of its own, such as rows in a panel or a window: previous and next, the first and last pages, the ones beside the current page and a gap where pages are left out, with the page being shown marked as the current page. Give it count and current; a press raises change with the page asked for, and the page sets current. When each page has an address, use pagination-pages, whose links work without script and keep the Back button honest.
+
+- **Level:** block
+- **Other names:** `button-pagination`, `pagination-without-addresses`, `pager-buttons`, `client-side-pagination`
+- **Drawn by:** web
+- **Made from:** [region](blocks.md#region), [list](blocks.md#list), [icon](blocks.md#icon), [button](blocks.md#button), [text](blocks.md#text)
+- **Defined in:** `recipes/pagination/blocks/pagination-buttons.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `count` | number |  | yes | How many pages there are. |
+| `current` | number |  | yes | The page being shown, counted from 1. That button is marked as the current page. |
+| `arrows` | any | `words`, `icon-only`, `icon-only-narrow` | no | What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default. |
+| `settled` | boolean |  | no | False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true. |
+| `keepends` | boolean |  | no | Keep the places of previous and next where they are not there, at the first and the last page, drawn as a dimmed symbol that is not a link. Left out, they are not drawn. |
+| `run` | any | `4`, `5` | no | How many pages an end shows: with 4, the first pages are 1 2 3 4, a gap and the last, and every page shows up to five. Left out, 5, and the row keeps seven places. |
+| `tap` | any | `compact`, `roomy` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the navigation, such as "Pages". Required, because a page can hold more than one navigation. |
+| `previous` | plain | yes | What the link to the page before says, such as "Previous". |
+| `next` | plain | yes | What the link to the page after says, such as "Next". |
+| `gap` | plain | yes | What stands where pages are left out, such as an ellipsis. It is words, never a link. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `page`: integer |
+| `past` | `page`: integer |
+
 ### pagination-pages
 
-Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current. For a range line such as "11-20 of 95", put a text beside it with the word "{from}-{to} of {count}", its two ends from the page-range helper.
+Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one, and pagination-buttons for pages with no address. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current. For a range line such as "11-20 of 95", put a text beside it with the word "{from}-{to} of {count}", its two ends from the page-range helper.
 
 - **Level:** block
 - **Other names:** `page-numbers`, `numbered-pagination`, `pagination-with-ellipsis`

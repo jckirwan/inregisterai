@@ -1,0 +1,224 @@
+{
+  "name": "pagination-buttons",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Pages turned by buttons, for a list that changes in place with no address of its own, such as rows in a panel or a window: previous and next, the first and last pages, the ones beside the current page and a gap where pages are left out, with the page being shown marked as the current page. Give it count and current; a press raises change with the page asked for, and the page sets current. When each page has an address, use pagination-pages, whose links work without script and keep the Back button honest.",
+  "aliases": ["button-pagination", "pagination-without-addresses", "pager-buttons", "client-side-pagination"],
+  "props": {
+    "count": { "type": "number", "description": "How many pages there are." },
+    "current": {
+      "type": "number",
+      "description": "The page being shown, counted from 1. That button is marked as the current page."
+    },
+    "arrows?": {
+      "enum": ["words", "icon-only", "icon-only-narrow"],
+      "description": "What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default."
+    },
+    "settled?": {
+      "type": "boolean",
+      "description": "False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true."
+    },
+    "keepends?": {
+      "type": "boolean",
+      "description": "Keep the places of previous and next where they are not there, at the first and the last page, drawn as a dimmed symbol that is not a link. Left out, they are not drawn."
+    },
+    "run?": {
+      "enum": [4, 5],
+      "description": "How many pages an end shows: with 4, the first pages are 1 2 3 4, a gap and the last, and every page shows up to five. Left out, 5, and the row keeps seven places."
+    },
+    "tap?": "scale:tap",
+    "size?": "scale:size",
+    "tracking?": "scale:tracking"
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the navigation, such as \"Pages\". Required, because a page can hold more than one navigation."
+    },
+    "previous": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the link to the page before says, such as \"Previous\"."
+    },
+    "next": { "shape": "plain", "required": true, "purpose": "What the link to the page after says, such as \"Next\"." },
+    "gap": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What stands where pages are left out, such as an ellipsis. It is words, never a link."
+    }
+  },
+  "events": { "change": { "page": "integer" }, "past": { "page": "integer" } },
+  "print": "hidden",
+  "composition": [
+    {
+      "region": {
+        "kind": "navigation",
+        "label": "@text.label",
+        "children": [
+          {
+            "list": {
+              "look": "pages",
+              "edges": "@props.arrows",
+              "tap": "@props.tap",
+              "size": "@props.size",
+              "tracking": "@props.tracking",
+              "behaviours": [
+                { "mark-current": { "current": "@props.current" } },
+                {
+                  "within-count": { "current": "@props.current", "count": "@props.count", "settled": "@props.settled" }
+                },
+                "hold-place"
+              ],
+              "on past": { "raise": { "past": { "page": "@event.page" } } },
+              "children": [
+                {
+                  "icon": {
+                    "name": "back",
+                    "icontone": "disabled",
+                    "label": "@text.previous",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "run": "@props.run",
+                      "part": "previous-off",
+                      "to": "/"
+                    },
+                    "as": "off",
+                    "key": "@off.key",
+                    "when": "@props.keepends"
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "text",
+                    "label": "@text.previous",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "run": "@props.run",
+                      "part": "previous",
+                      "to": "/"
+                    },
+                    "as": "step",
+                    "key": "@step.key",
+                    "on press": { "raise": { "change": { "page": "@step.page" } } }
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "text",
+                    "label": "@page.label as number",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "run": "@props.run",
+                      "part": "first",
+                      "to": "/"
+                    },
+                    "as": "page",
+                    "key": "@page.key",
+                    "on press": { "raise": { "change": { "page": "@page.page" } } }
+                  }
+                },
+                {
+                  "text": {
+                    "text": "@text.gap",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "run": "@props.run",
+                      "part": "gap-start",
+                      "to": "/"
+                    },
+                    "as": "gap",
+                    "key": "@gap.key"
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "text",
+                    "label": "@page.label as number",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "run": "@props.run",
+                      "part": "middle",
+                      "to": "/"
+                    },
+                    "as": "page",
+                    "key": "@page.key",
+                    "on press": { "raise": { "change": { "page": "@page.page" } } }
+                  }
+                },
+                {
+                  "text": {
+                    "text": "@text.gap",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "run": "@props.run",
+                      "part": "gap-end",
+                      "to": "/"
+                    },
+                    "as": "gap",
+                    "key": "@gap.key"
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "text",
+                    "label": "@page.label as number",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "run": "@props.run",
+                      "part": "last",
+                      "to": "/"
+                    },
+                    "as": "page",
+                    "key": "@page.key",
+                    "on press": { "raise": { "change": { "page": "@page.page" } } }
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "text",
+                    "label": "@text.next",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "run": "@props.run",
+                      "part": "next",
+                      "to": "/"
+                    },
+                    "as": "step",
+                    "key": "@step.key",
+                    "on press": { "raise": { "change": { "page": "@step.page" } } }
+                  }
+                },
+                {
+                  "icon": {
+                    "name": "next",
+                    "icontone": "disabled",
+                    "label": "@text.next",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "run": "@props.run",
+                      "part": "next-off",
+                      "to": "/"
+                    },
+                    "as": "off",
+                    "key": "@off.key",
+                    "when": "@props.keepends"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

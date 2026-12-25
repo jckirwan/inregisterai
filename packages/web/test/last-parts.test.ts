@@ -29,7 +29,7 @@ beforeAll(async () => {
       if (url.pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
       const sheet = sheets[url.pathname];
       if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
-      return new Response('<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><title>Parts</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css"><style>*{transition:none!important;animation:none!important}</style></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } });
+      return new Response(`<!doctype html><html lang="en" data-brand="${url.searchParams.get("brand") ?? "a"}"><head><meta charset="utf-8"><title>Parts</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css"><style>*{transition:none!important;animation:none!important}</style></head><body><script type="module" src="/app.js"></script></body></html>`, { headers: { 'content-type': 'text/html' } });
     },
   });
   browser = await chromium.launch();
@@ -41,9 +41,9 @@ afterAll(async () => {
   rmSync(out, { recursive: true, force: true });
 });
 
-async function open(name: string): Promise<Page> {
+async function open(name: string, brand = "a"): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 800, height: 700 } });
-  await page.goto(`http://localhost:${server.port}/?case=${name}`);
+  await page.goto(`http://localhost:${server.port}/?case=${name}&brand=${brand}`);
   await page.waitForSelector('body[data-ready]');
   return page;
 }
@@ -144,6 +144,48 @@ describe('an icon in the label of a tick', () => {
     }
     const [words, control] = await page.$eval('ir-switch', element => [element.querySelector('span:not([data-ir-lead])')!, element.querySelector('input')!].map(part => part.getBoundingClientRect().toJSON() as DOMRect));
     expect(control!.left).toBeGreaterThan(words!.right + 100);
+    await page.close();
+  });
+});
+
+describe('pages turned by buttons', () => {
+  test('say the current page, and are buttons, not links', async () => {
+    const page = await open('pages');
+    const nav = page.getByRole('navigation', { name: 'Pages' });
+    expect(await nav.locator('[aria-current=page]').allTextContents()).toEqual(['2']);
+    expect(await nav.locator('a').count()).toBe(0);
+    expect((await nav.locator('button').allTextContents()).map(text => text.trim())).toEqual(['Previous', '1', '2', '3', '4', '5', '9', 'Next']);
+    await page.close();
+  });
+
+  test.each(['a', 'b', 'c'])('are drawn as the links are, in brand %s', async brand => {
+    const page = await open('pages', brand);
+    const look = (selector: string): Promise<[number, ...unknown[]]> =>
+      page.$eval(selector, element => {
+        const style = getComputedStyle(element);
+        const box = element.getBoundingClientRect();
+        return [box.width, box.height, style.borderTopColor, style.backgroundColor, style.fontWeight, style.color, style.fontSize, element.querySelector('[data-ir-chevron]') !== null];
+      });
+    for (const name of ['[aria-current=page]', ':is(a,button) >> nth=0', ':is(a,button) >> nth=-1']) {
+      const [width, ...button] = await look(`[aria-label=Pages] ${name}`);
+      const [wide, ...link] = await look(`[aria-label=Links] ${name}`);
+      expect(button, name).toEqual(link);
+      // The browser lays out a button's words to within a pixel or two of a link's.
+      expect(Math.abs(width - wide), name).toBeLessThan(2);
+    }
+    await page.close();
+  });
+
+  test('ask for a page when pressed', async () => {
+    const page = await open('pages');
+    const nav = page.getByRole('navigation', { name: 'Pages' });
+    const current = nav.locator('[aria-current=page]');
+    await nav.getByRole('button', { name: '3' }).press('Enter');
+    expect((await current.textContent())?.trim()).toBe('3');
+    await nav.getByRole('button', { name: 'Next' }).click();
+    expect((await current.textContent())?.trim()).toBe('4');
+    await nav.getByRole('button', { name: 'Previous' }).click();
+    expect((await current.textContent())?.trim()).toBe('3');
     await page.close();
   });
 });

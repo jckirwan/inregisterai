@@ -9,14 +9,23 @@ registerOwnBlocks();
 defineBlocks();
 
 /** Draws a page of these nodes, as a site does. */
-function drawn(composition: readonly unknown[]): void {
+function drawn(composition: readonly unknown[], others: Record<string, unknown> = {}): void {
   const page = { name: 'last-parts', level: 'page', kind: 'composition', route: '/last-parts', purpose: 'Test.', frame: 'plain', composition };
-  const definition = { ...bundle, entries: { ...bundle.entries, [page.name]: page } };
+  const definition = { ...bundle, entries: { ...bundle.entries, ...others, [page.name]: page } };
   useDefinition(definition as never);
   const target = document.createElement('main');
   document.body.append(target);
   drawPage(target, { definition: definition as never, page: page.name, language: 'en' });
 }
+/** A composition of the test's own that keeps a value. */
+const holding = (state: Record<string, { shape: string; start: unknown }>, node: unknown): unknown => ({
+  name: 'turner',
+  level: 'block',
+  kind: 'composition',
+  purpose: 'Test.',
+  local: Object.fromEntries(Object.entries(state).map(([name, held]) => [name, { ...held, purpose: 'Held.' }])),
+  composition: [node],
+});
 const option = (value: string) => ({ use: 'option', props: { value }, text: { label: value } });
 
 export const make = (tag: string, settings: Record<string, string>, ...children: Node[]): HTMLElement => {
@@ -38,6 +47,14 @@ const row = (number: number): HTMLElement => {
 };
 
 const cases: Record<string, () => void> = {
+  pages() {
+    const words = { label: 'Pages', previous: 'Previous', next: 'Next', gap: '...' };
+    // The page holds the number: a press raises change with the page asked for, and the page sets current.
+    drawn(
+      [{ use: 'turner' }, { use: 'pagination-pages', props: { count: 9, current: 2, to: '/p?page=' }, text: { ...words, label: 'Links' } }],
+      { turner: holding({ at: { shape: 'number', start: 2 } }, { use: 'pagination-buttons', props: { count: 9, current: { $bind: 'local.at' } }, text: words, on: { change: { set: { 'local.at': { $bind: 'event.page' } } } } }) },
+    );
+  },
   icons() {
     document.body.append(
       make('ir-checkbox', { name: 'a', label: 'Email me', icon: 'check' }),

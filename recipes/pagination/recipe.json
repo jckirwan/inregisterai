@@ -35,7 +35,7 @@
         "count": "gap: no page-range generation; each link is written out",
         "page": "current",
         "shape=rounded, variant=outlined, color": "gap",
-        "items are buttons in MUI": "links here (IR uses addresses)"
+        "items are buttons in MUI": "links with pagination where each page has an address; for buttons with no address use the block pagination-buttons, which raises change"
       },
       "events": {
         "onChange": "none: links navigate"
