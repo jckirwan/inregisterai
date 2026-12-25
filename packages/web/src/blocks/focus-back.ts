@@ -8,10 +8,11 @@ import { tabbable } from '../behaviours/behaviour.ts';
 export function focusBack(opener: Element | null, window: Element): () => void {
   if (!(opener instanceof HTMLElement) || opener === opener.ownerDocument.body) return () => {};
   const doc = opener.ownerDocument;
+  const naming = [...doc.querySelectorAll<HTMLElement>('[aria-controls]')];
   const around: { readonly inside: HTMLElement; readonly buttons: readonly HTMLElement[] }[] = [];
   for (let inside = opener.parentElement; inside !== null && inside !== doc.body; inside = inside.parentElement) {
     // A button says what it shows with aria-controls, and a menu names its button with aria-labelledby.
-    const controls = inside.id === '' ? [] : [...doc.querySelectorAll<HTMLElement>(`[aria-controls~="${CSS.escape(inside.id)}"]`)];
+    const controls = inside.id === '' ? [] : naming.filter(one => (one.getAttribute('aria-controls') ?? '').split(/\s+/).includes(inside.id));
     const named = inside.getAttribute('role') === 'menu' ? doc.getElementById(inside.getAttribute('aria-labelledby') ?? '') : null;
     around.push({ inside, buttons: named === null ? controls : [...controls, named] });
   }

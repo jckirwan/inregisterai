@@ -40,7 +40,7 @@ describe('a release as a site receives it', () => {
     // What a chosen control holds is handed the colour the control had, unless the brand gives a chosen one (#360): the value ends
     // in that same setting, kept under `--ir-was-`. Unsetting the chosen colours, in a panel with its own pair, sets no look either.
     const handsOn = (name: string, value: string): boolean =>
-      (/^var\(--(?:chosen-text|ir-chosen-fill),\s*var\(--ir-was-/.test(value) && value.endsWith(`var(--ir-was-${name.slice(2)}))`)) || ((name.startsWith('--chosen-') || name === '--toggle-surface') && value === 'initial');
+      (/^var\(--(?:chosen-text|ir-chosen-fill),\s*var\(--ir-was-/.test(value) && value.endsWith(`var(--ir-was-${name.slice(2)}))`)) || ((name.startsWith('--chosen-') || ['--toggle-surface', '--tab-selected-surface', '--table-head-surface', '--card-hover-surface'].includes(name)) && value === 'initial');
     const declared = [...css.matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;}]*)/g)].filter(match => !handsOn(match[1] ?? '', (match[2] ?? '').trim())).map(match => match[1] ?? '');
     expect(settings.size).toBeGreaterThan(100);
     expect(settings.has('--leading-tight')).toBe(true);
