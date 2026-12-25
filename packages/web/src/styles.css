@@ -1696,6 +1696,21 @@ html {
 }
 
 /*
+ * A spacer that fills, placed straight in the list of a page with the full frame, takes the room left of the screen's
+ * height (issue 375). The page is then one column, only when it holds such a spacer, so every other page is laid out as
+ * before. Each block stays as wide as the page: the width has no weight, so a block's own width wins.
+ */
+.ir\:min-h-dvh:has(> ir-spacer:not([size]), > [size='fill']) {
+  display: flex;
+  flex-direction: column;
+}
+@layer base {
+  :where(.ir\:min-h-dvh:has(> ir-spacer)) > * {
+    width: 100%;
+  }
+}
+
+/*
  * A card is the group its parts react to. A link in it may cover the whole card (ir-cover), so a press anywhere follows it.
  * Every other control in the card is lifted above the cover, so it can still be pressed on its own.
  */

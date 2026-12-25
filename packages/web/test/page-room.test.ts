@@ -82,3 +82,30 @@ describe('a link that covers its card and nudges', () => {
     });
   }
 });
+
+describe('a page filled to its foot', () => {
+  for (const [name, props] of [['fill', { size: 'fill' }], ['no size', {}]] as const) {
+    test(`a spacer with ${name} in a page takes the room left over`, async () => {
+      const page = await open([words('At the head'), { use: 'spacer', props }, words('At the foot')]);
+      const root = await box(page, '[data-ir-page]');
+      const foot = await box(page, 'ir-text', 1);
+      expect(root.height).toBe(700);
+      expect(foot.y + foot.height).toBeGreaterThan(600);
+      expect(foot.width).toBe((await box(page, 'ir-text', 0)).width);
+      await page.close();
+    });
+  }
+
+  test('two share the room, so what is between them sits in the middle', async () => {
+    const page = await open([{ use: 'spacer' }, words('In the middle'), { use: 'spacer' }]);
+    const middle = await box(page, 'ir-text');
+    expect(Math.abs(middle.y + middle.height / 2 - 350)).toBeLessThan(2);
+    await page.close();
+  });
+
+  test('a page with no such spacer is laid out as it was', async () => {
+    const page = await open([words('Alone'), { use: 'spacer', props: { size: '4' } }]);
+    expect(await page.$eval('[data-ir-page]', element => getComputedStyle(element).display)).toBe('block');
+    await page.close();
+  });
+});
