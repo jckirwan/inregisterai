@@ -238,6 +238,16 @@ describe('a name set twice with different values', () => {
   }, 60_000);
 });
 
+test('a hostile setting is read once, and not for hours', () => {
+  const start = performance.now();
+  const lots = Array.from({ length: 12_000 }, (_, i) => `:root { --radius: ${i}px; }`).join('\n');
+  expect(plan(`:root { --radius: ${'1'.repeat(5_000)}x; }`).connected).toEqual([]);
+  expect(reasons(lots)['--radius']).toBe('set more than 100 times');
+  expect(performance.now() - start).toBeLessThan(1_000);
+  // Every way of writing a corner still counts.
+  for (const corner of ['0.5rem', '.5rem', '8px 4px', '8px / 4px', '8px/4px', '50% 50% 0 0', 'calc(1rem - 2px)', '0']) expect(plan(`:root { --radius: ${corner}; }`).connected).toHaveLength(1);
+});
+
 describe('the registry address', () => {
   test('a plain https origin, or http on this machine', () => {
     expect(registryAddress('https://Registry.example.com/')).toBe('https://registry.example.com');
@@ -500,8 +510,8 @@ describe('a MUI site with its own CSS settings, migrated', () => {
     expect(read('src/index.css')).toContain('--brand-ring: var(--site-brand-ring-hsl, 271 70% 37%);');
     expect(read('src/index.css')).toContain('--paper: var(--site-paper, #fafafa);');
     expect(read('src/inregister/mount.ts')).toContain("const REGISTRY: string = 'https://registry.example.com';");
-    expect(read('src/inregister/InRegisterAiThemeProvider.ts')).toContain('const REGISTRY: string = "https://registry.example.com";');
-    expect(read('src/inregister/InRegisterAiThemeProvider.ts')).toContain('"#7b1fa2"');
+    expect(read('src/inregister/theme-provider.ts')).toContain('const REGISTRY: string = "https://registry.example.com";');
+    expect(read('src/inregister/theme-provider.ts')).toContain('"#7b1fa2"');
     expect(read('drift-scan/plan.diff')).toContain('+    <InRegisterAiThemeProvider theme={theme}>');
     expect(read('drift-scan/left-to-do.md')).toContain('held as --site-brand-ring-hsl, three numbers');
     const check = execFileSync('node', [join(site, 'node_modules', '@inregister', 'release', 'cli.mjs'), 'check', `${site}-inregister`], { encoding: 'utf8' });
@@ -513,7 +523,7 @@ describe('a MUI site with its own CSS settings, migrated', () => {
   test('a second run changes nothing, and keeps an address a person typed', async () => {
     const typed = (file: string, line: string): void => writeFileSync(join(site, file), read(file).replace(/^const REGISTRY.*$/m, line));
     typed('src/inregister/mount.ts', "const REGISTRY: string = 'https://mine.example.com';");
-    typed('src/inregister/InRegisterAiThemeProvider.ts', "const REGISTRY: string = 'https://mine.example.com';");
+    typed('src/inregister/theme-provider.ts', "const REGISTRY: string = 'https://mine.example.com';");
     commit();
     expect(await run()).toContain('Nothing to change.');
     expect(git('status', '--porcelain')).toBe('');
@@ -525,11 +535,11 @@ describe('a MUI site with its own CSS settings, migrated', () => {
     expect(read('src/inregister/brands.css')).toContain('--site-ink:');
     expect(read(`../my orders-inregister/brands/draft.css`)).toContain('--site-ink:');
     expect(read('src/inregister/mount.ts')).toContain("'https://mine.example.com'");
-    expect(read('src/inregister/InRegisterAiThemeProvider.ts')).toContain("'https://mine.example.com'");
+    expect(read('src/inregister/theme-provider.ts')).toContain("'https://mine.example.com'");
     // --registry is the one thing that replaces it, in both files.
     commit();
     await run('https://next.example.com');
     expect(read('src/inregister/mount.ts')).toContain("'https://next.example.com'");
-    expect(read('src/inregister/InRegisterAiThemeProvider.ts')).toContain('"https://next.example.com"');
+    expect(read('src/inregister/theme-provider.ts')).toContain('"https://next.example.com"');
   }, 120_000);
 });

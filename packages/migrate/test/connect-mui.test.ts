@@ -35,7 +35,7 @@ const why = (files: Record<string, string>, next = false): string => {
 describe('planning the swap', () => {
   test('one app-level provider is swapped, keeping every prop and child', () => {
     const out = changed(APP);
-    expect(out).toBe(`import { InRegisterAiThemeProvider } from './inregister/InRegisterAiThemeProvider';
+    expect(out).toBe(`import { InRegisterAiThemeProvider } from './inregister/theme-provider';
 import { createTheme } from '@mui/material/styles';
 import { theme } from './theme';
 
@@ -57,7 +57,7 @@ export const other = createTheme();
   test('the import goes after use client, and MUI\'s name stays where something else reads it', () => {
     const text = `'use client';\nimport {\n  ThemeProvider as Provider,\n} from '@mui/material';\ntype P = typeof Provider;\nexport const Providers = ({ children }) => <Provider theme={theme}>{children}</Provider>;\n`;
     const out = changed(text, 'app/providers.tsx');
-    expect(out).toStartWith(`'use client';\nimport { InRegisterAiThemeProvider } from '../src/inregister/InRegisterAiThemeProvider';\n`);
+    expect(out).toStartWith(`'use client';\nimport { InRegisterAiThemeProvider } from '../src/inregister/theme-provider';\n`);
     expect(out).toContain('ThemeProvider as Provider');
     expect(out).toContain('<InRegisterAiThemeProvider theme={theme}>{children}</InRegisterAiThemeProvider>');
   });
@@ -116,6 +116,19 @@ export function ThemeProvider({ children, ...other }) {
   });
 });
 
+test('MUI\'s name goes from the import when the file only gives its own provider that name', () => {
+  const file = `import { ThemeProvider } from '@mui/material/styles';\nfunction Own({ children }) {\n  return <ThemeProvider theme={theme}>{children}</ThemeProvider>;\n}\nexport { Own as ThemeProvider };\n`;
+  const after = changed(file, 'src/theme-provider.tsx');
+  expect(after).not.toContain('@mui/material/styles');
+  expect(after).toContain('export { Own as ThemeProvider };');
+});
+
+test('an import that never names a module does not hold the run up', () => {
+  const start = performance.now();
+  plan({ 'src/App.tsx': `import { ThemeProvider } from '@mui/material/styles';\nimport${' '.repeat(20_000)}x\nexport const App = () => <ThemeProvider theme={theme}><Page /></ThemeProvider>;` });
+  expect(performance.now() - start).toBeLessThan(1_000);
+});
+
 describe('the provider\'s file', () => {
   const sample = loadDefinition(join(resolve(import.meta.dir, '..', '..', '..'), 'definition'));
   Object.assign(sample.brands['a']!, { '--color-action': '#6a1b9a', '--color-accent': 'var(--color-action)', '--text-body': '14px' });
@@ -141,7 +154,7 @@ describe('the provider\'s file', () => {
   test('both forms are written, parse, and hold only the site\'s own names', () => {
     for (const typescript of [true, false]) {
       const [[name, text]] = [...providerFiles({ brandCss, typescript, next: true, registry: 'https://r.example"; x()//' })] as [[string, string]];
-      expect(name).toBe(`InRegisterAiThemeProvider.${typescript ? 'ts' : 'js'}`);
+      expect(name).toBe(`theme-provider.${typescript ? 'ts' : 'js'}`);
       expect(text).toStartWith('// Written by @inregisterai/migrate.');
       expect(text).toContain("'use client';");
       expect(text).toContain(`REGISTRY${typescript ? ': string' : ''} = "https://r.example\\"; x()//";`);

@@ -15,7 +15,7 @@ import type { DraftResult } from './draft-definition.ts';
 import { importLineFor, PLAIN_TAG } from './codemods.ts';
 import { planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions, FixResult } from './fix.ts';
-import { leftToDoFiles, REST_FILE } from './left-to-do.ts';
+import { leftToDoFiles, REST_FILE, shell } from './left-to-do.ts';
 import type { Connected } from './left-to-do.ts';
 import { libraryUsesIn, matchUses, readMatches } from './libraries.ts';
 import type { RecipeMatch } from './libraries.ts';
@@ -49,6 +49,15 @@ export interface GuidedOptions {
   /** Asks the one question. Left out when there is no terminal. */
   readonly ask?: (question: string) => Promise<string>;
   readonly say?: (line: string) => void;
+}
+
+/** The site names ESLint in its package.json, so its build may run it. */
+function lintsWithEslint(root: string): boolean {
+  try {
+    return /"eslint"\s*:/.test(readFileSync(join(root, 'package.json'), 'utf8'));
+  } catch {
+    return false;
+  }
 }
 
 /** The changes to the site's source, with the runtime as it will be. */
@@ -521,6 +530,8 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
       say('What is left is in drift-scan/left-to-do.md.');
       return 0;
     }
+    const code = paths.map(one => relative(root, one.path)).concat(result.mount?.entry?.file ?? [], result.mount?.folder ?? []).filter(file => file === result.mount?.folder || /\.[cm]?[jt]sx?$/.test(file));
+    if (code.length > 0 && lintsWithEslint(root)) say(`Your linter may want the new imports in its own order, and a build that runs it may stop there. To sort them: npx eslint --fix ${[...new Set(code)].map(shell).join(' ')}`);
     say(`Changed ${plural(paths.length, 'file')}. Scanning again.`);
     try {
       rescan(site, scratch);
@@ -528,7 +539,7 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
       const fixed = new Set(result.fix.expected);
       todo({ ...site.findings, findings: site.findings.findings.filter(f => f.key === undefined || !fixed.has(f.key)) });
       say(`The changes are written. The second scan was not made: ${reasonOf(error)}`);
-      say(`To make it, run npx @inregisterai/scan@${SCAN_VERSION} ${site.scanned === '' ? '.' : site.scanned}. Until then drift-scan/left-to-do.md has the line numbers of the first scan.`);
+      say(`To make it, run npx @inregisterai/scan@${SCAN_VERSION} ${site.scanned === '' ? '.' : shell(site.scanned)}. Until then drift-scan/left-to-do.md has the line numbers of the first scan.`);
       return 2;
     }
     const now = readSite(root);

@@ -9,6 +9,8 @@ import { parseColour } from '../../definition/src/measure.ts';
 import { codeOf, importsOf, lineAt } from './source.ts';
 
 export const PROVIDER = 'InRegisterAiThemeProvider';
+/** Its file's name, in the case most linters ask for. */
+export const PROVIDER_FILE = 'theme-provider';
 
 export interface SourceFile {
   /** From the site's root, with forward slashes. */
@@ -62,7 +64,7 @@ function tagAt(code: string, at: number): { bare: string; end: number } | undefi
   return undefined;
 }
 
-const IMPORTS = /^[ \t]*import\s+([^'";()=]*?)\s*\bfrom\s*(['"])(@mui\/material(?:\/styles(?:\/ThemeProvider)?)?)\2[ \t]*;?[ \t]*\r?\n?/gm;
+const IMPORTS = /^[ \t]*import(?![\w$])([^'";()=]*?)\bfrom\s*(['"])(@mui\/material(?:\/styles(?:\/ThemeProvider)?)?)\2[ \t]*;?[ \t]*\r?\n?/gm;
 
 /** After the comments and the `'use client'` or `'use strict'` lines a file opens with. */
 function withImport(text: string, line: string): string {
@@ -81,7 +83,8 @@ function swapped(file: string, text: string, local: string, line: string): strin
   const imports = [...code.matchAll(IMPORTS)];
   let rest = code.replace(new RegExp(`</?${name}(?![\\w$.-])`, 'g'), ' ');
   for (const match of imports) rest = rest.replace(match[0], ' ');
-  if (!new RegExp(`(?<![\\w$.])${name}(?![\\w$])`).test(rest)) {
+  // `export { X as ThemeProvider }` only gives a name out: it does not read MUI's.
+  if (!new RegExp(`(?<![\\w$.]|\\bas\\s{1,20})${name}(?![\\w$])`).test(rest)) {
     for (const match of imports) {
       const all = text.slice(match.index, match.index + match[0].length);
       const clause = match[1]!;
@@ -144,7 +147,7 @@ export function planMuiConnect(files: readonly SourceFile[], options: ConnectOpt
   if (options.next === true && /(^|\/)app\//.test(file.file) && !/^\s*(['"])use client\1/.test(file.code)) return { why: `${file.file} is a server component, and a theme cannot be handed to a client one from there.` };
   if (new RegExp(`(?<![\\w$])${PROVIDER}(?![\\w$])`).test(file.code)) return { why: `${file.file} has a name ${PROVIDER} already.` };
 
-  let path = relative(dirname(file.file), `${options.folder}/${PROVIDER}`).split('\\').join('/');
+  let path = relative(dirname(file.file), `${options.folder}/${PROVIDER_FILE}`).split('\\').join('/');
   if (!path.startsWith('.')) path = `./${path}`;
   const line = `import { ${PROVIDER} } from '${path}';`;
   return { edit: { file: file.file, before: file.text, into: text => swapped(file.file, text, local, line), added: [line, `<${PROVIDER}>   (in place of <${local}>, with the same props)`] } };
@@ -243,5 +246,5 @@ export function ${PROVIDER}({ theme, ...props }${t(': ComponentProps<typeof Them
   return createElement(ThemeProvider, { ...props, theme: laid }${t(' as ComponentProps<typeof ThemeProvider>')});
 }
 `;
-  return new Map([[`${PROVIDER}.${options.typescript ? 'ts' : 'js'}`, text]]);
+  return new Map([[`${PROVIDER_FILE}.${options.typescript ? 'ts' : 'js'}`, text]]);
 }

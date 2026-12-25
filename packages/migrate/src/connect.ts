@@ -207,8 +207,11 @@ function beats(a: Use, b: Use, orders: ReadonlyMap<SheetText, Order>): boolean {
 }
 
 const COLOUR = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(.*\))$/i;
-const LENGTHS = /^((\d*\.?\d+(px|rem|em|%)?|calc\([^()]*\))\s*\/?\s*)+$/i;
+// Each length ends at a space, a slash or the end, so a long run of digits is read one way only.
+const LENGTHS = /^(?:(?:(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|%)?|calc\([^()]*\))(?:\s*\/\s*|\s+|$))+$/i;
 const FAMILIES = /^["'A-Za-z_-][A-Za-z0-9"'\s,_.-]*$/;
+/** The most times one name may be set and still be read. Every pair is compared, to find the one that wins. */
+const MOST_USES = 100;
 const BUILD_NAMES = /^--(breakpoint|container|animate)(-|$)/;
 
 /** Whether this is a colour, a corner, a font family or a shadow. Nothing else is connected. */
@@ -264,7 +267,9 @@ export function planConnect(sheets: readonly SheetText[], readers: readonly stri
       if (!at.ordinary || /^--(site|ir|tw)-/.test(at.name)) continue;
       const written = sheet.text.slice(at.from, at.to);
       const value = unwrapSite(at.name, written);
-      byName.set(at.name, [...(byName.get(at.name) ?? []), { sheet, at, value, done: value !== written }]);
+      const uses = byName.get(at.name) ?? [];
+      if (uses.length === 0) byName.set(at.name, uses);
+      uses.push({ sheet, at, value, done: value !== written });
     }
   }
   const texts = readers.map(blank);
@@ -272,6 +277,10 @@ export function planConnect(sheets: readonly SheetText[], readers: readonly stri
   const added: string[] = [];
   const cuts = new Map<SheetText, Declaration[]>();
   for (const [name, all] of byName) {
+    if (all.length > MOST_USES) {
+      left.set(name, `set more than ${MOST_USES} times`);
+      continue;
+    }
     const flat = (use: Use): string => use.value.replace(/\s+/g, ' ').trim();
     // Set more than once with more than one value: only the one the cascade picks is the site's, and only it is connected.
     const winner = new Set(all.map(flat)).size === 1 ? all[0] : all.find(one => all.every(other => flat(other) === flat(one) || beats(one, other, orders)));

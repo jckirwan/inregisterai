@@ -241,6 +241,14 @@ describe('in a workspace', () => {
   });
 });
 
+test('a site with a linter is told how to put the new imports in its own order', async () => {
+  npm(INSTALLS.replace('"changed": true', '"eslint": "9.0.0"'));
+  const root = site({ 'package.json': '{ "devDependencies": { "vite": "7.0.0", "eslint": "9.0.0" } }\n' });
+  expect((await run(root, { swap: false })).text).toContain('npx eslint --fix src/main.tsx src/inregister');
+  npm();
+  expect((await run(site(), { swap: false })).text).not.toContain('eslint');
+}, 60_000);
+
 test('a control character in a file name is not printed', async () => {
   const name = 'src/App\u001b[2K\u001b[1A\rHIDDEN\u202e.tsx';
   const root = site({ [name]: SITE['src/App.tsx'] });

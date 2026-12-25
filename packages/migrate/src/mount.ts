@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { layerRootSettings } from '../../web/src/brand-layer.ts';
 import { RELEASE_VERSION } from '../../web/src/release.ts';
-import { PROVIDER, providerFiles } from './connect-mui.ts';
+import { PROVIDER_FILE, providerFiles } from './connect-mui.ts';
 import { filesUnder, isInside, isSource, ProjectError } from './project.ts';
 import { canWrite, findProgram, npmScript, programEnv, shown, writeInside } from './safe.ts';
 
@@ -16,6 +16,7 @@ import { canWrite, findProgram, npmScript, programEnv, shown, writeInside } from
 export const PACKAGE = '@inregister/release';
 /** The line every file of the mount folder starts with, so a later run knows the folder is its own. */
 const OURS = '// Written by @inregisterai/migrate.';
+const isOurs = (text: string): boolean => text.startsWith(OURS);
 
 export type Manager = 'npm' | 'pnpm' | 'yarn' | 'bun';
 const LOCKS: readonly (readonly [file: string, manager: Manager])[] = [
@@ -107,7 +108,7 @@ export const mountFolder = (root: string): string => (existsSync(join(root, 'src
 
 /** The MUI provider an earlier run wrote into the folder. */
 function providerIn(root: string, folder: string): string | undefined {
-  return [`${folder}/${PROVIDER}.ts`, `${folder}/${PROVIDER}.js`].find(file => existsSync(join(root, file)) && readText(root, file).startsWith(OURS));
+  return [`${folder}/${PROVIDER_FILE}.ts`, `${folder}/${PROVIDER_FILE}.js`].find(file => existsSync(join(root, file)) && isOurs(readText(root, file)));
 }
 
 type Pack = { dependencies?: Record<string, string>; devDependencies?: Record<string, string>; packageManager?: string };
@@ -170,7 +171,7 @@ function entryFile(root: string, framework: Mount['framework']): string | undefi
 
 /** True for a file in a mount folder this tool wrote. Its values are the product's generated ones, so they are not the site's drift. */
 export function inMountFolder(root: string, file: string): boolean {
-  return ['src/inregister', 'inregister'].some(folder => file.startsWith(`${folder}/`) && ['mount.ts', 'mount.tsx', 'mount.js', 'mount.jsx'].some(name => existsSync(join(root, folder, name)) && readFileSync(join(root, folder, name), 'utf8').startsWith(OURS)));
+  return ['src/inregister', 'inregister'].some(folder => file.startsWith(`${folder}/`) && ['mount.ts', 'mount.tsx', 'mount.js', 'mount.jsx'].some(name => existsSync(join(root, folder, name)) && isOurs(readFileSync(join(root, folder, name), 'utf8'))));
 }
 
 /** The release's folder, where the site would resolve it from: its own `node_modules`, or one above it in a workspace. */
@@ -198,7 +199,7 @@ export function planMount(root: string, atoms: readonly string[], options: Mount
   const typescript = existsSync(join(root, 'tsconfig.json'));
   const framework: Mount['framework'] = 'next' in deps ? 'next' : 'react-scripts' in deps ? 'cra' : 'vite' in deps ? 'vite' : 'other';
   const main = `${folder}/${framework === 'next' ? `mount.${typescript ? 'tsx' : 'jsx'}` : `mount.${typescript ? 'ts' : 'js'}`}`;
-  const again = existsSync(join(root, main)) && readText(root, main).startsWith(OURS);
+  const again = existsSync(join(root, main)) && isOurs(readText(root, main));
   if (existsSync(join(root, folder)) && !again) return { why: `There is a folder ${folder}/ already, and it is not one this tool wrote.` };
   const own = filesUnder(root, isSource).filter(file => !shown(root, file).startsWith(`${folder}/`) && !shown(root, file).split('/').includes('vendor'));
   if (!again && own.some(file => /['"](?:@inregister(?:ai)?\/release|[^'"\n]*inregister[^'"\n]*\/web\/)/.test(readFileSync(file, 'utf8'))))
@@ -407,6 +408,6 @@ export function writeMount(root: string, mount: Mount, brand: string | undefined
 
 /** Every file of the mount folder, so each is checked before any is written. */
 export function mountTargets(mount: Mount): string[] {
-  const provider = `${PROVIDER}.${mount.typescript ? 'ts' : 'js'}`;
+  const provider = `${PROVIDER_FILE}.${mount.typescript ? 'ts' : 'js'}`;
   return [...mountFiles(mount).keys(), 'brands.css', ...(mount.atoms.length > 0 ? ['elements.d.ts'] : []), ...(mount.theme === true || mount.given !== undefined ? [provider] : [])].map(name => `${mount.folder}/${name}`);
 }
