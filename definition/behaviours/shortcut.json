@@ -1,7 +1,7 @@
 {
   "name": "shortcut",
   "kind": "behaviour",
-  "purpose": "Gives a button a keyboard shortcut, such as Ctrl or Command K to open a search. The keys press the button from anywhere on the page, so the shortcut does what the button does and nothing more. It always holds Mod, Control, Alt or Meta, so a key typed on its own does nothing. It leaves a person typing in a field alone, does nothing while the button is behind a dialog or a drawer, and tells assistive tools the keys.",
+  "purpose": "Gives a button a keyboard shortcut, such as Ctrl or Command K to open a search. The keys press the button from anywhere on the page, so the shortcut does what the button does and nothing more. It always holds Mod, Control, Alt or Meta, so a key typed on its own does nothing. With Mod, Control or Meta it also works while a person types in a field, but for the keys a field uses itself (A, C, V, X, Y, Z, B, I, U, the arrows, Backspace, Delete and Enter) and a key the field has taken; with Alt alone it leaves a field be. The same keys close the dialog or drawer the button opened. Behind any other dialog or drawer it does nothing. It tells assistive tools the keys.",
   "aliases": ["keyboard-shortcut", "hotkey", "keybinding", "command-k", "accelerator", "aria-keyshortcuts"],
   "targets": { "web": "../../packages/web/src/behaviours/shortcut.ts" },
   "attachesTo": ["button"],

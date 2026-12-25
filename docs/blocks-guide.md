@@ -465,7 +465,7 @@ Put `shortcut` on the button that does the thing. The keys press that button, so
 { "button": { "label": "#search.open", "behaviours": [{ "shortcut": { "keys": "Mod+K" } }], "on press": { "open": "search" } } }
 ```
 
-`Mod` is Control, or Command on a Mac. One of Mod, Control, Alt or Meta is needed (IR159, WCAG 2.1.4). The keys do nothing while a person types in a field or while the button is behind a dialog or drawer. The button says them in `aria-keyshortcuts`; show them to people who can see with the `key` atom or in the button's words.
+`Mod` is Control, or Command on a Mac. One of Mod, Control, Alt or Meta is needed (IR159, WCAG 2.1.4). With Mod, Control or Meta the keys also work while a person types in a field, but for the keys a field uses itself (A, C, V, X, Y, Z, B, I, U, the arrows, Backspace, Delete and Enter) and a key the field has taken. With Alt alone they leave a field be. Pressed again, they close the dialog or drawer the button opened; behind any other one they do nothing. The button says them in `aria-keyshortcuts`; show them to people who can see with the `key` atom or in the button's words.
 
 ### A side column of a set width
 

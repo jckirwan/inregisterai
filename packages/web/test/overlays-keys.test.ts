@@ -133,18 +133,43 @@ describe('code', () => {
 });
 
 describe('the shortcut behaviour', () => {
-  test('presses its button from the page, says its keys, and leaves a field and a lone letter alone', async () => {
+  test('presses its button from the page or a field, says its keys, and leaves a lone letter alone', async () => {
     const page = await open();
     expect(await page.getAttribute('button:has-text("Open search")', 'aria-keyshortcuts')).toBe('Control+K Meta+K');
     await page.keyboard.press('k');
     await page.focus('ir-text-field[name=other] input');
-    await page.keyboard.press('Control+k');
     await rest(page);
     expect(await opened(page)).toEqual([]);
-    await run(page, 'document.activeElement.blur()');
     await page.keyboard.press('Control+k');
     await rest(page);
     expect(await opened(page)).toEqual(['search']);
+    await page.close();
+  }, 30_000);
+
+  test('closes the window its button opened, from a field inside it', async () => {
+    const page = await open();
+    for (const first of ['keys', 'a press']) {
+      if (first === 'keys') await page.keyboard.press('Control+k');
+      else await press(page, 'Open search');
+      await rest(page);
+      await page.focus(FIELD);
+      await page.keyboard.press('Control+k');
+      await rest(page);
+      expect(await opened(page)).toEqual([]);
+    }
+    await page.close();
+  }, 30_000);
+
+  test('leaves a field its own keys, a key the field took, Alt and AltGr', async () => {
+    const page = await open();
+    await page.focus('ir-text-field[name=other] input');
+    const send = (init: string): Promise<boolean> =>
+      run(page, `(() => { const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ${init} }); document.activeElement.dispatchEvent(event); return event.defaultPrevented; })()`);
+    expect(await send(`key: 'k', ctrlKey: true, altKey: true, modifierAltGraph: true`)).toBe(false);
+    await run(page, `document.activeElement.addEventListener('keydown', event => event.preventDefault(), { once: true })`);
+    await send(`key: 'k', ctrlKey: true`);
+    await rest(page);
+    expect(await opened(page)).toEqual([]);
     await page.close();
   }, 30_000);
 
