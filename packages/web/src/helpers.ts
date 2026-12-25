@@ -259,12 +259,13 @@ const pageSize = (size: unknown): number => {
 };
 
 /** The pages of a long list: the runs of page numbers that are drawn, and whether a gap sits before and after the middle run. */
-function pageRuns(current: number, count: number): { first: number[]; middle: number[]; last: number[]; gapStart: boolean; gapEnd: boolean } {
+function pageRuns(current: number, count: number, run: 4 | 5): { first: number[]; middle: number[]; last: number[]; gapStart: boolean; gapEnd: boolean } {
   const range = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from + 1) }, (_, index) => from + index);
-  // Seven places once there are more pages than that, so the row keeps its width as the person moves.
-  if (count <= 7) return { first: range(1, count), middle: [], last: [], gapStart: false, gapEnd: false };
-  if (current <= 4) return { first: range(1, 5), middle: [], last: [count], gapStart: false, gapEnd: true };
-  if (current >= count - 3) return { first: [1], middle: [], last: range(count - 4, count), gapStart: true, gapEnd: false };
+  // `run` is how many pages an end shows. With five there are seven places once there are more pages than that, so the row
+  // keeps its width as the person moves. With four every page is shown up to five.
+  if (count <= (run === 5 ? 7 : 5)) return { first: range(1, count), middle: [], last: [], gapStart: false, gapEnd: false };
+  if (current < run) return { first: range(1, run), middle: [], last: [count], gapStart: false, gapEnd: true };
+  if (current > count - run + 1) return { first: [1], middle: [], last: range(count - run + 1, count), gapStart: true, gapEnd: false };
   return { first: [1], middle: [current - 1, current, current + 1], last: [count], gapStart: true, gapEnd: true };
 }
 
@@ -340,7 +341,7 @@ export const HELPERS = {
     spend(8 * base.length);
     // The label is the number itself: the page shows it through a formatter, so a language with its own digits writes them (0067).
     const link = (page: number): { key: string; label: number; to: string } => ({ key: String(page), label: page, to: `${base}${page}` });
-    const runs = pageRuns(current, count);
+    const runs = pageRuns(current, count, Number(args['run']) === 4 ? 4 : 5);
     switch (args['part']) {
       case 'first':
         return runs.first.map(link);

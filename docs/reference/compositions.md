@@ -1047,6 +1047,7 @@ Page links made from a number of pages and the page being shown, with previous a
 | `arrows` | any | `words`, `icon-only`, `icon-only-narrow` | no | What previous and next show. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default. |
 | `settled` | boolean |  | no | False while count may still answer an older question, as while the next page of a list loads. Left out, true. A current past the count raises past only while it is true. |
 | `keepends` | boolean |  | no | Keep the places of previous and next where they are not there, at the first and the last page, drawn as a dimmed symbol that is not a link. Left out, they are not drawn. |
+| `run` | any | `4`, `5` | no | How many pages an end shows: with 4, the first pages are 1 2 3 4, a gap and the last, and every page shows up to five. Left out, 5, and the row keeps seven places. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |

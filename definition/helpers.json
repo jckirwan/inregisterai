@@ -141,7 +141,7 @@
     ]
   },
   "page-window": {
-    "purpose": "The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.",
+    "purpose": "The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. With run 4, an end shows four pages and not five (1 2 3 4, a gap, the last), every page is shown up to five, and the row is one place shorter at the ends than in the middle. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.",
     "takes": {
       "type": "object",
       "properties": {
@@ -149,12 +149,16 @@
         "part": {
           "description": "Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off."
         },
+        "run": { "description": "How many pages an end shows: 4 or 5. Left out, 5." },
         "to": { "description": "The address of a page, with its number put after it, such as /list?page=." }
       },
       "required": ["count", "part", "to"]
     },
     "returns": {},
     "cases": [
+      { "value": 3, "args": { "count": 10, "part": "first", "run": 4, "to": "/p?page=" }, "gives": [{ "key": "1", "label": 1, "to": "/p?page=1" }, { "key": "2", "label": 2, "to": "/p?page=2" }, { "key": "3", "label": 3, "to": "/p?page=3" }, { "key": "4", "label": 4, "to": "/p?page=4" }] },
+      { "value": 9, "args": { "count": 10, "part": "last", "run": 4, "to": "/p?page=" }, "gives": [{ "key": "7", "label": 7, "to": "/p?page=7" }, { "key": "8", "label": 8, "to": "/p?page=8" }, { "key": "9", "label": 9, "to": "/p?page=9" }, { "key": "10", "label": 10, "to": "/p?page=10" }] },
+      { "value": 4, "args": { "count": 10, "part": "middle", "run": 4, "to": "/p?page=" }, "gives": [{ "key": "3", "label": 3, "to": "/p?page=3" }, { "key": "4", "label": 4, "to": "/p?page=4" }, { "key": "5", "label": 5, "to": "/p?page=5" }] },
       {
         "value": 1,
         "args": { "count": 5, "part": "first", "to": "/p?page=" },

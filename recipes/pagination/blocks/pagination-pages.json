@@ -27,6 +27,7 @@
       "type": "boolean",
       "description": "Keep the places of previous and next where they are not there, at the first and the last page, drawn as a dimmed symbol that is not a link. Left out, they are not drawn."
     },
+    "run?": { "enum": [4, 5], "description": "How many pages an end shows: with 4, the first pages are 1 2 3 4, a gap and the last, and every page shows up to five. Left out, 5, and the row keeps seven places." },
     "tap?": "scale:tap",
     "size?": "scale:size",
     "tracking?": "scale:tracking"
@@ -81,6 +82,7 @@
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",
+                      "run": "@props.run",
                       "part": "previous-off",
                       "to": "@props.to"
                     },
@@ -96,6 +98,7 @@
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",
+                      "run": "@props.run",
                       "part": "previous",
                       "to": "@props.to"
                     },
@@ -110,6 +113,7 @@
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",
+                      "run": "@props.run",
                       "part": "first",
                       "to": "@props.to"
                     },
@@ -123,6 +127,7 @@
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",
+                      "run": "@props.run",
                       "part": "gap-start",
                       "to": "@props.to"
                     },
@@ -137,6 +142,7 @@
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",
+                      "run": "@props.run",
                       "part": "middle",
                       "to": "@props.to"
                     },
@@ -150,6 +156,7 @@
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",
+                      "run": "@props.run",
                       "part": "gap-end",
                       "to": "@props.to"
                     },
@@ -164,6 +171,7 @@
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",
+                      "run": "@props.run",
                       "part": "last",
                       "to": "@props.to"
                     },
@@ -178,6 +186,7 @@
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",
+                      "run": "@props.run",
                       "part": "next",
                       "to": "@props.to"
                     },
@@ -193,6 +202,7 @@
                     "each": {
                       "@props.current": "page-window",
                       "count": "@props.count",
+                      "run": "@props.run",
                       "part": "next-off",
                       "to": "@props.to"
                     },
