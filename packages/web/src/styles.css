@@ -1383,6 +1383,10 @@ input[type='range'][data-ir-disabled] {
  * A text field with things in its box (`start` and `end`): the box does what the input's own edge does elsewhere, by the
  * input's state. The ring is the box's while the field itself has keyboard focus; a button in the box keeps its own.
  */
+/* The box has the height, at any density, so the input in it fills it and asks for none of its own. */
+[data-ir-field-box] > input {
+  min-block-size: 0 !important;
+}
 [data-ir-field-box]:has(> input:focus-visible) {
   border-color: var(--color-line-strong);
   outline: var(--tier-border-width) solid var(--color-text);

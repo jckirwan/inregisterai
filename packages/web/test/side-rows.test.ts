@@ -313,3 +313,18 @@ describe('a box that takes the rest, and a side that stays', () => {
     expect(height).toBeLessThan(700);
   });
 });
+
+describe('a field with an icon at its start', () => {
+  test.each(['', 'compact', 'regular'])('is as tall as one without, at density "%s", in every brand', async density => {
+    const field = (slots?: Record<string, unknown>, more = {}) => use('text-field', { name: 'q', kind: 'search', ...(density === '' ? {} : { density }), ...more }, { label: 'Find' }, slots);
+    const icon = { start: [use('icon', { name: 'search' })] };
+    const page = await open([field(), field(icon), use('stack', {}, {}, { items: [field({}, { labelunseen: true }), field(icon, { labelunseen: true })] })]);
+    for (const brand of definition.manifest.brands) {
+      await page.evaluate(id => document.querySelector('[data-brand]')?.setAttribute('data-brand', id), brand);
+      const tall = await page.$$eval('ir-text-field', all => all.map(one => one.getBoundingClientRect().height));
+      expect(tall[1]! - tall[0]!, brand).toBeCloseTo(0, 0);
+      expect(tall[3]! - tall[2]!, brand).toBeCloseTo(0, 0);
+    }
+    await page.close();
+  });
+});

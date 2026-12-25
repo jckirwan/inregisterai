@@ -2,7 +2,7 @@
   "name": "row",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Places blocks side by side when there is room, and stacks them when there is not. A row on a wide screen that is a stack on a phone is narrow stack: below 24rem of its own width each item takes a full line. With overlap small pictures sit partly over each other, such as the people on a task.",
+  "purpose": "Places blocks side by side when there is room, and stacks them when there is not. A row on a wide screen that is a stack on a phone is narrow stack: below 24rem of its own width each item takes a full line. With overlap small pictures sit partly over each other, such as the people on a task. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.",
   "aliases": [
     "hstack",
     "truncate-beside-icon",

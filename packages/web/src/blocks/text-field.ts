@@ -163,6 +163,9 @@ export class IrTextField extends IrBlock {
       }
     }
     if (this.#box.parentElement !== this) this.append(this.#box);
+    // The box is the field a person sees, so a density step is its height. The base sets it on the input, which the box holds.
+    const step = this.scaleStep('density', '');
+    this.#box.className = step === '' ? BOX : `${BOX} ir-density-${step}`;
   }
 
   /** A floating label rests in the field and lifts onto its border while the field has focus or words. A label above the field does not move. */
