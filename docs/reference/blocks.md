@@ -59,7 +59,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [outside-link](#outside-link) | atom | Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. |
 | [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. |
 | [placeholder](#placeholder) | atom | A grey shape that stands in for content still loading. |
-| [progress](#progress) | atom | How far along a task is. |
+| [progress](#progress) | atom | How far along a task is. How tall its bar is comes from the brand setting --meter-height. |
 | [quote](#quote) | atom | A quotation, with its source. |
 | [radio](#radio) | atom | One choice out of a few. Radios with the same name work as a set. With look card it is a card to pick, such as a theme with a small picture of it above its name. |
 | [ratio-box](#ratio-box) | atom | Keeps a fixed shape, such as 16 by 9. |
@@ -1684,11 +1684,11 @@ A grey shape that stands in for content still loading.
 
 ### progress
 
-How far along a task is.
+How far along a task is. How tall its bar is comes from the brand setting --meter-height.
 
 - **Level:** atom
 - **Web element:** `<ir-progress>`, exported as `IrProgress`
-- **Other names:** `progress-bar`
+- **Other names:** `progress-bar`, `progress-height`, `thin-progress-bar`, `linear-progress`
 - **Drawn by:** web
 - **Control:** `<progress>`, made once and kept
 - **Defined in:** `definition/atoms/progress.json`
