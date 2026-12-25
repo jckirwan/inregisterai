@@ -53,10 +53,13 @@ export function startServer() {
     port: 0,
     hostname: '127.0.0.1',
     async fetch(request) {
-      const path = new URL(request.url).pathname;
-      const body = (await request.json()) as Seen['body'];
+      const { pathname: path, searchParams } = new URL(request.url);
+      const byGet = request.method === 'GET';
+      const body = (byGet ? { query: searchParams.get('query') ?? '', variables: JSON.parse(searchParams.get('variables') ?? '{}') } : await request.json()) as Seen['body'];
       seen.push({ path, method: request.method, headers: Object.fromEntries(request.headers), body });
       const errors = (code?: string): string => JSON.stringify({ errors: [{ message: INSIDE, ...(code === undefined ? {} : { extensions: { code } }) }] });
+      // GraphQL over HTTP allows no mutation by GET.
+      if (byGet && /(?:^|\})\s*mutation\b/.test(body.query)) return answer(405, 'text/plain', INSIDE);
       if (path === '/down') return answer(503, 'text/plain', INSIDE);
       if (path === '/page') return answer(200, 'text/html', `<p>${INSIDE}</p>`);
       if (path === '/broken') return answer(200, 'application/json', `{ ${INSIDE}`);

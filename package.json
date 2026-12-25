@@ -48,6 +48,7 @@
     "ajv": "^8.20.0",
     "axios": "^1.23.0",
     "graphql": "^17.1.0",
+    "graphql-ws": "^6.5.0",
     "lucide-static": "^1.90.0",
     "modern-normalize": "^3.0.1",
     "ofetch": "^1.5.1",

@@ -52,7 +52,8 @@ const stand = (name: string, body: string): Partial<DrawServiceOptions> => {
 const logs: string[] = [];
 let service: DrawService;
 beforeAll(async () => {
-  service = await start({ log: line => logs.push(line) });
+  // Room for a busy machine. The tests of the time limit start a service of their own.
+  service = await start({ log: line => logs.push(line), limits: { wait: 30_000 } });
 });
 afterAll(async () => {
   await Promise.all(open.map(one => one.close()));

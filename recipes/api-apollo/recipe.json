@@ -5,6 +5,6 @@
   "matches": [{ "library": "@apollo/client", "importFrom": "@apollo/client" }],
   "parity": null,
   "reason": "It sends calls and draws nothing, so there is nothing to measure.",
-  "files": ["connector.ts"],
-  "notes": "Every query and mutation is no-cache with query deduplication off. Put statusLink first in the link chain. Subscriptions are not covered. Tested with Apollo Client 4; not with urql."
+  "files": ["connector.ts", "live.ts"],
+  "notes": "Every query and mutation is no-cache with query deduplication off. Put statusLink first in the link chain. Subscriptions keep a call live with live.ts. Tested with Apollo Client 4; not with urql."
 }

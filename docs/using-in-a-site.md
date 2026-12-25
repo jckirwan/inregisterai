@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.14.0 to dist/release/ with 69 atoms.
+Wrote InRegisterAi 0.15.0 to dist/release/ with 69 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -40,16 +40,18 @@ A site can keep the release in its own folder (say `vendor/inregister`) or insta
 
 ## From npm
 
-The release is published as `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
+**Not published yet.** Until it is, make the package yourself, as below, or keep the release in your site's own folder.
+
+The release's npm name is `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
 
 ```sh
-npm install --save-exact @inregister/release@npm:@inregisterai/release@0.14.0
+npm install --save-exact @inregister/release@npm:@inregisterai/release@0.15.0
 ```
 
 pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --exact`) take the same spec. It leaves this in `package.json`:
 
 ```json
-"@inregister/release": "npm:@inregisterai/release@0.14.0"
+"@inregister/release": "npm:@inregisterai/release@0.15.0"
 ```
 
 So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
@@ -299,7 +301,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.14.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.15.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
@@ -422,6 +424,35 @@ createGateway({
 - `send` adds the token, so the connector never holds one. It sends nothing more once the visitor has signed out. It goes only to the API's own address, with the call's own method (`GET` or `POST` for a call that names only its API), and it stops working when the call ends. For a `site-token` API it sends only `GET`, so a GraphQL service must answer reads by `GET`. The connector is made anew for each call, so make the tool's client inside it.
 - The registry's own gateway takes no connectors. Mount your own for these calls.
 - Ready connectors are the [API recipes](recipes.md#api-and-sign-in-recipes).
+
+### A call that stays live
+
+A backend may send its data as it changes, with a GraphQL subscription or a socket of its own. Your tool keeps the connection, signs in and connects again. You only say what it heard, by the name of a call you already have ([0098](decisions/0098-a-call-may-stay-live.md)):
+
+```ts
+import { createContractLayer } from '@inregister/release/core';
+import type { LiveCall } from '@inregister/release/core';
+
+const orders: LiveCall = (input, sink) => {
+  const events = new EventSource(`/api/orders/live?shop=${encodeURIComponent(String(input.shop))}`);
+  let lost = false;
+  events.onmessage = message => sink.next(JSON.parse(message.data)); // the whole new answer
+  events.onerror = () => (lost = true);
+  events.onopen = () => {
+    if (lost) sink.changed(); // something was missed: ask the call again
+    lost = false;
+  };
+  return () => events.close();
+};
+
+createContractLayer({ client, ...contract, live: { 'orders.list': orders } });
+```
+
+- Pages and the definition stay as they are. The answer goes into the one cache, so everything that shows the call changes together.
+- `sink.next(answer)` takes the whole answer, checked against what the call `returns`. `sink.next(last => answer)` makes the next from the last, for a message that holds one change. `sink.changed()` asks the call again.
+- The stream is open while a page shows the answer, one for each input. It ends when the last part of a page showing it goes.
+- It is for a call that reads. A call about the signed-in visitor, or one whose token the gateway adds, is refused: let the backend say its data changed, with `changes` on the call.
+- For GraphQL subscriptions, copy `live.ts` from the `api-graphql` or `api-apollo` [recipe](recipes.md#api-and-sign-in-recipes).
 
 ## Following a registry live
 

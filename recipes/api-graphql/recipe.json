@@ -2,9 +2,9 @@
   "name": "api-graphql",
   "kind": "api",
   "purpose": "Sends contract calls to a GraphQL server over plain fetch: one document for each call name, the input as variables. Needs no library.",
-  "matches": [{ "library": "graphql", "importFrom": "graphql" }],
+  "matches": [{ "library": "graphql", "importFrom": "graphql" }, { "library": "graphql-ws", "importFrom": "graphql-ws" }],
   "parity": null,
   "reason": "It sends calls and draws nothing, so there is nothing to measure.",
-  "files": ["connector.ts"],
-  "notes": "Always POST, following GraphQL over HTTP. Errors and partial data are refusals with a status; the server's error text is never on the thrown error. Subscriptions and file uploads are not covered. A site with Apollo Client uses api-apollo instead."
+  "files": ["connector.ts", "live.ts"],
+  "notes": "POST, or GET with useGet for an API that is only read, following GraphQL over HTTP. Errors and partial data are refusals with a status; the server's error text is never on the thrown error. Subscriptions keep a call live with live.ts and the site's own graphql-ws client. File uploads are not covered. A site with Apollo Client uses api-apollo instead."
 }

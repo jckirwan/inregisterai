@@ -1,7 +1,6 @@
 # api-apollo
 
-Sends contract calls through the site's own Apollo Client 4. Copy `connector.ts` into the site.
-Every query and mutation is `no-cache`, so the contract's cache stays the only one. Your link chain still runs.
+Sends contract calls through the site's own Apollo Client 4. Copy `connector.ts` into the site. Every query and mutation is `no-cache`, so the contract's cache stays the only one. Your link chain still runs.
 
 ## Register it
 
@@ -27,18 +26,27 @@ const client = createClient({ baseUrl, settings, connectors: { shop } });
 
 ## The call card
 
-A GraphQL call names its API and says whether it reads. It has no method and no path.
-The document says what is done. The API is in `contract/apis.json`, also when it is your own backend.
+A GraphQL call names its API and says whether it reads. It has no method and no path. The document says what is done. The API is in `contract/apis.json`, also when it is your own backend.
 
 ```json
 "books.one": { "purpose": "One book.", "backend": { "api": "shop", "reads": true }, "takes": { "id": "string" }, "returns": { "id": "string", "title": "string" } }
 ```
 
+## A call that stays live
+
+A subscription says when there is a newer answer to a call you already have. Copy `live.ts` too. Apollo's link holds the connection, its sign-in and its reconnecting.
+
+```ts
+// socket is the graphql-ws client you gave to GraphQLWsLink
+const live = apolloLive({ client: apollo, socket, calls: { 'books.one': { document: BOOK_SUBSCRIPTION, pick: data => data['book'] } } });
+const layer = createContractLayer({ client, ...contract, live });
+```
+
+Say what a message holds: `pick` for the whole new answer, `change` for one change to the last one, neither for "something changed", which asks the call again. The stream is open while a page shows the answer. After a lost connection the call is asked again, since messages were missed. It is not for a call about the signed-in visitor, or an API whose token the gateway adds: use `changes` on the call.
+
 ## What is refused
 
-HTTP failures keep their status (`ServerError`). GraphQL errors (`CombinedGraphQLErrors`) with a success status take it
-from `extensions.code` (400, 401, 403, 404), else 502. Partial data is refused unless the call says `partial: true`.
-The thrown error never holds the server's error text; your error link can still log it.
+HTTP failures keep their status (`ServerError`). GraphQL errors (`CombinedGraphQLErrors`) with a success status take it from `extensions.code` (400, 401, 403, 404), else 502. Partial data is refused unless the call says `partial: true`. The thrown error never holds the server's error text; your error link can still log it.
 
 ## Before and after
 
@@ -51,19 +59,12 @@ const book = await client.call('books.one', { id });
 
 ## Move over one call at a time
 
-Screens you have not moved keep `useQuery` and Apollo's cache. The two do not share answers, so after a moved mutation,
-refetch the old queries that show the same data, and the other way round.
-Calls to the same API with no document yet can go to `otherwise`, any other connector.
+Screens you have not moved keep `useQuery` and Apollo's cache. The two do not share answers, so after a moved mutation, refetch the old queries that show the same data, and the other way round. Calls to the same API with no document yet can go to `otherwise`, any other connector.
 
 ## Delete at the end
 
-The `useQuery` and `useMutation` hooks, type policies and cache updates, `ApolloProvider` and `@apollo/client/react`.
-Keep the client, its links and the documents.
-For an API with a `session` source, the connector is given to your server's gateway, with the client's `HttpLink` sending
-with the gateway's `send`. [api-graphql](../api-graphql/README.md#with-a-signed-in-visitor) shows how. Put no token in page code.
+The `useQuery` and `useMutation` hooks, type policies and cache updates, `ApolloProvider` and `@apollo/client/react`. Keep the client, its links and the documents. For an API with a `session` source, the connector is given to your server's gateway, with the client's `HttpLink` sending with the gateway's `send`. [api-graphql](../api-graphql/README.md#with-a-signed-in-visitor) shows how. Put no token in page code. For an API with the site's own token, make the `HttpLink` with `useGETForQueries: true`: the gateway sends only `GET` with one.
 
 ## urql
 
-Untested: urql is not installed here and nothing was run against it. This recipe does not take a urql client. urql has
-a cache of its own, and `network-only` still writes to it. The simple path is `api-graphql` with the same documents
-(`print(document)`), passing your token-adding code as its `fetch`.
+Untested: urql is not installed here and nothing was run against it. This recipe does not take a urql client. urql has a cache of its own, and `network-only` still writes to it. The simple path is `api-graphql` with the same documents (`print(document)`), passing your token-adding code as its `fetch`.

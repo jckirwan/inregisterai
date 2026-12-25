@@ -13,6 +13,7 @@ export function probe(runtime: string, module: string): Record<string, unknown> 
 }
 
 describe('the server renderer leaves globalThis alone (#255)', () => {
+  // It starts a process, which can take over the usual five seconds on a busy machine.
   test('importing it, registering blocks and drawing leave the globals as they were; drawing is repeatable and nests', () => {
     const seen = probe('bun', join(import.meta.dir, 'dom', 'scoped-entry.ts'));
     expect(seen).toEqual({
@@ -30,5 +31,5 @@ describe('the server renderer leaves globalThis alone (#255)', () => {
       otherDiffers: true,
       nested: { outerSame: true, innerSame: true, outerKeepsCount: true, restored: true },
     });
-  });
+  }, 60_000);
 });

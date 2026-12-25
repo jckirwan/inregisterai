@@ -9,6 +9,7 @@ import { collectFields } from './fields.ts';
 import { inputOf } from './input.ts';
 import { createCache } from './cache.ts';
 import type { Cache, QueryHandle } from './cache.ts';
+import type { LiveCall } from './live.ts';
 import { createAddressKeeper } from './address-bar.ts';
 import type { AddressHost } from './address-bar.ts';
 import { createActivation } from './activation.ts';
@@ -84,6 +85,11 @@ export interface ContractLayerOptions {
   readonly plan?: Plan;
   /** Follows a live key, so the backend can say a call's data changed. Returns the way to stop. See `followRegistry`. */
   readonly follow?: (key: string, onSignal: () => void) => () => void;
+  /**
+   * A site's own streams, by call name, such as a GraphQL subscription (0098). Each says when there is a newer answer to
+   * its call. For a call that reads, and not one about the visitor or one whose token the gateway adds.
+   */
+  readonly live?: Readonly<Record<string, LiveCall>>;
   /** Each owner's code, loaded when the owner activates. From the generated `owners.ts`. */
   readonly modules?: Readonly<Record<string, () => Promise<unknown>>>;
   /** Where each owner's code is fetched from, so a page can warm it. */
@@ -184,6 +190,16 @@ export interface ContractLayer {
 
 export function createContractLayer(options: ContractLayerOptions): ContractLayer {
   const { actions, calls = {}, maps = {} } = options;
+  for (const name of Object.keys(options.live ?? {})) {
+    const call = Object.hasOwn(calls, name) ? calls[name] : undefined;
+    if (call === undefined) throw new Error(`"live" names the call "${name}", which the contract does not have.`);
+    if (call.backend.reads !== true && call.backend.method !== 'GET') throw new Error(`"live" names the call "${name}", which does not read. Only an answer that is shown can stay live.`);
+    const named = call.backend.api;
+    const api = named !== undefined && options.apis !== undefined && Object.hasOwn(options.apis, named) ? options.apis[named] : undefined;
+    if (named !== undefined && api === undefined) throw new Error(`"live" names the call "${name}", whose API "${named}" the layer was not given. Give it "apis" from the contract, so it can see whose token the API takes.`);
+    if (call.visitor === true && api?.session === undefined) throw new Error(`"live" names the call "${name}", which is about the visitor. A stream could outlive them. Leave it out, and let the backend say the data changed with "changes" on the call.`);
+    if (api?.session !== undefined) throw new Error(`"live" names the call "${name}", whose token only the gateway holds, so the page cannot open its stream. Leave it out, and let the backend say the data changed with "changes" on the call.`);
+  }
   // The names were typed when the client was generated. Here each is checked against the contract's list before it is used.
   const given = options.client as AnyCall | undefined;
   // A call through the gateway that answers 401 means the visitor is signed out: the gateway already refreshed once (0060).
@@ -224,7 +240,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   // storage or /live (0060). Every write goes through this one store, so this one guard holds for all of them.
   const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(visitor === undefined ? next : visitor.screen(next)) };
   let plan = options.plan ?? fallbackPlan(options);
-  const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }) });
+  const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }), ...(options.live === undefined ? {} : { live: options.live }) });
   // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
   // store, nor written over in storage, before the gateway says who is signed in.
   visitor = createVisitor({ apis: options.apis, calls, slices: options.state, store: state, cache: () => cache, client, keepAs, ...(options.sessionWait === undefined ? {} : { wait: options.sessionWait }) });
