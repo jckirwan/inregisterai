@@ -443,9 +443,10 @@ function checkPointers(id: string, tokens: Tokens, shared: Tokens, out: Problem[
 /** A colour of the data palette, without its words colour. */
 const DATA_COLOUR = /^--data-\d+$/;
 
-/** The floor as this brand draws it: a setting left unset gives way to the one it follows, or the floor does not apply. */
+/** The floor as this brand draws it: a setting left unset gives way to the one it follows, which may be unset too, or the floor does not apply. */
 function drawnFloor(floor: Floor, tokens: Tokens, shared: Tokens): Floor | undefined {
-  const name = (setting: string): string | undefined => (resolveToken(setting, tokens, shared) === 'initial' ? ownValue(floor.unset, setting) : setting);
+  const name = (setting: string | undefined, steps = 0): string | undefined =>
+    setting !== undefined && steps < 4 && resolveToken(setting, tokens, shared) === 'initial' ? name(ownValue(floor.unset, setting), steps + 1) : setting;
   const text = name(floor.text);
   const on = name(floor.on);
   return text === undefined || on === undefined ? undefined : { ...floor, text, on };

@@ -53,6 +53,13 @@ describe('IR136: settings that go together on one use', () => {
     expect(codes(checkPage([button({ badgetone: 'danger' })]))).toEqual(['IR136']);
   });
 
+  test('a frame round an icon alone needs the icon and the button look, and round needs the frame (issue 375)', () => {
+    expect(codes(checkPage([outside({ look: 'button', icon: 'next', iconframe: 'square', round: 'round' })]))).toEqual([]);
+    expect(codes(checkPage([outside({ icon: 'next', iconframe: 'square' })]))).toEqual(['IR136']);
+    expect(codes(checkPage([outside({ look: 'button', round: 'round' })]))).toEqual(['IR136']);
+    expect(codes(checkPage([button({ round: 'round' })]))).toEqual(['IR136']);
+  });
+
   test('two settings that fight are refused', () => {
     const problems = checkPage([outside({ look: 'button', cardhover: 'action' })]);
     expect(codes(problems)).toEqual(['IR136']);

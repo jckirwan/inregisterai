@@ -56,7 +56,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [number-field](#number-field) | atom | A field for a number. |
 | [option](#option) | atom | One choice inside a select, a list of suggestions or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a combobox it is a row: the words typed so far are drawn heavier, and the chosen one has a tick. |
 | [option-group](#option-group) | atom | A named group of options, such as buttons or ticks, that a listbox, a menu or a pick-one behaviour can sit on. It lays its options out one under another or side by side, and a screen reader says its name when focus enters it. It is a group until a behaviour tells it otherwise: the behaviour sets its role, and the group never takes it back. It holds no choice of its own and moves no focus. |
-| [outside-link](#outside-link) | atom | Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. For an icon as the whole link, such as a source code mark, write icon and show icon-only, with no picture: the label still names it. |
+| [outside-link](#outside-link) | atom | Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. For an icon as the whole link, such as a source code mark, write icon and show icon-only, with no picture: the label still names it. A round one is look button with iconframe square, and round set to round where the brand's buttons are not. |
 | [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. A site's code opens and closes it by the same handle: overlayStack().open('<handle>') and .close('<handle>'). |
 | [placeholder](#placeholder) | atom | A grey shape that stands in for content still loading. |
 | [progress](#progress) | atom | How far along a task is. How tall its bar is comes from the brand setting --meter-height. |
@@ -213,7 +213,7 @@ A short label that marks a status or a role.
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `dashed` | boolean |  | no | Draws the badge's edge dashed, such as for a draft. It is drawn at least as thick as the brand's rule, so a brand with no badge edge still shows the dashes. |
-| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
+| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `variant` | any | `shadcn.secondary`, `shadcn.destructive`, `shadcn.outline` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
@@ -324,11 +324,11 @@ Shows that something is loading.
 
 ### button
 
-Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge.
+Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon.
 
 - **Level:** atom
 - **Web element:** `<ir-button>`, exported as `IrButton`
-- **Other names:** `btn`, `large-button`, `call-to-action-button`, `cta-button`, `set-width-button`, `red-count`, `notification-count`, `fixed-width-search-button`, `search-button-with-key-hint`, `grey-button`, `secondary-button`
+- **Other names:** `btn`, `large-button`, `call-to-action-button`, `cta-button`, `set-width-button`, `red-count`, `notification-count`, `fixed-width-search-button`, `search-button-with-key-hint`, `grey-button`, `secondary-button`, `bell-with-a-count`, `icon-button-with-a-badge`, `round-icon-button`
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -344,7 +344,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
+| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -356,18 +356,19 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
 | `done` | boolean |  | no | Marks a step or task that is done: the brand's check symbol takes the place of an icon, and donelabel is said after the words. In a list with the steps look the check stands in place of the step's number. |
 | `iconalone` | boolean |  | no | With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, give it an iconframe. |
-| `iconframe` | any | `square`, `padded` | no | Shows only the icon, in a frame of its own; the label stays as the name a screen reader says, and with no label nothing is drawn. square is at least the tap size each way with the second space step all round, as a close button is; with the text emphasis it is the bare symbol, with no fill and no edge, and under a pointer a wash of its own colour as strong as the brand's --symbol-hover-wash. padded is the tap height with room to the sides, as an icon button in a toolbar is, and less room at the compact density. |
+| `iconframe` | any | `square`, `padded` | no | Shows only the icon, in a frame of its own; the label stays as the name a screen reader says, and with no label nothing is drawn. square is at least the tap size each way with the second space step all round, as a close button is; with the text emphasis it is the bare symbol, with no fill and no edge, and under a pointer a wash of its own colour as strong as the brand's --symbol-hover-wash. padded is the tap height with room to the sides, as an icon button in a toolbar is, and less room at the compact density. Disabled, its reason is not drawn beside it: it is heard with the button, and shown in a box on focus, under a resting pointer or on a touch press. |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `move` | any | `up`, `down` | no | Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. The reorder behaviour listens for it. Give icon or move, not both. |
 | `fieldheight` | boolean |  | no | Draws the button at the brand's field height instead of its button height, so a button drawn as a field, such as the trigger of a select, stands at the height of the text fields beside it. Not for the text emphasis. |
 | `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
 | `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default. |
-| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself. For a pager's arrows on the first and last page, use the pagination recipe with keepends, which needs no reason. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason: beside it, or for a button drawn as its icon alone, such as a pager's end arrow, in a box shown on focus, under a pointer or on a touch press. Not for a save under way: while the action a press runs is running, the button waits by itself. For a pager's arrows on the first and last page, use the pagination recipe with keepends, which needs no reason. |
 | `dashed` | boolean |  | no | Draws a second button's edge dashed, in its edge colour, such as a button that adds another item. Only for the secondary emphasis. |
 | `padded` | boolean |  | no | Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis. |
-| `badgecount` | number |  | no | A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as "Columns, 2 hidden". With 0 nothing is shown. It looks as a badge does; badgetone gives the count alone a step of the washes, such as danger for a red count, so a status badge keeps the brand's look. |
-| `badgetone` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
+| `badgecount` | number |  | no | A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as "Columns, 2 hidden". With 0 nothing is shown. With iconframe it sits over the corner of the icon and covers a quarter of it at most. It looks as a badge does; badgetone gives the count alone a step of the washes, such as danger for a red count, so a status badge keeps the brand's look. |
+| `badgetone` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step. |
 | `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
@@ -386,7 +387,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 - `badgecount` needs `badgelabel`. A number alone does not say what it counts.
 - `badgetone` needs `badgecount`. It colours a count, so there must be one.
 - `badgelabel` needs `badgecount`. The words are heard after a count, so there must be one.
-- `badgecount` cannot go with `iconframe`. A button drawn as its icon alone has no room for a count.
+- `round` needs `iconframe`. It shapes the frame of an icon alone. Other buttons take the brand's own corners.
 - `iconplace` needs `icon`. It places an icon, so it needs one.
 - `iconalone` needs `icon`. With only the icon shown, there must be an icon to show.
 - `move` needs `iconframe`. The move symbol is drawn alone, so it needs a frame to sit in.
@@ -428,7 +429,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 | `label` | plain | yes | What the button says. |
 | `donelabel` | plain | no | What a screen reader says after the words of a done button, such as "Done". |
 | `badgelabel` | plain | no | What a screen reader hears after the count, such as 'hidden'. |
-| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
+| `reason` | plain | no | Why the control is disabled. Read out with it, and shown beside it, or on focus, hover or a touch press when only its icon is drawn. |
 
 **Events**
 
@@ -1133,7 +1134,7 @@ A small symbol, drawn in one colour. For a symbol in several colours, such as a 
 
 - **Level:** atom
 - **Web element:** `<ir-icon>`, exported as `IrIcon`
-- **Other names:** `glyph`, `svg`, `icon-circle`, `icon-in-a-circle`, `filled-icon`, `stat-icon`
+- **Other names:** `glyph`, `svg`, `icon-circle`, `icon-in-a-circle`, `filled-icon`, `stat-icon`, `solid-icon-tile`, `icon-tile`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
 - **Defined in:** `definition/atoms/icon.json`
@@ -1146,13 +1147,17 @@ A small symbol, drawn in one colour. For a symbol in several colours, such as a 
 | `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Draws the symbol in the colour of a message's tone, a brand setting. With no name it draws the tone's own symbol, so a tone never rests on colour alone. Left out, or none, the symbol is in the colour of the words around it, and a name is needed (IR173). |
 | `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `framed` | boolean |  | no | Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message, a figure or an empty page. wash fills it with a brand colour, and the frame's size is the brand's --icon-frame-size. |
-| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
+| `framed` | boolean |  | no | Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message, a figure or an empty page. wash fills it with a tint or, with solid, one flat fill of the action colour (action follows the brand's action wash, which may run to a second colour), fill with a full data colour, and the frame's size is the brand's --icon-frame-size. |
+| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid` | no |  |
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `wash` needs `framed: true`. The fill is the frame's, and an unframed symbol has none.
+- `fill` needs `framed: true`. The fill is the frame's, and an unframed symbol has none.
+- `fill` cannot go with `wash`. Both fill the frame.
+- `fill` cannot go with `icontone`. A data fill brings its own colour for the symbol, held readable on it.
 - `icontone` cannot go with `tone`. Both set the colour of the symbol, so the order of the CSS would decide which one shows. Use tone for a message's colour, or icontone for a step of the tone scale.
 
 **Words**
@@ -1315,7 +1320,7 @@ Goes to another page.
 | `currenticon` | string (icon) |  | no | The icon drawn in place of icon while the link is the current one (aria-current), by name from the brand's icon set, such as the filled form of the same symbol. Give it with icon. |
 | `badgecount` | number |  | no | A count shown in a badge at the end of the link, or right after its words as badgeplace says, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as "Inbox 3 unread". With 0 nothing is shown. |
 | `badgeplace` | any | `end`, `words` | no | Where the count sits: at the end of the line, as in a side navigation, or right after the words. The default is end. |
-| `badgetone` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
+| `badgetone` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
 
@@ -1564,11 +1569,11 @@ A named group of options, such as buttons or ticks, that a listbox, a menu or a 
 
 ### outside-link
 
-Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. For an icon as the whole link, such as a source code mark, write icon and show icon-only, with no picture: the label still names it.
+Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. For an icon as the whole link, such as a source code mark, write icon and show icon-only, with no picture: the label still names it. A round one is look button with iconframe square, and round set to round where the brand's buttons are not.
 
 - **Level:** atom
 - **Web element:** `<ir-outside-link>`, exported as `IrOutsideLink`
-- **Other names:** `external-link`, `server-route-link`, `download-link`, `link-button`, `iconalone`, `icon-only-outside-link`
+- **Other names:** `external-link`, `server-route-link`, `download-link`, `link-button`, `iconalone`, `icon-only-outside-link`, `round-icon-link`, `social-link`
 - **Drawn by:** web
 - **Control:** `<a>`, made once and kept
 - **Defined in:** `definition/atoms/outside-link.json`
@@ -1597,6 +1602,8 @@ Goes to an address on another site, or to one this site serves that has no page 
 | `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `show` | any | `words`, `icon-only` | no | With icon-only only the icon is seen. The words are still required, and a screen reader still reads them, so the link keeps its name. The link stays the brand's tap size. Words is the default. |
+| `iconframe` | any | `square`, `padded` | no | With the button look, shows only the icon, in the frame a button's iconframe draws; the label stays as the name a screen reader says. square is at least the tap size each way, so it is a circle where its corners are round. padded is the tap height with room to the sides. |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none. |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
@@ -1614,6 +1621,11 @@ Goes to an address on another site, or to one this site serves that has no page 
 - `tone` cannot go with `underline: none`. A toned link keeps its line, so colour alone never marks it (WCAG 1.4.1).
 - `show: icon-only` needs `icon`. With the words hidden and no icon, nothing would be seen.
 - `cardhover: action` cannot go with `look: button`. The action colour would paint over the button's own colours.
+- `iconframe` needs `icon`. It frames an icon, so it needs one.
+- `iconframe` needs `look: button`. The frame is a button's, so only the button look has it.
+- `iconframe` cannot go with `show`. The frame already shows the icon alone.
+- `iconframe` cannot go with `density`. The frame has a height of its own.
+- `round` needs `iconframe`. It shapes the frame of an icon alone.
 - `newwindowmark` needs `opens`. Only a link that opens a new window has the mark.
 - `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
 - `underline: none` needs `weight: bold` or `weight: heavy`. With no line under it, a link must still be marked by more than colour, so its words are drawn bold or heavier (WCAG 1.4.1).
@@ -2368,7 +2380,7 @@ A label. Without anything inside it is a plain filled chip. With a fill it takes
 | `edge` | any | `line`, `none` | no | Whether a filled tag has an edge. None takes it off, and is allowed only with a fill: a data fill is held at 3:1 against the page, so the fill still marks the tag. Line is the default. |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
+| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
@@ -2630,11 +2642,11 @@ A button that stays pressed or not pressed. It is also a star, favourite or book
 | `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `pressedtone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `pressedwash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
+| `pressedwash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid` | no |  |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
-| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason: beside it, or with iconalone in a box shown on focus, under a pointer or on a touch press. Not for a save under way: while the action a press runs is running, the button waits by itself. |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
+| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `iconalone` | boolean |  | no | With true and an icon, given by name or placed in it, only the icon shows. The label stays as the name a screen reader says, so it is still required. At the compact density, or with a tap step, the button is then a square of that height with no room round the icon, for a mark in a long list: never under 24px in any brand. |
 | `variant` | any | `shadcn.ghost` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
@@ -2657,7 +2669,7 @@ A button that stays pressed or not pressed. It is also a star, favourite or book
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the button says. |
-| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
+| `reason` | plain | no | Why the control is disabled. Read out with it, and shown beside it, or on focus, hover or a touch press when only its icon is drawn. |
 
 **Slots:** `content`
 

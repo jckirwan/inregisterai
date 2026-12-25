@@ -1,6 +1,6 @@
 # 0103. Where a disabled button's reason shows, when there is no room for it
 
-**Status:** Proposed. Nothing is built.
+**Status:** Proposed. Choice 2 is built, 2026-12-26, in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
 **Box:** Components: atoms (`button`, `toggle-button`)
 
 ## Context
@@ -22,3 +22,12 @@ A pager is already served. The `pagination` recipe with `keepends` draws a quiet
 
 - 0024's "shown beside it" would hold for buttons with words, and become "shown on request" for a button with only its icon.
 - A person who cannot hover, focus or press would not see it. A dashed edge still marks the button as off.
+
+## As built
+
+- The box is drawn as a tooltip's note is, with the brand's `--tip-*` settings, in the browser's top layer. It opens under the button, since a tooltip opens above it.
+- Focus and a touch press show it at once. A resting pointer shows it after `--tip-wait`. It stays while the button has focus, or while the pointer is on the button or the box. Escape closes it, and so does a press elsewhere. A box opened by touch stays after the finger lifts.
+- It is any focus, not only keyboard focus. That is the more open of the two, and the record did not say.
+- `iconalone` counts only with an icon to show. `toggle-button` does the same with `iconalone`.
+- `--reason-place` does not move it.
+- A disabled icon button that a site already draws loses the line under it and shows the box in its place.

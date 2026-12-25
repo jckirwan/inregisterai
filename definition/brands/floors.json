@@ -821,6 +821,13 @@
     "why": "A section filled with the action colour holds words."
   },
   {
+    "text": "--wash-solid-text",
+    "on": "--wash-solid",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A tile, a label or a section filled with the solid wash holds a symbol or words."
+  },
+  {
     "text": "--wash-scrim-text",
     "on": "--wash-scrim",
     "min": 4.5,
@@ -858,6 +865,22 @@
     "kind": "text",
     "unset": { "--tab-selected-surface": "--highlight-surface" },
     "why": "The chosen tab's words must be readable on what is behind them: the page, the highlight of a pill or a track, or its own fill."
+  },
+  {
+    "text": "--tab-underline-text",
+    "on": "--tab-underline-surface",
+    "min": 4.5,
+    "kind": "text",
+    "unset": { "--tab-underline-text": "--tab-selected-text" },
+    "why": "The chosen tab's words must be readable on the fill an underlined row gives it."
+  },
+  {
+    "text": "--tab-underline-text",
+    "on": "--tab-underline-surface",
+    "min": 4.5,
+    "kind": "text",
+    "unset": { "--tab-underline-surface": "--tab-selected-surface", "--tab-selected-surface": "--color-surface" },
+    "why": "The chosen tab's words in an underlined row must be readable on what is behind them: the page, or the fill of the chosen tab."
   },
   {
     "text": "--pages-current-edge",

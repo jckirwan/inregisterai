@@ -935,6 +935,14 @@
     "purpose": "Which way the action wash runs to --wash-action-end: to bottom (the default), to right, to bottom right or to bottom left.",
     "default": "to bottom"
   },
+  "--wash-solid": {
+    "purpose": "The fill of the solid wash: one flat colour, for a small filled part such as an icon's tile, beside an action wash that runs to a second colour. Words on it use --wash-solid-text, at least 4.5 against it. The default is the action colour.",
+    "default": "var(--color-action)"
+  },
+  "--wash-solid-text": {
+    "purpose": "The words and symbols on the solid wash. At least 4.5 against --wash-solid. The default is the surface colour.",
+    "default": "var(--color-surface)"
+  },
   "--wash-scrim-color": {
     "purpose": "The colour of the scrim, the layer between a picture and the words over it. Solid. What a scrim holds that has a surface of its own, such as a field or a filled button's words, takes it. The default is black.",
     "default": "#000000"
@@ -1544,7 +1552,15 @@
     "default": "initial"
   },
   "--tab-selected-surface": {
-    "purpose": "The fill behind the chosen tab, in every look of tabs, such as a near-black one with --tab-selected-text set light. The highlight surface keeps the menu rows and the links. Left unset, a pill is filled with --highlight-surface, a tab in a track with the page's surface, and an underlined tab has no fill. The words of the chosen tab must reach 4.5 on it, and its focus ring is drawn in their colour.",
+    "purpose": "The fill behind the chosen tab, in every look of tabs (an underlined row may have its own, --tab-underline-surface), such as a near-black one with --tab-selected-text set light. The highlight surface keeps the menu rows and the links. Left unset, a pill is filled with --highlight-surface, a tab in a track with the page's surface, and an underlined tab has no fill. The words of the chosen tab must reach 4.5 on it, and its focus ring is drawn in their colour.",
+    "default": "initial"
+  },
+  "--tab-underline-surface": {
+    "purpose": "The fill behind the chosen tab of an underlined row alone, so pills and a track may be filled with --tab-selected-surface while an underlined tab is not: set it to transparent. Left unset, it is --tab-selected-surface. The words of that tab must reach 4.5 on it.",
+    "default": "initial"
+  },
+  "--tab-underline-text": {
+    "purpose": "The colour of the chosen tab's words in an underlined row alone, such as dark words on the page beside light words on a filled pill. At least 4.5 on what is behind them. Left unset, it is --tab-selected-text.",
     "default": "initial"
   },
   "--table-head-surface": {

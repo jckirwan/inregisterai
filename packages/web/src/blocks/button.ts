@@ -25,14 +25,14 @@ export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
  * A button drawn as its symbol alone (`iconframe: square` with the text emphasis), such as a close button: no fill and no edge,
  * the symbol in the text colour, and under a pointer a wash of its own colour, as much as the brand's `--symbol-hover-wash`.
  */
-const BARE_SYMBOL = 'ir:ir-focus ir:ir-motion-colour ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-transparent ir:text-ir-ink ir:hover:bg-[color-mix(in_oklab,currentColor_var(--symbol-hover-wash),transparent)]';
+export const BARE_SYMBOL = 'ir:ir-focus ir:ir-motion-colour ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-transparent ir:text-ir-ink ir:hover:bg-[color-mix(in_oklab,currentColor_var(--symbol-hover-wash),transparent)]';
 
 /**
  * The room round an icon shown alone (`iconframe`). `square`: at least the tap size each way, with the second space step all
  * round, as a close button has. `padded`: the tap height, with the fourth space step to the sides and the second above and
  * below, or the third to the sides at the compact density, as a toolbar's icon button has.
  */
-const ICON_FRAMES = ['square', 'padded'] as const;
+export const ICON_FRAMES = ['square', 'padded'] as const;
 
 /** The ways `move` points: the product's own symbol for moving an item one place, which `reorder` listens for. */
 const MOVES = ['up', 'down'] as const;
@@ -41,6 +41,8 @@ const MOVES = ['up', 'down'] as const;
  * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `size`, `weight`, `tone`, `wash`, `outline`, `face`, `tracking`, `leading`, `case`, `icon`, `iconplace`, `iconsize`, `icontone`, `badgetone`, `cardhover`, `reach`, `fieldheight`, `arrow`, `submits`, `disabled`. Text slots: `label`, `reason`, `badgelabel`. Event: `press`.
  * With `done` and `donelabel`, it is a done step or task: the brand's check is its icon and the words are said after the label.
  * With `badgecount` and `badgelabel`, a count stands after the words in a badge, and the button is heard as "Columns, 2 hidden".
+ * With `iconframe` the count sits over the corner of the icon. Drawn as its icon alone and disabled, it says why on request (0103).
+ * `round` is a step of the round scale for the frame of `iconframe`, such as a circle in a brand whose buttons are square.
  *
  * `size`, `weight`, `tone` and `face` are steps of the brand's size, weight, tone and face scales. Without them the words take the brand's button size, weight and face, and the colour of their emphasis. A `tone` is held readable on the page's surfaces, so it is not drawn on a filled button; it replaces the words' colour in every state, so use it for a button drawn as a field, such as a select's.
  * A `text` button has no padding to its sides. At the compact density it has none above and below either, so it is the
@@ -70,7 +72,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round'] as const;
 
   declare label: string;
   declare density: string;
@@ -103,6 +105,7 @@ export class IrButton extends IrBlock {
   declare badgetone: string;
   declare done: string;
   declare donelabel: string;
+  declare round: string;
 
   #button: HTMLButtonElement | undefined;
   #named = false;
@@ -255,6 +258,12 @@ export class IrButton extends IrBlock {
     return badge;
   }
 
+  /** Drawn as its icon alone it has no room for a line of words, so a disabled one says why on request (0103). */
+  protected override get reasonOnRequest(): boolean {
+    if (this.getAttribute('move') === null && (this.getAttribute('icon') ?? '') === '') return false;
+    return this.flag('iconalone') || ICON_FRAMES.some(one => one === this.getAttribute('iconframe'));
+  }
+
   /** The button inside, made once with its listener and kept: a redraw puts the same one back (0053). */
   #control(): HTMLButtonElement {
     if (this.#button !== undefined && this.#button.parentElement !== this) this.inner('button');
@@ -290,7 +299,7 @@ export class IrButton extends IrBlock {
     const button = this.#control();
     button.type = this.flag('submits') ? 'submit' : 'button';
     const emphasis = this.scaleStep('emphasis', '');
-    const look = this.looks(['weight', 'tone', 'wash', 'outline', 'shadow']);
+    const look = this.looks(['weight', 'tone', 'wash', 'outline', 'shadow', 'round']);
     if (frame === 'square') {
       const bare = emphasis === 'text';
       button.className = `${bare ? BARE_SYMBOL : `${BUTTON_LOOK} ${this.emphasisClass()}`} ir:relative ir:min-h-ir-tap ir:min-w-ir-tap ir:p-ir-2 ${look}`.replace(/\s+/g, ' ').trim();
@@ -304,9 +313,13 @@ export class IrButton extends IrBlock {
     if (move === 'up') icon.classList.add('ir:rotate-180');
     // The label is the button's name, as the close and icon buttons named theirs: nothing else is drawn to be read.
     button.setAttribute('aria-label', this.getAttribute('label') ?? '');
+    // A count sits over the corner of the icon: its bottom and its start are at the middle of the button, so it covers a quarter
+    // of the icon at most whatever either's size, and a longer count grows away from the icon.
+    const badge = this.#counted(button);
+    badge?.classList.add('ir:absolute', 'ir:bottom-1/2', 'ir:start-1/2');
     this.#icon = icon;
     this.#nameByLabel(button);
-    button.replaceChildren(icon);
+    button.replaceChildren(icon, ...(badge === undefined ? [] : [badge]));
     this.#hold.paint();
   }
 }

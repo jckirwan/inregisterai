@@ -124,7 +124,7 @@ export class IrStack extends IrBlock {
     const look = this.choice('look', LOOKS, 'none');
     const wash = this.scaleStep('wash', '');
     // A clear wash has no fill for words or a field to be drawn on, so it has nothing to hand them.
-    const asked = this.flag('washwords') && wash !== '' && wash !== 'clear';
+    const asked = wash === 'solid' || (this.flag('washwords') && wash !== '' && wash !== 'clear');
     const swapped = wash === 'action' ? FILLED_SWAPS : wash === 'scrim' ? SCRIM_SWAPS : asked ? washSwaps(wash) : undefined;
     const surface = this.scaleStep('surface', '');
     // The step is a variable that does not pass down, so what the stack holds keeps its own shadow.

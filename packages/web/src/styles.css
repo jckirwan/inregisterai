@@ -607,14 +607,15 @@
 
 /*
  * The chosen tab's words keep their colour under a pointer and the keyboard. On a fill of its own (`--tab-selected-surface`)
- * its ring takes the words' colour too: the mix is of none of the fill, so it is nothing while the fill is unset.
+ * its ring takes the words' colour too: the mix is of none of the fill, so it is nothing while the fill is unset. An underlined
+ * row names a fill and words of its own first (0116), which the brand stylesheet hands it.
  */
 @utility ir-tab-chosen {
-  background-color: var(--tab-selected-surface, var(--ir-tab-fill, transparent));
-  --ir-tab-ring: color-mix(in srgb, var(--tab-selected-surface) 0%, var(--tab-selected-text));
-  &:hover,
-  &:focus-visible {
-    color: var(--tab-selected-text);
+  --ir-tab-own: var(--ir-tab-line-fill, var(--tab-selected-surface));
+  background-color: var(--ir-tab-own, var(--ir-tab-fill, transparent));
+  --ir-tab-ring: color-mix(in srgb, var(--ir-tab-own) 0%, var(--ir-tab-words, var(--tab-selected-text)));
+  &[aria-selected] {
+    color: var(--ir-tab-words, var(--tab-selected-text));
   }
   &:focus-visible {
     outline-color: var(--ir-tab-ring, var(--color-text));

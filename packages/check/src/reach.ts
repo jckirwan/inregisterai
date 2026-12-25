@@ -126,7 +126,15 @@ function checkHandle(visit: Visit, used: Card, handle: string, settings: unknown
     }
   }
   // Settings that fight on the part (IR136): what the composition wrote, with what the use sets. Only new fights are said.
-  const literal = Object.fromEntries(Object.entries(part.props ?? {}).filter(([, value]) => !isBind(value)));
+  // A setting the composition only hands on, such as `@props.badgecount`, is what this use gives for it.
+  const literal = Object.fromEntries(
+    Object.entries(part.props ?? {}).flatMap(([name, value]): [string, unknown][] => {
+      if (!isBind(value)) return [[name, value]];
+      const from = Object.keys(value).length === 1 ? /^props\.([^.]+)$/.exec(String(value.$bind))?.[1] : undefined;
+      const given = from === undefined ? undefined : ownValue(node.props, from);
+      return given === undefined ? [] : [[name, given]];
+    }),
+  );
   const before = new Set(togetherProblems(block as BlockCard, { ...part, props: literal }, at, card.name).map(problem => problem.message));
   for (const problem of togetherProblems(block as BlockCard, { ...part, props: { ...literal, ...valid } }, at, card.name)) {
     if (!before.has(problem.message)) out.push({ ...problem, where: problem.where.replace(`${at}.props.`, `${at}.`) });

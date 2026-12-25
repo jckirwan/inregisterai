@@ -20,7 +20,7 @@
   ],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What a screen reader says. Required, because nothing else names it." },
-    "reason": { "shape": "plain", "required": false, "purpose": "Why the control is disabled. Shown beside it and read out with it." }
+    "reason": { "shape": "plain", "required": false, "purpose": "Why the control is disabled. Read out with it, and shown on focus, hover or a touch press." }
   },
   "events": { "press": { "type": "object", "properties": {}, "required": [] } },
   "composition": [
