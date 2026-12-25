@@ -153,7 +153,7 @@ describe('blocks take a step, and write a class for it', () => {
   test('a heading takes a step, and the old display switch still draws display', () => {
     has('heading', 'ir-size-figure', 'ir-tone-danger');
     lacks('heading', /^ir:text-ir-size-heading/);
-    expect(seen['headingDisplayFlag']).toContain('ir:text-balance');
+    expect(seen['headingDisplayFlag']).toContain('ir:[text-wrap:var(--display-wrap)]');
     // At display size every rank draws at the brand's display size, not a share of it (#135).
     for (const rank of ['1', '2', '3', '4']) expect(seen[`headingDisplay${rank}`]).toContain('ir:text-[length:var(--display-size)]');
     expect(seen['headingDefault']).toContain('ir:text-ir-size-heading');
