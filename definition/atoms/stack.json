@@ -2,7 +2,7 @@
   "name": "stack",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Places blocks one under another. With surface it is drawn on a surface of its own, such as a dark side bar with inverse: words, links, lines, icons and buttons inside read on it, as in a drawer with the same surface. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end.",
+  "purpose": "Places blocks one under another. With surface it is drawn on a surface of its own, such as a dark side bar with inverse: words, links, lines, icons and buttons inside read on it, as in a drawer with the same surface. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A main part inset beside a side bar is a stack with surface, round, padding and push last-down in a column with height screen and padding, as the blocks guide shows. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end.",
   "aliases": [
     "vstack",
     "column",
@@ -16,7 +16,9 @@
     "sidebar-surface",
     "sticky-sidebar",
     "full-height-side",
-    "side-bar-without-line"
+    "side-bar-without-line",
+    "inset-panel",
+    "sidebar-inset"
   ],
   "targets": { "web": "../../packages/web/src/blocks/stack.ts" },
   "control": "self",

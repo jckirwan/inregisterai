@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- The blocks guide says how to draw a main part inset beside a side bar, with blocks as they are, and `find` leads to it (#375).
 - Fixed: the current item of a `stack` with `look: rail` is filled and marked as in the open side bar, in place of only muted, which on an icon alone read as faded (#375).
 - The count on a `link` takes `badgetone`, a step of the wash scale (#375).
 - `date-field` and `time-field` take `paddingblock` and `size`, and the `combobox` recipe takes them too, so they stand as tall as a `text-field` (#375).

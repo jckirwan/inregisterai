@@ -480,6 +480,26 @@ Put `shortcut` on the button that does the thing. The keys press that button, so
 ] } }
 ```
 
+### A main part inset beside a side bar
+
+A page ground, and on it one rounded panel that fills what is left beside the side bar, with room round it. It is stacks and a row, with no new setting. The outer stack is the ground (`surface: raised`, so set the brand's `--color-raised` apart from `--color-surface`). The row holds the side bar and a column with `height: screen` and `padding`, which is the room round the panel. The panel is a `stack` with `surface`, `round`, `padding` and `push: last-down`, which makes it fill the column. Put what it shows in one stack and a `spacer` after it: the push moves the last thing to the bottom, and the spacer takes that place. Give the page `"frame": "plain"`, or the frame's padding is added round all of it.
+
+```json
+{ "stack": { "surface": "raised", "height": "screen", "gap": 0, "children": [
+  { "row": { "narrow": "keep", "grow": "second", "align": "stretch", "gap": 0, "children": [
+    { "stack": { "look": "side", "edge": "none", "height": "stays", "screens": "lg", "children": [{ "link": { "to": "/how-it-works", "label": "#prefs.profile" } }] } },
+    { "stack": { "height": "screen", "padding": 2, "children": [
+      { "stack": { "surface": "page", "round": "card", "padding": 4, "push": "last-down", "children": [
+        { "stack": { "children": [{ "heading": { "level": 1, "text": "#prefs.profile" } }] } },
+        { "spacer": {} }
+      ] } }
+    ] } }
+  ] } }
+] } }
+```
+
+Below the `lg` screen size the side bar is not shown, and the panel takes the whole width. Put a `drawer` with the same links in the panel for those screens.
+
 ## A button named by a label above it
 
 A menu that picks a sort order can show only its value. Give the button, or the `menu` recipe, a `field`, and put a `field-label` with the same `for` above it.
