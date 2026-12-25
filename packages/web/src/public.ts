@@ -50,6 +50,8 @@ export { inputOf, pageInputs } from './contract/input.ts';
 export { isSafeAddress, pictureAddressProblem } from './address.ts';
 export type { ContentPicture } from './blocks/image.ts';
 export { followRegistry } from './follow.ts';
+export { followBrand } from './follow-brand.ts';
+export type { FollowBrandOptions, ReadSetting } from './follow-brand.ts';
 export { adoptInstalled, checkStylesheets, installBlocksStylesheet, pageWideRules, stylesheetMode } from './stylesheet.ts';
 export type { StylesheetMode, StylesheetOptions, StylesheetRoot } from './stylesheet.ts';
 export { addressText, claimId, handleId } from './handles.ts';

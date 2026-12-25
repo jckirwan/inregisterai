@@ -140,19 +140,22 @@ export function readMuiThemes(file: string, text: string): MuiTheme[] {
   return out;
 }
 
-/** The brand setting each theme value stands for. */
-const COLOUR_MAP: readonly (readonly [path: string, setting: string])[] = [
-  ['palette.primary.main', '--color-action'],
-  ['palette.secondary.main', '--color-accent'],
-  ['palette.error.main', '--color-danger'],
-  ['palette.success.main', '--color-success'],
-  ['palette.warning.main', '--color-warning'],
-  ['palette.text.primary', '--color-text'],
-  ['palette.text.secondary', '--color-muted'],
-  ['palette.text.disabled', '--color-disabled'],
-  ['palette.background.default', '--color-surface'],
-  ['palette.background.paper', '--color-raised'],
-  ['palette.divider', '--color-line'],
+/** The brand setting each theme value stands for, and the kind of value it is. `connect-mui.ts` reads it the other way. */
+export const THEME_PATHS: readonly (readonly [path: string, setting: string, kind: 'colour' | 'font' | 'corner' | 'size'])[] = [
+  ['palette.primary.main', '--color-action', 'colour'],
+  ['palette.secondary.main', '--color-accent', 'colour'],
+  ['palette.error.main', '--color-danger', 'colour'],
+  ['palette.success.main', '--color-success', 'colour'],
+  ['palette.warning.main', '--color-warning', 'colour'],
+  ['palette.text.primary', '--color-text', 'colour'],
+  ['palette.text.secondary', '--color-muted', 'colour'],
+  ['palette.text.disabled', '--color-disabled', 'colour'],
+  ['palette.background.default', '--color-surface', 'colour'],
+  ['palette.background.paper', '--color-raised', 'colour'],
+  ['palette.divider', '--color-line', 'colour'],
+  ['typography.fontFamily', '--font-body', 'font'],
+  ['shape.borderRadius', '--radius-control', 'corner'],
+  ['typography.fontSize', '--text-body', 'size'],
 ];
 
 /** A colour written the plain way. Nothing that could close a rule or start a comment is ever written into a stylesheet. */
@@ -168,17 +171,14 @@ export const plainPath = (path: string): string => path.replace(/[\r\n]/g, ' ').
 export function themeSettings(theme: MuiTheme): ThemeSetting[] {
   const out: ThemeSetting[] = [];
   const from = (path: string): string => `createTheme ${path} in ${plainPath(theme.file)}`;
-  for (const [path, setting] of COLOUR_MAP) {
+  for (const [path, setting, kind] of THEME_PATHS) {
     const value = theme.values.get(path);
-    if (typeof value !== 'string' || !PLAIN_COLOUR.test(value) || parseColour(value) === undefined) continue;
-    out.push({ setting, value: value.trim(), from: from(path) });
+    let written: string | undefined;
+    if (kind === 'colour') written = typeof value === 'string' && PLAIN_COLOUR.test(value) && parseColour(value) !== undefined ? value.trim() : undefined;
+    else if (kind === 'font') written = typeof value === 'string' && PLAIN_FONT.test(value) ? value.trim() : undefined;
+    else if (typeof value === 'number' && (kind === 'corner' ? value >= 0 : value > 0)) written = px(value);
+    if (written !== undefined) out.push({ setting, value: written, from: from(path) });
   }
-  const family = theme.values.get('typography.fontFamily');
-  if (typeof family === 'string' && PLAIN_FONT.test(family)) out.push({ setting: '--font-body', value: family.trim(), from: from('typography.fontFamily') });
-  const radius = theme.values.get('shape.borderRadius');
-  if (typeof radius === 'number' && radius >= 0) out.push({ setting: '--radius-control', value: px(radius), from: from('shape.borderRadius') });
-  const size = theme.values.get('typography.fontSize');
-  if (typeof size === 'number' && size > 0) out.push({ setting: '--text-body', value: px(size), from: from('typography.fontSize') });
   return out;
 }
 
