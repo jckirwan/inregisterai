@@ -165,7 +165,7 @@ describe('divider looks and a row that grows any item (#72)', () => {
 
 describe('columns proportions, sticky column and a container that fills (#75)', () => {
   test('a proportion sets two columns and a column may stick below a sticky bar', () => {
-    expect(seen.columns.split).toContain('ir:md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]');
+    expect(seen.columns.split).toContain('ir:md:grid-cols-(--ir-split)');
     expect(seen.columns.split).toContain('ir:md:*:first:sticky');
     // The class reads the bar's height through a name set on the columns element, so a site's own class of the same name does not.
     expect(seen.columns.split).toContain('ir:md:*:first:top-(--ir-stick-top)');

@@ -1,0 +1,77 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import type { Browser, Page } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
+import { loadDefinition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+
+/** Side bars and small rows (issue 375): a narrow rail, a side bar with no line, a count beside the words, a disclosure's icon and arrow, and column splits. */
+
+const ROOT = join(import.meta.dir, '..', '..', '..');
+const definition = loadDefinition(join(ROOT, 'definition'));
+
+let browser: Browser;
+let server: ReturnType<typeof Bun.serve>;
+let out: string;
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), 'side-rows-'));
+  const built = Bun.spawnSync(['bun', 'build', join(ROOT, 'tools', 'keys', 'entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
+  if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+  const atoms = await blocksStylesheet(join(import.meta.dir, '..', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder)));
+  const sheets: Record<string, string> = { '/atoms.css': atoms, '/brand.css': brandStylesheet(definition) };
+  server = Bun.serve({
+    port: 0,
+    fetch: request => {
+      const url = new URL(request.url);
+      if (url.pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
+      const sheet = sheets[url.pathname];
+      if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
+      return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Changed</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brand.css"></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } });
+    },
+  });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+  server?.stop(true);
+  rmSync(out, { recursive: true, force: true });
+}, 30_000);
+
+
+async function open(composition: readonly unknown[], extra: Record<string, unknown> = {}, width = 1000): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width, height: 700 } });
+  await page.goto(`http://localhost:${server.port}/`);
+  await page.waitForFunction(() => Reflect.get(window, 'ready') === true);
+  await page.evaluate(card => (Reflect.get(window, 'mountPage') as (card: unknown) => void)(card), { name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition, ...extra });
+  await page.waitForTimeout(100);
+  return page;
+}
+const info = (page: Page, selector: string): Promise<unknown> => page.$$eval(selector, all => all.map(e => { const b = e.getBoundingClientRect(); const s = getComputedStyle(e); return { x: Math.round(b.x), w: Math.round(b.width), border: s.borderInlineEndWidth, weight: s.fontWeight, look: e.getAttribute('look') }; }));
+const use = (name: string, props = {}, text = {}, slots?: Record<string, unknown>) => ({ use: name, props, text, ...(slots ? { slots } : {}) });
+
+const box = async (page: Page, selector: string, n = 0) => (await page.locator(selector).nth(n).boundingBox())!;
+const words = (text: string) => use('text', {}, { text });
+
+describe('columns in a proportion', () => {
+  const columns = (props: Record<string, unknown>) => [use('columns', { gap: 0, ...props }, {}, { items: [words('one'), words('two')] })];
+  for (const [proportions, share] of [['4:3', 4 / 7], ['3:4', 3 / 7], ['5:7', 5 / 12], ['3:9', 1 / 4], ['8:4', 2 / 3], ['1:2', 1 / 3]] as const) {
+    test(`${proportions} shares the room, and is one column below the split`, async () => {
+      let page = await open(columns({ proportions }), {}, 1000);
+      expect((await box(page, 'ir-columns > ir-text')).width / (await box(page, 'ir-columns')).width).toBeCloseTo(share, 2);
+      await page.close();
+      page = await open(columns({ proportions }), {}, 390);
+      expect((await box(page, 'ir-columns > ir-text')).width).toBeCloseTo((await box(page, 'ir-columns')).width, 0);
+      await page.close();
+    });
+  }
+  test('side:rest holds the first column at the sidebar width', async () => {
+    const page = await open(columns({ proportions: 'side:rest' }), {}, 1000);
+    expect((await box(page, 'ir-columns > ir-text')).width).toBe(256);
+    await page.close();
+  });
+});

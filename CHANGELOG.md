@@ -103,6 +103,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The brand setting `--icon-frame-size`: how large the frame of a framed `icon` is, 3rem until a brand says (#375).
 - `link` takes `iconalone` for the icon alone with its words as its name, and `badgecount` with `badgelabel` for a count at its end, as `button` has (#375).
 - `link` takes `currenticon`: the icon it draws while it is the current one, such as the filled form of its symbol (#375).
+- `columns` `proportions` takes the splits of a twelve column grid (`3:9` to `9:3`) and of seven (`3:4`, `4:3`). The block writes the split, so none has a rule of its own and the atoms stylesheet is smaller (#375).
 
 ### Changed
 
