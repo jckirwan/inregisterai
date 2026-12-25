@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "Starts an action when pressed.",
-  "aliases": ["btn", "set-width-button", "fixed-width-search-button"],
+  "aliases": ["btn", "set-width-button", "red-count", "notification-count", "fixed-width-search-button"],
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
@@ -83,8 +83,9 @@
     },
     "badgecount?": {
       "type": "number",
-      "description": "A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as \"Columns, 2 hidden\". With 0 nothing is shown."
+      "description": "A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as \"Columns, 2 hidden\". With 0 nothing is shown. It looks as a badge does; badgetone gives the count alone a step of the washes, such as danger for a red count, so a status badge keeps the brand's look."
     },
+    "badgetone?": "scale:wash",
     "tap?": "scale:tap",
     "expands?": {
       "type": "boolean",
@@ -115,6 +116,7 @@
   },
   "together": [
     { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
+    { "if": "badgetone", "needs": "badgecount", "why": "It colours a count, so there must be one." },
     { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },
     { "if": "badgecount", "refuses": "iconframe", "why": "A button drawn as its icon alone has no room for a count." },
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },

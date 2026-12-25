@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `button` takes `badgetone`, a step of the washes for its count alone, such as a red count beside status badges that keep their own look (#375).
 - IR219 for an icon in an `outside-link` picture slot says to write `icon` with `show: icon-only`, and the card and `find` say the same (#375).
 - The `row` card says a text with `truncate` in the growing item is cut on one line, with `narrow: keep` to hold the row on one line (#375).
 - Fixed: a picture in a `layer` with `fit: cover`, and no ratio or maxheight, fills the layer when something beside it is taller (#375).

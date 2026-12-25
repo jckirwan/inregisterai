@@ -108,3 +108,26 @@ describe('a long truncated line in the growing item of a row', () => {
     expect(spread).toBeLessThan(2);
   });
 });
+
+describe('a count on a button with a wash of its own', () => {
+  const button = (props: Record<string, unknown>) => ({ use: 'button', props: { badgecount: 3, ...props }, text: { label: 'Alerts', badgelabel: 'new' } });
+  /** The words and the fill of each count and badge. */
+  const looks = (page: Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('ir-button button > span:last-child, ir-badge span')].map(one => {
+        const { color, backgroundColor } = getComputedStyle(one);
+        return `${color} on ${backgroundColor}`;
+      }),
+    );
+
+  test('takes the wash whatever the button is, on the page and on an inverse panel, and leaves a badge as it was', async () => {
+    const all = [button({ badgetone: 'action' }), button({ badgetone: 'action', emphasis: 'secondary' }), button({}), { use: 'badge', text: { label: 'Live' } }];
+    const page = await open([...all, { use: 'stack', props: { surface: 'inverse' }, slots: { items: all } }]);
+    const [primary, secondary, plain, badge, darkPrimary, darkSecondary] = await looks(page);
+    expect(plain).toBe(badge!);
+    expect(primary).not.toBe(badge!);
+    expect(secondary).toBe(primary!);
+    expect(darkSecondary).toBe(darkPrimary!);
+    await page.close();
+  });
+});
