@@ -362,7 +362,7 @@ Two buttons that share one save, such as a star and a pass on one row, cannot bo
 | Need | Use |
 |---|---|
 | One date in a form | `date-field`. The browser's own control: a day, a month and a year typed in their own parts, and the picker the device shows |
-| A date far from today, such as a birthday | `date-field`: the year is typed. A calendar with a month and a year to jump to is proposed in [0106](decisions/0106-a-calendar-jumps-to-a-month-and-a-year.md) and not built |
+| A date far from today, such as a birthday | `date-field`: the year is typed. A calendar with a month and a year to jump to is proposed in [0108](decisions/0108-a-calendar-jumps-to-a-month-and-a-year.md) and not built |
 | A start and an end in a form | The `date-range` recipe, with the `calendar` recipe registered beside it |
 | One day from days where some are closed | The `calendar` recipe |
 
