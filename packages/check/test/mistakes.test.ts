@@ -210,6 +210,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'button-named-by-no-label.json': ['IR118'],
   'two-fields-with-one-field.json': ['IR186'],
   'reason-place-typo.json': ['IR529'],
+  'bare-field-with-no-words.json': ['IR136'],
+  'small-field-on-a-phone.json': ['IR535'],
   'required-mark-typo.json': ['IR532'],
   'site-hsl-as-hex.json': ['IR531'],
   'resting-toggle-fill-unreadable.json': ['IR505', 'IR505'],

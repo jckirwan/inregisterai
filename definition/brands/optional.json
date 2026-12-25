@@ -1039,6 +1039,10 @@
     "purpose": "How far apart the lines of plain words are, as a number such as 1.43, when a page names no leading step. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and the words keep what the page gives.",
     "default": "initial"
   },
+  "--small-leading": {
+    "purpose": "How far apart the lines of small words are, as a plain number such as 1.43: field labels, hints, errors and reasons, and the words of a button. 1.43 is a 20px line for 14px words. A leading step on one block wins. The default, initial, leaves it unset, so small words keep the line height the page gives.",
+    "default": "initial"
+  },
   "--body-tracking": {
     "purpose": "The space added between the letters of plain words, such as 0.01em, when a page names no tracking step. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and the words keep what the page gives.",
     "default": "initial"

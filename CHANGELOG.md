@@ -4,6 +4,16 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Added
+
+- A field takes `fullwidth`: in a row it is as wide as its `maxwidth` step, such as a 250px filter, in place of only as wide as what it holds ([0117](docs/decisions/0117-looks-of-a-field-with-less-drawn.md), proposed, #375).
+- `text-field`, `text-area` and `select` take `look: bare`, with no edge and no fill at rest, for a composer in a panel or a small list of choices. The first two need a `placeholder` with it (IR136) (#375).
+- `text-field` takes `boxes`: a one-time code drawn in one box for each digit. It is still one field, so a paste, a code the phone offers and a screen reader work as before (#375).
+- `select`, `text-area` and `number-field` take `size`, by screen, as `text-field` does, and the `combobox` recipe's `size` may differ by screen. The check warns (IR535) about a field whose own size is under 16px on a phone, where an iPhone zooms in (#375).
+- `--small-leading` is the line height of field labels, hints, errors, reasons and button words, a plain number such as 1.43. Unset, nothing changes (#375).
+
 ## 0.16.0 - 2026-12-25
 
 ### Added

@@ -318,7 +318,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 
 **Words**
 

@@ -2,8 +2,8 @@
   "name": "select",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Pick one from a list. To start with nothing chosen and no words, give value \"\" and no placeholder.",
-  "aliases": ["dropdown", "picker", "empty-select", "blank-select", "nothing-selected"],
+  "purpose": "Pick one from a list. To start with nothing chosen and no words, give value \"\" and no placeholder. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as \"lede md:small\"; the check warns (IR535).",
+  "aliases": ["dropdown", "picker", "empty-select", "blank-select", "nothing-selected", "borderless-select"],
   "targets": { "web": "../../packages/web/src/blocks/select.ts" },
   "control": "select",
   "alsoMakes": {
@@ -28,9 +28,14 @@
     },
     "tap?": "scale:tap",
     "maxwidth?": "scale:maxwidth",
+    "size?": "scale:size per screen",
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does."
+    },
     "look?": {
-      "enum": ["outlined", "filled", "underlined"],
-      "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
+      "enum": ["outlined", "filled", "underlined", "bare"],
+      "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill at rest, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error."
     },
     "labelplace?": {
       "enum": ["inside", "raised"],
@@ -38,6 +43,11 @@
     }
   },
   "together": [
+    {
+      "if": "fullwidth",
+      "needs": "maxwidth",
+      "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
+    },
     { "if": "labelplace", "needs": "label", "why": "There must be words to place inside." },
     {
       "if": "label",

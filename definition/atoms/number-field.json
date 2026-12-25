@@ -2,7 +2,7 @@
   "name": "number-field",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A field for a number.",
+  "purpose": "A field for a number. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as \"lede md:small\"; the check warns (IR535).",
   "aliases": ["number-input", "numeric-stepper-input"],
   "targets": { "web": "../../packages/web/src/blocks/number-field.ts" },
   "control": "input",
@@ -24,12 +24,24 @@
     "face?": "scale:face",
     "tap?": "scale:tap",
     "maxwidth?": "scale:maxwidth",
+    "size?": "scale:size per screen",
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does."
+    },
     "look?": {
       "enum": ["outlined", "filled", "underlined"],
       "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
     },
     "paddingblock?": "scale:space"
   },
+  "together": [
+    {
+      "if": "fullwidth",
+      "needs": "maxwidth",
+      "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
+    }
+  ],
   "events": { "change": { "value": "number" } },
   "text": {
     "placeholder": {
