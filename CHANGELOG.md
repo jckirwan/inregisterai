@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- The `listbox-select` recipe takes `field`: a `field-hint` and a `field-error` for it are read with its button, and an error marks it as not valid (#375).
 - `scroll-box` takes `follow`: it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat does (#375).
 - `table` takes `stickycolumns`, 1 or 2: the first columns stay as it scrolls sideways, with the row's tint and the column heads, and a focused control is scrolled clear of them (#375).
 - A shell is drawn once: a page may write an outlet itself, a named place the site fills with its own content or another `ir-page`, with `page.place(name)` or `pagePlace` ([0106](docs/decisions/0106-a-page-keeps-a-place-for-the-sites-own-content.md), proposed, IR187, #375).

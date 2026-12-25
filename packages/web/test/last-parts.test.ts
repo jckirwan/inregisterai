@@ -116,3 +116,18 @@ describe('a scroll box that follows its end', () => {
     await page.close();
   });
 });
+
+describe('a listbox-select with a field', () => {
+  test('is read with its hint and its error, marked not valid, and keeps its name after a pick', async () => {
+    const page = await open('listbox');
+    const button = page.locator('button[role=combobox]');
+    expect(await button.getAttribute('id')).toBe('fruit');
+    expect(await button.getAttribute('aria-describedby')).toBe('fruit-hint fruit-error');
+    expect(await button.getAttribute('aria-invalid')).toBe('true');
+    await button.press('Enter');
+    await page.keyboard.press('Enter');
+    expect(await button.textContent()).toContain('apple');
+    expect(await page.getByRole('combobox', { name: 'Fruit', description: 'One a day. Pick one.' }).count()).toBe(1);
+    await page.close();
+  });
+});

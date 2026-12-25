@@ -824,6 +824,7 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `field` | string (field) |  | no | The name of the field on the page. A field-hint or a field-error with the same "for" is tied to it: read with the button, and an error marks it as not valid. It draws its own label, so it takes no field-label. |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |

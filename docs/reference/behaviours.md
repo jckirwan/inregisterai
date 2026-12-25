@@ -687,6 +687,7 @@ Makes the atom a list of options a person picks one from, opened by a button, as
 | Name | Kind | Needed | What it is |
 |---|---|---|---|
 | `value` | string | no | The value of the chosen option. Left out or not found, none is chosen. |
+| `field` | string | no | The name of the field on the page. The button takes it, so a field-hint or a field-error with the same "for" is read with it, and an error marks it as not valid. |
 | `by` | handle | yes | The button that opens the list, as @handle.name. It is heard as the field. |
 | `labelledby` | handle | yes | The part that names the field, such as its label, as @handle.name. It names the list and the button. |
 
@@ -703,7 +704,7 @@ Makes the atom a list of options a person picks one from, opened by a button, as
 |---|---|
 | control | `role`, `aria-labelledby` |
 | items | `role`, `aria-selected`, `hidden` |
-| by | `role`, `aria-controls`, `aria-labelledby` |
+| by | `role`, `aria-controls`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, `id` |
 
 **WCAG 2.2**
 

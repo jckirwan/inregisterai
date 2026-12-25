@@ -1,7 +1,23 @@
 /** The page `last-parts.test.ts` loads in Chromium: one case at a time, chosen by the address. */
 import { defineBlocks } from '../../src/index.ts';
+import { registerOwnBlocks } from '../../../../generated/web/registered.ts';
+import { definition as bundle } from '../../src/definition.ts';
+import { useDefinition } from '../../src/defaults.ts';
+import { drawPage } from '../../src/render/render-page.ts';
 
+registerOwnBlocks();
 defineBlocks();
+
+/** Draws a page of these nodes, as a site does. */
+function drawn(composition: readonly unknown[]): void {
+  const page = { name: 'last-parts', level: 'page', kind: 'composition', route: '/last-parts', purpose: 'Test.', frame: 'plain', composition };
+  const definition = { ...bundle, entries: { ...bundle.entries, [page.name]: page } };
+  useDefinition(definition as never);
+  const target = document.createElement('main');
+  document.body.append(target);
+  drawPage(target, { definition: definition as never, page: page.name, language: 'en' });
+}
+const option = (value: string) => ({ use: 'option', props: { value }, text: { label: value } });
 
 export const make = (tag: string, settings: Record<string, string>, ...children: Node[]): HTMLElement => {
   const element = document.createElement(tag);
@@ -22,6 +38,13 @@ const row = (number: number): HTMLElement => {
 };
 
 const cases: Record<string, () => void> = {
+  listbox() {
+    drawn([
+      { use: 'listbox-select', props: { field: 'fruit' }, text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: ['apple', 'cherry'].map(option) } },
+      { use: 'field-hint', props: { for: 'fruit' }, text: { text: 'One a day.' } },
+      { use: 'field-error', props: { for: 'fruit' }, text: { text: 'Pick one.' } },
+    ]);
+  },
   follow() {
     const box = make('ir-scroll-box', { label: 'Messages', follow: 'true' }, ...Array.from({ length: 20 }, (_, index) => row(index)));
     document.body.append(box);
