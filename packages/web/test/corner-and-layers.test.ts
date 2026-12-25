@@ -186,3 +186,34 @@ describe('a bar held at a corner', () => {
     await page.close();
   });
 });
+
+describe('a layer inside a layer keeps its own inset', () => {
+  const nested = (outer: number, inner: Record<string, unknown>) => ({
+    use: 'layer',
+    props: { inset: outer, width: 'card' },
+    slots: {
+      fill: [{ use: 'image', props: { name: 'landscape', width: 'full' } }],
+      'top-start': [{ use: 'layer', props: { width: 'thumbnail', ...inner }, slots: { fill: [{ use: 'image', props: { name: 'landscape', width: 'full' } }], 'bottom-end': [words('in')] } }],
+    },
+  });
+  /** How far the inner layer stands from the outer one's corner, and the inner words from the inner corner. */
+  const gaps = async (card: unknown) => {
+    const page = await open([card]);
+    const [outer, inner, held] = [await box(page, 'ir-layer'), await box(page, 'ir-layer', 1), await box(page, 'ir-text')];
+    await page.close();
+    return { outer: inner.x - outer.x, inner: inner.x + inner.width - (held.x + held.width) };
+  };
+
+  test('an inner inset moves only what the inner layer holds', async () => {
+    const own = await gaps(nested(6, { inset: 2 }));
+    expect(own.outer).toBeGreaterThan(own.inner);
+    const none = await gaps(nested(6, { inset: 0 }));
+    expect(none).toEqual({ outer: own.outer, inner: 0 });
+  });
+
+  test('left out, the inner layer takes none from the outer one', async () => {
+    const seen = await gaps(nested(6, {}));
+    expect(seen.outer).toBeGreaterThan(0);
+    expect(seen.inner).toBe(0);
+  });
+});
