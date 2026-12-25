@@ -99,6 +99,10 @@
     "purpose": "How long a toast stays before it goes by itself, while no pointer is over it and no focus is in it. A time such as 6s. It may not be under 5s, the product's least (IR524), so a person has time to read it.",
     "default": "6s"
   },
+  "--icon-frame-size": {
+    "purpose": "How wide and tall the frame of a framed icon is (icon with framed). The default is 3rem.",
+    "default": "3rem"
+  },
   "--icon-set": {
     "purpose": "The icon set the brand draws every icon from, by the set's registered name, such as material. lucide, the base set, is used when a brand does not pick one.",
     "default": "lucide"

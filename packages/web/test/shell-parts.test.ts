@@ -143,3 +143,13 @@ describe("a table's cells", () => {
     await page.close();
   });
 });
+
+describe('a framed icon', () => {
+  test('is 48px until the brand says how large its frame is', async () => {
+    const page = await open('<ir-icon id="i" name="person" framed="true"></ir-icon>');
+    expect(await box(page, '#i span')).toMatchObject({ width: 48, height: 48 });
+    await page.addStyleTag({ content: ':root, [data-brand="a"] { --icon-frame-size: 56px }' });
+    expect(await box(page, '#i span')).toMatchObject({ width: 56, height: 56 });
+    await page.close();
+  });
+});

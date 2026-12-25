@@ -16,7 +16,7 @@
     "icontone?": "scale:tone",
     "framed?": {
       "type": "boolean",
-      "description": "Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message, a figure or an empty page. wash fills it with a brand colour."
+      "description": "Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message, a figure or an empty page. wash fills it with a brand colour, and the frame's size is the brand's --icon-frame-size."
     },
     "wash?": "scale:wash",
     "cardhover?": {
