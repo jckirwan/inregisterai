@@ -260,8 +260,8 @@ export class IrButton extends IrBlock {
 
   /** Drawn as its icon alone it has no room for a line of words, so a disabled one says why on request (0103). */
   protected override get reasonOnRequest(): boolean {
-    if (this.getAttribute('move') === null && (this.getAttribute('icon') ?? '') === '') return false;
-    return this.flag('iconalone') || ICON_FRAMES.some(one => one === this.getAttribute('iconframe'));
+    if (this.getAttribute('move') === null && (this.getAttribute('icon') ?? '') === '') return super.reasonOnRequest;
+    return super.reasonOnRequest || this.flag('iconalone') || ICON_FRAMES.some(one => one === this.getAttribute('iconframe'));
   }
 
   /** The button inside, made once with its listener and kept: a redraw puts the same one back (0053). */

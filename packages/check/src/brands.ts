@@ -36,7 +36,7 @@ import { WASH_DIRECTIONS, washPoints } from './wash-gradient.ts';
  *       under 5mm, or a margin that is not one to four lengths (0032)
  * IR524 a toast time (`--notice-time`) is under 5s, or is not one plain time (#226)
  * IR525 a setting that holds the page (`--menu-hold-page`, `--select-hold-page`) is not hold or free (#280)
- * IR529 `--reason-place` is not below or beside
+ * IR529 `--reason-place` is not below, beside or request
  * IR532 `--required-mark` is not none, asterisk or asterisk-danger
  * IR534 the action wash's gradient cannot be drawn or measured: its direction is not listed, or a colour is not solid (0111)
  * IR531 a `--site-*-hsl` setting is not three HSL numbers, which the site wraps in `hsl()` (0099)
@@ -367,13 +367,13 @@ function checkParts(id: string, tokens: Tokens, shared: Tokens, out: Problem[]):
   }
 }
 
-/** IR529: where a reason sits takes only below or beside, so a typo is not drawn as below without anyone choosing it. */
+/** IR529: where a reason sits takes only below, beside or request, so a typo is not drawn as below without anyone choosing it. */
 function checkReasonPlace(id: string, tokens: Tokens, out: Problem[]): void {
   const value = Object.hasOwn(tokens, '--reason-place') ? tokens['--reason-place'] : undefined;
-  if (value === undefined || value.trim() === 'below' || value.trim() === 'beside') return;
+  if (value === undefined || value.trim() === 'below' || value.trim() === 'beside' || value.trim() === 'request') return;
   const file = id === 'shared' ? 'brands/shared.css' : `brands/${id}.css`;
   const place = id === 'shared' ? 'the shared settings' : `brand "${id}"`;
-  out.push(error('IR529', `In ${place}, "--reason-place" is "${value}", which is not below or beside.`, `${file}: --reason-place`, 'Write beside to set the reason of a disabled control beside it where there is room, or below (or leave "--reason-place" out).'));
+  out.push(error('IR529', `In ${place}, "--reason-place" is "${value}", which is not below, beside or request.`, `${file}: --reason-place`, 'Write beside to set the reason of a disabled control beside it where there is room, request to show it in a box on focus, hover or a touch press, or below (or leave "--reason-place" out).'));
 }
 
 /** IR532: the mark on a required field takes only its three words. A brand names the mark, it never types one. */
