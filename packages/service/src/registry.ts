@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast } from '@inregister/definition';
+import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, check, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
@@ -518,6 +518,16 @@ export class Registry {
       .sort((a, b) => 2 * b.named + b.told - (2 * a.named + a.told) || Number(b.item.own) - Number(a.item.own) || a.item.name.localeCompare(b.item.name))
       .slice(0, 5)
       .map(({ item }) => item);
+  }
+
+  /** The icons a search asks for, by meaning or by name, in the set pages draw with by default. Only a short search names one. */
+  findIcons(words: string): string[] {
+    this.#catchUp();
+    const asked = words.toLowerCase().split(/[^a-z0-9-]+/).filter(word => word !== '' && word !== 'icon' && word !== 'icons');
+    if (asked.length === 0 || (asked.length > 2 && !/\bicons?\b/i.test(words))) return [];
+    const set = ownValue(this.#definition.iconSets, this.#definition.baseIconSet);
+    const names = Object.keys(set?.icons ?? {});
+    return [...new Set(asked.flatMap(word => iconsMeant(word, names)))].slice(0, 12);
   }
 
   /** The variant sets (0063) whose name, block, purpose or variant names have every word of the search, for `find`. */

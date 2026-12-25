@@ -140,7 +140,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
   server.registerTool(
     'find',
     {
-      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), the api and sign-in recipes (code a site adds to use its own tool or sign-in, such as "GraphQL", "Redux", "Laravel" or "sign in with Microsoft"), and the helpers, which work a value out, such as "tone" or "sort". Use this before building anything: the block may already exist, or a recipe may cover it.',
+      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), the api and sign-in recipes (code a site adds to use its own tool or sign-in, such as "GraphQL", "Redux", "Laravel" or "sign in with Microsoft"), and the helpers, which work a value out, such as "tone" or "sort", and icon names, for a word such as "trash" or "more". Use this before building anything: the block may already exist, or a recipe may cover it.',
       inputSchema: z.object({ query: z.string() }),
       annotations: { readOnlyHint: true },
     },
@@ -152,8 +152,10 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       const setLines = sets.length === 0 ? '' : `\n\nVariant sets (read with get, register with kind "variants"):\n${sets.map(set => `- ${set.name}: for ${set.block}, gives ${set.variants.join(', ')}. ${set.purpose}`).join('\n')}`;
       const helpers = registry.findHelpers(query);
       const helperLines = helpers.length === 0 ? '' : `\n\nHelpers, which work a value out (use as { "@<value>": "<name>", ... }, read with get):\n${helpers.map(one => `- ${one.name}${one.own ? ' (this site\'s own)' : ''}: ${one.purpose}${one.takes.length === 0 ? '' : ` Takes ${one.takes.join(', ')}.`}`).join('\n')}`;
+      const icons = registry.findIcons(query);
+      const iconLines = icons.length === 0 ? '' : `\n\nIcons (write the name where an icon is asked for):\n${icons.join(', ')}`;
       const codeFound = formatCodeRecipes(registry.findCodeRecipes(query));
-      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}`);
+      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}${iconLines}`);
     },
   );
 

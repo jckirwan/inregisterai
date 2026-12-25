@@ -1,6 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode, IconSet } from '@inregister/definition';
-import { SAMPLE, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import { SAMPLE, addComposite, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
@@ -244,4 +244,15 @@ describe('assets', () => {
     expect(codes(problems)).toEqual(['IR807']);
     expect(problems[0]?.where).toBe('assets/material.json: aliases.sparkle');
   });
+});
+
+test('a refused icon name is answered with real names by what it meant (#375)', () => {
+  const asked = (name: string): string =>
+    checkWith(d => addComposite(d, { name: 'one-icon', level: 'block', composition: [iconNode(name)] } as never))
+      .filter(problem => problem.code === 'IR803')
+      .map(problem => problem.fix)
+      .join(' ');
+  expect(asked('edit')).toContain('"pencil"');
+  expect(asked('trash-2')).toContain('"trash"');
+  expect(asked('more')).toContain('"ellipsis"');
 });
