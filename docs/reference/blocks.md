@@ -70,7 +70,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [select](#select) | atom | Pick one from a list. |
 | [skip-link](#skip-link) | atom | Lets a keyboard user jump past the navigation. |
 | [slider](#slider) | atom | A value picked along a line. |
-| [spacer](#spacer) | atom | Pushes blocks apart. |
+| [spacer](#spacer) | atom | Pushes blocks apart. With size fill, or no size, it takes the room left over in a row or a stack. Placed straight in the list of a page with the full frame, it takes the room left of the screen's height: one puts what follows at the foot, two put what is between them in the middle. |
 | [stack](#stack) | atom | Places blocks one under another. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. |
 | [status-dot](#status-dot) | atom | A small mark for online, away or offline. The marks differ in shape, never in colour alone. |
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
@@ -1248,7 +1248,7 @@ Goes to another page.
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
+| `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. With cardhover set to nudge the link still moves, and the whole card stays pressable. |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none. |
 | `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
@@ -1868,7 +1868,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `narrow` | any | `stack`, `wrap`, `keep` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps. |
 | `push` | any | `none`, `last-end` | no | With last-end the last item sits at the end of the line it is on, such as a close button after a few words. No empty block is needed to push it, so nothing takes a line of its own when the row wraps. The default is none. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `fit` | boolean |  | no | Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container. |
+| `fit` | boolean |  | no | Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container, except in a box as wide as what it holds, such as a card in a row or in a centred stack, where it is not one, so its words are not squeezed. |
 | `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track`, `bar` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none. |
 | `overflow` | any | `wrap`, `scroll` | no | With a tabs look, what the row does when its tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways, and select-one brings the chosen tab into view. The default is wrap. |
 | `numbers` | boolean |  | no | With a tabs look, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. |
@@ -2030,7 +2030,7 @@ A value picked along a line.
 
 ### spacer
 
-Pushes blocks apart.
+Pushes blocks apart. With size fill, or no size, it takes the room left over in a row or a stack. Placed straight in the list of a page with the full frame, it takes the room left of the screen's height: one puts what follows at the foot, two put what is between them in the middle.
 
 - **Level:** atom
 - **Web element:** `<ir-spacer>`, exported as `IrSpacer`
