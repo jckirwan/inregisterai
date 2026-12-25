@@ -938,7 +938,7 @@
 @utility ir-slider {
   appearance: none;
   /* Where a browser draws its own slider after all, it is in the brand's action colour, not the browser's blue. */
-  accent-color: var(--color-action);
+  accent-color: var(--ir-range, var(--color-action));
   background: transparent;
   cursor: pointer;
   &:focus-visible {
@@ -947,10 +947,10 @@
   &::-webkit-slider-runnable-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: linear-gradient(to right, var(--color-action) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
+    background: linear-gradient(to right, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
   }
   &:dir(rtl)::-webkit-slider-runnable-track {
-    background: linear-gradient(to left, var(--color-action) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
+    background: linear-gradient(to left, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
   }
   &::-moz-range-track {
     block-size: var(--slider-track);
@@ -960,7 +960,7 @@
   &::-moz-range-progress {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--color-action);
+    background: var(--ir-range, var(--color-action));
   }
   &::-webkit-slider-thumb {
     appearance: none;
@@ -1317,7 +1317,7 @@
 
 /* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */
 input[type='range'][data-ir-disabled] {
-  --color-action: var(--color-disabled);
+  --ir-range: var(--color-disabled);
   pointer-events: none;
 }
 

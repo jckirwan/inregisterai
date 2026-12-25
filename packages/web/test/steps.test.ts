@@ -28,7 +28,7 @@ describe('several steps for one event, in the live runtime', () => {
     expect(seen['failed']).toEqual({ order: ['team.save open=1'], open: 1 });
   });
 
-  test('nothing is said on the console', () => {
-    expect(seen.errors).toEqual([]);
+  test('only the action that failed is said on the console', () => {
+    expect(seen.errors).toEqual(['InRegisterAi: the action "team.save" failed: Error: refused']);
   });
 });
