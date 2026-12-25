@@ -1,7 +1,18 @@
 import { IrBlock, reflect } from './base.ts';
 
 /** The look of the box. Every value is a brand setting. */
-const BOX = 'ir:ir-focus ir:ir-frame-rule ir:block ir:max-h-ir-scroll ir:min-w-0 ir:overflow-auto ir:rounded-ir-card ir:p-ir-3 ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]';
+const BOX = 'ir:block ir:max-h-ir-scroll ir:min-w-0 ir:overflow-auto ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]';
+
+const LOOKS = ['framed', 'bare'] as const;
+
+/**
+ * Framed has an edge and room inside it. Bare has neither, so what is in it is flush with its sides: its own ring and the rings
+ * of what is in it are drawn inside their boxes, where the scrolling cannot clip them.
+ */
+const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
+  framed: 'ir:ir-focus ir:ir-frame-rule ir:rounded-ir-card ir:p-ir-3',
+  bare: 'ir:ir-focus-inset ir:[&_*]:ir-focus-inset',
+};
 
 /**
  * The fade above the end: a strip that stays at the bottom of the box as it scrolls, from the colour of the surface the box sits on
@@ -12,11 +23,13 @@ const FADE =
   "ir:after:pointer-events-none ir:after:sticky ir:after:bottom-0 ir:after:-mx-ir-3 ir:after:-mt-ir-5 ir:after:block ir:after:h-ir-5 ir:after:bg-linear-to-t ir:after:from-(--ir-fade) ir:after:to-transparent ir:after:content-[''] ir:data-ir-end:after:invisible";
 
 /**
- * `ir-scroll-box`: an area that scrolls inside itself. Prop: `fade` (a step of the surface scale: the surface the box sits on, for a
+ * `ir-scroll-box`: an area that scrolls inside itself. Props: `look`, `follow`, `fade` (a step of the surface scale: the surface the box sits on, for a
  * fade above its end). Text slot: `label` (required). Slot: `body` (its children).
  *
  * A box that scrolls must be reachable from the keyboard, and something that can be reached must have a name.
  * So the label is required, and it is what a screen reader calls the area. How tall the box may grow is a setting.
+ *
+ * With `look: bare`, it has no frame and no room of its own.
  *
  * With `follow`, it starts scrolled to its end and stays there as what it holds grows, as a chat does, unless the person has
  * scrolled up; scrolling back to the end follows again.
@@ -25,7 +38,7 @@ const FADE =
  * goes once the box is scrolled to its end, and is not drawn when everything fits.
  */
 export class IrScrollBox extends IrBlock {
-  static readonly observedAttributes = ['fade', 'follow', 'label'] as const;
+  static readonly observedAttributes = ['fade', 'follow', 'label', 'look'] as const;
 
   declare fade: string;
   declare label: string;
@@ -83,7 +96,10 @@ export class IrScrollBox extends IrBlock {
 
   protected override update(): void {
     const fade = this.scaleStep('fade', '');
-    this.paint(fade === '' ? BOX : `${BOX} ir-fade-${fade} ${FADE}`);
+    const look = this.choice('look', LOOKS, 'framed');
+    const box = `${BOX} ${LOOK_CLASSES[look]}`;
+    // The fade reaches past the room of the box to its edges. A bare box has none, so its fade stays as wide as what it holds.
+    this.paint(fade === '' ? box : `${box} ir-fade-${fade} ${look === 'bare' ? FADE.replace('ir:after:-mx-ir-3 ', '') : FADE}`);
     if (fade !== '' && !this.#listening) {
       this.#listening = true;
       this.addEventListener('scroll', this.#atEnd, { passive: true });
