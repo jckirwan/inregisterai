@@ -243,9 +243,27 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 
 ## A button with nothing to do
 
-"Clear filters" has nothing to clear until a filter is set. Leave it enabled. A press with nothing set changes nothing, the count of results beside it already says so, and the button stays where it is, with focus on it after a press. A disabled button needs a `reason` (IR215), and words such as "No filters are set" only say what the empty fields already show. A button that comes and goes with `when` moves what is beside it, and focus is lost when the button pressed is taken away.
+"Clear filters" has nothing to clear until a filter is set. Leave it enabled. A press with nothing set changes nothing, the count of results beside it already says so, and the button stays where it is, with focus on it after a press. A disabled button needs a `reason` (IR215), and words such as "No filters are set" only say what the empty fields already show. A button that comes and goes with `when` moves what is beside it. When the button pressed is taken away, focus moves to what comes next, so a person using the keyboard lands somewhere else than where they were.
 
 Disable a button, with its reason, when a person can do something to make it work, such as "Pick a row first".
+
+## One Save button that waits for a valid form
+
+Do not draw two Save buttons and swap them with `when`. Put the fields and one button with `submits` in a `form`. The browser checks the fields first: `required` on a field, and `kind` (an email, a web address). `on submit` runs only when they pass, so it can save and then close the window.
+
+```json
+{ "form": {
+    "on submit": [{ "set": { "local.note": "saved" } }, { "close": "edit" }],
+    "children": [
+      { "text-field": { "name": "email", "kind": "email", "required": true, "label": "#team.email" } },
+      { "button": { "submits": true, "label": "#team.save" } }
+    ] } }
+```
+
+What the browser does not check, today:
+
+- **Its messages are the browser's own.** Words of your own go in a `field-error`, shown with `when` on a value the page or its action holds. A `field-error` marks the field and is read out, and it does not hold the send.
+- **A rule across fields, such as a second password that must match the first, or a least length.** Show it with a `field-error`, as `"when": { "@local.again": "match", "to": "@local.password", "then": false, "else": true }` with `live-value` on both fields, and have the action refuse it. A check that holds the send is a constraint of record [0054](decisions/0054-a-fourth-layer-content-language-and-region.md), which is not built.
 
 ## A button named by a label above it
 

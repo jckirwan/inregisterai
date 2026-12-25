@@ -18,8 +18,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The brand setting `--required-mark` marks the label of a required field with an asterisk (`asterisk` or `asterisk-danger`, IR532). A screen reader does not read it. `field-label` takes `required` (#375).
 - `select` and the `listbox-select` recipe take `labelplace: inside`, as `text-field` does: the label rests in the box and is raised once there is a choice. `stack` has the looks `label-resting` and `label-raised` (#375).
 - `text-field` has `start` and `end` slots, inside its box: a search icon, a unit, or a button such as one that shows a password (#375).
+- The `page-window` helper and `pagination-pages` take `run`, 4 or 5: how many pages an end shows. With 4 the first pages are 1 2 3 4, a gap and the last (#375).
 - `register` adds a brand: a new name in `brands`, sent with every setting the default brand sets. It is listed in `inregister.json`. The door adds up to 64 brands (#375).
-- Optional brand settings give one part a look of its own, each falling back to what drew it before: `--tab-selected-surface`, `--radius-button`, `--table-head-surface`, `--card-line` and `--card-hover-surface` ([guide](docs/brands.md#one-part-with-a-look-of-its-own), #375).
+- Optional brand settings give one part a look of its own, each falling back to what drew it before: `--table-head-padding-block`, `--tab-selected-surface`, `--radius-button`, `--table-head-surface`, `--card-line` and `--card-hover-surface` ([guide](docs/brands.md#one-part-with-a-look-of-its-own), #375).
 - The `wash` scale has `success` and `warning`, for a tinted status label (`--wash-success`, `--wash-warning`, each with `-text`, #375).
 - `serve` takes `--files <folder>`, so fonts and pictures are written where the site serves them (#375).
 - The release exports `defineBlocks()`, which defines every loaded block as an element (#375).
@@ -41,10 +42,14 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Changed
 
+- The `form` atom says it checks its fields before it sends, and `find` answers "form validation" with it. The blocks guide shows one Save button in place of two swapped by `when` (#375).
+- The check refuses two fields of one page or composition with the same `field`, when both are always drawn (IR186, #375). The page had two controls with one id, so a label or a radio reached the wrong one.
+- IR105 on a composition says when the setting belongs to one of its parts, and how to write it (`trigger.icon`, or `reach` in the long form). IR401 to IR403 say a part's look is set on the use, so no copy is needed. The `menu` and `popover` recipes say so too (#375).
 - **`returns` is required on every call** in `contract/calls.json` (IR674). A call without it was accepted, and then failed in the browser. Write `"returns": {}` where the shape is not known.
 
 ### Fixed
 
+- A part shown by `when` or `each` that goes while it holds focus no longer stops the page with a `removeChild` error, and the rest of the press runs. Focus moves to what comes next, or else what came before, not to the top of the page (#375).
 - The check keeps the shape of the rows through `grid-rows` with `"part": "rows"`, and reads `keys` as words (#375).
 - The generated `contract/client.ts` compiles for a site whose `lib` is ES2020 (#375).
 - The MCP prompt `migrate-screen` no longer needs `parts`: the work list holds them (#375).

@@ -395,12 +395,14 @@ export class IrTable extends IrBlock {
 
     const header = (this.#header ??= document.createElement('thead'));
     const top = header.firstElementChild ?? header.appendChild(document.createElement('tr'));
+    // With no room of the use's own, a head takes the brand's, so it may be tighter than the cells under it.
+    const headRoom = room === ROOM ? 'ir:px-ir-3 ir:py-(--table-head-padding-block)' : room;
     const headLook = this.choice('headlook', ['plain', 'muted'] as const, 'plain') === 'muted' ? MUTED_HEAD : HEAD;
     this.#heads.forEach((head, index) => {
       let cell = top.children[index];
       if (cell === undefined) cell = top.appendChild(document.createElement('th'));
       write(cell, 'scope', 'col');
-      write(cell, 'class', `${headLook}${stuck ? ` ${STUCK_HEAD}` : ''} ${keep} ${grid ? GRID_HEAD_FILL : HEAD_FILL} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${room}`} ${numbers.has(index + 1) ? NUMBER : START}`);
+      write(cell, 'class', `${headLook}${stuck ? ` ${STUCK_HEAD}` : ''} ${keep} ${grid ? GRID_HEAD_FILL : HEAD_FILL} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${headRoom}`} ${numbers.has(index + 1) ? NUMBER : START}`);
       this.#sorted(cell, index + 1);
       hold(cell, head);
     });

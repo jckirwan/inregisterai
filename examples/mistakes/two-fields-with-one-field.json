@@ -1,0 +1,84 @@
+{
+  "story": "An AI tool wrote two radios and gave both the same field, so a press on either label picked the first.",
+  "entries": [
+    {
+      "name": "settings-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/settings",
+      "purpose": "Lets someone pick a plan.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "text",
+                "text": {
+                  "text": {
+                    "$bind": "content.intro"
+                  }
+                }
+              },
+              {
+                "use": "radio",
+                "props": {
+                  "name": "plan",
+                  "field": "plan",
+                  "value": "a"
+                },
+                "text": {
+                  "label": {
+                    "$word": "plans.choose"
+                  }
+                }
+              },
+              {
+                "use": "radio",
+                "props": {
+                  "name": "plan",
+                  "field": "plan",
+                  "value": "b"
+                },
+                "text": {
+                  "label": {
+                    "$word": "plans.choose"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -205,3 +205,26 @@ describe('locks: the application owner locks a setting in their own registry', (
     expect(codes(checkWith(d => lock(d, { 'select-field': 'all' })))).toEqual(['IR307']);
   });
 });
+
+describe('a setting of a part written as the composition\'s own (issue 375)', () => {
+  const on = (props: Readonly<Record<string, unknown>>) => checkPage([raw({ use: 'select-field', props: { name: 'size', ...props }, text: { label: word }, slots: { options: [] } })]);
+
+  test('IR105 says which part takes it', () => {
+    const [problem] = on({ tap: 'roomy' });
+    expect(problem?.code).toBe('IR105');
+    expect(problem?.fix).toContain('write "choice.tap"');
+  });
+
+  test('IR105 says a dotted name in the long form goes under reach', () => {
+    const [problem] = on({ 'choice.tap': 'roomy' });
+    expect(problem?.code).toBe('IR105');
+    expect(problem?.fix).toContain('"reach": { "choice": { "tap": ... } }');
+  });
+});
+
+describe('a menu opened by an icon alone (issue 375)', () => {
+  test('its button takes its look from the use', () => {
+    const menu = raw({ use: 'menu', text: { label: word }, reach: { trigger: { icon: 'ellipsis', iconalone: true, iconsize: 'small', emphasis: 'quiet' } }, slots: { items: [{ use: 'button', text: { label: word } }] } });
+    expect(codes(checkPage([menu]))).toEqual([]);
+  });
+});
