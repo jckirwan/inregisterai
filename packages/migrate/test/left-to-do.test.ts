@@ -30,6 +30,16 @@ describe('the work list', () => {
     expect(list).toContain('migrate-screen');
   });
 
+  test('has the registry put fonts and pictures where the site serves them', () => {
+    const project = mkdtempSync(join(tmpdir(), 'migrate-public-'));
+    expect(leftToDo(input({ project }))).toContain('Add `--files <folder>`');
+    mkdirSync(join(project, 'public'));
+    const list = leftToDo(input({ project }));
+    expect(list).toContain('--out src/inregister --files public');
+    expect(list).toContain('"--out","src/inregister","--files","public"');
+    rmSync(project, { recursive: true, force: true });
+  });
+
   test('an import with many parts is one line, with its recipe or atom', () => {
     const file = 'src/pages/Orders.tsx';
     const names = ['Table', 'TableBody', 'TableCell', 'Dialog', 'DialogContent', 'DialogTitle'];

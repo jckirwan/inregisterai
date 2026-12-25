@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `serve` takes `--files <folder>`, so fonts and pictures are written where the site serves them (#375).
 - The release exports `defineBlocks()`, which defines every loaded block as an element (#375).
 - The MCP prompt `migrate-screen`: the steps to move one file of a migrated site into the definition ([0099](docs/decisions/0099-migration-connects-the-brand-first.md), proposed, #375). `migrate-finding` is as it was.
 - The `dialog` recipe says how to open it from a button.

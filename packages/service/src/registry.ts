@@ -139,6 +139,8 @@ export interface RegistryEvent {
 export interface RegistryOptions {
   /** A folder to write the generated files to after every accepted change, so a running site picks the change up. */
   readonly outDir?: string;
+  /** The folder the site serves as it stands. Font and picture files are written there too, under `assets/files/`. */
+  readonly filesDir?: string;
   /**
    * Run the manifest's `postGenerate` command after each accepted change. Off unless asked: only a registry on your own
    * machine asks, because the command is a shell command and a hosted registry must never run one.
@@ -382,6 +384,7 @@ export class Registry {
   #names: string[] | undefined;
   #stamp = 0;
   readonly #outDir: string | undefined;
+  readonly #filesDir: string | undefined;
   readonly #runPostGenerate: boolean;
   readonly #options: RegistryOptions;
   #postRunning = false;
@@ -392,6 +395,7 @@ export class Registry {
     this.root = resolve(root);
     if (!existsSync(join(this.root, 'inregister.json'))) throw new Error(`${root} is not a definition folder. It has no inregister.json.`);
     this.#outDir = options.outDir === undefined ? undefined : resolve(options.outDir);
+    this.#filesDir = options.filesDir === undefined ? undefined : resolve(options.filesDir);
     this.#runPostGenerate = options.runPostGenerate === true;
     this.#options = options;
     this.#definition = loadDefinition(this.root);
@@ -1009,7 +1013,7 @@ export class Registry {
     this.#adopt(written, options.who, true);
     if (this.#outDir !== undefined) {
       try {
-        writeGenerated(this.#definition, this.#outDir);
+        writeGenerated(this.#definition, this.#outDir, this.#filesDir === undefined ? {} : { files: this.#filesDir });
       } catch (problem) {
         warnings.push({ code: 'IR900', severity: 'warning', message: `The change was accepted and written, but the generated files could not be written: ${problem instanceof Error ? problem.message : String(problem)}`, where: this.#outDir });
       }

@@ -9,19 +9,20 @@ The code is in `packages/service`. For the picture, see [architecture](architect
 From this repository:
 
 ```sh
-bun run serve [definitionDir] [--out <generatedDir>] [--port <number>] [--public]
+bun run serve [definitionDir] [--out <generatedDir>] [--files <servedDir>] [--port <number>] [--public]
 ```
 
 From a release, under Node 20 or later:
 
 ```sh
-node dist/release/cli.mjs serve [definitionDir] [--out <generatedDir>] [--port <number>] [--public]
+node dist/release/cli.mjs serve [definitionDir] [--out <generatedDir>] [--files <servedDir>] [--port <number>] [--public]
 ```
 
 | Argument | What it does |
 |---|---|
 | `definitionDir` | The definition folder to serve. Defaults to `definition`. The registry writes accepted changes into it |
 | `--out <dir>` | Write the generated files to this folder again after every accepted change, so a running site picks the change up. Without it, no generated files are written by the service |
+| `--files <dir>` | With `--out`, also write every font and picture file to `<dir>/assets/files/`, for a site that serves a folder as it stands, such as `public/` |
 | `--port <n>` | Also serve pages over HTTP and open the WebSocket, on this port. `0` takes any free port. A number outside 0 to 65535 is refused. In `--public` mode the port is `--port`, else the `PORT` variable, else any free port |
 | `--public` | Run as a hosted service. See below |
 

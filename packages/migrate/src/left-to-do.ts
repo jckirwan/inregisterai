@@ -5,7 +5,7 @@
  *
  * Everything from the site (file names, its words, its setting names) is data. It is cut short and kept on one line.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { RELEASE_VERSION } from '../../web/src/release.ts';
 import type { FindingRow, FindingsFile } from './findings.ts';
@@ -186,10 +186,12 @@ function connectedLines(connected: Connected | undefined): string[] {
 /** A word a shell reads as one. */
 export const shell = (text: string): string => (/^[\w./-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`);
 
-function connectLines(draft: string | undefined, scanned: string): string[] {
+function connectLines(draft: string | undefined, scanned: string, project: string | undefined): string[] {
   if (draft === undefined) return ['There is no draft definition yet. Run `npx @inregisterai/migrate` and say yes, which writes one.'];
   const out = scanned === 'src' || scanned.startsWith('src/') ? 'src/inregister' : 'inregister';
-  const args = ['--no-install', 'inregister', 'serve', draft, '--out', out];
+  // A font or a picture is asked for at /assets/files/, so it must be in the folder the site serves as it stands.
+  const served = project !== undefined && existsSync(join(project, 'public'));
+  const args = ['--no-install', 'inregister', 'serve', draft, '--out', out, ...(served ? ['--files', 'public'] : [])];
   return [
     'Run these in the site\'s folder, once the release is in the site. They are not written into the site for you.',
     '',
@@ -202,6 +204,9 @@ function connectLines(draft: string | undefined, scanned: string): string[] {
     `    { "mcpServers": { "inregister": { "command": "npx", "args": ${JSON.stringify(args)} } } }`,
     '',
     `\`--out\` writes what the site draws from into \`${out}/web/\` after each accepted change.`,
+    served
+      ? '`--files` writes each font and picture file to `public/assets/files/`, where the site serves it. Without it a picture in a moved screen is a 404.'
+      : 'Add `--files <folder>` with the folder the site serves as it stands, such as `public`. Each font and picture file is written under it, at `assets/files/`. Without it a picture in a moved screen is a 404.',
   ];
 }
 
@@ -265,7 +270,7 @@ export function leftToDoFiles(input: LeftInput): { readonly top: string; readonl
     '',
     '### Connect it',
     '',
-    ...connectLines(input.draft, input.scanned),
+    ...connectLines(input.draft, input.scanned, input.project),
     '',
     '### Paste this to start',
     '',

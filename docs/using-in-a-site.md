@@ -126,6 +126,12 @@ The stylesheet and the pages ask for each registered font and picture at `/asset
 node vendor/inregister/cli.mjs generate definition src/inregister --files public
 ```
 
+A registry run on your own machine takes the same option, so each accepted change writes them there too:
+
+```sh
+node vendor/inregister/cli.mjs serve definition --out src/inregister --files public
+```
+
 A site that follows a registry (`INREGISTER_URL`) may skip this: the addresses then point at the registry, which serves the same files.
 
 ### Point library at a release in your own folder
