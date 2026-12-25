@@ -1,0 +1,38 @@
+{
+  "story": "An AI tool wanted a side column of a set width beside three quarters, and gave columns sidewidth with proportions 1:3. Only side:rest and rest:side have a column of a set width, so it would do nothing.",
+  "entries": [
+    {
+      "name": "side-width-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/side-width",
+      "purpose": "A page whose columns name a side width with a proportion that has no side column.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "columns",
+                "props": {
+                  "proportions": "1:3",
+                  "sidewidth": "regular"
+                },
+                "slots": {
+                  "items": [
+                    {
+                      "use": "divider"
+                    },
+                    {
+                      "use": "divider"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

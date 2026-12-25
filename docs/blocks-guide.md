@@ -473,7 +473,7 @@ Put `shortcut` on the button that does the thing. The keys press that button, so
 
 ### A side column of a set width
 
-`columns` with `proportions: "side:rest"` holds the first block at the brand's `--sidebar-width`, such as `20rem`, and gives the second the rest. Below the `split` screen size they are one column, the side one first.
+`columns` with `proportions: "side:rest"` holds the first block at the brand's `--sidebar-width`, such as `20rem`, and gives the second the rest. Below the `split` screen size they are one column, the side one first. `rest:side` puts the side column last. `sidewidth` names another width for it, a step of the `maxwidth` scale such as `regular`, for a page whose side column is not as wide as its side bar. For a share of the room, `1:4` is a fifth beside four fifths.
 
 ```json
 { "columns": { "proportions": "side:rest", "split": "lg", "gap": 6, "children": [
@@ -499,6 +499,8 @@ A page ground, and on it one rounded panel that fills what is left beside the si
   ] } }
 ] } }
 ```
+
+A shadow under the panel is `"shadow": "low"` on it, a step of the brand's shadows. To float it only beside the side bar, write its corner, its shadow and the room round it by screen: `"round": "none lg:card"`, `"shadow": "none lg:low"` and, on the column, `"padding": "0 lg:2"`. For room that differs above, such as none under a bar on a wide screen, `"paddingstart": "2 lg:0"`. Write `padding` with the same screen size where both change: at a size only `padding` names, it wins.
 
 Below the `lg` screen size the side bar is not shown, and the panel takes the whole width. Put a `drawer` with the same links in the panel for those screens.
 

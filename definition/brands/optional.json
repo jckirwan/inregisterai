@@ -524,7 +524,7 @@
     "default": "18rem"
   },
   "--sidebar-width": {
-    "purpose": "The widest a sidebar of links is when it is open, such as 16rem. It is also the width of the side column of columns with proportions side:rest.",
+    "purpose": "The widest a sidebar of links is when it is open, such as 16rem. It is also the width of the side column of columns with proportions side:rest or rest:side, when sidewidth names no step.",
     "default": "16rem"
   },
   "--side-item-room": {

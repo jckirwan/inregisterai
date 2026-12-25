@@ -2,7 +2,7 @@
   "name": "card",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A framed surface that holds other blocks, named as a group when it has a label. A row of a list pressed as a whole, such as a chat with an avatar, two lines and a time, is a card holding those blocks and a link or a button set to cover. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.",
+  "purpose": "A framed surface that holds other blocks, named as a group when it has a label. A row of a list pressed as a whole, such as a chat with an avatar, two lines and a time, is a card holding those blocks and a link or a button set to cover. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. round gives one card a corner of its own, in place of the one the brand gives every card.",
   "aliases": [
     "panel",
     "surface",
@@ -11,7 +11,9 @@
     "pressable-row",
     "list-item",
     "chat-list-item",
-    "clickable-card"
+    "clickable-card",
+    "card-corner",
+    "card-radius"
   ],
   "targets": { "web": "../../packages/web/src/blocks/card.ts" },
   "control": "self",
@@ -41,10 +43,11 @@
     "padding?": "scale:space per screen",
     "paddinginline?": "scale:space per screen",
     "paddingblock?": "scale:space per screen",
-    "paddingstart?": "scale:space",
-    "paddingend?": "scale:space",
+    "paddingstart?": "scale:space per screen",
+    "paddingend?": "scale:space per screen",
     "maxwidth?": "scale:maxwidth",
-    "shadow?": "scale:shadow"
+    "shadow?": "scale:shadow per screen",
+    "round?": "scale:radius per screen"
   },
   "together": [
     {

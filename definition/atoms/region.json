@@ -17,8 +17,8 @@
     "padding?": "scale:space per screen",
     "paddinginline?": "scale:space per screen",
     "paddingblock?": "scale:space per screen",
-    "paddingstart?": "scale:space",
-    "paddingend?": "scale:space"
+    "paddingstart?": "scale:space per screen",
+    "paddingend?": "scale:space per screen"
   },
   "together": [
     {

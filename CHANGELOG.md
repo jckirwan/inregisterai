@@ -4,6 +4,20 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Added
+
+- `stack` takes `shadow`, a step of the brand's shadows. On `stack` and `card`, `shadow` and `round` may change with the screen, such as `none lg:low`, so an inset panel is flat on a phone ([0115](docs/decisions/0115-a-panel-has-a-shadow-and-a-side-column-a-named-width.md), proposed, #375).
+- `card` takes `round`, a step of the brand's corners, for one card (#375).
+- `columns` takes `sidewidth`, a step of the `maxwidth` scale, for its side column, and the proportions `rest:side`, `1:4` and `4:1` (#375).
+- `paddingstart` and `paddingend` on `stack`, `row`, `card` and `region` may change with the screen, such as `1 lg:0` (#375).
+
+### Fixed
+
+- A `stack` that holds only an `avatar` keeps the picture's width in a tight row, so what follows starts after it (#375).
+- A `text` or `rich-text` in a `stack` with `look: quiet` keeps the `leading` and `tone` it names (#375).
+
 ## 0.16.0 - 2026-12-25
 
 ### Added
