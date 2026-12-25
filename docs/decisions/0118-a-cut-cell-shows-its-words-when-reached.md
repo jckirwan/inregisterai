@@ -1,6 +1,6 @@
 # 0118. A cut cell shows its words when it is reached
 
-**Status:** Proposed, 2026-12-26. Asked for in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
+**Status:** Accepted, 2026-12-26. Asked for in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
 **Box:** Components: atoms (`table`)
 
 ## Context

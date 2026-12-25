@@ -1,6 +1,6 @@
 # 0114. The current item of a dark side has a mark of its own
 
-**Status:** Proposed, 2026-12-26. Asked for in issue #375.
+**Status:** Accepted, 2026-12-26. Asked for in issue #375.
 **Box:** UI config and brand: base UI config; Components: atoms (`region`, `stack`)
 
 Adds to [0110](0110-a-side-bar-has-a-surface-of-its-own.md). It keeps [0024](0024-per-use-looks-are-named-steps.md): no colour on one use.
