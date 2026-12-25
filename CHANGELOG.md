@@ -8,6 +8,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `file-field` takes `drawn: button`, with the words in `button` and an `emphasis`: a button that opens the file chooser, the chosen file's name after it (#375).
+- `stack` takes `round`. A stack with `wash`, `round` and `padding`, in a row, is a chat bubble as wide as its words (#375).
+- `row` takes `grow: ends`: the first and last items share the room, as two dividers round "or continue with" (#375).
+- `slider` and `disclosure` take `disabled` with a `reason`, and `text-field` takes `readonly` (#375).
+- `text-field` takes `autocomplete: one-time-code`. Separate boxes for a code are proposed in [0104](docs/decisions/0104-a-one-time-code-in-separate-boxes.md), not built (#375).
+- `find` leads to `stack` for a chat bubble, to `row` for a divider with words, and to `rich-text` for a link among words (#375).
+
 - A picture from content or a call's answer may be a path on this site, such as `/assets/product-1.webp`, with no host listed. IR832 is retired ([0101](docs/decisions/0101-small-display-parts.md), proposed, #375).
 - Short dates and times: a `date` kind of formatter, and the formatters `date` ("25 Dec 2026"), `day-month` ("Dec 25") and `time` ("3:40 PM"). "2 hours ago" is `relative-time`, as before (#375).
 - `inline-code` takes a `weight`, `divider` takes `line: dashed`, and the helper `page-range` gives the first and last record of a page, for a line such as "11-20 of 95" (#375).
@@ -45,6 +52,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- An alert, and an icon or card with a tone, draws success and warning in `--color-success` and `--color-warning`, where it drew the action and ink colours. An icon and an avatar keep their size in a narrow row, where they were squeezed (#375).
 - The check keeps the shape of the rows through `grid-rows` with `"part": "rows"`, and reads `keys` as words (#375).
 - The generated `contract/client.ts` compiles for a site whose `lib` is ES2020 (#375).
 - The MCP prompt `migrate-screen` no longer needs `parts`: the work list holds them (#375).
