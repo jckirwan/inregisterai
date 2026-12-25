@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `register` adds a brand: a new name in `brands`, sent with every setting the default brand sets. It is listed in `inregister.json`. The door adds up to 64 brands (#375).
 - The MCP prompt `migrate-screen`: the steps to move one file of a migrated site into the definition ([0099](docs/decisions/0099-migration-connects-the-brand-first.md), proposed, #375). `migrate-finding` is as it was.
 - The `dialog` recipe says how to open it from a button.
 - `followBrand(url, { onBrand })` follows a registry's brand and nothing else ([guide](docs/using-in-a-site.md#following-only-the-brand), #375).

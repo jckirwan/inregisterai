@@ -4,6 +4,7 @@
  * file with a way to open your store. See packages/service/STORES.md.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
+import { parseTokens } from '@inregister/definition';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -192,7 +193,7 @@ export function storeContract(name: string, harness: StoreHarness): void {
       const registry = new Registry(root);
       first.follow(registry);
       const words = { en: { 'probe.new': 'Hello' }, es: { 'probe.new': 'Hola' }, fr: { 'probe.new': 'Salut' } };
-      expect(registry.register({ words, brands: { a: { '--color-action': '#123456' } }, edits: [{ card: 'home-page', at: '0', append: { heading: { rank: 2, text: '#probe.new' } } }] }).accepted).toBe(true);
+      expect(registry.register({ words, brands: { a: { '--color-action': '#123456' }, 'draft-dark': parseTokens(readFileSync(join(root, 'brands', 'a.css'), 'utf8')).tokens }, edits: [{ card: 'home-page', at: '0', append: { heading: { rank: 2, text: '#probe.new' } } }] }).accepted).toBe(true);
       await first.settled();
       const changedPage = readFileSync(join(root, 'pages', 'home.json'), 'utf8');
       // The machine's disk is wiped. A new process starts from the repository, with a new connection to the same place.
@@ -200,14 +201,15 @@ export function storeContract(name: string, harness: StoreHarness): void {
       const again = await open(key);
       const lines: string[] = [];
       const second = await restore(root, again, line => lines.push(line));
-      expect([...second.restored].sort()).toEqual(['brands/a.css', 'pages/home.json', 'words/en.json', 'words/es.json', 'words/fr.json']);
+      expect([...second.restored].sort()).toEqual(['brands/a.css', 'brands/draft-dark.css', 'inregister.json', 'pages/home.json', 'words/en.json', 'words/es.json', 'words/fr.json']);
       expect(second.dropped).toEqual([]);
       expect(readFileSync(join(root, 'pages', 'home.json'), 'utf8')).toBe(changedPage);
       const fresh = new Registry(root);
       expect(fresh.get('home-page')?.outline).toMatch(/0\.1 {2}heading/);
       expect(fresh.definition.words['es']?.['probe.new']).toBe('Hola');
       expect(readFileSync(join(root, 'brands', 'a.css'), 'utf8')).toContain('--color-action: #123456;');
-      expect(lines.some(line => line.includes('laid 5 saved file(s)'))).toBe(true);
+      expect(fresh.definition.manifest.brands).toContain('draft-dark');
+      expect(lines.some(line => line.includes('laid 7 saved file(s)'))).toBe(true);
     });
 
     it('a font file kept as base64 round trips and is laid back byte for byte', async key => {

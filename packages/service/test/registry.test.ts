@@ -454,8 +454,8 @@ describe('register: brands', () => {
     expect(after).toContain('/* Brand A: calm and corporate. */');
   });
 
-  test('an unknown brand is refused', () => {
-    expectRefused({ brands: { zzz: { '--color-action': '#000' } } }, /"zzz" is not one of this definition's brands/);
+  test('a new brand with only some settings is refused', () => {
+    expectRefused({ brands: { zzz: { '--color-action': '#000' } } }, /"zzz" is not one of this definition's brands\. To add it, send every setting/);
   });
 
   test('a setting no brand has is refused', () => {

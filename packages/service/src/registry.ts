@@ -26,6 +26,7 @@ import type { CodeRecipe } from './code-recipes.ts';
 import { findRecipes, loadRecipes, recipeFolders, unpackRecipes } from './recipes.ts';
 import type { Recipe, RecipeByName } from './recipes.ts';
 import { closestIn } from '../../check/src/lookup.ts';
+import { parseTokens } from '../../definition/src/index.ts';
 
 type Json = unknown;
 type Card = BlockCard | PageCard;
@@ -72,7 +73,10 @@ export interface Change {
   readonly remove?: { readonly words?: readonly string[]; readonly assets?: readonly string[]; readonly files?: readonly string[] };
   /** content[page's content key][language]: what a page says, for a page whose content is kept in the definition. */
   readonly content?: Readonly<Record<string, Readonly<Record<string, Json>>>>;
-  /** brands[brand][setting]. `null` removes a setting. The brand "shared" is the shared file. */
+  /**
+   * brands[brand][setting]. `null` removes a setting. The brand "shared" is the shared file. A brand the definition
+   * does not have is added, when it is sent with every setting the default brand sets.
+   */
   readonly brands?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /**
    * Brand assets. An icon set or a font with the name of an existing one replaces it. Each is written to assets/<name>.json.
@@ -270,6 +274,9 @@ const variantFile = (name: string): string => join('variants', `${name}.json`);
 /** The most a variant set may hold: the card as written, its variants, and the settings of each. */
 export const MAX_VARIANT_SET_BYTES = 64 * 1024;
 export const MAX_SETS = 128;
+/** The most brands the door grows a definition to. The door cannot take a brand out, so it must not add without end. */
+export const MAX_BRANDS = 64;
+const MAX_BRAND_NAME = 64;
 const MAX_VARIANTS_PER_BLOCK = 128;
 const MAX_VARIANTS_IN_SET = 64;
 const MAX_SETTINGS_IN_VARIANT = 32;
@@ -787,9 +794,10 @@ export class Registry {
     for (const language of change.languages ?? []) {
       if (!/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(language)) refused.push(refusal(`"${language}" is not a language code.`, 'inregister.json', 'Use a code such as "es" or "pt-BR".'));
     }
-    for (const brand of Object.keys(change.brands ?? {})) {
-      if (brand !== 'shared' && !before.manifest.brands.includes(brand)) refused.push(refusal(`"${brand}" is not one of this definition's brands.`, 'inregister.json', `The brands are ${before.manifest.brands.join(', ')}.`));
-    }
+    // A brand the definition does not have is a new one (0007). It is data held to the same check as any brand, so any
+    // writer may add one, as with a language.
+    const newBrands = Object.keys(change.brands ?? {}).filter(brand => brand !== 'shared' && !before.manifest.brands.includes(brand));
+    if (newBrands.length > 0) refused.push(...this.#newBrandProblems(newBrands, change.brands ?? {}, before));
     for (const [brand, settings] of Object.entries(change.brands ?? {})) {
       for (const [setting, value] of Object.entries(settings)) {
         const why = value === null ? undefined : unsafeBrandText(setting, String(value));
@@ -867,6 +875,15 @@ export class Registry {
     if (goneSets.size > 0) candidate = withoutSets(candidate, before, goneSets);
     if (variantCards.size > 0) candidate = { ...candidate, variants: Object.fromEntries(Object.entries(candidate.variants ?? {}).map(([name, set]) => [name, variantCards.has(name) ? { ...set, file: variantFile(name) } : set])) };
     if (languages.length !== before.manifest.languages.length) candidate = { ...candidate, manifest: { ...candidate.manifest, languages } };
+    if (newBrands.length > 0) {
+      // Held as the loader will read it: listed, named, and each optional setting it leaves out at its default.
+      const defaults = Object.fromEntries(Object.entries(before.optionalSettings).map(([setting, one]) => [setting, one.default]));
+      candidate = {
+        ...candidate,
+        manifest: { ...candidate.manifest, brands: [...candidate.manifest.brands, ...newBrands], brandNames: { ...candidate.manifest.brandNames, ...Object.fromEntries(newBrands.map(brand => [brand, brand])) } },
+        brands: { ...candidate.brands, ...Object.fromEntries(newBrands.map(brand => [brand, { ...defaults, ...candidate.brands[brand] }])) },
+      };
+    }
     if (goneFiles.length > 0) candidate = { ...candidate, assetFiles: Object.fromEntries(Object.entries(candidate.assetFiles).filter(([hash]) => !goneHashes.has(hash))) };
     // A font a brand still draws in would only bring a warning (IR816), so the door refuses its removal itself.
     const drawn = new Set(Object.values([candidate.sharedTokens, ...Object.values(candidate.brands)]).flatMap(tokens => Object.entries(tokens).flatMap(([setting, value]) => (setting.startsWith('--font-') ? [firstFamily(value)] : []))));
@@ -933,9 +950,10 @@ export class Registry {
       if (file !== undefined) removals.push(file);
     }
     for (const name of goneSets) removals.push(variantFile(name));
-    if (languages.length !== before.manifest.languages.length) {
+    if (languages.length !== before.manifest.languages.length || newBrands.length > 0) {
       const manifest = JSON.parse(readFileSync(join(this.root, 'inregister.json'), 'utf8')) as Record<string, Json>;
-      writes.set('inregister.json', print({ ...manifest, languages }));
+      const { brands, brandNames } = candidate.manifest;
+      writes.set('inregister.json', print({ ...manifest, ...(languages.length === before.manifest.languages.length ? {} : { languages }), ...(newBrands.length === 0 ? {} : { brands, brandNames }) }));
     }
     const split = existsSync(join(this.root, 'words', before.manifest.defaultLanguage)) && !existsSync(join(this.root, 'words', `${before.manifest.defaultLanguage}.json`));
     for (const [language, changed] of Object.entries(change.words ?? {})) {
@@ -1016,6 +1034,29 @@ export class Registry {
     }
     this.#postGenerate();
     return { accepted: true, version: this.#version, problems: warnings, written };
+  }
+
+  /** What stops each brand the definition does not have from being added. */
+  #newBrandProblems(names: readonly string[], sent: NonNullable<Change['brands']>, before: Definition): Problem[] {
+    const out: Problem[] = [];
+    const listed = before.manifest.brands;
+    if (listed.length + names.length > MAX_BRANDS) out.push(refusal(`This would make ${listed.length + names.length} brands. The most the door adds up to is ${MAX_BRANDS}.`, 'inregister.json', `Change a brand that is there. The brands are ${listed.join(', ')}.`));
+    const main = before.manifest.defaultBrand;
+    // What the default brand's own file sets. A brand's `--palette-` values are its own, so they are not asked for.
+    const file = join(this.root, 'brands', `${main}.css`);
+    const needed = Object.keys(existsSync(file) ? parseTokens(readFileSync(file, 'utf8')).tokens : {}).filter(setting => !setting.startsWith('--palette-'));
+    for (const name of names) {
+      // "constructor" reads as a name, and every object already has one.
+      if (!SET_NAME.test(name) || name.length > MAX_BRAND_NAME || name in {}) {
+        out.push(refusal(`"${name}" cannot be the name of a brand.`, '(the change): brands', `Use lowercase letters, digits and hyphens, at most ${MAX_BRAND_NAME} of them, such as "draft-dark".`));
+        continue;
+      }
+      const given = ownValue(sent, name) ?? {};
+      const missing = needed.filter(setting => typeof ownValue(given, setting) !== 'string');
+      if (missing.length > 0) out.push(refusal(`"${name}" is not one of this definition's brands. To add it, send every setting the default brand "${main}" sets. Missing: ${missing.join(', ')}.`, `brands.${name}`, `The brands are ${listed.join(', ')}. To add "${name}", send all of them with its own values, in one change.`));
+      else if (existsSync(join(this.root, 'brands', `${name}.css`))) out.push(refusal(`brands/${name}.css is there already, and inregister.json does not list it, so it is not written over.`, `brands/${name}.css`, 'List it in inregister.json, or give the new brand another name.'));
+    }
+    return out;
   }
 
   /**
