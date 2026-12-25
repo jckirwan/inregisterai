@@ -15,6 +15,17 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `checkbox`, `radio` and `switch` take `tone` for the filled part, held at 3 to 1 on what it can stand on: the page and its surfaces, pale washes, a footer bar, a table's head and rows, a card or box under a pointer, a picked card and a data fill (IR505). In a dark area it takes the area's words (#375).
 - `outside-link` takes `newwindowmark: none`, to open a new window with no drawn symbol. The words still say so to a screen reader ([0112](docs/decisions/0112-an-outside-link-may-leave-out-the-new-window-mark.md)) (#375).
 - A panel filled with a gradient: `--wash-action-end` and `--wash-action-direction` run the action wash to a second colour. The check measures it all the way and refuses a direction or a colour it cannot draw (IR534) ([0111](docs/decisions/0111-the-action-wash-may-run-to-a-second-colour.md)) (#375).
+- The block reference lists the new settings and words of these changes (#375).
+- `find` leads to `row {narrow: stack}` for a row on a wide screen that is a stack on a phone (#375).
+- `find` and the brands guide say how a grey button, or one in any colour but the action colour, is drawn (#375).
+- `find` and the blocks guide lead to a `popover` opened by an avatar, and to the icon size of its button (#375).
+- The blocks guide says how to draw a main part inset beside a side bar, with blocks as they are, and `find` leads to it (#375).
+- Fixed: the current item of a `stack` with `look: rail` is filled and marked as in the open side bar, in place of only muted, which on an icon alone read as faded (#375).
+- The count on a `link` takes `badgetone`, a step of the wash scale (#375).
+- `date-field` and `time-field` take `paddingblock` and `size`, and the `combobox` recipe takes them too, so they stand as tall as a `text-field` (#375).
+- `find` leads to a search button of a set width with a key hint, which blocks already draw (#375).
+- A `scroll-box` takes `height: rest`, the room the others in its stack leave, such as a chat between its head and its composer (#375).
+- A `scroll-box` takes `look: bare`, with no edge and no room, its focus rings drawn inside (#375).
 - `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).
 - The `shortcut` behaviour: keys such as `Mod+K` press a button, told to assistive tools. The check refuses keys without Mod, Control, Alt or Meta (IR159) (#375).
 - `active-descendant` takes `stays`, for a command menu, and raises `take` with the choice's `value` (#375).

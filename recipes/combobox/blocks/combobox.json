@@ -15,7 +15,9 @@
       "description": "The words in the field to start with. New words given later go in the field when they change."
     },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "paddingblock?": "scale:space",
+    "size?": "scale:size"
   },
   "text": {
     "label": {
@@ -62,6 +64,8 @@
               "field": "@props.field",
               "required": "@props.required",
               "tap": "@props.tap",
+              "paddingblock": "@props.paddingblock",
+              "size": "@props.size",
               "expands": true,
               "label": "@text.label",
               "handle": "field",

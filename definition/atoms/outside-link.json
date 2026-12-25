@@ -124,11 +124,7 @@
       "refuses": { "look": "button" },
       "why": "The action colour would paint over the button's own colours."
     },
-    {
-      "if": "newwindowmark",
-      "needs": "opens",
-      "why": "Only a link that opens a new window has the mark."
-    },
+    { "if": "newwindowmark", "needs": "opens", "why": "Only a link that opens a new window has the mark." },
     {
       "if": { "opens": "new" },
       "needs": "newwindowlabel",

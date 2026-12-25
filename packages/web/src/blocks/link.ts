@@ -11,7 +11,7 @@ import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 const REACHES = ['tap', 'words'] as const;
 
 /**
- * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `iconalone`, `currenticon`, `badgecount`, `badgeplace`, `cover`, `cardhover` and `opens`. Text slots: `label`, `badgelabel`, `newwindowlabel`.
+ * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `iconalone`, `currenticon`, `badgecount`, `badgeplace`, `badgetone`, `cover`, `cardhover` and `opens`. Text slots: `label`, `badgelabel`, `newwindowlabel`.
  *
  * With `cover` the link lays an empty layer over the card it sits in, so a press anywhere on the card follows it. The link
  * keeps its own words and focus ring, and the card lifts every other control above the layer. With `cardhover` it reacts
@@ -31,7 +31,7 @@ const REACHES = ['tap', 'words'] as const;
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'badgeplace', 'currenticon'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'badgeplace', 'badgetone', 'currenticon'] as const;
 
   declare label: string;
   declare iconalone: string;
@@ -39,6 +39,7 @@ export class IrLink extends IrBlock {
   declare badgecount: string;
   declare badgelabel: string;
   declare badgeplace: string;
+  declare badgetone: string;
   declare reach: string;
   declare to: string;
   declare tracking: string;
@@ -80,7 +81,8 @@ export class IrLink extends IrBlock {
    */
   #counted(count: number, said: string, atEnd: boolean): Node[] {
     const badge = document.createElement('span');
-    badge.className = `${BADGE_LOOK} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ${atEnd ? 'ir:ms-auto' : ''} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
+    const tone = this.scaleStep('badgetone', '');
+    badge.className = `${tone === '' ? BADGE_LOOK : `${BADGE_LOOK} ir-wash-${tone}`} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ${atEnd ? 'ir:ms-auto' : ''} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     badge.dataset.irCount = '';
     badge.textContent = new Intl.NumberFormat(this.language()).format(count);
     const heard = document.createElement('span');

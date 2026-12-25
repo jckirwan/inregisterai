@@ -433,6 +433,8 @@ An avatar that opens an account menu, or a flag that opens a language menu, is a
 
 The button needs words, which are its name. To show only the picture and a small arrow, give it `trigger.icon` with `trigger.iconalone`; to show a name beside the picture, leave those two out. For a language menu, put an `image` of the flag where the `avatar` is, and give the items the languages.
 
+The `popover` recipe is opened by an avatar the same way: put it where the `menu` is, with `trigger.cover`, and `"arrow": "none"` in place of `trigger.arrow`. Its button takes any button setting as `trigger.<setting>`, such as `trigger.iconsize` for a smaller or larger icon.
+
 A picture that is a plain button, with no menu, is the same card with a `button` where the `menu` is: `cover`, `emphasis: text`, its `label`, and an `icon` with `iconalone` for the symbol beside the picture. Put the two in a row with a `gap`, not `overlap`, which draws the picture over the button. A button cannot be the picture alone, with no symbol.
 
 ### A search that finds nothing
@@ -479,6 +481,26 @@ Put `shortcut` on the button that does the thing. The keys press that button, so
     { "stack": { "children": [{ "field-label": { "for": "bio", "text": "#prefs.bio" } }, { "text-area": { "field": "bio", "name": "bio", "placeholder": "#prefs.bioExample" } }] } }
 ] } }
 ```
+
+### A main part inset beside a side bar
+
+A page ground, and on it one rounded panel that fills what is left beside the side bar, with room round it. It is stacks and a row, with no new setting. The outer stack is the ground (`surface: raised`, so set the brand's `--color-raised` apart from `--color-surface`). The row holds the side bar and a column with `height: screen` and `padding`, which is the room round the panel. The panel is a `stack` with `surface`, `round`, `padding` and `push: last-down`, which makes it fill the column. Put what it shows in one stack and a `spacer` after it: the push moves the last thing to the bottom, and the spacer takes that place. Give the page `"frame": "plain"`, or the frame's padding is added round all of it.
+
+```json
+{ "stack": { "surface": "raised", "height": "screen", "gap": 0, "children": [
+  { "row": { "narrow": "keep", "grow": "second", "align": "stretch", "gap": 0, "children": [
+    { "stack": { "look": "side", "edge": "none", "height": "stays", "screens": "lg", "children": [{ "link": { "to": "/how-it-works", "label": "#prefs.profile" } }] } },
+    { "stack": { "height": "screen", "padding": 2, "children": [
+      { "stack": { "surface": "page", "round": "card", "padding": 4, "push": "last-down", "children": [
+        { "stack": { "children": [{ "heading": { "rank": 1, "text": "#prefs.profile" } }] } },
+        { "spacer": {} }
+      ] } }
+    ] } }
+  ] } }
+] } }
+```
+
+Below the `lg` screen size the side bar is not shown, and the panel takes the whole width. Put a `drawer` with the same links in the panel for those screens.
 
 ## A button named by a label above it
 
@@ -547,7 +569,21 @@ Two buttons that share one save, such as a star and a pass on one row, cannot bo
 
 - A group with a small title and no frame: `field-group` with `look: bare`. The title is the brand's small text size, so a brand with 12px small text draws it at 12px.
 - Two short boxes side by side with only their example words: a `row` of `number-field`s with `maxwidth: tiny` (6rem) and a `placeholder`, each named by a `field-label` with `unseen`. A `text-field` takes `labelunseen`. For 32px boxes the brand sets `--field-height: 32px`; give `paddingblock: 1`, and with 14px words a `--field-border-width` of 1px.
-- A button of a set width, such as a search button in a bar or a button for a chosen value: a button that opens a box, given `maxwidth`, is that wide. On a `popover` or a `dialog`, set it as `trigger.maxwidth`. The brand sets each step: `short` is 11rem (176px), `narrow` 12rem and `regular` 20rem, and a brand that sets `--max-width-regular: 16rem` has 256px. There is no width in pixels on a use. On a button that opens nothing, `maxwidth` is only the widest it grows: in a row it is as wide as its words.
+- A button of a set width, such as a search button in a bar or a button for a chosen value: a button that opens a box, given `maxwidth`, is that wide. On a `popover` or a `dialog`, set it as `trigger.maxwidth`. The brand sets each step: `short` is 11rem (176px), `narrow` 12rem and `regular` 20rem, and a brand that sets `--max-width-regular: 16rem` has 256px. There is no width in pixels on a use. With `arrow: none` it draws no arrow and keeps the width. On a button that opens nothing, `maxwidth` is only the widest it grows: in a row it is as wide as its words.
+- A search button with an icon, words and a key hint, of a set width: a `card` with `maxwidth` that holds a `row` (`narrow: keep`, `grow: second`) of an `icon`, a `button` with `cover` and `emphasis: text`, and a `key`. A press anywhere on the card, the key too, presses the button. In a `bar`, put the card in a `row` with `grow: first`, or it is only as wide as its words.
+
+```json
+{ "row": { "grow": "first", "narrow": "keep", "children": [
+  { "card": { "maxwidth": "regular", "padding": 0, "paddinginline": 3, "children": [
+    { "row": { "narrow": "keep", "grow": "second", "children": [
+      { "icon": { "name": "search" } },
+      { "button": { "label": "#search.open", "cover": true, "emphasis": "text", "align": "start" } },
+      { "key": { "label": "#search.keys" } }
+    ] } }
+  ] } }
+] } }
+```
+
 - A drawer or dialog whose title is not shown, such as a navigation drawer: `titleunseen: true`. A screen reader still says it, and it still names the window.
 - One item at the end of a line, such as a close button after a few words: `row` with `push: last-end`. It takes no empty block, so nothing drops to a line of its own when the row wraps.
 - A raised bar with no frame across the top of a page: `card` with `emphasis: raised`, inside a `bar` with `padding: 0` when it stays put.

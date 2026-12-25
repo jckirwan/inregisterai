@@ -212,6 +212,17 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
     fieldLook(this);
     const input = this.control();
     input.className = this.drawnAs;
+    // The room above and below and the size of the typed words are steps, as a text field's are. A field with no such setting keeps its look.
+    const room = this.scaleStep('paddingblock', '');
+    if (room !== '') {
+      input.classList.remove('ir:py-ir-2');
+      input.classList.add(`ir-paddingblock-${room}`);
+    }
+    const sized = this.looks(['size']).split(' ').filter(name => name !== '');
+    if (sized.length > 0) {
+      input.classList.remove('ir:text-ir-size-body');
+      input.classList.add(...sized);
+    }
     for (const name of this.passed) this.pass(input, name, this.getAttribute(name));
     this.applyValue(input);
   }

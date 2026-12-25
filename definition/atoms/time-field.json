@@ -25,7 +25,9 @@
     "look?": {
       "enum": ["outlined", "filled", "underlined"],
       "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
-    }
+    },
+    "paddingblock?": "scale:space",
+    "size?": "scale:size per screen"
   },
   "events": { "change": { "value": "string" } },
   "text": {
