@@ -476,6 +476,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   // An adopted block arrived with the page: it does not arrive again.
   mark([element], now.node, adopted === undefined);
   markPrint([element], now.node.print);
+  markScreens([element], now.node.screens);
   behave();
   return {
     nodes: () => [element],
@@ -497,6 +498,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       hear([element]);
       mark([element], next, false);
       markPrint([element], next.print);
+      markScreens([element], next.screens);
       behave();
     },
   };
@@ -558,6 +560,7 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
   hear(inside.nodes());
   mark(inside.nodes(), now.node, true);
   markPrint(inside.nodes(), print());
+  markScreens(inside.nodes(), now.node.screens);
   return {
     nodes: () => inside.nodes(),
     update(next, at) {
@@ -566,6 +569,7 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
       hear(inside.nodes());
       mark(inside.nodes(), next, false);
       markPrint(inside.nodes(), print());
+      markScreens(inside.nodes(), next.screens);
     },
   };
 }
@@ -653,6 +657,33 @@ function mark(drawn: readonly Node[], node: CompositionNode, first: boolean): vo
 
 /** What a use may say about paper (0032). The check refuses anything else (IR140); this holds if one slips by. */
 const PRINT_USES: readonly string[] = ['show', 'hide', 'only'];
+
+/**
+ * The class that takes a node off the screen at the widths its `screens` leaves out (0100). `display: none`, so the keyboard
+ * and a screen reader do not reach it there either. Each is written out in full, so Tailwind finds it.
+ */
+const SCREENS_CLASSES: Readonly<Record<string, string>> = {
+  sm: 'ir:max-sm:hidden',
+  md: 'ir:max-md:hidden',
+  lg: 'ir:max-lg:hidden',
+  xl: 'ir:max-xl:hidden',
+  '2xl': 'ir:max-2xl:hidden',
+  'max-sm': 'ir:sm:hidden',
+  'max-md': 'ir:md:hidden',
+  'max-lg': 'ir:lg:hidden',
+  'max-xl': 'ir:xl:hidden',
+  'max-2xl': 'ir:2xl:hidden',
+};
+
+/** Puts the class for a node's `screens` on what it drew, and takes off one it had before. The check refuses any other value (IR185). */
+function markScreens(drawn: readonly Node[], screens: string | undefined): void {
+  const wanted = screens === undefined ? undefined : ownValue(SCREENS_CLASSES, screens);
+  for (const one of drawn) {
+    if (!(one instanceof Element)) continue;
+    for (const name of Object.values(SCREENS_CLASSES)) if (name !== wanted && one.classList.contains(name)) one.classList.remove(name);
+    if (wanted !== undefined && !one.classList.contains(wanted)) one.classList.add(wanted);
+  }
+}
 
 /**
  * Marks what a node drew with its `print` (0032): `show`, `hide` or `only`. The brand stylesheet's print rules read the mark, so

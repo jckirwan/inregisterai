@@ -14,7 +14,7 @@
     "tone?": "scale:tone",
     "cover?": {
       "type": "boolean",
-      "description": "The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most."
+      "description": "The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. With cardhover set to nudge the link still moves, and the whole card stays pressable."
     },
     "cardhover?": {
       "enum": ["none", "nudge", "action"],

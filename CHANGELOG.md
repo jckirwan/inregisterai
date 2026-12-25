@@ -20,6 +20,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The check refuses a `--site-*-hsl` setting that is not three HSL parts (IR531, #375).
 - `migrate --registry <address>` has the site follow that registry's brand (#375).
 - The check refuses a call with no `returns` (IR674), and warns when `contract/backend.json` says `"returns": {}` for an operation a call uses (IR675).
+- `stack` takes `height: screen`: it is at least as tall as the screen, for a column on a plain page or each of two halves side by side. A spacer that fills then centres what it holds (#375).
+- A node may say `screens`, such as `lg` or `max-lg`, and is shown at those widths only. At others it is out of reach of the keyboard and screen readers too ([0100](docs/decisions/0100-a-node-may-be-shown-at-some-screen-widths.md), proposed, #375). The check refuses anything else (IR185).
 
 ### Changed
 
@@ -33,6 +35,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A text field with its label inside raises the label when the page gives it a value, on the first draw and on a server too, and no longer draws the label over the words (#375).
 - The refusal of an icon name from data (IR806) says what to do instead, and the definition format shows it under "An icon picked by data" (#375).
 - `find` and `get` say a text field raises change only on leaving it or on Enter, and that filtering as a person types needs `live-value`. `find` gives the text field for a search box (#375).
+- A link that covers its card and nudges (`cover` with `cardhover: nudge`) no longer shrinks its cover to itself on hover, so the whole card can still be pressed (#375).
+- A `spacer` that fills, placed straight in the list of a page with the full frame, takes the room left of the screen's height. Two share it, so what is between them sits in the middle (#375).
+- A `row` in a card that sits in a row or a centred stack no longer wraps its words one letter at a time. `fit` is not needed for that (#375).
 
 ## 0.15.0 - 2026-12-25
 
