@@ -88,5 +88,6 @@ try {
 } finally {
   console.error = error;
 }
-console.log(JSON.stringify({ pages: report, errors }));
+// Waited for: it is most of a megabyte, and a plain log can be cut short when the process ends.
+await new Promise(done => process.stdout.write(`${JSON.stringify({ pages: report, errors })}\n`, done));
 await window.happyDOM.close();
