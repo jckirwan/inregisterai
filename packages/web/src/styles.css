@@ -18,6 +18,9 @@
 /* Blocks registered from outside the product write theirs the same way. The generator lists their folders. */
 @import "../../../generated/web/sources.css";
 
+/* The links a navigation look draws as its own. One drawn as a button (an outside-link with look button) stays a button (issue 375). */
+@custom-variant nav-links (& :where(:not([look='button'])) > a);
+
 @theme inline {
   --color-ir-surface: var(--color-surface);
   --color-ir-ink: var(--color-text);
@@ -1543,6 +1546,41 @@ input[type='range'][data-ir-disabled] {
 
 @utility ir-grid-columns-full {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* The links of a horizontal bar: quiet pills. One rule holds them all, so what they are is said once (issue 375). */
+@utility ir-pill-links {
+  & :where(:not([look='button'])) > a {
+    @apply ir:relative ir:inline-flex ir:min-h-(--row-height) ir:items-center ir:justify-center ir:rounded-ir-control ir:px-ir-3 ir:text-ir-size-small ir:font-medium ir:text-ir-muted ir:no-underline ir:ir-motion-colour;
+    &:hover,
+    &:focus-visible {
+      @apply ir:bg-ir-highlight ir:text-ir-ink;
+    }
+    &[aria-current='page'] {
+      @apply ir:font-semibold ir:text-ir-ink;
+    }
+    &[aria-current='page']::after {
+      content: '';
+      @apply ir:pointer-events-none ir:absolute ir:inset-x-ir-3 ir:bottom-0 ir:h-[max(2px,var(--rule-width))] ir:bg-ir-action;
+    }
+  }
+}
+
+/* The links down the side of a page: full rows. Their height, size and colour are theirs to set, so `region` gives those. */
+@utility ir-side-links {
+  & :where(:not([look='button'])) > a {
+    @apply ir:relative ir:flex ir:w-full ir:items-center ir:rounded-ir-control ir:px-(--side-item-room) ir:no-underline;
+    &:hover,
+    &:focus-visible {
+      @apply ir:bg-ir-highlight;
+    }
+    &:where(:hover, :focus-visible):where(:not([aria-current='page'])) {
+      @apply ir:text-ir-ink;
+    }
+    &[aria-current='page'] {
+      @apply ir:font-(weight:--nav-current-weight) ir:ir-nav-current;
+    }
+  }
 }
 
 /*

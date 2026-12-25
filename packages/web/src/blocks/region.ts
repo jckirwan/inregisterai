@@ -26,7 +26,7 @@ const LOOKS = ['none', 'bar', 'side'] as const;
 const BAR = [
   'ir:order-last ir:basis-full! ir:@2xl:order-none ir:@2xl:basis-auto! ir:@2xl:grow',
   PILL_LINKS,
-  "ir:@max-2xl:[&_ir-row]:flex-col ir:@max-2xl:[&_ir-row]:items-stretch ir:@max-2xl:[&_ir-row]:gap-y-ir-1 ir:@max-2xl:[&_ir-link]:block ir:@max-2xl:[&_a]:flex ir:@max-2xl:[&_a]:justify-start ir:@max-2xl:[&_a]:px-ir-2 ir:@max-2xl:[&_a[aria-current=page]]:after:hidden ir:@max-2xl:[&_a[aria-current=page]]:ir-nav-current",
+  "ir:@max-2xl:[&_ir-row]:flex-col ir:@max-2xl:[&_ir-row]:items-stretch ir:@max-2xl:[&_ir-row]:gap-y-ir-1 ir:@max-2xl:[&_ir-link]:block ir:@max-2xl:nav-links:flex ir:@max-2xl:nav-links:justify-start ir:@max-2xl:nav-links:px-ir-2 ir:@max-2xl:nav-links:aria-[current=page]:after:hidden ir:@max-2xl:nav-links:aria-[current=page]:ir-nav-current",
   'ir:@2xl:[&_ir-divider]:mx-ir-2 ir:@2xl:[&_ir-divider]:self-center ir:@2xl:[&_ir-divider_hr]:h-5 ir:@2xl:[&_ir-divider_hr]:w-px ir:@2xl:[&_ir-divider_hr]:border-0 ir:@2xl:[&_ir-divider_hr]:bg-ir-line ir:@max-2xl:[&_ir-divider]:my-ir-1',
 ].join(' ');
 
@@ -47,9 +47,8 @@ const SIDE = [
   // Beside wide content in a row, a side column keeps its width (issue 375).
   'ir:[ir-row>&]:shrink-0',
   'ir:[&_ir-link]:block',
-  'ir:[&_a]:relative ir:[&_a]:flex ir:[&_:not([tap])>a]:min-h-(--row-height) ir:[&_a]:w-full ir:[&_a]:items-center ir:[&_a]:rounded-ir-control ir:[&_a]:px-(--side-item-room)',
-  'ir:[&_:not([size])>a]:text-ir-size-small ir:[&_:where(:not([tone]))>a]:text-ir-ink ir:[&_a:where(:hover,:focus-visible):where(:not([aria-current=page]))]:text-ir-ink ir:[&_a]:no-underline ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight',
-  'ir:[&_a[aria-current=page]]:font-(weight:--nav-current-weight) ir:[&_a[aria-current=page]]:ir-nav-current',
+  // A link drawn as a button (an outside-link with look button) is a button here too, not a row of the list (issue 375).
+  'ir:ir-side-links ir:[&_:not([tap],[look=button])>a]:min-h-(--row-height) ir:[&_:not([size],[look=button])>a]:text-ir-size-small ir:[&_:where(:not([tone],[look=button]))>a]:text-ir-ink',
 ].join(' ');
 
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = { none: '', bar: BAR, side: SIDE };

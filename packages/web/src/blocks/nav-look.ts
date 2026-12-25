@@ -5,14 +5,11 @@
  * Every value is a brand setting.
  */
 
-/** A quiet row for a link in a horizontal bar: ghost pill, muted at rest, filled when hovered. */
-export const PILL_LINKS = [
-  'ir:[&_a]:relative ir:[&_a]:inline-flex ir:[&_a]:min-h-(--row-height) ir:[&_a]:items-center ir:[&_a]:justify-center ir:[&_a]:rounded-ir-control ir:[&_a]:px-ir-3',
-  'ir:[&_a]:text-ir-size-small ir:[&_a]:font-medium ir:[&_a]:text-ir-muted ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour',
-  'ir:[&_a:hover]:bg-ir-highlight ir:[&_a:hover]:text-ir-ink ir:[&_a:focus-visible]:bg-ir-highlight ir:[&_a:focus-visible]:text-ir-ink',
-  'ir:[&_a[aria-current=page]]:font-semibold ir:[&_a[aria-current=page]]:text-ir-ink',
-  "ir:[&_a[aria-current=page]]:after:pointer-events-none ir:[&_a[aria-current=page]]:after:absolute ir:[&_a[aria-current=page]]:after:inset-x-ir-3 ir:[&_a[aria-current=page]]:after:bottom-0 ir:[&_a[aria-current=page]]:after:h-[max(2px,var(--rule-width))] ir:[&_a[aria-current=page]]:after:bg-ir-action ir:[&_a[aria-current=page]]:after:content-['']",
-].join(' ');
+/**
+ * A quiet row for a link in a horizontal bar: ghost pill, muted at rest, filled when hovered. A link drawn as a button (an
+ * outside-link with look button) is a button here too, such as Sign up at the end of a site's bar (issue 375).
+ */
+export const PILL_LINKS = 'ir:ir-pill-links';
 
 /**
  * An item placed straight in a row of a navigation, such as the items of a site's menu (0065): a link, or a words-only button

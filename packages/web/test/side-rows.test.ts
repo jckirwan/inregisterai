@@ -240,3 +240,31 @@ describe('two parts in another order by screen', () => {
     });
   }
 });
+
+describe('a link drawn as a button in a side navigation', () => {
+  for (const look of ['side', 'bar']) test(`in the ${look} look it keeps the button look it has anywhere else, at rest and under a pointer, in every brand`, async () => {
+    const button = (emphasis: string) => use('outside-link', { href: 'https://example.com/', look: 'button', emphasis }, { label: `Go ${emphasis}` });
+    const kinds = ['primary', 'secondary', 'quiet'];
+    const page = await open([
+      use('stack', { gap: 4 }, {}, { items: kinds.map(button) }),
+      use('region', { kind: 'navigation', look }, { label: 'Side' }, { body: [use('stack', { gap: 4 }, {}, { items: [...kinds.map(button), use('link', { to: '/a' }, { label: 'Plain' })] })] }),
+    ]);
+    const drawn = (n: number) => page.locator('ir-outside-link a').nth(n).evaluate(e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor, s.fontSize, s.minHeight, s.paddingInlineStart, s.width, s.borderRadius, s.position]; });
+    for (const brand of definition.manifest.brands) {
+      await page.evaluate(id => document.querySelector('[data-brand]')?.setAttribute('data-brand', id), brand);
+      for (const at of kinds.keys()) {
+        await page.mouse.move(0, 0);
+        expect(await drawn(at + kinds.length), `${brand} ${kinds[at]}`).toEqual(await drawn(at));
+        await page.locator('ir-outside-link a').nth(at).hover();
+        await page.waitForTimeout(300);
+        const alone = await drawn(at);
+        await page.locator('ir-outside-link a').nth(at + kinds.length).hover();
+        await page.waitForTimeout(300);
+        expect(await drawn(at + kinds.length), `${brand} ${kinds[at]} under a pointer`).toEqual(alone);
+      }
+    }
+    // A plain link beside them is still a row of the side navigation.
+    expect(await page.locator('ir-link a').evaluate(e => getComputedStyle(e).position)).toBe('relative');
+    await page.close();
+  }, 30_000);
+});
