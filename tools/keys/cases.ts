@@ -1396,4 +1396,12 @@ export const CASES: readonly Case[] = [
       return got === want ? [] : [`the side column is ${got}px wide, wanted ${want}`];
     },
   },
+  {
+    name: 'icon buttons in columns in a bar have their own width',
+    page: laid('k-bar-columns', [{ use: 'bar', slots: { body: [{ use: 'columns', slots: { items: [iconButtons] } }] } }]),
+    run: async page => {
+      const width = await widthOf(page, 'ir-bar ir-button');
+      return width >= 24 ? [] : [`a button in the bar is ${width}px wide`];
+    },
+  },
 ];

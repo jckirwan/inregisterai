@@ -142,7 +142,8 @@ export class IrColumns extends IrBlock {
 
   protected override update(): void {
     const proportions = PROPORTIONS.find(one => one === this.getAttribute('proportions'));
-    const own = `${this.space(['gap']) || 'ir:gap-ir-4'} ${this.space(['gapinline', 'gapblock'])} ir:*:min-w-0`;
+    // In a bar it takes the line, as a row does: rows inside measure nothing of their own, so it would have no width to give them.
+    const own = `${this.space(['gap']) || 'ir:gap-ir-4'} ${this.space(['gapinline', 'gapblock'])} ir:*:min-w-0 ir:[ir-bar>&]:w-full`;
     const around = `${this.#frame()} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`;
     if (proportions !== undefined) {
       this.#size.stop();
