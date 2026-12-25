@@ -99,6 +99,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0096](0096-ways-to-call-an-api-are-recipes-that-register-into-the-contract.md) | Proposed: Redux Toolkit, GraphQL and a site's own functions register into the contract as connectors, and are recipes; a call may name only its API and whether it reads (IR673); on the site's gateway a connector sends through the gateway, which adds the token. Sign-in code is a recipe too, and a recipe may be code a site owns | State: API, the gateway, the signed-in visitor; the registry service: MCP |
 | [0097](0097-migration-may-change-a-site-after-one-yes.md) | Proposed, #375: `migrate` may change a site after one yes, a draft brand is whole, and the mount is a bridge with a way off it. Replaces parts of 0026 and 0033 | None: outside the layers, as 0026 is |
 | [0098](0098-a-call-may-stay-live.md) | Proposed, #378: a site's own tool, such as a GraphQL subscription, may keep a call live. The tool holds the connection; the answers go into the one cache | State: API |
+| [0099](0099-migration-connects-the-brand-first.md) | Proposed, #375: `migrate` makes the registry the source of a site's own design settings first, so its old components follow the brand. An AI tool then moves the components from a work list. Adds to 0097 | UI config and brand: the registry and its subscription |
 
 ## Adding one
 
