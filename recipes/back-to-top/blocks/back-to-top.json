@@ -16,6 +16,7 @@
       "bar": {
         "stick": "bottom",
         "hug": true,
+        "bare": true,
         "children": [
           {
             "button": {

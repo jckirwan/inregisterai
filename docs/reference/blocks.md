@@ -264,11 +264,18 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 |---|---|---|---|---|
 | `stick` | any | `top`, `bottom` | no |  |
 | `hug` | boolean |  | no |  |
+| `bare` | boolean |  | no | Nothing is drawn behind what the bar holds, so the page shows round it. Only with hug, and only for filled buttons: each brings its own surface, so it stays readable over anything that scrolls under it. |
 | `edge` | any | `line`, `none` | no | Whether a rule divides the bar from the page. The default is line. |
 | `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `bare` needs `hug`. A bar across the page needs its own surface, or the page shows through behind its words.
+- `bare` cannot go with `surface`. Bare leaves out the box that surface would colour.
+- `bare` cannot go with `edge`. Bare leaves out the box that edge would draw a line on.
 
 **Slots:** `body`
 

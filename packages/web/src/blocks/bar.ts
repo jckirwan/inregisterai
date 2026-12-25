@@ -18,7 +18,7 @@ const SAFE = {
 } as const;
 
 /**
- * `ir-bar`: a bar fixed to the top or the bottom of the page while the rest scrolls. Props: `stick`, `hug`, `edge`, `surface`, `padding`, `paddinginline`,
+ * `ir-bar`: a bar fixed to the top or the bottom of the page while the rest scrolls. Props: `stick`, `hug`, `bare`, `edge`, `surface`, `padding`, `paddinginline`,
  * `paddingblock`. Slot: `body` (its children).
  *
  * It sits in the product's fixed stacking order: above the page, below badges, drawers, dialogs and toasts. It tells the page how much
@@ -31,7 +31,7 @@ const SAFE = {
 export class IrBar extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['stick', 'hug', 'edge', 'surface', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['stick', 'hug', 'bare', 'edge', 'surface', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare stick: string;
 
@@ -44,8 +44,10 @@ export class IrBar extends IrBlock {
     this.#watch?.disconnect();
     this.#edge = edge;
     const step = this.scaleStep('surface', '');
-    const fill = paintSurface(this, this, step, 'ir:bg-ir-surface');
     const hug = this.flag('hug');
+    // Filled buttons bring their own surface, so the page may show round them, and a press beside them reaches it (0122).
+    const bare = hug && this.flag('bare');
+    const fill = bare ? 'ir:pointer-events-none ir:[&>*]:pointer-events-auto' : paintSurface(this, this, step, 'ir:bg-ir-surface');
     const corner = hug ? 'ir:ms-auto ir:w-fit ir:max-w-full' : '';
     // Off a phone's own strips: the one at the bottom, and, held sideways, the one at the side. Elsewhere both are 0. Important,
     // as a release's utilities are.
