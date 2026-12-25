@@ -9,6 +9,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Changed
 
 - The `table` card says when to give `minwidth`, so `find` lists it for a wide table on a phone. The setting itself is as it was, and now has browser tests (#375).
+- Focus is kept when one part of a page takes the place of another, such as an open item in place of its list. It goes to the first thing to press in what arrived. Going back puts it on the item that was opened, known by its `each` key, or on the next one if that item has gone. No setting asks for it (#375).
 
 ## 0.17.0 - 2026-12-26
 

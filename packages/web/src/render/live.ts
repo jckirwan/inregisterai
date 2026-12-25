@@ -37,6 +37,8 @@ import { followPress, followSaid } from './put-back.ts';
 import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf, withVariant } from './resolve.ts';
 import { holdsHanded } from '../blocks/base.ts';
 import { pagePlace } from './places.ts';
+import { addresses } from './keep-focus.ts';
+import type { Way } from './keep-focus.ts';
 import type { Language, LocalFrame, Scope, SlotFill } from './resolve.ts';
 
 /** A block raised an event, and the page asks for a named action. */
@@ -51,6 +53,8 @@ export interface ActionRequest {
 
 /** What every piece of one drawn page reads as it is now. The page drawer changes it, and walks the tree again. */
 export interface Drawing {
+  /** Replacements that took focus away, so going back returns it (issue 375). */
+  ways?: Way[];
   /** The element the page is drawn into. */
   readonly root: HTMLElement;
   /** The name of the page drawn. */
@@ -404,6 +408,9 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
   return whole();
 }
 
+/** A node's place in the page tree, with the key of each list that repeats it (0053). */
+const addressOf = (scope: Scope): string => `${scope.place ?? ''}|${(scope.repeat ?? []).join('/')}`;
+
 /** A coded block: one element, made once. Its settings and words are set again when they change, and its slots kept up to date. */
 function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   let now = { node, scope };
@@ -486,6 +493,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   else arrange(element, held);
   handHeld(element, held);
   placeHandle(node, [element], scope, drawing);
+  addresses.set(element, addressOf(scope));
   // The block draws now, off the page, with its settings, words and children (issue 184). Going on the page changes nothing.
   // A block adopted from a server's page is on the page and drawn already.
   if (adopted === undefined) drawEarly(element, drawing.language.id);
@@ -500,6 +508,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     update(next, at) {
       const screened = now.node.screens !== undefined || next.screens !== undefined;
       now = { node: next, scope: at };
+      addresses.set(element, addressOf(at));
       sync();
       // A block that places what it holds, such as a table, takes a whole row away at once. So what went is taken out after
       // it has, not one by one out of every cell of a row that goes anyway (issue 362).

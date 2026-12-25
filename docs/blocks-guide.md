@@ -364,6 +364,30 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 
 Disable a button, with its reason, when a person can do something to make it work, such as "Pick a row first".
 
+## A list that the open item replaces
+
+On a phone the open item often takes the list's place, with a Back button. Focus follows by itself. Opening puts it on the first thing to press in what arrived. Back puts it on the item that was opened, or on the next one if that item has gone. Nothing is written for this. Give the list's `each` a `key`, so an item is known after the list is drawn again.
+
+Draw the open item once. A list that stays beside it on wide screens is what you write twice, one for each width, so nothing typed is lost when the window changes size:
+
+```json
+[
+  { "stack": { "screens": "lg", "children": [{ "button": { "each": "@local.rows", "key": "@item", "label": "@item", "on press": { "set": { "local.open": "@item" } } } }] } },
+  { "stack": { "screens": "max-lg", "when": { "@local.open": "equals", "to": "" }, "children": [{ "button": { "each": "@local.rows", "key": "@item", "label": "@item", "on press": { "set": { "local.open": "@item" } } } }] } },
+  {
+    "stack": {
+      "when": { "@local.open": "match", "to": "", "then": false, "else": true },
+      "children": [
+        { "button": { "label": "@text.back", "screens": "max-lg", "on press": { "set": { "local.open": "" } } } },
+        { "text-field": { "name": "message", "label": "@text.message" } }
+      ]
+    }
+  }
+]
+```
+
+Write the two lists and the open item next to each other: what takes another's place is what focus goes into. Keep Back outside anything that waits for a call, so it is there at once. A browser that gives a button no focus on a tap, as Safari does, has none to move.
+
 ## One Save button that waits for a valid form
 
 The product's way: the button stays on, and the form says what is missing. Do not disable it until the form is valid, and do not write your own rule that turns it on. A disabled button has to show its reason (IR215), and one reason cannot say which field is wrong. A button left on can be pressed, and the press puts focus on the first field that does not fit and says why.
