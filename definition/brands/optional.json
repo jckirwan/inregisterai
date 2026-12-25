@@ -855,6 +855,10 @@
     "purpose": "The mark down the start edge of the current item of a navigation down a side. Left unset, the action colour.",
     "default": "initial"
   },
+  "--inverse-muted": {
+    "purpose": "Muted words on the inverse surface, such as a quiet link in a dark side bar (tone muted). Left unset, the words' colour there, the page's surface colour. At least 4.5 on the panel and on a card inside it.",
+    "default": "initial"
+  },
   "--inverse-nav-current-surface": {
     "purpose": "The fill of the current item of a navigation on the inverse surface. Left unset, the panel, so the mark and the weight say it.",
     "default": "initial"

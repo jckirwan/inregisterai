@@ -97,6 +97,7 @@ const INVERSE_OWN: Readonly<Record<string, string>> = {
   '--nav-current-surface': 'var(--inverse-nav-current-surface)',
   '--nav-current-text': 'initial',
   '--nav-current-mark': 'initial',
+  '--color-muted': 'var(--inverse-muted, var(--ir-page-surface))',
 };
 
 const INVERSE_ALL: Readonly<Record<string, string>> = { ...INVERSE_SWAPS, ...INVERSE_OWN };

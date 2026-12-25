@@ -57,6 +57,8 @@ const use = (name: string, props = {}, text = {}, slots?: Record<string, unknown
 const box = async (page: Page, selector: string, n = 0) => (await page.locator(selector).nth(n).boundingBox())!;
 const words = (text: string) => use('text', {}, { text });
 
+const link = (label: string, props: Record<string, unknown> = {}) => use('link', { to: `/${label}`, ...props }, { label });
+
 describe('the splits of a twelve column grid', () => {
   const columns = (props: Record<string, unknown>) => [use('columns', props, {}, { items: [words('one'), words('two'), words('three'), words('four')] })];
   const widths = async (page: Page): Promise<{ all: number; gap: number; items: number[]; tops: number[] }> =>
@@ -99,6 +101,43 @@ describe('the splits of a twelve column grid', () => {
     at = await widths(page);
     expect(at.items[0]).toBeCloseTo(((at.all - at.gap) * 2) / 3, 0);
     expect(at.items[1]).toBeCloseTo((at.all - at.gap) / 3, 0);
+    await page.close();
+  });
+});
+
+const colour = (page: Page, selector: string, n = 0): Promise<string> => page.locator(selector).nth(n).evaluate((e: Element) => getComputedStyle(e).color);
+/** A setting's colour as the browser writes it, read where the element stands. */
+const resolved = (page: Page, selector: string, value: string): Promise<string> =>
+  page.locator(selector).first().evaluate((e: Element, v: string) => { const probe = document.createElement('i'); probe.style.color = v; e.append(probe); const out = getComputedStyle(probe).color; probe.remove(); return out; }, value);
+
+describe('a tone on a link in a side navigation', () => {
+  const side = (surface: string) => [use('stack', { surface }, {}, { items: [use('region', { kind: 'navigation', look: 'side' }, { label: 'Menu' }, { body: [link('t', {}), link('quiet', { tone: 'muted' }), link('plain')] })] })];
+  for (const surface of ['raised', 'inverse']) {
+    test(`is kept at rest on a ${surface} side, takes the words under a pointer, and the current item's colour when current`, async () => {
+      const page = await open(side(surface), {}, 1000);
+      // A brand's muted colour on its dark panels, as the setting gives it.
+      await page.addStyleTag({ content: ':root,[data-brand]{--inverse-muted:rgb(180, 185, 198)}' });
+      const quiet = 'ir-link[tone] a';
+      const muted = surface === 'inverse' ? 'rgb(180, 185, 198)' : await resolved(page, quiet, 'var(--color-muted)');
+      const ink = await resolved(page, quiet, 'var(--color-text)');
+      expect(await colour(page, quiet)).toBe(muted);
+      expect(await colour(page, 'ir-link:not([tone]) a', 1)).toBe(ink);
+      await page.locator(quiet).hover();
+      await page.waitForTimeout(400);
+      expect(await colour(page, quiet)).toBe(ink);
+      await page.mouse.move(900, 600);
+      await page.locator(quiet).evaluate((e: Element) => e.setAttribute('aria-current', 'page'));
+      await page.waitForTimeout(400);
+      expect(await colour(page, quiet)).toBe(ink);
+      await page.locator(quiet).hover();
+      await page.waitForTimeout(400);
+      expect(await colour(page, quiet)).toBe(ink);
+      await page.close();
+    });
+  }
+  test('with no setting of its own, muted on a dark side is the words, as before', async () => {
+    const page = await open(side('inverse'), {}, 1000);
+    expect(await colour(page, 'ir-link[tone] a')).toBe(await resolved(page, 'ir-link[tone] a', 'var(--color-text)'));
     await page.close();
   });
 });
