@@ -16,7 +16,7 @@ const KIND_GAP: Readonly<Record<string, string>> = {
  */
 export abstract class IrTick extends IrBlock {
   protected abstract readonly type: 'checkbox' | 'radio';
-  protected readonly look: string = 'ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action';
+  protected readonly drawnAs: string = 'ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action';
 
   #input: HTMLInputElement | undefined;
   #words: HTMLSpanElement | undefined;
@@ -99,7 +99,7 @@ export abstract class IrTick extends IrBlock {
     if (label !== undefined) label.className = `${shape} ir:min-h-ir-tap ir:cursor-pointer ir:items-center ${this.scaleStep('gap', '') === '' ? KIND_GAP[this.localName] ?? 'ir:gap-ir-2' : ''} ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'tracking', 'gap'])}`.trim();
     const input = this.#input;
     // A checkbox or a radio the page asks to have drawn is drawn from the brand's settings, not the browser's (0063). A switch is always drawn.
-    input.className = this.flag('drawn') && this.type !== undefined && !this.look.includes('ir-switch') ? `${this.look} ir:ir-tick-drawn`.replace('ir:accent-ir-action', '') : this.look;
+    input.className = this.flag('drawn') && this.type !== undefined && !this.drawnAs.includes('ir-switch') ? `${this.drawnAs} ir:ir-tick-drawn`.replace('ir:accent-ir-action', '') : this.drawnAs;
     const track = this.looks(['track']);
     if (track !== '') input.className = `${input.className} ${track}`;
     if (end) input.classList.add('ir:order-last');

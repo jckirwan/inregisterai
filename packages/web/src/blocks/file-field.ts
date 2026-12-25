@@ -23,7 +23,7 @@ export class IrFileField extends IrInputField {
   declare button: string;
 
   protected override readonly type = 'file';
-  protected override readonly look = `${FIELD_BASE} ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small`;
+  protected override readonly drawnAs = `${FIELD_BASE} ir:ir-file-button ir:cursor-pointer ir:py-ir-1 ir:ps-ir-1 ir:text-ir-size-small`;
   protected override readonly passed = ['accept'] as const;
 
   #box: HTMLSpanElement | undefined;

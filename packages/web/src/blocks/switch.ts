@@ -18,7 +18,7 @@ export class IrSwitch extends IrTick {
   declare field: string;
 
   protected override readonly type = 'checkbox';
-  protected override readonly look = 'ir:ir-focus ir:ir-switch';
+  protected override readonly drawnAs = 'ir:ir-focus ir:ir-switch';
 
   readonly #keyed = new WeakSet<HTMLInputElement>();
 

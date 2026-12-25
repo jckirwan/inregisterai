@@ -19,7 +19,7 @@ export class IrRadio extends IrTick {
   declare field: string;
 
   protected override readonly type = 'radio';
-  protected override readonly look = 'ir:ir-focus ir:size-ir-radio ir:shrink-0 ir:cursor-pointer ir:accent-ir-action';
+  protected override readonly drawnAs = 'ir:ir-focus ir:size-ir-radio ir:shrink-0 ir:cursor-pointer ir:accent-ir-action';
 
   /** The setting that says whether it is on, and the way the page drawer shows its set again after a save that did not work (0093). */
   readonly turns = 'checked';

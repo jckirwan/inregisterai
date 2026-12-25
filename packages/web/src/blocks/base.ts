@@ -13,6 +13,17 @@ const REDRAW: unique symbol = Symbol('inregister.redraw');
 /** What each block was handed as a property that no attribute can hold: a list or an object. */
 const handed = new WeakMap<HTMLElement, Map<string, unknown>>();
 
+/** Which of the settings every block shares each class watches. Asked at every draw of every block, so each class is read once. */
+const watchedBy = new WeakMap<BlockClass, { readonly tap: boolean; readonly density: boolean; readonly disabled: boolean }>();
+function watchedOf(block: BlockClass): { readonly tap: boolean; readonly density: boolean; readonly disabled: boolean } {
+  let found = watchedBy.get(block);
+  if (found === undefined) {
+    const names = block.observedAttributes ?? [];
+    watchedBy.set(block, (found = { tap: names.includes('tap'), density: names.includes('density'), disabled: names.includes('disabled') }));
+  }
+  return found;
+}
+
 /** Whether a block still keeps a list or object it was handed, so the page knows to clear it. */
 export const holdsHanded = (element: Element, name: string): boolean => handed.get(element as HTMLElement)?.has(name) === true;
 
@@ -257,8 +268,8 @@ export abstract class IrBlock extends ElementBase {
    * everything inside it, from the brand's setting for that step. With no step the block reads the brand's `--tap-min`.
    */
   #settle(): void {
-    const own = (this.constructor as unknown as { observedAttributes?: readonly string[] }).observedAttributes ?? [];
-    if (own.includes('tap')) {
+    const own = watchedOf(this.constructor as unknown as BlockClass);
+    if (own.tap) {
       const step = this.scaleStep('tap', '');
       const wanted = step === '' ? '' : `ir-tap-${step}`;
       if (this.#tap !== wanted) {
@@ -268,20 +279,20 @@ export abstract class IrBlock extends ElementBase {
       if (wanted !== '' && !this.classList.contains(wanted)) this.classList.add(wanted);
     }
     // Most blocks in a long list declare neither, and are not searched for controls (issue 362).
-    if (!own.includes('density') && !own.includes('disabled')) return;
-    const step = own.includes('density') ? this.scaleStep('density', '') : '';
-    const off = own.includes('disabled') && this.flag('disabled');
+    if (!own.density && !own.disabled) return;
+    const step = own.density ? this.scaleStep('density', '') : '';
+    const off = own.disabled && this.flag('disabled');
     // Nor is one that has no step and is not disabled, and never was: there is nothing to put on it or take off.
     this.#dressed ||= step !== '' || off;
     if (!this.#dressed) return;
     const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')].filter(control => !this.#placed(control));
-    if (own.includes('density')) {
+    if (own.density) {
       for (const control of controls) {
         for (const name of [...control.classList].filter(one => one.startsWith('ir-density-'))) control.classList.remove(name);
         if (step !== '') control.classList.add(`ir-density-${step}`);
       }
     }
-    if (!own.includes('disabled')) return;
+    if (!own.disabled) return;
     // Listened for from the first time it is disabled: a long table has hundreds of buttons that never are.
     if (off && !this.#guarded) {
       this.#guarded = true;

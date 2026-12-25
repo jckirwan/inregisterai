@@ -17,7 +17,7 @@ export class IrNumberField extends IrInputField {
   declare required: string;
 
   protected override readonly type = 'number';
-  protected override readonly look = `${FIELD_CLASSES} ir:ir-field-plain`;
+  protected override readonly drawnAs = `${FIELD_CLASSES} ir:ir-field-plain`;
   protected override readonly passed = ['min', 'max', 'step', 'placeholder'] as const;
 
   protected override update(): void {

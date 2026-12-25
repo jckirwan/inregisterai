@@ -16,7 +16,7 @@ export class IrDateField extends IrInputField {
   declare required: string;
 
   protected override readonly type = 'date';
-  protected override readonly look = `${FIELD_CLASSES} ir:ir-picker-icon`;
+  protected override readonly drawnAs = `${FIELD_CLASSES} ir:ir-picker-icon`;
   protected override readonly passed = ['min', 'max'] as const;
 }
 

@@ -177,7 +177,7 @@ export abstract class IrField<C extends Control> extends IrBlock {
  */
 export abstract class IrInputField extends IrField<HTMLInputElement> {
   protected abstract readonly type: string;
-  protected readonly look: string = FIELD_CLASSES;
+  protected readonly drawnAs: string = FIELD_CLASSES;
   protected readonly passed: readonly string[] = [];
 
   protected override make(): HTMLInputElement {
@@ -190,7 +190,7 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
     // A maxwidth step stops the field short of its row, at the brand's step (issue 228). With none it takes the whole width.
     this.paint(`ir:block ir:min-w-0 ${this.space(['maxwidth'])}`);
     const input = this.control();
-    input.className = this.look;
+    input.className = this.drawnAs;
     for (const name of this.passed) this.pass(input, name, this.getAttribute(name));
     this.applyValue(input);
   }
@@ -203,8 +203,8 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
 export abstract class IrNote extends IrBlock {
   // It ties itself to its field by the field's id, which it can find only on the page, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  protected abstract readonly kind: NoteKind;
-  protected abstract readonly look: string;
+  protected abstract readonly noteKind: NoteKind;
+  protected abstract readonly drawnAs: string;
   #field = '';
 
   /** Lets a note add a symbol to its words. */
@@ -220,8 +220,8 @@ export abstract class IrNote extends IrBlock {
     const note = this.inner('p');
     const field = this.getAttribute('for') ?? '';
     if (field === '') note.removeAttribute('id');
-    else note.id = noteId(field, this.kind);
-    note.className = this.look;
+    else note.id = noteId(field, this.noteKind);
+    note.className = this.drawnAs;
     // The words are written again only when they changed, so drawing the note again on the page takes nothing out (issue 184).
     const text = this.getAttribute('text') ?? '';
     if (note.textContent !== text || !this.decorated(note)) {

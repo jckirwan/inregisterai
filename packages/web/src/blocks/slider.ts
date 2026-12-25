@@ -16,7 +16,7 @@ export class IrSlider extends IrInputField {
   declare step: string;
 
   protected override readonly type = 'range';
-  protected override readonly look = 'ir:ir-slider ir:min-h-ir-tap ir:w-full ir:min-w-0';
+  protected override readonly drawnAs = 'ir:ir-slider ir:min-h-ir-tap ir:w-full ir:min-w-0';
   protected override readonly passed = ['min', 'max', 'step'] as const;
 
   #bound: HTMLInputElement | undefined;
