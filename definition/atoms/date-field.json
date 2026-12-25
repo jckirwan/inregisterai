@@ -21,7 +21,9 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
-    "maxwidth?": "scale:maxwidth"
+    "maxwidth?": "scale:maxwidth",
+    "paddingblock?": "scale:space",
+    "size?": "scale:size per screen"
   },
   "events": { "change": { "value": "string" } },
   "text": {

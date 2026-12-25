@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `date-field` and `time-field` take `paddingblock` and `size`, and the `combobox` recipe takes them too, so they stand as tall as a `text-field` (#375).
 - `find` leads to a search button of a set width with a key hint, which blocks already draw (#375).
 - A `scroll-box` takes `height: rest`, the room the others in its stack leave, such as a chat between its head and its composer (#375).
 - A `scroll-box` takes `look: bare`, with no edge and no room, its focus rings drawn inside (#375).

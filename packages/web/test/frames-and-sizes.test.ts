@@ -119,3 +119,21 @@ describe('a search button of a set width, with a key hint', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('a date field and a time field beside a typed field', () => {
+  const room = 'paddingblock="1" tap="compact" size="small"';
+
+  test('are as tall as it with the same room settings, and as tall as before with none', async () => {
+    for (const brand of BRANDS) {
+      const page = await open(`<ir-text-field id="t" label="T" name="t" ${room}></ir-text-field><ir-date-field id="d" field="d" name="d" ${room}></ir-date-field><ir-time-field id="h" field="h" name="h" ${room}></ir-time-field><ir-date-field id="plain" field="p" name="p"></ir-date-field>`, brand);
+      const text = (await box(page, '#t input')).height;
+      for (const one of ['#d input', '#h input']) {
+        expect(Math.abs((await box(page, one)).height - text)).toBeLessThanOrEqual(1);
+        expect(await style(page, one, 'font-size')).toBe(await style(page, '#t input', 'font-size'));
+      }
+      expect(text).toBeGreaterThanOrEqual(24);
+      expect((await box(page, '#plain input')).height).toBeGreaterThan(text);
+      await page.close();
+    }
+  }, 30_000);
+});
