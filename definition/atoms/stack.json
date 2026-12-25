@@ -40,7 +40,7 @@
     },
     "height?": {
       "enum": ["auto", "screen", "stays"],
-      "description": "With screen, the stack is at least as tall as the screen, for a column on a plain page or one of two halves side by side. A spacer that fills then shares the room left: one above and one below put what is between them in the middle. A full page already takes the screen's height, so there a spacer is enough. The default is auto, as tall as what it holds. With stays it is a side bar: as tall as the screen, it stays at the top while the page scrolls and scrolls its own list; where the columns stack on a narrow screen, give it \"screens\": \"lg\" and put a drawer there."
+      "description": "With screen, the stack is at least as tall as the screen, for a column on a plain page or one of two halves side by side. A spacer that fills then shares the room left: one above and one below put what is between them in the middle. A full page already takes the screen's height, so there a spacer is enough. The default is auto, as tall as what it holds. With stays it is a side bar: as tall as the screen, it stays at the top while the page scrolls and scrolls its own list; where the columns stack on a narrow screen, give it \"screens\": \"lg\" and put a drawer there. A bar in a column after it in the same row does not push it down."
     },
     "padding?": "scale:space per screen",
     "paddinginline?": "scale:space per screen",

@@ -1443,6 +1443,10 @@ input[type='range'][data-ir-disabled] {
   block-size: calc(100dvh - var(--ir-bar-top, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* A bar in the column beside it is not over this one, so it leaves no room for that bar. */
+  &:has(~ * > ir-bar:not([stick="bottom"])) {
+    --ir-bar-top: 0px;
+  }
 }
 
 /*

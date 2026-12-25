@@ -68,4 +68,20 @@ describe('a side column that stays', () => {
     expect((await box(page, '#side')).height).toBe(600);
     await page.close();
   });
+
+  const BAR = '<ir-bar id="bar"><ir-text text="Title"></ir-text></ir-bar>';
+
+  test('is not pushed down by a bar in the column beside it', async () => {
+    const page = await open(`<ir-row align="start">${SIDE}<ir-stack>${BAR}${MAIN}</ir-stack></ir-row>`);
+    expect(await box(page, '#side')).toMatchObject({ y: 0, height: 600 });
+    await page.close();
+  });
+
+  test('still holds below a bar across the page', async () => {
+    const page = await open(`${BAR}<ir-row align="start">${SIDE}${MAIN}</ir-row>`);
+    const bar = (await box(page, '#bar')).height;
+    await page.evaluate(() => scrollTo(0, 500));
+    expect(await box(page, '#side')).toMatchObject({ y: bar, height: 600 - bar });
+    await page.close();
+  });
 });
