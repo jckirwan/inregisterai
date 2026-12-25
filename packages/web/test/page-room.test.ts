@@ -1,0 +1,84 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { chromium } from '../../../tools/browser/playwright.ts';
+import type { Browser, Page } from 'playwright';
+import { loadDefinition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+
+/** Room on a page (issue 375): a card that stays one press target, a page filled to its foot, and a row that keeps its words. */
+
+const ROOT = join(import.meta.dir, '..', '..', '..');
+
+let browser: Browser;
+let server: ReturnType<typeof Bun.serve>;
+let out: string;
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), 'page-room-'));
+  const built = Bun.spawnSync(['bun', 'build', join(ROOT, 'tools', 'keys', 'entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
+  if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+  const definition = loadDefinition(join(ROOT, 'definition'));
+  const atoms = await blocksStylesheet(join(import.meta.dir, '..', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder)));
+  const sheets: Record<string, string> = { '/atoms.css': atoms, '/brand.css': brandStylesheet(definition) };
+  server = Bun.serve({
+    port: 0,
+    fetch: request => {
+      const url = new URL(request.url);
+      if (url.pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
+      const sheet = sheets[url.pathname];
+      if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
+      return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Room</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brand.css"><style>body{margin:0}*{transition:none!important}</style></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } });
+    },
+  });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+  server?.stop(true);
+  rmSync(out, { recursive: true, force: true });
+});
+
+async function open(composition: readonly unknown[], dir: 'ltr' | 'rtl' = 'ltr'): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+  await page.goto(`http://localhost:${server.port}/`);
+  await page.waitForFunction(() => Reflect.get(window, 'ready') === true);
+  const card = { name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition };
+  await page.evaluate(one => (Reflect.get(window, 'mountPage') as (card: unknown) => void)(one), card);
+  if (dir === 'rtl') await page.evaluate(() => document.querySelector('[data-ir-page]')!.setAttribute('dir', 'rtl'));
+  return page;
+}
+
+const box = async (page: Page, selector: string, n = 0) => (await page.locator(selector).nth(n).boundingBox())!;
+const words = (text: string) => ({ use: 'text', text: { text } });
+const row = (items: readonly unknown[], props: Record<string, unknown> = {}) => ({ use: 'row', props, slots: { items } });
+const card = (body: readonly unknown[], props: Record<string, unknown> = {}) => ({ use: 'card', props, slots: { body } });
+
+describe('a link that covers its card and nudges', () => {
+  const covering = [
+    { use: 'outside-link', props: { href: 'https://example.com', icon: 'arrow-right', show: 'icon-only', cover: true, cardhover: 'nudge' }, text: { label: 'Docs' } },
+    { use: 'link', props: { to: '/docs', cover: true, cardhover: 'nudge' }, text: { label: 'Docs' } },
+  ];
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`keeps the whole card pressable while it moves, ${dir}`, async () => {
+      const page = await open(covering.map(link => card([link, words('Find in depth information about the features')])), dir);
+      for (const n of [0, 1]) {
+        const whole = await box(page, 'ir-card', n);
+        const point = { x: whole.x + whole.width / 2, y: whole.y + whole.height - 12 };
+        const rest = await box(page, 'ir-card a', n);
+        await page.mouse.move(point.x, point.y);
+        const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('a') !== null, [point.x, point.y]);
+        const moved = await box(page, 'ir-card a', n);
+        expect(hit).toBe(true);
+        expect(Math.sign(moved.x - rest.x)).toBe(dir === 'ltr' ? 1 : -1);
+        expect(moved.width).toBe(rest.width);
+        expect(await box(page, 'ir-card', n)).toEqual(whole);
+      }
+      await page.close();
+    });
+  }
+});

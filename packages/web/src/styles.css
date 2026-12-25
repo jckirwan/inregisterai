@@ -1774,10 +1774,21 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   @media (prefers-reduced-motion: no-preference) {
     transition: translate var(--motion-quick) var(--motion-ease);
     :where(:is(.ir-group, .ir\:ir-group):hover, :is(.ir-group, .ir\:ir-group):has(:focus-visible)) & {
+      --ir-by: var(--motion-nudge);
       translate: var(--motion-nudge) 0;
     }
     :where(:is(.ir-group, .ir\:ir-group):hover, :is(.ir-group, .ir\:ir-group):has(:focus-visible)) &:dir(rtl) {
       translate: calc(var(--motion-nudge) * -1) 0;
+    }
+    /*
+     * A link that covers its card cannot move by translate: a moved box is what its own cover is measured against, so the
+     * cover would shrink to the link and the card would stop answering (issue 375). Two equal and opposite margins move
+     * it the same way, toward the reading end, and take no room from anything beside it.
+     */
+    &:is(.ir-cover, .ir\:ir-cover) {
+      translate: none !important;
+      margin-inline: var(--ir-by, 0px) calc(var(--ir-by, 0px) * -1);
+      transition: margin var(--motion-quick) var(--motion-ease);
     }
   }
 }

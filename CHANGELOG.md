@@ -25,6 +25,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Fixed
 
 - A migration draft writes `"returns": {}` on each call, so the client no longer throws on the first answer.
+- A link that covers its card and nudges (`cover` with `cardhover: nudge`) no longer shrinks its cover to itself on hover, so the whole card can still be pressed (#375).
 
 ## 0.15.0 - 2026-12-25
 
