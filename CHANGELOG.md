@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- A field drawn filled, or with only a line under it, is the brand's `--field-surface` and `--field-border-width`, which `find` and the brands guide now lead to. A label inside a field with only a line under it starts where the words do, in place of at its very edge (#375).
 - How tall a `progress` bar is comes from the brand's `--meter-height`, which `find` now leads to (#375).
 - `stack`, `row`, `card`, `region` and `bar` take `padding`, `paddinginline` and `paddingblock` by screen, such as `"3 sm:4"` (#375).
 - A `select` with `value: ""` and no placeholder starts with nothing chosen and no words, and its `field-label` still names it: the card, `find` and IR218 now say so, and a label inside such a select rests (#375).

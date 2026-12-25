@@ -47,6 +47,13 @@ const row = (number: number): HTMLElement => {
 };
 
 const cases: Record<string, () => void> = {
+  underline() {
+    // Filled, with only a line under it, by the brand's settings.
+    document.documentElement.style.setProperty('--field-border-width', '0 0 1px 0');
+    document.documentElement.style.setProperty('--field-surface', '#eeeeee');
+    document.body.append(make('ir-text-field', { name: 'n', label: 'Name', labelplace: 'inside' }), make('ir-text-field', { name: 'm', label: 'Other' }), make('ir-progress', { label: 'Done', value: '1', max: '2' }));
+    document.documentElement.style.setProperty('--meter-height', '3px');
+  },
   room() {
     drawn(['stack', 'row', 'card', 'region', 'bar'].map(use => ({ use, props: { paddinginline: '3 sm:5', ...(use === 'region' ? { kind: 'region' } : {}) }, ...(use === 'region' ? { text: { label: 'Room' } } : {}), slots: {} })));
   },

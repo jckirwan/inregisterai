@@ -219,3 +219,19 @@ describe('room that changes with the screen', () => {
     await page.close();
   });
 });
+
+describe('a field filled or with a line under it, and a thin progress bar', () => {
+  test('are brand settings, and a label inside still starts where the words do', async () => {
+    const page = await open('underline');
+    const look = await page.$eval('ir-text-field:nth-of-type(2) input', input => {
+      const style = getComputedStyle(input);
+      return [style.borderTopWidth, style.borderBottomWidth, style.backgroundColor];
+    });
+    expect(look).toEqual(['0px', '1px', 'rgb(238, 238, 238)']);
+    const [label, input] = await page.$eval('ir-text-field[labelplace]', element => [element.querySelector('label')!, element.querySelector('input')!].map(part => part.getBoundingClientRect().toJSON() as DOMRect));
+    const padding = await page.$eval('ir-text-field[labelplace] input', element => parseFloat(getComputedStyle(element).paddingLeft));
+    expect(Math.abs(label!.left - (input!.left + padding))).toBeLessThan(2);
+    expect(await page.$eval('progress', bar => getComputedStyle(bar).height)).toBe('3px');
+    await page.close();
+  });
+});
