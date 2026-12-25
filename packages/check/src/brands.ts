@@ -1,4 +1,4 @@
-import { FONT_SYNTHESIS, PAPER, composite, contrastOfColours, measureContrast, parseColour, referencesIn, resolveToken, ownValue } from '@inregister/definition';
+import { FONT_SYNTHESIS, PAPER, composite, contrastOfColours, measureContrast, parseColour, referencesIn, resolveToken, ownValue, writtenSettings } from '@inregister/definition';
 import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
@@ -41,7 +41,8 @@ import { worstOverAnything } from './behind.ts';
 export function checkBrands(definition: Definition): Problem[] {
   const out = problemList();
   checkSameList(definition, out);
-  checkPointers('shared', definition.sharedTokens, {}, out);
+  // A shared optional setting is read in each brand that takes it, so what it points at is checked there.
+  checkPointers('shared', Object.fromEntries(Object.entries(definition.sharedTokens).filter(([name]) => !Object.hasOwn(definition.optionalSettings, name))), definition.sharedTokens, out);
   checkText('shared', definition.sharedTokens, out);
   checkSynthesis('shared', definition.sharedTokens, out);
   checkHolds('shared', definition.sharedTokens, out);
@@ -50,14 +51,17 @@ export function checkBrands(definition: Definition): Problem[] {
   checkParts('shared', definition.sharedTokens, {}, out);
   const rows = rowFloors(definition);
   for (const [id, tokens] of Object.entries(definition.brands)) {
-    checkText(id, tokens, out);
-    checkSynthesis(id, tokens, out);
-    checkHolds(id, tokens, out);
-    checkReasonPlace(id, tokens, out);
-    checkRequiredMark(id, tokens, out);
+    // A value filled in from the shared file is said once, at the shared file, so these read only the rest.
+    const taken = new Set((ownValue(definition.filled, id) ?? []).filter(name => Object.hasOwn(definition.sharedTokens, name)));
+    const own = writtenSettings(tokens, [...taken]);
+    checkText(id, own, out);
+    checkSynthesis(id, own, out);
+    checkHolds(id, own, out);
+    checkReasonPlace(id, own, out);
+    checkRequiredMark(id, own, out);
     checkParts(id, tokens, definition.sharedTokens, out);
     checkRequired(id, tokens, definition, out);
-    checkPointers(id, tokens, definition.sharedTokens, out);
+    checkPointers(id, tokens, definition.sharedTokens, out, taken);
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
     // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
     for (const floor of lineFloors(definition, tokens)) if (resolveToken(floor.on, tokens, definition.sharedTokens) !== undefined) checkFloor(id, tokens, definition.sharedTokens, floor, out);
@@ -342,9 +346,9 @@ function checkRequired(id: string, tokens: Tokens, definition: Definition, out: 
   out.push(error('IR508', `Brand "${id}" does not set ${quoteList(missing)}. The blocks of ${from} read ${missing.length === 1 ? 'it' : 'them'}.`, file, `Add ${quoteList(missing)} to ${file}.`));
 }
 
-function checkPointers(id: string, tokens: Tokens, shared: Tokens, out: Problem[]): void {
-  const file = `brands/${id}.css`;
+function checkPointers(id: string, tokens: Tokens, shared: Tokens, out: Problem[], taken: ReadonlySet<string> = new Set()): void {
   for (const [name, value] of Object.entries(tokens)) {
+    const file = taken.has(name) ? 'brands/shared.css' : `brands/${id}.css`;
     const unknown = referencesIn(value).filter(target => !Object.hasOwn(tokens, target) && !Object.hasOwn(shared, target));
     if (unknown.length > 0) {
       const place = id === 'shared' ? 'the shared file' : `brand "${id}" or the shared file`;

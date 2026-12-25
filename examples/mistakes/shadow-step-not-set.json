@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool deleted the raised shadow step from brand c while tidying its settings, so a card given that step would have no shadow in that brand.",
+  "brands": {
+    "c": { "--shadow-raised": null }
+  }
+}

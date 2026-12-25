@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant } from '@inregister/definition';
+import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, check, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
@@ -560,6 +560,12 @@ export class Registry {
     return [...found];
   }
 
+  /** What a search for a filled drawing of a symbol needs to know: there are few, and a site registers the rest (#375). Empty for any other search. */
+  iconNote(words: string): string {
+    if (!/\b(filled|solid)\b/i.test(words) || this.findIcons(words).length === 0) return '';
+    return 'A filled drawing is an icon of its own, named with -filled. The base set has star-filled and thumbs-down-filled, and no filled set has twins for the rest. Register a small icon set of your own with "style": "fill" and name its icon "<set>:<name>", such as in currenticon on a link.';
+  }
+
   /** The variant sets (0063) whose name, block, purpose or variant names have every word of the search, for `find`. */
   findVariants(words: string): { readonly name: string; readonly block: string; readonly purpose: string; readonly variants: readonly string[] }[] {
     this.#catchUp();
@@ -914,12 +920,13 @@ export class Registry {
     if (variantCards.size > 0) candidate = { ...candidate, variants: Object.fromEntries(Object.entries(candidate.variants ?? {}).map(([name, set]) => [name, variantCards.has(name) ? { ...set, file: variantFile(name) } : set])) };
     if (languages.length !== before.manifest.languages.length) candidate = { ...candidate, manifest: { ...candidate.manifest, languages } };
     if (newBrands.length > 0) {
-      // Held as the loader will read it: listed, named, and each optional setting it leaves out at its default.
-      const defaults = Object.fromEntries(Object.entries(before.optionalSettings).map(([setting, one]) => [setting, one.default]));
+      // Held as the loader will read it: listed, named, and each optional setting it leaves out filled in.
+      const full = newBrands.map(brand => [brand, fillOptional(candidate.brands[brand] ?? {}, candidate.sharedTokens, before.optionalSettings)] as const);
       candidate = {
         ...candidate,
         manifest: { ...candidate.manifest, brands: [...candidate.manifest.brands, ...newBrands], brandNames: { ...candidate.manifest.brandNames, ...Object.fromEntries(newBrands.map(brand => [brand, brand])) } },
-        brands: { ...candidate.brands, ...Object.fromEntries(newBrands.map(brand => [brand, { ...defaults, ...candidate.brands[brand] }])) },
+        brands: { ...candidate.brands, ...Object.fromEntries(full.map(([brand, one]) => [brand, one.tokens])) },
+        filled: { ...candidate.filled, ...Object.fromEntries(full.map(([brand, one]) => [brand, one.filled])) },
       };
     }
     if (goneFiles.length > 0) candidate = { ...candidate, assetFiles: Object.fromEntries(Object.entries(candidate.assetFiles).filter(([hash]) => !goneHashes.has(hash))) };

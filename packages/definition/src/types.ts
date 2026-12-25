@@ -1217,7 +1217,9 @@ export interface Definition {
   readonly sources: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** The code of each owner of state: ownerSources[owner name][target] is the text of the file. A file that is missing, or whose path leaves the owner's folder, has no item. */
   readonly ownerSources?: Readonly<Record<string, Readonly<Record<string, string>>>>;
-  /** Brand settings a brand may leave out, from `brands/optional.json`. Every brand has already been given the default for each one it left out. */
+  /** By brand, the optional settings its file does not write, so `brands` holds the shared value or the default for them. */
+  readonly filled?: Readonly<Record<string, readonly string[]>>;
+  /** Brand settings a brand may leave out, from `brands/optional.json`. Every brand has already been given the shared value, or the default, for each one it left out. */
   readonly optionalSettings: Readonly<Record<string, OptionalSetting>>;
   /** Brand scales, from `brands/scales.json`: the library's, then the definition's own steps added to them. */
   readonly scales: Readonly<Record<string, Scale>>;

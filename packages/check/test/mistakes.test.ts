@@ -240,7 +240,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A brand made for one part: a near copy of brand a, put round a badge with brand-section (0059).
   'brand-per-part.json': ['IR240'],
   'brand-per-part-by-value.json': ['IR241'],
-  'tap-step-not-set.json': ['IR501', 'IR501'],
+  'shadow-step-not-set.json': ['IR501', 'IR501'],
   'tap-step-not-on-scale.json': ['IR105'],
   // One use sets both density and tap, which both set the least height of the control (0038).
   'tap-and-density-on-one-use.json': ['IR136'],

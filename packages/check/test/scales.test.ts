@@ -22,7 +22,7 @@ describe('scales', () => {
   });
 
   test('a card that names scale:space gets its steps as a list', () => {
-    expect(SAMPLE.entries['stack']?.props?.properties?.['gap']).toEqual({ scale: 'space', enum: [0, 1, '1-5', 2, '2-5', 3, '3-5', 4, '4-5', 5, 6, 7, 8] });
+    expect(SAMPLE.entries['stack']?.props?.properties?.['gap']).toEqual({ scale: 'space', enum: [0, 1, '1-5', 2, '2-5', 3, '3-5', 4, '4-5', 5, 6, 7, 8], responsive: true });
   });
 
   test('a step is accepted', () => {

@@ -205,6 +205,10 @@ describe('a step per screen (0040)', () => {
   });
 
   test('a setting a card does not take per screen still takes one step only', () => {
-    expect(on([{ use: 'stack', props: { gap: '2 lg:4' }, slots: { items: [DIV] } }])).toEqual(['IR125']);
+    expect(on([{ use: 'card', props: { gap: '2 lg:4' }, slots: { body: [DIV] } }])).toEqual(['IR125']);
+  });
+
+  test('the gap of a stack, a row and columns takes a step per screen', () => {
+    for (const use of ['stack', 'row', 'columns']) expect(on([{ use, props: { gap: '2 lg:4' }, slots: { items: [DIV] } }])).toEqual([]);
   });
 });
