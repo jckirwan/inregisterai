@@ -41,8 +41,11 @@ const INVERSE_ON_PAPER: Readonly<Record<string, string>> = {
   '--inverse-line': 'var(--print-line)',
 };
 
-/** A brand's own colours for a chosen control are for the screen: on paper it is drawn in the paper and ink a tick box takes. */
+/** A brand's own fills for a chosen control, a tab, a table head and a card under a pointer are for the screen: on paper it is drawn in the paper and ink a tick box takes. */
 const CHOSEN_ON_PAPER: Readonly<Record<string, string>> = {
+  '--tab-selected-surface': 'initial',
+  '--table-head-surface': 'initial',
+  '--card-hover-surface': 'initial',
   '--chosen-surface': 'initial',
   '--chosen-text': 'initial',
   '--chosen-line': 'initial',

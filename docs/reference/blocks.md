@@ -213,7 +213,7 @@ A short label that marks a status or a role.
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `dashed` | boolean |  | no | Draws the badge's edge dashed, such as for a draft. It is drawn at least as thick as the brand's rule, so a brand with no badge edge still shows the dashes. |
-| `wash` | any | `muted`, `danger`, `clear`, `action` | no |  |
+| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `variant` | any | `shadcn.secondary`, `shadcn.destructive`, `shadcn.outline` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
@@ -340,7 +340,7 @@ Starts an action when pressed.
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `wash` | any | `muted`, `danger`, `clear`, `action` | no |  |
+| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -2067,7 +2067,7 @@ Places blocks one under another. With wash set to action it is a section filled 
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `wash` | any | `muted`, `danger`, `clear`, `action` | no |  |
+| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2245,7 +2245,7 @@ A label. Without anything inside it is a plain filled chip. With a fill it takes
 | `edge` | any | `line`, `none` | no | Whether a filled tag has an edge. None takes it off, and is allowed only with a fill: a data fill is held at 3:1 against the page, so the fill still marks the tag. Line is the default. |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `wash` | any | `muted`, `danger`, `clear`, `action` | no |  |
+| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
@@ -2487,11 +2487,11 @@ A button that stays pressed or not pressed. It is also a star, favourite or book
 | `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `pressedtone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `pressedwash` | any | `muted`, `danger`, `clear`, `action` | no |  |
+| `pressedwash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning` | no |  |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself. |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `wash` | any | `muted`, `danger`, `clear`, `action` | no |  |
+| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning` | no |  |
 | `outline` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `iconalone` | boolean |  | no | With true and an icon, given by name or placed in it, only the icon shows. The label stays as the name a screen reader says, so it is still required. At the compact density, or with a tap step, the button is then a square of that height with no room round the icon, for a mark in a long list: never under 24px in any brand. |
 | `variant` | any | `shadcn.ghost` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |

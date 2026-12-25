@@ -67,18 +67,18 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
  * The chosen tab (`aria-selected`, set by `select-one`) is darker and heavier (the brand's `--tab-weight-selected`), so it never rests on colour.
  */
 const TAB =
-  'ir:[&_button]:normal-case ir:[&_:where(button)]:tracking-normal ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--tab-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-(--tab-padding-block) ir:[&_button]:leading-(--tab-leading,inherit) ir:[&_button]:px-[var(--ir-tab-padding,var(--tab-padding-inline))] ir:[&_button]:font-(weight:--tab-weight) ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-(weight:--tab-weight-selected) ir:[&_button[aria-selected=true]]:text-(--tab-selected-text)';
+  'ir:[&_button]:normal-case ir:[&_:where(button)]:tracking-normal ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--tab-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-(--tab-padding-block) ir:[&_button]:leading-(--tab-leading,inherit) ir:[&_button]:px-[var(--ir-tab-padding,var(--tab-padding-inline))] ir:[&_button]:font-(weight:--tab-weight) ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-(weight:--tab-weight-selected) ir:[&_button[aria-selected=true]]:text-(--tab-selected-text) ir:[&_button[aria-selected=true]]:ir-tab-chosen';
 
 /** Tabs: one row on a thin rule, the chosen one with a bar in the action colour over the rule. */
 const TABS_UNDERLINE =
-  "ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
+  "ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-[''] ir:[&_button[aria-selected=true]]:bg-[var(--tab-selected-surface,transparent)]";
 
 /** Pills: no rule. Each tab is a rounded shape in the control radius, the chosen one filled with the highlight surface. */
-const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-ir-highlight';
+const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-[var(--tab-selected-surface,var(--highlight-surface))]';
 
 /** Track: the tabs sit in one muted rounded track, the chosen one lifted onto the surface with the low shadow, as a segmented control is drawn. */
 const TABS_TRACK =
-  'ir:w-fit ir:rounded-ir-control ir:bg-ir-highlight ir:p-[3px] ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-ir-surface ir:[&_button[aria-selected=true]]:shadow-(--shadow-low)';
+  'ir:w-fit ir:rounded-ir-control ir:bg-ir-highlight ir:p-[3px] ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-[var(--tab-selected-surface,var(--color-surface))] ir:[&_button[aria-selected=true]]:shadow-(--shadow-low)';
 
 const TAB_LOOKS: Readonly<Record<'tabs' | 'pills' | 'track', string>> = { tabs: TABS_UNDERLINE, pills: TABS_PILL, track: TABS_TRACK };
 

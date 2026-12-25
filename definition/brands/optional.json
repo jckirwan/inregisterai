@@ -1390,5 +1390,41 @@
   "--slider-thumb-ring-width": {
     "purpose": "How thick the ring round a slider's thumb is, inside the thumb, so the thumb keeps its size. It is never drawn under 1px. The default is the brand's tier edge width.",
     "default": "var(--tier-border-width)"
+  },
+  "--radius-button": {
+    "purpose": "The corner radius of a button and a toggle button, apart from fields and cards, such as 9999px for pill buttons beside square fields. Left unset, a button takes --radius-control.",
+    "default": "initial"
+  },
+  "--tab-selected-surface": {
+    "purpose": "The fill behind the chosen tab, in every look of tabs, such as a near-black one with --tab-selected-text set light. The highlight surface keeps the menu rows and the links. Left unset, a pill is filled with --highlight-surface, a tab in a track with the page's surface, and an underlined tab has no fill. The words of the chosen tab must reach 4.5 on it, and its focus ring is drawn in their colour.",
+    "default": "initial"
+  },
+  "--table-head-surface": {
+    "purpose": "The fill of a table's column headers. Words, quieter words and links must reach 4.5 on it. Left unset, the headers have no fill of their own.",
+    "default": "initial"
+  },
+  "--card-line": {
+    "purpose": "The colour of a card's edge at rest, apart from the other lines. transparent draws none and keeps the card's size, so a card that reacts can show its edge only under a pointer (--card-hover-line). Left unset, it is the line colour of the place the card is in. The top edge has --card-top-color.",
+    "default": "initial"
+  },
+  "--card-hover-surface": {
+    "purpose": "The fill of a card that reacts (react: lift), such as a card that is a link, while it is hovered or something in it has focus. Words, quieter words and links must reach 4.5 on it. Left unset, the card keeps its fill.",
+    "default": "initial"
+  },
+  "--wash-success": {
+    "purpose": "The fill of the success wash, a pale tint of the success colour for a status label. Words on it use --wash-success-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-success) 12%, var(--color-surface))"
+  },
+  "--wash-success-text": {
+    "purpose": "The words on the success wash. At least 4.5 against --wash-success.",
+    "default": "color-mix(in srgb, var(--color-success) 70%, var(--color-text))"
+  },
+  "--wash-warning": {
+    "purpose": "The fill of the warning wash, a pale tint of the warning colour for a status label. Words on it use --wash-warning-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))"
+  },
+  "--wash-warning-text": {
+    "purpose": "The words on the warning wash. At least 4.5 against --wash-warning.",
+    "default": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))"
   }
 }

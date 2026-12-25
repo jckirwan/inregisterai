@@ -9,6 +9,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Added
 
 - `register` adds a brand: a new name in `brands`, sent with every setting the default brand sets. It is listed in `inregister.json`. The door adds up to 64 brands (#375).
+- Optional brand settings give one part a look of its own, each falling back to what drew it before: `--tab-selected-surface`, `--radius-button`, `--table-head-surface`, `--card-line` and `--card-hover-surface` ([guide](docs/brands.md#one-part-with-a-look-of-its-own), #375).
+- The `wash` scale has `success` and `warning`, for a tinted status label (`--wash-success`, `--wash-warning`, each with `-text`, #375).
 - The MCP prompt `migrate-screen`: the steps to move one file of a migrated site into the definition ([0099](docs/decisions/0099-migration-connects-the-brand-first.md), proposed, #375). `migrate-finding` is as it was.
 - The `dialog` recipe says how to open it from a button.
 - `followBrand(url, { onBrand })` follows a registry's brand and nothing else ([guide](docs/using-in-a-site.md#following-only-the-brand), #375).

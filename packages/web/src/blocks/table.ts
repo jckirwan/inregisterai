@@ -12,6 +12,13 @@ const MUTED_HEAD = HEAD.replace('ir:font-(weight:--table-head-weight)', 'ir:font
   'ir:text-ir-muted ir:[&_:is(ir-text:not([tone])_p,ir-rich-text,ir-rich-text_a)]:text-[color:inherit] ir:[&_:is(ir-text:not([size])_p,ir-rich-text:not([size]))]:text-[length:inherit]',
 );
 const CELL = 'ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:font-ir-body ir:leading-(--table-leading) ir:text-ir-ink';
+/**
+ * The brand's fill behind the column heads, as a layer of one colour, so it lies over the surface a stuck head already has and
+ * draws nothing while `--table-head-surface` is unset. A grid draws the rule under its heads on the table, so its layer stops
+ * short of that rule.
+ */
+const HEAD_FILL = 'ir:bg-[linear-gradient(var(--table-head-surface),var(--table-head-surface))]';
+const GRID_HEAD_FILL = 'ir:bg-[linear-gradient(to_top,transparent_var(--tier-border-width),var(--table-head-surface)_var(--tier-border-width))]';
 /** The last row of a plain table ends in the brand's last rule, which may be none. A grid keeps its rule under every row. */
 const LAST = 'ir:border-b-(length:--table-last-rule-width)';
 /** The grid look: a frame round the table, a header of its own height, rows of one height, and a thin mark between header cells. */
@@ -393,7 +400,7 @@ export class IrTable extends IrBlock {
       let cell = top.children[index];
       if (cell === undefined) cell = top.appendChild(document.createElement('th'));
       write(cell, 'scope', 'col');
-      write(cell, 'class', `${headLook}${stuck ? ` ${STUCK_HEAD}` : ''} ${keep} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${room}`} ${numbers.has(index + 1) ? NUMBER : START}`);
+      write(cell, 'class', `${headLook}${stuck ? ` ${STUCK_HEAD}` : ''} ${keep} ${grid ? GRID_HEAD_FILL : HEAD_FILL} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${room}`} ${numbers.has(index + 1) ? NUMBER : START}`);
       this.#sorted(cell, index + 1);
       hold(cell, head);
     });

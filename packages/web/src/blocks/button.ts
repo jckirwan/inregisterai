@@ -9,7 +9,7 @@ import { NAV_ITEM } from './nav-look.ts';
 
 /** The look every kind of button shares, but for the size of its words. Each value is a brand setting. */
 export const BUTTON_FRAME =
-  'ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink';
+  'ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink';
 
 /**
  * The room the arrow of a button that opens a box adds to the button's own gap, so its distance from the words is the brand's
@@ -25,7 +25,7 @@ export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
  * A button drawn as its symbol alone (`iconframe: square` with the text emphasis), such as a close button: no fill and no edge,
  * the symbol in the text colour, and under a pointer a wash of its own colour, as much as the brand's `--symbol-hover-wash`.
  */
-const BARE_SYMBOL = 'ir:ir-focus ir:ir-motion-colour ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:rounded-ir-control ir:bg-transparent ir:text-ir-ink ir:hover:bg-[color-mix(in_oklab,currentColor_var(--symbol-hover-wash),transparent)]';
+const BARE_SYMBOL = 'ir:ir-focus ir:ir-motion-colour ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-transparent ir:text-ir-ink ir:hover:bg-[color-mix(in_oklab,currentColor_var(--symbol-hover-wash),transparent)]';
 
 /**
  * The room round an icon shown alone (`iconframe`). `square`: at least the tap size each way, with the second space step all

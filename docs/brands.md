@@ -225,7 +225,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 | `column` | `narrow`, `regular`, `wide` | `--column-narrow` to `--column-wide`, shared defaults in `shared.css` (6rem, 9rem, 14rem) | `widths` on table: a list of steps, one for each column from the first, the width that column is drawn at. The steps must not shrink as they go up (IR510) |
 | `stagger` | `short`, `regular`, `long` | `--stagger-short` to `--stagger-long`, shared defaults (40ms, 80ms, 140ms) | `stagger` on a node with `each` and `enter`: how long each item waits after the one before it to arrive. It is motion, so it stops for a person who asked for less |
 | `fill` | `data-1` to `data-8` | `--data-1` to `--data-8`, with `--data-1-text` to `--data-8-text` on each | `fill` on badge, tag, avatar, status-dot, meter and progress. A fill always brings its own text colour. A status dot's shape still says its state |
-| `wash` | `muted`, `danger`, `clear`, `action` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)) |
+| `wash` | `muted`, `danger`, `clear`, `action`, `success`, `warning` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, `--wash-success`, `--wash-warning`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. `success` and `warning`, like `danger`, are a pale tint of the status colour with readable words: a tinted status `tag` or `badge` is `wash`, not `tone`. A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)) |
 
 A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. Type takes one too: `"size": "small lg:body"` and `"leading": "normal lg:snug"` on text and headings. Each class reads the step's one brand setting, so a step's floor holds at every screen size. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
@@ -271,6 +271,37 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | see below | Motion |
 
 The three sample brands each set their own motion values. The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
+
+### One part with a look of its own
+
+Some settings drive several parts. Each of these gives one part its own, and is optional. Unset, the part is drawn from the setting that drove it, so no brand changes look.
+
+| To give | Set | Unset | Held readable |
+|---|---|---|---|
+| The chosen tab a fill, apart from menu rows and links (`--highlight-surface`) | `--tab-selected-surface`, with `--tab-selected-text` | The highlight in pills, the page's surface in a track, none when underlined | The tab's words (4.5) |
+| Buttons and toggle buttons a corner apart from fields (`--radius-control`) and cards (`--radius-card`) | `--radius-button` | `--radius-control` | |
+| A table's column headers a fill | `--table-head-surface` | No fill | Words, quieter words, links (4.5) |
+| A card an edge of its own at rest, apart from other lines (`--color-line`) | `--card-line` | `--color-line` | |
+| A card that reacts a fill under a pointer | `--card-hover-surface` | No change | Words, quieter, secondary, action and accent words (4.5) |
+
+A card that is a link, with no edge until a pointer is on it, is a card with `react: lift` and:
+
+```css
+--card-line: transparent;
+--card-top-color: transparent;
+--card-hover-line: var(--color-line);
+--card-hover-surface: #f4f5f7;
+--card-hover-shadow: none;
+--card-hover-lift: 0px;
+```
+
+A transparent edge keeps its width, so nothing moves.
+
+**A quiet button on a card and on the page.** One value serves both: set `--button-quiet-surface: transparent` (and `--button-quiet-border-color: transparent` if it draws an edge), and the button takes the surface it is on. It is refused only where a page draws a quiet button inside an inverse panel or an action-filled section and its words could not be read there (IR528).
+
+**Footer links and menu rows** keep `--highlight-surface`. A footer drawn as a bar has `--footer-surface`, and a link in a navigation has `--nav-link-hover-surface`.
+
+A gradient is not a surface: a brand value may not write one (IR514), and the check could not hold words readable on it. The [page backdrop](#page-backdrop) glows are the gradient the product draws.
 
 ### Chosen controls
 

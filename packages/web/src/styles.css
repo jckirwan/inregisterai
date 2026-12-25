@@ -162,7 +162,7 @@
 }
 
 @utility ir-frame-card {
-  border: var(--card-border-width) solid var(--color-line);
+  border: var(--card-border-width) solid var(--card-line, var(--color-line));
   border-block-start: var(--card-top-width) solid var(--card-top-color);
   /* A picture drawn in the border, when the brand gives one. `none` keeps the plain border. */
   border-image: var(--card-border-image);
@@ -315,6 +315,9 @@
   --chosen-text: initial;
   --chosen-line: initial;
   --toggle-surface: initial;
+  --tab-selected-surface: initial;
+  --table-head-surface: initial;
+  --card-hover-surface: initial;
 }
 
 /* The words of a pressed toggle button on its own. It keeps the button's weight unless the brand gives a chosen control one. */
@@ -570,6 +573,21 @@
   &:focus-visible {
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: calc(var(--tier-border-width) * -1);
+  }
+}
+
+/*
+ * The chosen tab's words keep their colour under a pointer and the keyboard. On a fill of its own (`--tab-selected-surface`)
+ * its ring takes the words' colour too: the mix is of none of the fill, so it is nothing while the fill is unset.
+ */
+@utility ir-tab-chosen {
+  --ir-tab-ring: color-mix(in srgb, var(--tab-selected-surface) 0%, var(--tab-selected-text));
+  &:hover,
+  &:focus-visible {
+    color: var(--tab-selected-text);
+  }
+  &:focus-visible {
+    outline-color: var(--ir-tab-ring, var(--color-text));
   }
 }
 
@@ -1747,6 +1765,7 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
     &:hover {
       border-color: var(--card-hover-line);
       box-shadow: var(--card-hover-shadow);
+      background-image: linear-gradient(var(--card-hover-surface), var(--card-hover-surface));
       @media (prefers-reduced-motion: no-preference) {
         translate: 0 calc(var(--card-hover-lift) * -1);
       }
@@ -1755,6 +1774,8 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   &:has(:focus-visible) {
     border-color: var(--card-hover-line);
     box-shadow: var(--card-hover-shadow);
+    /* A layer of one colour over the card's own fill. Unset, the line is not valid and nothing is drawn. */
+    background-image: linear-gradient(var(--card-hover-surface), var(--card-hover-surface));
     @media (prefers-reduced-motion: no-preference) {
       translate: 0 calc(var(--card-hover-lift) * -1);
     }

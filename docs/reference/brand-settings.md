@@ -510,6 +510,15 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--edge-tone` | `currentColor` | The edge at the tone step of the edge scale. The default, currentColor, is the colour of the block's own words. A button that also names a tone draws its edge in that tone in every state. | `currentColor` | `currentColor` | `currentColor` |
 | `--slider-thumb-ring` | `var(--color-action)` | The colour of the ring round a slider's thumb. It must be seen on the page (3). The default is the action colour. | `#2447F9` | `#C00066` | `#C9A45C` |
 | `--slider-thumb-ring-width` | `var(--tier-border-width)` | How thick the ring round a slider's thumb is, inside the thumb, so the thumb keeps its size. It is never drawn under 1px. The default is the brand's tier edge width. | `2px` | `3px` | `1px` |
+| `--radius-button` | `initial` | The corner radius of a button and a toggle button, apart from fields and cards, such as 9999px for pill buttons beside square fields. Left unset, a button takes --radius-control. | `initial` | `initial` | `initial` |
+| `--tab-selected-surface` | `initial` | The fill behind the chosen tab, in every look of tabs, such as a near-black one with --tab-selected-text set light. The highlight surface keeps the menu rows and the links. Left unset, a pill is filled with --highlight-surface, a tab in a track with the page's surface, and an underlined tab has no fill. The words of the chosen tab must reach 4.5 on it, and its focus ring is drawn in their colour. | `initial` | `initial` | `initial` |
+| `--table-head-surface` | `initial` | The fill of a table's column headers. Words, quieter words and links must reach 4.5 on it. Left unset, the headers have no fill of their own. | `initial` | `initial` | `initial` |
+| `--card-line` | `initial` | The colour of a card's edge at rest, apart from the other lines. transparent draws none and keeps the card's size, so a card that reacts can show its edge only under a pointer (--card-hover-line). Left unset, it is the line colour of the place the card is in. The top edge has --card-top-color. | `initial` | `initial` | `initial` |
+| `--card-hover-surface` | `initial` | The fill of a card that reacts (react: lift), such as a card that is a link, while it is hovered or something in it has focus. Words, quieter words and links must reach 4.5 on it. Left unset, the card keeps its fill. | `initial` | `initial` | `initial` |
+| `--wash-success` | `color-mix(in srgb, var(--color-success) 12%, var(--color-surface))` | The fill of the success wash, a pale tint of the success colour for a status label. Words on it use --wash-success-text, at least 4.5 against it. | `color-mix(in srgb, #176B33 12%, #FFFFFF)` | `color-mix(in srgb, #145C2C 12%, #FFE600)` | `color-mix(in srgb, #27B958 12%, #10261E)` |
+| `--wash-success-text` | `color-mix(in srgb, var(--color-success) 70%, var(--color-text))` | The words on the success wash. At least 4.5 against --wash-success. | `color-mix(in srgb, #176B33 70%, #111A33)` | `color-mix(in srgb, #145C2C 70%, #000000)` | `color-mix(in srgb, #27B958 70%, #F3EBDD)` |
+| `--wash-warning` | `color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))` | The fill of the warning wash, a pale tint of the warning colour for a status label. Words on it use --wash-warning-text, at least 4.5 against it. | `color-mix(in srgb, #92540C 12%, #FFFFFF)` | `color-mix(in srgb, #7D480A 12%, #FFE600)` | `color-mix(in srgb, #F1A650 12%, #10261E)` |
+| `--wash-warning-text` | `color-mix(in srgb, var(--color-warning) 70%, var(--color-text))` | The words on the warning wash. At least 4.5 against --wash-warning. | `color-mix(in srgb, #92540C 70%, #111A33)` | `color-mix(in srgb, #7D480A 70%, #000000)` | `color-mix(in srgb, #F1A650 70%, #F3EBDD)` |
 
 ## Palette
 
@@ -721,8 +730,8 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--wash-clear-text` | `--wash-clear` | 4.5 | text | The words on the clear wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-action-text` | `--wash-action` | 4.5 | text | A section filled with the action colour holds words. | 6.28 | 4.83 | 6.79 |
 | `--edge-strong` | `--color-surface` | 3 | non-text | The strong edge is drawn as a shape (a switch's off track), so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
-| `--tab-selected-text` | `--color-surface` | 4.5 | text | The chosen tab's words must be readable on the page. | 17.22 | 16.57 | 13.46 |
-| `--tab-selected-text` | `--highlight-surface` | 4.5 | text | The chosen tab's words must be readable on the highlight a pill or a track draws. | 15.28 | 21.00 | 10.47 |
+| `--tab-selected-text` | `--tab-selected-surface` | 4.5 | text | The chosen tab's words must be readable on what is behind them: the page, the highlight of a pill or a track, or its own fill. | not measurable | not measurable | not measurable |
+| `--tab-selected-text` | `--tab-selected-surface` | 4.5 | text | The chosen tab's words must be readable on what is behind them: the page, the highlight of a pill or a track, or its own fill. | not measurable | not measurable | not measurable |
 | `--pages-current-edge` | `--color-surface` | 3 | non-text | The edge round the page being shown is drawn as a shape, so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
 | `--color-text` | `--pages-current-surface` | 4.5 | text | The words of the page being shown must be readable on the fill behind them. | not measurable | not measurable | not measurable |
 | `--color-text` | `--footer-surface` | 4.5 | text | The words of a footer drawn as a bar must be readable on its surface. | 15.28 | 21.00 | 10.47 |
@@ -746,3 +755,13 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--color-muted` | `--toggle-surface` | 4.5 | text | Quiet words placed in a toggle button must be readable on its fill. | not measurable | not measurable | not measurable |
 | `--color-disabled` | `--toggle-surface` | 3 | non-text | A disabled toggle button must still be seen on its fill. | not measurable | not measurable | not measurable |
 | `--chosen-line` | `--color-surface` | 3 | non-text | The edge of a chosen control, when a brand gives it a colour of its own, must be visible on the page. | not measurable | not measurable | not measurable |
+| `--color-text` | `--table-head-surface` | 4.5 | text | Words in a table's column headers must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--color-muted` | `--table-head-surface` | 4.5 | text | Quieter words in a table's column headers must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--color-action` | `--table-head-surface` | 4.5 | text | A link or an action in a table's column headers must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--color-text` | `--card-hover-surface` | 4.5 | text | Words in a card under a pointer must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--color-muted` | `--card-hover-surface` | 4.5 | text | Quieter words in a card under a pointer must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--color-action` | `--card-hover-surface` | 4.5 | text | A link or an action in a card under a pointer must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--color-secondary` | `--card-hover-surface` | 4.5 | text | Secondary words in a card under a pointer must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--color-accent` | `--card-hover-surface` | 4.5 | text | Words in the second accent in a card under a pointer must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--wash-success-text` | `--wash-success` | 4.5 | text | The words on the success wash must be readable on it. | not measurable | not measurable | not measurable |
+| `--wash-warning-text` | `--wash-warning` | 4.5 | text | The words on the warning wash must be readable on it. | not measurable | not measurable | not measurable |
