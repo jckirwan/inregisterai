@@ -80,6 +80,15 @@ const link = (label: string, props: Record<string, unknown> = {}, text: Record<s
 /** A side bar beside the page's words, which is how it is narrow or wide. */
 const beside = (side: unknown) => [use('row', { narrow: 'keep', grow: 'last' }, {}, { items: [side, words('main')] })];
 
+test('a list column beside a side bar has a width of its own, the side bar\'s until the brand says another', async () => {
+  const page = await open([use('row', { narrow: 'keep', grow: 'last' }, {}, { items: [use('stack', { look: 'side' }, {}, { items: [link('a')] }), use('columns', { proportions: 'side:rest', gap: 0 }, {}, { items: [words('list'), words('picked')] })] })], {}, 1400);
+  const widths = async () => [(await box(page, 'ir-stack')).width, (await box(page, 'ir-columns > ir-text')).width];
+  expect(await widths()).toEqual([256, 256]);
+  await page.addStyleTag({ content: '[data-brand]{--side-column-width:20rem}' });
+  expect(await widths()).toEqual([256, 320]);
+  await page.close();
+});
+
 describe('a rail', () => {
   const stack = (look: string, items: unknown[]) => use('stack', { look }, {}, { items });
   const alone = [link('a', { icon: 'menu', iconalone: true }), link('b', { icon: 'menu', iconalone: true })];

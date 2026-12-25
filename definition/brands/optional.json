@@ -524,8 +524,12 @@
     "default": "18rem"
   },
   "--sidebar-width": {
-    "purpose": "The widest a sidebar of links is when it is open, such as 16rem. It is also the width of the side column of columns with proportions side:rest.",
+    "purpose": "The widest a sidebar of links is when it is open, such as 16rem. The side column of columns with proportions side:rest is as wide, unless the brand sets --side-column-width.",
     "default": "16rem"
+  },
+  "--side-column-width": {
+    "purpose": "The width of the side column of columns with proportions side:rest, such as a list beside what is picked from it, 20rem. The default is --sidebar-width, so a brand sets it only when that column is not as wide as its side bar.",
+    "default": "var(--sidebar-width)"
   },
   "--side-item-room": {
     "purpose": "The room at the start and end inside a link and a group heading of a navigation down the side of a page (a region with look side), where its icon and words start. The default is step 2 of the space scale.",

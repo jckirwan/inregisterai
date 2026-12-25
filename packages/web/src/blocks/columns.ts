@@ -24,7 +24,7 @@ const SPANS: Partial<Record<Proportion, number>> = { '3:9': 3, '4:8': 4, '5:7': 
 function tracks(proportion: Proportion): string {
   const span = SPANS[proportion];
   if (span !== undefined) return `[ir-a-start] repeat(${span},minmax(0,1fr)) [ir-a-end ir-b-start] repeat(${12 - span},minmax(0,1fr)) [ir-b-end]`;
-  const [first, second] = proportion === 'side:rest' ? ['var(--sidebar-width)', '1fr'] : proportion.split(':').map(share => `${share}fr`);
+  const [first, second] = proportion === 'side:rest' ? ['var(--side-column-width)', '1fr'] : proportion.split(':').map(share => `${share}fr`);
   return `minmax(0,${first}) minmax(0,${second})`;
 }
 
