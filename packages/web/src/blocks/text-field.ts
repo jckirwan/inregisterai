@@ -17,6 +17,7 @@ const ENDS = ['start', 'end'] as const;
 /** The one input of a code drawn in boxes (0117). It lies over the boxes, and `[data-ir-code]` in the stylesheet sets one digit in the middle of each. */
 const IN_CODE = 'ir:absolute ir:inset-y-0 ir:start-0 ir:p-0 ir:tabular-nums ir:border-0 ir:bg-transparent ir:outline-none ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
 const CODE_BOX = 'ir:ir-frame-field ir:min-w-0 ir:flex-1 ir:min-h-ir-field ir:rounded-ir-control ir:bg-ir-field-surface';
+/** More than this is not drawn in boxes, but as a plain field. The card says the same to the check. */
 const MOST_BOXES = 12;
 
 /** Where the label sits: above the field, or inside it as a floating label that lifts onto the border once the field has focus or words. */
@@ -111,6 +112,7 @@ export class IrTextField extends IrBlock {
   #box: HTMLDivElement | undefined;
   #code: HTMLDivElement | undefined;
   #framed = 'field';
+  #loose = false;
   #ends: Record<(typeof ENDS)[number], HTMLSpanElement> | undefined;
   #own = '';
   #floating = false;
@@ -192,6 +194,7 @@ export class IrTextField extends IrBlock {
       input.addEventListener('beforeinput', event => {
         if (this.#framed === 'code' && event.inputType === 'insertText' && /\D/.test(event.data ?? '')) event.preventDefault();
       });
+      for (const name of ['focus', 'input']) input.addEventListener(name, () => this.#fit());
       input.addEventListener('paste', event => {
         const words = event.clipboardData?.getData('text') ?? '';
         const digits = words.replace(/\D/g, '');
@@ -207,8 +210,9 @@ export class IrTextField extends IrBlock {
       code.replaceChildren(input);
       this.append(code);
     }
-    while (code.childElementCount - 1 > count) code.lastElementChild?.remove();
-    while (code.childElementCount - 1 < count) {
+    const drawn = this.#loose ? 1 : count;
+    while (code.childElementCount - 1 > drawn) code.lastElementChild?.remove();
+    while (code.childElementCount - 1 < drawn) {
       const box = document.createElement('span');
       box.setAttribute('aria-hidden', 'true');
       code.append(box);
@@ -223,6 +227,20 @@ export class IrTextField extends IrBlock {
     for (const box of code.querySelectorAll('span')) box.className = off ? `${CODE_BOX} ir:border-dashed` : CODE_BOX;
     if (off) code.style.setProperty('--field-line', 'var(--color-disabled)');
     else code.style.removeProperty('--field-line');
+  }
+
+  /**
+   * A person may set their own letter spacing (WCAG 1.4.12), and the digits then no longer sit one in each box. The row is then
+   * one long box, so no edge runs through a digit. Looked at when the field is entered and as it changes.
+   */
+  #fit(): void {
+    const [input, code] = [this.#input, this.#code];
+    if (input === undefined || code === undefined || this.#framed !== 'code') return;
+    const count = this.count('maxlength') ?? 1;
+    const loose = parseFloat(getComputedStyle(input).letterSpacing) < code.clientWidth / count / 3;
+    if (loose === this.#loose) return;
+    this.#loose = loose;
+    this.#spread(input, count);
   }
 
   /** A floating label rests in the field and lifts onto its border while the field has focus or words. A label above the field does not move. */
@@ -278,7 +296,8 @@ export class IrTextField extends IrBlock {
       if (this.querySelector(':scope > [data-ir-slot]') !== null) this.update();
     });
     // The input is made once and kept: when the words come back, the same one goes back (0053).
-    const cells = this.flag('boxes') && !boxed ? Math.min(MOST_BOXES, this.count('maxlength') ?? 0) : 0;
+    const most = this.count('maxlength') ?? 0;
+    const cells = this.flag('boxes') && !boxed && most <= MOST_BOXES ? most : 0;
     const spread = cells > 0 && this.#code?.parentElement === this && this.#input?.parentElement === this.#code;
     if (!boxed && !spread && this.#label !== undefined && this.#input !== undefined && this.#input.parentElement !== this) this.replaceChildren(this.#label, this.#input, ...(expands && this.#arrow !== undefined ? [this.#arrow] : []));
     if (this.#label === undefined || this.#input === undefined) {

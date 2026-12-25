@@ -214,6 +214,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'two-fields-with-one-field.json': ['IR186'],
   'reason-place-typo.json': ['IR529'],
   'bare-field-with-no-words.json': ['IR136'],
+  'code-in-too-many-boxes.json': ['IR136'],
   'small-field-on-a-phone.json': ['IR535'],
   'required-mark-typo.json': ['IR532'],
   'site-hsl-as-hex.json': ['IR531'],
