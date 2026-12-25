@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- A `scroll-box` takes `height: rest`, the room the others in its stack leave, such as a chat between its head and its composer (#375).
 - A `scroll-box` takes `look: bare`, with no edge and no room, its focus rings drawn inside (#375).
 - `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).
 - The `shortcut` behaviour: keys such as `Mod+K` press a button, told to assistive tools. The check refuses keys without Mod, Control, Alt or Meta (IR159) (#375).

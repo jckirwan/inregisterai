@@ -3,13 +3,17 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With look bare it has no frame and no padding. How tall it may grow is the brand setting --scroll-max, which may follow the height of the screen, such as min(60dvh, 32rem).",
-  "aliases": ["scroll-area", "chat-scroll", "stick-to-bottom", "scroll-to-bottom", "message-list", "scroll-box-without-border", "scroll-box-height"],
+  "aliases": ["scroll-area", "chat-scroll", "stick-to-bottom", "scroll-to-bottom", "message-list", "scroll-box-without-border", "scroll-box-height", "chat-window", "fill-remaining-height"],
   "targets": { "web": "../../packages/web/src/blocks/scroll-box.ts" },
   "control": "self",
   "props": {
     "look?": {
       "enum": ["framed", "bare"],
       "description": "How the box is drawn. Framed, the default, has an edge and room inside it. Bare has neither, so a list in it is flush with what is round it, such as a list of chats in a side column; its focus ring, and the rings of what is in it, are drawn inside."
+    },
+    "height?": {
+      "enum": ["max", "rest"],
+      "description": "How tall the box is. Max, the default, is as tall as what is in it up to the brand's --scroll-max. Rest is what the others in its stack leave, whatever it holds: the messages of a chat between its head and its composer. Put it straight in a stack with height stays or screen."
     },
     "fade?": "scale:surface",
     "follow?": {

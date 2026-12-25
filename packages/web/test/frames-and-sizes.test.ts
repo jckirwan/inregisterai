@@ -83,3 +83,21 @@ describe('a bare scroll box', () => {
     }
   }, 30_000);
 });
+
+describe('a scroll box that takes the room left', () => {
+  const rows = (count: number): string => Array.from({ length: count }, (_, at) => `<ir-text text="row ${at}"></ir-text>`).join('');
+  const chat = (height: string, count: number): string =>
+    `<ir-stack height="${height}" gap="0"><ir-text id="head" text="head"></ir-text><ir-scroll-box height="rest" look="bare" label="Chat">${rows(count)}</ir-scroll-box><ir-bar stick="bottom"><ir-button label="Send"></ir-button></ir-bar></ir-stack>`;
+
+  test('lies between the head and the composer, short or long, on a phone too', async () => {
+    for (const [height, count] of [['stays', 1], ['stays', 80], ['screen', 1]] as const) {
+      const page = await open(chat(height, count));
+      await page.setViewportSize({ width: 375, height: 700 });
+      const [head, scroll, bar] = [await box(page, '#head'), await box(page, 'ir-scroll-box'), await box(page, 'ir-bar')];
+      expect(Math.round(scroll.y)).toBe(Math.round(head.y + head.height));
+      expect(Math.round(scroll.y + scroll.height)).toBe(Math.round(bar.y));
+      expect(Math.round(bar.y + bar.height)).toBe(700);
+      await page.close();
+    }
+  }, 30_000);
+});
