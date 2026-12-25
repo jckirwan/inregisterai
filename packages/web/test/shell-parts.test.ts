@@ -101,3 +101,11 @@ describe('a side bar', () => {
     await page.close();
   });
 });
+
+describe('an avatar', () => {
+  test('is as tall as its picture, with no room under it', async () => {
+    const page = await open('<ir-stack align="start"><ir-avatar id="av" name="Ann" initials="A"></ir-avatar></ir-stack>');
+    expect((await box(page, '#av')).height).toBe((await box(page, '#av span')).height);
+    await page.close();
+  });
+});

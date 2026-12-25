@@ -131,6 +131,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A `stack` with `look: side` and `height: stays` is the height of the window; the side look's own height won (#375).
 - A `bar` in the column beside a `stack` with `height: stays` no longer pushes that stack down by the bar's height (#375).
 - A `stack` with `look: side` or `rail` is the brand's sidebar width when a column inside a `row` holds it; it was as narrow as its words (#375).
+- An `avatar` is as tall as its picture; a line's room under it made a 40px picture about 47px tall (#375).
 
 ## 0.15.0 - 2026-12-25
 
