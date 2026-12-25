@@ -1,6 +1,6 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_CLASSES, typedFace, wireControl } from './field.ts';
+import { FIELD_CLASSES, markRequired, typedFace, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 
 /** Room at the end of a field that opens a list, so typed words never run under its arrow. */
@@ -155,6 +155,7 @@ export class IrTextField extends IrBlock {
     wireControl(this.#input, id);
     this.#label.htmlFor = id;
     this.#label.textContent = text;
+    markRequired(this.#label, this.flag('required'));
     // The room above and below the words, and the label's own size, weight and leading, are steps of the brand's scales (0063).
     const block = this.scaleStep('paddingblock', '');
     for (const name of [...this.#input.classList]) if (name.startsWith('ir-paddingblock-')) this.#input.classList.remove(name);

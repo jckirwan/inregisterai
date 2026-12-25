@@ -284,6 +284,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--chosen-weight` | `initial` | How heavy the words of a chosen control are, as a font weight: the chosen segment of a row, a pressed toggle button and a picked day. Left unset, a segment and a day are bold (700) and a toggle button keeps --button-weight. A chosen control is also marked by its edge, fill or tick, so it never rests on colour. | `initial` | `initial` | `initial` |
 | `--toggle-surface` | `initial` | The fill of a toggle button that is not pressed. Left unset, it takes the page's surface. Words must reach 4.5 on it, and disabled words 3. It is not drawn inside a dark area or on a picked card, where the button takes the fill of the place it is in. | `initial` | `initial` | `initial` |
 | `--reason-place` | `below` | Where a disabled button or toggle button says why: below it (below, the default), or beside it where the line has room, and below it otherwise (beside). A button with its reason beside it is as wide as its words. | `below` | `below` | `below` |
+| `--required-mark` | `none` | What marks the label of a required field: nothing (none, the default), an asterisk in the label's own colour (asterisk) or in the danger colour (asterisk-danger). A screen reader does not read it: the field itself is heard as required. | `none` | `none` | `none` |
 | `--term-width` | `12rem` | How wide the names column of a list of terms is on a wide container, such as 12rem. The definitions take the rest. | `12rem` | `12rem` | `12rem` |
 | `--menu-width-min` | `12rem` | The least width of a menu of actions, such as 12rem. A menu grows to fit its longest item. | `12rem` | `12rem` | `12rem` |
 | `--menu-list-width-min` | `var(--menu-width-min)` | The least width of a list of menu rows drawn on its own, a stack with the menu look. The default is the menu width. A brand whose menu card holds its own least width, and whose bare list should not widen it, sets 0px. | `12rem` | `12rem` | `12rem` |
@@ -616,6 +617,7 @@ A page may change a setting while it runs, on the element that carries `data-bra
 | `--icon-set` | Read when the stylesheet is written, so a page cannot change it |
 | `--print-margin` | Read when the stylesheet is written, so a page cannot change it |
 | `--reason-place` | Read when the stylesheet is written, so a page cannot change it |
+| `--required-mark` | Read when the stylesheet is written, so a page cannot change it |
 
 ## Readability floors
 

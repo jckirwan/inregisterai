@@ -33,10 +33,10 @@ export function webSettingName(name: string): string {
 /**
  * Brand settings the registry reads when it writes the stylesheet, not the page while it runs (#151). Setting one on a page
  * changes nothing: `--icon-set` picks which set's icons are shown, `--font-synthesis` is written as `font-synthesis`,
- * `--reason-place` is written as what the stylesheet reads for it, and
+ * `--reason-place` and `--required-mark` are written as what the stylesheet reads for them, and
  * `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--print-margin', '--reason-place'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--print-margin', '--reason-place', '--required-mark'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -71,6 +71,12 @@ function synthesis(definition: Definition, brand: string): Tokens {
 function reasonPlace(definition: Definition, brand: string): Tokens {
   const beside = setting(definition, brand, '--reason-place')?.trim() === 'beside';
   return { '--ir-reason-display': beside ? 'inline-block' : 'block', '--ir-reason-gap': beside ? 'var(--space-2)' : '0px', '--ir-reason-width': beside ? 'auto' : '100%' };
+}
+
+/** The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. */
+function requiredMark(definition: Definition, brand: string): Tokens {
+  const mark = setting(definition, brand, '--required-mark')?.trim() ?? 'none';
+  return { '--ir-required-mark': mark.startsWith('asterisk') ? '"*"' : 'none', '--ir-required-mark-color': mark === 'asterisk-danger' ? 'var(--color-danger)' : 'currentColor' };
 }
 
 const FONT_ROLES = ['heading', 'body', 'code'] as const;
@@ -331,7 +337,7 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
     // The default brand applies to a page that sets none, and to a shadow-root part whose host sets none (0051).
     if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])', ':host(:not([data-brand]))');
     // A brand that takes a font from the shared settings still gets the fallback measured for its own way of drawing it.
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase), ...synthesis(definition, id), ...reasonPlace(definition, id) })}`);
+    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase), ...synthesis(definition, id), ...reasonPlace(definition, id), ...requiredMark(definition, id) })}`);
   }
   if (sets.length > 0) {
     const rulesForSets = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);

@@ -1,5 +1,5 @@
 import { IrBlock } from './base.ts';
-import { wireControl } from './field.ts';
+import { markRequired, wireControl } from './field.ts';
 
 /** The room between a box and its words, from the brand's own setting for each kind. Written out whole for the stylesheet builder. */
 const KIND_GAP: Readonly<Record<string, string>> = {
@@ -112,6 +112,7 @@ export abstract class IrTick extends IrBlock {
       this.marked(input.checked);
     }
     this.#words.textContent = text;
+    markRequired(this.#words, input.required);
     // A box in a grid's row is named by its words for a screen reader, and shows only the box (issue 229).
     this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : '';
   }

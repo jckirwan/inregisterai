@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool wrote the mark of a required field as a symbol, where a brand names one.",
+  "brands": {
+    "a": {
+      "--required-mark": "*"
+    }
+  }
+}

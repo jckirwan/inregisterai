@@ -13,6 +13,24 @@ export function labelId(field: string): string {
   return `${field}-label`;
 }
 
+/**
+ * Puts the brand's required mark at the end of a label's words, or takes it away. The span holds no text and is hidden from a
+ * screen reader, so the label's name stays its words; the control itself says it is required. The stylesheet draws the mark.
+ */
+export function markRequired(label: HTMLElement, required: boolean): void {
+  let mark = label.querySelector(':scope > [data-ir-required]');
+  if (!required) {
+    mark?.remove();
+    return;
+  }
+  if (mark === null) {
+    mark = document.createElement('span');
+    mark.setAttribute('data-ir-required', '');
+    mark.setAttribute('aria-hidden', 'true');
+  }
+  if (label.lastChild !== mark) label.append(mark);
+}
+
 /** Draws what is typed in a step of the brand's face scale (issue 355), in place of the body face. */
 export function typedFace(control: HTMLElement, face: string): void {
   for (const name of [...control.classList]) if (name.startsWith('ir-face-')) control.classList.remove(name);

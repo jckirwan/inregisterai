@@ -66,6 +66,11 @@ describe('the resting fill of a toggle button, the chosen weight and the reason 
     expect(hover).toContain('brands/a.css: --color-text on a toggle button under a pointer on --toggle-surface');
   });
 
+  test('IR532 a required mark that is not one of the three', () => {
+    expect(codes(set({ '--required-mark': '*' }))).toEqual(['IR532']);
+    for (const value of ['none', 'asterisk', 'asterisk-danger']) expect(codes(set({ '--required-mark': value }))).toEqual([]);
+  });
+
   test('IR529 a place that is not below or beside', () => {
     expect(codes(set({ '--reason-place': 'inline' }))).toEqual(['IR529']);
   });

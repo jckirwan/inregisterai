@@ -57,3 +57,21 @@ describe('a switch whose label is not seen', () => {
     await page.close();
   });
 });
+
+const mark = (page: Page, selector: string): Promise<string> => page.$eval(selector, element => {
+  const span = element.querySelector('[data-ir-required]');
+  return span === null ? 'no span' : getComputedStyle(span, '::after').content;
+});
+
+describe('the mark on a required field', () => {
+  test('is drawn only when the brand asks, and is never part of the name', async () => {
+    const page = await open();
+    expect(await mark(page, '#needed label')).toBe('none');
+    await page.evaluate(() => document.documentElement.style.setProperty('--ir-required-mark', '"*"'));
+    for (const id of ['#needed label', '#terms label', '#named label']) expect(await mark(page, id), id).toBe('"*"');
+    expect(await mark(page, '#optional label')).toBe('no span');
+    await expect(page.getByRole('textbox', { name: 'Email', exact: true }).count()).resolves.toBe(1);
+    await expect(page.getByRole('checkbox', { name: 'Accept the terms', exact: true }).count()).resolves.toBe(1);
+    await page.close();
+  });
+});

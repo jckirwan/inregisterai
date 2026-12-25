@@ -487,6 +487,10 @@
     "purpose": "Where a disabled button or toggle button says why: below it (below, the default), or beside it where the line has room, and below it otherwise (beside). A button with its reason beside it is as wide as its words.",
     "default": "below"
   },
+  "--required-mark": {
+    "purpose": "What marks the label of a required field: nothing (none, the default), an asterisk in the label's own colour (asterisk) or in the danger colour (asterisk-danger). A screen reader does not read it: the field itself is heard as required.",
+    "default": "none"
+  },
   "--term-width": {
     "purpose": "How wide the names column of a list of terms is on a wide container, such as 12rem. The definitions take the rest.",
     "default": "12rem"

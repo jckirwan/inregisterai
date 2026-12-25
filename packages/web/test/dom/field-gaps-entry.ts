@@ -12,4 +12,11 @@ const make = (tag: string, id: string, settings: Record<string, string>): HTMLEl
 
 document.body.append(make('ir-switch', 'quiet-switch', { label: 'Notify Ada', labelunseen: 'true', name: 'notify' }));
 
+document.body.append(
+  make('ir-text-field', 'needed', { label: 'Email', name: 'email', required: 'true' }),
+  make('ir-text-field', 'optional', { label: 'Phone', name: 'phone' }),
+  make('ir-checkbox', 'terms', { label: 'Accept the terms', name: 'terms', required: 'true' }),
+  make('ir-field-label', 'named', { text: 'Country', for: 'country', required: 'true' }),
+);
+
 setTimeout(() => (document.body.dataset.ready = 'true'), 0);
