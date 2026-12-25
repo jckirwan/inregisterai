@@ -6,14 +6,10 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## Unreleased
 
-### Fixed
-
-- `register` lists errors from before the change in every file it writes, not only in cards. After a brand change that takes in `brands/floors.json`, so a step added by hand with no floor is no longer passed over in silence (#375).
-
 ### Changed
 
 - The atoms' stylesheet is about 9 KB smaller, and matches the same elements with the same weight. The reset's selectors and the spaces are written shorter, and its budget comes down from 233 to 226 KiB (#375).
-- Changed: a disabled `button` or `toggle-button` drawn as its icon alone no longer shows its reason beside it. The reason is heard with it, and shown in a box on focus, hover or a touch press ([0103](docs/decisions/0103-where-a-disabled-buttons-reason-shows.md)) (#375).
+- A disabled `button` or `toggle-button` drawn as its icon alone no longer shows its reason beside it. The reason is heard with it, and shown in a box on focus, hover or a touch press ([0103](docs/decisions/0103-where-a-disabled-buttons-reason-shows.md)) (#375).
 - `select`, `text-area` and `number-field` take `size`, by screen, as `text-field` does, and the `combobox` recipe's `size` may differ by screen. The check warns (IR535) about a field whose own size is under 16px on a phone, where an iPhone zooms in. A `text-field`, `date-field` or `time-field` that already has such a size now has the warning too (#375).
 
 ### Added
@@ -24,18 +20,6 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `card` takes `round`, a step of the brand's corners, for one card (#375).
 - `columns` takes `sidewidth`, a step of the `maxwidth` scale, for its side column, and the proportions `rest:side`, `1:4` and `4:1` (#375).
 - `paddingstart` and `paddingend` on `stack`, `row`, `card` and `region` may change with the screen, such as `1 lg:0` (#375).
-
-### Fixed
-
-- A `layer` inside a `layer` keeps its own `inset`: the inner one's no longer moves it within the outer one, and left out it takes none from the outer one. The brand stylesheet's `ir-inset-<step>` class now sets what the layer holds (#375).
-- A change to the rows of a `table` no longer has the browser style the whole table again. A block writes its own class only when it says something new. Taking rows out of a table of 300 rows and 20 columns takes from a quarter to two fifths of the time it did (#375).
-- A `stack` that holds only an `avatar` keeps the picture's width in a tight row, so what follows starts after it (#375).
-- A `text` or `rich-text` in a `stack` with `look: quiet` keeps the `leading` and `tone` it names (#375).
-
-## Unreleased
-
-### Added
-
 - `--inverse-nav-current-mark`: the mark down the current item of a side navigation on the dark surface. Unset, it is the words' colour, as before. It must be seen (3) on the item's fill; with `transparent` the fill must be seen (3) on the panel (IR505) ([0114](docs/decisions/0114-the-current-item-of-a-dark-side-has-a-mark-of-its-own.md)) (#375).
 - `--side-item-gap`: the room between the icon and the words of a link in a side navigation (`region` with `look: side`). The default is step 2 of the space scale, as before (#375).
 - `--side-link-text` and `--inverse-side-link-text`: the colour of the links of a side navigation at rest, apart from the muted words, on a light and on a dark side. The check holds each at 4.5. Unset, a link takes the words' colour, as before (#375).
@@ -60,11 +44,14 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- `register` lists errors from before the change in every file it writes, not only in cards. After a brand change that takes in `brands/floors.json`, so a step added by hand with no floor is no longer passed over in silence (#375).
+- A `layer` inside a `layer` keeps its own `inset`: the inner one's no longer moves it within the outer one, and left out it takes none from the outer one. The brand stylesheet's `ir-inset-<step>` class now sets what the layer holds, so a block of a site's own that takes the `inset` scale has it set on its children (#375).
+- A change to the rows of a `table` no longer has the browser style the whole table again. A block writes its own class only when it says something new. Taking rows out of a table of 300 rows and 20 columns takes from a quarter to two fifths of the time it did (#375).
 - A `stack` that holds only an `avatar` keeps the picture's width in a tight row, so what follows starts after it (#375).
 - A `text` or `rich-text` in a `stack` with `look: quiet` keeps the `leading` and `tone` it names (#375).
-- Fixed: a `link` with `cover` and a `tone` keeps its tone when it goes to the page being shown. Before, its words turned muted (#375).
-- Fixed: a value the check knows is a whole number is taken where a behaviour reads a number (IR151) (#375).
-- Fixed: `trigger.badgetone` on a `popover` or `menu` that has a `badgecount` of its own is no longer refused (IR136). The check reads what a use gives a part through the composition's own settings (#375).
+- A `link` with `cover` and a `tone` keeps its tone when it goes to the page being shown. Before, its words turned muted (#375).
+- A value the check knows is a whole number is taken where a behaviour reads a number (IR151) (#375).
+- `trigger.badgetone` on a `popover` or `menu` that has a `badgecount` of its own is no longer refused (IR136). The check reads what a use gives a part through the composition's own settings (#375).
 
 ## 0.16.0 - 2026-12-25
 
