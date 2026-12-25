@@ -3,10 +3,11 @@
  * (0099).
  *
  * The sheet is a constructed one the document adopts, as in `stylesheet.ts`. It comes after every `<link>` and `<style>` in
- * the cascade, so it wins over the copied `brands.css` whichever loads first, and a `style-src` with no inline allows it.
- * Without constructed sheets it is one `<style>` element.
+ * the cascade, and a `style-src` with no inline allows it. Without constructed sheets it is one `<style>` element. A copy of
+ * the brand stylesheet on the page wins over neither, however it was loaded (see `brand-copies.ts`).
  */
-import { LIVE_SHEET, layerRootSettings } from './brand-layer.ts';
+import { renewCopies, restoreCopies, watchSheets } from './brand-copies.ts';
+import { BRAND_COPIES, LIVE_SHEET, layerRootSettings } from './brand-layer.ts';
 import { followRegistry } from './follow.ts';
 
 /** The resolved value of a brand setting, such as `--color-action`, on the document root. */
@@ -38,9 +39,17 @@ function tell(one: FollowBrandOptions): void {
   }
 }
 
+const renewals = (): Set<() => void> => ((globalThis as { [BRAND_COPIES]?: Set<() => void> })[BRAND_COPIES] ??= new Set());
+
 function start(url: string): Followed {
   let sheet: (CSSStyleSheet & { [LIVE_SHEET]?: true }) | undefined;
   let style: HTMLStyleElement | undefined;
+  const held = new Map<CSSStyleRule, string>();
+  let unwatch: (() => void) | undefined;
+  const renew = (): void => {
+    const live = sheet ?? style?.sheet;
+    if (live) renewCopies(live, held);
+  };
   const put = (css: string): void => {
     if (typeof CSSStyleSheet.prototype.replaceSync === 'function' && 'adoptedStyleSheets' in document) {
       sheet ??= Object.assign(new CSSStyleSheet(), { [LIVE_SHEET]: true as const });
@@ -59,6 +68,11 @@ function start(url: string): Followed {
     onState: ({ value }) => {
       if (!WHOLE.test(value)) return;
       put(layerRootSettings(value));
+      renew();
+      if (unwatch === undefined) {
+        unwatch = watchSheets(renew);
+        renewals().add(renew);
+      }
       followed.applied = true;
       for (const one of followed.listeners) tell(one);
     },
@@ -68,6 +82,9 @@ function start(url: string): Followed {
     applied: false,
     stop() {
       following();
+      unwatch?.();
+      renewals().delete(renew);
+      restoreCopies(held);
       if (sheet !== undefined) document.adoptedStyleSheets = document.adoptedStyleSheets.filter(one => one !== sheet);
       style?.remove();
     },

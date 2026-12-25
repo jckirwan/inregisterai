@@ -20,7 +20,7 @@
  *   own, while any shadow-root part lives. Inside a shadow root they are ignored, and Tailwind's transforms, rings, shadows
  *   and gradients read registered properties.
  */
-import { LIVE_SHEET } from './brand-layer.ts';
+import { BRAND_COPIES, LIVE_SHEET } from './brand-layer.ts';
 import { runtimeMode } from './mode.ts';
 import type { RuntimeMode } from './mode.ts';
 import { RELEASE_VERSION } from './release.ts';
@@ -381,6 +381,8 @@ export function installBlocksStylesheet(options: StylesheetOptions = {}): () => 
   sweep('brands', mode);
   const use = state.roots.get(root) ?? { count: 0, styles: [] };
   if (use.count === 0) adopt(root, use);
+  // A brand followed live gives a sheet put in by script its values too.
+  for (const renew of (globalThis as { [BRAND_COPIES]?: Set<() => void> })[BRAND_COPIES] ?? []) renew();
   use.count += 1;
   state.roots.set(root, use);
   if (isShadow(root)) {

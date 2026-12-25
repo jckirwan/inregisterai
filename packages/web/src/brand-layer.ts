@@ -12,3 +12,6 @@ export const layerRootSettings = (css: string): string => css.replace(SETTINGS, 
 
 /** Set on a constructed sheet that holds the registry's newer brand, so it is not taken for a second copy (0051). */
 export const LIVE_SHEET: unique symbol = Symbol.for('inregister.live-brand') as never;
+
+/** What runs after a brand sheet is adopted by script, which the page gives no sign of. */
+export const BRAND_COPIES: unique symbol = Symbol.for('inregister.brand-copies') as never;
