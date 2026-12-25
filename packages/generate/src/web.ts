@@ -522,7 +522,7 @@ export function scaleRules(definition: Definition): string {
         const named = setting === 'gapinline' || setting === 'gapblock' ? `ir-${setting}-${step}.ir-${setting}-${step}` : `ir-${setting}-${step}`;
         const held = ON_CHILDREN.has(setting) ? '>*' : '';
         // Nothing a layer places takes the inset of a layer further out. No weight, so the step classes win.
-        if (held !== '' && step === scale.steps[0]) rules.push(`:where(ir-layer>*){--ir-${setting}:0px}`);
+        if (held !== '' && step === scale.steps[0]) rules.push(`:where(ir-layer>*){--ir-${setting}:0}`);
         rules.push(`.${named}${held}{${declarations.join(';')}}`);
         // A setting some card takes per screen (0040) gets a class for each screen size too: `ir:md:ir-padding-6`, from md up.
         if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.ir\\:${size}\\:ir-${setting}-${step}${named.slice(`ir-${setting}-${step}`.length).replace('.ir-', `.ir\\:${size}\\:ir-`)}${held}{${declarations.join(';')}}`);
