@@ -60,6 +60,14 @@ describe('contract', () => {
     expect(problems.slice(1).map(problem => problem.where)).toContain('pages/pricing.json: composition[0].slots.main[0].props.plans');
   });
 
+  test('a call that says nothing about what it returns, as a migration drafts it, does not stop the check', () => {
+    expect(() =>
+      checkWith(d => {
+        delete (call(d, 'team.invite') as { returns?: unknown }).returns;
+      }),
+    ).not.toThrow();
+  });
+
   test('IR602 the backend returns a different type than the call promises', () => {
     const problems = checkWith(d => {
       const ok = d.contract.backend.paths['/v2/signups']?.['post']?.returns.properties?.['ok'];

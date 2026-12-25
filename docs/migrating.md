@@ -21,7 +21,7 @@ The second command finds `drift-scan/findings.json`. It says what to run if it i
 
 The run makes only the changes it is sure of. On a real site most library uses are still left for you or an AI tool.
 
-It prints a plan of under 40 lines and writes the whole diff to `drift-scan/plan.diff`. In a terminal it asks once. With no terminal it changes nothing unless you add `--yes`. It will not write over uncommitted work, or in a folder that is not in git, unless you add `--allow-dirty`. After writing, it scans again, checks that the fixed findings are gone, and writes `drift-scan/left-to-do.md`: what is left, by file, ready for an AI tool with the `migrate-finding` prompt.
+It prints a plan of under 40 lines and writes the whole diff to `drift-scan/plan.diff`. In a terminal it asks once. With no terminal it changes nothing unless you add `--yes`. It will not write over uncommitted work, or in a folder that is not in git, unless you add `--allow-dirty`. After writing, it scans again, checks that the fixed findings are gone, and writes `drift-scan/left-to-do.md`: what is left, as a work list for your AI tool.
 
 **Drawing the new elements.** An `ir-` element with nothing registered is an empty box. When your site has no runtime, the plan says what it will add, and the same yes does it:
 
@@ -44,6 +44,36 @@ Scan first, with finding keys:
 ```sh
 bun run scan apps/messy-app --json --no-report > findings.json
 ```
+
+## Then your AI tool
+
+Step two is two things, in this order ([0099](decisions/0099-migration-connects-the-brand-first.md), proposed).
+
+1. **The brand first.** Your own design settings come from the registry, and your old screens follow them. No screen is rewritten.
+2. **Then the components.** Your AI tool moves your screens into the definition, one file at a time, where they are drawn from the registry's blocks and compositions.
+
+Until the second part is done, the site has a live brand and not yet a design system. An `ir-` tag swapped into an old file is a step, not the end.
+
+```mermaid
+flowchart LR
+  run[migrate] --> brand[Brand from the registry]
+  run --> list[left-to-do.md]
+  list --> tool[Your AI tool]
+  tool -->|find, get, register| registry[Registry of the draft]
+  registry --> screens[Screens held in the definition]
+```
+
+`drift-scan/left-to-do.md` is what you give the tool. From the top:
+
+- where the site is now, and the order of work;
+- the commands that connect your tool to the registry of the draft, for Claude Code and for a `.mcp.json`. They are printed, never written into your site;
+- a short prompt to paste into any AI tool;
+- how to write a screen, and what each kind of finding wants;
+- one section for each file: its library parts, one line for each import, with the recipe or atom for each; its findings, one line for each kind; and what done means. Shared pieces, told by their folder, come before screens.
+
+With the MCP prompt `migrate-screen` the tool gets the steps for one file. `migrate-finding` still does one finding.
+
+A file is done when the scan reports nothing in it, the check has no errors, and it looks the same or better. One thing `register` cannot write is `contract/backend.json`, which says what your backend has. The draft's calls are refused (IR601) until that file lists them, so the tool or you edit it by hand.
 
 ## Start from the rendered site
 

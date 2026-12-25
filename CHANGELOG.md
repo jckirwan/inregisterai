@@ -4,6 +4,17 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Added
+
+- The MCP prompt `migrate-screen`: the steps to move one file of a migrated site into the definition ([0099](docs/decisions/0099-migration-connects-the-brand-first.md), proposed, #375). `migrate-finding` is as it was.
+- The `dialog` recipe says how to open it from a button.
+
+### Fixed
+
+- A call with no `returns`, as a migration drafts it, no longer makes the check throw once `contract/backend.json` lists its path.
+
 ## 0.15.0 - 2026-12-25
 
 ### Added

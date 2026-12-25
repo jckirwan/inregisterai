@@ -124,6 +124,33 @@ Problems that come before the check, such as an address in an edit that does not
 
 The codes and what fixes them are in [troubleshooting](troubleshooting.md). An agent can try a mistake safely against the local check first: `bun run check:mistake <file>`, with the examples in `examples/mistakes/`.
 
+## After a migration
+
+`migrate` leaves a work list in `drift-scan/left-to-do.md` ([migrating](migrating.md#then-your-ai-tool)). At its top are the commands that connect your tool to the registry of the draft. From a release installed in the site they are:
+
+```sh
+claude mcp add inregister -- npx --no-install inregister serve ../my-site-inregister --out src/inregister
+```
+
+```json
+{
+  "mcpServers": {
+    "inregister": { "command": "npx", "args": ["--no-install", "inregister", "serve", "../my-site-inregister", "--out", "src/inregister"] }
+  }
+}
+```
+
+The registry offers two prompts, which are not tools, so the tool list stays at three:
+
+| Prompt | Give it | It returns the steps to |
+|---|---|---|
+| `migrate-screen` | `file`, and `parts`: the lines under that file in the work list | Move one file into the definition and swap it over |
+| `migrate-finding` | `kind`, `file`, `line`, `what`, `instead` | Clear one scanner finding |
+
+What you give a prompt is shown to the agent as quoted data, cut to a cap, since it comes from your site's own files.
+
+**Not published yet.** The `migrate` on npm is 0.1.0, which writes an older list.
+
 ## The files stay the source of truth
 
 The registry writes the same plain files a person would. The command line and a build work the same with no service running. A person reviews an agent's changes as a normal diff to `definition/`.
