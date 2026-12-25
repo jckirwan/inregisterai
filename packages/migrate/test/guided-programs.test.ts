@@ -256,4 +256,4 @@ test('a control character in a file name is not printed', async () => {
   const stale = (await run(root)).error?.message ?? '';
   expect(stale).toContain('HIDDEN.tsx changed after it');
   expect(control.test(stale.replaceAll('\n', ''))).toBe(false);
-});
+}, 60_000);

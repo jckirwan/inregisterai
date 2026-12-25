@@ -4,7 +4,7 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## Unreleased
+## 0.16.0 - 2026-12-25
 
 ### Added
 
@@ -13,8 +13,14 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `followBrand(url, { onBrand })` follows a registry's brand and nothing else ([guide](docs/using-in-a-site.md#following-only-the-brand), #375).
 - `register` takes `recipes` by name, each optionally under another name, at most 100 a change (#375).
 - The brand connection: `migrate` has a site's own design settings come from the brand, so its old screens follow it ([0099](docs/decisions/0099-migration-connects-the-brand-first.md), proposed, #375).
+- The release has an entry `@inregister/release/mui`, which lays the brand's changes over a site's own MUI theme (#375).
+- The check refuses a `--site-*-hsl` setting that is not three HSL parts (IR531, #375).
 - `migrate --registry <address>` has the site follow that registry's brand (#375).
 - The check refuses a call with no `returns` (IR674), and warns when `contract/backend.json` says `"returns": {}` for an operation a call uses (IR675).
+
+### Changed
+
+- **`returns` is required on every call** in `contract/calls.json` (IR674). A call without it was accepted, and then failed in the browser. Write `"returns": {}` where the shape is not known.
 
 ### Fixed
 

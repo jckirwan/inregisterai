@@ -6,6 +6,7 @@ It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
 
 ### Added
 
+- **The brand is connected first** ([0099](../../docs/decisions/0099-migration-connects-the-brand-first.md)): the site's own colours, corners, fonts and shadows, or its MUI theme, read from the brand, with today's value as the fallback. `--registry <address>` follows a registry live. No component is swapped unless `--swap` asks for it.
 - **`migrate` with no command**: a plan, one question, the changes, a second scan and a to-do list in `drift-scan/left-to-do.md`. The recipes come in the package.
 - `drift-scan/left-to-do.md` is a work list an AI tool can carry out: the commands to connect it to the draft, a prompt to start with, how to write a screen, then one section for each file, shared pieces first. A library import is one line, and so is each kind of finding (#375).
 - Swap rules for one-part and many-part shadcn/ui and MUI components, such as cards, accordions and form fields, with their names, state and handlers. A component is swapped only when it is certain, and the rest are listed with the reason.
