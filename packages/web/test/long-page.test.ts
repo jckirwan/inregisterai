@@ -96,6 +96,7 @@ describe('back to top (0122)', () => {
     expect(await page.locator('ir-bar[hug]').isVisible()).toBe(false);
     await page.evaluate(() => window.scrollTo(0, 2000));
     await arrow.waitFor({ state: 'visible' });
+    expect(await page.locator('ir-bar[hug]').evaluate(bar => getComputedStyle(bar).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
     await arrow.press('Enter');
     await page.waitForFunction(() => window.scrollY === 0);
     expect(await arrow.count()).toBe(0);

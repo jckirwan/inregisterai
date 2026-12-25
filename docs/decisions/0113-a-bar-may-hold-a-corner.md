@@ -25,4 +25,4 @@ It is read and tabbed to where it is written. The card says to write it last. On
 
 ## Consequences
 
-The box has the page's surface behind it, so its words stay readable over what scrolls under it. A bare floating shape with nothing behind it is not offered. A corner at the reading start is not offered either.
+The box has the page's surface behind it, so its words stay readable over what scrolls under it. A bare floating shape with nothing behind it is not offered. (Since [0122](0122-back-to-top-is-a-behaviour-and-a-recipe.md) one is, for filled buttons alone.) A corner at the reading start is not offered either.
