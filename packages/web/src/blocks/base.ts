@@ -89,7 +89,7 @@ export abstract class IrBlock extends HTMLElement {
     if (this.#guard !== undefined || typeof MutationObserver === 'undefined') return;
     this.#guard = new MutationObserver(records => {
       const mine = new Set<Node | undefined>([...owned(), this.#target]);
-      const strange = records.flatMap(record => [...record.addedNodes]).filter(node => node instanceof HTMLElement && !mine.has(node) && node.dataset.irWrap === undefined);
+      const strange = records.flatMap(record => [...record.addedNodes]).filter(node => node instanceof HTMLElement && !mine.has(node) && node.dataset.irWrap === undefined && node.dataset.irReason === undefined);
       if (strange.length === 0 || this.#warned) return;
       this.#warned = true;
       console.warn(
@@ -234,7 +234,7 @@ export abstract class IrBlock extends HTMLElement {
     // Nor is one that has no step and is not disabled, and never was: there is nothing to put on it or take off.
     this.#dressed ||= step !== '' || off;
     if (!this.#dressed) return;
-    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea')].filter(control => !this.#placed(control));
+    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')].filter(control => !this.#placed(control));
     if (own.includes('density')) {
       for (const control of controls) {
         for (const name of [...control.classList].filter(one => one.startsWith('ir-density-'))) control.classList.remove(name);

@@ -24,7 +24,7 @@ const BODY = `ir:flex ir:flex-col ir:gap-ir-3 ir:pt-(--disclosure-body-start) ir
 const ARROW = 'ir:group-open:rotate-180 ir:ir-motion-turn ir:text-(color:--disclosure-icon-tone)';
 
 export class IrDisclosure extends IrBlock {
-  static readonly observedAttributes = ['summary', 'open', 'group', 'tap'] as const;
+  static readonly observedAttributes = ['summary', 'open', 'group', 'disabled', 'reason', 'tap'] as const;
 
   declare summary: string;
   declare open: string;

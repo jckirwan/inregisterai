@@ -1315,6 +1315,12 @@
   cursor: not-allowed;
 }
 
+/* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */
+input[type='range'][data-ir-disabled] {
+  --color-action: var(--color-disabled);
+  pointer-events: none;
+}
+
 /*
  * A text field with things in its box (`start` and `end`): the box does what the input's own edge does elsewhere, by the
  * input's state. The ring is the box's while the field itself has keyboard focus; a button in the box keeps its own.
