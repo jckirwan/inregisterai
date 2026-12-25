@@ -18,7 +18,8 @@ import type { CallDraft } from './contract.ts';
 import { draftWords } from './draft.ts';
 import type { FindingsFile } from './findings.ts';
 import { filesUnder, findReleases, importSourceFolders, isApiSource, isInside, isSource, laravelComposer, libraryFolder, pathAliases, ProjectError, projectLines, readProjectConfig, tokenFiles } from './project.ts';
-import { raiseToFloors, readMuiThemes, readThemeSettings } from './mui-theme.ts';
+import { shown } from './safe.ts';
+import { raiseToFloors, readMuiThemes, readThemeSettings, siteModules } from './mui-theme.ts';
 import { holdToTheCheck, readStarter, starterSettings } from './starter.ts';
 import type { Moved } from './starter.ts';
 import type { Raised, ThemeSetting } from './mui-theme.ts';
@@ -105,10 +106,9 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   const read = { ...files, tokens: withoutFills(files.tokens) };
   const mapped = mapCommonNames(read.tokens);
   // MUI's createTheme, read from the site's own source. A setting the token files or a common name already gave is the site's CSS word, and stays.
-  const themes = filesUnder(project, isSource).flatMap(path => {
-    const text = readFileSync(path, 'utf8');
-    return text.includes('createTheme') || text.includes('extendTheme') ? readMuiThemes(relative(project, path), text) : [];
-  });
+  const sources = new Map(filesUnder(project, isSource).map(path => [shown(project, path), readFileSync(path, 'utf8')] as const));
+  const modules = siteModules(sources, pathAliases(project).map(one => ({ prefix: one.prefix, to: one.folders.map(folder => shown(project, folder)) })));
+  const themes = [...sources].flatMap(([file, text]) => (text.includes('createTheme') || text.includes('extendTheme') ? readMuiThemes(file, text, modules) : []));
   const given = new Set([...read.tokens.keys(), ...mapped.map(m => m.setting)]);
   const floored = raiseToFloors(readThemeSettings(themes).filter(s => !given.has(s.setting)));
   // The released library the draft is built on, and the starter it carries for the settings the site does not give.
