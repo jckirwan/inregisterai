@@ -33,7 +33,9 @@ const GRID_HEAD_RULE = 'ir:bg-[linear-gradient(to_top,var(--table-head-line)_var
 const START = 'ir:text-start';
 /** A number column sits at the end of its cell, its digits drawn as the brand's --table-numbers says (all one width unless it sets another). */
 const NUMBER = 'ir:text-end ir:[font-variant-numeric:var(--table-numbers)]';
-const ROOM = 'ir:px-ir-3 ir:py-ir-2';
+/** A cell's room above and below is the brand's, so a brand gives cells their own while a head keeps `--table-head-padding-block`. */
+const CELL_BLOCK = 'ir:py-(--table-cell-padding-block)';
+const ROOM = `ir:px-ir-3 ${CELL_BLOCK}`;
 
 /**
  * The tones a row may take (issue 354). Each is a share (`--row-tint`) of one of the brand's own colours, see-through, so it lies
@@ -87,7 +89,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * The caption is drawn above the table, or below it with `captionplace`, or read aloud only with `captionunseen`. `padding` is a step of the space scale for the room in each cell; the words in a cell are blocks of their own, which take their own size. The weight of the headers and the colour of the rule under them are brand settings.
  * `headlook: muted` draws the column heads small, muted and in the regular weight, and the text and rich text in them take
  * that look, with their bold words and links.
- * `look: grid` draws it as a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, and a thin mark at the end of each header cell. With `widths` it is drawn in fixed columns and the rest of the width is left empty, the rules still running across it. `widths` lists a step of the column scale for each column from the first, such as `narrow wide wide regular`, so a plain table can fix its first column alone. `minheight` is a step of the media height scale, the least height of the box, so a grid holds its place while it has few rows. `firstweight` is a step of the weight scale for the words of the first column, so a row's name stands out without being a header. The room in a header, the height of its row, where the words sit across the height of a header and of a cell (`--table-head-align`, `--table-body-align`), the line height of the words and the last rule are brand settings.
+ * `look: grid` draws it as a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, and a thin mark at the end of each header cell. With `widths` it is drawn in fixed columns and the rest of the width is left empty, the rules still running across it. `widths` lists a step of the column scale for each column from the first, such as `narrow wide wide regular`, so a plain table can fix its first column alone. `minheight` is a step of the media height scale, the least height of the box, so a grid holds its place while it has few rows. `firstweight` is a step of the weight scale for the words of the first column, so a row's name stands out without being a header. The room above and below a cell and a header (`--table-cell-padding-block`, `--table-head-padding-block`), the height of a header row, where the words sit across the height of a header and of a cell (`--table-head-align`, `--table-body-align`), the line height of the words and the last rule are brand settings.
  * `paddinginline` and `paddingblock` are steps of the space scale for the sides and for the top and bottom of each cell, over
  * `padding`.
  * `rowtones` has one item for each row, in order: a tone (`muted`, `warning`, `danger`, `chosen`, or nothing), or the row's own
@@ -212,7 +214,7 @@ export class IrTable extends IrBlock {
     const ends = this.scaleStep('paddingblock', '');
     if (sides === '' && ends === '') return all === '' ? ROOM : this.space(['padding']);
     const inline = sides !== '' ? `ir-paddinginline-${sides}` : all !== '' ? `ir-paddinginline-${all}` : 'ir:px-ir-3';
-    const block = ends !== '' ? `ir-paddingblock-${ends}` : all !== '' ? `ir-paddingblock-${all}` : 'ir:py-ir-2';
+    const block = ends !== '' ? `ir-paddingblock-${ends}` : all !== '' ? `ir-paddingblock-${all}` : CELL_BLOCK;
     return `${inline} ${block}`;
   }
 
@@ -442,7 +444,7 @@ export class IrTable extends IrBlock {
     const header = (this.#header ??= document.createElement('thead'));
     const top = header.firstElementChild ?? header.appendChild(document.createElement('tr'));
     // With no room of the use's own, a head takes the brand's, so it may be tighter than the cells under it.
-    const headRoom = room === ROOM ? 'ir:px-ir-3 ir:py-(--table-head-padding-block)' : room;
+    const headRoom = room.replace(CELL_BLOCK, 'ir:py-(--table-head-padding-block)');
     const headLook = this.choice('headlook', ['plain', 'muted'] as const, 'plain') === 'muted' ? MUTED_HEAD : HEAD;
     this.#heads.forEach((head, index) => {
       let cell = top.children[index];

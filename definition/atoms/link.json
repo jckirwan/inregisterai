@@ -3,7 +3,15 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "Goes to another page.",
-  "aliases": ["anchor", "hyperlink"],
+  "aliases": [
+    "anchor",
+    "hyperlink",
+    "icon-link",
+    "nav-item-count",
+    "link-with-badge",
+    "filled-icon-when-current",
+    "active-nav-icon"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/link.ts" },
   "control": "a",
   "props": {
@@ -39,6 +47,19 @@
       "enum": ["start", "end"],
       "description": "Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left."
     },
+    "iconalone?": {
+      "type": "boolean",
+      "description": "With true and an icon, only the icon shows, such as in a narrow side bar. The label stays as the name a screen reader says, so it is still required."
+    },
+    "currenticon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The icon drawn in place of icon while the link is the current one (aria-current), by name from the brand's icon set, such as the filled form of the same symbol. Give it with icon."
+    },
+    "badgecount?": {
+      "type": "number",
+      "description": "A count shown in a badge at the end of the link, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as \"Inbox 3 unread\". With 0 nothing is shown."
+    },
     "tap?": "scale:tap",
     "reach?": {
       "enum": ["tap", "words"],
@@ -47,6 +68,10 @@
   },
   "together": [
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
+    { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." },
+    { "if": "currenticon", "needs": "icon", "why": "It takes the place of an icon, so there must be one." },
+    { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
+    { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },
     { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." },
     {
       "if": { "opens": "new" },
@@ -57,6 +82,11 @@
   "events": { "navigate": { "to": "string" } },
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What the link says." },
+    "badgelabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader hears after the count, such as 'unread'."
+    },
     "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Read out when it opens a new window." }
   }
 }

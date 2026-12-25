@@ -14,7 +14,7 @@
     "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." },
     "cover?": {
       "type": "boolean",
-      "description": "Lets a press anywhere on the card it sits in press it, as a link's cover does, such as a row of a list of chats with an avatar, two lines and a time. The card's other controls are still pressed on their own. Draw it with emphasis text."
+      "description": "Lets a press anywhere on the card it sits in press it, as a link's cover does, such as a row of a list of chats with an avatar, two lines and a time. It also makes an avatar or a picture a button: put both in a card, the button after the picture in a row, not under it with overlap. The card's other controls are still pressed on their own. Draw it with emphasis text."
     },
     "density?": "scale:density",
     "emphasis?": "scale:emphasis",

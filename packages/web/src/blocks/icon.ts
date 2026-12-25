@@ -42,7 +42,7 @@ export class IrIcon extends IrBlock {
     const box = this.inner('span');
     // A framed icon sits in a soft square or circle (the brand's avatar shape), the way a feature or an empty page shows its symbol.
     const wash = this.scaleStep('wash', '');
-    box.className = this.getAttribute('framed') === 'true' ? `ir:inline-flex ir:size-12 ir:items-center ir:justify-center ir:rounded-ir-avatar ir:align-middle ${wash === '' ? 'ir:bg-ir-highlight ir:text-ir-ink' : `ir-wash-${wash} ir:[print-color-adjust:exact]`}` : 'ir:inline-flex ir:align-middle';
+    box.className = this.getAttribute('framed') === 'true' ? `ir:inline-flex ir:size-(--icon-frame-size) ir:items-center ir:justify-center ir:rounded-ir-avatar ir:align-middle ${wash === '' ? 'ir:bg-ir-highlight ir:text-ir-ink' : `ir-wash-${wash} ir:[print-color-adjust:exact]`}` : 'ir:inline-flex ir:align-middle';
     const label = this.getAttribute('label') ?? '';
     this.pass(box, 'role', label === '' ? null : 'img');
     this.pass(box, 'aria-label', label);

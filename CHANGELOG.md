@@ -87,6 +87,10 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `find col-span` leads to `columns`: `proportions: "2:1"` with `split` is a wide part beside a narrow one.
 - A row in the item that takes the room left in a row, or in a container, keeps following its own width.
 - A node may say `screens`, such as `lg` or `max-lg`, and is shown at those widths only. At others it is out of reach of the keyboard and screen readers too ([0100](docs/decisions/0100-a-node-may-be-shown-at-some-screen-widths.md), proposed, #375). The check refuses anything else (IR185).
+- The brand setting `--table-cell-padding-block`: the room above and below a table's cells, so the head keeps the brand's `--table-head-padding-block`. A table given only `paddinginline` keeps that head room too (#375).
+- The brand setting `--icon-frame-size`: how large the frame of a framed `icon` is, 3rem until a brand says (#375).
+- `link` takes `iconalone` for the icon alone with its words as its name, and `badgecount` with `badgelabel` for a count at its end, as `button` has (#375).
+- `link` takes `currenticon`: the icon it draws while it is the current one, such as the filled form of its symbol (#375).
 
 ### Changed
 
@@ -94,6 +98,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The check refuses two fields of one page or composition with the same `field`, when both are always drawn (IR186, #375). The page had two controls with one id, so a label or a radio reached the wrong one.
 - IR105 on a composition says when the setting belongs to one of its parts, and how to write it (`trigger.icon`, or `reach` in the long form). IR401 to IR403 say a part's look is set on the use, so no copy is needed. The `menu` and `popover` recipes say so too (#375).
 - **`returns` is required on every call** in `contract/calls.json` (IR674). A call without it was accepted, and then failed in the browser. Write `"returns": {}` where the shape is not known.
+- The `avatar` and `button` cards and the blocks guide say how a picture is a button, and `find avatar-button` leads there (#375).
 
 ### Fixed
 
@@ -135,6 +140,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A link that covers its card and nudges (`cover` with `cardhover: nudge`) no longer shrinks its cover to itself on hover, so the whole card can still be pressed (#375).
 - A `spacer` that fills, placed straight in the list of a page with the full frame, takes the room left of the screen's height. Two share it, so what is between them sits in the middle (#375).
 - A `row` in a card that sits in a row or a centred stack no longer wraps its words one letter at a time. `fit` is not needed for that (#375).
+- A `stack` with `look: side` and `height: stays` is the height of the window; the side look's own height won (#375).
+- A `bar` in the column beside a `stack` with `height: stays` no longer pushes that stack down by the bar's height (#375).
+- A `stack` with `look: side` or `rail` is the brand's sidebar width when a column inside a `row` holds it; it was as narrow as its words (#375).
+- An `avatar` is as tall as its picture; a line's room under it made a 40px picture about 47px tall (#375).
+- A `stack` with `height: screen` that holds a `spacer` is hidden at the widths its `screens` leave out (#375).
+- A `list`'s own `gap` holds in a side navigation (`region` with `look: side`); it was always 0 (#375).
+- A `card` in a `bar` that holds a `row` is as wide as what it holds; it shrank to its padding (#375).
 
 ## 0.15.0 - 2026-12-25
 
