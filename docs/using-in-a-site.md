@@ -479,6 +479,8 @@ const stop = ir.followRegistry('https://registry.example.com', {
 - `onState` is called with each key's value when it first arrives, and again every time it changes. A value that has not changed since the last time is not handed over again after a reconnect.
 - It reconnects by itself, waiting longer each time (500 ms up to 15 s) with some chance in the wait, so many pages do not return at once.
 
+- **A site trusts the registry it follows.** Its pages, words and styles come from there, so follow only a registry you run or trust, over `https`. Keep the contract, which says what your backend calls are, from the site's own build: the example above does not take it from the live feed. A page's own `connect-src` rule can hold it to one address.
+
 **In the React demo**, the address is set when the site is built, with `INREGISTER_URL`:
 
 ```sh

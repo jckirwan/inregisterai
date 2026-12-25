@@ -274,7 +274,7 @@ describe('the registry address', () => {
   test('the mount follows it, in the browser only', async () => {
     const mount: Mount = { folder: 'src/inregister', framework: 'vite', typescript: true, byHand: [], atoms: [], again: false, registry: 'https://registry.example.com' };
     const text = mountFiles(mount).get('mount.ts')!;
-    expect(text).toContain("const REGISTRY: string = 'https://registry.example.com';");
+    expect(text).toContain("export const REGISTRY: string = 'https://registry.example.com';");
     expect(mountFiles({ ...mount, registry: '' }).get('mount.ts')).toContain("const REGISTRY: string = '';");
     expect(mountFiles(mount, false).get('mount.ts')).not.toContain('followBrand');
     put(folder, {
@@ -287,7 +287,7 @@ describe('the registry address', () => {
       plugins: [{ name: 'stand-in', setup: build => void build.onResolve({ filter: /^@inregister\/release\/core$/ }, () => ({ path: join(folder, 'follow', 'core.js') })) }],
     });
     const code = await built.outputs.find(out => out.path.endsWith('.js'))!.text();
-    const run = (globals: Record<string, unknown>): unknown => new Function('globalThis', 'window', `${code.replace(/^export .*$/gm, '')}\nreturn globalThis.followed;`)(globals, globals['window']);
+    const run = (globals: Record<string, unknown>): unknown => new Function('globalThis', 'window', `${code.replace(/^export \{[^}]*\};?$/gm, '')}\nreturn globalThis.followed;`)(globals, globals['window']);
     expect(run({})).toBeUndefined();
     expect(run({ window: {} })).toEqual(['https://registry.example.com']);
 
@@ -521,7 +521,7 @@ describe('a MUI site with its own CSS settings, migrated', () => {
   }, 60_000);
 
   test('a second run changes nothing, and keeps an address a person typed', async () => {
-    const typed = (file: string, line: string): void => writeFileSync(join(site, file), read(file).replace(/^const REGISTRY.*$/m, line));
+    const typed = (file: string, line: string): void => writeFileSync(join(site, file), read(file).replace(/^(?:export )?const REGISTRY.*$/m, line));
     typed('src/inregister/mount.ts', "const REGISTRY: string = 'https://mine.example.com';");
     typed('src/inregister/theme-provider.ts', "const REGISTRY: string = 'https://mine.example.com';");
     commit();

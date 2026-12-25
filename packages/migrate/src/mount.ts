@@ -84,12 +84,12 @@ export function registryAddress(given: string): string {
   return url.origin;
 }
 
-const LINE = /^const REGISTRY\b[^\n]*;$/m;
+const LINE = /^(?:export )?const REGISTRY\b[^\n]*;$/m;
 const DEFAULT_LINE = /= (''|"");$/;
 
 /** The address a file of ours holds, when it is one this tool would write. */
 function addressIn(text: string): string | undefined {
-  const said = /^const REGISTRY(?:: string)? = (['"])([^'"\\\n]*)\1;$/m.exec(text)?.[2];
+  const said = /^(?:export )?const REGISTRY(?:: string)? = (['"])([^'"\\\n]*)\1;$/m.exec(text)?.[2];
   try {
     return said === undefined || said === '' ? undefined : registryAddress(said);
   } catch {
@@ -100,7 +100,7 @@ function addressIn(text: string): string | undefined {
 /** A file of ours written again, with the line a person typed into the old one, unless `--registry` gave another. */
 function keepAddress(root: string, file: string, text: string, given: string | undefined): string {
   const was = existsSync(join(root, file)) ? LINE.exec(readText(root, file))?.[0] : undefined;
-  return given === undefined && was !== undefined && !DEFAULT_LINE.test(was) ? text.replace(LINE, () => was) : text;
+  return given === undefined && was !== undefined && !DEFAULT_LINE.test(was) ? text.replace(LINE, now => (now.startsWith('export ') && !was.startsWith('export ') ? `export ${was}` : was)) : text;
 }
 
 /** Where the mount folder goes, from the site's root. */
@@ -256,7 +256,7 @@ export function mountFiles(mount: Mount, follows = true): Map<string, string> {
   const imports = mount.atoms.map(atom => `import '${PACKAGE}/blocks/${atom}';`);
   const defining = 'for (const [name, element] of registeredBlocks()) if (!customElements.get(blockTag(name))) customElements.define(blockTag(name), element);';
   const styles = `${atoms ? `import '${PACKAGE}/ir-atoms.css';\n` : ''}import './brands.css';\n`;
-  const constant = follows ? `\n// The registry the brand is followed from. While it is empty, brands.css is all there is.\nconst REGISTRY${mount.typescript ? ': string' : ''} = '${mount.registry}';\n` : '';
+  const constant = follows ? `\n// The registry the brand is followed from. While it is empty, brands.css is all there is.\nexport const REGISTRY${mount.typescript ? ': string' : ''} = '${mount.registry}';\n` : '';
   const end = mount.typescript ? 'ts' : 'js';
   if (mount.framework !== 'next') {
     const names = [...(atoms ? ['blockTag'] : []), ...(follows ? ['followBrand'] : []), ...(atoms ? ['registeredBlocks'] : [])];
