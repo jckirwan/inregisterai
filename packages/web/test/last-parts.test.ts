@@ -1,0 +1,93 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Browser, Page } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
+import { loadDefinition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+
+/** The last parts five rebuilt apps could not say (issue 375), in Chromium. */
+const ROOT = join(import.meta.dir, '..', '..', '..');
+const SOURCE = join(import.meta.dir, '..', 'src');
+
+let browser: Browser;
+let server: ReturnType<typeof Bun.serve>;
+let out: string;
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), 'last-parts-'));
+  const built = Bun.spawnSync(['bun', 'build', join(import.meta.dir, 'dom', 'last-parts-entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
+  if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+  const definition = loadDefinition(join(ROOT, 'definition'));
+  const sheets: Record<string, string> = { '/brands.css': brandStylesheet(definition), '/atoms.css': await blocksStylesheet(SOURCE, blockElementNames(definition), []) };
+  server = Bun.serve({
+    port: 0,
+    fetch: request => {
+      const url = new URL(request.url);
+      if (url.pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
+      const sheet = sheets[url.pathname];
+      if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
+      return new Response('<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><title>Parts</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css"><style>*{transition:none!important;animation:none!important}</style></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } });
+    },
+  });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+  server?.stop(true);
+  rmSync(out, { recursive: true, force: true });
+});
+
+async function open(name: string): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width: 800, height: 700 } });
+  await page.goto(`http://localhost:${server.port}/?case=${name}`);
+  await page.waitForSelector('body[data-ready]');
+  return page;
+}
+
+describe('a table whose first column stays', () => {
+  const place = (page: Page, selector: string): Promise<{ left: number; right: number; position: string; fill: string; colour: string }> =>
+    page.$eval(selector, element => {
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return { left: box.left, right: box.right, position: style.position, fill: style.backgroundImage, colour: style.backgroundColor };
+    });
+
+  test('keeps the column and its head at the start as it scrolls, on an opaque fill, with a chosen row tinted', async () => {
+    const page = await open('table');
+    const first = await place(page, 'tbody td:first-child');
+    await page.$eval('ir-table [role=region]', box => (box.scrollLeft = 300));
+    expect((await place(page, 'tbody td:first-child')).left).toBeCloseTo(first.left, 0);
+    expect((await place(page, 'thead th:first-child')).left).toBeCloseTo(first.left, 0);
+    expect(first.colour).not.toContain('rgba(0, 0, 0, 0)');
+    expect((await place(page, 'tbody tr:nth-child(2) td:first-child')).fill).toContain('color');
+    // The head in the corner is over the other heads and the cells under it.
+    for (const selector of ['thead th:first-child', 'tbody td:first-child']) {
+      expect(await page.$eval(selector, cell => {
+        const box = cell.getBoundingClientRect();
+        return cell.contains(document.elementFromPoint(box.left + box.width - 2, box.top + box.height / 2));
+      }), selector).toBe(true);
+    }
+    await page.close();
+  });
+
+  test('never hides a control that takes focus under the column', async () => {
+    const page = await open('table');
+    for (const id of ['#b0-6', '#b0-1', '#b1-6', '#b1-1']) {
+      await page.focus(id);
+      const held = await place(page, 'tbody td:first-child');
+      expect((await place(page, id)).left, id).toBeGreaterThanOrEqual(held.right - 1);
+    }
+    await page.close();
+  });
+
+  test('lets the column go where it would take most of the room', async () => {
+    const page = await open('table');
+    await page.$eval('body > div', room => ((room as HTMLElement).style.inlineSize = '90px'));
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('tbody td')!).position !== 'sticky');
+    await page.close();
+  });
+});

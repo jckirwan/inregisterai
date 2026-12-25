@@ -2233,7 +2233,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 
 - **Level:** atom
 - **Web element:** `<ir-table>`, exported as `IrTable`
-- **Other names:** `data-table`, `grid-table`
+- **Other names:** `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`
 - **Drawn by:** web
 - **Control:** `<table>`, made once and kept
 - **Defined in:** `definition/atoms/table.json`
@@ -2254,6 +2254,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `direction` | any | `ascending`, `descending`, `none` | no | Which way the sorted column runs. None, and left out, say nothing. |
 | `pagescroll` | boolean |  | no | With stickyheads, the page scrolls both ways for a table wider than its room, and the heads stop at the top of the window, below a sticky bar, moving sideways with their columns. For a page that is mainly its table. Under 48rem of width the table scrolls in its own box instead, so the page still reflows (WCAG 1.4.10). Nothing round the table may clip or scroll, such as a box with its own overflow. |
 | `rowhover` | boolean |  | no | Tints the row under a pointer, to follow it across a wide table. A tinted row keeps its own tint. |
+| `stickycolumns` | any | `1`, `2` | no | Keeps the first column, or the first two such as a tick box and a name, in view while the table scrolls sideways. The row's tint stays on them, the column heads stay with them, and a focused control is scrolled clear of them. On a screen too narrow for them, only as many stay as leave a third of the table to scroll in. |
 | `stickyheads` | boolean |  | no | Keeps the column heads in view while the rows scroll. While the table fits its room they stop at the top of the page, below a sticky bar. While it is wider than its room, the table scrolls both ways in its own box, no taller than the screen, and the heads stop at the top of that box. |
 | `headlook` | any | `plain`, `muted` | no | How the column heads are drawn. Plain, the default, is the head weight in the text colour. Muted draws them small, muted and in the regular weight, and text or rich text in a head takes that look, so bold words and links still show. |
 | `rowheader` | boolean |  | no | Makes the first cell of every row its header, so a screen reader names the row. For a column other than the first, give rowheadercolumn, the column's number, in its place; the check refuses both. |
@@ -2269,6 +2270,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 - `pagescroll` needs `stickyheads`. It says where the heads that stay stop, so the heads must stay.
 - `direction` needs `sortcolumn`. A direction is a column's, so say which column.
 - `rowheadercolumn` cannot go with `rowheader`. Both say which column heads each row, so give one.
+- `stickycolumns` cannot go with `look: grid`. The grid look draws its rules on the rows, which do not travel with a column that stays.
 - `stickyheads` cannot go with `look: grid`. The grid look draws its rules on the rows and under the whole header, which do not travel with a head that stays.
 - `paddinginline` cannot go with `look: grid`. The grid look takes its room from the brand's grid settings.
 - `paddingblock` cannot go with `look: grid`. The grid look takes its row height from the brand's grid settings.
