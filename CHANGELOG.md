@@ -12,6 +12,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - Short dates and times: a `date` kind of formatter, and the formatters `date` ("25 Dec 2026"), `day-month` ("Dec 25") and `time` ("3:40 PM"). "2 hours ago" is `relative-time`, as before (#375).
 - `inline-code` takes a `weight`, `divider` takes `line: dashed`, and the helper `page-range` gives the first and last record of a page, for a line such as "11-20 of 95" (#375).
 - The brand setting `--tip-width-max` sets how wide a tooltip's note grows before it wraps. It falls back to `--overlay-width-max`, as before (#375).
+- `row` takes `overlap`, a space step: small pictures partly over each other on one line ([0101](docs/decisions/0101-small-display-parts.md), proposed, #375).
+- `find` leads to `layer` for a badge on a picture and to `image` for a swatch, a flag or a logo in its own colours (#375).
 - `register` adds a brand: a new name in `brands`, sent with every setting the default brand sets. It is listed in `inregister.json`. The door adds up to 64 brands (#375).
 - Optional brand settings give one part a look of its own, each falling back to what drew it before: `--tab-selected-surface`, `--radius-button`, `--table-head-surface`, `--card-line` and `--card-hover-surface` ([guide](docs/brands.md#one-part-with-a-look-of-its-own), #375).
 - The `wash` scale has `success` and `warning`, for a tinted status label (`--wash-success`, `--wash-warning`, each with `-text`, #375).

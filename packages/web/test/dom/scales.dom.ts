@@ -72,6 +72,7 @@ console.log(
     stackTyped: classes('stack', { gap: '20px', padding: 'var(--x)' }),
     row: classes('row', { gap: '5', 'paddingblock': '1' }),
     rowDefault: classes('row'),
+    rowOverlap: classes('row', { overlap: '3' }),
     columns: classes('columns', { gap: '0' }),
     columnsDefault: classes('columns'),
     card: classes('card', { gap: '1', padding: '6' }),

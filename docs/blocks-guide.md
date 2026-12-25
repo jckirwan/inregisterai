@@ -44,6 +44,18 @@ Remember:
 
 An AI tool can do all of this through the registry's `register` tool with `cards` and `edits`: see [AI tools](ai-tools.md). Nothing else needs to change. The page is on the list, drawn by every demo, and served at `/pages/<name>`.
 
+## Pictures and small parts
+
+Compose these from atoms. None needs a block of its own.
+
+| What | How |
+|---|---|
+| A badge on the corner of a photo | `layer` with `hug` and `inset`: the `image` in `fill`, a `badge` in `top-start` |
+| A status dot on an avatar, an edit button on a cover photo | `layer` again: `bottom-end`, with `overhang` to sit on the corner itself |
+| Avatars or small pictures partly over each other | `row` with `overlap`, a space step. Give each an `outline` or `ring`, and put nothing a person presses in it |
+| A swatch of a colour that comes from data | An `image` with `picture` bound to the data (`src` a small picture of the colour on your site, `alt` its name), `round: full`, `width: icon`. To pick colours to filter by, put it in a `row` beside a `checkbox` or `toggle-button` whose label is the colour's name. A setting never takes a colour ([0024](decisions/0024-per-use-looks-are-named-steps.md)); a step of the data palette is a `fill` |
+| A flag, or a logo in its own colours, where an icon would go | A registered `image` at `width: icon` |
+
 ## A coded block
 
 A coded block is a card plus the code that draws it on a target. Keep the code in a folder of its own, named for the block, so it never sits beside a file with the same name (the card), which a bundler could pick instead of the code:

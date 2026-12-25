@@ -2,8 +2,8 @@
   "name": "row",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Places blocks side by side when there is room, and stacks them when there is not.",
-  "aliases": ["hstack", "inline"],
+  "purpose": "Places blocks side by side when there is room, and stacks them when there is not. With overlap small pictures sit partly over each other, such as the people on a task.",
+  "aliases": ["hstack", "inline", "avatar-group", "avatar-stack", "overlapping-pictures", "facepile"],
   "targets": { "web": "../../packages/web/src/blocks/row.ts" },
   "control": "self",
   "props": {
@@ -28,6 +28,7 @@
       "description": "With last-end the last item sits at the end of the line it is on, such as a close button after a few words. No empty block is needed to push it, so nothing takes a line of its own when the row wraps. The default is none."
     },
     "gap?": "scale:space per screen",
+    "overlap?": "scale:space",
     "fit?": {
       "type": "boolean",
       "description": "Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container, except in a box as wide as what it holds, such as a card in a row or in a centred stack, where it is not one, so its words are not squeezed."
@@ -56,6 +57,18 @@
     "paddingblock?": "scale:space"
   },
   "together": [
+    {
+      "if": "overlap",
+      "refuses": "gap",
+      "why": "Each item sits over the one before, so there is no room between them to set."
+    },
+    { "if": "overlap", "refuses": "grow", "why": "Overlapping items keep their own width." },
+    { "if": "overlap", "refuses": "narrow", "why": "Overlapping items always stay on one line." },
+    {
+      "if": "overlap",
+      "refuses": "look",
+      "why": "A look lays the row out its own way, and would not overlap anything."
+    },
     {
       "if": "density",
       "refuses": "tap",

@@ -2,8 +2,17 @@
   "name": "layer",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale.",
-  "aliases": ["zstack", "stack-on-top", "stack-over"],
+  "purpose": "Draws blocks on top of each other in one place, such as a Sale badge on the corner of a product photo (the image in fill, a badge in top-start, with hug and inset), a status dot on an avatar (bottom-end) or an edit button on a cover photo. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale.",
+  "aliases": [
+    "zstack",
+    "stack-on-top",
+    "stack-over",
+    "badge-on-photo",
+    "sale-badge",
+    "corner-badge",
+    "status-dot-on-avatar",
+    "button-on-cover"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/layer.ts" },
   "control": "self",
   "props": {

@@ -123,7 +123,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
 
 /**
  * `ir-row`: places blocks side by side when its own box is wide enough, and stacks them when it is not.
- * Props: `spread`, `align`, `grow`, `push`, `narrow`, `gap`, `gapinline`, `gapblock`, `fit`, `look`, `padding`, `paddinginline`, `paddingblock`, `tap`, `density`, `overflow`, `numbers`, `tabpadding`, `numbergap`, `numbertone`. Slot: `items` (its children).
+ * Props: `spread`, `align`, `grow`, `push`, `narrow`, `gap`, `overlap`, `gapinline`, `gapblock`, `fit`, `look`, `padding`, `paddinginline`, `paddingblock`, `tap`, `density`, `overflow`, `numbers`, `tabpadding`, `numbergap`, `numbertone`. Slot: `items` (its children).
  *
  * `spread` says where the items sit along the row and how the room left over is shared (start, center, end, apart, around,
  * evenly). `align` says how they line up across it; left out, it follows `grow`. `spread` and a growing item fight, because
@@ -141,7 +141,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
+  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
 
   declare spread: string;
   declare align: string;
@@ -149,6 +149,7 @@ export class IrRow extends IrBlock {
   declare push: string;
   declare narrow: string;
   declare gap: string;
+  declare overlap: string;
   declare fit: string;
   declare look: string;
   declare tap: string;
@@ -207,6 +208,12 @@ export class IrRow extends IrBlock {
     }
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.
     const box = this.flag('fit') ? 'ir:flex-none ir:w-fit ir:max-w-full' : 'ir:@container ir:w-full ir:max-w-full';
+    // Overlapping pictures (0101): one line, no room between, each item after the first a step over the one before.
+    const overlap = this.space(['overlap']);
+    if (overlap !== '') {
+      this.paint(`${box} ir:flex ir:min-w-0 ir:flex-nowrap ir:gap-0 ir:*:shrink-0 ir:[&>*+*]:-ms-(--ir-overlap) ${overlap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : `${ALIGN_CLASSES[align]} ${WORDS_AS_THEY_ARE}`} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+      return;
+    }
     this.paint(
       `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : `${ALIGN_CLASSES[align]} ${WORDS_AS_THEY_ARE}`} ${growing.grow} ${this.choice('push', PUSHES, 'none') === 'last-end' ? 'ir:*:last:ms-auto' : ''} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]} ${each}`,
     );
