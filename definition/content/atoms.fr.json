@@ -750,7 +750,7 @@
     },
     "sideBar": {
       "code": "stack, region",
-      "body": "Une barre latérale sombre de liens sur une page claire. La page en cours porte un fond, une marque et des lettres plus grasses, chacun avec son propre réglage de marque.",
+      "body": "Une barre latérale sombre de liens sur une page claire. La page en cours porte un fond, une marque et des lettres plus grasses, chacun avec son propre réglage de marque. Un lien plus discret a le ton muted.",
       "nav": "Sections, dans une barre latérale sombre",
       "first": "Blocs",
       "second": "Comment ça marche",

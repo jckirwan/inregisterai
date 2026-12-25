@@ -750,7 +750,7 @@
     },
     "sideBar": {
       "code": "stack, region",
-      "body": "Una barra lateral oscura de enlaces en una página clara. La página actual lleva un relleno, una marca y letras más gruesas, cada uno con su propio ajuste de marca.",
+      "body": "Una barra lateral oscura de enlaces en una página clara. La página actual lleva un relleno, una marca y letras más gruesas, cada uno con su propio ajuste de marca. Un enlace más discreto tiene el tono muted.",
       "nav": "Secciones, en una barra lateral oscura",
       "first": "Bloques",
       "second": "Cómo funciona",

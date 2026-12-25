@@ -3197,6 +3197,7 @@
                                                         {
                                                           "link": {
                                                             "to": "/starting-from-a-scan",
+                                                            "tone": "muted",
                                                             "label": "@content.molecules.sideBar.third"
                                                           }
                                                         }
