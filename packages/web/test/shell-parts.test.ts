@@ -1,0 +1,71 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Browser, Page } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
+import { loadDefinition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+
+/** The parts an app's frame is made of: a side bar, its bar, its pictures, links and table heads (issue 375), in Chromium. */
+const ROOT = join(import.meta.dir, '..', '..', '..');
+const SOURCE = join(import.meta.dir, '..', 'src');
+
+let browser: Browser;
+let server: ReturnType<typeof Bun.serve>;
+let out: string;
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), 'shell-parts-'));
+  const built = Bun.spawnSync(['bun', 'build', join(import.meta.dir, 'dom', 'shell-parts-entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
+  if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+  const definition = loadDefinition(join(ROOT, 'definition'));
+  const sheets: Record<string, string> = { '/brands.css': brandStylesheet(definition), '/atoms.css': await blocksStylesheet(SOURCE, blockElementNames(definition), []) };
+  server = Bun.serve({
+    port: 0,
+    fetch: request => {
+      const url = new URL(request.url);
+      if (url.pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
+      const sheet = sheets[url.pathname];
+      if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
+      return new Response('<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><title>Parts</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css"><style>*{transition:none!important;animation:none!important}</style></head><body style="margin:0"><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } });
+    },
+  });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+  server?.stop(true);
+  rmSync(out, { recursive: true, force: true });
+});
+
+/** A page holding the HTML, drawn, at a screen of this width and 600 tall. */
+async function open(html: string, width = 1280): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width, height: 600 } });
+  await page.goto(`http://localhost:${server.port}/`);
+  await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  await page.evaluate(async body => {
+    document.body.insertAdjacentHTML('afterbegin', body);
+    await new Promise(done => setTimeout(done, 100));
+  }, html);
+  return page;
+}
+
+const box = (page: Page, selector: string): Promise<{ x: number; y: number; width: number; height: number }> =>
+  page.$eval(selector, one => {
+    const { x, y, width, height } = one.getBoundingClientRect();
+    return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
+  });
+
+const SIDE = '<ir-stack id="side" look="side" height="stays"><ir-link to="/a" label="Home"></ir-link></ir-stack>';
+const MAIN = '<ir-stack id="main"><ir-text text="Words"></ir-text></ir-stack><div style="height: 2000px"></div>';
+
+describe('a side column that stays', () => {
+  test('is the height of the window with the side look', async () => {
+    const page = await open(SIDE);
+    expect((await box(page, '#side')).height).toBe(600);
+    await page.close();
+  });
+});

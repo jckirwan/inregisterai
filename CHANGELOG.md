@@ -128,6 +128,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A link that covers its card and nudges (`cover` with `cardhover: nudge`) no longer shrinks its cover to itself on hover, so the whole card can still be pressed (#375).
 - A `spacer` that fills, placed straight in the list of a page with the full frame, takes the room left of the screen's height. Two share it, so what is between them sits in the middle (#375).
 - A `row` in a card that sits in a row or a centred stack no longer wraps its words one letter at a time. `fit` is not needed for that (#375).
+- A `stack` with `look: side` and `height: stays` is the height of the window; the side look's own height won (#375).
 
 ## 0.15.0 - 2026-12-25
 
