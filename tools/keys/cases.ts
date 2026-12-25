@@ -1420,4 +1420,15 @@ export const CASES: readonly Case[] = [
       return Math.abs((kept ?? 0) - 2 * (plain ?? 0)) <= 1 ? [] : [`it is ${kept}px tall, beside ${plain}px for one line`];
     },
   },
+  {
+    name: 'a bar takes its padding per screen',
+    page: laid('k-bar-padding', [{ use: 'bar', props: { paddingblock: '1 lg:6' }, slots: { body: [{ use: 'text', text: { text: 'Title' } }] } }]),
+    run: async page => {
+      const room = (): Promise<number> => page.locator('ir-bar').evaluate(at => parseFloat(getComputedStyle(at).paddingTop));
+      const wide = await room();
+      await page.setViewportSize({ width: 400, height: 700 });
+      const narrow = await room();
+      return narrow > 0 && wide > narrow ? [] : [`the padding is ${narrow}px narrow and ${wide}px wide`];
+    },
+  },
 ];
