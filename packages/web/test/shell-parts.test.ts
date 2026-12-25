@@ -165,3 +165,12 @@ test('a stack as tall as the screen with a spacer is hidden at the widths its sc
   expect(await page.$eval('#s', one => getComputedStyle(one).display)).toBe('none');
   await page.close();
 });
+
+test("a list's own gap holds in a side navigation, and with none it is still flush", async () => {
+  const list = (id: string, settings: string) => `<ir-list id="${id}" kind="bare" ${settings}><ir-link to="/a" label="A"></ir-link><ir-link to="/b" label="B"></ir-link></ir-list>`;
+  const page = await open(`<ir-region kind="navigation" look="side" label="N">${list('given', 'gap="3"')}${list('none', '')}</ir-region>`);
+  const gap = (id: string) => page.$eval(`#${id}`, one => getComputedStyle(one).rowGap);
+  expect(await gap('given')).not.toBe('0px');
+  expect(await gap('none')).toBe('0px');
+  await page.close();
+});

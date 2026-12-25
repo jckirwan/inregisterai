@@ -42,7 +42,7 @@ const SIDE = [
   'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:font-ir-body ir:[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-size-small ir:[&_:is(h1,h2,h3,h4,h5,h6)]:font-medium',
   'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-muted ir:[&_:is(h1,h2,h3,h4,h5,h6)]:normal-case ir:[&_:is(h1,h2,h3,h4,h5,h6)]:tracking-normal',
   'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:not-italic ir:[&_:is(h1,h2,h3,h4,h5,h6)]:[font-stretch:normal] ir:[&_:is(h1,h2,h3,h4,h5,h6)]:leading-normal',
-  'ir:[&_[role=list]]:gap-0 ir:[&_[role=list]]:ps-0 ir:[&_[role=listitem]]:list-none!',
+  'ir:[&_[role=list]:not([gap])]:gap-0 ir:[&_[role=list]]:ps-0 ir:[&_[role=listitem]]:list-none!',
   // Beside wide content in a row, a side column keeps its width (issue 375).
   'ir:[ir-row>&]:shrink-0',
   'ir:[&_ir-link]:block',

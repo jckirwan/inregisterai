@@ -143,6 +143,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A `stack` with `look: side` or `rail` is the brand's sidebar width when a column inside a `row` holds it; it was as narrow as its words (#375).
 - An `avatar` is as tall as its picture; a line's room under it made a 40px picture about 47px tall (#375).
 - A `stack` with `height: screen` that holds a `spacer` is hidden at the widths its `screens` leave out (#375).
+- A `list`'s own `gap` holds in a side navigation (`region` with `look: side`); it was always 0 (#375).
 
 ## 0.15.0 - 2026-12-25
 
