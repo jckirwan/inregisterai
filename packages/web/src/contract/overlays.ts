@@ -84,6 +84,10 @@ interface Open {
   readonly entry: number;
 }
 
+/** The handle in an id a handle made (`ir-<handle>-<hash>`). */
+const handleOf = (id: string): string | undefined => /^ir-(.+)-[0-9a-z]{11}$/.exec(id)?.[1];
+const names = (id: string, name: string): boolean => id === name || handleOf(id) === name;
+
 /** One stack, on the host it is given. Tests make their own; a page uses `overlayStack()`. */
 export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
   const doc = host.document;
@@ -216,7 +220,8 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
   // Before anything else hears the click, so the address read above is the one the link was pressed on.
   doc?.addEventListener?.('click', onClick, true);
 
-  const indexOf = (id: string): number => stack.findIndex(one => one.id === id);
+  /** The open overlay a name means, the top one when several share a handle. */
+  const indexOf = (name: string): number => stack.findLastIndex(one => names(one.id, name));
 
   return {
     register(id, entry = {}) {
@@ -224,17 +229,19 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
       return () => {
         if (known.get(id) !== entry) return;
         known.delete(id);
-        const at = indexOf(id);
+        const at = stack.findIndex(one => one.id === id);
         if (at >= 0) closeFrom(at, false);
       };
     },
-    open(id) {
-      const entry = known.get(id);
-      if (entry === undefined) {
-        report('unknown', id, `no overlay is registered as "${id}", so it cannot open. Give the overlay a handle, and open it by that handle from the page or composition it is in.`);
+    open(name) {
+      const found = known.has(name) ? [name] : [...known.keys()].filter(one => names(one, name));
+      const [id] = found;
+      const entry = id === undefined ? undefined : known.get(id);
+      if (id === undefined || entry === undefined || found.length > 1) {
+        report('unknown', name, found.length > 1 ? `${found.length} overlays have the handle "${name}", so none opens. Give each overlay a handle of its own, or open one by its id.` : `no overlay is registered as "${name}", so it cannot open. Give the overlay a handle, and open it by that handle.`);
         return 'unknown';
       }
-      if (indexOf(id) >= 0) return 'already';
+      if (stack.some(one => one.id === id)) return 'already';
       const top = stack[stack.length - 1];
       if (top !== undefined && entry.stacking !== true) {
         report('refused', id, `"${id}" was asked to open while "${top.id}" is open, and it is not marked stacking. Close "${top.id}" first, or mark "${id}" stacking if it belongs on top, such as a confirm.`);
@@ -264,7 +271,8 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
       return true;
     },
     dismiss(id) {
-      if (dismissed || stack[stack.length - 1]?.id !== id) return false;
+      const top = stack[stack.length - 1];
+      if (dismissed || top === undefined || !names(top.id, id)) return false;
       dismissed = true;
       closeFrom(stack.length - 1, false);
       return true;
@@ -285,7 +293,7 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
       for (const [id, entry] of [...known]) {
         if (entry.element === undefined || !gone(entry.element)) continue;
         known.delete(id);
-        const at = indexOf(id);
+        const at = stack.findIndex(one => one.id === id);
         if (at >= 0) closeFrom(at, false);
       }
     },

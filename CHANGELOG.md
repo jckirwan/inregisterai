@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).
 - `active-descendant` takes `stays`, for a command menu, and raises `take` with the choice's `value` (#375).
 - Fixed: a click on a label or a picture in a `drawer` lands, such as on a radio card (#375).
 - Fixed: `filter` and `active-descendant` reach options held in an `option-group` (#375).
