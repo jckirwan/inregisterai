@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "One yes or no.",
-  "aliases": ["tickbox"],
+  "aliases": ["tickbox", "settings-row-tick"],
   "targets": { "web": "../../packages/web/src/blocks/checkbox.ts" },
   "control": "input",
   "props": {
@@ -32,6 +32,10 @@
     "drawn?": {
       "type": "boolean",
       "description": "Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's."
+    },
+    "controlplace?": {
+      "enum": ["start", "end"],
+      "description": "Where the control sits. With end the label comes first and the control is at the end of the whole line, as in a list of settings. A field-hint with the same \"for\", placed after it, is the line of help under the label. The default is start."
     },
     "labelunseen?": {
       "type": "boolean",

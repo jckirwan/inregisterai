@@ -365,7 +365,9 @@ Disable a button, with its reason, when a person can do something to make it wor
 
 ## One Save button that waits for a valid form
 
-Do not draw two Save buttons and swap them with `when`. Put the fields and one button with `submits` in a `form`. The browser checks the fields first: `required` on a field, and `kind` (an email, a web address). `on submit` runs only when they pass, so it can save and then close the window.
+The product's way: the button stays on, and the form says what is missing. Do not disable it until the form is valid, and do not write your own rule that turns it on. A disabled button has to show its reason (IR215), and one reason cannot say which field is wrong. A button left on can be pressed, and the press puts focus on the first field that does not fit and says why.
+
+Do not draw two Save buttons and swap them with `when`. Put the fields and one button with `submits` in a `form`. The browser checks the fields first: `required` on a field, `kind` (an email, a web address), `minlength`, `maxlength` and `digits`, with your own words in `invalid`. `on submit` runs only when they pass, so it can save and then close the window.
 
 ```json
 { "form": {
@@ -379,7 +381,55 @@ Do not draw two Save buttons and swap them with `when`. Put the fields and one b
 What the browser does not check, today:
 
 - **Its messages are the browser's own.** Words of your own go in a `field-error`, shown with `when` on a value the page or its action holds. A `field-error` marks the field and is read out, and it does not hold the send.
-- **A rule across fields, such as a second password that must match the first, or a least length.** Show it with a `field-error`, as `"when": { "@local.again": "match", "to": "@local.password", "then": false, "else": true }` with `live-value` on both fields, and have the action refuse it. A check that holds the send is a constraint of record [0054](decisions/0054-a-fourth-layer-content-language-and-region.md), which is not built.
+- **A rule across fields, such as a second password that must match the first.** Show it with a `field-error`, as `"when": { "@local.again": "match", "to": "@local.password", "then": false, "else": true }` with `live-value` on both fields, and have the action refuse it. A check that holds the send is a constraint of record [0054](decisions/0054-a-fourth-layer-content-language-and-region.md), which is not built.
+
+## Choices and settings
+
+### A choice between picture cards
+
+A `radio` with `look: "card"` is a card: what is in `content` sits above the label, the dot is not drawn, and the chosen card has a thicker edge and heavier words. It is still a radio, so a screen reader reads it and the arrow keys move between cards. A picture that says no more than the label takes no words of its own.
+
+```json
+{ "field-group": { "legend": "#prefs.theme", "look": "bare", "children": [
+    { "row": { "narrow": "wrap", "children": [
+        { "radio": { "name": "theme", "value": "light", "checked": true, "look": "card", "label": "#prefs.light",
+                     "children": [{ "image": { "name": "logo" } }] } },
+        { "radio": { "name": "theme", "value": "dark", "look": "card", "label": "#prefs.dark",
+                     "children": [{ "image": { "name": "logo" } }] } }
+    ] } }
+] } }
+```
+
+### A list of settings, the control at the end of each line
+
+`switch` and `checkbox` take `controlplace: "end"`: the label comes first and the control is at the end of the whole line. A `field-hint` with the same `for`, placed after it, is the line of help under the label, and is read out with the control.
+
+```json
+{ "stack": { "gap": 0, "children": [
+    { "switch": { "name": "digest", "field": "digest", "controlplace": "end", "label": "#prefs.digest" } },
+    { "field-hint": { "for": "digest", "text": "#prefs.digestHelp" } }
+] } }
+```
+
+### A search that finds nothing
+
+Give the `combobox` recipe `empty`, such as "No language found". It shows under the field and is read out when nothing in the list fits.
+
+```json
+{ "combobox": { "name": "language", "label": "#prefs.language", "result": "#prefs.language1", "results": "#prefs.languages",
+                "empty": "#prefs.noLanguage", "children": [{ "option": { "value": "en", "label": "#prefs.english" } }] } }
+```
+
+### A side column of a set width
+
+`columns` with `proportions: "side:rest"` holds the first block at the brand's `--sidebar-width`, such as `20rem`, and gives the second the rest. Below the `split` screen size they are one column, the side one first.
+
+```json
+{ "columns": { "proportions": "side:rest", "split": "lg", "gap": 6, "children": [
+    { "region": { "kind": "navigation", "look": "side", "label": "#prefs.menu", "children": [{ "link": { "to": "/how-it-works", "label": "#prefs.profile" } }] } },
+    { "stack": { "children": [{ "field-label": { "for": "bio", "text": "#prefs.bio" } }, { "text-area": { "field": "bio", "name": "bio", "placeholder": "#prefs.bioExample" } }] } }
+] } }
+```
 
 ## A button named by a label above it
 
@@ -427,6 +477,7 @@ Two buttons that share one save, such as a star and a pass on one row, cannot bo
 | Need | Use |
 |---|---|
 | One date in a form | `date-field`. The browser's own control: a day, a month and a year typed in their own parts, and the picker the device shows |
+| A date far from today, such as a birthday | `date-field`: the year is typed. A calendar with a month and a year to jump to is proposed in [0108](decisions/0108-a-calendar-jumps-to-a-month-and-a-year.md) and not built |
 | A start and an end in a form | The `date-range` recipe, with the `calendar` recipe registered beside it |
 | One day from days where some are closed | The `calendar` recipe |
 

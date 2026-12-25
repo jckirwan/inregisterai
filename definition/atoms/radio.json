@@ -2,8 +2,8 @@
   "name": "radio",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One choice out of a few. Radios with the same name work as a set.",
-  "aliases": ["radio-button"],
+  "purpose": "One choice out of a few. Radios with the same name work as a set. With look card it is a card to pick, such as a theme with a small picture of it above its name.",
+  "aliases": ["radio-button", "radio-card", "choice-card", "picture-radio", "theme-picker"],
   "targets": { "web": "../../packages/web/src/blocks/radio.ts" },
   "control": "input",
   "props": {
@@ -24,11 +24,18 @@
     "leading?": "scale:leading",
     "tracking?": "scale:tracking",
     "gap?": "scale:space",
+    "look?": {
+      "enum": ["none", "card"],
+      "description": "With card the radio is a card: what is in content sits above the label, the dot is not drawn, and the chosen card has a thicker edge in the picking colour and heavier words, so it does not rest on colour. It is still a radio, read out and moved with the arrow keys. The default is none."
+    },
     "drawn?": {
       "type": "boolean",
       "description": "Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's."
     }
   },
+  "together": [
+    { "if": { "look": "card" }, "refuses": "drawn", "why": "A card draws no dot, so there is no box to draw." }
+  ],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the choice. Pressing the words chooses it too." },
     "reason": {

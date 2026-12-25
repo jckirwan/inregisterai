@@ -92,12 +92,19 @@ export abstract class IrTick extends IrBlock {
 
     // The words take a size, a weight and a leading when the page (or a variant) gives one: steps of the brand's scales (0063).
     const label = this.#label;
-    if (label !== undefined) label.className = `${this.hasAttribute('leading') ? 'ir:flex ir:w-fit' : 'ir:inline-flex'} ir:min-h-ir-tap ir:cursor-pointer ir:items-center ${this.scaleStep('gap', '') === '' ? KIND_GAP[this.localName] ?? 'ir:gap-ir-2' : ''} ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'tracking', 'gap'])}`.trim();
+    // A radio drawn as a card (issue 375), or a control at the end of its line: only the blocks that watch these settings have them.
+    const card = this.getAttribute('look') === 'card';
+    const end = this.getAttribute('controlplace') === 'end';
+    const shape = card ? 'ir:relative ir:flex ir:flex-col ir:ir-pick-card' : end ? 'ir:flex ir:w-full ir:justify-between' : this.hasAttribute('leading') ? 'ir:flex ir:w-fit' : 'ir:inline-flex';
+    if (label !== undefined) label.className = `${shape} ir:min-h-ir-tap ir:cursor-pointer ir:items-center ${this.scaleStep('gap', '') === '' ? KIND_GAP[this.localName] ?? 'ir:gap-ir-2' : ''} ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'tracking', 'gap'])}`.trim();
     const input = this.#input;
     // A checkbox or a radio the page asks to have drawn is drawn from the brand's settings, not the browser's (0063). A switch is always drawn.
     input.className = this.flag('drawn') && this.type !== undefined && !this.look.includes('ir-switch') ? `${this.look} ir:ir-tick-drawn`.replace('ir:accent-ir-action', '') : this.look;
     const track = this.looks(['track']);
     if (track !== '') input.className = `${input.className} ${track}`;
+    if (end) input.classList.add('ir:order-last');
+    // The card shows which one is chosen, so the input is read and pressed through its label, and not drawn.
+    if (card) input.className = 'ir:sr-only';
     input.name = this.getAttribute('name') ?? '';
     const value = this.getAttribute('value');
     if (value !== null) input.value = value;
@@ -114,6 +121,6 @@ export abstract class IrTick extends IrBlock {
     this.#words.textContent = text;
     markRequired(this.#words, input.required);
     // A box in a grid's row is named by its words for a screen reader, and shows only the box (issue 229).
-    this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : '';
+    this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : card ? 'ir:order-last' : '';
   }
 }

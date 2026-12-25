@@ -10,6 +10,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - A shell is drawn once: a page may write an outlet itself, a named place the site fills with its own content or another `ir-page`, with `page.place(name)` or `pagePlace` ([0106](docs/decisions/0106-a-page-keeps-a-place-for-the-sites-own-content.md), proposed, IR187, #375).
 - A site's own atom: the docs' example imports from `@inregister/release/core`, says to call `registerOwnBlocks()`, takes a list of rows and is built against a real release by a test. An atom may set `drawsOnBrand` to be drawn again when the brand changes (#375).
+- `radio` takes `look: card`: a card to pick, with its content above the label and no dot drawn (#375).
+- `switch` and `checkbox` take `controlplace: end`: the label first and the control at the end of the line, as in a list of settings (#375).
+- The `combobox` recipe takes `empty`, shown and read out when nothing fits (#375).
+- `text-area` takes a `placeholder`, as `text-field` does (#375).
+- `columns` takes `proportions: side:rest`: a side column of the brand's `--sidebar-width` beside one that takes the rest (#375).
+- The blocks guide has worked cards for these, and says a submit button stays on while the form says what is missing (#375).
+- The atoms stylesheet's budget is 231 KiB, up from 229 (#375).
 - `file-field` takes `drawn: button`, with the words in `button` and an `emphasis`: a button that opens the file chooser, the chosen file's name after it (#375).
 - `stack` takes `round`. A stack with `wash`, `round` and `padding`, in a row, is a chat bubble as wide as its words (#375).
 - `row` takes `grow: ends`: the first and last items share the room, as two dividers round "or continue with" (#375).

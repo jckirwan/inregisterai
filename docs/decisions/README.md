@@ -107,6 +107,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0104](0104-a-one-time-code-in-separate-boxes.md) | Proposed, nothing built: a one-time code in separate boxes would need a behaviour to move on and to share a paste; one field with `autocomplete: one-time-code` is what to use now | Components: behaviours |
 | [0105](0105-rules-on-a-field-are-settings-the-browser-checks.md) | Proposed: `text-field` takes `minlength`, `maxlength` and `digits`, checked by the browser, with the `invalid` words as the message; no pattern setting. Builds part of constraints from 0054 | State: constraints; messages |
 | [0106](0106-a-page-keeps-a-place-for-the-sites-own-content.md) | Proposed, #375: a page may write an outlet itself, a named place the site fills with its own content or another `ir-page`, so a shell is drawn once and keeps its state and focus. IR187 | Components: page registry, the page drawer |
+| [0108](0108-a-calendar-jumps-to-a-month-and-a-year.md) | Proposed, nothing built: a calendar with a month and a year to jump to, by `between` on `join` and two more fields on the grid's `month` event | Components: atoms, helpers |
 
 ## Adding one
 

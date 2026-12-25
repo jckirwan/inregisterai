@@ -44,8 +44,8 @@ describe('the combobox card (#174, 0053)', () => {
       }
     };
     visit(card?.composition);
-    expect([...new Set(uses)].filter(name => !behaviours.includes(name)).sort()).toEqual(['announce', 'stack', 'text-field']);
-    expect(behaviours).toEqual(['live-value', 'filter', 'active-descendant', 'anchor-position']);
+    expect([...new Set(uses)].filter(name => !behaviours.includes(name)).sort()).toEqual(['announce', 'card', 'stack', 'text', 'text-field']);
+    expect(behaviours).toEqual(['live-value', 'filter', 'active-descendant', 'anchor-position', 'anchor-position']);
   });
 });
 

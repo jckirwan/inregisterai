@@ -9,7 +9,7 @@ const MIN_CLASSES: Readonly<Record<(typeof MINS)[number], string>> = {
   full: 'ir:ir-grid-columns-full',
 };
 
-const PROPORTIONS = ['1:1', '1:2', '1:3', '2:1', '3:1'] as const;
+const PROPORTIONS = ['1:1', '1:2', '1:3', '2:1', '3:1', 'side:rest'] as const;
 type Proportion = (typeof PROPORTIONS)[number];
 
 /** The screen sizes two columns in a proportion may start to sit side by side at: Tailwind's breakpoints. */
@@ -27,6 +27,7 @@ const PROPORTION_CLASSES: Readonly<Record<Split, Readonly<Record<Proportion, str
     '1:3': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
     '2:1': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
     '3:1': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
+    'side:rest': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,var(--sidebar-width))_minmax(0,1fr)]',
   },
   md: {
     '1:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
@@ -34,6 +35,7 @@ const PROPORTION_CLASSES: Readonly<Record<Split, Readonly<Record<Proportion, str
     '1:3': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
     '2:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
     '3:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
+    'side:rest': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,var(--sidebar-width))_minmax(0,1fr)]',
   },
   lg: {
     '1:1': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
@@ -41,6 +43,7 @@ const PROPORTION_CLASSES: Readonly<Record<Split, Readonly<Record<Proportion, str
     '1:3': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
     '2:1': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
     '3:1': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
+    'side:rest': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,var(--sidebar-width))_minmax(0,1fr)]',
   },
   xl: {
     '1:1': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
@@ -48,6 +51,7 @@ const PROPORTION_CLASSES: Readonly<Record<Split, Readonly<Record<Proportion, str
     '1:3': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
     '2:1': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
     '3:1': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
+    'side:rest': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,var(--sidebar-width))_minmax(0,1fr)]',
   },
   '2xl': {
     '1:1': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
@@ -55,6 +59,7 @@ const PROPORTION_CLASSES: Readonly<Record<Split, Readonly<Record<Proportion, str
     '1:3': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
     '2:1': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
     '3:1': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
+    'side:rest': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,var(--sidebar-width))_minmax(0,1fr)]',
   },
 };
 
