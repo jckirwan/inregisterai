@@ -103,7 +103,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The brand setting `--icon-frame-size`: how large the frame of a framed `icon` is, 3rem until a brand says (#375).
 - `link` takes `iconalone` for the icon alone with its words as its name, and `badgecount` with `badgelabel` for a count at its end, as `button` has (#375).
 - `link` takes `currenticon`: the icon it draws while it is the current one, such as the filled form of its symbol (#375).
-- `columns` `proportions` takes the splits of a twelve column grid (`3:9` to `9:3`) and of seven (`3:4`, `4:3`). The block writes the split, so none has a rule of its own and the atoms stylesheet is smaller (#375).
+- `columns` `proportions` takes the splits of a twelve column grid (`3:9` to `9:3`) and of seven (`3:4`, `4:3`). The seven of twelve are true spans, which hold the gaps inside them at any gap; `2:1` and the others share the room less the one gap, as before (#375).
 - `disclosure` takes `icon`, drawn before its words. Which way its arrow points, closed and open, is the brand's `--disclosure-arrow-turn` and `--disclosure-arrow-open-turn`, such as `-90deg` and `0deg` for right and then down (#375).
 - A stack with the `side` or `rail` look takes `edge: none`, for no line down its end (#375).
 - `link` takes `badgeplace: words`, to set its `badgecount` right after the words instead of at the end of the line (#375).

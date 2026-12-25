@@ -9,12 +9,21 @@ const MIN_CLASSES: Readonly<Record<(typeof MINS)[number], string>> = {
   full: 'ir:ir-grid-columns-full',
 };
 
-/** The splits of a twelve column grid and of one of seven, the quarters and halves, and a side column of a set width. */
+/** The splits of one of seven, the quarters, thirds and halves, the splits of a twelve column grid, and a side column of a set width. */
 const PROPORTIONS = ['1:1', '1:2', '1:3', '2:1', '3:1', '3:9', '4:8', '5:7', '6:6', '7:5', '8:4', '9:3', '3:4', '4:3', 'side:rest'] as const;
 type Proportion = (typeof PROPORTIONS)[number];
 
-/** What the two columns of a proportion take. The block writes it in `--ir-split`, so no proportion needs a rule of its own. */
+/** How many of twelve columns the first block spans in each split of a twelve column grid. The second spans the rest. */
+const SPANS: Partial<Record<Proportion, number>> = { '3:9': 3, '4:8': 4, '5:7': 5, '6:6': 6, '7:5': 7, '8:4': 8, '9:3': 9 };
+
+/**
+ * What the two columns of a proportion take. The block writes it in `--ir-split`, so no proportion needs a rule of its own.
+ * A split of a twelve column grid draws all twelve and names each block's part, so a part holds the gaps inside it whatever
+ * the gap is, by screen too.
+ */
 function tracks(proportion: Proportion): string {
+  const span = SPANS[proportion];
+  if (span !== undefined) return `[ir-a-start] repeat(${span},minmax(0,1fr)) [ir-a-end ir-b-start] repeat(${12 - span},minmax(0,1fr)) [ir-b-end]`;
   const [first, second] = proportion === 'side:rest' ? ['var(--sidebar-width)', '1fr'] : proportion.split(':').map(share => `${share}fr`);
   return `minmax(0,${first}) minmax(0,${second})`;
 }
@@ -121,7 +130,9 @@ export class IrColumns extends IrBlock {
       this.style.setProperty('--ir-stick-top', 'var(--ir-bar-top, 0px)');
       this.style.setProperty('--ir-split', tracks(proportions));
       const split = this.choice('split', SPLITS, 'md');
-      this.paint(`ir:grid ir:min-w-0 ${own} ${SPLIT_CLASSES[split]} ${STICK_CLASSES[split][this.choice('stick', STICKS, 'none')]} ${around}`);
+      // A twelve column split has its own one column, with the names its blocks are placed by.
+      const sides = SPANS[proportions] === undefined ? SPLIT_CLASSES[split] : SPLIT_CLASSES[split].replace('ir:grid-cols-1', 'ir:ir-spans');
+      this.paint(`ir:grid ir:min-w-0 ${own} ${sides} ${STICK_CLASSES[split][this.choice('stick', STICKS, 'none')]} ${around}`);
       return;
     }
     const text = this.getAttribute('columns');
