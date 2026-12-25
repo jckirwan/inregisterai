@@ -640,8 +640,8 @@
 
 /* A line between two sections. */
 @utility ir-rule {
-  border: 0;
-  border-block-start: var(--rule-width) solid var(--color-line);
+  border: 0 solid var(--color-line);
+  border-block-start-width: var(--rule-width);
 }
 
 /*
@@ -714,19 +714,19 @@
 
 /* A line between two sections in a step of the brand's tones: the tone's class sets the colour, and the line is drawn in it. */
 @utility ir-rule-tone {
-  border: 0;
-  border-block-start: var(--rule-width) solid currentColor;
+  border: 0 solid currentColor;
+  border-block-start-width: var(--rule-width);
 }
 
 /* The same two lines cut into dashes (0101). */
 @utility ir-rule-dashed {
-  border: 0;
-  border-block-start: var(--rule-width) dashed var(--color-line);
+  border: 0 dashed var(--color-line);
+  border-block-start-width: var(--rule-width);
 }
 
 @utility ir-rule-tone-dashed {
-  border: 0;
-  border-block-start: var(--rule-width) dashed currentColor;
+  border: 0 dashed currentColor;
+  border-block-start-width: var(--rule-width);
 }
 
 /*
@@ -1718,11 +1718,14 @@ input[type='range'][data-ir-disabled] {
 }
 
 /*
- * A divider from top to bottom. Its lines are drawn across, so it turns the way they are laid. In a row it is as tall as the
- * row, and in a stack it takes the height left, in the middle.
+ * A divider from top to bottom: its line is a side edge in place of a top one. In a row it is as tall as the row, and in a stack
+ * it takes the height left, in the middle. The writing direction is never turned for this: a site's CSS minifier may write
+ * `border-block-start` as `border-top`, which is the same line only while words run across.
  */
 @utility ir-down {
-  writing-mode: vertical-lr;
+  & > hr {
+    border-width: 0 0 0 var(--rule-width);
+  }
   ir-stack > & {
     flex: 1;
     align-self: center;
@@ -2270,6 +2273,12 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   background-image: linear-gradient(to right, var(--rule-gradient-start), var(--rule-gradient-end));
   &:dir(rtl) {
     scale: -1 1;
+  }
+  .ir\:ir-down > & {
+    border: 0;
+    block-size: 100%;
+    inline-size: var(--rule-width);
+    background-image: linear-gradient(var(--rule-gradient-start), var(--rule-gradient-end));
   }
 }
 

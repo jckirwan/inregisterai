@@ -331,6 +331,18 @@ describe('a divider that runs down', () => {
     expect((await box(page, '#n')).x).toBeLessThan(60);
     await page.close();
   });
+
+  test('runs a gradient down its height, one line wide, and never by turning the words', async () => {
+    const page = await open('<ir-row align="stretch" narrow="keep"><div style="height: 80px">x</div><ir-divider id="d" direction="down" line="gradient"></ir-divider><div>y</div></ir-row>');
+    const line = await box(page, '#d hr');
+    expect(line.height).toBe(80);
+    expect(line.width).toBeGreaterThanOrEqual(1);
+    expect(line.width).toBeLessThanOrEqual(4);
+    expect(await css(page, '#d hr', 'background-image')).not.toContain('to right');
+    // A minifier may write `border-block-start` as `border-top`. They are the same edge only while no block turns its words (#375).
+    expect(await css(page, '#d hr', 'writing-mode')).toBe('horizontal-tb');
+    await page.close();
+  });
 });
 
 describe('a group of rows in a card that scrolls sideways', () => {
