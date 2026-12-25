@@ -1,3 +1,4 @@
+import { TICKS } from './tick-floors.ts';
 import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting, ownValue, settingsWith } from '@inregister/definition';
 import type { CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
@@ -551,9 +552,6 @@ const TEXT_SURFACES = ['--color-surface', '--field-surface', '--color-raised', '
 
 /** The data colours: the steps of the tone scale that are not text by default. */
 const isData = (step: string): boolean => /^data-\d+$/.test(step);
-
-/** The blocks whose `tone` colours a filled shape and not words. */
-const TICKS: readonly string[] = ['checkbox', 'radio', 'switch'];
 
 /**
  * IR513: a data colour used as words, or as a toggle button's symbol, where it is not readable. A data colour is always allowed as a fill with its own text colour.

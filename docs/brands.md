@@ -333,6 +333,12 @@ A stack with `"wash": "action"` is one flat colour. Give the brand a second colo
 
 The words must reach 4.5 at both ends and everywhere between, so the check measures the whole way and names the worst point (IR505). A field or a menu inside takes the first colour, solid. Forced colours and paper draw the wash flat. Everything else with `"wash": "action"`, such as a badge or a button, is drawn the same way.
 
+### A tick in a tone
+
+`checkbox`, `radio` and `switch` take `tone` for the box or the track. The mark or knob in it is the page's colour, and the check holds the tone at 3 to 1 on everything the control can stand on: the page, field, raised and overlay surfaces, the pale washes of a stack, `--footer-surface`, `--disclosure-surface`, `--table-head-surface`, a table's tinted rows, `--card-hover-surface`, `--halo-tint`, a picked card's fill and the data fill of a tag that holds it (IR505). A data colour rarely reads on a data fill, so keep a tone off a tick in a filled tag.
+
+On an inverse panel, a filled stack or a band the tick takes the area's words, or the tone the area points at, so a data colour or the disabled grey is not drawn there (IR533 says so for a data colour in a filled stack). Off, a tick is drawn as it always is.
+
 ### Chosen controls
 
 `--pick-surface` and `--pick-line` are the box of a tick: its fill and its outline. A chosen control takes them too, until a brand gives it colours of its own.

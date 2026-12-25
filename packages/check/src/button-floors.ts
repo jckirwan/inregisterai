@@ -5,6 +5,7 @@ import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
 import type { Card } from './walk.ts';
 import { worstOverAnything } from './behind.ts';
+import { TICKS } from './tick-floors.ts';
 import { washPoints } from './wash-gradient.ts';
 
 /**
@@ -185,7 +186,8 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       if (area.washes[0] === undefined || (block === 'button' && emphasesOf(props).some(step => TONED.includes(step)))) return;
       const takes = ownValue(definition.entries, block)?.props?.properties ?? {};
       for (const [setting, tone] of Object.entries(props)) {
-        if (typeof tone !== 'string' || !AREA_TONES.includes(tone) || (ownValue(takes, setting) as { scale?: string } | undefined)?.scale !== 'tone') continue;
+        // A tick in a data colour takes the fill's words too (#375).
+        if (typeof tone !== 'string' || !(AREA_TONES.includes(tone) || (TICKS.includes(block) && /^data-\d+$/.test(tone))) || (ownValue(takes, setting) as { scale?: string } | undefined)?.scale !== 'tone') continue;
         unseen.set(`${card.name} ${block} ${setting} ${tone}`, { card: card.name, file: card.file, block, setting, tone, wash: area.washes[0] });
       }
     });

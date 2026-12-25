@@ -139,7 +139,9 @@ export abstract class IrTick extends IrBlock {
    */
   #fill(input: HTMLInputElement): void {
     const tone = this.scaleStep('tone', '');
-    const colour = `var(--${tone.startsWith('data-') ? '' : 'color-'}${tone})`;
+    // A data colour and the disabled grey are not swapped in every dark area or in a picked card, so there they give way to the words.
+    const own = tone.startsWith('data-') ? `var(--${tone})` : `var(--color-${tone})`;
+    const colour = tone.startsWith('data-') || tone === 'disabled' ? `var(--ir-area-words, var(--ir-chosen-words, ${own}))` : own;
     const settings = { '--color-action': colour, '--color-action-hover': colour, '--button-text': 'var(--color-surface)', '--switch-thumb-on': 'var(--color-surface)', '--switch-track-on-mix': '100%' };
     if (tone === '' && input.style.getPropertyValue('--color-action') === '') return;
     for (const [name, value] of Object.entries(settings)) {

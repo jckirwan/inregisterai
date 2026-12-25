@@ -5,6 +5,7 @@ import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { lineFloors } from './line-floors.ts';
+import { tickFloors, tickUses } from './tick-floors.ts';
 import { fieldLookFloors } from './field-look-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
@@ -55,6 +56,8 @@ export function checkBrands(definition: Definition): Problem[] {
   checkWashParts('shared', definition.sharedTokens, definition.sharedTokens, new Set(), out);
   const rows = rowFloors(definition);
   const fields = fieldLookFloors(definition);
+  const ticks = tickUses(definition);
+  const rowLooks = [...new Set(rows.floors.map(floor => floor.on))];
   for (const [id, tokens] of Object.entries(definition.brands)) {
     // A value filled in from the shared file is said once, at the shared file, so these read only the rest.
     const taken = new Set((ownValue(definition.filled, id) ?? []).filter(name => Object.hasOwn(definition.sharedTokens, name)));
@@ -77,6 +80,7 @@ export function checkBrands(definition: Definition): Problem[] {
     for (const floor of rows.floors) checkFloor(id, { ...tokens, ...rows.tints }, definition.sharedTokens, floor, tinted);
     const hover = toggleHoverFloors(definition, tokens);
     for (const floor of hover.floors) checkFloor(id, { ...tokens, ...hover.tints }, definition.sharedTokens, floor, tinted);
+    for (const floor of tickFloors(ticks, tokens, definition.sharedTokens, rowLooks)) checkFloor(id, { ...tokens, ...rows.tints }, definition.sharedTokens, floor, tinted);
     out.push(...tinted.filter(problem => problem.code === 'IR505'));
     checkWashGradient(id, tokens, definition, hover, out);
     checkBackdrop(id, tokens, definition, out);
