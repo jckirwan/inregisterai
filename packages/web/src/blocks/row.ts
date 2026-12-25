@@ -71,14 +71,14 @@ const TAB =
 
 /** Tabs: one row on a thin rule, the chosen one with a bar in the action colour over the rule. */
 const TABS_UNDERLINE =
-  "ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-[''] ir:[&_button[aria-selected=true]]:bg-[var(--tab-selected-surface,transparent)]";
+  "ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
 
 /** Pills: no rule. Each tab is a rounded shape in the control radius, the chosen one filled with the highlight surface. */
-const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-[var(--tab-selected-surface,var(--highlight-surface))]';
+const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[--ir-tab-fill:var(--highlight-surface)]';
 
 /** Track: the tabs sit in one muted rounded track, the chosen one lifted onto the surface with the low shadow, as a segmented control is drawn. */
 const TABS_TRACK =
-  'ir:w-fit ir:rounded-ir-control ir:bg-ir-highlight ir:p-[3px] ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-[var(--tab-selected-surface,var(--color-surface))] ir:[&_button[aria-selected=true]]:shadow-(--shadow-low)';
+  'ir:w-fit ir:rounded-ir-control ir:bg-ir-highlight ir:p-[3px] ir:[&_button]:rounded-ir-control ir:[--ir-tab-fill:var(--color-surface)] ir:[&_button[aria-selected=true]]:shadow-(--shadow-low)';
 
 const TAB_LOOKS: Readonly<Record<'tabs' | 'pills' | 'track', string>> = { tabs: TABS_UNDERLINE, pills: TABS_PILL, track: TABS_TRACK };
 

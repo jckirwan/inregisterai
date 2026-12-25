@@ -581,6 +581,7 @@
  * its ring takes the words' colour too: the mix is of none of the fill, so it is nothing while the fill is unset.
  */
 @utility ir-tab-chosen {
+  background-color: var(--tab-selected-surface, var(--ir-tab-fill, transparent));
   --ir-tab-ring: color-mix(in srgb, var(--tab-selected-surface) 0%, var(--tab-selected-text));
   &:hover,
   &:focus-visible {
