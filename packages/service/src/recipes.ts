@@ -101,7 +101,7 @@ export function unpackRecipes<C extends { readonly recipes?: unknown; readonly c
       refuse(`"${said}" is code for the site to add, not a card. The registry does not keep or run it.`, where, `Use get with the name "${said}" for its README and files, and put them in the site's own code.`);
     } else if (recipe === undefined) {
       const near = held.near(said);
-      refuse(`There is no recipe called "${said}".`, where, near.length === 0 ? 'Use find to look for one.' : `The nearest are ${near.map(other => `"${other}"`).join(', ')}.`);
+      refuse(`There is no recipe called "${said}".`, where, held.recipes.length === 0 ? 'This registry has no recipes at all. Name a release as "library" in inregister.json, or keep a "recipes" folder beside the definition.' : near.length === 0 ? 'Use find to look for one.' : `The nearest are ${near.map(other => `"${other}"`).join(', ')}.`);
     } else if (!CARD_NAME.test(as)) {
       refuse(`"${as.slice(0, 80)}" cannot be a name here.`, where, 'Use lowercase letters, digits and single hyphens, such as "invite-dialog".');
     } else if (held.has(as)) {
