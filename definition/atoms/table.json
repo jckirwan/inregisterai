@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen.",
-  "aliases": ["data-table", "grid-table"],
+  "aliases": ["data-table", "grid-table", "sticky-column", "frozen-column", "pinned-column"],
   "targets": { "web": "../../packages/web/src/blocks/table.ts" },
   "control": "table",
   "props": {
@@ -46,6 +46,10 @@
       "type": "boolean",
       "description": "Tints the row under a pointer, to follow it across a wide table. A tinted row keeps its own tint."
     },
+    "stickycolumns?": {
+      "enum": [1, 2],
+      "description": "Keeps the first column, or the first two such as a tick box and a name, in view while the table scrolls sideways. The row's tint stays on them, the column heads stay with them, and a focused control is scrolled clear of them. On a screen too narrow for them, only as many stay as leave a third of the table to scroll in."
+    },
     "stickyheads?": {
       "type": "boolean",
       "description": "Keeps the column heads in view while the rows scroll. While the table fits its room they stop at the top of the page, below a sticky bar. While it is wider than its room, the table scrolls both ways in its own box, no taller than the screen, and the heads stop at the top of that box."
@@ -83,6 +87,11 @@
     },
     { "if": "direction", "needs": "sortcolumn", "why": "A direction is a column's, so say which column." },
     { "if": "rowheadercolumn", "refuses": "rowheader", "why": "Both say which column heads each row, so give one." },
+    {
+      "if": "stickycolumns",
+      "refuses": { "look": "grid" },
+      "why": "The grid look draws its rules on the rows, which do not travel with a column that stays."
+    },
     {
       "if": "stickyheads",
       "refuses": { "look": "grid" },

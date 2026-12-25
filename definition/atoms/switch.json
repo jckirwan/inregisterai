@@ -28,6 +28,11 @@
       "enum": ["start", "end"],
       "description": "Where the control sits. With end the label comes first and the control is at the end of the whole line, as in a list of settings. A field-hint with the same \"for\", placed after it, is the line of help under the label. The default is start."
     },
+    "icon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "An icon before the words of the label, by name from the brand's icon set, such as a phone beside \"Text message\". It is hidden from a screen reader, which reads the words."
+    },
     "labelunseen?": {
       "type": "boolean",
       "description": "The label is read aloud and not drawn, so only the switch shows, as the switch in a row of a table. It still names the switch for a screen reader, and the switch keeps its tap size."

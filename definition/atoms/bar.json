@@ -13,9 +13,9 @@
       "description": "Whether a rule divides the bar from the page. The default is line."
     },
     "surface?": "scale:surface",
-    "padding?": "scale:space",
-    "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "padding?": "scale:space per screen",
+    "paddinginline?": "scale:space per screen",
+    "paddingblock?": "scale:space per screen"
   },
   "children": "free",
   "slots": ["body"],

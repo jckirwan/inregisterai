@@ -2,8 +2,8 @@
   "name": "select",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Pick one from a list.",
-  "aliases": ["dropdown", "picker"],
+  "purpose": "Pick one from a list. To start with nothing chosen and no words, give value \"\" and no placeholder.",
+  "aliases": ["dropdown", "picker", "empty-select", "blank-select", "nothing-selected"],
   "targets": { "web": "../../packages/web/src/blocks/select.ts" },
   "control": "select",
   "alsoMakes": {
@@ -16,7 +16,10 @@
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
     },
     "name": { "type": "string", "description": "The name the value is sent under." },
-    "value?": { "type": "string", "description": "The value of the option picked to start with." },
+    "value?": {
+      "type": "string",
+      "description": "The value of the option picked to start with. With \"\", or any value no option has, and no placeholder, nothing is chosen and no words show, while the field-label still names it for a screen reader. Do not write a blank placeholder."
+    },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "density?": "scale:density",
     "disabled?": {
