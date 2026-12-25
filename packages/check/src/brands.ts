@@ -134,7 +134,9 @@ function checkBackdrop(id: string, tokens: Tokens, definition: Definition, out: 
     places.push({ under: composite(grain, page), layers: ['--page-grain'] });
     if (glows.length > 0) places.push({ under: composite(grain, glowing), layers: [...glows.map(glow => glow.setting), '--page-grain'] });
   }
-  for (const floor of definition.floors.filter(one => one.on === '--color-surface')) {
+  for (const asked of definition.floors) {
+    const floor = drawnFloor(asked, tokens, shared);
+    if (floor?.on !== '--color-surface') continue;
     const textValue = resolveToken(floor.text, tokens, shared);
     const text = textValue === undefined ? undefined : parseColour(textValue);
     if (text === undefined) continue;
@@ -376,14 +378,14 @@ function checkFloor(id: string, tokens: Tokens, shared: Tokens, asked: Floor, ou
   }
   const measured = result.ratio;
   if (measured >= floor.min) return;
-  out.push(
-    error(
-      'IR505',
-      `In brand "${id}", "${floor.text}" (${text}) on "${floor.on}" (${surface}) has a contrast of ${measured.toFixed(2)}. The least allowed is ${floor.min}. ${floor.why}`,
-      where,
-      `Pick a darker or lighter colour for one of the two, until the contrast is at least ${floor.min}.`,
-    ),
+  const failed = error(
+    'IR505',
+    `In brand "${id}", "${floor.text}" (${text}) on "${floor.on}" (${surface}) has a contrast of ${measured.toFixed(2)}. The least allowed is ${floor.min}. ${floor.why}`,
+    where,
+    `Pick a darker or lighter colour for one of the two, until the contrast is at least ${floor.min}.`,
   );
+  // Two floors may come to the same pair once a brand gives a part its own fill, and one pair is said once.
+  if (!out.some(one => one.where === failed.where && one.message === failed.message)) out.push(failed);
 }
 
 /** The least time a toast may stay, in ms, so a slow reader has time to read it before it goes (WCAG 2.2.1, #226). */
