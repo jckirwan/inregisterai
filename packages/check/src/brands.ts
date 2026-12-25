@@ -52,6 +52,7 @@ export function checkBrands(definition: Definition): Problem[] {
   checkReasonPlace('shared', definition.sharedTokens, out);
   checkRequiredMark('shared', definition.sharedTokens, out);
   checkParts('shared', definition.sharedTokens, {}, out);
+  checkWashParts('shared', definition.sharedTokens, definition.sharedTokens, new Set(), out);
   const rows = rowFloors(definition);
   const fields = fieldLookFloors(definition);
   for (const [id, tokens] of Object.entries(definition.brands)) {
@@ -64,6 +65,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkReasonPlace(id, own, out);
     checkRequiredMark(id, own, out);
     checkParts(id, tokens, definition.sharedTokens, out);
+    checkWashParts(id, tokens, definition.sharedTokens, taken, out);
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out, taken);
     for (const floor of [...definition.floors, ...fields]) checkFloor(id, tokens, definition.sharedTokens, floor, out);
@@ -85,23 +87,53 @@ export function checkBrands(definition: Definition): Problem[] {
   return out;
 }
 
+/** The settings of the wash's gradient, and what each must be on its own. */
+const WASH_PARTS: readonly { readonly name: string; readonly bad: (value: string) => boolean; readonly said: (value: string) => string; readonly fix: string }[] = [
+  {
+    name: '--wash-action-direction',
+    bad: value => !WASH_DIRECTIONS.includes(value.trim()),
+    said: value => `"--wash-action-direction" is "${value}", which is not a direction the wash is drawn in.`,
+    fix: `Write one of ${quoteList(WASH_DIRECTIONS)}, or leave it out.`,
+  },
+  {
+    name: '--wash-action-end',
+    bad: value => value !== 'initial' && (parseColour(value)?.alpha ?? 0) < 1,
+    said: value => `the wash to "--wash-action-end" (${value}) cannot be measured, since it must be a solid colour the check can read.`,
+    fix: 'Write a solid colour, such as #123a63, or leave "--wash-action-end" out for a wash of one colour.',
+  },
+];
+
 /**
- * IR534 and IR505: the action wash drawn from one colour to another (0111). The direction is one the product draws and both
- * colours are solid. Then every floor on the wash holds at both ends and between them. A floor its first colour already
- * fails is said by the floor itself.
+ * IR534: the direction is one the product draws and the second colour is solid (0111). A fault written in the shared file is
+ * said once, at that file. One that only shows in the brand that reads it, as a `var(...)` does, names that file too.
+ */
+function checkWashParts(id: string, tokens: Tokens, shared: Tokens, taken: ReadonlySet<string>, out: Problem[]): void {
+  for (const { name, bad, said, fix } of WASH_PARTS) {
+    const written = ownValue(tokens, name);
+    const value = written === undefined ? undefined : resolveToken(name, tokens, shared);
+    if (written === undefined || value === undefined || !bad(value)) continue;
+    const fromShared = id === 'shared' || taken.has(name);
+    // A literal in the shared file is said by the shared file's own pass.
+    if (id !== 'shared' && fromShared && referencesIn(written).length === 0) continue;
+    const where = `brands/${fromShared ? 'shared' : id}.css: ${name}`;
+    if (out.some(one => one.code === 'IR534' && one.where === where)) continue;
+    out.push(error('IR534', `In ${fromShared ? 'the shared settings' : `brand "${id}"`}, ${said(value)}`, where, fix));
+  }
+}
+
+/**
+ * IR505: the action wash drawn from one colour to another (0111). Every floor on the wash holds at both ends and between
+ * them. A floor its first colour already fails is said by the floor itself.
  */
 function checkWashGradient(id: string, tokens: Tokens, definition: Definition, hover: { readonly tints: Tokens; readonly floors: readonly Floor[] }, out: Problem[]): void {
   const file = `brands/${id}.css`;
   const shared = definition.sharedTokens;
-  const way = resolveToken('--wash-action-direction', tokens, shared);
-  if (way !== undefined && !WASH_DIRECTIONS.includes(way.trim())) {
-    out.push(error('IR534', `In brand "${id}", "--wash-action-direction" is "${way}", which is not a direction the wash is drawn in.`, `${file}: --wash-action-direction`, `Write one of ${quoteList(WASH_DIRECTIONS)}, or leave it out.`));
-  }
   const end = resolveToken('--wash-action-end', tokens, shared);
   if (end === undefined || end === 'initial') return;
   const points = washPoints(tokens, shared);
   if (points === undefined) {
-    out.push(error('IR534', `In brand "${id}", the wash from "--wash-action" (${resolveToken('--wash-action', tokens, shared)}) to "--wash-action-end" (${end}) cannot be measured, since both must be solid colours the check can read.`, `${file}: --wash-action-end`, 'Write both as solid colours, such as #123a63, or leave "--wash-action-end" out for a wash of one colour.'));
+    // A second colour that is at fault is told above. What is left is the first colour, which is the brand's.
+    if ((parseColour(end)?.alpha ?? 0) === 1) out.push(error('IR534', `In brand "${id}", the wash from "--wash-action" (${resolveToken('--wash-action', tokens, shared)}) to "--wash-action-end" (${end}) cannot be measured, since both must be solid colours the check can read.`, `${file}: --wash-action`, 'Write "--wash-action" as a solid colour, such as #123a63, or leave "--wash-action-end" out for a wash of one colour.'));
     return;
   }
   const tinted = hover.floors.filter(floor => hover.tints[floor.on]?.includes('var(--wash-action))') === true);

@@ -1,5 +1,5 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { printTokens } from '@inregister/definition';
+import { fillOptional, printTokens, writtenSettings } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { checkWith, codes, SAMPLE, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
@@ -40,6 +40,22 @@ describe('words on a wash that runs from one colour to another', () => {
     expect(codes(set({ '--wash-action-direction': '45deg' }))).toEqual(['IR534']);
     expect(codes(set({ '--wash-action-end': 'rgb(0 0 0 / 0.5)' }))).toEqual(['IR534']);
     expect(codes(set({ '--wash-action-end': 'deep' }))).toEqual(['IR534']);
+  });
+
+  test('IR534: a fault written in the shared file names that file, once', () => {
+    for (const [name, value] of [['--wash-action-direction', '45deg'], ['--wash-action-end', 'rgb(0 0 0 / 0.5)'], ['--wash-action-end', 'var(--wash-clear)']] as const) {
+      const found = checkWith((d: Mutable<Definition>) => {
+        const shared = { ...d.sharedTokens, [name]: value };
+        d.sharedTokens = shared;
+        // As loading does it: a brand that leaves the setting out takes the shared one (#375).
+        for (const id of d.manifest.brands) {
+          const full = fillOptional(writtenSettings(d.brands[id]!, d.filled?.[id]), shared, d.optionalSettings);
+          d.brands[id] = full.tokens;
+          d.filled![id] = full.filled;
+        }
+      }).filter(one => one.code === 'IR534');
+      expect(found.map(one => one.where)).toEqual([`brands/shared.css: ${name}`]);
+    }
   });
 
   test('paper draws a flat wash, so the second colour is taken off there', () => {
