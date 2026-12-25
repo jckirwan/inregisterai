@@ -1,0 +1,553 @@
+{
+  "name": "mui-atoms",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "Typography",
+      "importFrom": "@mui/material/Typography",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "props": {
+        "variant": "body1 and none: the text atom; body2: text at the small size; h1 to h4: the heading atom at that rank",
+        "color": "tone",
+        "align=center": "align",
+        "noWrap": "truncate (text only)"
+      },
+      "swap": {
+        "tag": "ir-text",
+        "attributes": {},
+        "choose": {
+          "prop": "variant",
+          "whenAbsent": "body1",
+          "values": {
+            "body1": {
+              "tag": "ir-text",
+              "text": "text",
+              "inherits": true,
+              "attributes": {
+                "color": {
+                  "to": "tone",
+                  "values": {
+                    "primary": "action",
+                    "error": "danger",
+                    "textPrimary": "text",
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
+                  }
+                },
+                "align": {
+                  "to": "align",
+                  "values": {
+                    "center": "center"
+                  }
+                },
+                "noWrap": {
+                  "to": "truncate",
+                  "flag": true
+                }
+              }
+            },
+            "body2": {
+              "tag": "ir-text",
+              "text": "text",
+              "inherits": true,
+              "attributes": {
+                "size": {
+                  "to": "size",
+                  "whenAbsent": "small"
+                },
+                "color": {
+                  "to": "tone",
+                  "values": {
+                    "primary": "action",
+                    "error": "danger",
+                    "textPrimary": "text",
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
+                  }
+                },
+                "align": {
+                  "to": "align",
+                  "values": {
+                    "center": "center"
+                  }
+                },
+                "noWrap": {
+                  "to": "truncate",
+                  "flag": true
+                }
+              }
+            },
+            "h1": {
+              "tag": "ir-heading",
+              "text": "text",
+              "inherits": true,
+              "attributes": {
+                "rank": {
+                  "to": "rank",
+                  "whenAbsent": "1"
+                },
+                "color": {
+                  "to": "tone",
+                  "values": {
+                    "primary": "action",
+                    "error": "danger",
+                    "textPrimary": "text",
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
+                  }
+                },
+                "align": {
+                  "to": "align",
+                  "values": {
+                    "center": "center"
+                  }
+                }
+              }
+            },
+            "h2": {
+              "tag": "ir-heading",
+              "text": "text",
+              "inherits": true,
+              "attributes": {
+                "rank": {
+                  "to": "rank",
+                  "whenAbsent": "2"
+                },
+                "color": {
+                  "to": "tone",
+                  "values": {
+                    "primary": "action",
+                    "error": "danger",
+                    "textPrimary": "text",
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
+                  }
+                },
+                "align": {
+                  "to": "align",
+                  "values": {
+                    "center": "center"
+                  }
+                }
+              }
+            },
+            "h3": {
+              "tag": "ir-heading",
+              "text": "text",
+              "inherits": true,
+              "attributes": {
+                "rank": {
+                  "to": "rank",
+                  "whenAbsent": "3"
+                },
+                "color": {
+                  "to": "tone",
+                  "values": {
+                    "primary": "action",
+                    "error": "danger",
+                    "textPrimary": "text",
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
+                  }
+                },
+                "align": {
+                  "to": "align",
+                  "values": {
+                    "center": "center"
+                  }
+                }
+              }
+            },
+            "h4": {
+              "tag": "ir-heading",
+              "text": "text",
+              "inherits": true,
+              "attributes": {
+                "rank": {
+                  "to": "rank",
+                  "whenAbsent": "4"
+                },
+                "color": {
+                  "to": "tone",
+                  "values": {
+                    "primary": "action",
+                    "error": "danger",
+                    "textPrimary": "text",
+                    "textSecondary": "muted",
+                    "text.primary": "text",
+                    "text.secondary": "muted",
+                    "primary.main": "action",
+                    "error.main": "danger"
+                  }
+                },
+                "align": {
+                  "to": "align",
+                  "values": {
+                    "center": "center"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Divider",
+      "importFrom": "@mui/material/Divider",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "props": {
+        "orientation=horizontal": "line: solid",
+        "variant=fullWidth": "line: solid"
+      },
+      "swap": {
+        "tag": "ir-divider",
+        "outsideLists": true,
+        "attributes": {
+          "orientation": {
+            "to": "line",
+            "values": {
+              "horizontal": "solid"
+            }
+          },
+          "variant": {
+            "to": "line",
+            "values": {
+              "fullWidth": "solid"
+            }
+          }
+        }
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Avatar",
+      "importFrom": "@mui/material/Avatar",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-avatar",
+        "text": "initials",
+        "requires": [
+          "name"
+        ],
+        "attributes": {
+          "alt": {
+            "to": "name",
+            "copy": true
+          },
+          "src": {
+            "to": "src",
+            "copy": true
+          }
+        }
+      }
+    },
+    {
+      "library": "mui",
+      "component": "LinearProgress",
+      "importFrom": "@mui/material/LinearProgress",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-progress",
+        "attributes": {},
+        "choose": {
+          "prop": "variant",
+          "whenAbsent": "indeterminate",
+          "values": {
+            "determinate": {
+              "tag": "ir-progress",
+              "requires": [
+                "label"
+              ],
+              "set": {
+                "max": "100"
+              },
+              "attributes": {
+                "value": {
+                  "to": "value",
+                  "number": true
+                },
+                "aria-label": {
+                  "to": "label",
+                  "copy": true
+                }
+              }
+            },
+            "indeterminate": {
+              "tag": "ir-progress",
+              "requires": [
+                "label"
+              ],
+              "attributes": {
+                "aria-label": {
+                  "to": "label",
+                  "copy": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "library": "mui",
+      "component": "CircularProgress",
+      "importFrom": "@mui/material/CircularProgress",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "leave": "The busy atom draws nothing without a label, and a recipe rule cannot carry the name of a CircularProgress yet, so it stays."
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Link",
+      "importFrom": "@mui/material/Link",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "leave": "The link atom takes its address in the to setting, and a recipe rule cannot carry an href yet, so it stays."
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Paper",
+      "importFrom": "@mui/material/Paper",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "leave": "A Paper is a surface with a shadow and no room or layout of its own, and the card atom lays out its children with a gap, so it stays."
+      }
+    },
+    {
+      "library": "mui",
+      "component": "TextField",
+      "importFrom": "@mui/material/TextField",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-text-field",
+        "requires": [
+          "label"
+        ],
+        "fill": [
+          "name"
+        ],
+        "attributes": {
+          "id": {
+            "to": "field",
+            "copy": true
+          },
+          "name": {
+            "to": "name",
+            "copy": true
+          },
+          "required": {
+            "to": "required",
+            "flag": true
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "type": {
+            "to": "kind",
+            "values": {
+              "text": "text",
+              "email": "email",
+              "search": "search",
+              "tel": "tel",
+              "url": "url",
+              "password": "password"
+            }
+          },
+          "autoComplete": {
+            "to": "autocomplete",
+            "values": {
+              "name": "name",
+              "given-name": "given-name",
+              "family-name": "family-name",
+              "organization": "organization",
+              "organization-title": "organization-title",
+              "email": "email",
+              "tel": "tel",
+              "url": "url",
+              "username": "username",
+              "new-password": "new-password",
+              "current-password": "current-password",
+              "street-address": "street-address",
+              "postal-code": "postal-code",
+              "country-name": "country-name",
+              "off": "off"
+            }
+          },
+          "placeholder": {
+            "to": "placeholder",
+            "copy": true
+          },
+          "label": {
+            "to": "label",
+            "copy": true
+          },
+          "aria-label": {
+            "to": "label",
+            "copy": true,
+            "also": {
+              "labelunseen": "true"
+            }
+          },
+          "variant": {
+            "to": "",
+            "drop": [
+              "outlined",
+              "filled",
+              "standard"
+            ]
+          },
+          "fullWidth": {
+            "to": "",
+            "drop": [
+              "true"
+            ]
+          },
+          "defaultValue": {
+            "to": "value",
+            "copy": true
+          },
+          "value": {
+            "to": "value",
+            "state": "onChange"
+          },
+          "onChange": {
+            "to": "onInput",
+            "handler": "input"
+          }
+        }
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Checkbox",
+      "importFrom": "@mui/material/Checkbox",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-checkbox",
+        "requires": [
+          "label"
+        ],
+        "fill": [
+          "name"
+        ],
+        "attributes": {
+          "id": {
+            "to": "field",
+            "copy": true
+          },
+          "name": {
+            "to": "name",
+            "copy": true
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "defaultChecked": {
+            "to": "checked",
+            "flag": true
+          },
+          "checked": {
+            "to": "checked",
+            "flag": true,
+            "state": "onChange"
+          },
+          "onChange": {
+            "to": "onchange",
+            "handler": "second"
+          },
+          "value": {
+            "to": "value",
+            "copy": true
+          },
+          "required": {
+            "to": "required",
+            "flag": true
+          },
+          "aria-label": {
+            "to": "label",
+            "copy": true,
+            "also": {
+              "labelunseen": "true"
+            }
+          }
+        }
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Switch",
+      "importFrom": "@mui/material/Switch",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-switch",
+        "requires": [
+          "label"
+        ],
+        "fill": [
+          "name"
+        ],
+        "attributes": {
+          "id": {
+            "to": "field",
+            "copy": true
+          },
+          "name": {
+            "to": "name",
+            "copy": true
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "defaultChecked": {
+            "to": "checked",
+            "flag": true
+          },
+          "checked": {
+            "to": "checked",
+            "flag": true,
+            "state": "onChange"
+          },
+          "onChange": {
+            "to": "onchange",
+            "handler": "second"
+          }
+        }
+      }
+    }
+  ],
+  "parity": null,
+  "reason": "Rules for migrate swap only. There is nothing to draw side by side.",
+  "notes": "Only the rules for migrate swap, for one-part MUI components. There is no card, so there is nothing to register."
+}

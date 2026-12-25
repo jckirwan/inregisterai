@@ -1,8 +1,14 @@
 # Recipes
 
-A recipe is a ready composition, such as a dialog, tabs or a menu, that a site registers for itself. The product ships only atoms and behaviours ([0062](decisions/0062-the-product-ships-atoms-and-recipes.md)), so everything built from them is a recipe.
+A recipe is something ready that a site takes and owns. It has three meanings:
 
-A recipe may also be a variant set: named looks for one atom, not a composition. See [Variants](variants.md).
+| A recipe may be | What the site does with it |
+|---|---|
+| A composition, such as a dialog, tabs or a menu | Registers its card |
+| A variant set: named looks for one atom ([Variants](variants.md)) | Registers its card |
+| Code: a connector for its API tool, or its sign-in ([API and sign-in recipes](#api-and-sign-in-recipes)) | Copies the files into its own code. Nothing is registered |
+
+The product ships only atoms and behaviours ([0062](decisions/0062-the-product-ships-atoms-and-recipes.md)), so every composition built from them is a recipe. Code recipes are from [0096](decisions/0096-ways-to-call-an-api-are-recipes-that-register-into-the-contract.md).
 
 ## What a recipe holds
 
@@ -16,15 +22,91 @@ Each lives in `recipes/<name>/`:
 
 `recipe.json` says `parity` as the worst figures over its measured matches: `visual` is the ink difference at 1280 wide in percent (lower is closer), and `behaviourDiffs` is the number of keyboard and ARIA differences in the harness's press script. Each match also carries its own figures, the settings it maps and the harness gaps still open. A match also carries `visualOpen`, the same figure with the overlay open, where the component opens. A match or a recipe with `parity: null` has nothing to measure, and its `reason` says why: the harness has no page for it, or the libraries have no such component. A recipe with no matches has no library component to measure against. The figures are the harness's: they move with the brand, so read them beside the readability floors a brand keeps (a pale border the library draws may be drawn darker here).
 
+## API and sign-in recipes
+
+These draw nothing. An API recipe (`"kind": "api"`, folder `recipes/api-<name>/`) registers a site's own tool into the contract as a connector. A sign-in recipe (`"kind": "sign-in"`, folder `recipes/sign-in-<name>/`) is code for the site's server. The registry reads both as text. It never runs, imports or registers them.
+
+| File | What it is |
+|---|---|
+| `recipe.json` | `name`, `kind`, `purpose`, `matches` (each `library` and `importFrom`), `parity: null`, `reason`, `files` and `notes`. No other field. |
+| `README.md` | Under 80 lines: what it is, how to add it, and how to move over. |
+| The files in `files` | The code the site puts in its own project. |
+
+A path in `files` is relative and goes only downwards. No `..`, no absolute path, no backslash, no link and no test file. A file may be at most 64 KB, and a recipe names at most 12. A recipe that breaks any of this is not offered, and a test over every recipe folder says why.
+
+`find` lists them by name, by library (such as `GraphQL` or `Redux`) and by plain need (such as "sign in with Microsoft" or "SAML"). It lists them apart from blocks, with their kind. The plain-need words come from `purpose`, so name the providers there. `get` gives the purpose, the README, each file with a suggested place in the site, and for an API recipe the `createClient` call. `register` refuses one sent as a card.
+
+### The API and sign-in recipes
+
+| Recipe | `kind` | For |
+|---|---|---|
+| `api-axios` | `api` | The site's own axios instance |
+| `api-query-functions` | `api` | The functions written for TanStack Query or SWR |
+| `api-redux` | `api` | The API functions of a plain Redux site |
+| `api-rtk-query` | `api` | RTK Query endpoints |
+| `api-graphql` | `api` | A GraphQL server over plain `fetch` |
+| `api-apollo` | `api` | The site's Apollo Client |
+| `api-laravel` | `api` | A Laravel backend |
+| `api-vue` | `api` | A Vue 3 site, with Pinia or ofetch |
+| `api-wordpress` | `api` | WordPress's REST API |
+| `sign-in-oidc` | `sign-in` | OpenID Connect: Microsoft 365, Google, Okta, Auth0, Keycloak |
+| `sign-in-saml` | `sign-in` | SAML 2.0, such as Shibboleth |
+
+One shared test proves each API recipe. The two sign-in recipes are tested against stand-in providers, not real ones ([sign-in](sign-in.md#sign-in-recipes)). How a connector registers is in [using it in a site](using-in-a-site.md#your-own-way-of-calling-a-backend) and record [0096](decisions/0096-ways-to-call-an-api-are-recipes-that-register-into-the-contract.md).
+
 ## The swap rule
 
-A match may carry a `swap` rule, which `migrate swap` reads to rewrite a use of the library component as the atom ([migrating](migrating.md#swap-a-library-component-for-its-atom)). `tag` is the element, `text` the attribute a plain text child becomes, and `attributes` lists each prop that maps: `to` is the attribute, `values` maps each library value to the atom's, `flag` is for a prop that is only present or absent, `whenAbsent` is the value to write when the prop is left out and the library's default look is not the atom's, and `scale: "spacing"` turns a number into the brand's space step of that size from the site's own theme spacing, `choose` picks one of several rules by the value of a prop (a Stack's `direction`), `keep` leaves the children as they are and renames only the element, `leave` names a component no atom stands in for and the reason it stays, and `variant: true` says the written value names a variant of the recipe's own card. A bare element does not read a variant by name, so the variant's settings from the card (`emphasis`, `leading` and the rest) are written as attributes. Every name in a rule is a plain name; a rule with anything else in it is ignored. A prop that is not listed means the use is left alone.
+A match may carry a `swap` rule, which `migrate` and `migrate swap` read to rewrite a use of the library component as the atom ([migrating](migrating.md#swap-a-library-component-for-its-atom)). Every name in a rule is plain. A rule with anything else in it is ignored. A prop that is not listed means the use is left alone.
+
+Keys of a rule:
+
+| Key | What it says |
+|---|---|
+| `tag` | The element written |
+| `text` | The attribute a plain text child, or one `{expression}` child, becomes |
+| `attributes` | Each prop that maps (see below) |
+| `set` | Attributes written on every use |
+| `keep` | The children stay and only the element is renamed |
+| `leave` | No atom stands in, and the reason the use stays |
+| `choose` | Picks a rule by the value of one prop: `prop`, `values`, `whenAbsent` |
+| `parts` | A rule for each part of a component made of parts. The whole tree maps, or none of it does |
+| `only` | The children must be exactly these parts, in this order |
+| `lift` | A part whose words and props move to the element around it |
+| `optional` | A part in `only` that may be left out |
+| `requires` | Attributes the atom draws nothing without |
+| `fill` | Attributes written as `""` when nothing else writes them |
+| `labelledBy` | A sibling, such as a `Label`, whose words become an attribute |
+| `needs` | A prop the use must write with this value, and why it stays without it |
+| `inherits` | The library's component takes the colour around it, so it moves only when that is safe |
+| `outsideLists` | Moves only where its file shows it stands in no list |
+| `notHeading` | A part that moves only when the site's file draws it as no heading |
+| `unwrap` | Wrappers with no props that are taken off |
+
+Keys of one entry in `attributes`:
+
+| Key | What it says |
+|---|---|
+| `to` | The attribute written |
+| `values` | Each library value and the atom's |
+| `flag` | An on or off prop, written as `"true"` or `"false"` |
+| `variant` | The value names a variant of the recipe's card. Its settings are written as attributes |
+| `scale` | `"spacing"`: the brand's space step of that size, from the site's own theme spacing |
+| `whenAbsent` | What to write when the prop is left out |
+| `ownDefault` | A site whose copy gives the prop its own default is left alone |
+| `drop` | The prop goes and nothing is written: `"any"`, or a list of values |
+| `copy` | A string is copied |
+| `number` | A number is written |
+| `also` | Attributes written together with this one |
+| `nothing` | Values that are accepted and write nothing |
+| `state` | A value held in `useState`, given with the handler that sets it |
+| `handler` | How an event handler moves: `input`, `value`, `second` or `press` |
+| `child` | The prop's words become an element inside |
 
 ## Using one
 
 A site registers a recipe in one of three ways:
 
-- **From a folder.** Name the recipe's `blocks` folder in `registerFrom` in `inregister.json`, such as `"../recipes/dialog/blocks"`. A release carries the same folders under `recipes/`.
+- **From a folder.** Name the recipe's `blocks` folder in `registerFrom` in `inregister.json`, such as `"../recipes/dialog/blocks"`. A release carries the same folders under `recipes/`, without pictures or tests.
 - **Through MCP.** `find` lists recipes beside blocks, saying whether this registry has each. `get` on a recipe's name gives what it matches, how close it is and its card. Send that card with `register`, as one of `cards`.
 - **By hand.** Copy the card into `compositions/`.
 

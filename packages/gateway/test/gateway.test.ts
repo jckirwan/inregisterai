@@ -153,12 +153,15 @@ describe('the gateway forwards only named calls, to their own API', () => {
 
   test('an input cannot move the call to another address', async () => {
     const { gateway: made, api } = gateway();
-    for (const slug of ['../../admin', '//evil.example/x', '@evil.example', 'x?token=1#y']) {
+    for (const slug of ['a/b', 'a..b', '...', '100%', '%2e%2e', '//evil.example/x', '@evil.example', 'x?token=1#y', 'a;b', 'a;..', '..a;b', ';v=1']) {
       const response = await made.handle(callRequest('cms.entry', { slug }));
       expect(response.status).toBe(200);
     }
     for (const sent of api.sent) expect(new URL(sent.url).origin).toBe('https://cms.example');
-    for (const slug of ['..', '.', '']) expect((await made.handle(callRequest('cms.entry', { slug }))).status).toBe(400);
+    expect(new URL(api.sent[0]?.url ?? '').pathname).toBe('/entries/a%2Fb');
+    const before = api.sent.length;
+    for (const slug of ['..', '.', '', '../../admin', 'a/../b', './a', 'a/..', '..\\admin', '/..', '..;', '..;/admin', '.;a', 'a/..;x=1/b']) expect((await made.handle(callRequest('cms.entry', { slug }))).status).toBe(400);
+    expect(api.sent).toHaveLength(before);
   });
 
   test('an input that does not fit what the call takes is refused before anything is sent', async () => {

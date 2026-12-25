@@ -195,7 +195,7 @@ export function readThemeSettings(themes: readonly MuiTheme[]): ThemeSetting[] {
 const hex = ([r, g, b]: readonly [number, number, number]): string => `#${[r, g, b].map(c => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0')).join('')}`;
 
 /** Moves a colour toward black or white, a little at a time, until it reads at `ratio` on `under`. */
-function raiseColour(colour: Colour, under: Colour, ratio: number): string | undefined {
+export function raiseColour(colour: Colour, under: Colour, ratio: number): string | undefined {
   const toward = contrastOfColours({ rgb: [0, 0, 0], alpha: 1 }, under) >= contrastOfColours({ rgb: [255, 255, 255], alpha: 1 }, under) ? 0 : 255;
   for (let step = 1; step <= 100; step++) {
     const t = step / 100;

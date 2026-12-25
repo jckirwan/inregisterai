@@ -45,6 +45,27 @@ export function readRtkEndpoints(source: string): KnownCall[] {
   return calls;
 }
 
+/**
+ * Whether one part of a path is a key, as a webhook or a bot carries it: a long mix of letters and numbers that is not
+ * a slug, whose hyphenated pieces are all words or short numbers. A value filled in by the code is not counted.
+ */
+function isKey(part: string): boolean {
+  const written = part.replace(/\$\{[^{}]*\}?|\{[^{}]*\}/g, '');
+  if (written.length < 20 || !/[A-Za-z]/.test(written) || !/\d/.test(written)) return false;
+  return !written.split('-').every(piece => /^(?:[A-Za-z]*|\d{1,4})$/.test(piece));
+}
+
+const noKeys = (text: string, between: RegExp): string => text.split(between).map(part => (isKey(part) ? '...' : part)).join('');
+
+/**
+ * An address with nothing secret in it: no name and password before the host, no key in its path, and no value in its
+ * query or after its `#`. The names stay.
+ */
+export function redactAddress(address: string): string {
+  const [, origin = '', path = '', rest = ''] = /^((?:[a-z][a-z\d+.-]*:)?\/\/[^/?#]*)?((?:\$\{[^{}]*\}|[^?#])*)([\s\S]*)$/i.exec(address) ?? [];
+  return `${origin.replace(/\/\/.*@/, '//')}${noKeys(path, /(\/)/)}${noKeys(rest.replace(/=[^&#]*/g, '=...'), /([?&#/=])/)}`;
+}
+
 /** Says whether an address is one the settings allow, such as a third-party or dev-server address. */
 export function isAllowedCall(address: string | null, patterns: readonly string[]): boolean {
   return address !== null && patterns.some(pattern => globToRegExp(pattern).test(address));

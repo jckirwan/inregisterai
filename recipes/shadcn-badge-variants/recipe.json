@@ -22,6 +22,24 @@
       "screenshots": {
         "reference": "shots/shadcn-badge-reference.webp",
         "inregisterai": "shots/shadcn-badge-inregisterai.webp"
+      },
+      "swap": {
+        "tag": "ir-badge",
+        "text": "label",
+        "attributes": {
+          "variant": {
+            "to": "variant",
+            "values": {
+              "secondary": "secondary",
+              "destructive": "destructive",
+              "outline": "outline"
+            },
+            "variant": true,
+            "nothing": [
+              "default"
+            ]
+          }
+        }
       }
     }
   ],

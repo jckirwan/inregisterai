@@ -16,54 +16,21 @@
  *
  * The sample definition must pass the check first. A release is never made from a definition that fails.
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
 import { createHash } from 'node:crypto';
 import { STYLESHEET_BUDGET, blocksStylesheet, stylesheetGate, tailwindPreset } from './css.ts';
 import { OLD_STYLESHEET_FILE, RELEASE, STYLESHEET_FILE, libraryFiles, productBlocks } from './library.ts';
+import { holdFolder } from './hold-folder.ts';
 import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
+import { copyRecipes } from './recipes.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const WEB_SOURCE = join(ROOT, 'packages', 'web', 'src');
 const out = resolve(ROOT, process.argv[2] ?? join('dist', 'release'));
-
-/** True while the process with this id is running. */
-function running(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
-  }
-}
-
-/**
- * Keeps `folder` for this build until the process ends. Making a folder is all-or-nothing, so of two builds only one makes
- * the lock; the other waits until it is gone. A build that died leaves its lock behind, and the next takes it over once
- * that build's process is no longer running.
- */
-function holdFolder(folder: string): void {
-  const lock = `${folder}.lock`;
-  const owner = join(lock, 'pid');
-  mkdirSync(dirname(lock), { recursive: true });
-  for (;;) {
-    try {
-      mkdirSync(lock);
-      writeFileSync(owner, String(process.pid));
-      break;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-    }
-    // The lock's owner may not have written its id yet: wait for it, never take the lock from a build still starting.
-    const pid = existsSync(owner) ? Number(readFileSync(owner, 'utf8')) : 0;
-    if (pid > 0 && !running(pid)) rmSync(lock, { recursive: true, force: true });
-    else Bun.sleepSync(50);
-  }
-  process.on('exit', () => rmSync(lock, { recursive: true, force: true }));
-}
 
 function write(path: string, content: string | Uint8Array): void {
   const target = join(out, path);
@@ -87,8 +54,8 @@ const styles = readFileSync(join(WEB_SOURCE, 'styles.css'), 'utf8');
 for (const file of libraryFiles(definition, styles)) write(file.path, file.content);
 
 // The recipes (0062) are not in the library: they are plain definitions a site registers from, `registerFrom: ["<release>/recipes/<name>/blocks"]`.
-// Their pictures stay in the source and the registry service; the release carries the cards and the notes.
-if (existsSync(join(ROOT, 'recipes'))) cpSync(join(ROOT, 'recipes'), join(out, 'recipes'), { recursive: true, filter: source => !/\.(png|webp)$/.test(source) });
+// Their pictures and tests stay in the source; the release carries the cards, the notes and the code of api and sign-in recipes.
+if (existsSync(join(ROOT, 'recipes'))) copyRecipes(join(ROOT, 'recipes'), join(out, 'recipes'));
 
 // 2. The web runtime, split so a site loads only the blocks its pages use:
 //    web/core.js           everything the web offers except the sample definition, with no blocks
@@ -216,7 +183,7 @@ for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], 
 const DEFINITION_SRC = join(ROOT, 'packages', 'definition', 'src');
 writeFileSync(
   join(entryDir, 'definition-types.ts'),
-  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export { isAllowedHeader } from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
+  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export { isAllowedHeader, isRead, sentAs } from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
 );
 writeFileSync(
   join(entryDir, 'tsconfig.types.json'),

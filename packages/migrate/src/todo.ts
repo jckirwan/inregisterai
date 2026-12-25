@@ -15,6 +15,8 @@ const AREA_KINDS: Readonly<Record<string, readonly FindingKind[]>> = {
 export interface TodoItem {
   /** The check's code, or `component` for a library component with no shared block yet. */
   readonly code: string;
+  /** The recipe a to-do item of kind `api` names. */
+  readonly recipe?: string;
   readonly severity: Problem['severity'];
   /** The first refusal's sentence, and its fix. */
   readonly message: string;
@@ -96,6 +98,9 @@ export function callTodo(left: readonly { finding: FindingRow; reason: string }[
   }));
 }
 
+/** How many places an `api` item shows before it says how many more there are. */
+const API_PLACES = 40;
+
 /** The to-do list as a markdown page. */
 export function todoMarkdown(items: readonly TodoItem[]): string {
   if (items.length === 0) return '# Migration to-do list\n\nThe check has no refusals for this draft.\n';
@@ -106,6 +111,13 @@ export function todoMarkdown(items: readonly TodoItem[]): string {
     '',
   ];
   items.forEach((item, i) => {
+    if (item.code === 'api') {
+      lines.push(`## ${i + 1}. API: ${item.message}`, '', `Fix: ${item.fix}`, '', `Places: ${item.where.length}.`, '');
+      for (const f of item.findings.slice(0, API_PLACES)) lines.push(`- ${f.file}:${f.line} ${f.what}`);
+      if (item.findings.length > API_PLACES) lines.push(`- and ${item.findings.length - API_PLACES} more in todo.json`);
+      lines.push('');
+      return;
+    }
     lines.push(`## ${i + 1}. ${item.code === COMPONENT ? 'Component' : item.code === CALL ? 'Call' : item.code === 'swap' ? 'Swap' : item.code === 'state' ? 'State' : item.code}: ${item.message}`, '');
     if (item.fix !== undefined) lines.push(`Fix: ${item.fix}`, '');
     lines.push(`Places: ${item.where.length}. Findings in this area: ${item.clears}.`, '');

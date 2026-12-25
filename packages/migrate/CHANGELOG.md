@@ -6,6 +6,15 @@ It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
 
 ### Added
 
+- **`migrate` with no command**: a plan, one question, the changes, a second scan and a to-do list in `drift-scan/left-to-do.md`. The recipes come in the package.
+- Swap rules for one-part and many-part shadcn/ui and MUI components, such as cards, accordions and form fields, with their names, state and handlers. A component is swapped only when it is certain, and the rest are listed with the reason.
+- The draft names the API or sign-in recipe for each way the site reaches its backend, and drafts the calls it can read with certainty. A part of an address that looks like a key is written as `...`.
+- A swap keeps what the site has. A card, stack or accordion moves only when nothing in it loses its spacing or edges. On a site that a server draws, such as Next.js, no component is swapped, so React's first draw is the server's.
+- The draft brand is the site's ordinary look. A value set for dark or print is never taken for it.
+- `--no-install` adds nothing to the site. `--release-package <tarball>` installs a release you packed. An install runs no install scripts: Yarn is asked its version first, and nothing is installed when it cannot be told.
+- The run adds the runtime to a site that has none, after the same yes: the release with the site's own package manager, a `src/inregister/` folder, and the import in the app's entry when it is certain.
+- `draft` writes a whole brand: the site's settings, and a starter's for the rest, marked, with the readability floors held.
+- A repository cannot choose what the run writes or runs: no write goes through a link or outside the site, programs are found outside the site's folders, and `git status` runs no monitor, hook or filter the repository sets. The scanner for the second scan is fetched outside the site, so the site's npm settings are not read. Control characters in file names are not printed.
 - `draft` follows local `@import`s in the token files, once each, and says which files it read.
 - `draft` gives brand settings from well-known colour names (`--foreground` for `--color-text`, and so on), and lists each mapping in the draft so it can be undone.
 - `draft` writes hand-written calls into the contract even when the scan kept no address (it is read from the call's line), and lists the ones it cannot read on the to-do list with the reason.

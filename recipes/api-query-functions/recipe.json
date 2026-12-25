@@ -1,0 +1,14 @@
+{
+  "name": "api-query-functions",
+  "kind": "api",
+  "purpose": "Sends the contract's calls with the functions a site wrote for TanStack Query or SWR.",
+  "matches": [
+    { "library": "@tanstack/react-query", "importFrom": "@tanstack/react-query" },
+    { "library": "@tanstack/query-core", "importFrom": "@tanstack/query-core" },
+    { "library": "swr", "importFrom": "swr" }
+  ],
+  "parity": null,
+  "reason": "It sends calls and draws nothing, so there is nothing to measure.",
+  "files": ["connector.ts"],
+  "notes": "What registers is the site's queryFn, mutationFn or fetcher, mapped by call name. The tool's cache is not used. A call with no function yet is sent as the contract client would send it, so calls move one at a time."
+}

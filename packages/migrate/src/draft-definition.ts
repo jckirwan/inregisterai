@@ -1,22 +1,25 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { check } from '../../check/src/index.ts';
-import { loadDefinition } from '../../definition/src/index.ts';
+import { loadDefinition, resolveToken } from '../../definition/src/index.ts';
 import { sharedList } from '../../generate/src/web.ts';
 import type { SharedList } from '../../generate/src/find.ts';
 import type { Mapped } from './brand.ts';
-import { draftBrand, mapCommonNames, readTokenFiles, typedColours } from './brand.ts';
+import { draftBrand, mapCommonNames, readTokenFiles, typedColours, withoutFills } from './brand.ts';
 import { librarySharedList, matchCards, readLibrary } from './cards.ts';
 import type { CardDraft } from './cards.ts';
 import { composeTodo, draftCompositions } from './compose.ts';
 import type { CompositionDraft } from './compose.ts';
 import { libraryUsesIn, localValuesIn, matchUses, readMatches, stateTodo, swapTodo } from './libraries.ts';
-import { callsJson, callsLeftOut, draftCalls, readSources } from './contract.ts';
+import { readApi } from './api.ts';
+import { callsJson, callsLeftOut, draftCalls } from './contract.ts';
 import type { CallDraft } from './contract.ts';
 import { draftWords } from './draft.ts';
 import type { FindingsFile } from './findings.ts';
-import { filesUnder, findReleases, importSourceFolders, isInside, isSource, libraryFolder, ProjectError, projectLines, readProjectConfig, tokenFiles } from './project.ts';
+import { filesUnder, findReleases, importSourceFolders, isApiSource, isInside, isSource, laravelComposer, libraryFolder, pathAliases, ProjectError, projectLines, readProjectConfig, tokenFiles } from './project.ts';
 import { raiseToFloors, readMuiThemes, readThemeSettings } from './mui-theme.ts';
+import { holdToTheCheck, readStarter, starterSettings } from './starter.ts';
+import type { Moved } from './starter.ts';
 import type { Raised, ThemeSetting } from './mui-theme.ts';
 import { callTodo, componentTodo, makeTodo, todoMarkdown } from './todo.ts';
 import type { TodoItem } from './todo.ts';
@@ -67,6 +70,10 @@ export interface DraftResult {
   readonly themed: readonly ThemeSetting[];
   /** The theme values the floors would refuse, each moved to the nearest value that passes. */
   readonly raised: readonly Raised[];
+  /** The starter brand that gave the settings the site did not, and how many it gave. Undefined with no release to take one from. */
+  readonly starter?: { readonly id: string; readonly settings: number };
+  /** Values the check refused in the draft brand, and what each became. */
+  readonly moved: readonly Moved[];
   readonly todo: readonly TodoItem[];
   /** Compositions drafted from overlays, key handling and local state the scan found. */
   readonly compositions: readonly CompositionDraft[];
@@ -89,7 +96,8 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
 
   // Brand: the project's own token settings.
   const tokenPaths = tokenFiles(project, options.tokens ?? [], config);
-  const read = readTokenFiles(tokenPaths);
+  const files = readTokenFiles(tokenPaths);
+  const read = { ...files, tokens: withoutFills(files.tokens) };
   const mapped = mapCommonNames(read.tokens);
   // MUI's createTheme, read from the site's own source. A setting the token files or a common name already gave is the site's CSS word, and stays.
   const themes = filesUnder(project, isSource).flatMap(path => {
@@ -98,17 +106,20 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   });
   const given = new Set([...read.tokens.keys(), ...mapped.map(m => m.setting)]);
   const floored = raiseToFloors(readThemeSettings(themes).filter(s => !given.has(s.setting)));
-  const brand = draftBrand(read.tokens, typedColours(file), read.read, project, mapped, floored.settings, floored.raised);
+  // The released library the draft is built on, and the starter it carries for the settings the site does not give.
+  const releasesFound = options.libraryRelease === undefined ? findReleases(project) : [];
+  const library = options.libraryRelease !== undefined ? libraryFolder(options.libraryRelease) : releasesFound.length === 1 ? releasesFound[0] : undefined;
+  const own = new Set([...read.tokens.keys(), ...mapped.map(m => m.setting), ...floored.settings.map(s => s.setting)]);
+  const sofar = Object.fromEntries([...read.tokens, ...mapped.map(m => [m.setting, m.value] as const), ...floored.settings.map(s => [s.setting, s.value] as const)]);
+  const starter = library === undefined ? undefined : readStarter(library, resolveToken('--color-surface', sofar, {}));
+  const added = starter === undefined ? [] : starterSettings(starter, own);
+  const brand = draftBrand(read.tokens, typedColours(file), read.read, project, mapped, floored.settings, floored.raised, starter === undefined ? undefined : { id: starter.id, settings: added });
   write(join(out, 'brands', 'draft.css'), brand);
   write(join(out, 'brands', 'shared.css'), '/* Settings every brand shares. */\n');
 
   // Words. Words the scan cut short are read back in full from the project's source.
   const words = draftWords(file, path => projectLines(project, path));
   write(join(out, 'words', 'en.json'), json(words.words));
-
-  // The product's released library, so its blocks are in the draft and `find` has something to find.
-  const releasesFound = options.libraryRelease === undefined ? findReleases(project) : [];
-  const library = options.libraryRelease !== undefined ? libraryFolder(options.libraryRelease) : releasesFound.length === 1 ? releasesFound[0] : undefined;
 
   // Blocks: the library's exports, matched against the shared list. No card is written: a card that points at a
   // React component can never pass the check. A match uses the shared block; anything else is a to-do item.
@@ -119,9 +130,14 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   const cards = matchCards(readLibrary(libraryPaths), list);
   mkdirSync(join(out, 'atoms'), { recursive: true });
 
-  // Contract: RTK Query endpoints and calls the scan found written by hand.
+  // Contract: the calls read from the site's own API layer, and those the scan found written by hand.
+  const api = readApi(
+    filesUnder(project, isApiSource).map(path => ({ file: relative(project, path), text: readFileSync(path, 'utf8') })),
+    pathAliases(project).map(alias => ({ prefix: alias.prefix, folders: alias.folders.map(folder => relative(project, folder)) })),
+    laravelComposer(project),
+  );
   const readLines = (path: string): readonly string[] | undefined => projectLines(project, path);
-  const calls = draftCalls(readSources(filesUnder(project, isSource)), file, readLines);
+  const calls = draftCalls(api.calls, file, readLines);
   const callsNotDrafted = callsLeftOut(file, readLines);
   write(join(out, 'contract', 'calls.json'), json(callsJson(calls)));
 
@@ -144,11 +160,14 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   const compositions = draftCompositions(file);
   for (const draft of compositions) write(join(out, 'compositions', `${draft.name}.json`), json(draft.card));
 
+  // A whole brand is held to the floors: what the check refuses in it is moved, and said.
+  const moved = starter === undefined ? [] : holdToTheCheck(out, starter, own);
+
   // The check is the only rulebook. Its refusals are the to-do list.
   const problems = check(loadDefinition(out));
   // shadcn/ui and MUI components the site uses, and the recipe that stands in for each. The mapping is the recipes' own matches.
   const swaps = options.recipes === undefined ? [] : matchUses(filesUnder(project, isSource).flatMap(path => libraryUsesIn(relative(project, path), readFileSync(path, 'utf8'))), readMatches(resolve(options.recipes)));
-  const todo = [...makeTodo(problems, file), ...swapTodo(swaps), ...stateTodo(options.recipes === undefined ? [] : filesUnder(project, isSource).flatMap(path => localValuesIn(relative(project, path), readFileSync(path, 'utf8')))), ...composeTodo(compositions, file), ...callTodo(callsNotDrafted), ...componentTodo(cards, file, path => relative(project, path))].sort(
+  const todo = [...makeTodo(problems, file), ...swapTodo(swaps), ...stateTodo(options.recipes === undefined ? [] : filesUnder(project, isSource).flatMap(path => localValuesIn(relative(project, path), readFileSync(path, 'utf8')))), ...composeTodo(compositions, file), ...callTodo(callsNotDrafted), ...api.items, ...componentTodo(cards, file, path => relative(project, path))].sort(
     (a, b) => b.clears - a.clears || b.where.length - a.where.length || a.code.localeCompare(b.code),
   );
   write(join(out, 'TODO.md'), todoMarkdown(todo));
@@ -164,6 +183,8 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
     mapped,
     themed: floored.settings,
     raised: floored.raised,
+    ...(starter === undefined ? {} : { starter: { id: starter.id, settings: added.length } }),
+    moved,
     tokenFiles: read.read,
     cards,
     calls,

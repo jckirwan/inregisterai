@@ -26,7 +26,13 @@ A release of InRegisterAi: the web runtime, ${atomCount} atoms, and the check. I
 
 ## Use it
 
-1. Add it as a dependency, for example \`"${RELEASE.package}": "file:./vendor/inregister"\`.
+1. Add it as a dependency. From npm it is \`@inregisterai/release\`, installed under the name the code imports, with an exact version:
+
+\`\`\`json
+"${RELEASE.package}": "npm:@inregisterai/release@${RELEASE.version}"
+\`\`\`
+
+   \`npm install --save-exact ${RELEASE.package}@npm:@inregisterai/release@${RELEASE.version}\` writes that line, and pnpm, yarn and bun take the same spec. A release kept in the site's own folder works too: \`"${RELEASE.package}": "file:./vendor/inregister"\`.
 2. Write a definition folder whose \`inregister.json\` names the library: \`"library": "../vendor/inregister/library"\`. The library and the package are then one folder, so the atoms and the core share one runtime. \`generate\` refuses a library that is another version than the installed package.
 3. Check it and write out what the web needs:
 

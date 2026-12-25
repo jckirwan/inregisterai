@@ -14,13 +14,14 @@ import { fileURLToPath } from 'node:url';
 const DEFINITION_ROOT = fileURLToPath(new URL('../../../definition/', import.meta.url));
 
 interface CallTarget {
-  readonly backend: { readonly method: string; readonly path: string };
+  /** A call that names only its API has no method and path, so there is nothing to answer for it. */
+  readonly backend: { readonly method?: string; readonly path?: string };
 }
 
 /** Maps `"GET /v2/pricing/plans"` to the file that holds its canned answer. */
 export function mockRoutes(definitionRoot: string = DEFINITION_ROOT): ReadonlyMap<string, string> {
   const calls = JSON.parse(readFileSync(`${definitionRoot}contract/calls.json`, 'utf8')) as Readonly<Record<string, CallTarget>>;
-  return new Map(Object.entries(calls).map(([name, call]) => [`${call.backend.method} ${call.backend.path}`, `${definitionRoot}contract/mock/${name}.json`]));
+  return new Map(Object.entries(calls).filter(([, call]) => call.backend.method !== undefined).map(([name, call]) => [`${call.backend.method} ${call.backend.path}`, `${definitionRoot}contract/mock/${name}.json`]));
 }
 
 /** The canned answer for a request, as JSON text, or `undefined` when the contract has no such path. */

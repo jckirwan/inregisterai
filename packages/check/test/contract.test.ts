@@ -213,6 +213,28 @@ describe('other APIs, headers, fixed values and maps (#85, #86)', () => {
     expect(withCms(posts({ fixed: { space: 's', where: { a: 1 } } }))).toEqual(['IR634']);
   });
 
+  const named = (backend: Record<string, unknown>, extra: Record<string, unknown> = {}): Call => ({ purpose: 'Posts.', backend: { api: 'cms', ...backend }, takes: { type: 'object', properties: { tag: { type: 'string' } } }, returns: { type: 'object' }, ...extra }) as unknown as Call;
+
+  test('a call that names only its API may be kept and told it changed when it reads, and not when it writes', () => {
+    const changes = { changes: { by: ['tag'] } };
+    expect(withCms(named({ reads: true }, changes))).toEqual([]);
+    expect(withCms(named({ reads: false }))).toEqual([]);
+    expect(withCms(named({ reads: false }, changes))).toEqual(['IR628']);
+  });
+
+  test("a call that names only its API and writes cannot use the site's own token", () => {
+    const held = { cms: { ...cms, headers: {}, session: { source: 'site-token', token: { $secret: 'cms.token' } } } };
+    expect(withCms(named({ reads: true }), held)).toEqual([]);
+    expect(withCms(named({ reads: false }), held)).toEqual(['IR656']);
+  });
+
+  test('IR673 a method or a path beside "reads", and IR184 a "reads" that is not yes or no', () => {
+    expect(withCms(named({ method: 'GET', path: '/posts', reads: true }))).toEqual(['IR673']);
+    expect(withCms(named({ reads: 'yes' }))).toEqual(['IR184']);
+    expect(withCms(named({ path: '/posts', reads: true }))).toEqual(['IR184']);
+    expect(withCms(named({}))).toEqual(['IR184']);
+  });
+
   const plansShape = (d: Mutable<Definition>): Schema => call(d, 'plans.list').returns as Schema;
   const withMap = (change: (d: Mutable<Definition>) => { from: string; shape: Schema }): ReturnType<typeof checkWith> =>
     checkWith(d => {

@@ -41,7 +41,7 @@
         "kind": "contract",
         "name": "Dérive de contrat.",
         "what": "Chaque écran invente son propre appel au backend. Puis le backend renomme un champ, et personne ne sait quels écrans viennent de casser.",
-        "stops": "Chaque frontend atteint le backend par une seule entrée que le frontend possède. Quand le backend change quelque chose dont un écran a besoin, la vérification nomme les pages qui vont casser. Le jeton d'un visiteur n'atteint jamais la page : une passerelle le garde sur le serveur.",
+        "stops": "Chaque frontend atteint le backend par une seule entrée que le frontend possède. Votre site peut garder son outil d'API et son fournisseur de connexion : des recettes relient les plus courants. Quand une API utilise une session, une passerelle garde le jeton du visiteur sur le serveur. Pour votre propre backend, quand le contrat envoie l'appel, la vérification nomme les pages qu'un changement du backend va casser.",
         "says": "The backend does not return what the call \"plans.list\" promises: \"features\" (in each item) is needed, but is not there. \"how-it-works-page\", \"landing-page\" and \"pricing-page\" depend on this call.",
         "picture": "Une page demande trois champs au backend. Le backend en a renommé un, et le lien est rompu. Passé par une seule entrée, le problème est repéré et les trois liens tiennent.",
         "before": "renommé, sans prévenir personne",

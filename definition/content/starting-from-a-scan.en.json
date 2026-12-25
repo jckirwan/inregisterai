@@ -34,7 +34,7 @@
       },
       "calls": {
         "name": "Backend calls written by hand",
-        "home": "The contract. Each call is named once, and a page asks for it by name."
+        "home": "The contract. Each call is named once, and a page asks for it by name. You keep your own API tool and sign-in provider. Recipes connect the common ones. The sign-in recipes are tested against stand-in providers, not real ones."
       },
       "copies": {
         "name": "Likely copies",

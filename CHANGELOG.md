@@ -4,6 +4,34 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.14.0 - 2026-12-24
+
+### Upgrading from 0.13
+
+- Run `generate` again, so the client and the gateway's contract are the new ones.
+- A call's path takes no `.` or `..` step, encoded or with a `;` parameter. An id that would make one is refused.
+- A success with no body is now `{}`. An action whose call `returns` more than that fails and sets nothing.
+
+### Added
+
+- **Any way of calling a backend registers into the contract as a connector** ([0096](docs/decisions/0096-ways-to-call-an-api-are-recipes-that-register-into-the-contract.md), proposed, #237). Give `createClient` a `connector` for your own backend, or `connectors` by API name. An API whose token a gateway adds takes its connector on your own gateway, which hands it a `send`. The contract keeps the names, the shapes and the one cache.
+- **A call may name only its API and whether it reads**, such as a GraphQL one: `"backend": { "api": "shop", "reads": true }` (IR673).
+- **Nine API recipes**: axios, TanStack Query and SWR, Redux, RTK Query, GraphQL, Apollo, Laravel, Vue and Pinia, and WordPress. One shared test proves each. See [recipes](docs/recipes.md#api-and-sign-in-recipes).
+- **Two sign-in recipes for the gateway**: OpenID Connect (Microsoft 365, Google, Okta, Auth0, Keycloak) and SAML 2.0 (Shibboleth). They are tested against stand-in providers, not real ones.
+- **`limitCallers`**, exported by the gateway, gives a sign-in route the same limit per caller as the gateway's own.
+- **`find` and `get` serve API and sign-in recipes** over MCP. The registry reads them as text and never runs them.
+- **The runtime on npm** as `@inregisterai/release`, installed as `@inregister/release`. See [from npm](docs/using-in-a-site.md#from-npm). A release carries each recipe's code.
+
+### Changed
+
+- **A read is stopped when nobody can use its answer**: past its `wait`, when the visitor changes, or when the cache lets it go. A listener leaving stops nothing, since the answer is shared.
+- A call on its way ends with its session: once the visitor signs out, the gateway sends nothing more for it.
+
+### Fixed
+
+- A text field keeps a value set before its input is drawn, as React sets it on the first draw.
+- The gateway's generated contract type-checks in a TypeScript site.
+
 ## 0.13.1 - 2026-12-24
 
 ### Fixed

@@ -1,0 +1,385 @@
+{
+  "name": "shadcn-atoms",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Textarea",
+      "importFrom": "@/components/ui/textarea",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "props": {
+        "disabled": "disabled",
+        "required": "required"
+      },
+      "swap": {
+        "tag": "ir-text-area",
+        "fill": [
+          "name",
+          "field"
+        ],
+        "attributes": {
+          "id": {
+            "to": "field",
+            "copy": true
+          },
+          "name": {
+            "to": "name",
+            "copy": true
+          },
+          "required": {
+            "to": "required",
+            "flag": true
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "defaultValue": {
+            "to": "value",
+            "copy": true
+          },
+          "value": {
+            "to": "value",
+            "state": "onChange"
+          },
+          "onChange": {
+            "to": "onInput",
+            "handler": "input"
+          }
+        }
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Separator",
+      "importFrom": "@/components/ui/separator",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "props": {
+        "orientation=horizontal": "line: solid"
+      },
+      "swap": {
+        "tag": "ir-divider",
+        "needs": {
+          "prop": "decorative",
+          "value": "{false}",
+          "why": "A Separator is decoration unless it says decorative={false}, and ir-divider is announced as a break, so it stays."
+        },
+        "attributes": {
+          "decorative": {
+            "drop": [
+              "{false}"
+            ]
+          },
+          "orientation": {
+            "to": "line",
+            "values": {
+              "horizontal": "solid"
+            }
+          }
+        }
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Label",
+      "importFrom": "@/components/ui/label",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-field-label",
+        "text": "text",
+        "requires": [
+          "for"
+        ],
+        "attributes": {
+          "htmlFor": {
+            "to": "for",
+            "copy": true
+          }
+        }
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Skeleton",
+      "importFrom": "@/components/ui/skeleton",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "leave": "A Skeleton takes its size and shape from classes, and the placeholder atom takes a named shape, so it stays."
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Avatar",
+      "importFrom": "@/components/ui/avatar",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-avatar",
+        "requires": [
+          "name"
+        ],
+        "attributes": {},
+        "only": [
+          "AvatarImage",
+          "AvatarFallback"
+        ],
+        "parts": {
+          "AvatarImage": {
+            "tag": "div",
+            "lift": true,
+            "attributes": {
+              "src": {
+                "to": "src",
+                "copy": true
+              },
+              "alt": {
+                "to": "name",
+                "copy": true
+              }
+            }
+          },
+          "AvatarFallback": {
+            "tag": "div",
+            "text": "initials",
+            "lift": "initials",
+            "optional": true,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Progress",
+      "importFrom": "@/components/ui/progress",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-progress",
+        "requires": [
+          "label"
+        ],
+        "set": {
+          "max": "100"
+        },
+        "attributes": {
+          "value": {
+            "to": "value",
+            "number": true
+          },
+          "aria-label": {
+            "to": "label",
+            "copy": true
+          }
+        }
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Input",
+      "importFrom": "@/components/ui/input",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-text-field",
+        "requires": [
+          "label"
+        ],
+        "fill": [
+          "name"
+        ],
+        "labelledBy": {
+          "component": "Label",
+          "to": "label"
+        },
+        "attributes": {
+          "id": {
+            "to": "field",
+            "copy": true
+          },
+          "name": {
+            "to": "name",
+            "copy": true
+          },
+          "required": {
+            "to": "required",
+            "flag": true
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "type": {
+            "to": "kind",
+            "values": {
+              "text": "text",
+              "email": "email",
+              "search": "search",
+              "tel": "tel",
+              "url": "url",
+              "password": "password"
+            }
+          },
+          "autoComplete": {
+            "to": "autocomplete",
+            "values": {
+              "name": "name",
+              "given-name": "given-name",
+              "family-name": "family-name",
+              "organization": "organization",
+              "organization-title": "organization-title",
+              "email": "email",
+              "tel": "tel",
+              "url": "url",
+              "username": "username",
+              "new-password": "new-password",
+              "current-password": "current-password",
+              "street-address": "street-address",
+              "postal-code": "postal-code",
+              "country-name": "country-name",
+              "off": "off"
+            }
+          },
+          "placeholder": {
+            "to": "placeholder",
+            "copy": true
+          },
+          "aria-label": {
+            "to": "label",
+            "copy": true,
+            "also": {
+              "labelunseen": "true"
+            }
+          },
+          "defaultValue": {
+            "to": "value",
+            "copy": true
+          },
+          "value": {
+            "to": "value",
+            "state": "onChange"
+          },
+          "onChange": {
+            "to": "onInput",
+            "handler": "input"
+          }
+        }
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Checkbox",
+      "importFrom": "@/components/ui/checkbox",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-checkbox",
+        "requires": [
+          "label"
+        ],
+        "fill": [
+          "name"
+        ],
+        "labelledBy": {
+          "component": "Label",
+          "to": "label"
+        },
+        "attributes": {
+          "id": {
+            "to": "field",
+            "copy": true
+          },
+          "name": {
+            "to": "name",
+            "copy": true
+          },
+          "value": {
+            "to": "value",
+            "copy": true
+          },
+          "required": {
+            "to": "required",
+            "flag": true
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "aria-label": {
+            "to": "label",
+            "copy": true,
+            "also": {
+              "labelunseen": "true"
+            }
+          },
+          "defaultChecked": {
+            "to": "checked",
+            "flag": true
+          },
+          "checked": {
+            "to": "checked",
+            "flag": true,
+            "state": "onCheckedChange"
+          },
+          "onCheckedChange": {
+            "to": "onchange",
+            "handler": "value"
+          }
+        }
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Switch",
+      "importFrom": "@/components/ui/switch",
+      "parity": null,
+      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "swap": {
+        "tag": "ir-switch",
+        "requires": [
+          "label"
+        ],
+        "fill": [
+          "name"
+        ],
+        "labelledBy": {
+          "component": "Label",
+          "to": "label"
+        },
+        "attributes": {
+          "id": {
+            "to": "field",
+            "copy": true
+          },
+          "name": {
+            "to": "name",
+            "copy": true
+          },
+          "disabled": {
+            "to": "disabled",
+            "flag": true
+          },
+          "defaultChecked": {
+            "to": "checked",
+            "flag": true
+          },
+          "checked": {
+            "to": "checked",
+            "flag": true,
+            "state": "onCheckedChange"
+          },
+          "onCheckedChange": {
+            "to": "onchange",
+            "handler": "value"
+          }
+        }
+      }
+    }
+  ],
+  "parity": null,
+  "reason": "Rules for migrate swap only. There is nothing to draw side by side.",
+  "notes": "Only the rules for migrate swap, for one-part shadcn/ui components. There is no card, so there is nothing to register."
+}

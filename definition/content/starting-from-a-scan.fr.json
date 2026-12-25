@@ -34,7 +34,7 @@
       },
       "calls": {
         "name": "Appels au backend écrits à la main",
-        "home": "Le contrat. Chaque appel est nommé une fois, et une page le demande par son nom."
+        "home": "Le contrat. Chaque appel est nommé une fois, et une page le demande par son nom. Vous gardez votre outil d'API et votre fournisseur de connexion. Des recettes relient les plus courants. Les recettes de connexion sont testées avec des fournisseurs simulés, pas des vrais."
       },
       "copies": {
         "name": "Copies probables",

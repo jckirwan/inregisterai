@@ -1,0 +1,77 @@
+{
+  "apis": {
+    "wp": { "purpose": "Our WordPress, as anyone may read it.", "base": { "$setting": "wp.url" } },
+    "wpKeyed": {
+      "purpose": "A WordPress that wants a sign-in to be read. The gateway holds its application password.",
+      "base": { "$setting": "wp.url" },
+      "session": { "source": "site-token", "token": { "$secret": "wp.basic" }, "prefix": "Basic " }
+    }
+  },
+  "calls": {
+    "wp.posts": {
+      "purpose": "One page of the published posts that match.",
+      "backend": { "method": "GET", "path": "/wp/v2/posts", "api": "wp" },
+      "fixed": { "_fields": "id,slug,date,title" },
+      "takes": { "search?": "string", "orderby?": "string", "order?": "string", "page?": "integer", "per_page?": "string", "categories?": "integer", "tags?": "integer" },
+      "returns": { "rows": [{ "id": "integer", "slug": "string", "date": "string", "title": { "rendered": "string" } }], "total": "integer", "pages": "integer" }
+    },
+    "wp.pages": {
+      "purpose": "The pages, in their menu order.",
+      "backend": { "method": "GET", "path": "/wp/v2/pages", "api": "wp" },
+      "fixed": { "_fields": "id,slug,parent,title", "orderby": "menu_order", "order": "asc", "per_page": 100 },
+      "returns": [{ "id": "integer", "slug": "string", "parent": "integer", "title": { "rendered": "string" } }]
+    },
+    "wp.postBySlug": {
+      "purpose": "The post with this slug, as a list that is empty when there is none.",
+      "backend": { "method": "GET", "path": "/wp/v2/posts", "api": "wp" },
+      "fixed": { "_embed": "wp:featuredmedia", "_fields": "id,slug,date,title,content,_links,_embedded" },
+      "takes": { "slug": "string" },
+      "returns": [{ "id": "integer", "slug": "string", "date": "string", "title": { "rendered": "string" }, "content": { "rendered": "string", "protected": "boolean" } }]
+    },
+    "wp.categories": {
+      "purpose": "The categories that have posts.",
+      "backend": { "method": "GET", "path": "/wp/v2/categories", "api": "wp" },
+      "fixed": { "_fields": "id,slug,name,count", "hide_empty": true, "per_page": 100 },
+      "returns": [{ "id": "integer", "slug": "string", "name": "string", "count": "integer" }]
+    },
+    "wp.tags": {
+      "purpose": "The tags that have posts.",
+      "backend": { "method": "GET", "path": "/wp/v2/tags", "api": "wp" },
+      "fixed": { "_fields": "id,slug,name,count", "hide_empty": true, "per_page": 100 },
+      "returns": [{ "id": "integer", "slug": "string", "name": "string", "count": "integer" }]
+    },
+    "wp.media": {
+      "purpose": "One file from the media library.",
+      "backend": { "method": "GET", "path": "/wp/v2/media/{id}", "api": "wp" },
+      "fixed": { "_fields": "id,source_url,alt_text,media_details" },
+      "takes": { "id": "integer" },
+      "returns": { "id": "integer", "source_url": "string", "alt_text": "string" }
+    },
+    "wp.books": {
+      "purpose": "A custom post type registered with show_in_rest, with its custom fields.",
+      "backend": { "method": "GET", "path": "/wp/v2/books", "api": "wp" },
+      "fixed": { "_fields": "id,slug,title,meta,acf" },
+      "takes": { "page?": "integer", "per_page?": "string" },
+      "returns": [{ "id": "integer", "slug": "string", "title": { "rendered": "string" }, "meta?": { "isbn?": "string" }, "acf?": { "subtitle?": "string" } }]
+    },
+    "wp.keyedPosts": {
+      "purpose": "Published posts of a WordPress that wants a sign-in. Every visitor can read what this answers.",
+      "backend": { "method": "GET", "path": "/wp/v2/posts", "api": "wpKeyed" },
+      "fixed": { "_fields": "id,slug,title", "status": "publish" },
+      "takes": { "page?": "integer" },
+      "returns": [{ "id": "integer", "slug": "string", "title": { "rendered": "string" } }]
+    }
+  },
+  "maps": {
+    "wp.postRows": {
+      "purpose": "Posts as the rows a paged list draws.",
+      "from": "wp.posts",
+      "shape": { "rows": [{ "key": "string", "cells": ["string"] }], "total": "integer", "pages": "integer" }
+    },
+    "wp.article": {
+      "purpose": "A post as a title and rich text.",
+      "from": "wp.postBySlug",
+      "shape": { "found": "boolean", "title": "string", "body": [{}] }
+    }
+  }
+}

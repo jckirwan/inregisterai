@@ -1,4 +1,4 @@
-import { PAGE_NEEDS, PROVIDER_EXPORTS, addressFields, isAllowedHeader, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage, ownValue } from '@inregister/definition';
+import { PAGE_NEEDS, PROVIDER_EXPORTS, addressFields, isAllowedHeader, isRead, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage, ownValue } from '@inregister/definition';
 import type { Api, Call, Definition, PageCard } from '@inregister/definition';
 import type { Trace } from './address-flow.ts';
 import { error, quoteList, warning } from './problem.ts';
@@ -106,8 +106,9 @@ function checkSiteTokenReads(definition: Definition, out: Problem[]): void {
   const apis = definition.contract.apis ?? {};
   for (const [name, call] of Object.entries(definition.contract.calls)) {
     const api = call.backend.api === undefined ? undefined : ownValue(apis, call.backend.api);
-    if (api?.session?.source !== 'site-token' || call.backend.method === 'GET') continue;
-    out.push(error('IR656', `The call "${name}" ${call.backend.method}s to "${call.backend.api ?? ''}", which takes the site's own token. Anyone who can reach the gateway could make it.`, `contract/calls.json: ${name}.backend.method`, 'Make it a GET that only reads, or send writes to an API whose session is the visitor\'s ("visitor-session" or "provider").'));
+    if (api?.session?.source !== 'site-token' || isRead(call)) continue;
+    const named = call.backend.method === undefined;
+    out.push(error('IR656', `The call "${name}" ${named ? 'write' : call.backend.method}s to "${call.backend.api ?? ''}", which takes the site's own token. Anyone who can reach the gateway could make it.`, `contract/calls.json: ${name}.backend.${named ? 'reads' : 'method'}`, 'Make it a GET that only reads, or send writes to an API whose session is the visitor\'s ("visitor-session" or "provider").'));
   }
 }
 

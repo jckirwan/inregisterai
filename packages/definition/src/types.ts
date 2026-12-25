@@ -973,10 +973,40 @@ export interface AnswerMap {
   readonly shape: Schema;
 }
 
+/** A call with a method and a path. `api` names an API in `contract/apis.json`; left out, the call goes to the app's own backend. */
+export interface RestBackend {
+  readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  readonly path: string;
+  readonly api?: string;
+  readonly reads?: undefined;
+}
+
+/**
+ * A call whose method and path say nothing about it, such as a GraphQL one: the card names its API and says whether it only
+ * reads. The site's connector for that API knows the rest by the call's name (0096).
+ */
+export interface NamedBackend {
+  readonly api: string;
+  /** True when the call only reads, so its answer may be kept. False when it changes something. */
+  readonly reads: boolean;
+  readonly method?: undefined;
+  readonly path?: undefined;
+}
+
+/** Does this call only read? A GET does, and so does a call with no method that says so. */
+export function isRead(call: { readonly backend: RestBackend | NamedBackend }): boolean {
+  return call.backend.method === undefined ? call.backend.reads === true : call.backend.method === 'GET';
+}
+
+/** The method and path a call is built with. One that names only its API is its whole input as JSON, to the API's own address. */
+export function sentAs(call: { readonly backend: RestBackend | NamedBackend }): { readonly method: string; readonly path: string } {
+  return call.backend.method === undefined ? { method: 'POST', path: '' } : { method: call.backend.method, path: call.backend.path };
+}
+
 export interface Call {
   readonly purpose: string;
-  /** Where the call goes. `api` names an API in `contract/apis.json`; left out, the call goes to the app's own backend. */
-  readonly backend: { readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly path: string; readonly api?: string };
+  /** Where the call goes. */
+  readonly backend: RestBackend | NamedBackend;
   /** Headers this call sends, each from a setting or a secret the site gives. Added to the API's own. */
   readonly headers?: Readonly<Record<string, HeaderValue>>;
   /** Values the call always sends, such as a content type or an order. A literal, or a setting the site gives. Never a secret. */
@@ -994,7 +1024,7 @@ export interface Call {
   readonly wait?: number;
   /**
    * The backend may say this call's data changed (`POST /changed`). `by` lists the fields of what the call takes that pick
-   * out an entry; an empty list means only "all of it changed". Only a reading (GET) call may have it.
+   * out an entry; an empty list means only "all of it changed". Only a call that reads may have it.
    */
   readonly changes?: { readonly by: readonly string[] };
 }

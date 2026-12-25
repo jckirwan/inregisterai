@@ -59,15 +59,18 @@ It answers under `/ir-gateway`: `POST /call/<name>`, `GET /session` and `POST /s
 ### What the gateway asks of you
 
 - **`clientOf`, or your own `over`.** Every route, `/session` and `/sign-out` too, is limited to `DEFAULT_CALLS_A_MINUTE` (300) a minute per caller, counted in a fixed one-minute window. An IPv6 caller is its /64, so it cannot take a new share for each address. Once a caller is over, nothing more is counted, so the limit costs the same few steps however much a caller sends. The gateway never trusts `X-Forwarded-For` or any header a caller sends, and never puts every caller in one share, so it does not start without one of these. Behind your own proxy, give the entry that proxy adds.
+- **The same limit on your own sign-in.** `limitCallers(clientOf)` gives that count as a function, for the `over` of a sign-in recipe or a route of your own.
 - **`endSession`, when a session is passed through as it is.** An API with `visitor-session` and no adapter sends your own session to your backend. Only you can end it, so the gateway does not start until you give `endSession(session)`, which sign-out calls.
 - **`subjectKey` of at least 32 bytes**, kept the same across restarts, if you want the same visitor to get their typed work back. The subject is a keyed hash, not who they are, but every script on your pages can read it: never use it as proof. With no `subject` in the adapter, the gateway gives a random id for each session instead, kept across its refresh, so the page can still tell one sign-in from the next. That id lives in one server process. **If your site runs several copies of its server, give the adapter a `subject()`**: otherwise a request that lands on another copy gets another id, and the page forgets the visitor's kept work (it fails safe). The gateway warns at start about this; with one copy, set `singleCopy: true`.
-- **`gateway.forget(session)`** when your backend revokes a session. The gateway keeps an adapter's answer at most two seconds, and drops it as soon as the API answers 401 or 403.
+- **`gateway.forget(session)`** when your backend revokes a session. The gateway keeps an adapter's answer at most two seconds, and drops it as soon as the API answers 401 or 403. Calls of that session still on their way are given to no one.
 - **Secrets that are set.** The gateway does not start with an empty secret (`""`), which would send `Bearer ` and look like a refused token. Read them as above, so a missing one stops the server at start.
 - **`https` addresses.** Plain `http` works only to this machine (`localhost`, `127.0.0.1`, `::1`), for trying the gateway out.
 
 ### What it sends
 
 Only headers about what is asked: `accept`, `accept-language`, `authorization`, `content-type`, `if-none-match`, `if-modified-since`, `user-agent`, and `x-` names your API card lists. A name that says where the request goes, how it is framed, who the client is or which method it is (`Host`, `Content-Length`, `Cookie`, `X-Forwarded-*`, `X-Original-URL`, `X-HTTP-Method-Override` and the like) is refused by the check (IR655) and taken away by the gateway if it reaches it. A call to a `site-token` API only reads (`GET`, IR656): anyone who can reach your gateway can make it.
+
+A call stays under its API's address. A path with a `.` or `..` step in it, also one written with `%2F` or a backslash, is refused with 400. A plain `/` inside an id is sent as `%2F`.
 
 The gateway passes an API's response body on as the API sent it, so an API that echoes its own token shows it to that visitor. It drops the API's headers and cookies.
 
@@ -128,6 +131,17 @@ A provider is a card, `providers/company-id.json`, and its code beside it, regis
 ```
 
 The code exports exactly `token(session)`, `refresh(session)` and `signOut(session)`, each answering a promise, and may export `subject(session)` and `justRenewed(session)` (IR649).
+
+## Sign-in recipes
+
+A site keeps its own sign-in provider. Two [recipes](recipes.md#api-and-sign-in-recipes) are server code a site copies and owns:
+
+| Recipe | For |
+|---|---|
+| [`sign-in-oidc`](../recipes/sign-in-oidc/README.md) | OpenID Connect: Microsoft 365 (Entra ID), Google, Okta, Auth0, Keycloak |
+| [`sign-in-saml`](../recipes/sign-in-saml/README.md) | SAML 2.0, such as Shibboleth |
+
+Both are tested against stand-in providers, not real ones. Try yours before you rely on it. Give each sign-in route a limit with `limitCallers`, which the gateway exports.
 
 ## No server: the registry's gateway
 

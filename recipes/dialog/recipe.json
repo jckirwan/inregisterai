@@ -28,6 +28,9 @@
       "screenshots": {
         "reference": "shots/shadcn-dialog-reference.webp",
         "inregisterai": "shots/shadcn-dialog-inregisterai.webp"
+      },
+      "swap": {
+        "leave": "A dialog traps focus and closes by behaviours that a composition holds and JSX cannot attach, and its open state has to move too. Register the recipe dialog, put these words and controls in the definition, and open it by its handle."
       }
     },
     {
@@ -57,6 +60,9 @@
       "screenshots": {
         "reference": "shots/shadcn-alert-dialog-reference.webp",
         "inregisterai": "shots/shadcn-alert-dialog-inregisterai.webp"
+      },
+      "swap": {
+        "leave": "A dialog traps focus and closes by behaviours that a composition holds and JSX cannot attach, and its open state has to move too. Register the recipe dialog, put these words and controls in the definition, and open it by its handle."
       }
     },
     {
@@ -87,6 +93,9 @@
       "screenshots": {
         "reference": "shots/mui-dialog-reference.webp",
         "inregisterai": "shots/mui-dialog-inregisterai.webp"
+      },
+      "swap": {
+        "leave": "A dialog traps focus and closes by behaviours that a composition holds and JSX cannot attach, and its open state has to move too. Register the recipe dialog, put these words and controls in the definition, and open it by its handle."
       }
     }
   ],

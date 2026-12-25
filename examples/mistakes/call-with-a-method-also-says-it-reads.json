@@ -1,0 +1,27 @@
+{
+  "story": "A search sent by POST says it reads, so its answer would be kept as if it were a GET.",
+  "contract": {
+    "apis": {
+      "shop": {
+        "purpose": "The shop.",
+        "base": {
+          "$setting": "shop.url"
+        }
+      }
+    },
+    "calls": {
+      "shop.search": {
+        "purpose": "Finds books.",
+        "backend": {
+          "method": "POST",
+          "path": "/search",
+          "api": "shop",
+          "reads": true
+        },
+        "returns": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

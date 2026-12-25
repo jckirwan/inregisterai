@@ -162,7 +162,7 @@ describe('draftDefinition on a small project', () => {
     expect(result.todo.length).toBeGreaterThan(0);
     const clears = result.todo.map(t => t.clears);
     expect(clears).toEqual([...clears].sort((a, b) => b - a));
-    expect(result.todo.every(t => /^IR\d{3}$/.test(t.code) || t.code === 'component')).toBe(true);
+    expect(result.todo.every(t => /^IR\d{3}$/.test(t.code) || t.code === 'component' || t.code === 'api')).toBe(true);
     expect(result.todo.find(t => t.code === 'component')?.message).toMatch(/^Gizmo has no block/);
   });
   test('writes no card that cannot pass the check', () => {
@@ -227,7 +227,11 @@ describe('on the scanner golden findings.json and apps/messy-app', () => {
   test('every to-do item points at real findings', () => {
     expect(result.todo.length).toBeGreaterThan(0);
     const real = new Set(file.findings.map(f => `${f.file}:${f.line}:${f.what}`));
-    for (const item of result.todo) for (const f of item.findings) expect(real.has(`${f.file}:${f.line}:${f.what}`)).toBe(true);
+    for (const item of result.todo.filter(t => t.code !== 'api')) for (const f of item.findings) expect(real.has(`${f.file}:${f.line}:${f.what}`)).toBe(true);
+    // An `api` item points at places in the source, not at findings.
+    const api = result.todo.filter(t => t.code === 'api');
+    expect(api.map(t => t.recipe)).toEqual(['api-axios']);
+    for (const item of api) for (const f of item.findings) expect(existsSync(join(ROOT, 'apps', 'messy-app', f.file))).toBe(true);
     expect(result.todo.filter(t => t.clears > 0).length).toBeGreaterThan(0);
   });
   test('the library is matched against the shared list', () => {

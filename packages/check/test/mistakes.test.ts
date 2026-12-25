@@ -116,6 +116,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'visitor-value-in-a-plain-slice.json': ['IR670'],
   'visitor-mark-with-no-session.json': ['IR671'],
   'too-much-to-follow.json': ['IR672'],
+  'call-with-a-method-also-says-it-reads.json': ['IR673'],
+  'call-with-no-path-and-no-api.json': ['IR673'],
   'address-shared-across-tabs.json': ['IR662'],
   'address-no-page-lists.json': ['IR663'],
   // A list its API searches and pages (0088), each with one piece left out.

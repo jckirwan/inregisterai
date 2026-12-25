@@ -6,14 +6,20 @@
       "component": "Alert",
       "importFrom": "@/components/ui/alert",
       "parity": null,
-      "reason": "the harness has no page for this component, so there is nothing to measure against"
+      "reason": "the harness has no page for this component, so there is nothing to measure against",
+      "swap": {
+        "leave": "An Alert is made of a title and a description in child elements, and the alert recipe needs a headline and a tone word, so it stays."
+      }
     },
     {
       "library": "mui",
       "component": "Alert",
       "importFrom": "@mui/material/Alert",
       "parity": null,
-      "reason": "the harness has no page for this component, so there is nothing to measure against"
+      "reason": "the harness has no page for this component, so there is nothing to measure against",
+      "swap": {
+        "leave": "The alert recipe needs a headline and a word that names the tone, and an Alert has neither as a prop, so it stays."
+      }
     }
   ],
   "parity": null,

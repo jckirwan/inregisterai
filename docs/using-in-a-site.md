@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.13.1 to dist/release/ with 69 atoms.
+Wrote InRegisterAi 0.14.0 to dist/release/ with 69 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -37,6 +37,39 @@ What `dist/release/` holds:
 The release needs Node 20 or later, and its `package.json` says so in `engines`. The `sqlite:` store of a served registry needs Node 22.5 or later (see [the registry service](registry.md#storage)).
 
 A site can keep the release in its own folder (say `vendor/inregister`) or install it as a package. In its own folder, a framework's compiler reads every file again. The build names no private class member `#_`, because Next.js's compiler refuses one in a class with a static field. The release test holds that, and a Next.js 15 build of a page that imports `web/core.js` from such a folder passes. Load the blocks in the browser only (for example with `import()` inside an effect), since they extend `HTMLElement`.
+
+## From npm
+
+The release is published as `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
+
+```sh
+npm install --save-exact @inregister/release@npm:@inregisterai/release@0.14.0
+```
+
+pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --exact`) take the same spec. It leaves this in `package.json`:
+
+```json
+"@inregister/release": "npm:@inregisterai/release@0.14.0"
+```
+
+So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
+
+To try a build that is not on npm, make the package yourself and install its tarball:
+
+```sh
+bun packages/release/build.ts out
+cd out && npm pack
+```
+
+### Publish the package
+
+The maintainer publishes by hand, from a real terminal (npm's two-step sign-in needs one). The version is the runtime's own, in `packages/web/src/release.ts`, so raise it there for any change a site can see. npm accepts each version once.
+
+1. On a clean checkout of `main`, run `bun install`, then `bun packages/release/build.ts`. It writes `packages/release/dist/`, with `LICENSE`, `NOTICE` and `THIRD-PARTY-NOTICES.txt`, and prints a size report.
+2. `cd packages/release/dist`, then `npm pack --dry-run` and read the list of files.
+3. `npm login`, with an account that may publish in the `@inregisterai` scope.
+4. `npm publish --access public`.
+5. Publish `@inregisterai/migrate` after it (`bun packages/migrate/build.ts`), never before: `migrate` installs the release of the version it was built with.
 
 ## Start a site's definition
 
@@ -266,7 +299,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.13.1"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.14.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
@@ -344,16 +377,51 @@ const layer = createContractLayer({
 - `createContractLayer` options: `client` (leave it out for an app with no backend calls), `state`, `actions`, `calls`, `plan`, `modules`, `chunks` and `keepAs`, the start of the names kept state is stored under, so two sites on one address do not mix. It defaults to `inregister`.
 - The layer has `state` (a store), `load(page)` to fetch the data a page lists, `run(request)` to carry out a named action, `onOutcome(listener)` to hear what became of each action, and `close()`.
 - The client fills `{blanks}` in a call's path, sends the rest of a GET, HEAD or DELETE as a query string, and throws an `ApiError` with `.status` when the backend says no. With no calls at all, the generated client still type-checks.
+- A success with no body, such as a 204, is an empty answer, `{}`.
 - Settings and secrets are given to `createClient`, by the names the contract uses: `createClient({ baseUrl: '', settings: { 'cms.url': '...', 'cms.space': '...' }, secrets: { 'cms.token': process.env.CMS_TOKEN } })`. `SettingName` and `SecretName` in `client.ts` list them. A secret goes only in a header and is never written in the definition or sent to the registry. A missing one fails the call, naming it and never its value. A secret given to a client that runs in the browser is seen by every visitor, so give the browser only a token meant to be public (a read-only delivery token), and keep the others for drawing on the server.
 - A map's code is given to the layer by name: `createContractLayer({ ..., maps: definition.contract.maps, mappers: { 'posts.cards': toCards } })`, or `layer.registerMap('posts.cards', toCards)` later. `load(page)` turns each answer with its page's map, and `layer.map(name, answer)` does it by hand. What a map gives is checked against its `shape`, and the same answer gives the same object back. Registering a name again keeps the first code.
 - An owner's code is its own file. `generate` writes each owner's web code, as plain JavaScript with nothing bundled in, to `web/owners/<name>.js`, and `web/owners.ts` names that address in `chunks` (`/owners/<name>.js`) and imports the same address when the owner activates. A site serves the folder at `/owners/` (the demos copy it into their build), and the registry serves `GET /owners/<name>.js` for anyone, with CORS. An owner's code file must import nothing relative, because it stands alone at its address (the check refuses it, IR631). A page that lists an owner in `warms` gets a `<link rel="modulepreload">` for it from the server (`ownerHeadTags`, in `web/server.js`), and in the browser the layer adds the same link at idle if the server did not. A modulepreload downloads the file and runs nothing, so the owner is still not active. Activating it later imports the same address, which the browser already has.
 - The registry serves the plan as the live key `plan` (and `generate` writes `web/plan.json`, the same text). A site follows it with `followRegistry` and hands each new one to `layer.setPlan(plan)`, so a change to tiers or to what a page activates reaches open pages without a new build. Owners already active stay active, and an owner's code and slices still come from the build.
-- One cache holds every backend answer, in the core. `layer.query(call, input)` gives a handle, `layer.invalidate([calls])` marks answers old, and an action's `invalidates` does the same once it has worked. A call may set `fresh` (seconds an answer counts as new, default 30) and `wait` (milliseconds before it is given up, default 10000). An answer is checked against what the call returns before it is kept. A failed call backs off: it is not asked again until its snapshot's `retryAt` (1 second after the first failure, doubling each time, at most 1 minute), however many components subscribe or call `refetch`. While someone listens it is tried again by itself then. `failures` says how many in a row have failed, so a page can say when it will try again.
+- One cache holds every backend answer, in the core. `layer.query(call, input)` gives a handle, `layer.invalidate([calls])` marks answers old, and an action's `invalidates` does the same once it has worked. A call may set `fresh` (seconds an answer counts as new, default 30) and `wait` (milliseconds before it is given up, default 10000). A read is stopped when nobody can use its answer: past its `wait`, when the visitor changes, or when the cache lets it go. An answer is checked against what the call returns before it is kept. A failed call backs off: it is not asked again until its snapshot's `retryAt` (1 second after the first failure, doubling each time, at most 1 minute), however many components subscribe or call `refetch`. While someone listens it is tried again by itself then. `failures` says how many in a row have failed, so a page can say when it will try again.
 - React reads it through `@inregister/web/react` (in a release, `@inregister/release/react`, file `web/react.js`): `ContractProvider`, `useQuery`, `useQueries` and `useName`. It uses the site's own React. For a page from the definition drawn inside React, use `usePageData(page)`: it gives `data`, `status` and `state`, asks a call again when the state its input reads changes, and keeps what is shown until the newest answer is in, as `ir-page` does. `useQuery` is for your own components: it keeps one subscription per call and input, however often the component draws and however its input object is made. Upgrading from the Redux Toolkit client: `generate` no longer writes `contract/rtk.ts`, so take `"rtk": true` out of `inregister.json` (the check warns, IR629), swap `contractApi.useXQuery()` for `useQuery("x.call")`, and run actions with `layer.run`.
 - The backend can say a call's data changed. Give the call `"changes": { "by": ["teamId"] }` (fields of what it takes that pick out an entry; `[]` means all of it), set `INREGISTER_BACKEND_KEY` on the registry, and have the backend send `POST /changed` with `Authorization: Bearer <key>` and `{ "changes": [ { "call": "team.list", "where": { "teamId": "t-42" } } ] }`. It never sends data. The key does this one thing: the write key and sign-ins are refused here, a request with an `Origin` (any page) is refused, and a message is at most 8 KB and 50 items, 120 messages a minute. The registry turns `where` into a hash (`entryHash`), and `/live` carries a count on `changed:<call>:<hash>` only to sites that already hold that entry, and on `changed:<call>` for "all of it". Pass `follow` to `createContractLayer` (the demo uses `followKey`, built on `followRegistry`'s `subscribe`) and call `layer.catchUp()` when the connection returns, because a signal may have been missed. A site holding more than 16 entries of one call follows `changed:<call>:any` instead, which every signal for that call also goes on. Hashes are not secrets: someone who can guess an input can subscribe to its hash and learn only that it changed, so `by` should name fields that are not private. Each registry salts its hashes with its own `salt`, which `/live` gives with the `plan` key, so a hash means nothing on another registry and cannot be worked out ahead of time. A registry makes a new salt each time it starts (unless given `signalSalt`); `layer.setPlan` takes the new one and follows each entry again. The registry keeps the signal count of at most 10000 keys: past that, the oldest count of a key no site follows is let go.
 - Shared state can be kept as long as the page (the default), the tab, or the browser, and can be shared across tabs. That is set per slice in `contract/state.json`.
 
 The check compares the contract with the backend's own description in `contract/backend.json`, so a renamed backend field is found before it ships.
+
+### Your own way of calling a backend
+
+A site that already calls its backend with Redux Toolkit, GraphQL or its own functions can keep doing so. It registers that way as a **connector**: a function that is given one call and gives back the parsed answer.
+
+```ts
+import type { Connector } from '@inregister/release/core';
+
+const viaOurFunctions: Connector = async ({ method, url, headers, body, signal }) => ourRequest(url, { method, headers, body, signal });
+
+createClient({
+  baseUrl: '',
+  connector: viaOurFunctions, // the app's own backend
+  connectors: { shop: shopConnector }, // other APIs, by their name in contract/apis.json
+  settings: { 'shop.url': 'https://shop.example/graphql' },
+});
+```
+
+- Give either, both or neither. A call whose API has no connector is sent with `fetch`, as before, so a site can move over one API at a time.
+- A connector is also given the call's `name` and its whole `input`, so a GraphQL one picks its document by the name and sends the input as variables.
+- It keeps no answer. The contract layer has the one cache, so turn the tool's own cache off.
+- It throws a refusal as an error with a numeric `status`, and stops its request when `signal` is aborted. The client turns the refusal into the same `ApiError`, with what was thrown as `.cause`, so `onOutcome` can read the rest of it, such as which fields were wrong.
+- An API whose token the gateway adds takes no connector here. Its connector goes to your own gateway, which hands it a `send` to use in place of `fetch`:
+
+```ts
+createGateway({
+  ...options,
+  connectors: { shop: send => async ({ name, input, signal }) => askGraphql(send, name, input, signal) },
+});
+```
+
+- `send` adds the token, so the connector never holds one. It sends nothing more once the visitor has signed out. It goes only to the API's own address, with the call's own method (`GET` or `POST` for a call that names only its API), and it stops working when the call ends. For a `site-token` API it sends only `GET`, so a GraphQL service must answer reads by `GET`. The connector is made anew for each call, so make the tool's client inside it.
+- The registry's own gateway takes no connectors. Mount your own for these calls.
+- Ready connectors are the [API recipes](recipes.md#api-and-sign-in-recipes).
 
 ## Following a registry live
 

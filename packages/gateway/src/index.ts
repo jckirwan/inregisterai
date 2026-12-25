@@ -1,6 +1,9 @@
 import { validate } from '@inregister/definition/schema';
-import { isAllowedHeader } from '@inregister/definition';
+import { isAllowedHeader, isRead, sentAs } from '@inregister/definition';
 import type { Api, Call, SessionSource } from '@inregister/definition';
+import type { Connector, ConnectorRequest } from '../../web/src/contract/connector.ts';
+
+export type { Connector, ConnectorRequest };
 
 /**
  * The gateway (record 0060): the one place a token is added to a call.
@@ -51,6 +54,15 @@ export interface SessionAdapter {
   justRenewed?(session: string): Promise<boolean>;
 }
 
+/** `fetch`, held by the gateway for one call (0096). It adds the token, so the connector never sees it. */
+export type GatewaySend = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+
+/**
+ * Makes the connector for one call (0096). It is made anew each time, so a tool that keeps answers cannot give one visitor
+ * another's. It must send with `send`: that is the only place the token is added, and it goes only to the API's own address.
+ */
+export type GatewayConnector = (send: GatewaySend) => Connector;
+
 export interface GatewayOptions {
   readonly contract: GatewayContract;
   /** Values anyone may see, such as each API's address, by the names the definition gives. */
@@ -98,6 +110,11 @@ export interface GatewayOptions {
   /** For the registry's own gateway: only these sources and methods, only `https:` APIs, no cookie and no visitor. */
   readonly only?: { readonly sources: readonly SessionSource[]; readonly methods: readonly string[]; readonly https: true };
   readonly fetch?: (input: string, init: RequestInit) => Promise<Response>;
+  /**
+   * The site's own way of sending the calls of an API whose token the gateway adds, by the API's name (0096). For a GraphQL
+   * backend, for example. The registry's own gateway takes none.
+   */
+  readonly connectors?: Readonly<Record<string, GatewayConnector>>;
   /** Told what happened to each call, by name and status. Never a token, a session or an input. */
   readonly log?: (line: string) => void;
   /**
@@ -113,7 +130,7 @@ export interface Gateway {
   handle(request: Request): Promise<Response>;
   /** Does this address belong to the gateway? For a server that hosts other routes too. */
   owns(url: string | URL): boolean;
-  /** Forgets what is known about a session at once: call it when your backend or provider revokes one. */
+  /** Forgets what is known about a session at once, and stops its calls on their way: call it when your backend or provider revokes one. */
   forget(session: string): void;
 }
 
@@ -298,6 +315,23 @@ function perCaller(most: number): (key: string) => boolean {
   };
 }
 
+/**
+ * The limit the gateway keeps, for a route of your own beside it, such as a sign-in's `over`: true once a caller has made
+ * `most` requests in a minute. `clientOf` is what you give the gateway: the address your server's socket saw.
+ */
+export function limitCallers(clientOf: (request: Request) => string, most: number = DEFAULT_CALLS_A_MINUTE): (request: Request) => boolean {
+  const counted = perCaller(most);
+  return request => counted(addressGroup(clientOf(request)));
+}
+
+/**
+ * Does a server that decodes this path once, and takes a backslash for a slash, find a `.` or `..` step in it? Such a path
+ * may lead out of the API's address, so nothing is sent to it. Some servers drop what follows a `;` in a step before they
+ * read it, so `..;a` is a `..` step too. Only the bytes that matter are decoded, so no text can fail.
+ */
+function hasDotStep(path: string): boolean {
+  return path.replace(/%2e/gi, '.').replace(/%2f/gi, '/').replace(/%5c/gi, '/').split(/[\\/]/).some(step => /^\.\.?(?:;|%3b|$)/i.test(step));
+}
 
 type Provided = { readonly $setting?: string; readonly $secret?: string; readonly prefix?: string };
 
@@ -338,6 +372,19 @@ export function createGateway(options: GatewayOptions): Gateway {
     for (const [name, api] of Object.entries(contract.apis ?? {})) {
       const provider = api.session?.provider;
       if (api.session?.source === 'provider' && (provider === undefined || !adapters.has(provider))) throw new Error(`The API "${name}" takes the visitor's session from the provider "${provider ?? ''}", whose adapter was not given.`);
+    }
+  }
+
+  const connectors = new Map(Object.entries(options.connectors ?? {}));
+  if (registry && connectors.size > 0) throw new Error('The registry\'s gateway takes no connectors: it runs no code of a site.');
+  for (const name of connectors.keys()) {
+    const api = Object.hasOwn(contract.apis ?? {}, name) ? contract.apis?.[name] : undefined;
+    if (api === undefined) throw new Error(`"connectors" names the API "${name}", which the gateway's contract does not have.`);
+    if ((api.session?.source ?? 'none') === 'none') throw new Error(`The API "${name}" has no session source, so its calls do not come to the gateway. Give its connector to the client in the page.`);
+  }
+  if (!registry) {
+    for (const [name, one] of Object.entries(contract.calls)) {
+      if (one.backend.method === undefined && sourceOf(contract, one) !== 'none' && !connectors.has(one.backend.api)) throw new Error(`The call "${name}" has no method and path, so it needs a connector for the API "${one.backend.api}". Give it in "connectors".`);
     }
   }
 
@@ -384,8 +431,7 @@ export function createGateway(options: GatewayOptions): Gateway {
   if (!registry && options.over === undefined && clientOf === undefined) {
     throw new Error('The gateway cannot tell callers apart. Give "clientOf", the address your server\'s socket saw, so each caller has its own share of DEFAULT_CALLS_A_MINUTE, or give your own "over".');
   }
-  const counted = perCaller(DEFAULT_CALLS_A_MINUTE);
-  const over = options.over ?? ((request: Request): boolean => counted(clientOf === undefined ? '' : addressGroup(clientOf(request))));
+  const over = options.over ?? limitCallers(clientOf ?? (() => ''));
 
   /** The origin a browser called from, when it is one this gateway answers and not its own. */
   const otherOrigin = (request: Request): string | undefined => {
@@ -486,6 +532,31 @@ export function createGateway(options: GatewayOptions): Gateway {
   const asking = new Map<string, Promise<boolean>>();
   const endings = new Map<string, Promise<boolean>>();
   /**
+   * The calls on their way, by each session they belong to: the one a call came with, and any that session was renewed to
+   * meanwhile. Signing out any of them ends the call. A call takes itself out when it is done.
+   */
+  interface Underway {
+    gone: boolean;
+    readonly keys: Set<string>;
+  }
+  const underway = new Map<string, Set<Underway>>();
+  const follow = (one: Underway, key: string): void => {
+    one.keys.add(key);
+    const calls = underway.get(key) ?? new Set();
+    calls.add(one);
+    underway.set(key, calls);
+  };
+  const unfollow = (one: Underway): void => {
+    for (const key of one.keys) {
+      const calls = underway.get(key);
+      calls?.delete(one);
+      if (calls?.size === 0) underway.delete(key);
+    }
+  };
+  const endUnderway = (key: string): void => {
+    for (const one of underway.get(key) ?? []) one.gone = true;
+  };
+  /**
    * Sessions signed out here, which this copy never honours again: a new sign-in gives a new session. At most MOST_KEPT,
    * the oldest out first; one pushed out is the adapter's to refuse, as it is on every other copy.
    */
@@ -528,6 +599,7 @@ export function createGateway(options: GatewayOptions): Gateway {
       // A session the adapter cannot name keeps its opaque id across a refresh.
       const id = opaque.get(key);
       if (id !== undefined) keepOpaque(keyOf(adapter, renewed), id);
+      for (const one of [...(underway.get(key) ?? [])]) follow(one, keyOf(adapter, renewed));
       // Signed out while it was being made: it is ended too, however late this is.
       if (ended.has(key)) return { session: renewed, ...(renewed === session ? {} : { ending: endOnce(adapter, renewed) }) };
       markRotated(key, renewed);
@@ -545,6 +617,7 @@ export function createGateway(options: GatewayOptions): Gateway {
     ended.delete(key);
     ended.set(key, was ?? { at: Date.now(), told: false });
     if (ended.size > MOST_KEPT) ended.delete(ended.keys().next().value as string);
+    endUnderway(key);
     forgetChecks(adapter, session);
     const next = rotated.get(key)?.next;
     rotated.delete(key);
@@ -659,8 +732,16 @@ export function createGateway(options: GatewayOptions): Gateway {
     return `${given.prefix ?? ''}${found}`;
   };
 
+  interface Built {
+    readonly url: string;
+    readonly init: RequestInit & { readonly method: string; readonly headers: Readonly<Record<string, string>> };
+    /** The API's address, which every request of the call stays under. */
+    readonly base: URL;
+    /** What the page gave that the call takes, and the call's fixed values. */
+    readonly input: Readonly<Record<string, unknown>>;
+  }
   /** The request to the API, as the generated client builds it, with the token added here. */
-  const build = (name: string, call: Call, input: Readonly<Record<string, unknown>>, token: string | undefined): { url: string; init: RequestInit } => {
+  const build = (name: string, call: Call, input: Readonly<Record<string, unknown>>, token: string | undefined): Built => {
     const api = call.backend.api === undefined ? undefined : contract.apis?.[call.backend.api];
     if (api === undefined) throw new GatewayProblem(404, `The call "${name}" does not go to an API the gateway knows.`);
     const base = value(api.base, `the address of "${call.backend.api ?? ''}"`).replace(/\/+$/, '');
@@ -691,7 +772,9 @@ export function createGateway(options: GatewayOptions): Gateway {
         log(`gateway: ${name} sent without the header "${header}", which a call may not send`);
       }
     }
-    const path = call.backend.path.replace(/\{([^}]*)\}/g, (_blank: string, field: string) => {
+    const whole = { ...rest };
+    const { method, path: template } = sentAs(call);
+    const path = template.replace(/\{([^}]*)\}/g, (_blank: string, field: string) => {
       const filled = rest[field];
       if (typeof filled !== 'string' && typeof filled !== 'number') throw new GatewayProblem(400, `The call "${name}" needs "${field}" to fill its path.`);
       const text = String(filled);
@@ -702,7 +785,7 @@ export function createGateway(options: GatewayOptions): Gateway {
     const left = Object.entries(rest).filter(([, item]) => item !== undefined);
     let url = `${base}${path}`;
     let body: string | undefined;
-    if (left.length > 0 && !IN_THE_ADDRESS.has(call.backend.method)) {
+    if (left.length > 0 && !IN_THE_ADDRESS.has(method)) {
       headers['content-type'] = 'application/json';
       body = JSON.stringify(Object.fromEntries(left));
     } else if (left.length > 0) {
@@ -714,13 +797,77 @@ export function createGateway(options: GatewayOptions): Gateway {
       const text = query.toString();
       if (text !== '') url = `${url}?${text}`;
     }
+    if (hasDotStep(path)) throw new GatewayProblem(400, `The call "${name}" cannot put a "." or ".." step in its path.`);
     // Whatever the input was, the call goes to the API's own origin and nowhere else.
     if (new URL(url).origin !== origin.origin) throw new GatewayProblem(400, `The call "${name}" would leave its API's address.`);
-    return { url, init: { method: call.backend.method, headers, redirect: 'manual', ...(body === undefined ? {} : { body }) } };
+    return { url, init: { method, headers, redirect: 'manual', ...(body === undefined ? {} : { body }) }, base: origin, input: whole };
   };
 
-  const forward = async (name: string, call: Call, input: Readonly<Record<string, unknown>>, token: string | undefined): Promise<Response> => {
-    const { url, init } = build(name, call, input, token);
+  /**
+   * Sends a call with the connector the site gave for its API (0096), and gives back a plain answer, so everything after it
+   * (one refresh, sign-out, what the page is told) is the same as for any call. The connector is code of the site's, so what
+   * the gateway promises is held here and not left to it: the token is added in `held`, which goes only under
+   * the API's own address, with allowed headers, the card's own method, and only while the call and its session last.
+   */
+  const connect = async (make: GatewayConnector, name: string, call: Call, { url, init, base, input }: Built, gone: () => boolean): Promise<Response> => {
+    const wait = call.wait ?? DEFAULT_WAIT;
+    const over = new AbortController();
+    const under = base.pathname.replace(/\/+$/, '');
+    // A site's own token only ever reads (0060). GET is the one method that says so on the wire, GraphQL's reads included.
+    const methods = sourceOf(contract, call) === 'site-token' ? ['GET'] : call.backend.method === undefined ? ['GET', 'POST'] : [call.backend.method];
+    const held: GatewaySend = async (to, given) => {
+      const request = new Request(to, given);
+      const address = new URL(request.url);
+      const wrong = address.origin !== base.origin || hasDotStep(address.pathname) || (address.pathname !== under && !address.pathname.startsWith(`${under}/`)) ? 'an address that is not its API\'s' : !methods.includes(request.method) ? `${request.method}, and it may send only ${methods.join(' or ')}` : undefined;
+      if (wrong !== undefined) {
+        log(`gateway: the connector for ${name} asked to send ${wrong}. Nothing was sent.`);
+        throw new Error(`The connector for "${name}" asked to send ${wrong}.`);
+      }
+      const { 'content-type': _ours, ...added } = init.headers;
+      const headers = { ...Object.fromEntries([...request.headers].filter(([header]) => isAllowedHeader(header))), ...added };
+      const body = request.body === null ? undefined : await request.arrayBuffer();
+      // Asked last, with nothing awaited between this and the sending.
+      if (gone()) throw new Error(`The visitor of "${name}" signed out, so nothing more is sent for it.`);
+      if (over.signal.aborted) throw new Error(`The call "${name}" is over, so nothing more is sent for it.`);
+      return send(address.href, { method: request.method, headers, redirect: 'manual', signal: AbortSignal.any([over.signal, request.signal]), ...(body === undefined ? {} : { body }) });
+    };
+    const type = init.headers['content-type'];
+    const asked: ConnectorRequest = {
+      name,
+      ...(call.backend.api === undefined ? {} : { api: call.backend.api }),
+      method: init.method,
+      url,
+      headers: type === undefined ? {} : { 'content-type': type },
+      ...(typeof init.body === 'string' ? { body: init.body } : {}),
+      input,
+      signal: over.signal,
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<'late'>(done => {
+      timer = setTimeout(() => done('late'), wait);
+    });
+    try {
+      const answer = await Promise.race([(async () => ({ value: await make(held)(asked) }))(), late]);
+      if (answer === 'late') throw new GatewayProblem(504, `The call "${name}" did not answer within ${wait} milliseconds.`);
+      return new Response(answer.value === undefined ? '' : JSON.stringify(answer.value), { status: 200 });
+    } catch (problem) {
+      if (problem instanceof GatewayProblem) throw problem;
+      // Only a refusal's status is read. What else the error says may hold the API's own words, so it goes no further.
+      const status = typeof problem === 'object' && problem !== null ? (problem as { status?: unknown }).status : undefined;
+      if (typeof status === 'number' && Number.isInteger(status) && status >= 400 && status <= 599) return new Response(null, { status });
+      log(`gateway: the connector for ${name} failed`);
+      throw new GatewayProblem(502, `The call "${name}" failed at the gateway.`);
+    } finally {
+      clearTimeout(timer);
+      over.abort();
+    }
+  };
+
+  const forward = async (name: string, call: Call, input: Readonly<Record<string, unknown>>, token: string | undefined, gone: () => boolean): Promise<Response> => {
+    const built = build(name, call, input, token);
+    const connector = call.backend.api === undefined ? undefined : connectors.get(call.backend.api);
+    if (connector !== undefined) return connect(connector, name, call, built, gone);
+    const { url, init } = built;
     const wait = call.wait ?? DEFAULT_WAIT;
     try {
       return await send(url, { ...init, signal: AbortSignal.timeout(wait) });
@@ -735,7 +882,9 @@ export function createGateway(options: GatewayOptions): Gateway {
     if (!upstream.ok) return reply(upstream.status >= 500 ? 502 : upstream.status, { error: `The API answered "${name}" with ${upstream.status}.`, status: upstream.status });
     let body: unknown;
     try {
-      body = await upstream.json();
+      // A success with no body, such as a 204, is an empty answer.
+      const text = await upstream.text();
+      body = text === '' ? {} : JSON.parse(text);
     } catch {
       return reply(502, { error: `The API's answer to "${name}" was not JSON.` });
     }
@@ -757,11 +906,11 @@ export function createGateway(options: GatewayOptions): Gateway {
     const source = sourceOf(contract, known);
     // Only calls whose API names a session source come here. A public call is made by the page itself, as it always was.
     if (source === 'none') return json(404, { error: `The call "${name}" does not go through the gateway.` });
-    if (options.only !== undefined && (!options.only.sources.includes(source) || !options.only.methods.includes(known.backend.method))) {
+    if (options.only !== undefined && (!options.only.sources.includes(source) || known.backend.method === undefined || !options.only.methods.includes(known.backend.method))) {
       return json(403, { error: `The call "${name}" cannot go through this gateway. It forwards only ${options.only.methods.join(', ')} calls to ${options.only.sources.join(', ')} APIs.` });
     }
     // A site token is the site's, not a visitor's: anyone who reaches the gateway can use it. So it only reads (IR656).
-    if (source === 'site-token' && known.backend.method !== 'GET') return json(403, { error: `The call "${name}" does more than read, and its API takes the site's own token. Only GET calls go with a site token.` });
+    if (source === 'site-token' && !isRead(known)) return json(403, { error: `The call "${name}" does more than read, and its API takes the site's own token. Only calls that read go with a site token.` });
     // A page that needs a signed-in visitor is held here as well as in the page: its calls need a session (0060).
     if (registry && needSession.has(name)) return refused(json, name, 'the registry has no visitor');
     // The length a caller says is not trusted: the body is counted as it arrives, and cut off once it passes the most or takes too long.
@@ -793,8 +942,9 @@ export function createGateway(options: GatewayOptions): Gateway {
     let madeAnew: string | undefined;
     /** The adapter this call's session goes to, once that is known. */
     let goesTo: SessionAdapter | undefined;
-    /** Signed out here: the session the call came with, or the one made from it. */
-    const gone = (): boolean => goesTo !== undefined && held !== undefined && (isEnded(goesTo, held.text) || (madeAnew !== undefined && isEnded(goesTo, madeAnew)));
+    const mine: Underway = { gone: false, keys: new Set() };
+    /** Signed out here: the session the call came with, or one it was renewed to, by this call or another. */
+    const gone = (): boolean => mine.gone || goesTo !== undefined && held !== undefined && (isEnded(goesTo, held.text) || (madeAnew !== undefined && isEnded(goesTo, madeAnew)));
     const goneReply = (): Response => refused(json, name, 'signed out while the call was on its way');
     /**
      * Every answer made from what the API or an adapter said goes out here. It is checked and written in one step, with
@@ -828,10 +978,11 @@ export function createGateway(options: GatewayOptions): Gateway {
       if (source === 'site-token') {
         // A page that needs a visitor gives nothing to a session signed out while the call was on its way.
         if (needSession.has(name)) goesTo = held === undefined ? undefined : issuerOf(held);
+        if (goesTo !== undefined && held !== undefined) follow(mine, keyOf(goesTo, held.text));
         if (needSession.has(name) && !(await signedIn(held))) return (await late(goesTo)) ?? refused(json, name, 'not signed in');
         if (gone()) return goneReply();
         const token = api?.session?.token === undefined ? undefined : value(api.session.token, `the token of "${known.backend.api ?? ''}"`);
-        const upstream = await forward(name, known, fields, token);
+        const upstream = await forward(name, known, fields, token, gone);
         log(`gateway: ${name} ${upstream.status}`);
         // A site token the API refuses is the site's to fix. The visitor stays signed in.
         if (upstream.status === 401) return reply(502, { error: `The API refused the site's token for "${name}".` });
@@ -844,6 +995,7 @@ export function createGateway(options: GatewayOptions): Gateway {
       // The session goes only to the adapter that issued it, never to another to try.
       if (issuerOf(held) !== adapter) return refused(json, name, 'the session is not this API\'s');
       goesTo = adapter;
+      follow(mine, keyOf(adapter, held.text));
       // A signed-in page's call needs a session an adapter has checked. A session passed through as it is proves nothing.
       if (needSession.has(name) && !(await signedIn(held))) return (await late(adapter)) ?? refused(json, name, 'not signed in');
       const token = await tokenOf(adapter, held.text);
@@ -851,7 +1003,7 @@ export function createGateway(options: GatewayOptions): Gateway {
       if (token === undefined) return (await late(adapter)) ?? refused(json, name, 'not signed in');
       // Signed out while the session was being checked: nothing is sent.
       if (gone()) return goneReply();
-      const first = await forward(name, known, fields, token);
+      const first = await forward(name, known, fields, token, gone);
       // The API refused this session: what was known about it is not trusted any longer.
       if (first.status === 401 || first.status === 403) forgetChecks(adapter, held.text);
       if (first.status !== 401) {
@@ -878,7 +1030,7 @@ export function createGateway(options: GatewayOptions): Gateway {
       if (gone()) return goneReply();
       const again = renewed === undefined ? undefined : await tokenOf(adapter, renewed);
       if (gone()) return goneReply();
-      const second = again === undefined ? undefined : await forward(name, known, fields, again);
+      const second = again === undefined ? undefined : await forward(name, known, fields, again, gone);
       if (gone()) return goneReply();
       if (second !== undefined && second.status !== 401 && renewed !== undefined) {
         log(`gateway: ${name} ${second.status} after one refresh`);
@@ -890,6 +1042,8 @@ export function createGateway(options: GatewayOptions): Gateway {
       if (problem instanceof GatewayProblem) return reply(problem.status, { error: problem.message });
       log(`gateway: ${name} failed`);
       return reply(502, { error: `The call "${name}" failed at the gateway.` });
+    } finally {
+      unfollow(mine);
     }
   };
 
@@ -902,6 +1056,7 @@ export function createGateway(options: GatewayOptions): Gateway {
   return {
     forget(session) {
       for (const key of [...checks.keys()]) if (key.endsWith(`\u0000${session}`)) checks.delete(key);
+      for (const key of underway.keys()) if (key.endsWith(`\u0000${session}`)) endUnderway(key);
       for (const key of [...rotated.keys()]) if (key.endsWith(`\u0000${session}`)) rotated.delete(key);
     },
     owns(url) {

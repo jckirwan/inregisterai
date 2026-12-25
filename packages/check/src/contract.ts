@@ -1,4 +1,4 @@
-import { ALLOWED_HEADERS, isAllowedHeader, isBind, isPage, isShaped, provides, schemaAt, sliceOfPath, STATE_KEEPS, validate, ownValue } from '@inregister/definition';
+import { ALLOWED_HEADERS, isAllowedHeader, isBind, isRead, isPage, isShaped, provides, schemaAt, sentAs, sliceOfPath, STATE_KEEPS, validate, ownValue } from '@inregister/definition';
 import type { Action, Bind, Call, Definition, PageCard, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -40,6 +40,7 @@ import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
  * IR640 to IR657 the signed-in visitor and the gateway (session.ts and here, record 0060)
  * IR658 to IR663 fields kept in the page's address (address-state.ts, record 0073)
  * IR664 to IR669 a page's call that follows shared state (paged.ts, record 0088)
+ * IR673 a call with no method and path names no API, or a call with them also says whether it reads (record 0096)
  * IR670 a visitor's value reaches a slice not marked as theirs (session.ts, record 0092)
  */
 export function checkContract(definition: Definition): Problem[] {
@@ -65,8 +66,6 @@ export function checkContract(definition: Definition): Problem[] {
   return out;
 }
 
-const READS = 'GET';
-
 /** The cache: what a call may say about itself, and which actions may touch it. */
 function checkCache(definition: Definition, out: Problem[]): void {
   const calls = definition.contract.calls;
@@ -74,8 +73,8 @@ function checkCache(definition: Definition, out: Problem[]): void {
     const where = `contract/calls.json: ${name}`;
     if (call.changes !== undefined) {
       const by = call.changes.by;
-      if (call.backend.method !== READS) {
-        out.push(error('IR628', `The call "${name}" says the backend can tell it changed, but it does not read, so nothing is cached for it.`, `${where}.changes`, 'Put "changes" only on a reading (GET) call.'));
+      if (!isRead(call)) {
+        out.push(error('IR628', `The call "${name}" says the backend can tell it changed, but it does not read, so nothing is cached for it.`, `${where}.changes`, 'Put "changes" only on a call that reads (GET, or "reads": true).'));
       } else if (!Array.isArray(by) || by.some(field => typeof field !== 'string')) {
         out.push(error('IR628', `The call "${name}" has a "changes" whose "by" is not a list of field names.`, `${where}.changes.by`, 'Write "changes": { "by": ["teamId"] }, or an empty list for "all of it".'));
       } else {
@@ -97,7 +96,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
     for (const [name, action] of Object.entries(owner.actions)) {
       const where = `${owner.file}: ${name}`;
       const call = action.call === undefined ? undefined : ownValue(calls, action.call);
-      if (call !== undefined && call.backend.method === READS) {
+      if (call !== undefined && isRead(call)) {
         for (const [path, value] of Object.entries(action.sets ?? {})) {
           if (!isBind(value) || !value.$bind.startsWith('result.')) continue;
           out.push(error('IR621', `The action "${name}" sets "${path}" from what the reading call "${action.call ?? ''}" returned, which would keep a copy of the answer in shared state.`, `${where}.sets.${path}`, 'Read the call through the page\'s "data". The cache holds the answer, and shared state holds only what drives the call.'));
@@ -107,8 +106,8 @@ function checkCache(definition: Definition, out: Problem[]): void {
         const target = ownValue(calls, wanted);
         if (target === undefined) {
           out.push(error('IR622', `The action "${name}" says it makes "${wanted}" out of date, but there is no call named that.`, `${where}.invalidates`, missingCallFix(definition, wanted)));
-        } else if (target.backend.method !== READS) {
-          out.push(error('IR622', `The action "${name}" says it makes "${wanted}" out of date, but that call does not read, so nothing is cached for it.`, `${where}.invalidates`, 'Name a reading (GET) call from contract/calls.json.'));
+        } else if (!isRead(target)) {
+          out.push(error('IR622', `The action "${name}" says it makes "${wanted}" out of date, but that call does not read, so nothing is cached for it.`, `${where}.invalidates`, 'Name a call that reads (GET, or "reads": true) from contract/calls.json.'));
         }
       }
     }
@@ -144,7 +143,7 @@ type Operation = { readonly takes?: Schema; readonly returns: Schema };
 function backendFor(definition: Definition, callName: string): Operation | undefined {
   const call = ownValue(definition.contract.calls, callName);
   // A call to another API has no backend description to compare with.
-  if (call === undefined || call.backend.api !== undefined) return undefined;
+  if (call === undefined || call.backend.api !== undefined || call.backend.method === undefined) return undefined;
   return ownValue(ownValue(definition.contract.backend.paths, call.backend.path), call.backend.method.toLowerCase());
 }
 
@@ -154,12 +153,26 @@ function affected(definition: Definition, callName: string): string {
   return ` ${quoteList(pages)} ${pages.length === 1 ? 'depends' : 'depend'} on this call.`;
 }
 
+/** A call says how it is made in one of two ways: a method and a path, or its API and whether it reads (0096). */
+function checkNamed(name: string, call: Call, where: string, out: Problem[]): void {
+  // The file is plain JSON, so both can be there, whatever the type says.
+  const backend: Readonly<Record<string, unknown>> = { ...call.backend };
+  if (backend['reads'] === undefined) return;
+  if (backend['method'] !== undefined || backend['path'] !== undefined) {
+    out.push(error('IR673', `The call "${name}" has a method or a path, and also says "reads". The method already says whether it reads.`, `${where}.backend.reads`, 'Take "reads" out. Keep it only for a call with no method and no path, which the site sends with a connector, such as a GraphQL one.'));
+  } else if (backend['api'] === undefined) {
+    out.push(error('IR673', `The call "${name}" has no method and no path, and does not say which API it goes to, so no connector can be found for it.`, `${where}.backend`, 'Name its "api", and declare that API in contract/apis.json. A GraphQL backend of your own is declared there too.'));
+  }
+}
+
 function checkCalls(definition: Definition, out: Problem[]): void {
   for (const [name, call] of Object.entries(definition.contract.calls)) {
     const where = `contract/calls.json: ${name}`;
     const backend = backendFor(definition, name);
-    const address = `${call.backend.method} ${call.backend.path}`;
-    for (const blank of call.backend.path.matchAll(/\{([^}]*)\}/g)) {
+    checkNamed(name, call, where, out);
+    const { method, path } = sentAs(call);
+    const address = `${method} ${path}`;
+    for (const blank of path.matchAll(/\{([^}]*)\}/g)) {
       const field = blank[1] ?? '';
       const named = ownValue(call.takes?.properties, field);
       if (call.fixed !== undefined && Object.hasOwn(call.fixed, field)) continue;
@@ -167,7 +180,7 @@ function checkCalls(definition: Definition, out: Problem[]): void {
         out.push(
           error(
             'IR613',
-            `The call "${name}" goes to ${call.backend.path}, but what it takes has no required "${field}" to fill the blank {${field}}.`,
+            `The call "${name}" goes to ${path}, but what it takes has no required "${field}" to fill the blank {${field}}.`,
             where,
             `Add "${field}" to what "${name}" takes, as a required string or number. The client puts it in the path.`,
           ),
@@ -185,6 +198,8 @@ function checkCalls(definition: Definition, out: Problem[]): void {
       // action that uses it, and each answer against "returns" when it arrives.
       continue;
     }
+    // With no API it is already refused, and it has no path to look for.
+    if (call.backend.method === undefined) continue;
     if (backend === undefined) {
       out.push(error('IR601', `The call "${name}" goes to ${address}, which the backend does not have.${affected(definition, name)}`, where, 'Check the method and path against contract/backend.json.'));
       continue;

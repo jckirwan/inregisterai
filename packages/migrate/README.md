@@ -1,5 +1,30 @@
 # migrate
 
+## Two steps
+
+In your site's own folder, with Node 22 or later and no copy of this repository:
+
+```sh
+npx @inregisterai/scan src
+npx @inregisterai/migrate
+```
+
+The second command reads `drift-scan/findings.json`, finds your token files and config, and brings the recipes with it. It shows a short plan and writes the whole diff to `drift-scan/plan.diff`. In a terminal it asks once. With no terminal it changes nothing unless you add `--yes`. After writing it scans again and writes what is left to `drift-scan/left-to-do.md`, by file, for you or an AI tool.
+
+| Option | What it does |
+|---|---|
+| `--yes` | Makes the changes without asking |
+| `--allow-dirty` | Writes over files with uncommitted work, or in a folder that is not in git |
+| `--swap` | Swaps library components even when the site cannot draw the new elements yet |
+| `--out <folder>` | Where the draft definition goes. Default: `<site>-inregister`, beside the site |
+| `--recipes <folder>` | Uses these recipes, not the ones in the package |
+| `--no-install` | Never adds the release to the site. Uses the site cannot draw are held back |
+| `--release-package <tarball>` | Installs this release, not the one on npm |
+
+A library component is swapped only when your site can draw the element that replaces it. When your site has no runtime, the plan says so and the same yes adds it: the release (`@inregisterai/release`, installed as `@inregister/release` with your own package manager), a `src/inregister/` folder that loads the stylesheets and defines the atoms used, and the import in your app's entry when it is certain. A site that draws on a server, such as one on Next.js, keeps its components. `--no-install` leaves it out, and those uses are held back. `--release-package <tarball>` installs a release you packed yourself. See [migrating](../../docs/migrating.md).
+
+## The commands one at a time
+
 Two tools built on a drift scan's `findings.json`, and one that reads a running site. The decisions are in [0026](../../docs/decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md), [0033](../../docs/decisions/0033-a-draft-is-built-on-the-release-and-writes-only-what-can-pass.md) and [0037](../../docs/decisions/0037-capture-reads-the-rendered-site.md). The guide is [docs/migrating.md](../../docs/migrating.md).
 
 From npm, with Node 22 or later: `npx @inregisterai/migrate <command> ...`, which runs `inregisterai-migrate`. From this repository:
@@ -8,14 +33,14 @@ From npm, with Node 22 or later: `npx @inregisterai/migrate <command> ...`, whic
 bun packages/migrate/src/cli.ts draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]
 bun packages/migrate/src/cli.ts upgrade <definition> [--write]
 bun packages/migrate/src/cli.ts fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]
-bun packages/migrate/src/cli.ts swap <project folder> --recipes <folder> [--brand <css>] [--write]
+bun packages/migrate/src/cli.ts swap <project folder> [--recipes <folder>] [--brand <css>] [--write]
 bun packages/migrate/src/cli.ts verify <before.json> <after.json> --keys <file>
 bun packages/migrate/src/cli.ts capture <url> [--routes / /about ...] [--widths 390,1440 ...] [--out <folder>] [--library-release <folder>] [--base <definition>] [--name <text>]
 ```
 
 Exit codes: 0 done, 1 `verify` found a change that did not clear its finding, or the `capture` brand draft still has an error, 2 a setup problem.
 
-The package never imports the scanner and never writes into the scanned project unless `fix --write` is given. The check is its only rulebook.
+The package never imports the scanner. `migrate` with no command runs it as a process of its own: the copy installed in the site, or `npx` at an exact version. It writes into the site's source only when a person says yes, or with `--yes`, `fix --write` or `swap --write`. It never deletes a file. The check is its only rulebook.
 
 `capture` lives in `src/capture/` and is loaded only when it is asked for, so `draft`, `fix` and `verify` never load a browser. It needs Chromium: `bunx playwright install chromium`. It writes `sections.json`, `styles.json`, `screens/<route>-<width>.png`, a draft definition in `brand/`, a short summary in `capture.md`, a first plan of blocks per section in `section-map.md`, and everything else in `details.md`. Defaults: route `/`, widths 390 and 1440, folder `capture`.
 

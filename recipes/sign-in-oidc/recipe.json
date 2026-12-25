@@ -1,0 +1,21 @@
+{
+  "name": "sign-in-oidc",
+  "kind": "sign-in",
+  "purpose": "Signs a visitor in with any provider that follows OpenID Connect, such as Microsoft 365 (Office 365, Entra ID, Azure AD), Google, Okta, Auth0 or Keycloak, and gives the gateway its adapter.",
+  "matches": [
+    {
+      "library": "openid-client",
+      "importFrom": "openid-client"
+    }
+  ],
+  "parity": null,
+  "reason": "Server code. It draws nothing, so there is nothing to compare.",
+  "files": [
+    "server/oidc.ts",
+    "server/store.ts",
+    "server/sign-in.ts",
+    "providers/company-id.json",
+    "providers/company-id.ts"
+  ],
+  "notes": "Needs openid-client 6 on the site's server, and a store in the site's own database. The site owns the code. No token is in any answer to the browser, so /leave sends no id_token_hint: a provider may ask the person to confirm, and one that needs the hint cannot be signed out of this way. Tested against a small local provider wired to the real gateway, and not yet against a real one."
+}

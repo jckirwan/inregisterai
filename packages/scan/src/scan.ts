@@ -6,7 +6,8 @@ import type { ColourHit, Rgba } from './colour.ts';
 import { findCopies, unitsOf } from './copies.ts';
 import { folderOf } from './folders.ts';
 import type { Unit } from './copies.ts';
-import { isAllowedCall, isApiLayer, matchCall, readRtkEndpoints } from './contract.ts';
+import { apiToolsIn, inOrder, requiresLaravel } from './api-tools.ts';
+import { isAllowedCall, isApiLayer, matchCall, readRtkEndpoints, redactAddress } from './contract.ts';
 import { matchesAny } from './glob.ts';
 import { blankComments, walkMarkup } from './markup.ts';
 import { SNIFFS, ATTR_ALIASES, canonicalAttr, ecosystemById, ecosystemOfFile, hasEvent, isBound, isWrapperTag, unreadableOfFile } from './ecosystems.ts';
@@ -25,7 +26,9 @@ import type { AllowedOverride, ButtonSeen, CoverageNote, Finding, FindingKind, K
 
 /** Stylesheets. Every other file the scanner reads is an ecosystem in `ecosystems.ts`. */
 const STYLE_EXTENSIONS = new Set(['.css', '.scss']);
-const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'coverage', 'generated', '__tests__', '__mocks__', '__fixtures__']);
+const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'coverage', 'generated', '__tests__', '__mocks__', '__fixtures__',
+  // Where the scan writes its own reports. A second scan must not read them as the app's code.
+  'drift-scan']);
 /** Tests, stories, generated files and type declarations are never app code on screen. */
 const SKIPPED_FILE = /\.(?:test|spec|stories|generated)\.[^.]+$|\.d\.ts$/;
 
@@ -502,6 +505,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
   // Read every file first, so a call written by hand can be matched to an endpoint in a file read after it.
   const files: { path: string; original: string; apiLayer: boolean }[] = [];
   const calls: KnownCall[] = [...config.contract.calls];
+  const apiTools = new Set<string>(requiresLaravel(folder) ? ['Laravel'] : []);
   const listed = listFiles(folder, config.include, config.exclude);
   const readByEcosystem = new Map<string, number>();
   const lowConfidence: CoverageNote[] = [];
@@ -521,6 +525,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     const found = ecosystemOfFile(path);
     const apiLayer = config.contract.markers.length > 0 && ext !== '.css' && isApiLayer(blankComments(original, found !== null && found.scriptFile !== true ? 'html' : 'script'), config.contract.markers);
     if (apiLayer) calls.push(...readRtkEndpoints(original));
+    if (ext !== '.css' && ext !== '.scss') for (const tool of apiToolsIn(path, original)) apiTools.add(tool);
     files.push({ path, original, apiLayer });
   }
 
@@ -626,7 +631,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
         add(
           'hand-written-call',
           match.index,
-          `A backend call written by hand with ${tool}${address === null ? '' : `: ${method} ${shorten(address, 70)}`}.`,
+          `A backend call written by hand with ${tool}${address === null ? '' : `: ${method} ${shorten(redactAddress(address), 70)}`}.`,
           known !== undefined
             ? say.knownCall(known)
             : say.unknownCall,
@@ -973,6 +978,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       nearIdenticalGroups: colourGroups.filter(group => group.members.length > 1).length,
     },
     ...(allowedOverrides.length > 0 ? { allowedOverrides } : {}),
+    ...(apiTools.size > 0 ? { apiTools: inOrder(apiTools) } : {}),
     sharedUses,
     builtByHand,
     buttons,
@@ -996,5 +1002,6 @@ export function scan(folder: string, sharedList: readonly SharedEntry[], options
     fromSharedList: detail.fromSharedList,
     colours: detail.colours,
     ...(detail.allowedOverrides === undefined ? {} : { allowedOverrides: detail.allowedOverrides }),
+    ...(detail.apiTools === undefined ? {} : { apiTools: detail.apiTools }),
   };
 }

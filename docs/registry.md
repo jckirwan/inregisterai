@@ -188,11 +188,11 @@ Search the shared list by what you need.
 |---|---|
 | `query` (string) | Words such as `download link`. Matches names, other names and purposes |
 
-The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), each with its settings, words, slots and events (so nobody opens a generated file to learn them), or the reason a name was left out on purpose. Behaviours, formatters, recipes and variant sets that fit are named too. A coded block that is registered on this registry and is not in the release is marked `registered here, not in the release`: a site built on the release cannot draw it. It never writes.
+The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), each with its settings, words, slots and events (so nobody opens a generated file to learn them), or the reason a name was left out on purpose. Behaviours, formatters, recipes and variant sets that fit are named too. [API and sign-in recipes](recipes.md#api-and-sign-in-recipes) that fit, by library or by plain need, are listed apart, with their kind. They are not blocks. A coded block that is registered on this registry and is not in the release is marked `registered here, not in the release`: a site built on the release cannot draw it. It never writes.
 
 ### `get`
 
-Read entries by name. Whatever `find` names, `get` gives. A behaviour comes with what it reads and raises, what it needs beside it, and one use taken from a composition. A formatter comes with its cases and one use. A name left out on purpose comes with what to use in its place. Where a formatter has the name of a block, as `list` does, both are given.
+Read entries by name. Whatever `find` names, `get` gives. A behaviour comes with what it reads and raises, what it needs beside it, and one use taken from a composition. A formatter comes with its cases and one use. A name left out on purpose comes with what to use in its place. An API or sign-in recipe comes with its purpose, its README, its files as text with where each goes in the site, and how to use it. The registry never runs that code. Where a formatter has the name of a block, as `list` does, both are given.
 
 | Input | |
 |---|---|
@@ -212,7 +212,7 @@ Hand over a change. It is checked first. A change that would add a problem is re
 | Input | What it is |
 |---|---|
 | `edits` | A list of small changes inside an existing page or composition. Each has `card`, `at` (an address from the outline, or `""` for the top list) and exactly one of `replace`, `before`, `after`, `append` (with `slot` for a block with several slots) or `remove: true` |
-| `cards` | Whole pages or compositions, new or replacing one of the same name. They must have `kind: "composition"`. A coded block cannot be registered here. A variant set is a card too, with `kind: "variants"` ([variants](variants.md)): it is written to `variants/<name>.json`, `find` lists it and `get` reads it. Only a set registered this way can be replaced |
+| `cards` | Whole pages or compositions, new or replacing one of the same name. They must have `kind: "composition"`. A coded block cannot be registered here. An API or sign-in recipe is refused: its code goes in the site. A variant set is a card too, with `kind: "variants"` ([variants](variants.md)): it is written to `variants/<name>.json`, `find` lists it and `get` reads it. Only a set registered this way can be replaced |
 | `removeCards` | Names of pages or compositions to remove |
 | `words` | `words[language][key] = text`. A new key needs its text in every language. `null` removes a key |
 | `remove` | `remove.words`: word keys to take out of every language at once. A key that does not exist, or that a page still uses, is refused. The check warns about a word nothing uses (IR214). `remove.assets`: fonts, icon sets and images to take out, by name. `remove.files`: stored files to take out, by sha256. One that is still used is refused: a font a brand draws in, an icon set a brand picks or an icon pins, an image a page shows, a file a font face or an image names. An asset from a released library and the base icon set cannot be removed. The check warns about an asset nothing uses (IR825) and a file nothing names (IR826) |

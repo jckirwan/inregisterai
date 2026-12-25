@@ -482,7 +482,7 @@ export function renderReport(detail: ScanDetail, extras: ReportExtras): string {
   <ul class="counts">
     ${tiles.map(([number, label, note]) => `<li class="count"><div class="count-number">${number}</div><div class="count-label">${label}</div><p class="count-note">${note}</p></li>`).join('\n    ')}
   </ul>
-  ${folderSection(extras)}${coverageSection(detail)}
+  ${folderSection(extras)}${coverageSection(detail)}${detail.apiTools === undefined ? '' : `\n  <p class="lede">Ways of reaching a backend seen: ${esc(detail.apiTools.join(', '))}.</p>`}
   ${buttonStrip(detail.buttons, words)}
   ${colourSection(detail, words)}
   ${copySection(detail)}

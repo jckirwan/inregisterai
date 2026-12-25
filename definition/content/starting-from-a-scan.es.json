@@ -34,7 +34,7 @@
       },
       "calls": {
         "name": "Llamadas al backend escritas a mano",
-        "home": "El contrato. Cada llamada se nombra una vez y una página la pide por su nombre."
+        "home": "El contrato. Cada llamada se nombra una vez y una página la pide por su nombre. Conservas tu herramienta de API y tu proveedor de inicio de sesión. Unas recetas conectan los más habituales. Las recetas de inicio de sesión se prueban con proveedores simulados, no reales."
       },
       "copies": {
         "name": "Probables copias",

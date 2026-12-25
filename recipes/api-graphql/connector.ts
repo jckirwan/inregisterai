@@ -1,0 +1,126 @@
+/**
+ * A GraphQL connector over plain fetch: one document for each call in the contract. Copy this file into the site.
+ * It keeps no answer. Every ask is a new request.
+ */
+
+/** How one call is asked for in GraphQL. */
+export interface GraphQLCall {
+  /** One operation: a query for a call that reads, a mutation for one that changes. */
+  readonly document: string;
+  /** Takes the call's answer out of `data`, in the shape the call card gives in `returns`. */
+  readonly pick: (data: Record<string, unknown>) => unknown;
+  /** Set it to take what came when some fields failed. Left out, any error refuses the whole answer. */
+  readonly partial?: boolean;
+}
+
+/** What the connector reads of a request. The contract's `ConnectorRequest` fits it. */
+export interface GraphQLRequest {
+  readonly name: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly input: Readonly<Record<string, unknown>>;
+  readonly signal?: AbortSignal;
+}
+
+export interface GraphQLOptions<R extends GraphQLRequest> {
+  /** The GraphQL address. */
+  readonly endpoint: string;
+  /** By call name. */
+  readonly calls: Readonly<Record<string, GraphQLCall>>;
+  /** The site's own fetch, such as one that adds a token. */
+  readonly fetch?: (url: string, init: RequestInit) => Promise<Response>;
+  readonly credentials?: RequestCredentials;
+  /** Sends the calls that have no document here, while a site moves over one call at a time. */
+  readonly otherwise?: (request: R) => Promise<unknown>;
+  /** For the site's logs. The server's error text is given here and never put on the thrown error. */
+  readonly onRefusal?: (call: string, status: number, errors: readonly unknown[]) => void;
+}
+
+/** A call that was refused. Its message holds nothing the server said, so it is safe to show. */
+export class GraphQLRefusal extends Error {
+  readonly call: string;
+  readonly status: number;
+  constructor(call: string, status: number) {
+    super(`The call "${call}" was refused with status ${status}.`);
+    this.name = 'GraphQLRefusal';
+    this.call = call;
+    this.status = status;
+  }
+}
+
+/** GraphQL gives an error no status. These are the codes many servers put in `extensions.code`. */
+const BY_CODE: ReadonlyMap<unknown, number> = new Map([
+  ['BAD_REQUEST', 400],
+  ['BAD_USER_INPUT', 400],
+  ['GRAPHQL_PARSE_FAILED', 400],
+  ['GRAPHQL_VALIDATION_FAILED', 400],
+  ['UNAUTHENTICATED', 401],
+  ['FORBIDDEN', 403],
+  ['NOT_FOUND', 404],
+]);
+
+/** The HTTP status when it says the call failed. With a success status: the first known code, or else 502. */
+function statusOf(response: Response, errors: readonly unknown[]): number {
+  if (!response.ok) return response.status;
+  for (const error of errors) {
+    const status = BY_CODE.get((error as { extensions?: { code?: unknown } } | null)?.extensions?.code);
+    if (status !== undefined) return status;
+  }
+  return 502;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const MEDIA_TYPES = new Set(['application/graphql-response+json', 'application/json']);
+
+/** The body, when it is JSON in one of the two media types of GraphQL over HTTP. */
+async function bodyOf(response: Response, signal: AbortSignal | undefined): Promise<Record<string, unknown> | undefined> {
+  const type = (response.headers.get('content-type') ?? '').split(';')[0] ?? '';
+  if (!MEDIA_TYPES.has(type.trim().toLowerCase())) return undefined;
+  try {
+    const body: unknown = await response.json();
+    return isRecord(body) ? body : undefined;
+  } catch {
+    signal?.throwIfAborted();
+    // The parser's own message can quote the body, so it is not passed on.
+    return undefined;
+  }
+}
+
+export function graphqlConnector<R extends GraphQLRequest = GraphQLRequest>(options: GraphQLOptions<R>): (request: R) => Promise<unknown> {
+  const send = options.fetch ?? ((url: string, init: RequestInit) => fetch(url, init));
+  return async request => {
+    const call = Object.hasOwn(options.calls, request.name) ? options.calls[request.name] : undefined;
+    if (call === undefined) {
+      if (options.otherwise !== undefined) return options.otherwise(request);
+      throw new Error(`The call "${request.name}" has no GraphQL document. Add it to "calls".`);
+    }
+    const headers = new Headers({ ...request.headers });
+    headers.set('accept', 'application/graphql-response+json, application/json;q=0.9');
+    headers.set('content-type', 'application/json');
+    // Always POST, whatever the card's method: a document and its variables do not belong in an address.
+    const response = await send(options.endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ query: call.document, variables: request.input }),
+      ...(options.credentials === undefined ? {} : { credentials: options.credentials }),
+      ...(request.signal === undefined ? {} : { signal: request.signal }),
+    });
+    const body = await bodyOf(response, request.signal);
+    const said = body?.['errors'] ?? [];
+    const errors: readonly unknown[] = Array.isArray(said) ? said : [said];
+    const data = body?.['data'];
+    const refuse = (): never => {
+      const status = statusOf(response, errors);
+      options.onRefusal?.(request.name, status, errors);
+      throw new GraphQLRefusal(request.name, status);
+    };
+    if (!response.ok || (errors.length > 0 && call.partial !== true) || !isRecord(data)) return refuse();
+    // With partial data, a root field that failed is null. When all of them are, nothing came.
+    if (errors.length > 0 && Object.values(data).every(value => value === null)) return refuse();
+    try {
+      return call.pick(data);
+    } catch {
+      return refuse();
+    }
+  };
+}

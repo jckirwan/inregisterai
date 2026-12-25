@@ -28,7 +28,7 @@ bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [
 | `--config <file>` | The settings file. Without it, the scanner looks for `drift-scan.config.json` in the folder, then in the current folder |
 | `--preset <name>` | `inregister`, `generic-react`, or the path of a preset JSON file. It wins over the preset the settings file names |
 | `--copy-threshold <0-1>` | How alike two pieces of code must be to count as a likely copy. The default is 0.35 |
-| `--definition <dir>` | The definition to check the app against. It makes the advice exact: the closest brand setting for a colour, the contract call for a hand-written request. It also runs the definition's own check and prints the result |
+| `--definition <dir>` | The definition to check the app against. It makes the advice exact: the closest brand setting for a colour, the contract call for a hand-written request. Run from the InRegisterAi repository, it also runs the definition's own check and prints the result |
 | `--report <file.html>` | Write only the health report, to this file. Without it, a plain scan writes `drift-scan/index.html`, `drift-scan/findings.md` and `drift-scan/findings.json` in the current folder |
 | `--no-report` | Write no files. Not with `--report` |
 | `--json` | Print the whole result as JSON instead of text. No report is written unless `--report` is given. See [The JSON output](#the-json-output) |
@@ -43,7 +43,7 @@ bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [
 Which preset is used:
 
 1. With a settings file, or `--preset`, the preset it names. A settings file that names none uses `generic-react`.
-2. Otherwise, with `--definition`, or when `generated/registry/shared-list.json` exists in the current folder, the `inregister` preset. It needs the shared list. It looks in the current folder and beside the definition, runs `generate` if that is to hand, and otherwise reads the cards of the definition folder (its blocks, compositions, pages, library and `registerFrom` folders), so `--definition` alone is enough.
+2. Otherwise, with `--definition`, or when `generated/registry/shared-list.json` exists in the current folder, the `inregister` preset. It needs the shared list. It looks in the current folder and beside the definition, and otherwise reads the cards of the definition folder (its blocks, compositions, pages, library and `registerFrom` folders), so `--definition` alone is enough.
 3. Otherwise `generic-react`, with nothing set as shared. The scan says so on its first line.
 
 Try it on the made-up app in `apps/messy-app`:
@@ -257,6 +257,7 @@ Two settings make that kind steadier for a ratchet. `copies.minWords` is the sma
 | `fromSharedList` | Of the controls and sections on screen, the share that come from the shared list, from 0 to 1 |
 | `colours` | `distinct` colours typed in, and `nearIdenticalGroups` of near-identical ones |
 | `allowedOverrides[]` | Host rules the settings file keeps on purpose: `file`, `line`, `selector` and `reason`. Left out when there are none |
+| `apiTools[]` | The tools seen reaching a backend, such as `axios` or `RTK Query`. Left out when none is seen |
 
 See also [accessibility](accessibility.md) for the gate that measures the blocks themselves.
 
@@ -284,6 +285,16 @@ A file ending the scanner has no reader for (Pug, Haml and Slim, FreeMarker and 
 ### Coverage
 
 `findings.json` has a `coverage` object, `findings.md` has a "What was read" section, and the report and the text output say the same. It lists the files read by ecosystem, the files read with low confidence (a tag that could not be read, template syntax that was never closed, markup with no readable tag), and the files not read at all, each with a reason. A count of zero in a listed file is not a clean result.
+
+## How the code reaches its backend
+
+The report has one line, such as `Ways of reaching a backend seen: axios, TanStack Query.` It comes from imports and a few plain uses: RTK Query, Redux thunks, Apollo Client, urql, graphql-request, axios, TanStack Query, SWR, ofetch, Pinia stores that fetch, Inertia, Laravel, the Sanctum cookie call, the WordPress REST API and sign-in libraries. For Laravel, a `composer.json` in the scanned folder or the one above is read, and only the names under its `require`. The line adds no finding and changes no count.
+
+Vue files are read whole, so a `fetch` or `axios` call in `<script>` is reported like any other.
+
+A finding never holds a name and password in an address, a value in its query or after its `#`, or a part of a path that looks like a key (a long mix of letters and numbers that is not a slug). Each is written as `...`, and the names stay.
+
+A scan reads files. It runs nothing from the project it reads.
 
 ## Scan a codebase that is not InRegisterAi
 

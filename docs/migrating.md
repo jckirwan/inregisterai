@@ -1,6 +1,41 @@
 # Migrating from a scan
 
-You have scanned an app and want to try InRegisterAi. Two tools in `packages/migrate` use the scan's `findings.json` to get you started. They are separate from the scanner on purpose ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)). A third, `capture`, reads the running site instead of the scan: see [Start from the rendered site](#start-from-the-rendered-site).
+You have scanned an app and want to try InRegisterAi. The tool in `packages/migrate` uses the scan's `findings.json` and your source to get you started: with one command, or one step at a time. It is separate from the scanner on purpose ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md), [0097](decisions/0097-migration-may-change-a-site-after-one-yes.md)). Its `capture` command reads the running site instead of the scan: see [Start from the rendered site](#start-from-the-rendered-site).
+
+## Two steps
+
+In your site's own folder, with Node 22 or later. You need no copy of this repository to run them.
+
+```sh
+npx @inregisterai/scan src
+npx @inregisterai/migrate
+```
+
+The second command finds `drift-scan/findings.json`. It says what to run if it is missing or older than your source. Then it works on a copy of your files, so you see everything before anything changes:
+
+1. **Draft.** A definition made from your scan and your token files, written beside your site as `<site>-inregister`. It is never written over.
+2. **Fix.** Findings with one right answer, such as a typed colour that one of your settings holds. A colour in a file that calls `createTheme` is left alone, since MUI computes with it.
+3. **Swap.** shadcn/ui and MUI components whose every prop maps to a recipe's atom.
+
+The run makes only the changes it is sure of. On a real site most library uses are still left for you or an AI tool.
+
+It prints a plan of under 40 lines and writes the whole diff to `drift-scan/plan.diff`. In a terminal it asks once. With no terminal it changes nothing unless you add `--yes`. It will not write over uncommitted work, or in a folder that is not in git, unless you add `--allow-dirty`. After writing, it scans again, checks that the fixed findings are gone, and writes `drift-scan/left-to-do.md`: what is left, by file, ready for an AI tool with the `migrate-finding` prompt.
+
+**Drawing the new elements.** An `ir-` element with nothing registered is an empty box. When your site has no runtime, the plan says what it will add, and the same yes does it:
+
+1. It adds `@inregister/release` (on npm, `@inregisterai/release`, at one exact version) with your own package manager, found by your lockfile. It does not run a shell. In a workspace the lockfile above your site changes, and the plan names it. Yarn is asked its version after your yes, since Yarn 1 and later ones take other flags. If it does not answer with a version that can be told to run no install scripts, nothing is installed, and the run prints the command for you.
+2. It writes `src/inregister/`: a `mount` file that loads `ir-atoms.css` and the brand, and imports and defines only the atoms your screens now use; `brands.css`, written by the release from the draft brand; and, for TypeScript, the element types.
+3. It adds the import to your app's entry when the entry is certain: a Vite app with one module script in `index.html`, or Create React App's `src/index`. Otherwise it shows the line, and the elements stay empty until you add it.
+
+The brand's settings sit in the `inregister` cascade layer, so a custom property your own CSS declares under the same name stays yours.
+
+If the install fails, or you pass `--no-install`, the swaps are held back, the run names `package.json` and the lockfile if they were changed, the other fixes are still made, and `left-to-do.md` lists the steps. A site that already imports the release itself is left as it is. `--swap` makes the change before the site is ready. `--release-package <tarball>` installs a release you packed yourself, such as a build that is not on npm.
+
+Two limits. A site that draws on a server, such as one on Next.js, keeps its components, and the release is not added to it. An atom draws its own elements when it wakes, and React throws away a part of the page that changed before it took over. Waiting for the page is not enough, since React takes over what is inside a `Suspense` boundary later. The other fixes are still made, and `--swap` does not change this. And the mounted brand is one look: it does not follow your own dark mode.
+
+**What the run trusts.** Nothing of your site's is run before you say yes. It writes only inside your site, never through a link, and finds `git` and your package manager outside your site's folders. After the yes, your package manager runs with your site's own settings for it, and runs no install scripts. The second scan uses the scanner installed in your site, or fetches the one version this release of migrate names into a folder of its own, where your site's npm settings are not read. If it cannot be fetched, your changes stay, and the run says how to make the scan.
+
+The rest of this page is each step on its own. It runs from a copy of this repository, or as `npx @inregisterai/migrate <command>`.
 
 Scan first, with finding keys:
 
@@ -88,17 +123,40 @@ The draft is built on the product's release, so `find` and `get` on it see the r
 
 | In the draft | Comes from |
 |---|---|
+| `brands/draft.css`, the starter part | Every setting the release's blocks read that the site does not give, from a starter: InRegisterAi's sample brand whose page colour is nearest the site's, as the release carries it (`library/starter/`). They are under a comment that says so. Fonts are the system's. Where the site gives an action colour, the parts that used the sample's follow it. In a shadcn theme, `--muted`, `--accent` and `--secondary` are fills, so their `--color-` aliases are not taken for the brand settings of those names, which colour words. The check then judges the whole brand: a value it refuses is moved until it passes, a starter value before one of the site's, and the page colour never. Each move is written beside its setting, and the command names each of the site's values that moved. So a draft brand passes with nothing done by hand |
 | `brands/draft.css` | The app's own token CSS (`--tokens`, or the `tokens.css` paths of `drift-scan.config.json`). A local `@import` in a token file is followed, once for each file, and the draft lists every file it read. Where the site names its colours as most themes do (`--foreground`, `--background`, `--primary`, `--muted-foreground`, `--border`, `--destructive`, `--card`, `--popover`, `--ring`), the draft sets the matching brand setting from it and lists each one as a comment line, so you can delete it. A setting the site already sets is never overridden. Colours typed in with no name are listed, commented out, for you to name |
 | `inregister.json` | The manifest, naming the release's library as `library` |
 | `words/en.json` | Words typed into screens, with keys like `invite-modal.send-invite`. Words the scan cut short are read back in full from the source. Words that cannot be read back exactly, such as words with a value in the middle, are left out |
 | `blocks/` | Empty. The shared library's exports (`--library`, or the config's package entries and the folders its `shared.importSources` name: a relative path, an alias from the tsconfig, or `@/` and `~/` for `src/`) are matched with `find` against the release's shared list, or `--against` a definition. A match uses the shared block. Everything else goes on the to-do list, because a card that points at a React component can never pass the check |
 | `compositions/` | One composition for each file where the scan found an overlay, key handling or local state done by hand, never a new coded block. A hand-built overlay becomes an `overlay` with the handles `window` and `title` and the `dismiss` and `trap-focus` behaviours. State held by hand becomes a value under `local`. Behaviours the scan saw with no overlay to hold them, and values formatted in code (the content layer's formatters are not built yet), go on the to-do list as `behaviour` and `format` items |
-| `contract/calls.json` | RTK Query endpoints in the source, and calls the scan found written by hand. When the scan kept no address for a call, it is read again from the call's line in the source; a call whose address is held in a name goes on the to-do list (code `call`) with the reason |
+| `contract/calls.json` | RTK Query endpoints, calls on axios and ofetch instances and `@wordpress/api-fetch`, and calls the scan found written by hand: each with its method, its path and what fills the blanks in the path. See [How a site reaches its backend](#how-a-site-reaches-its-backend). When the scan kept no address for a call, it is read again from the call's line in the source; a call that cannot be read with certainty goes on the to-do list with the reason |
 | `TODO.md`, `todo.json` (`swap` items) | With `--recipes recipes`, the shadcn/ui and MUI components the site imports (`@/components/ui/*`, any alias, and `@mui/material`) are matched to the recipe that stands in for each, from the `matches` in every `recipe.json`, and listed as `swap` items, most uses first. A use no recipe covers is listed too. Nothing is rewritten, and no number from either library is read: a site's own theme is its own |
 | `brands/draft.css` (MUI theme) | The values a site gives `createTheme` or `extendTheme` (`palette` colours, `typography.fontFamily` and `fontSize`, `shape.borderRadius`) are read from its own source into brand settings, in a section that says where each came from. Only literals the site wrote are read: a variable or a call is skipped, a dark theme is left out, and MUI's defaults are never filled in. A setting the token files already give stays. A value under a floor (words under 4.5 to 1 on the page or a raised surface, an edge under 3 to 1, body text under 14px) is raised to the nearest value that passes, and the draft and the command name each one |
-| `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), and each hand-written call that could not be drafted (code `call`), most findings first. Each item points at real findings |
+| `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), each hand-written call that could not be drafted (code `call`), and each way the site reaches its backend (code `api`), most findings first. Each item points at real findings, and an `api` item at places in the source |
 
-The draft will not pass the check yet. The to-do list is the way there.
+The brand passes the check. The rest of the draft may not yet: the to-do list is the way there.
+
+## How a site reaches its backend
+
+The draft reads the site's imports and calls, and puts one `api` item on the to-do list for each recipe that applies:
+
+| Seen | Recipe |
+|---|---|
+| RTK Query | `api-rtk-query` |
+| Redux thunks (`createAsyncThunk`, `redux-thunk`) | `api-redux` |
+| Apollo Client | `api-apollo` |
+| urql, graphql-request, a GraphQL document or a `/graphql` address | `api-graphql` |
+| TanStack Query, SWR, ofetch and `$fetch` | `api-query-functions` |
+| axios | `api-axios` |
+| Pinia stores that fetch | `api-vue` |
+| Inertia, `laravel-vite-plugin`, the Sanctum cookie call, or a `composer.json` (in the folder or the one above) that requires `laravel/framework` | `api-laravel` |
+| The WordPress REST API (`/wp-json/`, `rest_route=`, `@wordpress/api-fetch`, `wpapi`) | `api-wordpress` |
+| MSAL, next-auth, OpenID Connect libraries | `sign-in-oidc` |
+| passport-saml and other SAML libraries | `sign-in-saml` |
+
+Only what is certain goes into the contract. A call whose method or address is not written out, an address joined to a value with `+`, and an endpoint that runs its own function are listed with the reason. So are query values and body fields, because their types are not known. GraphQL operations are listed as reads and writes, and are not written into the contract yet. When the site names one backend address, the item says to give it to `createClient` as `baseUrl`. When it names more than one, those calls are listed, to be added as APIs in `contract/apis.json`.
+
+No header, token or password is copied from the source. A call whose address carries a name and a password, or a part that looks like a key, is left out of the contract.
 
 ## Fix what has one right answer
 
@@ -123,11 +181,33 @@ Everything else is listed as left alone, with the reason, and stays in the repor
 ### Swap a library component for its atom
 
 ```sh
-bun packages/migrate/src/cli.ts swap <project> --recipes recipes          # a dry run
-bun packages/migrate/src/cli.ts swap <project> --recipes recipes --write
+bun packages/migrate/src/cli.ts swap <project>          # a dry run
+bun packages/migrate/src/cli.ts swap <project> --write
 ```
 
-A use of a shadcn/ui or MUI component becomes the recipe's atom when every prop on it maps. The mapping is data: the `swap` rule of a match in `recipes/*/recipe.json` (see [recipes](recipes.md#the-swap-rule)), so a new recipe adds one with no change in code. Today a button's `variant`, `size` and `disabled` map, and its words become `label`. MUI's `Stack` becomes `ir-stack`, or `ir-row` when `direction="row"`: `alignItems` becomes `align`, `justifyContent` becomes `spread` (a row only), and `spacing={n}` becomes `gap`. The gap is read from the site's own theme: the `spacing` it gives `createTheme`, times n, then the brand space step of that size (`--space-N` in the files given with `--brand`). A site that sets no spacing, or a size no step measures (a Stack with no `spacing` is a gap of 0px, which the atom must be given as a step), is left alone, and MUI's default of 8px is never assumed. `Box` and `Grid` are named in the recipes only so they are left alone with a reason. A use with a class (`className`, `cn()`), `sx`, `style`, a spread, a parent with `asChild` (it hands the element props the recipe does not know), a handler such as `onClick`, or a value the recipe does not name is left alone, and the command says why. Those stay as findings for the scan. A word typed into a child is written as a JSON string, never raw, and a library import nothing else uses is taken out.
+A use of a shadcn/ui or MUI component becomes the recipe's atom when every prop on it maps. The mapping is data: the `swap` rule of a match in `recipes/*/recipe.json` (see [recipes](recipes.md#the-swap-rule)), so a new recipe adds one with no change in code.
+
+Today these have a rule:
+
+- shadcn/ui: `Accordion`, `Avatar`, `Badge`, `Button`, `Card`, `Checkbox`, `Input`, `Label`, `Progress`, `Separator`, `Switch`, `Textarea`, `Toggle`.
+- MUI: `Accordion`, `Avatar`, `Button`, `Card`, `Checkbox`, `Divider`, `LinearProgress`, `Stack`, `Switch`, `TextField`, `Typography`.
+
+A component made of parts moves whole or not at all. Some are named only so they stay with a reason, such as dialogs, menus, tabs, alerts, `Box` and `Grid`.
+
+MUI's `Stack` becomes `ir-stack`, or `ir-row` when `direction="row"`: `alignItems` becomes `align`, `justifyContent` becomes `spread` (a row only), and `spacing={n}` becomes `gap`. The gap is read from the site's own theme: the `spacing` it gives `createTheme`, times n, then the brand space step of that size (`--space-N` in the files given with `--brand`). A site that sets no spacing, or a size no step measures (a Stack with no `spacing` is a gap of 0px, which the atom must be given as a step), is left alone, and MUI's default of 8px is never assumed.
+
+A use with a class (`className`, `cn()`), `sx`, `style`, a spread, or a value the recipe does not name is left alone, and the command says why. So is one whose swap would change what it does:
+
+- Its parent hands it props of its own: `asChild`, a `Slot`, shadcn's `FormControl`, a trigger or close wrapper, a prop that takes an element, or a MUI `Tooltip`, button group or transition.
+- A shadcn `Separator` that does not say `decorative={false}`: it is decoration, and `ir-divider` is announced.
+- A MUI `Divider` whose file does not show it stands in no list, since in a list or menu it is a list item.
+- MUI `Typography` takes the colour around it and `ir-text` does not. It moves when its `color` maps, or when everything around it in the file is a plain element with no class or colour.
+- A `CardTitle` the site's own `components/ui/card` draws as a heading, or one whose file cannot be read.
+- A `Card`, `Stack` or `Accordion` that holds content with a look of its own. The atoms' reset reaches what is inside an atom ([0076](decisions/0076-the-stylesheet-asks-for-one-mark-above-an-element.md)), so it would take the content's margin, padding and border. It moves when it holds only words, atoms, plain elements, and, in a shadcn site, Tailwind classes the reset does not touch, such as `flex` and `gap-2`. A component of the site's own inside, or `{children}`, keeps it.
+- Anything on a site that draws on a server: one with Next.js, Gatsby, Astro, Remix, React Router's framework, TanStack Start or Vike, or one that calls `hydrateRoot` or draws to a string or a stream itself.
+- A click handler moves to the atom's `onpress` only as an arrow that takes nothing, such as `onClick={() => close()}`, and only on a site with React 19. Any handler that may read the event stays.
+
+A shadcn `Button` with no `type` sends the form it is in, so its `ir-button` says `submits`. Those stay as findings for the scan. A word typed into a child is written as a JSON string, never raw, and a library import nothing else uses is taken out.
 
 With `--recipes`, `draft` also lists each `useState` that holds an open or selected value beside a library component as a `state` item, with a drafted key (the file's name and the value's name). The key is for a person to confirm and register as UI-only state; nothing is written to the site.
 
