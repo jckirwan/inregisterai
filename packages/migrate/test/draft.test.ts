@@ -151,7 +151,7 @@ describe('draftDefinition on a small project', () => {
   const out = join(temp(), 'draft');
   const result = draftDefinition(findings, { project, out });
   test('writes brand, words, blocks, contract and a to-do list', () => {
-    expect(readFileSync(join(out, 'brands', 'draft.css'), 'utf8')).toContain('--brand-blue: #2447F9;');
+    expect(readFileSync(join(out, 'brands', 'draft.css'), 'utf8')).toContain('--site-brand-blue: #2447F9;');
     expect(readFileSync(join(out, 'brands', 'draft.css'), 'utf8')).toContain('/* --palette-draft-1: #123456; 1 finding */');
     expect(JSON.parse(readFileSync(join(out, 'words', 'en.json'), 'utf8'))).toEqual({ 'app.hello-there': 'Hello there' });
     expect(existsSync(join(out, 'atoms', 'gizmo.json'))).toBe(false);

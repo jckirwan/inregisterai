@@ -19,7 +19,7 @@ import { bundledRecipes } from './recipes-folder.ts';
 
 const USAGE = [
   'Usage:',
-  '  migrate [--yes] [--allow-dirty] [--swap] [--no-install] [--release-package <tarball>] [--out <folder>] [--recipes <folder>]    after npx @inregisterai/scan src',
+  '  migrate [--yes] [--allow-dirty] [--swap] [--no-install] [--release-package <tarball>] [--registry <address>] [--out <folder>] [--recipes <folder>]    after npx @inregisterai/scan src',
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate swap <project folder> [--recipes <folder>] [--brand <css>] [--write]',
@@ -215,6 +215,7 @@ async function runAll(): Promise<void> {
     swapAnyway: on.has('--swap'),
     noInstall: on.has('--no-install'),
     ...spread('releasePackage', one('--release-package')),
+    ...spread('registry', one('--registry')),
     ...(terminal ? { ask } : {}),
   });
 }

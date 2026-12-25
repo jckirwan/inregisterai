@@ -183,7 +183,7 @@ describe('the entry', () => {
 
   test('an entry with only the import is in the diff too', async () => {
     const root = site();
-    expect((await run(root, { yes: false })).text).toContain('Would change 2 files:');
+    expect((await run(root, { yes: false })).text).toContain('Would change 3 files:');
     expect(read(root, 'drift-scan/plan.diff')).toContain("+++ b/src/main.tsx\n@@ -1,2 +1,3 @@\n+import './inregister/mount';\n");
   });
 

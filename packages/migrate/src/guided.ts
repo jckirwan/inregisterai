@@ -5,6 +5,8 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
+import { readTokenFiles, siteName } from './brand.ts';
+import { connectFiles, withSiteSettings } from './connect.ts';
 import { draftDefinition } from './draft-definition.ts';
 import type { DraftResult } from './draft-definition.ts';
 import { importLineFor, PLAIN_TAG } from './codemods.ts';
@@ -14,14 +16,14 @@ import { leftToDo } from './left-to-do.ts';
 import { libraryUsesIn, matchUses, readMatches } from './libraries.ts';
 import type { RecipeMatch } from './libraries.ts';
 import { unifiedDiff } from './line-diff.ts';
-import { filesUnder, findReleases, importSourceFolders, isCss, isInside, isSource, projectFile, ProjectError, readProjectConfig } from './project.ts';
+import { filesUnder, findReleases, importSourceFolders, isCss, isInside, isSource, projectFile, ProjectError, readProjectConfig, tokenFiles } from './project.ts';
 import type { ProjectConfig } from './project.ts';
 import { drawable, findTokenFiles, holdsFiles, readSite, rescan, SCAN_VERSION, uncommitted } from './site.ts';
 import type { Site } from './site.ts';
 import { planSwaps, reactMajor } from './swap.ts';
 import { serverFramework } from './server-drawn.ts';
 import { canWrite, plain, reasonOf, writeInside } from './safe.ts';
-import { brandStylesheet, installRelease, mountTargets, planMount, watchInstall, writeMount } from './mount.ts';
+import { brandStylesheet, canFollow, installRelease, mountTargets, planMount, registryAddress, watchInstall, writeMount } from './mount.ts';
 import type { Mount, MountPlan } from './mount.ts';
 import type { SwapLeft } from './swap.ts';
 
@@ -38,6 +40,8 @@ export interface GuidedOptions {
   readonly noInstall?: boolean;
   /** A release tarball or folder to install, in place of the one on npm. */
   readonly releasePackage?: string;
+  /** A registry the mount follows the brand from, as a plain origin. */
+  readonly registry?: string;
   /** Asks the one question. Left out when there is no terminal. */
   readonly ask?: (question: string) => Promise<string>;
   readonly say?: (line: string) => void;
@@ -63,6 +67,8 @@ interface Plan extends Changes {
   readonly noMount?: string;
   /** The changes when the runtime is not added after all. */
   readonly without: Changes;
+  /** The settings this run connects to the brand, and those that stay. Empty when the site gets no brand stylesheet. */
+  readonly connect: { readonly added: readonly string[]; readonly held: number; readonly joined: number; readonly left: readonly { name: string; reason: string }[] };
   readonly swapLeft: readonly SwapLeft[];
   /** shadcn/ui and MUI imports with no rule to rewrite them, by file. */
   readonly noRule: readonly { file: string; name: string; recipe?: string }[];
@@ -114,6 +120,7 @@ function draftInto(site: Site, options: GuidedOptions, scratch: string, out: str
     ...(tokens.length === 0 ? {} : { tokens: tokens.map(path => join(pristine, relative(site.root, path))) }),
     ...(releases.length === 1 ? { libraryRelease: releases[0]! } : {}),
     name: `Draft of ${basename(site.root)}`,
+    readers: site.root,
   });
 }
 
@@ -151,6 +158,9 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   const findings = { ...site.findings, findings: site.findings.findings.filter(f => !(f.kind === 'typed-in-colour' && themed.has(f.file))) };
   const fix = planFixes(findings, { project: copy, ...(tokenCopies.length === 0 ? {} : { tokens: tokenCopies }), ...controls(config) });
   writeFixes(copy, fix);
+  // The site's settings that would read the brand. Written only in the plan that loads the brand stylesheet.
+  const sheets = readTokenFiles(tokenFiles(copy, tokenCopies, config)).read.filter(path => isInside(copy, path));
+  const connect = connectFiles(sheets, root);
 
   // Then the swaps, on the files as the fixes left them.
   const matches = readMatches(options.recipes);
@@ -171,9 +181,10 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   restore();
 
   /** The changes when the site can draw what `draws` says it can. */
-  const withSwaps = (draws: (tag: string) => boolean): Changes => {
+  const withSwaps = (draws: (tag: string) => boolean, connects = false): Changes => {
     const ready = matches.map(match => (options.swapAnyway === true || tagsOf(match).every(draws) ? match : (({ swap: _, ...rest }) => rest)(match)));
     writeFixes(source, planSwaps(source, ready, context));
+    if (connects) for (const edit of connect.edits) writeFileSync(edit.path, edit.after);
     const after = read();
     const moved = new Map<string, number>();
     for (const [path, text] of after) added(fixed.get(path) ?? '', text, moved);
@@ -190,9 +201,20 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
 
   // A site that cannot draw what would move is given the runtime, when that can be done.
   const atoms = [...all.keys()].filter(tag => !can(tag)).map(tag => tag.replace(/^ir-/, ''));
-  const mounting: MountPlan = options.noInstall === true ? atoms.length > 0 ? { why: 'You asked for nothing to be installed.' } : {} : planMount(root, atoms, options.releasePackage === undefined ? {} : { releasePackage: options.releasePackage });
+  const connects = connect.added.length > 0;
+  const wants = atoms.length > 0 || connects || options.registry !== undefined;
+  const mounting: MountPlan =
+    options.noInstall === true
+      ? wants
+        ? { why: 'You asked for nothing to be installed.' }
+        : {}
+      : planMount(root, atoms, {
+          connect: connects,
+          ...(options.releasePackage === undefined ? {} : { releasePackage: options.releasePackage }),
+          ...(options.registry === undefined ? {} : { registry: options.registry }),
+        });
   const without = withSwaps(can);
-  const chosen = mounting.mount === undefined ? without : withSwaps(tag => can(tag) || mounting.mount!.atoms.includes(tag.replace(/^ir-/, '')));
+  const chosen = mounting.mount === undefined ? without : withSwaps(tag => can(tag) || mounting.mount!.atoms.includes(tag.replace(/^ir-/, '')), true);
   const at = (file: string): string => (site.scanned === '' ? file : `${site.scanned}/${file}`);
   writeFixes(source, everything);
   const noRule = matchUses(filesUnder(source, isSource).flatMap(path => libraryUsesIn(at(relative(source, path).split('\\').join('/')), readFileSync(path, 'utf8'))), matches)
@@ -204,6 +226,12 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
     changed: withEntry(chosen.changed, mounting.mount?.entry),
     fix,
     without,
+    connect: {
+      added: mounting.mount === undefined ? [] : connect.added,
+      held: mounting.mount === undefined ? connect.added.length : 0,
+      joined: draft.connect.joined.filter(name => connect.added.includes(name)).length,
+      left: connect.left,
+    },
     ...(mounting.mount === undefined ? (mounting.why === undefined ? {} : { noMount: mounting.why }) : { mount: mounting.mount }),
     swapLeft: everything.leftUses.map(l => ({ ...l, file: at(l.file) })),
     noRule,
@@ -221,14 +249,29 @@ function withEntry(changed: Changes['changed'], entry: Mount['entry']): Changes[
 function mountSummary(mount: Mount): string[] {
   const lines = [''];
   if (mount.install !== undefined) lines.push(`Would add ${mount.install.spec} with ${mount.install.manager}, to ${mount.install.files.join(' and ')}. It uses this site's own ${mount.install.manager} settings, and runs no install scripts.`);
-  lines.push(`Would write ${mount.folder}/: it imports and defines ${mount.atoms.map(a => `ir-${a}`).join(', ')}, and holds the brand's stylesheet.`);
+  const atoms = mount.atoms.length === 0 ? "it holds the brand's stylesheet and loads it" : `it imports and defines ${mount.atoms.map(a => `ir-${a}`).join(', ')}, and holds the brand's stylesheet`;
+  lines.push(`Would write ${mount.folder}/: ${atoms}.`);
+  if (mount.registry !== '') lines.push(`It would follow the brand of ${mount.registry}.`);
   if (mount.entry !== undefined) lines.push(`Would add to ${mount.entry.file}:`, ...mount.entry.added.map(line => `  ${line}`));
-  if (mount.byHand.length > 0) lines.push('Your entry is not certain. Add this yourself, or the new elements are empty boxes:', ...mount.byHand.map(line => `  ${line}`));
+  if (mount.byHand.length > 0) lines.push(mount.atoms.length === 0 ? 'Your entry is not certain. Add this yourself, first of its imports, or the brand is not loaded:' : 'Your entry is not certain. Add this yourself, or the new elements are empty boxes:', ...mount.byHand.map(line => `  ${line}`));
   return lines;
 }
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 const list = (counts: ReadonlyMap<string, number>): string => [...counts].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([tag, n]) => `${n} to ${tag}`).join(', ');
+
+/** What happens to the site's own settings, in two or three lines. */
+function connectSummary({ added, held, joined, left }: Plan['connect']): string[] {
+  if (added.length === 0 && held === 0 && left.length === 0) return [];
+  const reasons = new Map<string, number>();
+  for (const one of left) reasons.set(one.reason, (reasons.get(one.reason) ?? 0) + 1);
+  const lines = [''];
+  if (held > 0) lines.push(`${plural(held, 'setting')} of your own could read the brand, and ${held === 1 ? 'is' : 'are'} not connected, since the release is not added.`);
+  if (added.length > 0)
+    lines.push(`Would connect ${plural(added.length, 'setting')} of your own to the brand, with today's value as the fallback. ${joined} of them ${joined === 1 ? 'is' : 'are'} joined to a product setting.`);
+  if (left.length > 0) lines.push(`${plural(left.length, 'setting stays', 'settings stay')} as ${left.length === 1 ? 'it is' : 'they are'}: ${[...reasons].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([reason, n]) => `${n} ${reason}`).join('; ')}.`);
+  return lines;
+}
 
 /** The plan on screen, always under 40 lines. */
 function summary(site: Site, result: Plan, writesDraft: boolean, out: string): string[] {
@@ -240,6 +283,7 @@ function summary(site: Site, result: Plan, writesDraft: boolean, out: string): s
     if (result.changed.length > 10) lines.push(`  and ${result.changed.length - 10} more, all in drift-scan/plan.diff`);
   }
   const fixed = result.fix.changes.reduce((n, c) => n + c.findings.length, 0);
+  lines.push(...connectSummary(result.connect));
   lines.push('', `Library components that move to atoms: ${total(result.moved)}${result.moved.size === 0 ? '' : ` (${list(result.moved)})`}.`, `Findings with one right answer, which would be fixed: ${fixed}.`);
   if (result.empty > 0) lines.push(`Warning: ${plural(result.empty, 'of these draws', 'of these draw')} nothing. They are empty boxes until the site has the release. drift-scan/left-to-do.md says how.`);
   if (total(result.held) > 0) lines.push(`Held back: ${plural(total(result.held), 'use')} (${list(result.held)}). The site cannot draw them yet, and they would be empty boxes. See drift-scan/left-to-do.md.`);
@@ -259,17 +303,25 @@ function summary(site: Site, result: Plan, writesDraft: boolean, out: string): s
 }
 
 /** The one question, saying what yes does. */
-const question = (files: number, draft: boolean): string =>
-  files === 0 ? 'Write the draft definition? Your site is not changed. [y/N] ' : `Change ${plural(files, 'file')}${draft ? ' and write the draft definition' : ''}? [y/N] `;
+const question = (files: number, draft: boolean, mounts: boolean): string =>
+  files === 0 ? (mounts ? 'Write the files listed above? [y/N] ' : 'Write the draft definition? Your site is not changed. [y/N] ') : `Change ${plural(files, 'file')}${draft ? ' and write the draft definition' : ''}? [y/N] `;
 
 /** The draft brand the site's stylesheet is written from: the person's own draft when there is one and it is whole, else a fresh one. */
 function brandFor(site: Site, options: GuidedOptions, scratch: string, out: string): string {
   const own = join(out, 'brands', 'draft.css');
   // A draft made before the release was there has no starter, so it cannot be a whole brand.
-  if (existsSync(own) && readFileSync(own, 'utf8').includes('Starter: not from your site.')) return readFileSync(own, 'utf8');
+  if (existsSync(own) && readFileSync(own, 'utf8').includes('Starter: not from your site.')) return withSiteNames(site, options, readFileSync(own, 'utf8'));
   const fresh = join(scratch, 'brand-draft');
   draftInto(site, options, scratch, fresh);
   return readFileSync(join(fresh, 'brands', 'draft.css'), 'utf8');
+}
+
+/** A kept draft brand, with a line for each connected name it does not hold yet. */
+function withSiteNames(site: Site, options: GuidedOptions, brand: string): string {
+  const config = readProjectConfig(site.root);
+  const tokens = config.tokenCss.length > 0 ? [] : findTokenFiles(site.root);
+  const sheets = readTokenFiles(tokenFiles(site.root, tokens, config)).read.filter(path => isInside(site.root, path));
+  return withSiteSettings(brand, connectFiles(sheets, site.root)).css;
 }
 
 /** Runs the whole migration. Answers with the exit code. */
@@ -278,6 +330,7 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
   const say = (line: string): void => print(plain(line));
   const root = resolve(options.root);
   const site = readSite(root);
+  if (options.registry !== undefined) options = { ...options, registry: registryAddress(options.registry) };
   const out = resolve(options.out ?? join(dirname(root), `${basename(root)}-inregister`));
   if (isInside(root, out)) throw new ProjectError(`The draft must not be written inside the site (${root}). Choose another folder with --out.`);
   const writesDraft = !holdsFiles(out);
@@ -301,7 +354,7 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     writeInside(root, join(reports, 'plan.diff'), result.changed.map(one => unifiedDiff(one.file, one.before, one.after)).join(''));
     todo(site.findings);
 
-    if (result.changed.length === 0 && !writesDraft) {
+    if (result.changed.length === 0 && !writesDraft && result.mount === undefined) {
       say('Nothing to change. What is left is in drift-scan/left-to-do.md.');
       return 0;
     }
@@ -318,7 +371,7 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
         say('This is not a terminal, so nothing was changed. Run again with --yes to make the changes.');
         return 0;
       }
-      if (!/^y(es)?$/i.test((await options.ask(question(result.changed.length, writesDraft))).trim())) {
+      if (!/^y(es)?$/i.test((await options.ask(question(result.changed.length, writesDraft, result.mount !== undefined))).trim())) {
         say('Nothing was changed.');
         return 0;
       }
@@ -344,14 +397,17 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
           altered = watchInstall(root, mount.install);
           installRelease(root, mount.install);
         }
-        if (!mount.again || !existsSync(join(root, mount.folder, 'brands.css'))) brand = brandStylesheet(root, brandFor(site, options, scratch, out), scratch);
+        // An earlier run's stylesheet is kept, unless it lacks a name this run connects.
+        const sheet = join(root, mount.folder, 'brands.css');
+        const held = mount.again && existsSync(sheet) ? readFileSync(sheet, 'utf8') : undefined;
+        if (held === undefined || result.connect.added.some(name => !held.includes(`${siteName(name)}:`))) brand = brandStylesheet(root, brandFor(site, options, scratch, out), scratch);
       } catch (error) {
         say(`The release could not be added: ${reasonOf(error)}`);
         sayAltered();
         const { empty } = result.without;
         say(empty > 0 ? `You asked for --swap, so ${plural(empty, 'use')} still ${empty === 1 ? 'moves' : 'move'}, and will be an empty box until the site has the release. drift-scan/left-to-do.md says how.` : 'Swaps are held back. The other fixes are made.');
         const { mount: _mount, ...rest } = result;
-        result = { ...rest, ...result.without };
+        result = { ...rest, ...result.without, connect: { ...rest.connect, added: [] } };
       }
     }
     const paths = stillAsPlanned(result.changed);
@@ -359,11 +415,23 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     if (result.mount !== undefined) {
       writeMount(root, result.mount, brand, scratch);
       say(`Wrote ${result.mount.folder}/${result.mount.entry === undefined ? '' : ` and added its import to ${result.mount.entry.file}`}.`);
+      if (result.mount.registry !== '' && !canFollow(root)) say(`The release this site has cannot follow a registry yet, so ${result.mount.registry} was not written. Update the release, then run this again with --registry.`);
       if (result.mount.byHand.length > 0) for (const line of ['Add this yourself, or the new elements are empty boxes:', ...result.mount.byHand.map(one => `  ${one}`)]) say(line);
     }
     if (writesDraft) {
       draftInto(site, options, scratch, out);
       say(`Wrote the draft definition to ${out}.`);
+    } else if (result.connect.added.length > 0) {
+      // The registry gets the draft, so a kept one must hold the new names too.
+      const own = join(out, 'brands', 'draft.css');
+      if (existsSync(own)) {
+        const before = readFileSync(own, 'utf8');
+        const after = withSiteNames(site, options, before);
+        if (after !== before) {
+          writeInside(out, own, after);
+          say(`Added the site's own names to ${own}.`);
+        }
+      }
     }
     if (paths.length === 0) {
       todo(site.findings);

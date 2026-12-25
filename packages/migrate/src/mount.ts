@@ -43,6 +43,8 @@ export interface Mount {
   readonly atoms: readonly string[];
   /** True when the folder is there already, from an earlier run. Its brand stylesheet is kept. */
   readonly again: boolean;
+  /** The registry the brand is followed from. Empty until one is given. */
+  readonly registry: string;
 }
 
 /** Why there is no mount, in words for the plan. Undefined `why` means the site needs none. */
@@ -51,7 +53,29 @@ export type MountPlan = { readonly mount: Mount } | { readonly mount?: undefined
 export interface MountOptions {
   /** A release tarball or folder to install, in place of the one on npm. */
   readonly releasePackage?: string;
+  /** The site has settings to connect to the brand, so it needs the brand stylesheet even with no atom. */
+  readonly connect?: boolean;
+  /** A registry's address, as `registryAddress` gives it. */
+  readonly registry?: string;
 }
+
+/** A registry is a plain origin: https, or http on this machine. It is written into the site's code, so nothing else passes. */
+export function registryAddress(given: string): string {
+  const refuse = (): never => {
+    throw new ProjectError('--registry must be a plain address such as https://registry.example.com, or http://localhost:8787, with no path, name or password.');
+  };
+  if (!/^https?:\/\/(\[[0-9a-f:]+\]|[a-z0-9.-]+)(:\d+)?\/?$/i.test(given)) return refuse();
+  let url: URL;
+  try {
+    url = new URL(given);
+  } catch {
+    return refuse();
+  }
+  if (url.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return refuse();
+  return url.origin;
+}
+
+const ADDRESS = /^const REGISTRY(?:: string)? = '([^'\\\n]*)';$/m;
 
 type Pack = { dependencies?: Record<string, string>; devDependencies?: Record<string, string>; packageManager?: string };
 
@@ -132,7 +156,7 @@ const imported = (text: string): string[] => [...text.matchAll(/release\/blocks\
  * A site that mounts the release itself, in any way, is left as it is.
  */
 export function planMount(root: string, atoms: readonly string[], options: MountOptions = {}): MountPlan {
-  if (atoms.length === 0) return {};
+  if (atoms.length === 0 && options.connect !== true && options.registry === undefined) return {};
   const pack = readPackage(root);
   if (pack === undefined) return { why: 'There is no package.json here to add the release to.' };
   const deps = { ...pack.dependencies, ...pack.devDependencies };
@@ -158,6 +182,10 @@ export function planMount(root: string, atoms: readonly string[], options: Mount
   const define = `${folder}/${framework === 'next' ? `define.${typescript ? 'ts' : 'js'}` : main.slice(folder.length + 1)}`;
   const already = again && existsSync(join(root, define)) ? imported(readText(root, define)) : [];
   const all = [...new Set([...already, ...atoms])].sort();
+  const written = again ? ADDRESS.exec(readText(root, main))?.[1] : undefined;
+  // Nothing new to add to an earlier run's folder.
+  if (atoms.length === 0 && options.connect !== true && (options.registry === undefined || written === options.registry)) return {};
+  const registry = options.registry ?? (written === undefined || written === '' ? '' : registryAddress(written));
 
   const file = entryFile(root, framework);
   const line = (from: string): string => (framework === 'next' ? `import InRegisterAiMount from '${specifier(from, main)}';` : `import '${specifier(from, main)}';`);
@@ -175,29 +203,47 @@ export function planMount(root: string, atoms: readonly string[], options: Mount
   if (entry === undefined && !own.some(path => holds(readFileSync(path, 'utf8'))))
     byHand = framework === 'next' ? [`import InRegisterAiMount from '<path to>/${main.replace(/\.[jt]sx$/, '')}';`, '<InRegisterAiMount />   (in your root layout, or in _app for the pages router)'] : [`import './${main.slice(src === '' ? 0 : src.length + 1).replace(/\.[jt]s$/, '')}';   (in your app's entry${src === '' ? '' : `, in ${src}/`})`];
 
-  return { mount: { folder, framework, typescript, ...(install === undefined ? {} : { install }), ...(entry === undefined ? {} : { entry }), byHand, atoms: all, again } };
+  return { mount: { folder, framework, typescript, ...(install === undefined ? {} : { install }), ...(entry === undefined ? {} : { entry }), byHand, atoms: all, again, registry } };
+}
+
+/** Whether the release the site has can follow a registry's brand. One that is not installed yet is the newest. */
+export function canFollow(root: string): boolean {
+  const release = installedRelease(root);
+  if (release === undefined) return true;
+  const core = join(release, 'web', 'core.js');
+  return existsSync(core) && /\bfollowBrand\b/.test(readFileSync(core, 'utf8'));
 }
 
 /** The files of the mount folder, by name. The brand stylesheet is written beside them, by the release's own generator. */
-export function mountFiles(mount: Mount): Map<string, string> {
-  const about = `${OURS} It puts the InRegisterAi atoms your screens use on the page.\n// Run migrate again to add more. The brand is brands.css, written from the draft definition.\n`;
-  const define = [
-    `import { blockTag, registeredBlocks } from '${PACKAGE}/core';`,
-    ...mount.atoms.map(atom => `import '${PACKAGE}/blocks/${atom}';`),
-    '',
-    'for (const [name, element] of registeredBlocks()) if (!customElements.get(blockTag(name))) customElements.define(blockTag(name), element);',
-    '',
-  ].join('\n');
-  const styles = `import '${PACKAGE}/ir-atoms.css';\nimport './brands.css';\n`;
+export function mountFiles(mount: Mount, follows = true): Map<string, string> {
+  const atoms = mount.atoms.length > 0;
+  const about = `${OURS} It ${atoms ? 'puts the InRegisterAi atoms your screens use on the page' : "loads the brand your site's settings are read from"}.\n// Run migrate again to add more. The brand is brands.css, written from the draft definition.\n`;
+  const imports = mount.atoms.map(atom => `import '${PACKAGE}/blocks/${atom}';`);
+  const defining = 'for (const [name, element] of registeredBlocks()) if (!customElements.get(blockTag(name))) customElements.define(blockTag(name), element);';
+  const styles = `${atoms ? `import '${PACKAGE}/ir-atoms.css';\n` : ''}import './brands.css';\n`;
+  const constant = follows ? `\n// The registry the brand is followed from. While it is empty, brands.css is all there is.\nconst REGISTRY${mount.typescript ? ': string' : ''} = '${mount.registry}';\n` : '';
   const end = mount.typescript ? 'ts' : 'js';
-  if (mount.framework !== 'next') return new Map([[`mount.${end}`, `${about}${styles}${define}`]]);
-  return new Map([
+  if (mount.framework !== 'next') {
+    const names = [...(atoms ? ['blockTag'] : []), ...(follows ? ['followBrand'] : []), ...(atoms ? ['registeredBlocks'] : [])];
+    const core = names.length === 0 ? '' : `import { ${names.join(', ')} } from '${PACKAGE}/core';\n`;
+    const define = atoms ? `${imports.join('\n')}\n\n${defining}\n` : '';
+    const follow = follows ? `${constant}if (REGISTRY !== '' && typeof window !== 'undefined') followBrand(REGISTRY);\n` : '';
+    return new Map([[`mount.${end}`, `${about}${styles}${core}${define}${follow}`]]);
+  }
+  const effect = [
+    ...(atoms ? ["    void import('./define');"] : []),
+    ...(follows ? [`    if (REGISTRY !== '') void import('${PACKAGE}/core').then(({ followBrand }) => followBrand(REGISTRY));`] : []),
+  ];
+  const react = effect.length === 0 ? '' : "import { useEffect } from 'react';\n";
+  const body = effect.length === 0 ? '' : `  useEffect(() => {\n${effect.join('\n')}\n  }, []);\n`;
+  const files = new Map([
     [
       `mount.${end}x`,
-      `${about}'use client';\n\nimport { useEffect } from 'react';\n${styles}\n/** Atoms are custom elements, so they are defined in the browser, once React has taken over the page. */\nexport default function InRegisterAiMount()${mount.typescript ? ': null' : ''} {\n  useEffect(() => {\n    void import('./define');\n  }, []);\n  return null;\n}\n`,
+      `${about}'use client';\n\n${react}${styles}${constant}\n/** Atoms are custom elements, so they are defined in the browser, once React has taken over the page. */\nexport default function InRegisterAiMount()${mount.typescript ? ': null' : ''} {\n${body}  return null;\n}\n`,
     ],
-    [`define.${end}`, `${about}${define}`],
   ]);
+  if (atoms) files.set(`define.${end}`, `${about}import { blockTag, registeredBlocks } from '${PACKAGE}/core';\n${imports.join('\n')}\n\n${defining}\n`);
+  return files;
 }
 
 /** One exact version, and no install script of any package: the release has none, and this run does not start the others. */
@@ -254,8 +300,8 @@ export function watchInstall(root: string, install: NonNullable<Mount['install']
 
 /**
  * The brand stylesheet, written by the installed release's own generator from the draft's brand, so it is of the release the
- * site draws with. The settings at `:root` go in the `inregister` layer: a custom property the site declares under the same
- * name is then the site's, and nothing here changes what the site's own styles draw.
+ * site draws with. Every block of settings goes in the `inregister` layer: a custom property the site declares under the
+ * same name is then the site's, and nothing here changes what the site's own styles draw.
  */
 export function brandStylesheet(root: string, brandCss: string, scratch: string): string {
   const release = installedRelease(root);
@@ -279,7 +325,7 @@ export function brandStylesheet(root: string, brandCss: string, scratch: string)
     const said = `${(error as { stdout?: Buffer }).stdout?.toString() ?? ''}${(error as { stderr?: Buffer }).stderr?.toString() ?? ''}`;
     throw new ProjectError(`The brand stylesheet could not be written. ${said.split('\n').filter(Boolean).slice(0, 3).join(' ')}`);
   }
-  const css = readFileSync(join(out, 'web', 'brands.css'), 'utf8').replace(/^:root, :host \{\n[\s\S]*?\n\}$/m, block => `@layer inregister {\n${block}\n}`);
+  const css = readFileSync(join(out, 'web', 'brands.css'), 'utf8').replace(/^:root(?:, :host|:not\(\[data-brand\]\),\n[^{]*) \{\n[\s\S]*?\n\}$/gm, block => `@layer inregister {\n${block}\n}`);
   const types = join(out, 'web', 'jsx.d.ts');
   // A yes or no setting is typed as the attribute's words. In JSX a bare `disabled` is `true`, which the element takes too.
   writeFileSync(join(scratch, 'elements.d.ts'), existsSync(types) ? readFileSync(types, 'utf8').replaceAll("?: 'true' | 'false';", "?: boolean | 'true' | 'false';") : '');
@@ -289,7 +335,7 @@ export function brandStylesheet(root: string, brandCss: string, scratch: string)
 /** Writes the folder. The entry is one of the run's planned changes. `scratch` holds what `brandStylesheet` left there. */
 export function writeMount(root: string, mount: Mount, brand: string | undefined, scratch: string): void {
   const at = (name: string): string => join(root, mount.folder, name);
-  for (const [name, text] of mountFiles(mount)) writeInside(root, at(name), text);
+  for (const [name, text] of mountFiles(mount, canFollow(root))) writeInside(root, at(name), text);
   if (brand !== undefined) {
     writeInside(root, at('brands.css'), brand);
     const types = readFileSync(join(scratch, 'elements.d.ts'), 'utf8');

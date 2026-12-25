@@ -42,11 +42,11 @@ export function readSite(root: string): Site {
   return { root, scanned, findings: { folder: read.folder, findings } };
 }
 
-/** CSS files that name the site's own settings in `:root`, for a site whose scan config does not list them. */
+/** CSS files that name the site's own settings in `:root` or `@theme`, for a site whose scan config does not list them. */
 export function findTokenFiles(root: string): string[] {
   return filesUnder(root, isCss)
     .filter(notVendor(root))
-    .filter(path => !/(^|[\\/])(ir-atoms|brands|blocks|tailwind)\.css$/.test(path) && /:root\b[^{}]*\{[^}]*--[\w-]+\s*:/.test(readFileSync(path, 'utf8')));
+    .filter(path => !/(^|[\\/])(ir-atoms|brands|blocks|tailwind)\.css$/.test(path) && /(:root|@theme)\b[^{}]*\{[^}]*--[\w-]+\s*:/.test(readFileSync(path, 'utf8')));
 }
 
 /**

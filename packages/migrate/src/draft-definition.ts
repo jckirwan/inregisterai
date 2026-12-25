@@ -5,7 +5,8 @@ import { loadDefinition, resolveToken } from '../../definition/src/index.ts';
 import { sharedList } from '../../generate/src/web.ts';
 import type { SharedList } from '../../generate/src/find.ts';
 import type { Mapped } from './brand.ts';
-import { draftBrand, mapCommonNames, readTokenFiles, typedColours, withoutFills } from './brand.ts';
+import { COMMON_NAMES, draftBrand, mapCommonNames, readTokenFiles, stillNeeded, typedColours, withoutFills } from './brand.ts';
+import { connectFiles, withSiteSettings } from './connect.ts';
 import { librarySharedList, matchCards, readLibrary } from './cards.ts';
 import type { CardDraft } from './cards.ts';
 import { composeTodo, draftCompositions } from './compose.ts';
@@ -43,6 +44,8 @@ export interface DraftOptions {
   /** A recipes folder (`recipes/` of this repository, or a release's). With it, shadcn/ui and MUI components the site imports are matched to recipes and listed on the to-do list. */
   readonly recipes?: string;
   readonly name?: string;
+  /** The folder whose files may read the site's settings. Default: the project. */
+  readonly readers?: string;
 }
 
 export interface DraftResult {
@@ -77,6 +80,8 @@ export interface DraftResult {
   readonly todo: readonly TodoItem[];
   /** Compositions drafted from overlays, key handling and local state the scan found. */
   readonly compositions: readonly CompositionDraft[];
+  /** The site's names the brand holds as `--site-*`, those joined to a product setting, and why others were left. */
+  readonly connect: { readonly names: readonly string[]; readonly joined: readonly string[]; readonly left: readonly { name: string; reason: string }[] };
 }
 
 function write(file: string, text: string): void {
@@ -113,7 +118,11 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   const sofar = Object.fromEntries([...read.tokens, ...mapped.map(m => [m.setting, m.value] as const), ...floored.settings.map(s => [s.setting, s.value] as const)]);
   const starter = library === undefined ? undefined : readStarter(library, resolveToken('--color-surface', sofar, {}));
   const added = starter === undefined ? [] : starterSettings(starter, own);
-  const brand = draftBrand(read.tokens, typedColours(file), read.read, project, mapped, floored.settings, floored.raised, starter === undefined ? undefined : { id: starter.id, settings: added });
+  // The site's own colours, corners, fonts and shadows go in as --site-*, and are then not copied in under their own names.
+  const connect = connectFiles(files.read.filter(path => isInside(project, path)), resolve(options.readers ?? project));
+  const product = new Set([...Object.keys(starter?.tokens ?? {}), ...COMMON_NAMES.map(([setting]) => setting)]);
+  const raw = stillNeeded(read.tokens, new Set(connect.connected.map(one => one.name)), product, [...mapped, ...floored.settings].map(one => one.value));
+  const brand = draftBrand(raw, typedColours(file), read.read, project, mapped, floored.settings, floored.raised, starter === undefined ? undefined : { id: starter.id, settings: added });
   write(join(out, 'brands', 'draft.css'), brand);
   write(join(out, 'brands', 'shared.css'), '/* Settings every brand shares. */\n');
 
@@ -163,6 +172,11 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   // A whole brand is held to the floors: what the check refuses in it is moved, and said.
   const moved = starter === undefined ? [] : holdToTheCheck(out, starter, own);
 
+  // Added last, so a name is joined to a product setting by the value the check left there.
+  const brandFile = join(out, 'brands', 'draft.css');
+  const sited = withSiteSettings(readFileSync(brandFile, 'utf8'), connect);
+  write(brandFile, sited.css);
+
   // The check is the only rulebook. Its refusals are the to-do list.
   const problems = check(loadDefinition(out));
   // shadcn/ui and MUI components the site uses, and the recipe that stands in for each. The mapping is the recipes' own matches.
@@ -192,6 +206,7 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
     swaps: swaps.length,
     todo,
     compositions,
+    connect: { names: connect.connected.map(one => one.name), joined: sited.joined, left: connect.left },
   };
 }
 
