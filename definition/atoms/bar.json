@@ -2,12 +2,17 @@
   "name": "bar",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge.",
+  "purpose": "A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It is on the page's surface with a line, unless surface names another and edge is none. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge.",
   "aliases": ["sticky-header", "sticky-bar", "action-bar"],
   "targets": { "web": "../../packages/web/src/blocks/bar.ts" },
   "control": "self",
   "props": {
     "stick?": "top | bottom",
+    "edge?": {
+      "enum": ["line", "none"],
+      "description": "Whether a rule divides the bar from the page. The default is line."
+    },
+    "surface?": "scale:surface",
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"
