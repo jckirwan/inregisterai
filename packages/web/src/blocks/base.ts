@@ -175,8 +175,9 @@ export abstract class IrBlock extends ElementBase {
    * is taken off and given again, so it reaches the block.
    */
   #upgrade(): void {
-    for (const name of (this.constructor as unknown as BlockClass).observedAttributes ?? []) {
-      if (!Object.hasOwn(this, name) || !(name in (Object.getPrototypeOf(this) as object))) continue;
+    // What sits on the element is a few names at most, and its settings are many, so the few are gone through.
+    for (const name of Object.keys(this)) {
+      if (!(this.constructor as unknown as BlockClass).observedAttributes?.includes(name) || !(name in (Object.getPrototypeOf(this) as object))) continue;
       const self = this as unknown as Record<string, unknown>;
       const value = self[name];
       delete self[name];
