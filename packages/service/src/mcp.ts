@@ -10,7 +10,7 @@ import { print, printDefault, ownValue } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 import { unknownPart } from './registry.ts';
 import type { Change, Registry } from './registry.ts';
-import { migrationSteps } from './migrate.ts';
+import { migrationSteps, screenSteps } from './migrate.ts';
 import { formatPart } from './parts.ts';
 import { formatCodeRecipe, formatCodeRecipes } from './code-recipes.ts';
 import { formatRecipe, formatRecipes, matchLine } from './recipes.ts';
@@ -216,6 +216,19 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       }),
     },
     async args => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: migrationSteps(args) } }] }),
+  );
+
+  server.registerPrompt(
+    'migrate-screen',
+    {
+      title: 'Move one screen',
+      description: 'Moves one file of a migration work list (left-to-do.md) into the definition: find, get the recipe, register, swap the file over, scan again.',
+      argsSchema: z.object({
+        file: z.string(),
+        parts: z.string().describe('The lines under the file in left-to-do.md'),
+      }),
+    },
+    async args => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: screenSteps(args) } }] }),
   );
 
   // A caller who has not shown the key can look, and cannot change anything.
