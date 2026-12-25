@@ -94,7 +94,10 @@ export class IrTextField extends IrBlock {
   }
 
   set value(next: string | null | undefined) {
-    if (this.#input !== undefined) this.#input.value = next ?? '';
+    if (this.#input !== undefined) {
+      this.#input.value = next ?? '';
+      this.#lift();
+    }
     // Set before the input is made, as React does on the first draw, it is the value to start with.
     else if (next === null || next === undefined) this.removeAttribute('value');
     else this.setAttribute('value', next);
@@ -167,7 +170,6 @@ export class IrTextField extends IrBlock {
     this.#label.className = `ir:font-ir-body ${own[0] === '' ? 'ir:text-ir-size-small' : ''} ${own[1] === '' ? 'ir:font-medium' : ''} ir:text-ir-ink ${own.join(' ')} ${this.looks(['tracking'])}`.replace(/\s+/g, ' ').trim();
     if (unseen) this.#label.className = 'ir:sr-only';
     this.#floating = inside && !unseen;
-    this.#lift();
     this.pass(this.#input, 'list', this.getAttribute('suggestions'));
     // A placeholder is a short example in the empty field, never its name: the label is (issue 228).
     this.pass(this.#input, 'placeholder', this.getAttribute('placeholder'));
@@ -177,6 +179,8 @@ export class IrTextField extends IrBlock {
       this.#applied = value;
       if (value !== null) this.#input.value = value;
     }
+    // After the value is in, so a label inside the field never sits on words the page gave (issue 375).
+    this.#lift();
     this.#input.name = this.getAttribute('name') ?? '';
     this.#input.required = this.flag('required');
     this.#input.classList.toggle('ir:row-start-2', expands);

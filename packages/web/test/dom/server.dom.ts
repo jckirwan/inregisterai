@@ -60,8 +60,13 @@ const listBundle = { ...bundle, contract: { ...(bundle['contract'] as Record<str
 const filtered = renderPageToHtml({ definition: listBundle as never, page: 'list-page', address: '?q=sea+view' });
 const unfiltered = renderPageToHtml({ definition: listBundle as never, page: 'list-page' });
 
+// A label inside its field is drawn raised over words the server knows (issue 375).
+const namePage = { name: 'name-page', level: 'page', kind: 'composition', route: '/name', purpose: 'Test page.', composition: [{ use: 'text-field', props: { name: 'name', labelplace: 'inside', value: { $bind: 'content.title' } }, text: { label: 'Name' } }] };
+const nameHtml = renderPageToHtml({ definition: { ...bundle, entries: { ...bundle.entries, [namePage.name]: namePage } } as never, page: 'name-page', content: { title: 'Ada' } });
+
 console.log(
   JSON.stringify({
+    insideLabelRaised: /<label[^>]*ir:top-0[^>]*>Name<\/label>/.test(nameHtml),
     addressDrawn: filtered.includes('sea view') && !unfiltered.includes('sea view'),
     iconDrawn: iconHtml.includes('<path') && iconHtml.includes('M1 2h3'),
     hasTitle: html.includes('<h1') && html.includes('The wall'),
