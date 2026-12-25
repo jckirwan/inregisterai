@@ -65,6 +65,12 @@ const page = {
       },
     },
     {
+      use: 'listbox-select',
+      props: { labelplace: 'inside' },
+      text: { label: 'Vegetable', placeholder: 'Pick one' },
+      slots: { options: ['leek', 'kale'].map(value => ({ use: 'option', props: { value }, text: { label: value } })) },
+    },
+    {
       use: 'toggle-group',
       text: { label: 'Alignment' },
       on: { pick: { action: 'align', args: { key: { $bind: 'event.key' }, index: { $bind: 'event.index' } } } },
@@ -200,6 +206,14 @@ seen['arrows'] = { select: trigger.querySelectorAll('[data-ir-icon]').length };
 const plain = [...target.querySelectorAll<HTMLButtonElement>('ir-toggle-button > button')].find(one => one.textContent?.trim() === 'Plain');
 const ticked = [...target.querySelectorAll<HTMLButtonElement>('ir-toggle-button > button')].find(one => one.textContent?.trim() === 'Left');
 seen['ticks'] = { plain: plain?.querySelectorAll('[data-ir-icon]').length, left: ticked?.querySelectorAll('[data-ir-icon]').length, plainPressed: plain?.getAttribute('aria-pressed') };
+
+// With its label inside: resting until something is picked, then raised.
+const selectNamed = (words: string): HTMLElement => [...target.querySelectorAll<HTMLElement>('ir-stack')].find(one => one.firstElementChild?.textContent?.trim() === words) as HTMLElement;
+const inside = selectNamed('Vegetable');
+const resting = inside.getAttribute('look');
+(inside.querySelector('[role=option]') as HTMLElement).click();
+await tick();
+seen['inside'] = { resting, raised: inside.getAttribute('look'), above: selectNamed('Fruit').getAttribute('look') };
 
 // The toggle group.
 const group = target.querySelector('ir-toggle-group [role=group], [role=group][aria-label=Alignment]') as HTMLElement;

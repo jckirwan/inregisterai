@@ -7,7 +7,8 @@
   "targets": { "web": "../../packages/web/src/blocks/select.ts" },
   "control": "select",
   "alsoMakes": {
-    "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those."
+    "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those.",
+    "label": "With labelplace inside, the label sits in the select's own box and lifts with what is picked, so the select makes and keeps the two together (0053). A field-label is a separate element above it."
   },
   "props": {
     "field": {
@@ -23,9 +24,19 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
-    "maxwidth?": "scale:maxwidth"
+    "maxwidth?": "scale:maxwidth",
+    "labelplace?": {
+      "enum": ["inside"],
+      "description": "Draws the label word in the select's own box, as a text field with labelplace inside does: it rests while the placeholder is picked and lifts onto the border once there is a choice. It is then the select's name, so use no field-label for it. Left out, name the select with a field-label above it."
+    }
   },
   "together": [
+    { "if": "labelplace", "needs": "label", "why": "There must be words to place inside." },
+    {
+      "if": "label",
+      "needs": "labelplace",
+      "why": "A select draws its label only inside its box. Above it, use a field-label."
+    },
     {
       "if": "density",
       "refuses": "tap",
@@ -36,6 +47,11 @@
   "children": "free",
   "events": { "change": { "value": "string" } },
   "text": {
+    "label": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the select, drawn inside its box. Only with labelplace inside."
+    },
     "placeholder": {
       "shape": "plain",
       "required": false,

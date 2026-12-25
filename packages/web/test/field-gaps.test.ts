@@ -75,3 +75,35 @@ describe('the mark on a required field', () => {
     await page.close();
   });
 });
+
+/** Whether a label is up on the edge of its control: its middle is above the control's text. */
+const raised = (page: Page, label: string, control: string): Promise<boolean> =>
+  page.evaluate(([label, control]) => {
+    const a = document.querySelector(label!)!.getBoundingClientRect();
+    const b = document.querySelector(control!)!.getBoundingClientRect();
+    return a.top + a.height / 2 < b.top + b.height / 4;
+  }, [label, control]);
+
+describe('a select with its label inside', () => {
+  test('rests while nothing is picked and rises with a value', async () => {
+    const page = await open();
+    expect(await raised(page, '#unpicked label', '#unpicked select')).toBe(false);
+    expect(await raised(page, '#picked label', '#picked select')).toBe(true);
+    expect(await raised(page, '#plain label', '#plain select')).toBe(true);
+    await page.selectOption('#unpicked select', 'nz');
+    await page.locator('#unpicked select').blur();
+    expect(await raised(page, '#unpicked label', '#unpicked select')).toBe(true);
+    await expect(page.getByRole('combobox', { name: 'Country', exact: true }).count()).resolves.toBe(1);
+    await page.close();
+  });
+
+  test('the two stack looks place a name on a button', async () => {
+    const page = await open();
+    expect(await raised(page, '#resting-stack-name > *', '#resting-stack button')).toBe(false);
+    expect(await raised(page, '#raised-stack-name > *', '#raised-stack button')).toBe(true);
+    const words = (id: string): Promise<string> => page.$eval(`#${id} button span`, element => getComputedStyle(element).opacity);
+    expect(await words('resting-stack')).toBe('0');
+    expect(await words('raised-stack')).toBe('1');
+    await page.close();
+  });
+});

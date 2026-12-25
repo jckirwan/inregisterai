@@ -19,7 +19,7 @@ const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options', 'notices', 'sections'] as const;
+const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options', 'notices', 'sections', 'label-resting', 'label-raised'] as const;
 
 /**
  * The notices look (0055): the stack holds short notes, such as a toast's, fixed in the bottom corner at the reading end of the
@@ -65,6 +65,15 @@ const OPTION_ROWS = [
  */
 const SECTIONS = 'ir:gap-(--section-gap) ir:[&>ir-heading+*]:mt-[calc(var(--section-heading-gap)-var(--section-gap))]';
 
+/**
+ * The two label looks (0055): the first thing placed is a name drawn over the box of the control after it, as a label inside
+ * a text field is. Resting, it stands where the control's words are and they are not seen, though they are still read; raised,
+ * it sits on the control's edge. The name takes no press. Every value is a brand setting.
+ */
+const NAMED = 'ir:relative ir:[&>ir-text:first-child]:absolute ir:[&>ir-text:first-child]:z-10 ir:[&>ir-text:first-child]:pointer-events-none ir:[&>ir-text:first-child]:start-[calc(var(--field-padding-inline)+var(--field-border-width))] ir:[&>ir-text:first-child]:-translate-y-1/2 ir:[&>ir-text:first-child]:origin-left ir:[&>ir-text:first-child>*]:text-ir-size-body!';
+const RESTING = `${NAMED} ir:[&>ir-text:first-child]:top-[calc(var(--field-height)/2)] ir:[&>ir-text:first-child>*]:text-ir-muted! ir:[&>ir-button>button>span:first-child]:opacity-0`;
+const RAISED = `${NAMED} ir:[&>ir-text:first-child]:top-0 ir:[&>ir-text:first-child]:scale-75 ir:[&>ir-text:first-child]:bg-ir-surface ir:[&>ir-text:first-child]:px-ir-1`;
+
 const SIDE = 'ir:h-full ir:w-full ir:max-w-(--sidebar-width) ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
 
 /** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
@@ -79,6 +88,8 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   options: OPTION_ROWS,
   notices: NOTICES,
   sections: SECTIONS,
+  'label-resting': RESTING,
+  'label-raised': RAISED,
 };
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `height`, `padding`, `paddinginline`, `paddingblock`, `wash`. Slot: `items` (its children). */

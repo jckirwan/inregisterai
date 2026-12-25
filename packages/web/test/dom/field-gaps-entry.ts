@@ -19,4 +19,16 @@ document.body.append(
   make('ir-field-label', 'named', { text: 'Country', for: 'country', required: 'true' }),
 );
 
+const select = (id: string, settings: Record<string, string>): HTMLElement => {
+  const element = make('ir-select', id, { field: `${id}-field`, name: id, labelplace: 'inside', ...settings });
+  for (const [value, label] of [['nz', 'New Zealand'], ['au', 'Australia']]) element.append(make('ir-option', `${id}-${value}`, { value: value ?? '', label: label ?? '' }));
+  return element;
+};
+document.body.append(select('unpicked', { label: 'Country', placeholder: 'Choose one' }), select('picked', { label: 'Region', placeholder: 'Choose one', value: 'au' }), select('plain', { label: 'Island' }));
+for (const [id, resting] of [['resting-stack', 'label-resting'], ['raised-stack', 'label-raised']] as const) {
+  const stack = make('ir-stack', id, { look: resting, gap: '0' });
+  stack.append(make('ir-text', `${id}-name`, { text: 'Fruit' }), make('ir-button', `${id}-button`, { label: 'Pick a fruit', emphasis: 'secondary', fieldheight: 'true' }));
+  document.body.append(stack);
+}
+
 setTimeout(() => (document.body.dataset.ready = 'true'), 0);

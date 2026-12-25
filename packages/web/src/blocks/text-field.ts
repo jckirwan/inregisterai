@@ -1,6 +1,6 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_CLASSES, markRequired, typedFace, wireControl } from './field.ts';
+import { FIELD_CLASSES, floatingLabel, markRequired, typedFace, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 
 /** Room at the end of a field that opens a list, so typed words never run under its arrow. */
@@ -109,9 +109,7 @@ export class IrTextField extends IrBlock {
     const input = this.#input;
     if (label === undefined || input === undefined || !this.#floating) return;
     const lifted = document.activeElement === input || input.value !== '';
-    label.className = `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-[calc(var(--field-padding-inline)+var(--field-border-width))] ir:-translate-y-1/2 ir:text-ir-size-body ${this.looks(['tracking'])} ${
-      lifted ? 'ir:top-0 ir:scale-75 ir:bg-ir-surface ir:px-ir-1 ir:text-ir-ink' : 'ir:top-[calc(var(--field-height)/2)] ir:text-ir-muted'
-    }`;
+    label.className = `${floatingLabel(lifted)} ${this.looks(['tracking'])}`;
   }
 
   protected override update(): void {

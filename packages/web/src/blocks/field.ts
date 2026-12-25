@@ -14,6 +14,14 @@ export function labelId(field: string): string {
 }
 
 /**
+ * A label inside its field's own box (0063): it rests in the field, and lifts onto the border once the field has words.
+ * The same look for a typed field and a select, so the two stand beside each other.
+ */
+export function floatingLabel(lifted: boolean): string {
+  return `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-[calc(var(--field-padding-inline)+var(--field-border-width))] ir:-translate-y-1/2 ir:text-ir-size-body ${lifted ? 'ir:top-0 ir:scale-75 ir:bg-ir-surface ir:px-ir-1 ir:text-ir-ink' : 'ir:top-[calc(var(--field-height)/2)] ir:text-ir-muted'}`;
+}
+
+/**
  * Puts the brand's required mark at the end of a label's words, or takes it away. The span holds no text and is hidden from a
  * screen reader, so the label's name stays its words; the control itself says it is required. The stylesheet draws the mark.
  */

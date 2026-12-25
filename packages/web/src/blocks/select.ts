@@ -1,19 +1,21 @@
 import { reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
-import { FIELD_CLASSES, IrField } from './field.ts';
+import { FIELD_CLASSES, IrField, floatingLabel, markRequired } from './field.ts';
 import { OPTION_CHANGED, nativeOptions } from './options.ts';
 
 /**
  * `ir-select`: pick one from a list. Props: `field`, `name`, `value`, `required`, `maxwidth`. Slot: `options` (`option` blocks).
- * Text slot: `placeholder`. Event: `change` with `{ value }`.
+ * Text slots: `label`, `placeholder`. Event: `change` with `{ value }`.
  *
  * `placeholder` is drawn as a first choice with no value that cannot be picked, so the select shows it until a person picks.
  * `maxwidth`, a step of the brand's maxwidth scale, stops the select short of its row (issue 228).
+ * With `labelplace: inside` and a `label`, it draws its own label in its box, as a text field does: resting while the
+ * placeholder is picked, and lifted onto the border once there is a choice.
  *
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace'] as const;
 
   declare field: string;
   declare name: string;
@@ -28,10 +30,12 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     // With nothing picked it shows its first choice, as it does when it is first drawn.
     const select = this.control();
     if (select.selectedIndex < 0 && (value === undefined || value === null || value === '')) select.selectedIndex = 0;
+    this.#lift(select);
   }
 
   #drawn = false;
   #chevron: HTMLElement | undefined;
+  #label: HTMLLabelElement | undefined;
 
   protected override make(): HTMLSelectElement {
     const select = document.createElement('select');
@@ -39,6 +43,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
       event.stopPropagation();
       this.update();
     });
+    for (const name of ['change', 'focus', 'blur']) select.addEventListener(name, () => this.#lift(select));
     this.#drawn = false;
     return select;
   }
@@ -47,10 +52,38 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     this.prepend(select);
   }
 
+  /** The label inside the box rests while the choice that cannot be picked is shown, and lifts for any other, and on focus. */
+  #lift(select: HTMLSelectElement): void {
+    const label = this.#label;
+    if (label === undefined) return;
+    const lifted = select.selectedOptions[0]?.disabled !== true || document.activeElement === select;
+    label.className = floatingLabel(lifted);
+  }
+
+  /** Draws the label inside the box, or takes it away. */
+  #name(select: HTMLSelectElement): void {
+    const text = this.getAttribute('label') ?? '';
+    if (text === '' || this.getAttribute('labelplace') !== 'inside') {
+      this.#label?.remove();
+      this.#label = undefined;
+      return;
+    }
+    if (this.#label === undefined) {
+      // A select drawn on a server already holds its label.
+      this.querySelector(':scope > label')?.remove();
+      this.#label = document.createElement('label');
+    }
+    if (this.#label.parentElement !== this) this.prepend(this.#label);
+    this.#label.htmlFor = this.getAttribute('field') ?? '';
+    this.#label.textContent = text;
+    markRequired(this.#label, this.flag('required'));
+    this.#lift(select);
+  }
+
   protected override update(): void {
     this.paint(`ir:relative ir:block ir:min-w-0 ${this.space(['maxwidth'])}`);
     const select = this.control();
-    select.className = `${FIELD_CLASSES} ir:appearance-none ir:cursor-pointer ir:has-[option:checked:disabled]:text-ir-muted ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
+    select.className = `${FIELD_CLASSES} ir:appearance-none ir:cursor-pointer ${this.getAttribute('labelplace') === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
     // The arrow at the end is drawn here, so every brand shows the same one. A press on it goes through to the select.
     if (this.#chevron === undefined || this.#chevron.parentElement !== this) {
       this.#chevron = drawIcon('down');
@@ -82,6 +115,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     }
     this.#drawn = true;
     this.applyValue(select);
+    this.#name(select);
   }
 }
 
