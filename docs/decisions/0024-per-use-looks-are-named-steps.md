@@ -57,7 +57,7 @@ A per-use setting takes only the **name of a step** on a brand scale, such as `s
 - **Colour pairs stay readable.** Every tone step that can be text has a floor against every surface it can sit on, and every step meant as a fill has a non-text floor. A brand that fails one is refused, as today.
 - **Links and field labels take text tones.** This is design freedom, with two guards. Every tone still passes its floor. A link keeps a cue that is not colour, an underline or equal, so colour alone never marks a link (WCAG 1.4.1).
 - **Placement is blocks, not values.** Layering, sticky bars and badges on top of things are layout blocks with named places (`layer`, `bar` with `stick: top | bottom`). Nothing takes a raw position or a stacking number. The stacking order is fixed by the product, never a brand setting: page, sticky bars, badges, drawers, dialogs, toasts.
-- **Disabled stays reachable and says why.** A disabled control is drawn with `aria-disabled`, so it is still focusable. It needs a `reason` word, shown beside it and spoken. It has its own brand colour, `--color-disabled`, with a 3:1 floor against its surface.
+- **Disabled stays reachable and says why.** A disabled control is drawn with `aria-disabled`, so it is still focusable. It needs a `reason` word, shown beside it and spoken. A button drawn as its icon alone shows it on focus, hover or press instead ([0103](0103-where-a-disabled-buttons-reason-shows.md)). It has its own brand colour, `--color-disabled`, with a 3:1 floor against its surface.
 - **Motion stays a brand setting.** Enter and exit motion are named steps timed by the brand's motion settings, and they stop for a person who asks for less motion.
 - **Dragging is never the only way.** Drag gestures come now for drawer sheets and a sortable list. The sortable list also offers move up and move down buttons, moves from the keyboard, and spoken updates (WCAG 2.5.7).
 - **Behaviour is not a look.** Image `fit: cover | contain`, text `align: start | center | end`, `clamp` in lines and `numbers: tabular` are fixed lists on the card. They change no colour or size, so they need no scale.
@@ -93,7 +93,7 @@ Existing rules carry the rest. IR105 refuses a step a scale does not have, writt
 6. Old per-block lists are rewritten to steps by the formatter. The old names warn for one release, then the check refuses them (IR131).
 7. No margin at all. Space comes only from `gap`, `padding` and a `spacer` block that takes a space step (IR127).
 8. The stacking order is fixed by the product: page, sticky bars, badges, drawers, dialogs, toasts. It is never a brand setting or a number.
-9. Disabled uses `aria-disabled` and stays focusable, with a required `reason` word shown and spoken (IR215). Its own brand colour `--color-disabled` has a 3:1 floor against its surface (IR505, IR511).
+9. Disabled uses `aria-disabled` and stays focusable, with a required `reason` word shown and spoken (IR215), on focus, hover or press where only an icon is drawn ([0103](0103-where-a-disabled-buttons-reason-shows.md)). Its own brand colour `--color-disabled` has a 3:1 floor against its surface (IR505, IR511).
 10. Drag gestures now for drawer sheets and a sortable list. The sortable list also offers move up and move down buttons, keyboard moves and spoken updates (IR130).
 11. Links and field labels take text tones. Every tone passes its floor (IR505). A link keeps an underline, so colour alone never marks it (IR132).
 

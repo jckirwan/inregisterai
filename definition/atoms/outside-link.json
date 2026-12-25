@@ -82,7 +82,7 @@
     },
     "iconframe?": {
       "enum": ["square", "padded"],
-      "description": "With the button look, shows only the icon, in the frame a button's iconframe draws; the label stays as the name a screen reader says. square is at least the tap size each way, so it is a circle where its corners are round. padded is the tap height with room to the sides."
+      "description": "With the button look, shows only the icon, in the frame a button's iconframe draws; the label stays as the name a screen reader says. square is at least the tap size each way, so it is a circle where its corners are round. padded is the tap height with room to the sides. Use it for a button that is a shape round an icon, such as a round one in a corner. For an icon with no frame of its own, use show icon-only."
     },
     "round?": "scale:radius",
     "cover?": {
