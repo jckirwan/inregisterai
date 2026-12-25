@@ -236,6 +236,40 @@ describe('assets', () => {
     expect(problems.find(problem => problem.code === 'IR806')?.fix).toContain('when');
   });
 
+  const byStatus = (done: string): unknown => ({
+    $bind: 'state.task.status',
+    via: 'match',
+    args: { to: 'done', then: done, else: { $bind: 'state.task.status', via: 'match', args: { to: 'todo', then: 'info', else: 'close' } } },
+  });
+
+  test('an icon picked from data by match, each answer typed in, needs no fixed list', () => {
+    expect(codes(checkPage([iconNode(byStatus('check'))]))).not.toContain('IR806');
+    const unknown = checkPage([iconNode(byStatus('no-such-symbol'))]).find(problem => problem.code === 'IR803');
+    expect(unknown?.message).toContain('"no-such-symbol"');
+  });
+
+  test('an icon picked by a helper of your own, whose "returns" lists the names, needs no fixed list', () => {
+    const problems = checkWith(d => {
+      d.helpers['task.icon'] = {
+        purpose: 'The symbol of a status.',
+        value: { type: 'string' },
+        returns: { type: 'string', enum: ['check', 'info'] },
+        steps: { icon: { $bind: 'value', via: 'match', args: { to: 'done', then: 'check', else: 'info' } } },
+        gives: { $bind: 'steps.icon' },
+        cases: [{ value: 'done', gives: 'check' }],
+      } as never;
+      d.entries['icon-helper-page'] = { name: 'icon-helper-page', level: 'page', kind: 'composition', route: '/icon-helper', purpose: 'Test page.', file: 'pages/icon-helper-page.json', composition: [iconNode({ $bind: 'state.task.status', via: 'task.icon' })] } as never;
+    });
+    expect(codes(problems)).not.toContain('IR806');
+  });
+
+  test('the IR806 fix says how to pick an icon from data', () => {
+    const fix = checkPage([iconNode({ $bind: 'props.icon' })]).find(problem => problem.code === 'IR806')?.fix;
+    expect(fix).toContain('"match"');
+    expect(fix).toContain('helper of your own');
+    expect(fix).toContain('string:icon');
+  });
+
   test('IR807 an alias points at an icon the set does not have', () => {
     const problems = checkWith(d => {
       const set = d.iconSets.material as Mutable<IconSet>;

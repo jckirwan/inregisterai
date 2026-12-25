@@ -621,6 +621,19 @@ A page uses it as it uses any other: `{ "@item.left": "stock.tone", "few": 5 }`.
 
 It is for small work on what a page already has. It cannot loop, multiply, or make a new value for each item. A real calculation belongs to a backend: make it a call.
 
+#### An icon picked by data
+
+An icon's name is never read from data. The registry checks that every brand has every icon a page can draw, and a release carries only those, so it must know each name first ([0015](decisions/0015-agnostic-icon-atom.md), IR806). A type of `string:icon` on a field of state or of a call does not change that: the value arrives later.
+
+Read the data, and type every name it can pick. For two or three, nest `match`:
+
+```json
+"icon": { "name": { "@task.status": "match", "to": "done", "then": "circle-check",
+  "else": { "@task.status": "match", "to": "todo", "then": "circle", "else": "timer" } } }
+```
+
+For more, or when several pages need it, write a helper of your own whose `returns` lists the names, such as `"returns": "circle | circle-check | timer"`, and bind through it: `{ "@task.status": "task.icon" }`. One node for each icon, each with `when`, works too.
+
 ## Words
 
 Words may be split by area so that changing one word means reading one small file: put `words/<language>/<area>.json` files in place of `words/<language>.json`, such as `words/en/nav.json` for every `nav.*` key. Both layouts read the same, and the registry writes the layout it finds, touching only the areas a change names. Use `get` with `words` to look a word up without opening any file.
