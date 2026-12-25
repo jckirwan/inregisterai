@@ -13,6 +13,32 @@ export function labelId(field: string): string {
   return `${field}-label`;
 }
 
+/**
+ * A label inside its field's own box (0063): it rests in the field, and lifts onto the border once the field has words.
+ * The same look for a typed field and a select, so the two stand beside each other.
+ */
+export function floatingLabel(lifted: boolean): string {
+  return `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-[calc(var(--field-padding-inline)+var(--field-border-width))] ir:-translate-y-1/2 ir:text-ir-size-body ${lifted ? 'ir:top-0 ir:scale-75 ir:bg-ir-surface ir:px-ir-1 ir:text-ir-ink' : 'ir:top-[calc(var(--field-height)/2)] ir:text-ir-muted'}`;
+}
+
+/**
+ * Puts the brand's required mark at the end of a label's words, or takes it away. The span holds no text and is hidden from a
+ * screen reader, so the label's name stays its words; the control itself says it is required. The stylesheet draws the mark.
+ */
+export function markRequired(label: HTMLElement, required: boolean): void {
+  let mark = label.querySelector(':scope > [data-ir-required]');
+  if (!required) {
+    mark?.remove();
+    return;
+  }
+  if (mark === null) {
+    mark = document.createElement('span');
+    mark.setAttribute('data-ir-required', '');
+    mark.setAttribute('aria-hidden', 'true');
+  }
+  if (label.lastChild !== mark) label.append(mark);
+}
+
 /** Draws what is typed in a step of the brand's face scale (issue 355), in place of the body face. */
 export function typedFace(control: HTMLElement, face: string): void {
   for (const name of [...control.classList]) if (name.startsWith('ir-face-')) control.classList.remove(name);
@@ -45,7 +71,9 @@ export function wireControl(control: HTMLElement, field: string): void {
   control.id = field;
   // The tree the field is drawn in: a part in a shadow root keeps its notes there (0051).
   const page = rootOf(control);
-  const notes = (['hint', 'error'] as const).map(kind => noteId(field, kind)).filter(id => page.getElementById(id) !== null);
+  const notes: string[] = (['hint', 'error'] as const).map(kind => noteId(field, kind)).filter(id => page.getElementById(id) !== null);
+  // What stands in the field's box with it, such as a unit, is read with it.
+  for (const held of control.parentElement?.querySelectorAll(':scope > [data-ir-affix] > [data-ir-said]') ?? []) notes.push(held.id);
   if (notes.length > 0) control.setAttribute('aria-describedby', notes.join(' '));
   else control.removeAttribute('aria-describedby');
   if ((page.getElementById(noteId(field, 'error'))?.textContent ?? '') !== '') control.setAttribute('aria-invalid', 'true');

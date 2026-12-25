@@ -254,6 +254,10 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 - **Disabled.** A control with `disabled` stays in the Tab order and says `aria-disabled`. It ignores presses and typing, and shows its `reason` beside it, tied to it for a screen reader. It takes `--color-disabled` with a dashed edge, so it does not rest on colour (IR215 asks for the reason). A button or toggle button says it below. With `--reason-place: beside` it says it beside itself where the line has room, and below otherwise; the button is then as wide as its words.
 - **Output.** The web stylesheet has a class for each step (`.ir-gap-4{gap:var(--space-4)}`). The phone outputs get each scale as a typed list: `swift/Scales.swift`, `maui/Scales.cs` and `laravel/Scales.php`.
 
+### A mark on a required field
+
+`--required-mark: asterisk` draws an asterisk after the label of a required field. `asterisk-danger` draws it in the danger colour, and `none`, the default, draws nothing. It shows on a `text-field`, a `select` with its label inside, a `checkbox`, and a `field-label` with `required`. A screen reader does not read it: it hears the field as required. Anything else is IR532.
+
 ### Optional settings
 
 `brands/optional.json` lists settings a brand may leave out. Each has a purpose and a default, and a brand that leaves one out is given the default, so every brand still ends up with the same list. A setting that should leave the words as the page gives them (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) has the default `initial`: it is unset in every brand, so a brand section inside another does not take the outer brand's value, and the block that reads it carries its own fallback (`var(--body-leading, inherit)`).

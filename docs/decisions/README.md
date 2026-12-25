@@ -103,6 +103,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0100](0100-a-node-may-be-shown-at-some-screen-widths.md) | Proposed, #375: a node may say `screens`, such as `lg` or `max-lg`, and is shown at those widths only, out of reach of everyone at others | Components: the page drawer |
 | [0101](0101-small-display-parts.md) | Proposed, #375: a picture may be a path on this site; a `date` formatter writes short dates and times; a row may overlap its items; a colour from data is shown as a picture, never a setting. Changes a line each of 0031, 0048 and 0067 | Components: atoms; Content: formatters |
 | [0102](0102-places-and-room-that-differ-by-width-and-side.md) | Proposed, #375: `spread` and `align` may differ by screen size, such as `center lg:start`, and `paddingstart` and `paddingend` give room above or below only | Components: atoms; the check |
+| [0103](0103-where-a-disabled-buttons-reason-shows.md) | Proposed, nothing built: a button drawn as its icon alone would show why it is off on hover, focus or press | Components: atoms |
 
 ## Adding one
 

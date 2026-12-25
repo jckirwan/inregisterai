@@ -22,6 +22,12 @@ describe('fields and their labels', () => {
     expect(problems[0]?.fix).toBe('Add a "field-label" to "test-page" with "for" set to "notes".');
   });
 
+  test('a select with its label inside needs no field-label, and without it does', () => {
+    const select = (props: Record<string, string>, text: Record<string, unknown> = {}): CompositionNode => ({ use: 'select', props: { field: 'size', name: 'size', ...props }, text } as CompositionNode);
+    expect(codes(checkPage([select({ labelplace: 'inside' }, { label: words })]))).toEqual([]);
+    expect(codes(checkPage([select({})]))).toEqual(['IR118']);
+  });
+
   test('IR118 a hint is not a label', () => {
     expect(codes(checkPage([area('notes'), hint('notes')]))).toEqual(['IR118']);
   });

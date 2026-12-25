@@ -80,7 +80,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
-| [text-field](#text-field) | atom | One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. |
+| [text-field](#text-field) | atom | One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it. |
 | [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. |
 | [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. It is also a star, favourite or bookmark that stays on. |
 | [video](#video) | atom | A video, with captions. |
@@ -359,7 +359,7 @@ Starts an action when pressed.
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
 | `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default. |
-| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself. For a pager's arrows on the first and last page, use the pagination recipe with keepends, which needs no reason. |
 | `dashed` | boolean |  | no | Draws a second button's edge dashed, in its edge colour, such as a button that adds another item. Only for the secondary emphasis. |
 | `padded` | boolean |  | no | Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis. |
 | `badgecount` | number |  | no | A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as "Columns, 2 hidden". With 0 nothing is shown. |
@@ -949,6 +949,7 @@ Names a field. Read aloud by screen readers.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `for` | string (field) |  | yes | The "field" setting of the field this belongs to. |
+| `required` | boolean |  | no | The field it names must be filled in, so the brand's required mark is drawn after the words (--required-mark). Set it with required on the field: the field is what a screen reader hears it from. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
@@ -1967,15 +1968,19 @@ Pick one from a list.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
+| `labelplace` | any | `inside` | no | Draws the label word in the select's own box, as a text field with labelplace inside does: it rests while the placeholder is picked and lifts onto the border once there is a choice. It is then the select's name, so use no field-label for it. Left out, name the select with a field-label above it. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `labelplace` needs `label`. There must be words to place inside.
+- `label` needs `labelplace`. A select draws its label only inside its box. Above it, use a field-label.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
+| `label` | plain | no | Names the select, drawn inside its box. Only with labelplace inside. |
 | `placeholder` | plain | no | Shown as a first choice that cannot be picked, until a person picks one, such as Choose a size. With required set, the form is not sent while it is shown. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
@@ -2080,7 +2085,7 @@ Places blocks one under another. With wash set to action it is a section filled 
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `push` | any | `none`, `last-down` | no |  |
 | `align` | any | `start`, `center`, or one per screen such as `"center lg:start"` | no |  |
-| `look` | any | `none`, `quiet`, `side`, `rail`, `menu`, `options`, `notices`, `sections` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden. Every value is a brand setting. With menu, each button in it is drawn as a row of a list, as a menu's items are: full width, words at the start, a soft fill when hovered or focused, and the stack scrolls when the list is long. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. With notices, it holds short notes such as a toast's, fixed in the bottom corner at the reading end of the screen, above the page and its bars, the newest last, each as wide as the brand's overlay width and never wider than the screen less room on each side; it takes no presses of its own, so the page under it stays reachable. With sections, it is a run of the sections of a page: the room between them is the brand's section gap, and the room after a heading placed in it is the brand's section heading gap, so pages keep one rhythm and need no spacers. It takes no gap of its own. The default is none. |
+| `look` | any | `none`, `quiet`, `side`, `rail`, `menu`, `options`, `notices`, `sections`, `label-resting`, `label-raised` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden. Every value is a brand setting. With menu, each button in it is drawn as a row of a list, as a menu's items are: full width, words at the start, a soft fill when hovered or focused, and the stack scrolls when the list is long. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. With notices, it holds short notes such as a toast's, fixed in the bottom corner at the reading end of the screen, above the page and its bars, the newest last, each as wide as the brand's overlay width and never wider than the screen less room on each side; it takes no presses of its own, so the page under it stays reachable. With sections, it is a run of the sections of a page: the room between them is the brand's section gap, and the room after a heading placed in it is the brand's section heading gap, so pages keep one rhythm and need no spacers. It takes no gap of its own. With label-resting and label-raised, the first thing in it is a name drawn on the box of the control after it, as a text field's label inside is: resting where the control's words would be, which are then not drawn, or raised onto its edge. Choose between the two by whether the control has a value. The default is none. |
 | `height` | any | `auto`, `screen` | no | With screen, the stack is at least as tall as the screen, for a column on a plain page or one of two halves side by side. A spacer that fills then shares the room left: one above and one below put what is between them in the middle. A full page already takes the screen's height, so there a spacer is enough. The default is auto, as tall as what it holds. |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
@@ -2170,6 +2175,7 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `track` | any | `none`, `faint`, `strong`, `tone` | no |  |
+| `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the switch shows, as the switch in a row of a table. It still names the switch for a screen reader, and the switch keeps its tap size. |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
@@ -2387,11 +2393,11 @@ Several lines of typed input. It grows with what is typed.
 
 ### text-field
 
-One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event.
+One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it.
 
 - **Level:** atom
 - **Web element:** `<ir-text-field>`, exported as `IrTextField`
-- **Other names:** `input`, `text-input`, `textbox`, `search-box`, `search-field`, `filter-field`
+- **Other names:** `input`, `text-input`, `textbox`, `search-box`, `search-field`, `filter-field`, `input-group`, `input-adornment`, `password-field`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -2407,7 +2413,7 @@ One line of typed input, such as a name or a search box. Its label is read aloud
 | `autocomplete` | any | `name`, `given-name`, `family-name`, `organization`, `organization-title`, `email`, `tel`, `url`, `username`, `new-password`, `current-password`, `street-address`, `postal-code`, `country-name`, `off` | no | What the field asks for, so the browser can fill it in (WCAG 1.3.5). Use it for any field that asks about the person: their name, company, email or phone. A kind of email, tel, url or password already sets one. |
 | `field` | string |  | no | The name of the field on the page. A field-hint or field-error with the same "for" is tied to it. |
 | `suggestions` | string |  | no | The "name" setting of a suggestions block whose choices the field offers as you type. |
-| `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `required` | boolean |  | no | The field must be filled in before the form is sent. A brand may mark its label (--required-mark). |
 | `expands` | boolean |  | no | The field opens a list of choices, as a combobox's does: the brand's down symbol is drawn at its end, hidden from a screen reader, with room so typed words never run under it. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
@@ -2440,6 +2446,10 @@ One line of typed input, such as a name or a search box. Its label is read aloud
 | `label` | plain | yes | Names the field. Required, so a field can never be unlabelled. |
 | `placeholder` | plain | no | A short example of what to type, shown in the empty field in a quieter colour. It is never the field's name: the label is. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
+
+**Slots:** `start`, `end`
+
+**Children:** `free`: the page may do anything to the children
 
 **Events**
 

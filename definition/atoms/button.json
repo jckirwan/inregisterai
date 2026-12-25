@@ -67,7 +67,7 @@
     },
     "disabled?": {
       "type": "boolean",
-      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself."
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself. For a pager's arrows on the first and last page, use the pagination recipe with keepends, which needs no reason."
     },
     "dashed?": {
       "type": "boolean",

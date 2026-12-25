@@ -1316,6 +1316,38 @@
 }
 
 /*
+ * A text field with things in its box (`start` and `end`): the box does what the input's own edge does elsewhere, by the
+ * input's state. The ring is the box's while the field itself has keyboard focus; a button in the box keeps its own.
+ */
+[data-ir-field-box]:has(> input:focus-visible) {
+  border-color: var(--color-line-strong);
+  outline: var(--tier-border-width) solid var(--color-text);
+  outline-offset: var(--space-1);
+}
+
+[data-ir-field-box]:has(> input[aria-invalid='true']) {
+  border-color: var(--color-danger);
+}
+
+[data-ir-field-box]:has(> input[data-ir-disabled]) {
+  border-style: dashed;
+  border-color: var(--color-disabled);
+  background-color: var(--color-surface);
+}
+
+[data-ir-field-box] > input[data-ir-disabled][aria-disabled='true'] {
+  border: 0;
+  background-color: transparent;
+}
+
+/* The mark on a required field's label, when the brand has one (`--required-mark`). Its span is hidden from a screen reader. */
+[data-ir-required]::after {
+  content: var(--ir-required-mark, none);
+  margin-inline-start: 0.125em;
+  color: var(--ir-required-mark-color, currentColor);
+}
+
+/*
  * A card the `skip-offscreen` behaviour has measured is not drawn while it is off screen, and keeps the height it had, then
  * the height the browser last drew it at (0083). On screen only, so print draws every card.
  */

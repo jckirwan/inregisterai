@@ -23,7 +23,11 @@
     "tracking?": "scale:tracking",
     "gap?": "scale:space",
     "tap?": "scale:tap",
-    "track?": "scale:edge"
+    "track?": "scale:edge",
+    "labelunseen?": {
+      "type": "boolean",
+      "description": "The label is read aloud and not drawn, so only the switch shows, as the switch in a row of a table. It still names the switch for a screen reader, and the switch keeps its tap size."
+    }
   },
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the switch. Pressing the words flips it too." },

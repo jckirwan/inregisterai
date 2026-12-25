@@ -20,6 +20,28 @@ const onPage = (...nodes: readonly CompositionNode[]) =>
 const label = (field: string): CompositionNode => ({ use: 'field-label', props: { for: field }, text: { text: { $word: 'plans.choose' } } });
 const node = (use: string, props: Record<string, string>): CompositionNode => ({ use, props, text: { label: { $word: 'plans.choose' } } });
 
+describe('a password a person can show (#375)', () => {
+  test('a composition sets the kind with match and puts a button at the end of the field', () => {
+    const found = checkWith(d => {
+      const it = d as Mutable<Definition>;
+      addComposite(it, {
+        name: 'secret-field',
+        local: { shown: { shape: { type: 'boolean' }, start: false, purpose: 'Whether the password is shown.' } },
+        composition: [
+          {
+            use: 'text-field',
+            props: { name: 'password', kind: { $bind: 'local.shown', via: 'match', args: { to: true, then: 'text', else: 'password' } } },
+            text: { label: { $word: 'plans.choose' } },
+            slots: { end: [{ use: 'toggle-button', props: { pressed: { $bind: 'local.shown' } }, text: { label: { $word: 'plans.choose' } }, on: { change: [{ set: { 'local.shown': { $bind: 'event.value' } } }] } }] },
+          },
+        ],
+      } as never);
+      (it.entries['atoms-page']?.composition as CompositionNode[]).push({ use: 'secret-field' });
+    });
+    expect(codes(found)).toEqual([]);
+  });
+});
+
 describe('a button named by a label above it (#369)', () => {
   test('a button or a menu with a field and its label passes', () => {
     expect(codes(onPage(label('sort-a'), node('button', { field: 'sort-a' })))).toEqual([]);
@@ -64,6 +86,11 @@ describe('the resting fill of a toggle button, the chosen weight and the reason 
     expect(set({ '--toggle-surface': '#101418' }).map(problem => problem.where)).toContain('brands/a.css: --color-text on --toggle-surface');
     const hover = set({ '--toggle-surface': '#767676', '--toggle-hover-tint': '8%' }).map(problem => problem.where);
     expect(hover).toContain('brands/a.css: --color-text on a toggle button under a pointer on --toggle-surface');
+  });
+
+  test('IR532 a required mark that is not one of the three', () => {
+    expect(codes(set({ '--required-mark': '*' }))).toEqual(['IR532']);
+    for (const value of ['none', 'asterisk', 'asterisk-danger']) expect(codes(set({ '--required-mark': value }))).toEqual([]);
   });
 
   test('IR529 a place that is not below or beside', () => {

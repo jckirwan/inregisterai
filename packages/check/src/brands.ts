@@ -32,6 +32,7 @@ import { checkButtonFills } from './button-floors.ts';
  * IR524 a toast time (`--notice-time`) is under 5s, or is not one plain time (#226)
  * IR525 a setting that holds the page (`--menu-hold-page`, `--select-hold-page`) is not hold or free (#280)
  * IR529 `--reason-place` is not below or beside
+ * IR532 `--required-mark` is not none, asterisk or asterisk-danger
  * IR531 a `--site-*-hsl` setting is not three HSL numbers, which the site wraps in `hsl()` (0099)
  * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  */
@@ -43,6 +44,7 @@ export function checkBrands(definition: Definition): Problem[] {
   checkSynthesis('shared', definition.sharedTokens, out);
   checkHolds('shared', definition.sharedTokens, out);
   checkReasonPlace('shared', definition.sharedTokens, out);
+  checkRequiredMark('shared', definition.sharedTokens, out);
   checkParts('shared', definition.sharedTokens, {}, out);
   const rows = rowFloors(definition);
   for (const [id, tokens] of Object.entries(definition.brands)) {
@@ -50,6 +52,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkSynthesis(id, tokens, out);
     checkHolds(id, tokens, out);
     checkReasonPlace(id, tokens, out);
+    checkRequiredMark(id, tokens, out);
     checkParts(id, tokens, definition.sharedTokens, out);
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out);
@@ -258,6 +261,9 @@ function checkSynthesis(id: string, tokens: Tokens, out: Problem[]): void {
 /** The settings that say whether an open box holds the page: one for each kind of box that holds it (#280). */
 const HOLD_SETTING = /^--[a-z]+-hold-page$/;
 
+/** The marks a brand may put on a required field's label. */
+const REQUIRED_MARKS: readonly string[] = ['none', 'asterisk', 'asterisk-danger'];
+
 const HSL_PARTS = /^\d*\.?\d+(deg)?\s+\d*\.?\d+%\s+\d*\.?\d+%$/;
 
 /** IR531: a site wraps these in `hsl()` where it reads them, so a whole colour there draws nothing on every screen at once. */
@@ -280,6 +286,15 @@ function checkReasonPlace(id: string, tokens: Tokens, out: Problem[]): void {
   const file = id === 'shared' ? 'brands/shared.css' : `brands/${id}.css`;
   const place = id === 'shared' ? 'the shared settings' : `brand "${id}"`;
   out.push(error('IR529', `In ${place}, "--reason-place" is "${value}", which is not below or beside.`, `${file}: --reason-place`, 'Write beside to set the reason of a disabled button beside it where there is room, or below (or leave "--reason-place" out).'));
+}
+
+/** IR532: the mark on a required field takes only its three words. A brand names the mark, it never types one. */
+function checkRequiredMark(id: string, tokens: Tokens, out: Problem[]): void {
+  const value = Object.hasOwn(tokens, '--required-mark') ? tokens['--required-mark'] : undefined;
+  if (value === undefined || REQUIRED_MARKS.includes(value.trim())) return;
+  const file = id === 'shared' ? 'brands/shared.css' : `brands/${id}.css`;
+  const place = id === 'shared' ? 'the shared settings' : `brand "${id}"`;
+  out.push(error('IR532', `In ${place}, "--required-mark" is "${value}", which is not none, asterisk or asterisk-danger.`, `${file}: --required-mark`, 'Write asterisk or asterisk-danger to mark the label of a required field, or none (or leave "--required-mark" out).'));
 }
 
 /** IR525: a setting that holds the page takes only hold or free, so a typo never holds the page without anyone choosing it. */

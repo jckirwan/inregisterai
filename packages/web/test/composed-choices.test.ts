@@ -59,6 +59,10 @@ describe('menus and choices are compositions of atoms and behaviours (#227, 0053
     expect(seen['select']).toEqual({ role: 'combobox', haspopup: 'listbox', expanded: 'false', name: 'Fruit', listName: 'Fruit', shows: 'Banana', hidden: true });
   });
 
+  test('with its label inside, the label rests until something is picked and then rises', () => {
+    expect(seen['inside']).toEqual({ resting: 'label-resting', raised: 'label-raised', above: 'none' });
+  });
+
   test('it opens at the chosen option, marked and ticked', () => {
     expect(seen['selectOpen']).toEqual({ expanded: 'true', at: 'Banana', selected: ['false', 'true', 'false'], ticked: [false, true, false], shown: [true, true, true] });
   });

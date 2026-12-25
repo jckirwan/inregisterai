@@ -25,12 +25,23 @@
       "description": "The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does."
     },
     "maxwidth?": "scale:maxwidth",
+    "labelplace?": {
+      "enum": ["above", "inside"],
+      "description": "Where the label sits. Above is the default. Inside draws it on the button, as a text field's labelplace inside does: resting while nothing is chosen, in place of the placeholder, and raised onto the edge once there is a choice."
+    },
     "arrowicon?": {
       "type": "string",
       "format": "icon",
       "description": "The icon drawn as the arrow on the button, by name from the brand's icon set, in place of the brand's down symbol."
     }
   },
+  "together": [
+    {
+      "if": "labelunseen",
+      "refuses": { "labelplace": "inside" },
+      "why": "A label inside is a drawn label, so one that is not drawn has no place to sit."
+    }
+  ],
   "text": {
     "label": {
       "shape": "plain",
@@ -54,6 +65,12 @@
     {
       "stack": {
         "gap": 1,
+        "look": {
+          "@props.labelplace": "match",
+          "to": "inside",
+          "then": { "@local.words": "match", "to": "", "then": "label-resting", "else": "label-raised" },
+          "else": "none"
+        },
         "children": [
           {
             "text": {
