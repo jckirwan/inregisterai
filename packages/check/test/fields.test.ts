@@ -62,3 +62,18 @@ describe('fields and their labels', () => {
     }
   });
 });
+
+describe('two fields with one field (issue 375)', () => {
+  const choice = (value: string, extra: object = {}): CompositionNode => ({ use: 'radio', props: { name: 'plan', field: 'plan', value }, text: { label: words }, ...extra }) as CompositionNode;
+
+  test('IR186 two radios always drawn with the same field', () => {
+    const problems = checkPage([choice('a'), choice('b')]);
+    expect(codes(problems)).toEqual(['IR186']);
+    expect(problems[0]?.where).toBe('pages/test.json: composition[0].slots.main[1].props.field');
+  });
+
+  test('two that take turns with when may share one', () => {
+    const shown = { $bind: 'state.session.signedIn' };
+    expect(codes(checkPage([choice('a', { when: shown }), choice('b', { when: shown, otherwise: [choice('c')] })]))).not.toContain('IR186');
+  });
+});
