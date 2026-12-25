@@ -41,11 +41,11 @@ A path in `files` is relative and goes only downwards. No `..`, no absolute path
 | Recipe | `kind` | For |
 |---|---|---|
 | `api-axios` | `api` | The site's own axios instance |
-| `api-query-functions` | `api` | The functions written for TanStack Query or SWR |
+| `api-query-functions` | `api` | The functions written for TanStack Query or SWR, or around a content service's own kit, such as Contentful |
 | `api-redux` | `api` | The API functions of a plain Redux site |
 | `api-rtk-query` | `api` | RTK Query endpoints |
-| `api-graphql` | `api` | A GraphQL server over plain `fetch` |
-| `api-apollo` | `api` | The site's Apollo Client |
+| `api-graphql` | `api` | A GraphQL server over plain `fetch`, and subscriptions with `graphql-ws` |
+| `api-apollo` | `api` | The site's Apollo Client, and its subscriptions |
 | `api-laravel` | `api` | A Laravel backend |
 | `api-vue` | `api` | A Vue 3 site, with Pinia or ofetch |
 | `api-wordpress` | `api` | WordPress's REST API |

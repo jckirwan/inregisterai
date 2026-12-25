@@ -1,11 +1,12 @@
 {
   "name": "api-query-functions",
   "kind": "api",
-  "purpose": "Sends the contract's calls with the functions a site wrote for TanStack Query or SWR.",
+  "purpose": "Sends the contract's calls with the functions a site already has: for TanStack Query or SWR, or around a content service's own kit, such as Contentful.",
   "matches": [
     { "library": "@tanstack/react-query", "importFrom": "@tanstack/react-query" },
     { "library": "@tanstack/query-core", "importFrom": "@tanstack/query-core" },
-    { "library": "swr", "importFrom": "swr" }
+    { "library": "swr", "importFrom": "swr" },
+    { "library": "contentful", "importFrom": "contentful" }
   ],
   "parity": null,
   "reason": "It sends calls and draws nothing, so there is nothing to measure.",

@@ -4,6 +4,18 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.15.0 - 2026-12-25
+
+### Added
+
+- The `api-graphql` recipe takes `useGet`, so a content service can be read by GraphQL with a site's own token, through the site's own gateway (#90).
+- **A call may stay live** ([0098](docs/decisions/0098-a-call-may-stay-live.md), proposed, #378). Give `createContractLayer` a stream by call name in `live`, such as a GraphQL subscription. Your tool holds the connection, and its answers go into the one cache. `api-graphql` and `api-apollo` have a `live.ts` for it.
+- `find` gives `api-query-functions` for Contentful, with how to register a content service's own kit.
+
+### Fixed
+
+- An answer that was on its way when its call was made out of date, and that no one was showing when it came, is asked for again when next shown.
+
 ## 0.14.0 - 2026-12-24
 
 ### Upgrading from 0.13

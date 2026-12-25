@@ -29,6 +29,11 @@ export interface GraphQLOptions<R extends GraphQLRequest> {
   /** The site's own fetch, such as one that adds a token. */
   readonly fetch?: (url: string, init: RequestInit) => Promise<Response>;
   readonly credentials?: RequestCredentials;
+  /**
+   * Sends every document by GET, for an API that is only read. A gateway sends only GET with a site's own token. The
+   * variables are then in the address, where servers log them, so give it nothing private.
+   */
+  readonly useGet?: boolean;
   /** Sends the calls that have no document here, while a site moves over one call at a time. */
   readonly otherwise?: (request: R) => Promise<unknown>;
   /** For the site's logs. The server's error text is given here and never put on the thrown error. */
@@ -88,6 +93,9 @@ async function bodyOf(response: Response, signal: AbortSignal | undefined): Prom
 
 export function graphqlConnector<R extends GraphQLRequest = GraphQLRequest>(options: GraphQLOptions<R>): (request: R) => Promise<unknown> {
   const send = options.fetch ?? ((url: string, init: RequestInit) => fetch(url, init));
+  // The server must refuse one by GET too. This says so where it is written.
+  const writes = options.useGet === true ? Object.entries(options.calls).find(([, call]) => /^\s*(?:#[^\n]*\n\s*)*mutation\b/.test(call.document)) : undefined;
+  if (writes !== undefined) throw new Error(`The call "${writes[0]}" is a mutation, and "useGet" is for an API that is only read.`);
   return async request => {
     const call = Object.hasOwn(options.calls, request.name) ? options.calls[request.name] : undefined;
     if (call === undefined) {
@@ -97,11 +105,11 @@ export function graphqlConnector<R extends GraphQLRequest = GraphQLRequest>(opti
     const headers = new Headers({ ...request.headers });
     headers.set('accept', 'application/graphql-response+json, application/json;q=0.9');
     headers.set('content-type', 'application/json');
-    // Always POST, whatever the card's method: a document and its variables do not belong in an address.
-    const response = await send(options.endpoint, {
-      method: 'POST',
+    // POST unless the site asks for GET: a document and its variables do not belong in an address.
+    const parts = new URLSearchParams({ query: call.document, variables: JSON.stringify(request.input) });
+    const response = await send(options.useGet === true ? `${options.endpoint}${options.endpoint.includes('?') ? '&' : '?'}${parts}` : options.endpoint, {
+      ...(options.useGet === true ? { method: 'GET' } : { method: 'POST', body: JSON.stringify({ query: call.document, variables: request.input }) }),
       headers,
-      body: JSON.stringify({ query: call.document, variables: request.input }),
       ...(options.credentials === undefined ? {} : { credentials: options.credentials }),
       ...(request.signal === undefined ? {} : { signal: request.signal }),
     });

@@ -7,8 +7,10 @@ import type { Call, Definition } from '../../../definition/src/index.ts';
 import { loadDefinition } from '../../../definition/src/index.ts';
 import { applyOverlay, check } from '../../../check/src/index.ts';
 import { createGateway } from '../../../gateway/src/index.ts';
-import type { GatewayContract } from '../../../gateway/src/index.ts';
+import type { GatewayConnector, GatewayContract } from '../../../gateway/src/index.ts';
 import { contractFiles } from '../../../generate/src/contract.ts';
+import { ApolloClient, gql, HttpLink, InMemoryCache } from '@apollo/client';
+import { apolloConnector } from '../../../../recipes/api-apollo/connector.ts';
 import { graphqlConnector } from '../../../../recipes/api-graphql/connector.ts';
 import type { GraphQLCall } from '../../../../recipes/api-graphql/connector.ts';
 import { startServer } from './graphql-server.ts';
@@ -100,5 +102,70 @@ describe('api-graphql behind the gateway', () => {
     ]);
     expect(handed).toHaveLength(2);
     expect(`${handed.join()}${answered.join()}`).not.toContain(TOKEN);
+  });
+});
+
+describe("a content service read with the site's own token (#90)", () => {
+  const SITE_TOKEN = 'example-site-token';
+  const BOOK = 'query Book($id: ID!) { book(id: $id) { id title } }';
+  const pick = (data: Record<string, unknown>): unknown => {
+    const { id, title } = data['book'] as { id: string; title: string };
+    return { id, title };
+  };
+  const server = startServer();
+  afterAll(() => server.stop());
+
+  /** Asks the gateway for one book, with the given connector for the service. */
+  const ask = (cms: GatewayConnector, input: unknown = { id: '1' }): Promise<Response> => {
+    const gateway = createGateway({
+      contract: {
+        apis: { cms: { purpose: 'Content.', base: { $setting: 'cms.url' }, session: { source: 'site-token', token: { $secret: 'cms.token' } } } },
+        calls: { 'cms.book': { purpose: 'One book.', backend: { api: 'cms', reads: true }, takes: { type: 'object', properties: { id: { type: 'string' } } }, returns: { type: 'object' } } },
+        providers: [],
+      },
+      settings: { 'cms.url': `${server.url}/graphql` },
+      secrets: { 'cms.token': SITE_TOKEN },
+      connectors: { cms },
+      clientOf: () => 'one',
+      singleCopy: true,
+      log: () => undefined,
+    });
+    return gateway.handle(new Request(`${SITE}/ir-gateway/call/cms.book`, { method: 'POST', headers: { 'content-type': 'application/json', origin: SITE }, body: JSON.stringify({ input }) }));
+  };
+  const plain = (document: string, useGet: boolean): GatewayConnector => send => graphqlConnector({ endpoint: `${server.url}/graphql`, calls: { 'cms.book': { document, pick } }, fetch: send, useGet });
+  const apollo: GatewayConnector = send =>
+    apolloConnector({
+      client: new ApolloClient({ link: new HttpLink({ uri: `${server.url}/graphql`, fetch: send as unknown as typeof fetch, useGETForQueries: true }), cache: new InMemoryCache() }),
+      calls: { 'cms.book': { document: gql(BOOK), pick } },
+    });
+
+  test.each([['api-graphql', plain(BOOK, true)], ['api-apollo', apollo]] as const)('%s reads by GET, with the token added by the gateway', async (_name, connector) => {
+    const before = server.seen.length;
+    const response = await ask(connector);
+    const said = await response.text();
+    expect(response.status).toBe(200);
+    expect(JSON.parse(said)).toEqual({ id: '1', title: 'First' });
+    expect(said).not.toContain(SITE_TOKEN);
+    expect(server.seen.slice(before).map(one => [one.method, one.headers['authorization'], one.body.variables])).toEqual([['GET', `Bearer ${SITE_TOKEN}`, { id: '1' }]]);
+  });
+
+  test('an input with signs of its own stays one variable', async () => {
+    const id = '1&query={locked}#?+ é';
+    await ask(plain(BOOK, true), { id });
+    expect(server.seen.at(-1)?.body).toEqual({ query: BOOK, variables: { id } });
+  });
+
+  test('a mutation is refused where the connector is made with useGet', () => {
+    const calls = { add: { document: '# adds\n mutation Add { addBook(title: "No") { id } }', pick } };
+    expect(() => graphqlConnector({ endpoint: '/graphql', calls, useGet: true })).toThrow('The call "add" is a mutation');
+  });
+
+  test('POST never leaves the gateway, and a mutation by GET changes nothing', async () => {
+    const before = server.seen.length;
+    expect((await ask(plain(BOOK, false))).status).toBe(502);
+    expect(server.seen).toHaveLength(before);
+    const hidden = 'fragment F on Book { id title } mutation Add { addBook(title: "No") { ...F } }';
+    expect((await ask(plain(hidden, true))).ok).toBe(false);
+    expect((await ask(plain(BOOK, true), { id: '2' })).ok).toBe(false);
   });
 });

@@ -2,6 +2,7 @@ import { ownValue } from '../own.ts';
 import type { Call } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { changedKey, entryHash } from '@inregister/definition/plan';
+import type { LiveCall } from './live.ts';
 
 /**
  * The one cache of backend answers, in the core, keyed by the call's name and its input ([0023](../../../../docs/decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)).
@@ -60,6 +61,8 @@ export interface CacheOptions {
    * Given, the cache follows the keys of calls that declare `changes`, so the backend can mark entries old.
    */
   readonly follow?: (key: string, onSignal: () => void) => () => void;
+  /** The site's streams, by call name (0098). An entry's is open while someone listens to it. */
+  readonly live?: Readonly<Record<string, LiveCall>>;
   /** The registry's salt for entry hashes, from the plan `/live` gives. Read each time an entry starts following. */
   readonly salt?: () => string | undefined;
   /** May this call be made, and its answer kept, now? Asked before each fetch and again when the answer comes (0060). */
@@ -127,9 +130,13 @@ interface Entry {
   stop: AbortController | undefined;
   /** An invalidation came while a fetch was on its way: one more fetch follows it. */
   again: boolean;
+  /** Something said the data changed, and no answer asked for since has come. What a stream sends may be from before it. */
+  owed: boolean;
   dropTimer: ReturnType<typeof setTimeout> | undefined;
   /** Stops following this entry's live key, once one is followed. */
   unwatch: (() => void) | undefined;
+  /** Ends this entry's stream, while one is open. */
+  endLive: (() => void) | undefined;
   /** Tries a failed entry again when its back-off is over, while someone listens. */
   retryTimer: ReturnType<typeof setTimeout> | undefined;
   /** Goes up each time the entry is forgotten, so an answer to an older fetch is not kept. */
@@ -150,6 +157,8 @@ export function createCache(options: CacheOptions): Cache {
   const entries = new Map<string, Entry>();
   let started = 0;
   let closed = false;
+  /** A visitor just left: no stream opens and no listener starts a fetch until the page has taken the new state in, so neither is asked with their value. */
+  let settling: ReturnType<typeof setTimeout> | undefined;
   const groups = new Map<string, Group>();
 
   const keyOf = (call: string, input: unknown): string => `${call}\u0000${stableText(input ?? null)}`;
@@ -177,6 +186,7 @@ export function createCache(options: CacheOptions): Cache {
 
   /** Marks one entry old, and fetches it again when someone is listening. */
   const markOld = (entry: Entry): void => {
+    entry.owed = true;
     publish(entry, { stale: true });
     if (entry.inflight !== undefined) entry.again = true;
     else if (entry.listeners.size > 0) void fetchEntry(entry);
@@ -227,7 +237,78 @@ export function createCache(options: CacheOptions): Cache {
     entry.stop = undefined;
   };
 
+  const streamFailed = (entry: Entry, problem: unknown): void => warn(`The stream of "${entry.call}" failed: ${problem instanceof Error ? problem.message : String(problem)}`);
+
+  /** An answer from a stream. It is newer than a fetch on its way, so that one is let go, unless that fetch is for a known change. */
+  const pushed = (entry: Entry, answer: unknown): void => {
+    let value = answer;
+    if (typeof answer === 'function') {
+      // The change may or may not be in the answer that is coming, and with no answer there is nothing to change.
+      if (entry.inflight !== undefined || entry.snapshot.value === undefined) return markOld(entry);
+      try {
+        value = (answer as (last: unknown) => unknown)(entry.snapshot.value);
+      } catch (problem) {
+        return streamFailed(entry, problem);
+      }
+    }
+    const known = callOf(entry.call);
+    if (known === undefined || options.mayHold?.(entry.call) === false) return;
+    const issues = validate(value, known.returns, entry.call);
+    if (issues.length > 0) return warn(`An answer its stream sent for "${entry.call}" does not fit what the call returns, so it was left out: ${issues.slice(0, 3).join('; ')}.`);
+    if (entry.owed) {
+      // Shown, and the fetch for the change goes on, with its wait after a failure.
+      const { error: _error, ...rest } = entry.snapshot;
+      entry.snapshot = { ...rest, status: 'ready', value, at: now(), stale: true };
+    } else {
+      if (entry.inflight !== undefined) {
+        entry.turn += 1;
+        abort(entry);
+        entry.inflight = undefined;
+        entry.again = false;
+      }
+      if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
+      entry.retryTimer = undefined;
+      entry.snapshot = { status: 'ready', value, at: now(), stale: false, fetching: false };
+    }
+    for (const listener of [...entry.listeners]) listener();
+  };
+
+  /** Opens the entry's stream, when the site gave one for its call and none is open. */
+  const goLive = (entry: Entry): void => {
+    const open = options.live === undefined ? undefined : ownValue(options.live, entry.call);
+    if (open === undefined || entry.endLive !== undefined || closed || settling !== undefined) return;
+    let on = true;
+    let stop: (() => void) | undefined;
+    const end = (): void => {
+      on = false;
+      if (entry.endLive === end) entry.endLive = undefined;
+      try {
+        stop?.();
+      } catch (problem) {
+        streamFailed(entry, problem);
+      }
+      stop = undefined;
+    };
+    entry.endLive = end;
+    try {
+      stop = open((entry.input ?? {}) as Readonly<Record<string, unknown>>, {
+        next: answer => {
+          if (on) pushed(entry, answer);
+        },
+        changed: () => {
+          if (on) markOld(entry);
+        },
+      });
+      // It was ended while it opened, before there was a way to end it.
+      if (!on) end();
+    } catch (problem) {
+      end();
+      streamFailed(entry, problem);
+    }
+  };
+
   const drop = (key: string, entry: Entry): void => {
+    entry.endLive?.();
     if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
     entry.unwatch?.();
     entry.unwatch = undefined;
@@ -242,7 +323,7 @@ export function createCache(options: CacheOptions): Cache {
     const key = keyOf(call, input);
     let entry = entries.get(key);
     if (entry === undefined) {
-      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, stop: undefined, again: false, dropTimer: undefined, unwatch: undefined, retryTimer: undefined, turn: 0 };
+      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, stop: undefined, again: false, owed: false, dropTimer: undefined, unwatch: undefined, endLive: undefined, retryTimer: undefined, turn: 0 };
       entries.set(key, entry);
       watch(entry);
       scheduleDrop(key, entry);
@@ -318,7 +399,9 @@ export function createCache(options: CacheOptions): Cache {
           warn(error);
           fail(entry, error);
         } else {
-          entry.snapshot = { status: 'ready', value, at: now(), stale: false, fetching: false };
+          // Something changed while it was on its way: it is shown, and asked again, now or when next shown.
+          entry.owed = entry.again;
+          entry.snapshot = { status: 'ready', value, at: now(), stale: entry.again, fetching: false };
           for (const listener of [...entry.listeners]) listener();
         }
       } catch (problem) {
@@ -354,11 +437,19 @@ export function createCache(options: CacheOptions): Cache {
             watch(entry);
           }
           entry.listeners.add(listener);
+          // Before the fetch, so no change falls between the two.
+          goLive(entry);
           if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
           // A failed entry is not asked again by each new listener: it waits out its back-off, then is tried once for all of them.
-          if (entry.snapshot.status !== 'ready' || isOld(entry)) void fetchEntry(entry);
+          if (settling === undefined && (entry.snapshot.status !== 'ready' || isOld(entry))) void fetchEntry(entry);
           return () => {
             entry.listeners.delete(listener);
+            if (entry.listeners.size === 0 && entry.endLive !== undefined) {
+              entry.endLive();
+              // No one hears a change from here on, so the next one to show it asks again.
+              if (entry.inflight !== undefined) entry.again = true;
+              publish(entry, { stale: true });
+            }
             if (entry.listeners.size === 0 && entry.retryTimer !== undefined) {
               clearTimeout(entry.retryTimer);
               entry.retryTimer = undefined;
@@ -398,17 +489,32 @@ export function createCache(options: CacheOptions): Cache {
       const known = callOf(call);
       if (known === undefined || options.mayHold?.(call) === false || validate(value, known.returns, call).length > 0) return false;
       const entry = entryFor(call, input);
+      entry.owed = false;
       entry.snapshot = { status: 'ready', value, at: now(), stale: false, fetching: false };
       for (const listener of [...entry.listeners]) listener();
       return true;
     },
     forget(calls, asked = false) {
+      if (asked) {
+        if (settling !== undefined) clearTimeout(settling);
+        settling = setTimeout(() => {
+          settling = undefined;
+          // Asked again only if someone still listens: by now a question that held the visitor's value has been let go.
+          for (const entry of [...entries.values()]) {
+            if (entry.listeners.size === 0) continue;
+            goLive(entry);
+            if (entry.snapshot.status === 'pending') void fetchEntry(entry);
+          }
+        }, 0);
+      }
       for (const [key, entry] of [...entries]) {
         const listed = calls.includes(entry.call);
         if (!listed && !(asked && entry.input !== undefined && entry.input !== null)) continue;
+        entry.endLive?.();
         entry.turn += 1;
         abort(entry);
         entry.again = false;
+        entry.owed = false;
         entry.inflight = undefined;
         if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
         entry.retryTimer = undefined;
@@ -417,12 +523,6 @@ export function createCache(options: CacheOptions): Cache {
         if (entry.listeners.size === 0) {
           if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
           drop(key, entry);
-        } else if (!listed) {
-          // Asked again only if someone still listens once the page has taken the new state in: by then a question that
-          // held the visitor's value has been let go.
-          setTimeout(() => {
-            if (!closed && entries.get(key) === entry && entry.listeners.size > 0 && entry.snapshot.status === 'pending') void fetchEntry(entry);
-          }, 0);
         }
       }
     },
@@ -440,10 +540,12 @@ export function createCache(options: CacheOptions): Cache {
     fetches: () => started,
     close() {
       closed = true;
+      if (settling !== undefined) clearTimeout(settling);
       for (const entry of entries.values()) {
         if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
         if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
         entry.unwatch?.();
+        entry.endLive?.();
         entry.turn += 1;
         abort(entry);
         entry.snapshot = { ...entry.snapshot, fetching: false };

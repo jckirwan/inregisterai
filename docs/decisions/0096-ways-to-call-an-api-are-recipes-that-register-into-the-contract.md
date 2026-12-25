@@ -33,5 +33,5 @@
 - A site moves call by call, with both ways running side by side, and pages never know which is used.
 - `reads` is the site's word. The check cannot see a GraphQL document, so a mutation marked as a read is not caught, except with a site's own token.
 - A GraphQL backend of the app's own is declared in `contract/apis.json`, since `contract/backend.json` describes methods and paths.
-- A content service read by GraphQL with a site's own token must answer `GET`, and needs the site's own gateway.
+- A content service read by GraphQL with a site's own token must answer `GET`, and needs the site's own gateway. `api-graphql` sends that way with `useGet`, and Apollo's own link with `useGETForQueries`.
 - A connector that ignores `send` and calls `fetch` itself gets no token, so it fails where it is written and not in a visitor's hands.

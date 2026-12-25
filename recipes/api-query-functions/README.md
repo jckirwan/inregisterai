@@ -12,12 +12,21 @@ const connector = functionsConnector({
 const client = createClient({ baseUrl: '', connector });
 ```
 
-- A function must throw when the backend refuses. Many fetchers return `res.json()` without looking at `res.ok`; fix that first.
+- A function must throw when the backend refuses. Many fetchers return `res.json()` without looking at `res.ok`; fix that first. Pass `signal` to your request: without it an abort still rejects, but the request runs on.
 - The status is read from `error.status` or `error.response.status`. Elsewhere, pass `statusOf`.
-- Pass `signal` to your request. Without it an abort still rejects, but the request runs on.
 - Your function sends its own headers and address. Headers, fixed values in headers and secrets from the contract are not applied to it.
 - A call with no function is sent with a plain fetch. Pass `otherwise` to send it another way.
 - Do not register a function that goes through `fetchQuery`, `preload` or another cache.
+
+## A content service's own kit
+
+A kit such as Contentful's is a function too. It fills in linked entries and images, so keep it, and shape its answer here once: plain data, never drawn elements. Its token stays in the page as before, which is right only for one that reads published content. To hold it on your server, use your [gateway](../../docs/sign-in.md).
+
+```ts
+const news = functionsConnector({
+  'news.list': async () => (await contentfulClient.getEntries({ content_type: 'news' })).items.map(({ sys, fields }) => ({ id: sys.id, title: fields.title, picture: fields.cover?.fields.file?.url })),
+});
+```
 
 ## Before and after
 
