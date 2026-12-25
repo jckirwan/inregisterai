@@ -967,7 +967,6 @@
                                       {
                                         "table": {
                                           "stickyheads": true,
-                                          "pagescroll": true,
                                           "sortcolumn": 2,
                                           "direction": "descending",
                                           "rowheadercolumn": 3,
