@@ -204,7 +204,8 @@ function checkCalls(definition: Definition, out: Problem[]): void {
       out.push(error('IR601', `The call "${name}" goes to ${address}, which the backend does not have.${affected(definition, name)}`, where, 'Check the method and path against contract/backend.json.'));
       continue;
     }
-    const returned = provides(backend.returns, call.returns);
+    // A call that promises nothing yet, such as one a migration drafted, is held to nothing.
+    const returned = provides(backend.returns, call.returns ?? {});
     if (returned.length > 0) {
       out.push(
         error(
