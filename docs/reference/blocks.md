@@ -80,7 +80,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
-| [text-field](#text-field) | atom | One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. |
+| [text-field](#text-field) | atom | One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it. |
 | [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. |
 | [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. It is also a star, favourite or bookmark that stays on. |
 | [video](#video) | atom | A video, with captions. |
@@ -2374,11 +2374,11 @@ Several lines of typed input. It grows with what is typed.
 
 ### text-field
 
-One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event.
+One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it.
 
 - **Level:** atom
 - **Web element:** `<ir-text-field>`, exported as `IrTextField`
-- **Other names:** `input`, `text-input`, `textbox`, `search-box`, `search-field`, `filter-field`
+- **Other names:** `input`, `text-input`, `textbox`, `search-box`, `search-field`, `filter-field`, `input-group`, `input-adornment`, `password-field`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -2427,6 +2427,10 @@ One line of typed input, such as a name or a search box. Its label is read aloud
 | `label` | plain | yes | Names the field. Required, so a field can never be unlabelled. |
 | `placeholder` | plain | no | A short example of what to type, shown in the empty field in a quieter colour. It is never the field's name: the label is. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
+
+**Slots:** `start`, `end`
+
+**Children:** `free`: the page may do anything to the children
 
 **Events**
 

@@ -2,8 +2,18 @@
   "name": "text-field",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event.",
-  "aliases": ["input", "text-input", "textbox", "search-box", "search-field", "filter-field"],
+  "purpose": "One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it.",
+  "aliases": [
+    "input",
+    "text-input",
+    "textbox",
+    "search-box",
+    "search-field",
+    "filter-field",
+    "input-group",
+    "input-adornment",
+    "password-field"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/text-field.ts" },
   "control": "input",
   "alsoMakes": {
@@ -108,6 +118,8 @@
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
+  "slots": ["start", "end"],
+  "children": "free",
   "events": { "change": { "value": "string" } },
   "print": "hidden"
 }

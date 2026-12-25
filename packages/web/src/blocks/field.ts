@@ -71,7 +71,9 @@ export function wireControl(control: HTMLElement, field: string): void {
   control.id = field;
   // The tree the field is drawn in: a part in a shadow root keeps its notes there (0051).
   const page = rootOf(control);
-  const notes = (['hint', 'error'] as const).map(kind => noteId(field, kind)).filter(id => page.getElementById(id) !== null);
+  const notes: string[] = (['hint', 'error'] as const).map(kind => noteId(field, kind)).filter(id => page.getElementById(id) !== null);
+  // What stands in the field's box with it, such as a unit, is read with it.
+  for (const held of control.parentElement?.querySelectorAll(':scope > [data-ir-affix] > [data-ir-said]') ?? []) notes.push(held.id);
   if (notes.length > 0) control.setAttribute('aria-describedby', notes.join(' '));
   else control.removeAttribute('aria-describedby');
   if ((page.getElementById(noteId(field, 'error'))?.textContent ?? '') !== '') control.setAttribute('aria-invalid', 'true');

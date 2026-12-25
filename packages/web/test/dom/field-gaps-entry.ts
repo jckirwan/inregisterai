@@ -31,4 +31,39 @@ for (const [id, resting] of [['resting-stack', 'label-resting'], ['raised-stack'
   document.body.append(stack);
 }
 
-setTimeout(() => (document.body.dataset.ready = 'true'), 0);
+/** A field with things in its box, each given its slot as the page drawer gives it. */
+const held = (id: string, settings: Record<string, string>, parts: [string, HTMLElement][]): HTMLElement => {
+  const element = make('ir-text-field', id, { label: id, name: id, ...settings });
+  for (const [slot, part] of parts) {
+    part.dataset['irSlot'] = slot;
+    element.append(part);
+  }
+  return element;
+};
+const show = make('ir-button', 'show', { label: 'Show password', icon: 'add', iconframe: 'square', emphasis: 'text' });
+show.addEventListener('press', () => {
+  document.body.dataset['shown'] = 'true';
+  document.getElementById('secret')?.setAttribute('kind', 'text');
+});
+document.body.append(
+  held('search', {}, [['start', make('ir-icon', 'glass', { name: 'add' })]]),
+  held('price', { labelplace: 'inside' }, [['start', make('ir-text', 'dollar', { text: '$' })]]),
+  held('secret', { kind: 'password' }, [['end', show]]),
+  held('off', { disabled: 'true', reason: 'Sign in first' }, [['end', make('ir-button', 'help', { label: 'Help', icon: 'add', iconframe: 'square' })]]),
+);
+// What the page shows later goes in the same box.
+const late = held('late', {}, []);
+document.body.append(late);
+queueMicrotask(() => {
+  const unit = make('ir-text', 'unit', { text: 'kg' });
+  unit.dataset['irSlot'] = 'end';
+  late.append(unit);
+});
+
+setTimeout(() => {
+  // The markup of a drawn field, as a server sends it, parsed again.
+  const holder = document.createElement('div');
+  holder.innerHTML = document.getElementById('price')!.outerHTML.replace('id="price"', 'id="served"');
+  document.body.append(holder);
+  setTimeout(() => (document.body.dataset.ready = 'true'), 0);
+}, 0);

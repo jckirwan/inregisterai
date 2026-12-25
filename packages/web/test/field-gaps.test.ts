@@ -107,3 +107,52 @@ describe('a select with its label inside', () => {
     await page.close();
   });
 });
+
+const box = (page: Page, selector: string): Promise<{ left: number; right: number; top: number; bottom: number }> =>
+  page.$eval(selector, element => element.getBoundingClientRect().toJSON());
+
+describe('things at the ends of a text field', () => {
+  test('stand inside its box, at each end of what is typed', async () => {
+    const page = await open();
+    for (const [part, id, side] of [['#glass', 'search', 'start'], ['#dollar', 'price', 'start'], ['#show', 'secret', 'end'], ['#unit', 'late', 'end']] as const) {
+      const frame = await box(page, `#${id} [data-ir-field-box]`);
+      const input = await box(page, `#${id} input`);
+      const held = await box(page, part);
+      expect(held.left >= frame.left && held.right <= frame.right, `${id} inside`).toBe(true);
+      if (side === 'start') expect(held.right <= input.left, id).toBe(true);
+      else expect(held.left >= input.right, id).toBe(true);
+    }
+    // A unit is read with the field; a button keeps its own name.
+    expect(await page.$eval('#price input', element => (element.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent))).toEqual(['$']);
+    expect(await page.$eval('#secret input', element => element.getAttribute('aria-describedby'))).toBeNull();
+    // A label inside a field with something at its start is up out of its way.
+    expect(await raised(page, '#price label', '#price input')).toBe(true);
+    await page.close();
+  });
+
+  test('a button at the end works, and keyboard focus rings the box only for the field', async () => {
+    const page = await open();
+    await page.fill('#secret input', 'pass');
+    await page.focus('#secret input');
+    const ring = (): Promise<string> => page.$eval('#secret [data-ir-field-box]', element => getComputedStyle(element).outlineStyle);
+    expect(await ring()).toBe('solid');
+    await page.keyboard.press('Tab');
+    expect(await ring()).toBe('none');
+    await page.keyboard.press('Enter');
+    expect(await page.$eval('#secret input', element => [(element as HTMLInputElement).type, (element as HTMLInputElement).value])).toEqual(['text', 'pass']);
+    await page.close();
+  });
+
+  test('a field drawn on a server has one box and one input once it is drawn again', async () => {
+    const page = await open();
+    expect(await page.$eval('#served', element => [element.querySelectorAll('label').length, element.querySelectorAll('input').length, element.querySelectorAll('[data-ir-field-box]').length, element.querySelector('[data-ir-affix=start]')?.textContent])).toEqual([1, 1, 1, '$']);
+    await page.close();
+  });
+
+  test('a field that is off leaves the button in it on', async () => {
+    const page = await open();
+    expect(await page.getAttribute('#off input', 'aria-disabled')).toBe('true');
+    expect(await page.getAttribute('#help button', 'aria-disabled')).toBeNull();
+    await page.close();
+  });
+});

@@ -199,6 +199,12 @@ export abstract class IrBlock extends HTMLElement {
   #reasonId = '';
   #tap = '';
 
+  /** Whether something is, or is in, what the page placed in a slot of this block: that is its own block, with its own settings. */
+  #placed(node: EventTarget | null): boolean {
+    const slot = node instanceof Element ? node.closest('[data-ir-slot]') : null;
+    return slot !== null && slot !== this && this.contains(slot);
+  }
+
   /**
    * After each draw, a block that declares `disabled`, `density` or `tap` is dressed for them.
    *
@@ -227,7 +233,7 @@ export abstract class IrBlock extends HTMLElement {
     // Nor is one that has no step and is not disabled, and never was: there is nothing to put on it or take off.
     this.#dressed ||= step !== '' || off;
     if (!this.#dressed) return;
-    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea')];
+    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea')].filter(control => !this.#placed(control));
     if (own.includes('density')) {
       for (const control of controls) {
         for (const name of [...control.classList].filter(one => one.startsWith('ir-density-'))) control.classList.remove(name);
@@ -241,7 +247,7 @@ export abstract class IrBlock extends HTMLElement {
       // Captured on the block, so a press or a key is stopped before it reaches the control or anything listening to it.
       for (const type of ['click', 'keydown', 'mousedown', 'beforeinput', 'paste', 'drop']) {
         this.addEventListener(type, event => {
-          if (!this.flag('disabled')) return;
+          if (!this.flag('disabled') || this.#placed(event.target)) return;
           if (type === 'keydown') {
             const { key, target } = event as KeyboardEvent;
             if (['Tab', 'Shift', 'Escape'].includes(key)) return;
