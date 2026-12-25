@@ -7,6 +7,22 @@ setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const set = (id: string, settings: Readonly<Record<string, string>>) => checkWith((d: Mutable<Definition>) => Object.assign(d.brands[id] ?? {}, settings));
 
+/** A quiet button inside a filled stack and inside an inverse panel, so their fills are held there. */
+const quietInside = (d: Mutable<Definition>): void => {
+  const quiet = { use: 'button', props: { emphasis: 'quiet' }, text: { label: 'Go' } };
+  const composition = [
+    { use: 'stack', props: { wash: 'action' }, slots: { items: [quiet] } },
+    { use: 'band', props: { tone: 'inverse' }, slots: { body: [quiet] } },
+  ];
+  (d.entries as Record<string, unknown>)['dark'] = { name: 'dark', kind: 'composition', level: 'block', file: 'compositions/dark.json', purpose: 'x', props: {}, slots: [], composition };
+};
+const setInside = (id: string, settings: Readonly<Record<string, string>>) =>
+  checkWith((d: Mutable<Definition>) => {
+    quietInside(d);
+    Object.assign(d.brands[id] ?? {}, settings);
+    // The card is bare, so only this rule is read.
+  }).filter(one => one.code === 'IR528');
+
 describe('a button that keeps its own fill (#350)', () => {
   test('the sample passes: every tone it names is read on its button, and every fill is solid', () => {
     expect(codes(set('a', {}))).toEqual([]);
@@ -23,7 +39,7 @@ describe('a button that keeps its own fill (#350)', () => {
   });
 
   test('IR528: a see-through fill lets an inverse panel or a filled section show through, at rest, under a pointer and pressed', () => {
-    const problems = set('a', { '--button-quiet-surface': 'transparent', '--button-quiet-hover-surface': 'transparent' });
+    const problems = setInside('a', { '--button-quiet-surface': 'transparent', '--button-quiet-hover-surface': 'transparent' });
     expect(codes(problems)).toEqual(['IR528', 'IR528', 'IR528']);
     expect(problems.map(one => one.where)).toEqual(['brands/a.css: --button-quiet-surface', 'brands/a.css: --button-quiet-hover-surface', 'brands/a.css: --button-quiet-press-surface']);
     expect(problems[0]?.fix).toContain('var(--color-surface)');
@@ -32,11 +48,11 @@ describe('a button that keeps its own fill (#350)', () => {
   });
 
   test('IR528: a quiet button on an inverse panel takes settings of its own, held on the panel (0110)', () => {
-    const own = set('a', { '--inverse-quiet-surface': 'transparent', '--inverse-quiet-text': 'var(--color-text)' });
+    const own = setInside('a', { '--inverse-quiet-surface': 'transparent', '--inverse-quiet-text': 'var(--color-text)' });
     expect(codes(own)).toContain('IR528');
     expect(own[0]?.message).toContain('"--inverse-quiet-text" has a contrast');
     // Words that read on the panel leave only a button that names a page tone, which keeps that tone over a see-through fill.
-    const light = set('a', { '--inverse-quiet-surface': 'transparent', '--inverse-quiet-text': 'var(--color-surface)' });
+    const light = setInside('a', { '--inverse-quiet-surface': 'transparent', '--inverse-quiet-text': 'var(--color-surface)' });
     expect(light.filter(one => one.message.includes('"--inverse-quiet-text"'))).toEqual([]);
   });
 
@@ -52,6 +68,8 @@ describe('a button that keeps its own fill (#350)', () => {
         }
       };
       for (const card of Object.values(d.entries)) lighten(card.composition);
+      const composition = [{ use: 'stack', props: { wash: 'action' }, slots: { items: [{ use: 'button', props: { emphasis: 'quiet' }, text: { label: 'Go' } }] } }];
+      (d.entries as Record<string, unknown>)['filled'] = { name: 'filled', kind: 'composition', level: 'block', file: 'compositions/filled.json', purpose: 'x', props: {}, slots: [], composition };
       Object.assign(d.brands['a'] ?? {}, { '--button-quiet-surface': 'transparent' });
     });
     const said = problems.filter(one => one.code === 'IR528').map(one => one.message).join(' ');
@@ -59,4 +77,51 @@ describe('a button that keeps its own fill (#350)', () => {
     expect(said).not.toContain('inside an inverse panel');
   });
 
+  describe('IR528: a see-through fill is measured only where a button of that emphasis can be inside', () => {
+    type Node = Record<string, unknown>;
+    /** The sample with no dark area of its own, a clear quiet fill in brand "a", and these cards. */
+    const drawn = (cards: Record<string, { composition: Node[]; slots?: string[]; level?: string }>) =>
+      checkWith((d: Mutable<Definition>) => {
+        const lighten = (value: unknown): void => {
+          if (typeof value !== 'object' || value === null) return;
+          const record = value as Record<string, unknown>;
+          for (const [key, one] of Object.entries(record)) {
+            if (one === 'inverse') record[key] = 'page';
+            else if (key === 'wash' && (one === 'action' || one === 'scrim' || (typeof one === 'object' && one !== null))) delete record[key];
+            else lighten(one);
+          }
+        };
+        for (const card of Object.values(d.entries)) lighten(card.composition);
+        Object.assign(d.brands['a'] ?? {}, { '--button-quiet-surface': 'transparent' });
+        for (const [name, card] of Object.entries(cards)) {
+          (d.entries as Record<string, unknown>)[name] = { name, kind: 'composition', level: 'block', file: `compositions/${name}.json`, purpose: 'x', props: {}, slots: [], ...card };
+        }
+      }).filter(one => one.code === 'IR528');
+    const button: Node = { use: 'button', props: { emphasis: 'quiet' }, text: { label: 'Go' } };
+    const filled = (...children: Node[]): Node => ({ use: 'stack', props: { wash: 'action' }, slots: { items: children } });
+    const box = (...children: Node[]) => ({ slots: ['action'], composition: [filled(...children)] });
+
+    test('a filled stack with no such button in it refuses nothing', () => {
+      expect(drawn({ filled: { composition: [filled({ use: 'button', props: { emphasis: 'primary' } })] } })).toEqual([]);
+      expect(drawn({ open: box({ outlet: 'action' }), page: { composition: [{ use: 'open', slots: { action: [] } }, button] } })).toEqual([]);
+    });
+
+    test('a button in it, in a composition in it, or in a slot of it is refused', () => {
+      expect(drawn({ filled: { composition: [filled(button)] } })).toHaveLength(1);
+      expect(drawn({ inner: { composition: [button] }, filled: { composition: [filled({ use: 'inner' })] } })).toHaveLength(1);
+      expect(drawn({ open: box({ outlet: 'action' }), page: { composition: [{ use: 'open', slots: { action: [button] } }] } })).toHaveLength(1);
+      // Through two compositions, each handing its own slot on.
+      expect(drawn({ open: box({ outlet: 'action' }), middle: { slots: ['action'], composition: [{ use: 'open', slots: { action: [{ outlet: 'action' }] } }] }, page: { composition: [{ use: 'middle', slots: { action: [button] } }] } })).toHaveLength(1);
+    });
+
+    test('a use that reaches a part inside it into that emphasis is refused', () => {
+      const card = { composition: [filled({ use: 'button', handle: 'go', props: { emphasis: 'primary' } })] };
+      expect(drawn({ filled: card })).toEqual([]);
+      expect(drawn({ filled: card, page: { composition: [{ use: 'filled', reach: { go: { emphasis: 'quiet' } } }] } })).toHaveLength(1);
+    });
+
+    test("a page's own outlet in it is the site's to fill, so any button the definition draws counts", () => {
+      expect(drawn({ page: { level: 'page', slots: ['extra'], composition: [filled({ outlet: 'extra' }), button] } })).toHaveLength(1);
+    });
+  });
 });

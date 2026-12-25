@@ -77,6 +77,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A see-through button fill is measured only in a dark area that a button of its emphasis can be inside, by any slot or composition (IR528). A button placed there later is refused then (#375).
 - An icon set with an icon that cannot be read is refused by that icon's name and its fault (IR809), and by nothing that calls the set unregistered (#375).
 - A command's report read through a pipe is whole, its last line included, whatever its length: the release's `cli.mjs`, `@inregisterai/scan` and `@inregisterai/migrate` (#375).
 - A followed brand shows on a page however its brand stylesheet is loaded: linked, imported or bundled, with its settings in the `inregister` layer or in none. A custom property the site's own CSS sets over the stylesheet stays the site's ([guide](docs/using-in-a-site.md#following-only-the-brand), #375).
