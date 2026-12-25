@@ -1392,7 +1392,15 @@ export const CASES: readonly Case[] = [
     name: 'a side column keeps its width beside wide content',
     page: laid('k-side-width', [{ use: 'row', props: { narrow: 'keep' }, slots: { items: [{ use: 'stack', props: { look: 'side' }, slots: { items: [{ use: 'text', text: { text: 'Menu' } }] } }, { use: 'stack', slots: { items: [manyButtons] } }] } }]),
     run: async page => {
-      const [got, want] = [await widthOf(page, 'ir-stack'), await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('ir-stack') as Element).maxWidth))];
+      const [got, want] = [await widthOf(page, 'ir-stack'), await page.evaluate(() => {
+        // The brand's own width for a side column, in pixels.
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;width:var(--sidebar-width)';
+        document.querySelector('ir-stack')?.append(probe);
+        const wide = probe.getBoundingClientRect().width;
+        probe.remove();
+        return wide;
+      })];
       return got === want ? [] : [`the side column is ${got}px wide, wanted ${want}`];
     },
   },
