@@ -14,6 +14,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `radio` with `look: card` takes `padding`, a step of the space scale for the room inside the card. Left out it is step 3, as before (#375).
 - `combobox` takes `autoselect`, and the `active-descendant` behaviour reads it: the first choice that fits is active while the person types, so Enter takes it. Off by default (#375).
 - `stack` takes `shadow`, a step of the brand's shadows. On `stack` and `card`, `shadow` and `round` may change with the screen, such as `none lg:low`, so an inset panel is flat on a phone ([0115](docs/decisions/0115-a-panel-has-a-shadow-and-a-side-column-a-named-width.md), proposed, #375).
 - `card` takes `round`, a step of the brand's corners, for one card (#375).

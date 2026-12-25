@@ -1828,13 +1828,15 @@ One choice out of a few. Radios with the same name work as a set. With look card
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `icon` | string (icon) |  | no | An icon before the words of the label, by name from the brand's icon set, such as a phone beside "Text message". It is hidden from a screen reader, which reads the words. |
-| `look` | any | `none`, `card` | no | With card the radio is a card: what is in content sits above the label, the dot is not drawn, and the chosen card has a thicker edge in the picking colour and heavier words, so it does not rest on colour. It is still a radio, read out and moved with the arrow keys. The default is none. |
+| `look` | any | `none`, `card` | no | With card the radio is a card: what is in content sits above the label, the dot is not drawn, and the chosen card has a thicker edge in the picking colour and heavier words, so it does not rest on colour. It is still a radio, read out and moved with the arrow keys. padding is the room inside it, a step of the space scale, never less than its chosen edge takes; left out, step 3. The default is none. |
+| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `look: card` cannot go with `drawn`. A card draws no dot, so there is no box to draw.
+- `padding` needs `look: card`. The padding is the room inside a card, and only a radio drawn as a card has one.
 
 **Words**
 

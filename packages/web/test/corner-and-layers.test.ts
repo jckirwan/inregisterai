@@ -217,3 +217,31 @@ describe('a layer inside a layer keeps its own inset', () => {
     expect(seen.inner).toBe(0);
   });
 });
+
+describe('a radio drawn as a card', () => {
+  const radio = (value: string, props: Record<string, unknown>) => ({ use: 'radio', props: { name: 'theme', value, look: 'card', ...props }, text: { label: value } });
+  /** The room above the words, and the card's height, chosen and not. */
+  const measure = async (props: Record<string, unknown>) => {
+    const page = await open([radio('one', { checked: true, ...props }), radio('two', props)]);
+    const seen = await page.locator('ir-radio label').evaluateAll(labels => labels.map(label => ({ room: label.querySelector('span')!.getBoundingClientRect().top - label.getBoundingClientRect().top, height: label.getBoundingClientRect().height })));
+    const space = await page.locator('ir-radio').first().evaluate(one => ['1', '3', '6'].map(step => parseFloat(getComputedStyle(one).getPropertyValue(`--space-${step}`)) * (getComputedStyle(one).getPropertyValue(`--space-${step}`).endsWith('rem') ? 16 : 1)));
+    await page.close();
+    return { seen, one: space[0]!, three: space[1]!, six: space[2]! };
+  };
+
+  test('takes its room from a step of the space scale, the same chosen or not', async () => {
+    for (const [props, step] of [[{}, 'three'], [{ padding: 1 }, 'one'], [{ padding: 6 }, 'six']] as const) {
+      const got = await measure(props);
+      // The edge is part of the distance, and is the same in both states once the room gives way to it.
+      const [chosen, other] = got.seen;
+      expect(chosen).toEqual(other!);
+      expect(other!.room - got[step]).toBeGreaterThan(0);
+      expect(other!.room - got[step]).toBeLessThanOrEqual(2);
+    }
+  });
+
+  test('does not change size when chosen, even with no room asked for', async () => {
+    const [chosen, other] = (await measure({ padding: 0 })).seen;
+    expect(chosen).toEqual(other!);
+  });
+});

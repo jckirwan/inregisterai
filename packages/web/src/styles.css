@@ -888,11 +888,11 @@
 @utility ir-pick-card {
   border: var(--tier-border-width) solid var(--color-line);
   border-radius: var(--radius-card);
-  padding: var(--space-3);
+  padding: var(--ir-pick-room, var(--space-3));
   &:has(input:checked) {
     border-width: calc(var(--tier-border-width) * 2 + 1px);
     border-color: var(--chosen-line, var(--pick-line));
-    padding: calc(var(--space-3) - var(--tier-border-width) - 1px);
+    padding: calc(var(--ir-pick-room, var(--space-3)) - var(--tier-border-width) - 1px);
     font-weight: var(--chosen-weight, 700);
   }
   &:has(input:focus-visible) {
