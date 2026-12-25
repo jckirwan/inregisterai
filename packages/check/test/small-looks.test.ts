@@ -95,5 +95,6 @@ describe('the resting fill of a toggle button, the chosen weight and the reason 
 
   test('IR529 a place that is not below or beside', () => {
     expect(codes(set({ '--reason-place': 'inline' }))).toEqual(['IR529']);
+    expect(codes(set({ '--reason-place': 'request' }))).toEqual([]);
   });
 });

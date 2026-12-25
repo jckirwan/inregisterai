@@ -4,6 +4,12 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Added
+
+- `--reason-place: request` shows the reason a control is disabled on request: heard with the control as before, and drawn in a box on focus, hover or a touch press, so a form is no taller. A radio keeps its reason in sight. The default is `below`, as before ([0120](docs/decisions/0120-a-brand-may-show-a-reason-on-request.md), proposed, #375).
+
 ## 0.17.0 - 2026-12-26
 
 ### Changed
