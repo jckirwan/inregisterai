@@ -76,7 +76,9 @@ export function checkFields(definition: Definition): Problem[] {
       const given: Readonly<Record<string, unknown>> = node.props ?? {};
       // A select's own label is drawn, and names it, only where the use asks for it inside the box.
       const asked = settings['labelplace'] === undefined || used.text?.['label']?.required === true || given['labelplace'] === 'inside';
-      const labelled = (used.text?.['label'] !== undefined && asked) || ('field' in settings && labelsItself(definition, used));
+      // A field drawn as a button is named by the words on it.
+      const buttoned = used.text?.['button'] !== undefined && given['drawn'] === 'button';
+      const labelled = buttoned || (used.text?.['label'] !== undefined && asked) || ('field' in settings && labelsItself(definition, used));
       if ('field' in settings && given['field'] !== undefined) fields.push({ ...keyOf(given['field']), block: used.name, where, labelled });
       for (const name of fieldSettings(used)) {
         if (ownValue(given, name) === undefined) continue;

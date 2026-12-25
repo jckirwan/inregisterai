@@ -2,8 +2,8 @@
   "name": "file-field",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Choose a file to send. It uses the browser's own file control.",
-  "aliases": ["file-upload", "upload"],
+  "purpose": "Choose a file to send. It uses the browser's own file control. With drawn set to button it is a button with your words in place of the browser's field, such as Upload a picture, the chosen file's name after it.",
+  "aliases": ["file-upload", "upload", "file-button", "upload-button", "choose-file", "file-chooser"],
   "targets": { "web": "../../packages/web/src/blocks/file-field.ts" },
   "control": "input",
   "props": {
@@ -14,8 +14,28 @@
     "name": { "type": "string", "description": "The name the value is sent under." },
     "accept?": { "type": "string", "description": "The kinds of file allowed, such as image/* or .pdf." },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
+    "drawn?": {
+      "enum": ["field", "button"],
+      "description": "How it is drawn. Field, the default, is the browser's own file control. Button draws a button with the button words in its place. It still is the file control, so a press, Enter and Space open the chooser."
+    },
+    "emphasis?": "scale:emphasis",
     "tap?": "scale:tap",
     "maxwidth?": "scale:maxwidth"
+  },
+  "together": [
+    {
+      "if": { "drawn": "button" },
+      "needs": "button",
+      "why": "A button with no words says nothing, to the eye or to a screen reader."
+    },
+    { "if": "emphasis", "needs": { "drawn": "button" }, "why": "Only the button look has an emphasis." }
+  ],
+  "text": {
+    "button": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the button says, with drawn set to button. It names the control, after a field label when there is one."
+    }
   },
   "events": { "change": { "value": "string" } },
   "print": "hidden"
