@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "Starts an action when pressed.",
-  "aliases": ["btn", "set-width-button", "fixed-width-search-button"],
+  "aliases": ["btn", "large-button", "call-to-action-button", "cta-button", "set-width-button", "fixed-width-search-button"],
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {

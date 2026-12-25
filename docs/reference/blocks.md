@@ -327,7 +327,7 @@ Starts an action when pressed.
 
 - **Level:** atom
 - **Web element:** `<ir-button>`, exported as `IrButton`
-- **Other names:** `btn`, `set-width-button`, `fixed-width-search-button`
+- **Other names:** `btn`, `large-button`, `call-to-action-button`, `cta-button`, `set-width-button`, `fixed-width-search-button`
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`

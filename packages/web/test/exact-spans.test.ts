@@ -214,3 +214,18 @@ describe('a table head that holds a tick box', () => {
     await page.close();
   });
 });
+
+describe('a large button beside normal ones', () => {
+  test('density roomy reaches a button and a link drawn as one, at the height the brand sets for it alone', async () => {
+    const page = await open([use('row', {}, {}, { items: [
+      use('button', {}, { label: 'Save' }),
+      use('button', { density: 'roomy' }, { label: 'Start now' }),
+      use('outside-link', { href: 'https://example.com', look: 'button', emphasis: 'primary', density: 'roomy' }, { label: 'Go back' }),
+    ] })]);
+    await page.addStyleTag({ content: ':root,[data-brand]{--control-height-roomy:52px}' });
+    const heights = await page.$$eval('button, a', all => all.map(e => Math.round(e.getBoundingClientRect().height)));
+    expect(heights[0]).toBeLessThan(52);
+    expect(heights.slice(1)).toEqual([52, 52]);
+    await page.close();
+  });
+});

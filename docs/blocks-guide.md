@@ -480,6 +480,14 @@ Put `shortcut` on the button that does the thing. The keys press that button, so
 ] } }
 ```
 
+## A large button beside normal ones
+
+A call to action that is taller than the other buttons is `"density": "roomy"` on that one `button` or `outside-link`. The brand says how tall it is, `--control-height-roomy` (56px unless it says), and no second brand or `brand-section` is needed. `size` sets its words and `paddinginline` its sides.
+
+```json
+{ "button": { "label": "#hero.start", "density": "roomy", "size": "lede", "paddinginline": "6" } }
+```
+
 ## Small round page buttons
 
 Pages turned by buttons are the `pagination-buttons` recipe, and links with addresses are `pagination-pages`. The brand sizes them for page buttons alone, so no second brand and no `brand-section` is needed: `--pages-size` (24px or more), `--pages-radius`, `--pages-icon-size` and `--pages-padding-inline`. The arrows take the same size as the numbers. With `"arrows": "icon-only"` a small `--pages-padding-inline`, such as space step 1, keeps them square.
