@@ -748,6 +748,14 @@
       "centre": "Centro",
       "end": "Final"
     },
+    "sideBar": {
+      "code": "stack, region",
+      "body": "Una barra lateral oscura de enlaces en una página clara. La página actual lleva un relleno, una marca y letras más gruesas, cada uno con su propio ajuste de marca.",
+      "nav": "Secciones, en una barra lateral oscura",
+      "first": "Bloques",
+      "second": "Cómo funciona",
+      "third": "Empezar desde un escaneo"
+    },
     "navDisclosure": {
       "code": "nav-disclosure",
       "body": "Un botón en una navegación que muestra un panel de enlaces. Los enlaces siguen siendo enlaces en una lista, sin papeles de menú. Escape o una pulsación fuera lo cierran y devuelven el foco al botón. Está hecho con los átomos botón, tarjeta y lista.",

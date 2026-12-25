@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- In a dark area (an inverse panel, a section filled with the action colour, a scrim) the chosen tab, the current page number and the line under a table's heads take the area's colours (#375).
 - An avatar or a flag that opens a menu is a `card` holding it and a `menu` whose button covers the card, tried by pointer and keyboard. The blocks guide has the card and `find` leads to it (#375).
 - `file-field` with `drawn: button` takes `icon`, and `iconalone` for the icon alone with the button words as its name (#375).
 - A field drawn filled, or with only a line under it, is the brand's `--field-surface` and `--field-border-width`, which `find` and the brands guide now lead to. A label inside a field with only a line under it starts where the words do, in place of at its very edge (#375).
