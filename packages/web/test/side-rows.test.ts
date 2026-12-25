@@ -352,3 +352,11 @@ test('a text area is at least as tall as the brand says for one, not as a one-li
   expect(await tall()).toBe(164);
   await page.close();
 });
+
+test('a first item that grows fills a narrow row that stays on one line', async () => {
+  const page = await open([use('row', { narrow: 'keep', grow: 'first' }, {}, { items: [use('text-field', { name: 'q' }, { label: 'Search' }), use('button', {}, { label: 'Go' })] })], {}, 390);
+  const [row, button] = [await box(page, 'ir-row'), await box(page, 'ir-row button')];
+  expect(row.width).toBeLessThan(384);
+  expect(Math.abs(row.x + row.width - (button.x + button.width))).toBeLessThan(1);
+  await page.close();
+});
