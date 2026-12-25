@@ -18,6 +18,7 @@ import { draftWords } from './draft.ts';
 import type { FindingsFile } from './findings.ts';
 import { filesUnder, findReleases, importSourceFolders, isApiSource, isInside, isSource, laravelComposer, libraryFolder, pathAliases, ProjectError, projectLines, readProjectConfig, tokenFiles } from './project.ts';
 import { shown } from './safe.ts';
+import { muiSiteSettings } from './connect-mui.ts';
 import { raiseToFloors, readMuiThemes, readThemeSettings, siteModules } from './mui-theme.ts';
 import { holdToTheCheck, readStarter, starterSettings } from './starter.ts';
 import type { Moved } from './starter.ts';
@@ -173,7 +174,9 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
 
   // Added last, so a name is joined to a product setting by the value the check left there.
   const brandFile = join(out, 'brands', 'draft.css');
-  const sited = withSiteSettings(readFileSync(brandFile, 'utf8'), connect);
+  // MUI's theme values go in under --site-mui-*, which the site's theme provider reads.
+  const mui = muiSiteSettings(themes).map(one => ({ name: one.name, site: one.name, value: one.value, parts: false, ...(one.sameAs === undefined ? {} : { sameAs: one.sameAs }) }));
+  const sited = withSiteSettings(readFileSync(brandFile, 'utf8'), { declared: connect.declared, connected: [...connect.connected, ...mui] });
   write(brandFile, sited.css);
 
   // The check is the only rulebook. Its refusals are the to-do list.
