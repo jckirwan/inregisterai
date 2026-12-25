@@ -7,6 +7,7 @@ interface Seen {
   readonly changed: Counts;
   readonly signedOut: Counts;
   readonly rows: { readonly same: boolean; readonly sameBlock: boolean; readonly goneConnected: boolean; readonly goneCells: number };
+  readonly written: number;
   readonly movedStays: boolean;
   readonly threw: boolean;
   readonly thrown: Counts;
@@ -36,6 +37,10 @@ describe('what goes from a table (#362)', () => {
   test('a row that goes is taken away whole, not emptied cell by cell', () => {
     expect(seen.rows.goneConnected).toBe(false);
     expect(seen.rows.goneCells).toBe(5);
+  });
+
+  test('the table and its block write no class again when only the rows changed, so the browser styles only those (#375)', () => {
+    expect(seen.written).toBe(0);
   });
 
   test('after a sign-out nothing of the visitor\'s is left, in a part or in a dialog', () => {

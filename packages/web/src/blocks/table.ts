@@ -438,7 +438,8 @@ export class IrTable extends IrBlock {
     const stays = Math.min(this.#asked(), this.#held);
     const apart = `ir:border-separate ir:border-spacing-0 ${stays > 0 ? CLEAR_SIDE : ''}`;
     const edges = stuck ? (this.#wide ? apart : `${apart} ${CLEAR}`) : this.#asked() > 0 ? apart : 'ir:border-collapse';
-    table.className = `ir:w-full ${edges} ${this.looks(['minwidth'])} ${grid ? `ir:table-fixed ${GRID_HEAD_RULE}` : ''}`.trim();
+    // Written only when it says something new: a class set again, even to the same words, has the browser style the whole table anew.
+    write(table, 'class', `ir:w-full ${edges} ${this.looks(['minwidth'])} ${grid ? `ir:table-fixed ${GRID_HEAD_RULE}` : ''}`.trim());
     this.#stick(box, table, stuck);
     const title = (this.#title ??= document.createElement('caption'));
     write(title, 'id', `${this.#own}-caption`);

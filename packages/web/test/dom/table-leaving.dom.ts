@@ -80,8 +80,14 @@ const one = await open();
 const [first, gone] = one.rows();
 const kept = first?.querySelector('ir-text');
 const shown = counts(one.target);
+// Every class written on the table or its block, even one that says what was there.
+const written: MutationRecord[] = [];
+const classes = new MutationObserver(records => written.push(...records));
+for (const element of one.target.querySelectorAll('ir-table, table')) classes.observe(element, { attributes: true, attributeFilter: ['class'] });
 one.drawn.update(state(after, 'ada'));
 await tick();
+written.push(...classes.takeRecords());
+classes.disconnect();
 const changed = counts(one.target);
 const rows = { same: one.rows()[0] === first, sameBlock: one.rows()[0]?.querySelector('ir-text') === kept, goneConnected: gone?.isConnected, goneCells: gone?.querySelectorAll(':scope > td > *').length };
 // Sign-out: the visitor's name leaves state, and the rows stay.
@@ -116,4 +122,4 @@ proto.takeHeld = takeHeld;
 await tick();
 const thrown = counts(three.target);
 
-console.log(JSON.stringify({ shown, changed, signedOut, rows, movedStays, threw, thrown, errors }));
+console.log(JSON.stringify({ shown, changed, signedOut, rows, written: written.length, movedStays, threw, thrown, errors }));
