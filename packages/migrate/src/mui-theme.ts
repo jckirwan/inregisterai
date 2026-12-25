@@ -16,6 +16,8 @@ export type ThemeValues = Map<string, string | number>;
 export interface MuiTheme {
   readonly file: string;
   readonly values: ThemeValues;
+  /** Set when the theme was not read, with why. Its values are then empty. */
+  readonly why?: string;
 }
 
 /** One brand setting given from a theme value. */
@@ -63,6 +65,16 @@ interface Reading {
   readonly known: Map<string, ThemeValues | undefined>;
   /** How many more names may be followed, so no source can make this run for ever. */
   budget: number;
+  /** How many more values may be copied: constants that spread each other grow without end otherwise. */
+  copies: number;
+}
+
+const MOST_COPIES = 50_000;
+class TooMuch extends Error {}
+
+/** Counts values about to be copied, and stops the reading when there are too many. */
+function spend(reading: Reading, count: number): void {
+  if ((reading.copies -= count) < 0) throw new TooMuch();
 }
 
 const MAX_DEPTH = 64;
@@ -77,7 +89,9 @@ const space = (code: string, i: number): number => {
 };
 
 /** Sets a value at a path, taking out what was there, as a later property of an object does. */
-function put(out: ThemeValues, path: string, value: ThemeValues | undefined): void {
+function put(reading: Reading, out: ThemeValues, path: string, value: ThemeValues | undefined): void {
+  // Looking through a large `out` for what to take out costs too.
+  spend(reading, (value?.size ?? 0) + (out.size >> 8));
   if (path !== '') for (const key of [...out.keys()]) if (key === path || key.startsWith(`${path}.`)) out.delete(key);
   for (const [key, one] of value ?? []) out.set([path, key].filter(part => part !== '').join('.'), one);
 }
@@ -113,6 +127,7 @@ function readValue(reading: Reading, file: string, code: string, i: number, leve
   if (base === undefined) return undefined;
   const path = members.join('.');
   const value: ThemeValues = new Map();
+  spend(reading, base.size);
   for (const [key, one] of base) {
     if (path === '') value.set(key, one);
     else if (key === path) value.set('', one);
@@ -218,7 +233,15 @@ function readObject(reading: Reading, file: string, code: string, start: number,
         continue;
       }
       // A spread sets each of its top keys whole.
-      for (const top of new Set([...spread.value.keys()].map(key => key.split('.')[0]!))) if (top !== '') put(out, at(top), new Map([...spread.value].flatMap(([key, one]) => (key === top || key.startsWith(`${top}.`) ? [[key.slice(top.length + 1), one] as const] : []))));
+      spend(reading, spread.value.size);
+      const tops = new Map<string, ThemeValues>();
+      for (const [path, one] of spread.value) {
+        const [top, ...rest] = path.split('.');
+        if (!top) continue;
+        const under = tops.get(top) ?? new Map();
+        tops.set(top, under.set(rest.join('.'), one));
+      }
+      for (const [top, under] of tops) put(reading, out, at(top), under);
       i = spread.end;
       continue;
     }
@@ -234,13 +257,13 @@ function readObject(reading: Reading, file: string, code: string, start: number,
     const next = code.charAt(i);
     if (next === ',' || next === '}') {
       // A shorthand property is the name's own value.
-      if (quoted === null) put(out, at(key), binding(reading, file, code, key, level + 1));
+      if (quoted === null) put(reading, out, at(key), binding(reading, file, code, key, level + 1));
       continue;
     }
     if (next !== ':') continue;
     i = space(code, i + 1);
     const value = readWhole(reading, file, code, i, level + 1);
-    put(out, at(key), value?.value);
+    put(reading, out, at(key), value?.value);
     if (value !== undefined) i = value.end;
     else if (!skipValue()) return undefined;
   }
@@ -275,20 +298,27 @@ function lightScheme(values: ThemeValues): ThemeValues {
 export function readMuiThemes(file: string, text: string, modules?: SiteModules): MuiTheme[] {
   const out: MuiTheme[] = [];
   const code = codeOf(file, text);
-  const reading: Reading = { modules, known: new Map(), budget: 2000 };
+  const reading: Reading = { modules, known: new Map(), budget: 2000, copies: MOST_COPIES };
   for (const call of code.matchAll(themeCalls(code))) {
-    const values: ThemeValues = new Map();
-    let i = space(code, call.index + call[0].length);
-    // Each argument is merged over the ones before, leaf by leaf, as MUI does.
-    for (let count = 0; count < 8; count++) {
-      const argument = readWhole(reading, file, code, i, 0);
-      if (argument === undefined) break;
-      for (const [key, value] of argument.value) if (key !== '') values.set(key, value);
-      i = space(code, argument.end);
-      if (code.charAt(i) !== ',') break;
-      i = space(code, i + 1);
+    try {
+      const values: ThemeValues = new Map();
+      let i = space(code, call.index + call[0].length);
+      // Each argument is merged over the ones before, leaf by leaf, as MUI does.
+      for (let count = 0; count < 8; count++) {
+        const argument = readWhole(reading, file, code, i, 0);
+        if (argument === undefined) break;
+        spend(reading, argument.value.size);
+        for (const [key, value] of argument.value) if (key !== '') values.set(key, value);
+        i = space(code, argument.end);
+        if (code.charAt(i) !== ',') break;
+        i = space(code, i + 1);
+      }
+      if (values.size > 0) out.push({ file, values: lightScheme(values) });
+    } catch (problem) {
+      if (!(problem instanceof TooMuch)) throw problem;
+      out.push({ file, values: new Map(), why: `${file} builds its theme from constants that spread into more than ${MOST_COPIES} values, so it was not read.` });
+      break;
     }
-    if (values.size > 0) out.push({ file, values: lightScheme(values) });
   }
   return out;
 }

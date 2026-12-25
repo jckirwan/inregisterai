@@ -15,6 +15,21 @@ describe('a hostile site source', () => {
     expect(run.stdout.toString()).toContain('done');
   });
 
+  // Nine constants, each holding the one before twelve times: ten billion values if all were copied.
+  const keys = [...'abcdefghijkl'];
+  test.each([
+    ['spreads', (from: string) => keys.map(key => `${key}: { ...${from} }`)],
+    ['names', (from: string) => keys.map(key => `${key}: ${from}`)],
+  ])('constants that fan out through %s are given up on, with the reason', (_, entries) => {
+    const source = ["const c0 = { x: '#000', y: '#111' };", ...Array.from({ length: 9 }, (_v, i) => `const c${i + 1} = { ${entries(`c${i}`).join(', ')} };`), 'createTheme({ palette: c9 });', 'createTheme({ palette: c9 });'].join('\n');
+    const began = performance.now();
+    const themes = readMuiThemes('x.ts', source);
+    expect(performance.now() - began).toBeLessThan(900);
+    expect(themes).toHaveLength(1);
+    expect(themes[0]!.values.size).toBe(0);
+    expect(themes[0]!.why).toContain('so it was not read');
+  });
+
   // A folder named `x*` puts `*/` in the relative path, which closes the `/* from ... */` comment in brands/draft.css.
   test('a file path cannot close the comment it is written into', () => {
     const file = 'src/x*/}@import url(evil.css);:root{--color-action:red;--z:/theme.ts';
