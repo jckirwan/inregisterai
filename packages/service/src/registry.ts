@@ -164,6 +164,8 @@ const POST_GENERATE_MS = 120_000;
  * process, so what is over this is refused before anything reads it.
  */
 export const MAX_CHANGE_CARDS = 2_000;
+/** The most recipes one change may name. A name is a few bytes and becomes whole cards, so it is counted before any is read. */
+export const MAX_CHANGE_RECIPES = 100;
 export const MAX_CHANGE_BYTES = 8 * 1024 * 1024;
 /** How many errors a change may add, and how many letters all its problems may hold, before the check stops. */
 const MOST_FOUND = 10_000;
@@ -601,6 +603,9 @@ export class Registry {
   register(sent_: Change, options: { dryRun?: boolean; who?: string; maintainer?: boolean } = {}): Answer {
     this.#catchUp();
     const before = this.#definition;
+    if (Array.isArray(sent_.recipes) && sent_.recipes.length > MAX_CHANGE_RECIPES) {
+      return { accepted: false, version: this.#version, problems: [refusal(`This change names ${sent_.recipes.length} recipes. The most in one change is ${MAX_CHANGE_RECIPES}.`, '(the change)', 'Send them in parts, one after another.')], written: [] };
+    }
     // Recipes named in the change become cards first, so every check below is the one a hand-written card gets.
     const unpacked = unpackRecipes(sent_, {
       recipes: this.recipes,
