@@ -4,7 +4,13 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## 0.13.0 - Unreleased
+## 0.13.1 - 2026-12-24
+
+### Fixed
+
+- **A bare card no longer clips what it holds** (#373). With `padding: 0`, a card clips to `--radius-card`. A `bare` card has no edge or surface, so nobody could see those corners, and a large radius cut the first letters of words at its edge. A `shadow` step, `react: "lift"`, a tone or `picked` keeps the clip, as every other card does. **What you may see:** a picture flush in a bare card keeps its own corners. Give it `round` if it was leaning on the card's.
+
+## 0.13.0 - 2026-12-23
 
 ### Changed: what an existing site will see
 

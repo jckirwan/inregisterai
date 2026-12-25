@@ -304,6 +304,7 @@ Two buttons that share one save, such as a star and a pass on one row, cannot bo
 - A button for a chosen value of a set width: a button that opens a box, given `maxwidth`, is that wide. `short` is 11rem (176px); a brand that sets `--max-width-narrow: 13rem` has 208px as `narrow`. On a `popover`, set it as `trigger.maxwidth`.
 - One item at the end of a line, such as a close button after a few words: `row` with `push: last-end`. It takes no empty block, so nothing drops to a line of its own when the row wraps.
 - A raised bar with no frame across the top of a page: `card` with `emphasis: raised`, inside a `bar` with `padding: 0` when it stays put.
+- Content flush to a card's edges, such as a picture or a band of colour: `card` with `padding: 0`, which clips it to the card's corners. A `bare` card draws nothing, so it clips nothing (#373), unless it has a `shadow` step or a `react`. Round the picture itself there, with `round`.
 - An outside link beside a button: give both the same `density`. With words that wrap, `align: start`; `gap` is the room before its symbol.
 - A sorted plain table: `sortcolumn` and `direction` say `aria-sort` on that head. `rowheader` makes the first column head each row; `rowheadercolumn` names another column.
 - A head that explains itself: a `row` holding the head's words and a `popover` with `trigger.iconframe`, `trigger.icon` and `trigger.emphasis: text`. It opens on a press, so keys and touch reach it. A `title` attribute does not, and a `tooltip` needs a pointer or keyboard focus.

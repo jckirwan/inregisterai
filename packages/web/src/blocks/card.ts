@@ -54,6 +54,9 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
  * Its padding is the brand's fifth space, or less in a narrow place: a padding percentage is measured against the box
  * the card sits in, so a card squeezed into a small column keeps room for its words instead of pushing them out.
  *
+ * With `padding` 0 it clips what it holds to its corners, so a picture or a band of colour follows them. A bare card
+ * draws nothing, so it clips nothing (issue 373), unless it has a shadow or a lift.
+ *
  * Every card is a group (`ir-group`): a link or an icon inside it set with `cardhover` reacts when the card is hovered or something
  * in it has focus. With `react` set to `lift`, the card itself answers too: its edge, shadow and lift come from the brand's card
  * hover settings, timed by the brand's motion, and it does not move for a person who asked for less motion.
@@ -86,7 +89,7 @@ export class IrCard extends IrBlock {
     const tip = tone === 'none' && emphasis === 'tip';
     const frame = tone !== 'none' ? `${TONE_FRAME} ${TONE_EDGES[tone]}` : tip ? EMPHASIS_CLASSES.tip : emphasis === 'menu' ? `ir:px-(--menu-padding-inline) ir:py-(--menu-padding-block) ${EMPHASIS_CLASSES[emphasis]}` : emphasis === 'overlay' && !this.hasAttribute('padding') && !this.hasAttribute('paddinginline') && !this.hasAttribute('paddingblock') ? `ir:p-(--popover-padding) ${EMPHASIS_CLASSES[emphasis]}` : `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}`;
     const corners = tip ? 'ir:rounded-(--tip-radius)' : tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu') ? 'ir:rounded-(--panel-radius)' : tone === 'none' && emphasis === 'raised' ? '' : 'ir:rounded-ir-card';
-    this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${corners} ${this.scaleStep('padding', '') === '0' ? 'ir:overflow-hidden' : ''} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])} ${this.space(['shadow'])}`);
+    this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${corners} ${this.#clip(emphasis === 'bare' && tone === 'none' && react === 'none')} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])} ${this.space(['shadow'])}`);
     // Named by its own words, or by a part inside it, it is a group a screen reader finds as one thing.
     const label = this.getAttribute('label') ?? '';
     const labelledby = this.getAttribute('labelledby') ?? '';
@@ -98,6 +101,17 @@ export class IrCard extends IrBlock {
       this.pass(this, 'aria-labelledby', labelledby);
     }
     this.#named = named;
+  }
+
+  /**
+   * A card with no room of its own keeps what it holds to its corners, unless it is bare and draws nothing (issue 373): corners nobody
+   * sees would cut the first letters of words at its edge. `bare` is false for a card with a tone or a lift, which a person can see.
+   * It keeps `min-w-0`: clipping let it shrink below its longest word, and it still does.
+   */
+  #clip(bare: boolean): string {
+    if (this.scaleStep('padding', '') !== '0') return '';
+    const shadow = this.space(['shadow']);
+    return bare && (shadow === '' || shadow === 'ir-shadow-none') ? 'ir:min-w-0' : 'ir:overflow-hidden';
   }
 }
 

@@ -35,6 +35,28 @@ const cover = block('link', { to: '/plans', label: 'Plans', cover: 'true', cardh
 const arrow = block('icon', { name: 'arrow-right', cardhover: 'nudge' }, liftCard);
 const oddCard = block('card', { react: '4px' });
 
+// Cards with no room of their own (#373): one that draws nothing does not clip, and one a person can see keeps to its corners.
+const flushSettings: Record<string, Readonly<Record<string, string>>> = {
+  bare: { emphasis: 'bare' },
+  bareNoShadow: { emphasis: 'bare', shadow: 'none' },
+  bareShadow: { emphasis: 'bare', shadow: 'low' },
+  bareLift: { emphasis: 'bare', react: 'lift' },
+  barePicked: { emphasis: 'bare', picked: 'true' },
+  bareTone: { emphasis: 'bare', tone: 'info' },
+  plain: { emphasis: 'plain' },
+  plainShadow: { emphasis: 'plain', shadow: 'low' },
+  plainLift: { emphasis: 'plain', react: 'lift' },
+  plainPicked: { emphasis: 'plain', picked: 'true' },
+  normal: {},
+  dashed: { emphasis: 'dashed' },
+  overlay: { emphasis: 'overlay' },
+  menu: { emphasis: 'menu' },
+  tip: { emphasis: 'tip' },
+  raised: { emphasis: 'raised' },
+};
+const flush = Object.entries(flushSettings).map(([name, settings]) => [name, block('card', { padding: '0', ...settings })] as const);
+const roomy = block('card', { emphasis: 'bare' });
+
 // A divider: plain, and short with the gradient line.
 const plainRule = block('divider');
 const shortRule = block('divider', { length: '6', line: 'gradient' });
@@ -52,6 +74,13 @@ const tabs = block('row', { look: 'pills', numbers: 'true' });
 const plainTabs = block('row', { look: 'tabs' });
 
 await wait();
+
+const flushCards = Object.fromEntries([...flush, ['roomy', roomy] as const].map(([name, element]) => [name, classes(element)]));
+// Picked after it was drawn: it has a look to keep to now.
+const picks = block('card', { emphasis: 'bare', padding: '0' });
+picks.setAttribute('picked', 'true');
+await wait();
+flushCards['pickedLater'] = classes(picks);
 
 
 // The page frame: full by default, plain when the page says so, and the frame follows a page drawn again.
@@ -95,7 +124,7 @@ const parts = dialogBox === undefined ? [] : [...dialogBox.children];
 
 console.log(
   JSON.stringify({
-    card: {
+    flushCards, card: {
       plain: classes(plainCard),
       lift: classes(liftCard),
       odd: classes(oddCard),
