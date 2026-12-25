@@ -72,7 +72,7 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
 
 /**
  * What an inverse panel alone points at, over `INVERSE_SWAPS`: its primary and quiet buttons and its current navigation item,
- * each a brand setting of its own (0106). A brand that sets none draws them as before. A section filled with the action wash
+ * each a brand setting of its own (0110). A brand that sets none draws them as before. A section filled with the action wash
  * takes none of these.
  */
 const INVERSE_OWN: Readonly<Record<string, string>> = {

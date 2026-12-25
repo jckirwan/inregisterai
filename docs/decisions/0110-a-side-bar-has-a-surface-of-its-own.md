@@ -1,4 +1,4 @@
-# 0106. A side bar has a surface of its own
+# 0110. A side bar has a surface of its own
 
 **Status:** Proposed, 2026-12-25. Asked for in issue #375.
 **Box:** UI config and brand: base UI config; Components: atoms (`stack`, `region`, `bar`)

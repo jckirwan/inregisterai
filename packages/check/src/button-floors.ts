@@ -114,7 +114,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
       const base = stepSetting(emphasisScale, emphasis);
       for (const state of ['', '-hover', '-press']) {
         const fill = `${base}${state}-surface`;
-        // A quiet button on an inverse panel reads settings of its own (0106), which follow its own unless the brand sets them.
+        // A quiet button on an inverse panel reads settings of its own (0110), which follow its own unless the brand sets them.
         const inside = (area: Area, name: string): string => (area === 'inverse' && emphasis === 'quiet' ? name.replace('--button-quiet-press', '--inverse-quiet-hover').replace('--button-quiet', '--inverse-quiet') : name);
         const words = [`${base}${state}-text`, ...(state === '' ? tones.filter(use => use.emphasis === emphasis).map(use => stepSetting(toneScale, use.tone)) : [])];
         const failing = AREAS.filter(area => areas.has(area.key)).flatMap(area => {

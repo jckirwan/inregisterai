@@ -31,7 +31,7 @@ describe('a button that keeps its own fill (#350)', () => {
     expect(problems[0]?.message).toContain('inside a stack with "wash": "action"');
   });
 
-  test('IR528: a quiet button on an inverse panel takes settings of its own, held on the panel (0106)', () => {
+  test('IR528: a quiet button on an inverse panel takes settings of its own, held on the panel (0110)', () => {
     const own = set('a', { '--inverse-quiet-surface': 'transparent', '--inverse-quiet-text': 'var(--color-text)' });
     expect(codes(own)).toContain('IR528');
     expect(own[0]?.message).toContain('"--inverse-quiet-text" has a contrast');
