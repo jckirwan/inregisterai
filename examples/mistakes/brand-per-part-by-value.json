@@ -24,6 +24,10 @@
     "chip": {
       "--wash-action": "var(--color-action)",
       "--wash-action-text": "var(--color-surface)",
+      "--wash-scrim-color": "#000000",
+      "--wash-scrim-strength": "65%",
+      "--wash-scrim": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)",
+      "--wash-scrim-text": "#ffffff",
       "--wash-muted": "color-mix(in srgb, var(--color-text) 6%, var(--color-surface))",
       "--wash-muted-text": "var(--color-text)",
       "--wash-danger": "color-mix(in srgb, var(--color-danger) 12%, var(--color-surface))",
@@ -490,6 +494,10 @@
     "pill": {
       "--wash-action": "var(--color-action)",
       "--wash-action-text": "var(--color-surface)",
+      "--wash-scrim-color": "#000000",
+      "--wash-scrim-strength": "65%",
+      "--wash-scrim": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)",
+      "--wash-scrim-text": "#ffffff",
       "--wash-muted": "color-mix(in srgb, var(--color-text) 6%, var(--color-surface))",
       "--wash-muted-text": "var(--color-text)",
       "--wash-danger": "color-mix(in srgb, var(--color-danger) 12%, var(--color-surface))",
@@ -956,6 +964,10 @@
     "tab-strip": {
       "--wash-action": "var(--color-action)",
       "--wash-action-text": "var(--color-surface)",
+      "--wash-scrim-color": "#000000",
+      "--wash-scrim-strength": "65%",
+      "--wash-scrim": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)",
+      "--wash-scrim-text": "#ffffff",
       "--wash-muted": "color-mix(in srgb, var(--color-text) 6%, var(--color-surface))",
       "--wash-muted-text": "var(--color-text)",
       "--wash-danger": "color-mix(in srgb, var(--color-danger) 12%, var(--color-surface))",
@@ -1422,6 +1434,10 @@
     "modal": {
       "--wash-action": "var(--color-action)",
       "--wash-action-text": "var(--color-surface)",
+      "--wash-scrim-color": "#000000",
+      "--wash-scrim-strength": "65%",
+      "--wash-scrim": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)",
+      "--wash-scrim-text": "#ffffff",
       "--wash-muted": "color-mix(in srgb, var(--color-text) 6%, var(--color-surface))",
       "--wash-muted-text": "var(--color-text)",
       "--wash-danger": "color-mix(in srgb, var(--color-danger) 12%, var(--color-surface))",

@@ -51,6 +51,7 @@ Compose these from atoms. None needs a block of its own.
 | What | How |
 |---|---|
 | A badge on the corner of a photo | `layer` with `hug` and `inset`: the `image` in `fill`, a `badge` in `top-start` |
+| A title and small words on a photo: a hero image, a blog lead, a picture card | `layer`: the `image` in `fill`, and over it a `stack` with `wash: scrim`, `push: last-down` and `padding`, holding a stack of the words. See [words over a picture](brands.md#words-over-a-picture) |
 | A status dot on an avatar, an edit button on a cover photo | `layer` again: `bottom-end`, with `overhang` to sit on the corner itself |
 | Avatars or small pictures partly over each other | `row` with `overlap`, a space step. Give each an `outline` or `ring`, and put nothing a person presses in it |
 | A swatch of a colour that comes from data | An `image` with `picture` bound to the data (`src` a small picture of the colour on your site, `alt` its name), `round: full`, `width: icon`. To pick colours to filter by, put it in a `row` beside a `checkbox` or `toggle-button` whose label is the colour's name. A setting never takes a colour ([0024](decisions/0024-per-use-looks-are-named-steps.md)); a step of the data palette is a `fill` |

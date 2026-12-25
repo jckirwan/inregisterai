@@ -35,6 +35,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'wash-action-unreadable.json': ['IR505'],
   // Each floor that sits on the page is measured again where the glows meet: here the edge of a disabled control and accent words.
   'backdrop-too-strong.json': ['IR505', 'IR505'],
+  'scrim-too-weak.json': ['IR505'],
   'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],

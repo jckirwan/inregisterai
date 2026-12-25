@@ -225,7 +225,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 | `column` | `narrow`, `regular`, `wide` | `--column-narrow` to `--column-wide`, shared defaults in `shared.css` (6rem, 9rem, 14rem) | `widths` on table: a list of steps, one for each column from the first, the width that column is drawn at. The steps must not shrink as they go up (IR510) |
 | `stagger` | `short`, `regular`, `long` | `--stagger-short` to `--stagger-long`, shared defaults (40ms, 80ms, 140ms) | `stagger` on a node with `each` and `enter`: how long each item waits after the one before it to arrive. It is motion, so it stops for a person who asked for less |
 | `fill` | `data-1` to `data-8` | `--data-1` to `--data-8`, with `--data-1-text` to `--data-8-text` on each | `fill` on badge, tag, avatar, status-dot, meter and progress. A fill always brings its own text colour. A status dot's shape still says its state |
-| `wash` | `muted`, `danger`, `clear`, `action`, `success`, `warning` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, `--wash-success`, `--wash-warning`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. `success` and `warning`, like `danger`, are a pale tint of the status colour with readable words: a tinted status `tag` or `badge` is `wash`, not `tone`. A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)) |
+| `wash` | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, `--wash-success`, `--wash-warning`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. `success` and `warning`, like `danger`, are a pale tint of the status colour with readable words: a tinted status `tag` or `badge` is `wash`, not `tone`. A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)). `scrim` is a see-through layer for [words over a picture](#words-over-a-picture) |
 
 A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. Type takes one too: `"size": "small lg:body"` and `"leading": "normal lg:snug"` on text and headings. Each class reads the step's one brand setting, so a step's floor holds at every screen size. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
@@ -546,6 +546,18 @@ The ring is a visible change on a site built before it. Its thickness is `--rule
 A block of your own that swaps colours this way also sets two things on the same element: `--ir-area-words`, its words colour, and `--ir-area-ring`, such as `var(--rule-width) solid var(--ir-my-words)`.
 
 The check refuses (IR528) a tone that cannot be read on the fill of the button that names it, and a see-through button fill whose words cannot be read on the inverse panel or on the action wash.
+
+## Words over a picture
+
+A hero image, a blog lead or a picture card puts words on a photo. Put the picture in a `layer`, and over it a `stack` with `"wash": "scrim"`. With `push: last-down` and one stack inside, the words sit at the bottom ([example](decisions/0107-words-over-a-picture-go-on-a-scrim.md)). Words, muted words, links and icons inside take the scrim's words colour.
+
+| Setting | What it is | Default |
+|---|---|---|
+| `--wash-scrim-color` | The colour of the layer. Solid | `#000000` |
+| `--wash-scrim-strength` | How much of it lies over the picture | `65%` |
+| `--wash-scrim-text` | The words. Solid | `#ffffff` |
+
+The check cannot see the photo. It measures the words over a pure white and a pure black pixel behind the layer, at 4.5, and refuses words whose lightness could match some picture between the two (IR505). For white words on black, 55% passes and 40% does not.
 
 ## The readability floors
 

@@ -1,6 +1,6 @@
 import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FILLED_SWAPS } from './filled.ts';
+import { FILLED_SWAPS, SCRIM_SWAPS } from './filled.ts';
 import { placeByScreen } from './place.ts';
 
 /** The old names of a gap, until the check refuses them (0024). They mean steps 2, 3 and 5 of the space scale. */
@@ -111,16 +111,17 @@ export class IrStack extends IrBlock {
     const gap = ownValue(OLD_GAPS, named) ?? named;
     const push = this.choice('push', PUSHES, 'none');
     const look = this.choice('look', LOOKS, 'none');
-    const filled = this.scaleStep('wash', '') === 'action';
+    const wash = this.scaleStep('wash', '');
+    const swapped = wash === 'action' ? FILLED_SWAPS : wash === 'scrim' ? SCRIM_SWAPS : undefined;
     const align = placeByScreen(this, 'align', ALIGNS, PLACE_VALUES);
     // Blocks that sit in the middle at any screen size are held to the stack's width. Start at the smallest says so when a later size differs.
     const centred = align.first === 'center' || (this.getAttribute('align') ?? '').includes('center');
     const aligned = `${ALIGN_CLASSES[align.first ?? 'start']} ${align.stepped ? `${align.first === 'start' ? 'ir:text-start' : ''} ${centred ? 'ir:*:max-w-full' : ''} ${align.classes}` : ''}`;
     // The sections look takes its room from the brand's rhythm, not a step.
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${LOOK_CLASSES[look]} ${this.choice('height', HEIGHTS, 'auto') === 'screen' ? 'ir:min-h-dvh' : ''} ${filled ? 'ir:[print-color-adjust:exact]' : ''}`);
-    // A wash of the action colour is dark or strong, so what is in it takes the colours that read on it (0090).
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${LOOK_CLASSES[look]} ${this.choice('height', HEIGHTS, 'auto') === 'screen' ? 'ir:min-h-dvh' : ''} ${swapped === undefined ? '' : 'ir:[print-color-adjust:exact]'}`);
+    // A wash of the action colour or a scrim is dark or strong, so what is in it takes the colours that read on it (0090, 0107).
     // Taken away only where they were given: a long table draws thousands of stacks, and nearly none is filled.
-    if (filled) for (const [name, value] of Object.entries(FILLED_SWAPS)) this.style.setProperty(name, value);
+    if (swapped !== undefined) for (const [name, value] of Object.entries(swapped)) this.style.setProperty(name, value);
     else if (this.style.getPropertyValue('--ir-area-ring') !== '') for (const name of Object.keys(FILLED_SWAPS)) this.style.removeProperty(name);
   }
 }

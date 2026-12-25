@@ -1,8 +1,9 @@
-import { handledParts, isBind, measureContrast, ownValue, resolveToken, stepSetting } from '@inregister/definition';
+import { handledParts, isBind, measureContrast, ownValue, parseColour, resolveToken, stepSetting } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
+import { worstOverAnything } from './behind.ts';
 
 /**
  * IR528: a button that keeps its own fill has words that cannot be read on it (issue 350).
@@ -11,8 +12,8 @@ import { allCards, walkCard } from './walk.ts';
  * its fill. Two pairs are left, and they are read here from how the definition uses `button`:
  *
  * - a tone a button names, on that button's own fill, which a brand may set to any colour;
- * - a see-through fill under a button inside a dark area (an inverse panel, or a stack filled with the action wash), where
- *   the area shows through, so the words are read on it.
+ * - a see-through fill under a button inside a dark area (an inverse panel, or a stack filled with the action wash or the
+ *   scrim), where the area shows through, so the words are read on it.
  *
  * Only what a page or composition asks for is held, so a brand is not held to a look no page draws.
  */
@@ -28,6 +29,8 @@ type Use = { readonly emphasis: string; readonly tone: string; readonly min: num
 const AREAS = [
   { key: 'inverse', under: '--inverse-panel', where: 'inside an inverse panel' },
   { key: 'filled', under: '--wash-action', where: 'inside a stack with "wash": "action"' },
+  // The scrim lets its picture through too, so a fill on it is measured with anything behind (0107).
+  { key: 'scrim', under: '--wash-scrim', where: 'inside a stack with "wash": "scrim"', behind: true },
 ] as const;
 type Area = (typeof AREAS)[number]['key'];
 
@@ -58,8 +61,9 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
         }
       }
       for (const { block, props, at } of sets) {
-        // A wash taken from a value may be the action one.
+        // A wash taken from a value may be the action one, or the scrim.
         if (block === 'stack' && (props['wash'] === 'action' || isBind(props['wash']))) areas.add('filled');
+        if (block === 'stack' && (props['wash'] === 'scrim' || isBind(props['wash']))) areas.add('scrim');
         if (block !== 'button') continue;
         const given = props['emphasis'];
         const emphasis = typeof given === 'string' ? [given] : isBind(given) ? UNSWAPPED : [];
@@ -91,6 +95,11 @@ export function checkButtonFills(definition: Definition): Problem[] {
       const measured = measureContrast(text, surface, read(under));
       return measured.kind === 'ratio' ? measured.ratio : undefined;
     };
+    /** The same, for words on a see-through fill on the scrim, with anything behind it. */
+    const overAnything = (words: string, fill: string, scrim: string): number | undefined => {
+      const [text, surface, layer] = [words, fill, scrim].map(name => parseColour(read(name) ?? ''));
+      return text === undefined || surface === undefined || layer === undefined || text.alpha < 1 ? undefined : worstOverAnything(text, [layer, surface]).ratio;
+    };
     // One problem for each setting of each button: a tone chosen by a value can fail as several steps at once.
     const failed = new Map<string, { use: Use; fill: string; steps: string[]; worst: number }>();
     for (const use of tones) {
@@ -119,7 +128,8 @@ export function checkButtonFills(definition: Definition): Problem[] {
         if (value === undefined || measureContrast(value, value).kind !== 'see-through') continue;
         const words = [`${base}${state}-text`, ...(state === '' ? tones.filter(use => use.emphasis === emphasis).map(use => stepSetting(toneScale, use.tone)) : [])];
         const failing = AREAS.filter(area => areas.has(area.key)).flatMap(area => {
-          const one = words.map(name => ({ name, got: ratio(name, fill, area.under) })).find(word => word.got !== undefined && word.got < 4.5);
+          const measure = 'behind' in area ? overAnything : ratio;
+          const one = words.map(name => ({ name, got: measure(name, fill, area.under) })).find(word => word.got !== undefined && word.got < 4.5);
           return one?.got === undefined ? [] : [`${area.where}, "${one.name}" has a contrast of ${one.got.toFixed(2)}`];
         });
         if (failing.length === 0) continue;

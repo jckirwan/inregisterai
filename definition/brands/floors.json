@@ -742,6 +742,22 @@
     "why": "A section filled with the action colour holds words."
   },
   {
+    "text": "--wash-scrim-text",
+    "on": "--wash-scrim",
+    "min": 4.5,
+    "kind": "text",
+    "behind": "anything",
+    "why": "Words over a picture must be readable whatever the picture is."
+  },
+  {
+    "text": "--wash-scrim-text",
+    "on": "--wash-scrim-color",
+    "min": 4.5,
+    "kind": "text",
+    "behind": "anything",
+    "why": "A field, a menu or a button inside a scrim draws these words on the scrim's colour."
+  },
+  {
     "text": "--edge-strong",
     "on": "--color-surface",
     "min": 3,

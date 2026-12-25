@@ -879,6 +879,11 @@ export interface Floor {
    * with an unset setting that names nothing here is not measured: what it follows has floors of its own.
    */
   readonly unset?: Readonly<Record<string, string>>;
+  /**
+   * With `anything`, `on` is a see-through layer over something the check cannot see, such as a picture (0107). The pair is
+   * then measured at the worst of every colour that could be behind it, and the words must be solid.
+   */
+  readonly behind?: 'anything';
   readonly why: string;
 }
 

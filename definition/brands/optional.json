@@ -843,6 +843,22 @@
     "purpose": "The words on the action wash, and every other colour a stack filled with it draws with. At least 4.5 against --wash-action. The default is the surface colour.",
     "default": "var(--color-surface)"
   },
+  "--wash-scrim-color": {
+    "purpose": "The colour of the scrim, the layer between a picture and the words over it. Solid. What a scrim holds that has a surface of its own, such as a field or a filled button's words, takes it. The default is black.",
+    "default": "#000000"
+  },
+  "--wash-scrim-strength": {
+    "purpose": "How much of --wash-scrim-color the scrim lays over its picture, from 0% to 100%. The check measures the words over a pure white and a pure black picture, so too little is refused. The default is 65%.",
+    "default": "65%"
+  },
+  "--wash-scrim": {
+    "purpose": "The fill of the scrim wash, over a picture. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strength. Words on it use --wash-scrim-text, at least 4.5 over any picture.",
+    "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)"
+  },
+  "--wash-scrim-text": {
+    "purpose": "The words on the scrim, and every other colour a stack filled with it draws with. Solid. At least 4.5 over any picture. The default is white.",
+    "default": "#ffffff"
+  },
   "--edge-none": {
     "purpose": "The edge colour for the none step of the edge scale. No edge.",
     "default": "transparent"

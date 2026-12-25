@@ -7,6 +7,7 @@ import type { Problem } from './problem.ts';
 import { lineFloors } from './line-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
+import { worstOverAnything } from './behind.ts';
 
 /**
  * Brands.
@@ -374,6 +375,10 @@ function checkFloor(id: string, tokens: Tokens, shared: Tokens, asked: Floor, ou
     out.push(error('IR507', `Brand "${id}" has no usable value for ${quoteList(missing)}, so a readability limit cannot be checked. ${floor.why}`, where, `Set ${quoteList(missing)} in brands/${id}.css.`));
     return;
   }
+  if (floor.behind === 'anything') {
+    checkOverAnything(id, floor, text, surface, out);
+    return;
+  }
   const page = floor.on === '--color-surface' ? undefined : resolveToken('--color-surface', tokens, shared);
   // Words drawn in the page's own colour, when that colour is see-through: what they look like depends on what is behind the
   // page, so they can be measured no better than the page itself (#340).
@@ -401,6 +406,23 @@ function checkFloor(id: string, tokens: Tokens, shared: Tokens, asked: Floor, ou
   );
   // Two floors may come to the same pair once a brand gives a part its own fill, and one pair is said once.
   if (!out.some(one => one.where === failed.where && one.message === failed.message)) out.push(failed);
+}
+
+/**
+ * IR505 for a layer over a picture (0107). Nothing is measured over the page: any colour may be behind. What cannot be
+ * proven readable is refused, not only warned about, since no other floor stands in for it.
+ */
+function checkOverAnything(id: string, floor: Floor, text: string, surface: string, out: Problem[]): void {
+  const where = `brands/${id}.css: ${floor.text} on ${floor.on}`;
+  const fix = `Make the layer more solid (a larger "--wash-scrim-strength"), or move "--wash-scrim-color" and "${floor.text}" further apart, until the words reach ${floor.min} over white and over black. Both colours are solid, such as #000000 and #ffffff.`;
+  const refuse = (what: string): void => {
+    out.push(error('IR505', `In brand "${id}", ${what} ${floor.why}`, where, fix));
+  };
+  const [words, layer] = [parseColour(text), parseColour(surface)];
+  if (words === undefined || layer === undefined) return refuse(`"${floor.text}" (${text}) on "${floor.on}" (${surface}) cannot be measured, so nothing shows it reads over a picture.`);
+  if (words.alpha < 1) return refuse(`"${floor.text}" (${text}) is see-through, so a picture shows through the words themselves.`);
+  const worst = worstOverAnything(words, [layer]);
+  if (worst.ratio < floor.min) refuse(`"${floor.text}" (${text}) on "${floor.on}" (${surface}) has a contrast of ${worst.ratio.toFixed(2)} over ${worst.behind}. The least allowed is ${floor.min}.`);
 }
 
 /** The least time a toast may stay, in ms, so a slow reader has time to read it before it goes (WCAG 2.2.1, #226). */

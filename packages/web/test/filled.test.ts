@@ -92,6 +92,25 @@ describe('a section filled with the action colour', () => {
   });
 });
 
+describe('words over a picture, on a scrim', () => {
+  for (const brand of BRANDS) {
+    test(`brand ${brand}: the words, the muted words, the link and the icon take the scrim's words colour`, async () => {
+      const page = await open(brand);
+      const words = await style(page, '#scrim', 'color');
+      for (const selector of ['#scrim h2', '#scrim p', '#scrim a', '#scrim svg']) expect(await style(page, selector, 'color'), selector).toBe(words);
+      // The layer is see-through, covers the whole picture, holds its words at the bottom, and prints.
+      const fill = await style(page, '#scrim', 'background-color');
+      expect(fill).toContain('0.65');
+      const box = (selector: string): Promise<{ top: number; bottom: number; width: number }> => page.$eval(selector, element => element.getBoundingClientRect().toJSON());
+      const [picture, scrim, inner] = [await box('#picture'), await box('#scrim'), await box('#scrim > ir-stack')];
+      expect([scrim.top, scrim.bottom, scrim.width]).toEqual([picture.top, picture.bottom, picture.width]);
+      expect(inner.bottom).toBeGreaterThan(picture.bottom - 40);
+      expect(await style(page, '#scrim', 'print-color-adjust')).toBe('exact');
+      await page.close();
+    });
+  }
+});
+
 describe('a label filled with the action colour', () => {
   test('its words read on the fill', async () => {
     const page = await open('b');
