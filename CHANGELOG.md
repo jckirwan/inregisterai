@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `stack`, `row`, `card`, `region` and `bar` take `padding`, `paddinginline` and `paddingblock` by screen, such as `"3 sm:4"` (#375).
 - A `select` with `value: ""` and no placeholder starts with nothing chosen and no words, and its `field-label` still names it: the card, `find` and IR218 now say so, and a label inside such a select rests (#375).
 - The `pagination` recipe has `pagination-buttons`: pages turned by buttons where a page has no address, with the current page said and drawn as the links are. The `page-window` helper gives each item its `page` number. The list's `pages` look is one rule in the stylesheet, which made it smaller (#375).
 - `checkbox`, `radio` and `switch` take `icon`: a symbol before the words of the label (#375).

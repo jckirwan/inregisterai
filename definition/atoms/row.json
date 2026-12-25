@@ -65,9 +65,9 @@
     "density?": "scale:density",
     "gapinline?": "scale:space per screen",
     "gapblock?": "scale:space per screen",
-    "padding?": "scale:space",
-    "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space",
+    "padding?": "scale:space per screen",
+    "paddinginline?": "scale:space per screen",
+    "paddingblock?": "scale:space per screen",
     "paddingstart?": "scale:space",
     "paddingend?": "scale:space"
   },

@@ -205,3 +205,17 @@ describe('a select with nothing chosen and no words', () => {
     await page.close();
   });
 });
+
+describe('room that changes with the screen', () => {
+  test('paddinginline "3 sm:5" is one step on a phone and another from the small screen up', async () => {
+    const page = await open('room');
+    const sides = (): Promise<string[]> => page.$$eval('main ir-stack, main ir-row, main ir-card, main ir-region, main ir-bar', all => all.map(element => getComputedStyle(element).paddingLeft));
+    await page.setViewportSize({ width: 390, height: 700 });
+    const narrow = await sides();
+    await page.setViewportSize({ width: 800, height: 700 });
+    const wide = await sides();
+    expect(narrow.length).toBe(5);
+    for (const [index, side] of narrow.entries()) expect(parseFloat(wide[index]!), String(index)).toBeGreaterThan(parseFloat(side));
+    await page.close();
+  });
+});

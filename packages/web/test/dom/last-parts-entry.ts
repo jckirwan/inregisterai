@@ -47,6 +47,9 @@ const row = (number: number): HTMLElement => {
 };
 
 const cases: Record<string, () => void> = {
+  room() {
+    drawn(['stack', 'row', 'card', 'region', 'bar'].map(use => ({ use, props: { paddinginline: '3 sm:5', ...(use === 'region' ? { kind: 'region' } : {}) }, ...(use === 'region' ? { text: { label: 'Room' } } : {}), slots: {} })));
+  },
   blank() {
     const choices = (): HTMLElement[] => ['Apple', 'Cherry'].map(word => make('ir-option', { 'data-ir-slot': 'options', value: word, label: word }));
     for (const [id, more] of [['plain', {}], ['inside', { labelplace: 'inside', label: 'Fruit' }]] as const) {
