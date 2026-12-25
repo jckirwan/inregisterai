@@ -374,6 +374,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--inverse-quiet-hover-text` | `var(--button-quiet-hover-text)` | The words of a quiet button on the inverse surface under a pointer and while pressed. The default is the quiet button's own. | `#1A35C4` | `#000000` | `#DDBD7E` |
 | `--nav-current-surface` | `initial` | The fill of the current item of a navigation down a side. Left unset, the highlight surface. | `initial` | `initial` | `initial` |
 | `--nav-current-text` | `initial` | The words of the current item of a navigation down a side. Left unset, the words' colour. | `initial` | `initial` | `initial` |
+| `--nav-current-weight` | `600` | The weight of the words of the current item of a navigation down a side. The default is 600, semibold. A brand that sets 400 marks it by its fill and its bar alone. | `600` | `600` | `600` |
 | `--nav-current-mark` | `initial` | The mark down the start edge of the current item of a navigation down a side. Left unset, the action colour. | `initial` | `initial` | `initial` |
 | `--inverse-nav-current-surface` | `initial` | The fill of the current item of a navigation on the inverse surface. Left unset, the panel, so the mark and the weight say it. | `initial` | `initial` | `initial` |
 | `--inverse-line` | `var(--color-muted)` | The colour of edges and rules between parts inside an inverse panel, such as a card's edge. The default is the page's muted colour. | `#3B4A75` | `#1C1C1C` | `#B9B4A6` |

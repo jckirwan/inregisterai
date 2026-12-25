@@ -33,7 +33,7 @@ const BAR = [
 /**
  * The `side` look: what a navigation down the side of a page gives what is placed in it, as the sidebar draws it. The groups
  * sit one under another. A group's heading is small and quiet, its links are full rows in a bare list, and the page being shown
- * is filled with the highlight surface, semibold, and marked down its start edge. Every value is a brand setting.
+ * is filled with the highlight surface, in the brand's --nav-current-weight (semibold unless it says), and marked down its start edge. Every value is a brand setting.
  */
 const SIDE = [
   // Newly shown, it fades in and slides down a little, as the brand's motion says, and not at all for a person who asked for less.
@@ -48,7 +48,7 @@ const SIDE = [
   'ir:[&_ir-link]:block',
   'ir:[&_a]:relative ir:[&_a]:flex ir:[&_a]:min-h-(--row-height) ir:[&_a]:w-full ir:[&_a]:items-center ir:[&_a]:rounded-ir-control ir:[&_a]:px-(--side-item-room)',
   'ir:[&_a]:text-ir-size-small ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight',
-  'ir:[&_a[aria-current=page]]:font-semibold ir:[&_a[aria-current=page]]:ir-nav-current',
+  'ir:[&_a[aria-current=page]]:font-(weight:--nav-current-weight) ir:[&_a[aria-current=page]]:ir-nav-current',
 ].join(' ');
 
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = { none: '', bar: BAR, side: SIDE };

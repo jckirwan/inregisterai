@@ -210,3 +210,14 @@ describe('a count on a link', () => {
     await page.close();
   });
 });
+
+describe('the current item of a side navigation', () => {
+  test('is semibold, unless the brand says another weight', async () => {
+    const page = await open([use('region', { kind: 'navigation', look: 'side' }, { label: 'Pages' }, { body: [link('Here', { to: '/' }), link('there')] })]);
+    const weights = (): Promise<string[]> => page.$$eval('ir-link a', all => all.map(element => getComputedStyle(element).fontWeight));
+    expect(await weights()).toEqual(['600', '400']);
+    await page.addStyleTag({ content: '[data-brand]{--nav-current-weight:400}' });
+    expect(await weights()).toEqual(['400', '400']);
+    await page.close();
+  });
+});

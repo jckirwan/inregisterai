@@ -107,6 +107,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `disclosure` takes `icon`, drawn before its words. Which way its arrow points, closed and open, is the brand's `--disclosure-arrow-turn` and `--disclosure-arrow-open-turn`, such as `-90deg` and `0deg` for right and then down (#375).
 - A stack with the `side` or `rail` look takes `edge: none`, for no line down its end (#375).
 - `link` takes `badgeplace: words`, to set its `badgecount` right after the words instead of at the end of the line (#375).
+- `--nav-current-weight`: the weight of the current item of a side navigation, semibold unless a brand says otherwise (#375).
 
 ### Changed
 
