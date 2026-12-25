@@ -423,6 +423,7 @@ A brand that leaves it out draws from `lucide`, the base set of about 2,200 line
 - Pages ask for an icon by its shared name, which is Lucide's name (`x`, `chevron-right`), or by an older name (`close`, `next`). Each set maps the shared names onto its own with `aliases`.
 - `"material:close"` pins an icon to one set. It looks the same in every brand.
 - Line sets are drawn at the width of `--icon-line`; every set is drawn at `--icon-size`, in the colour of the text around it.
+- A two-tone icon gives a part `"opacity"` from `0.2` to `1`. At least one part is at full strength, so the symbol reads in the colour of the words ([0108](decisions/0108-an-icon-may-have-a-faint-part.md)). A symbol in several colours is a registered `image`.
 - The check refuses a page that asks for an icon some brand's set does not have (IR803), a brand that names a set nobody registered (IR802), and a set with anything but plain shapes in it (IR801). See [troubleshooting](troubleshooting.md).
 
 Register a set with MCP `register`, as `{ "assets": { "iconSets": [ ... ] } }`; see [the registry](registry.md). A site gets only the icons its pages use, in each set its brands pick.

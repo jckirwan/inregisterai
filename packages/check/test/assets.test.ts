@@ -46,6 +46,30 @@ describe('assets', () => {
     expect(codes(problems)).toContain('IR801');
   });
 
+  test('a two-tone icon passes: a faint part beside a part at full strength (0108)', () => {
+    const problems = withSet('duo', set => {
+      set.icons.close = [['path', { d: 'M3 3h18v18H3z', opacity: '0.2' }], ['path', { d: 'M6 6l12 12' }]];
+      set.icons.check = [['circle', { cx: '12', cy: '12', r: '9', opacity: '.4' }], ['path', { d: 'M6 12l4 4', opacity: '1' }]];
+    });
+    expect(problems).toEqual([]);
+  });
+
+  test('IR801: a part fainter than 0.2, a strength that is not a number, and an icon with no part at full strength', () => {
+    for (const [nodes, said] of [
+      [[['path', { d: 'M3 3h18', opacity: '0.1' }], ['path', { d: 'M3 6h18' }]], '"0.1"'],
+      [[['path', { d: 'M3 3h18', opacity: '50%' }], ['path', { d: 'M3 6h18' }]], '"50%"'],
+      [[['path', { d: 'M3 3h18', opacity: '0.5' }]], 'full strength'],
+      // A group holds nothing here, so it cannot be the part at full strength.
+      [[['g', {}], ['path', { d: 'M3 3h18', opacity: '0.9' }]], 'full strength'],
+    ] as const) {
+      const problems = withSet('duo', set => {
+        set.icons.close = nodes as unknown as Mutable<IconSet>['icons'][string];
+      });
+      expect(codes(problems), said).toEqual(['IR801']);
+      expect(problems[0]?.message).toContain(said);
+    }
+  });
+
   test('IR801 refuses a script element', () => {
     const problems = withSet('shady', set => {
       set.icons.close = [['script', {}]];

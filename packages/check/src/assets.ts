@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, deviceFont, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, childLists, findIcon, iconUses, iconsMeant, ownValue, resolveToken, splitIconName } from '@inregister/definition';
-import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, PageCard } from '@inregister/definition';
+import type { IconNode, BlockCard, CompositionNode, Definition, FontAsset, IconSet, PageCard } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
@@ -35,7 +35,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 export const ICON_ELEMENTS: readonly string[] = ['path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse', 'g'];
 
 /** The only attributes an icon may use. `fill` is allowed too, but only as `currentColor`. */
-export const ICON_ATTRIBUTES: readonly string[] = ['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points', 'width', 'height', 'transform', 'fill'];
+export const ICON_ATTRIBUTES: readonly string[] = ['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points', 'width', 'height', 'transform', 'fill', 'opacity'];
+
+/**
+ * The faintest a part of a two-tone icon may be (0108). At least one part is drawn at full strength, in the colour of the words,
+ * so the symbol keeps their contrast.
+ */
+const FAINTEST_PART = 0.2;
+const STRENGTH = /^(0?\.\d+|1(\.0+)?)$/;
 
 const VALUE = /^[0-9a-zA-Z.,\s\-+()]*$/;
 
@@ -76,9 +83,19 @@ function elementProblem(node: unknown): string | undefined {
   for (const [name, value] of Object.entries(attrs)) {
     if (!ICON_ATTRIBUTES.includes(name)) return `uses the attribute "${name}"`;
     if (typeof value !== 'string') return `gives "${name}" a value that is not text`;
+    if (name === 'opacity') {
+      if (!STRENGTH.test(value) || Number(value) < FAINTEST_PART) return `gives "opacity" the value "${value}", which is not a number from ${FAINTEST_PART} to 1,`;
+      continue;
+    }
     if (name === 'fill' ? value !== 'currentColor' : !VALUE.test(value) || /url/i.test(value)) return `gives "${name}" the value "${value}"`;
   }
   return undefined;
+}
+
+/** Whether an icon has faint parts and none at full strength. Each part was read by `elementProblem` first. */
+function allFaint(nodes: readonly unknown[]): boolean {
+  const parts = (nodes as readonly IconNode[]).filter(([tag]) => tag !== 'g');
+  return parts.some(([, attrs]) => 'opacity' in attrs) && !parts.some(([, attrs]) => Number(attrs['opacity'] ?? 1) === 1);
 }
 
 /** What is wrong with the shape of a set, one short phrase each. */
@@ -130,14 +147,14 @@ function checkSetHeader(definition: Definition, key: string, set: IconSet, out: 
 function checkSet(set: IconSet, out: Problem[]): void {
   for (const [name, nodes] of Object.entries(set.icons)) {
     const list: readonly unknown[] = Array.isArray(nodes) ? nodes : [];
-    const found = list.map(elementProblem).find(text => text !== undefined) ?? (Array.isArray(nodes) ? undefined : 'is not a list of drawing elements');
+    const found = list.map(elementProblem).find(text => text !== undefined) ?? (Array.isArray(nodes) ? (allFaint(list) ? 'draws no part at full strength,' : undefined) : 'is not a list of drawing elements');
     if (found === undefined) continue;
     out.push(
       error(
         'IR801',
         `The icon "${name}" in the set "${set.name}" ${found}, which an icon may not do.`,
         `${fileOf(set)}: icons.${name}`,
-        `Draw it with only ${quoteList(ICON_ELEMENTS)}, the attributes ${quoteList(ICON_ATTRIBUTES)}, and values of plain numbers and letters. "fill" may only be "currentColor". Remove scripts, event attributes and outside references.`,
+        `Draw it with only ${quoteList(ICON_ELEMENTS)}, the attributes ${quoteList(ICON_ATTRIBUTES)}, and values of plain numbers and letters. "fill" may only be "currentColor", "opacity" a number from ${FAINTEST_PART} to 1 with at least one part at full strength. Remove scripts, event attributes and outside references.`,
       ),
     );
   }

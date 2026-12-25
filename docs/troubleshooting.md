@@ -201,7 +201,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 | Code | What it says | What to do |
 |---|---|---|
-| IR801 | `The icon "close" in the set "sneaky" uses the element "script", which an icon may not do.` An icon set uses an element, attribute or value outside the short allowed list | Draw the icon with only `path`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse` and `g`. Values are plain numbers and letters, never `url`. `fill` may only be `currentColor` |
+| IR801 | `The icon "close" in the set "sneaky" uses the element "script", which an icon may not do.` An icon set uses an element, attribute or value outside the short allowed list | Draw the icon with only `path`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse` and `g`. Values are plain numbers and letters, never `url`. `fill` may only be `currentColor`. `opacity` is a number from 0.2 to 1, and at least one part of the icon is at full strength |
 | IR802 | `Brand "b" uses the icon set "nowhere", which is not registered.` | Set `--icon-set` in the brand file to a registered set, or register the set first |
 | IR803 | `"launch-page" asks for the icon "rocket", but brand "b" uses the set "material", which does not have it.` Every brand must have every icon a page uses | Use an icon in the closest names the fix lists, add the icon to that set, or pin it to a set that has it as `set:name` |
 | IR804 | `"home-page" pins the icon "star" to the set "nowhere", which is not registered.` Or the set is there but lacks the icon | Pin to a registered set, with an icon it has |
