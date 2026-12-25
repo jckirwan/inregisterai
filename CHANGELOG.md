@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- The block reference lists the new settings and words of these changes (#375).
 - `find` leads to `row {narrow: stack}` for a row on a wide screen that is a stack on a phone (#375).
 - `find` and the brands guide say how a grey button, or one in any colour but the action colour, is drawn (#375).
 - `find` and the blocks guide lead to a `popover` opened by an avatar, and to the icon size of its button (#375).

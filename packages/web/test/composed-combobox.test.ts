@@ -22,7 +22,7 @@ describe('the combobox card (#174, 0053)', () => {
   });
 
   test('keeps its public name, settings, slot and event', () => {
-    expect(Object.keys(card?.props?.properties ?? {}).sort()).toEqual(['field', 'name', 'required', 'tap', 'value']);
+    expect(Object.keys(card?.props?.properties ?? {}).sort()).toEqual(['field', 'name', 'paddingblock', 'required', 'size', 'tap', 'value']);
     expect(card?.slots).toEqual(['options']);
     expect(Object.keys(card?.events ?? {})).toEqual(['change']);
   });

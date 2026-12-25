@@ -2,8 +2,18 @@
   "name": "scroll-box",
   "level": "atom",
   "kind": "coded",
-  "purpose": "An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With look bare it has no frame and no padding. How tall it may grow is the brand setting --scroll-max, which may follow the height of the screen, such as min(60dvh, 32rem).",
-  "aliases": ["scroll-area", "chat-scroll", "stick-to-bottom", "scroll-to-bottom", "message-list", "scroll-box-without-border", "scroll-box-height", "chat-window", "fill-remaining-height"],
+  "purpose": "An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem).",
+  "aliases": [
+    "scroll-area",
+    "chat-scroll",
+    "stick-to-bottom",
+    "scroll-to-bottom",
+    "message-list",
+    "scroll-box-without-border",
+    "scroll-box-height",
+    "chat-window",
+    "fill-remaining-height"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/scroll-box.ts" },
   "control": "self",
   "props": {

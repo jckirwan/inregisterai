@@ -3,7 +3,14 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge.",
-  "aliases": ["btn", "set-width-button", "fixed-width-search-button", "search-button-with-key-hint", "grey-button", "secondary-button"],
+  "aliases": [
+    "btn",
+    "set-width-button",
+    "fixed-width-search-button",
+    "search-button-with-key-hint",
+    "grey-button",
+    "secondary-button"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
