@@ -1,5 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { tabbable } from '../behaviours/behaviour.ts';
+import { focusBack } from './focus-back.ts';
 import { blurClasses, paintSurface } from './panel.ts';
 
 /** The way in and out of a centred overlay, and of the page behind it. Still for a person who asked for less motion. */
@@ -166,6 +167,9 @@ type Part = (typeof PARTS)[number];
  * - **First focus.** As it opens the browser puts focus on the first thing in it. With `firstfocus` set to `body` or `footer`, focus goes to
  *   the first thing to press in that part instead, and with `window` to the window itself, which can then take focus.
  *
+ * As it closes, focus goes back to what opened it. When that is gone or out of sight, such as an item of a closed menu, it goes
+ * to the button that showed it, or else to the nearest thing still there (WCAG 2.4.3).
+ *
  * `open` is read when it changes: true calls `showModal()`, false calls `close()`. When the browser closes it while `open` is still
  * true, it raises `close`, and the stack takes it off. A redraw for any other setting never opens or closes it.
  * An `id` or `aria-*` set on the block, such as `aria-labelledby` pointing at a heading inside it, goes to the `<dialog>`.
@@ -204,6 +208,8 @@ export class IrOverlay extends IrBlock {
   #parts: Record<Part, HTMLElement> | undefined;
   /** The value of `open` last acted on. Unset until the block is first on the page, and again once it leaves. */
   #acted: boolean | undefined;
+  /** Puts focus back where it was before the window opened, or near it. */
+  #back: (() => void) | undefined;
   /** Set when the block closes the dialog only because it left the page, so that close is not raised. */
   #quiet = false;
   /** Whether the dialog's description came from `describedby` last time, so it is taken off when `describedby` goes. */
@@ -236,6 +242,10 @@ export class IrOverlay extends IrBlock {
         this.#quiet = false;
         return;
       }
+      // After the page has answered too, such as a menu that closes as its item opens this window.
+      const back = this.#back;
+      this.#back = undefined;
+      if (back !== undefined) queueMicrotask(back);
       if (this.flag('open')) this.raise('close', {});
     });
     // The fade at the end goes once the part that scrolls is scrolled to its end.
@@ -419,6 +429,7 @@ export class IrOverlay extends IrBlock {
     if (wanted && !dialog.open) {
       this.#resetTabs(dialog);
       this.#describe(dialog);
+      this.#back = focusBack(dialog.ownerDocument.activeElement, dialog);
       dialog.showModal();
       this.#focusFirst(dialog);
       this.#atEnd();
