@@ -89,6 +89,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A node may say `screens`, such as `lg` or `max-lg`, and is shown at those widths only. At others it is out of reach of the keyboard and screen readers too ([0100](docs/decisions/0100-a-node-may-be-shown-at-some-screen-widths.md), proposed, #375). The check refuses anything else (IR185).
 - The brand setting `--table-cell-padding-block`: the room above and below a table's cells, so the head keeps the brand's `--table-head-padding-block`. A table given only `paddinginline` keeps that head room too (#375).
 - The brand setting `--icon-frame-size`: how large the frame of a framed `icon` is, 3rem until a brand says (#375).
+- `link` takes `iconalone` for the icon alone with its words as its name, and `badgecount` with `badgelabel` for a count at its end, as `button` has (#375).
 
 ### Changed
 

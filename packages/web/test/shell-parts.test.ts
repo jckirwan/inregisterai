@@ -181,3 +181,33 @@ test('a card in a bar is as wide as what it holds, with rows in it', async () =>
   expect((await box(page, '#c ir-text')).height).toBeLessThan(30);
   await page.close();
 });
+
+describe('a link in a side bar', () => {
+  const named = async (page: Page): Promise<string> => (await page.locator('ir-link a').ariaSnapshot()).split('\n')[0] ?? '';
+
+  test('with its icon alone keeps its words as its name, and is a whole target', async () => {
+    const page = await open('<ir-link to="/a" label="Inbox" icon="person" iconalone="true"></ir-link>');
+    expect(await named(page)).toContain('link "Inbox"');
+    const link = await box(page, 'ir-link a');
+    expect(link.width).toBeGreaterThanOrEqual(24);
+    expect(link.width).toBeLessThan(60);
+    expect(await page.$$eval('ir-link a > *', parts => parts.map(part => Math.round(part.getBoundingClientRect().width)).sort((a, b) => a - b))).toEqual([1, 20]);
+    await page.close();
+  });
+
+  test('shows a count at its end, heard after its words', async () => {
+    const page = await open('<ir-stack look="side"><ir-link to="/a" label="Inbox" icon="person" badgecount="3" badgelabel="unread"></ir-link></ir-stack>');
+    expect(await named(page)).toContain('link "Inbox 3 unread"');
+    const link = await box(page, 'ir-link a');
+    const badge = await box(page, 'ir-link [data-ir-count]');
+    expect(badge.x + badge.width).toBeGreaterThanOrEqual(link.x + link.width - 12);
+    await page.close();
+  });
+
+  test('shows no count of 0', async () => {
+    const page = await open('<ir-link to="/a" label="Inbox" badgecount="0" badgelabel="unread"></ir-link>');
+    expect(await named(page)).toContain('link "Inbox"');
+    expect(await page.$$('ir-link [data-ir-count]')).toHaveLength(0);
+    await page.close();
+  });
+});
