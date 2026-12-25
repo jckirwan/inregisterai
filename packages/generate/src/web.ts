@@ -70,8 +70,21 @@ function synthesis(definition: Definition, brand: string): Tokens {
  */
 function reasonPlace(definition: Definition, brand: string): Tokens {
   const beside = setting(definition, brand, '--reason-place')?.trim() === 'beside';
-  return { '--ir-reason-display': beside ? 'inline-block' : 'block', '--ir-reason-gap': beside ? 'var(--space-2)' : '0px', '--ir-reason-width': beside ? 'auto' : '100%' };
+  return {
+    '--ir-reason-display': beside ? 'inline-block' : 'block',
+    '--ir-reason-gap': beside ? 'var(--space-2)' : '0px',
+    '--ir-reason-width': beside ? 'auto' : '100%',
+    // A typed field, whose block turns into a row that wraps.
+    '--ir-reason-field': beside ? 'flex' : 'block',
+    '--ir-reason-flow': beside ? 'row' : 'column',
+    '--ir-reason-align': beside ? 'center' : 'normal',
+    '--ir-reason-label': beside ? '100%' : 'auto',
+    '--ir-reason-box': beside ? '1 1 var(--max-width-narrow)' : '0 1 auto',
+  };
 }
+
+/** The typed fields whose box can stand beside the reason it is off. */
+const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):has(>[data-ir-reason]):not([hidden])';
 
 /** The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. */
 function requiredMark(definition: Definition, brand: string): Tokens {
@@ -411,6 +424,17 @@ export function buttonStateRules(tones?: Scale): string {
     ':is(ir-button,ir-toggle-button)>[data-ir-reason]{display:var(--ir-reason-display,block)}',
     ':is(ir-button,ir-toggle-button)>button:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',
     'ir-button>button.ir\\:w-full:has(+[data-ir-reason]){width:var(--ir-reason-width,100%)}',
+    // The same for a tick or a switch, after its words.
+    ':is(ir-checkbox,ir-radio,ir-switch)>[data-ir-reason]{display:var(--ir-reason-display,block)}',
+    ':is(ir-checkbox,ir-radio,ir-switch)>label:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',
+    // A typed field's box gives up room for its reason where the line has it, and keeps at least the width of the brand's
+    // narrow step. A select's arrow sits at the end of its block, and a field that opens a list or holds its label lays itself
+    // out its own way, so those say it below.
+    `${REASON_FIELDS}{flex-direction:var(--ir-reason-flow,column);flex-wrap:wrap;align-items:var(--ir-reason-align,normal);column-gap:var(--ir-reason-gap,0px)}`,
+    // A text field's block already lays its parts out. The others are blocks until a brand puts the reason beside them.
+    `${REASON_FIELDS}:not(ir-text-field){display:var(--ir-reason-field,block)}`,
+    `${REASON_FIELDS}>label{flex-basis:var(--ir-reason-label,auto)}`,
+    `${REASON_FIELDS}>:is(input,textarea,div){flex:var(--ir-reason-box,0 1 auto);min-width:0}`,
     // A toggle button under a pointer takes a light fill: the brand's share of its own words colour, so it is light on a dark
     // area too. 0%, the default, draws nothing.
     '@media (hover:hover){ir-toggle-button>button:hover:not([aria-disabled="true"]):not(:disabled){background-image:linear-gradient(color-mix(in srgb,currentColor var(--toggle-hover-tint),transparent) 0 0)}}',

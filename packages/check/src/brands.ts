@@ -332,7 +332,7 @@ function checkReasonPlace(id: string, tokens: Tokens, out: Problem[]): void {
   if (value === undefined || value.trim() === 'below' || value.trim() === 'beside') return;
   const file = id === 'shared' ? 'brands/shared.css' : `brands/${id}.css`;
   const place = id === 'shared' ? 'the shared settings' : `brand "${id}"`;
-  out.push(error('IR529', `In ${place}, "--reason-place" is "${value}", which is not below or beside.`, `${file}: --reason-place`, 'Write beside to set the reason of a disabled button beside it where there is room, or below (or leave "--reason-place" out).'));
+  out.push(error('IR529', `In ${place}, "--reason-place" is "${value}", which is not below or beside.`, `${file}: --reason-place`, 'Write beside to set the reason of a disabled control beside it where there is room, or below (or leave "--reason-place" out).'));
 }
 
 /** IR532: the mark on a required field takes only its three words. A brand names the mark, it never types one. */

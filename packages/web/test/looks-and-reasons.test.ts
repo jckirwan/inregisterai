@@ -11,7 +11,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Looks and reasons from rebuilt apps (issue 375), drawn by the atoms in Chromium, with the settings unset and set. */
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
-const SET = { '--wash-action-end': '#1a1a2e', '--wash-action-direction': 'to right' };
+const SET = { '--reason-place': 'beside', '--wash-action-end': '#1a1a2e', '--wash-action-direction': 'to right' };
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -114,5 +114,38 @@ describe('a field with a look of its own', () => {
     expect(await of('underlined', 'border-top-width')).toBe('0px');
     expect(await of('outlined', 'border-top-width')).toBe('1px');
     await page.close();
+  });
+});
+
+describe('the reason of a disabled tick or field', () => {
+  const why = { reason: 'Pick first' };
+  const off = (extra: Record<string, unknown> = {}) => ({ disabled: true, ...extra });
+  const composition = [
+    { use: 'checkbox', props: off(), text: { label: 'Email me', ...why } },
+    { use: 'radio', props: off({ name: 'r' }), text: { label: 'Daily', ...why } },
+    { use: 'switch', props: off(), text: { label: 'Sounds', ...why } },
+    { use: 'text-field', props: off({ name: 'a' }), text: { label: 'Name', ...why } },
+    { use: 'number-field', props: off({ field: 'n', name: 'n' }), text: why },
+  ];
+  const HOSTS = ['ir-checkbox', 'ir-radio', 'ir-switch', 'ir-text-field', 'ir-number-field'];
+  /** Where the reason starts against what it is the reason of: the label of a tick, the box of a field. */
+  const places = (page: Page) =>
+    page.evaluate(hosts => hosts.map(host => {
+      const element = document.querySelector(host)!;
+      const control = element.querySelector(host === 'ir-text-field' || host === 'ir-number-field' ? 'input' : ':scope > label')!.getBoundingClientRect();
+      const reason = element.querySelector('[data-ir-reason]')!.getBoundingClientRect();
+      return reason.left >= control.right && reason.top < control.bottom ? 'beside' : reason.top >= control.bottom ? 'below' : 'over';
+    }), HOSTS);
+
+  test('is below unless the brand puts it beside, and goes below where there is no room', async () => {
+    const plain = await open(composition);
+    expect(await places(plain)).toEqual(HOSTS.map(() => 'below'));
+    await plain.close();
+    const beside = await open(composition, 'set');
+    expect(await places(beside)).toEqual(HOSTS.map(() => 'beside'));
+    await beside.close();
+    const narrow = await open(composition, 'set', 160);
+    expect(await places(narrow)).toEqual(HOSTS.map(() => 'below'));
+    await narrow.close();
   });
 });
