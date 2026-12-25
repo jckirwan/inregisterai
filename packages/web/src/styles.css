@@ -160,6 +160,19 @@
   letter-spacing: var(--button-tracking);
 }
 
+/*
+ * Quiet words: every paragraph in the muted colour at normal line height, but one whose text or rich-text names its own leading or
+ * tone (375). `:where` keeps the rule as strong as it was.
+ */
+@utility ir-quiet-words {
+  & p:where(:not([class*='ir-leading-'], [class*='ir-leading-'] *)) {
+    line-height: var(--leading-normal);
+  }
+  & p:where(:not([class*='ir-tone-'])) {
+    color: var(--color-muted);
+  }
+}
+
 @utility ir-type-badge {
   font-style: var(--badge-style);
 }

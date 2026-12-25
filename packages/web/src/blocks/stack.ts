@@ -92,8 +92,7 @@ const SIDE = 'ir:h-full ir:w-(--sidebar-width) ir:max-w-full ir:[ir-row>&]:shrin
 /** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   none: '',
-  // A text or rich-text in it that names its own leading or tone keeps it: the rule passes over those words, and is no stronger for it.
-  quiet: 'ir:[&_p:where(:not([class*=ir-leading-],[class*=ir-leading-]_*))]:leading-normal ir:[&_p:where(:not([class*=ir-tone-]))]:text-ir-muted',
+  quiet: 'ir:ir-quiet-words',
   // A strip down the side of a page, as the sidebar draws it: the brand's sidebar width with a line down its end. While a part in
   // it is hidden, such as its folded navigation, it is only as wide as what still shows. Side then drops the line; rail keeps it.
   // A rail is also that narrow while each of its links shows only its icon.
