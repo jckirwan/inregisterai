@@ -244,6 +244,10 @@ A setting whose shape is a list or an object, such as `rows` above, arrives as a
 
 `web/registered.ts` is safe to import on a server, as Next does for a client component. Nothing is drawn there by it. `web/server.js` draws your own atom's element with its words and plain settings, and the browser fills it in.
 
+### Its look on a site built on a release
+
+A release's stylesheet has rules only for the classes the product's atoms write. A new `ir:` class of your own, such as `ir:gap-ir-3` if no product atom writes it, draws with no CSS, and `generate` names each one. A registry run from this repository (`bun run serve`) does build them for the pages it draws; a release and `generate` do not. So set the look on the element's style from a brand setting, as the chart above does, or write the rule in your site's own CSS. A site with Tailwind v4 may use the preset and write the class without `ir:` ([using in a site](using-in-a-site.md)); the check then warns IR717, which speaks for the registry's build.
+
 ### When the brand changes
 
 A look written as CSS, such as `var(--color-action)` or an `ir:` utility, follows a change of brand by itself. An atom that reads a brand setting in script, such as a chart on a canvas, says so, and is drawn again when a registry's brand arrives over `/live` (`followBrand` or `followRegistry`) or `data-brand` changes:

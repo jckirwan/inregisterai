@@ -212,6 +212,16 @@ describe("the example of a site's own atom in the docs (#375)", () => {
     for (const part of ['card', 'code', 'app'] as const) expect(example(part)).not.toBe('');
   });
 
+  test('generate names a class of the atom that the release has no rule for', () => {
+    const at = docsSite('docs-atom-class');
+    expect(generate(at).stdout.toString()).not.toContain('no rule for');
+    const code = join(at, 'definition', 'own', 'sales-bars', 'web.ts');
+    writeFileSync(code, readFileSync(code, 'utf8').replace("const bar = document.createElement('div');", "const bar = document.createElement('div');\n      bar.className = 'ir:block ir:h-[13px] ir:gap-ir-nothing';"));
+    const said = generate(at).stdout.toString();
+    expect(said).toContain('no rule for');
+    expect(said).toContain('ir:gap-ir-nothing, ir:h-[13px].');
+  }, 60_000);
+
   test('builds against a real release, and draws the rows it is handed', async () => {
     const at = docsSite('docs-atom');
     const checked = run(['node', join(at, 'vendor', 'inregister', 'cli.mjs'), 'check', 'definition'], at);
