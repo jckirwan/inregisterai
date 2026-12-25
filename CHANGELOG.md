@@ -34,7 +34,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Added
 
 - `--table-cell-padding-inline` says how much room is at the sides of a table's cells and heads. The default is the third space step, as before (#375).
-- `table`: `widths` takes `fit`, a column no wider than what is in it, such as one of tick boxes, and `rest`, one with no width of its own. `cut` lists columns whose words end in an ellipsis and are whole again on focus or a press ([0118](docs/decisions/0118-a-cut-cell-shows-its-words-when-reached.md), proposed, #375).
+- `table`: `widths` takes `fit`, a column no wider than what is in it, such as one of tick boxes, and `rest`, one with no width of its own. `cut` lists columns whose words end in an ellipsis and show in full in a note on hover, focus or a touch, with no row moving ([0118](docs/decisions/0118-a-cut-cell-shows-its-words-when-reached.md), proposed, #375).
 - The `pagination-range` recipe: which records are shown, such as "1-5 of 10", with previous and next (#375).
 - `rich-text` takes `tone`, for every word in it. A link takes the tone and keeps its line (#375).
 - `--pages-current-text` colours the words of the page being shown in a pager. The check holds it at 4.5 on `--pages-current-surface` (IR505). The default is the text colour, as before (#375).

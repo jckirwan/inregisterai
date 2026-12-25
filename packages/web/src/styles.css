@@ -1675,14 +1675,24 @@ input[type='range'][data-ir-disabled] {
 }
 
 /*
- * A cell whose words are one line cut with an ellipsis (0118). Asking for no width of its own, it never widens its column. Its
- * words are whole again while it holds focus, while the box that scrolls has the keyboard's, and once pressed (`data-ir-whole`).
+ * A cell whose words are one line cut with an ellipsis (0118). Asking for no width of its own, it never widens its column. A link
+ * is whole on a touch screen, where a touch follows it, and everything is whole on paper.
  */
 @utility ir-cut {
   max-width: 0;
   overflow-wrap: anywhere;
   @media screen {
-    &:not(:focus-within, [data-ir-whole], :focus-visible > table *) :is(ir-link, p, a) {
+    & p {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  @media screen and (hover: hover) {
+    & :is(ir-link, ir-outside-link) {
+      display: block;
+    }
+    & :is(ir-link, ir-outside-link) a {
       display: block;
       align-content: center;
       overflow: hidden;

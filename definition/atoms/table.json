@@ -94,7 +94,7 @@
     },
     "cut?": {
       "type": "string",
-      "description": "The columns whose text and links are one line cut with an ellipsis, counted from 1 and written with spaces, such as \"2 4\". Give each a step in widths, or rest. The full words show while the cell has focus, in every cut cell while the table's own box has the keyboard's focus, and in a cell that is pressed. A screen reader always reads them, and paper shows them."
+      "description": "The columns whose text and links are one line cut with an ellipsis, counted from 1 and written with spaces, such as \"2 4\". Give each a step in widths, or rest. The full words show in a note over the page, so no row moves: when a mouse rests on the cell, when the keyboard is on it or on a link in it, and when a finger touches the words. Escape puts the note away. A table with cut words and no control in their cells has one more Tab stop, and Up and Down go between them. On a touch screen a link is not cut, since a touch follows it. A screen reader always reads the full words, and paper shows them."
     },
     "nowrap?": {
       "type": "boolean",

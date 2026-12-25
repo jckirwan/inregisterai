@@ -116,37 +116,131 @@ describe('a cut column', () => {
     }
   });
 
-  test('shows its words in full to the keyboard, at the one stop the table has', async () => {
-    const page = await open(table('widths="fit regular rest" cut="2"', '<ir-text text="1" data-ir-slot="cells"></ir-text>'));
-    const before = await cut(page);
+  const note = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-ir-words-note]')].filter(one => !one.hidden && one.getClientRects().length > 0).map(one => one.textContent).join());
+  const settle = (page: Page) => page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  const heights = (page: Page) => page.$$eval('tr', rows => rows.map(row => row.getBoundingClientRect().height));
+  const LINK = `<ir-link to="#a" label="${LONG}" data-ir-slot="cells"></ir-link>`;
+  const WORDS = `<ir-text text="${LONG}" data-ir-slot="cells"></ir-text>`;
+  /** Three rows: a cut cell each, and a button that counts its presses. */
+  const rows = (cell: string) => `<ir-table id="t" caption="Tasks" widths="regular rest" cut="1"><ir-text text="Title" data-ir-slot="headers"></ir-text><ir-text text="Do" data-ir-slot="headers"></ir-text>${`${cell}<ir-button label="Open" data-ir-slot="cells"></ir-button>`.repeat(3)}</ir-table>`;
+  const count = (page: Page) => page.evaluate(() => {
+    document.body.dataset['pressed'] = '0';
+    for (const button of document.querySelectorAll('td button')) button.addEventListener('click', () => (document.body.dataset['pressed'] = String(Number(document.body.dataset['pressed']) + 1)));
+  });
+
+  test('a real press in another row lands while focus is in the table, and no row moves', async () => {
+    for (const from of ['link', 'box', 'words'] as const) {
+      const page = await open(rows(from === 'words' ? WORDS : LINK));
+      await count(page);
+      const before = await heights(page);
+      if (from === 'link') await page.focus('td a');
+      else await page.keyboard.press('Tab');
+      if (from === 'words') await page.keyboard.press('Tab');
+      await settle(page);
+      expect(await heights(page)).toEqual(before);
+      for (const row of [3, 2]) {
+        const at = await box(page, `tbody tr:nth-child(${row}) button`);
+        await page.mouse.move(at.x + at.width / 2, at.y + 4);
+        await page.mouse.down();
+        await settle(page);
+        expect(await heights(page)).toEqual(before);
+        await page.mouse.up();
+      }
+      expect(await page.evaluate(() => document.body.dataset['pressed'])).toBe('2');
+      await page.close();
+    }
+  });
+
+  test('a mouse that rests on the words, or on a link, shows them in full; they stay under the pointer, and Escape puts them away', async () => {
+    for (const cell of [WORDS, LINK]) {
+      const page = await open(rows(cell));
+      const before = await heights(page);
+      await page.hover('tbody tr:nth-child(2) :is(p, a)');
+      await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ir-words-note]')?.hidden === false);
+      expect(await note(page)).toBe(LONG);
+      expect(await heights(page)).toEqual(before);
+      // The cell already says every word, so a screen reader is not told twice.
+      expect(await page.getAttribute('[data-ir-words-note]', 'aria-hidden')).toBe('true');
+      const at = await box(page, '[data-ir-words-note]');
+      await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2, { steps: 3 });
+      await page.waitForTimeout(700);
+      expect(await note(page)).toBe(LONG);
+      await page.keyboard.press('Escape');
+      expect(await note(page)).toBe('');
+      await page.hover('tbody tr:nth-child(2) :is(p, a)');
+      await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ir-words-note]')?.hidden === false);
+      await page.mouse.move(600, 590);
+      await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-ir-words-note]')?.hidden === true);
+      await page.close();
+    }
+  });
+
+  test('the keyboard reads them at one more stop, and Up and Down go from one cut cell to the next', async () => {
+    const page = await open(rows(WORDS));
+    const row = () => page.evaluate(() => [...document.querySelectorAll('tbody tr')].findIndex(one => one.contains(document.activeElement)));
     await page.keyboard.press('Tab');
     expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('region');
-    const whole = await cut(page);
-    expect(whole.over).toBe(false);
-    expect(whole.height).toBeGreaterThan(before.height * 2);
-    expect((await box(page, 'td:nth-child(2)')).width).toBe(144);
     await page.keyboard.press('Tab');
-    expect((await cut(page)).over).toBe(true);
+    expect([await row(), await note(page)]).toEqual([0, LONG]);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    expect([await row(), await note(page)]).toEqual([2, LONG]);
+    await page.keyboard.press('ArrowUp');
+    expect(await row()).toBe(1);
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.localName)).toBe('button');
+    expect(await note(page)).toBe('');
     await page.close();
   });
 
-  test('shows the words of a cell that is pressed, and cuts them at the next press', async () => {
-    const page = await open(table('widths="fit regular rest" cut="2"'));
-    await page.click('td:nth-child(2)');
-    expect((await cut(page)).over).toBe(false);
-    await page.click('td:nth-child(2)');
-    expect((await cut(page)).over).toBe(true);
+  test('a link shows them on focus, with no stop added, keeps its tap height, and its cell is not a stop', async () => {
+    const page = await open(rows(LINK));
+    expect(await page.$eval('td a', one => one.getBoundingClientRect().height)).toBeGreaterThanOrEqual(24);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.localName)).toBe('a');
+    expect(await note(page)).toBe(LONG);
+    expect(await page.$$eval('td[tabindex]', cells => cells.length)).toBe(0);
     await page.close();
   });
 
-  test('cuts a link too, which keeps its tap height and is whole while it has focus', async () => {
-    const page = await open(table('widths="fit regular rest" cut="2"', undefined, `<ir-link to="/a" label="${LONG}" data-ir-slot="cells"></ir-link>`));
-    const link = await cut(page);
-    expect(link).toMatchObject({ over: true, dots: 'ellipsis' });
-    expect(link.height).toBeGreaterThanOrEqual(24);
+  test('a link inside rich text stays in its line, and is cut with it', async () => {
+    const value = JSON.stringify([{ parts: [{ text: 'Read ' }, { text: LONG, link: '#a' }] }]).replaceAll('"', '&quot;');
+    const page = await open(rows(`<ir-rich-text value="${value}" data-ir-slot="cells"></ir-rich-text>`));
+    expect(await css(page, 'td a', 'display')).toBe('inline');
     await page.focus('td a');
-    expect((await cut(page)).over).toBe(false);
+    expect(await note(page)).toBe(`Read ${LONG}`);
     await page.close();
+  });
+
+  test('words that fit are no stop and show no note', async () => {
+    const page = await open(rows('<ir-text text="Short" data-ir-slot="cells"></ir-text>'));
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.localName)).toBe('button');
+    expect(await note(page)).toBe('');
+    await page.close();
+  });
+
+  test('a touch shows the words of a cell, a touch elsewhere puts them away, and a link is never cut on a touch screen', async () => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 600 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto(`http://localhost:${server.port}/`);
+    await page.waitForSelector('body[data-ready]', { state: 'attached' });
+    const show = (html: string) => page.evaluate(async body => {
+      document.querySelector('ir-table')?.remove();
+      document.body.insertAdjacentHTML('afterbegin', body);
+      await new Promise(done => setTimeout(done, 100));
+    }, html);
+    await show(rows(WORDS));
+    await page.tap('td p');
+    expect(await note(page)).toBe(LONG);
+    await page.tap('th:last-child');
+    expect(await note(page)).toBe('');
+    await show(rows(LINK));
+    expect(await page.$eval('td a', one => one.scrollWidth <= one.clientWidth && getComputedStyle(one).whiteSpace !== 'nowrap')).toBe(true);
+    expect((await box(page, 'td')).width).toBe(144);
+    await context.close();
   });
 
   test('is whole on paper', async () => {
