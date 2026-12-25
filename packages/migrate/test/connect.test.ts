@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { chromium } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
 import { brandStylesheet } from '../../generate/src/web.ts';
 import { loadDefinition } from '../../definition/src/index.ts';
 import { layerRootSettings } from '../../web/src/brand-layer.ts';
