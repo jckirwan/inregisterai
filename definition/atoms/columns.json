@@ -2,8 +2,8 @@
   "name": "columns",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion from a screen size it names, one of which may stay in view while the other scrolls. Its widest and its space may be steps that change with the screen.",
-  "aliases": ["grid", "col-span", "column-span", "main-and-side"],
+  "purpose": "Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion, or a side column of a set width beside the rest, from a screen size it names, one of which may stay in view while the other scrolls. Its widest and its space may be steps that change with the screen.",
+  "aliases": ["grid", "col-span", "column-span", "main-and-side", "side-column", "settings-layout"],
   "targets": { "web": "../../packages/web/src/blocks/columns.ts" },
   "control": "self",
   "props": {
@@ -17,8 +17,8 @@
       "description": "How many columns, written the Tailwind way. Follows the screen (\"1 md:2 xl:3\"), the nearest container (\"1 @md:2\"), or a container named in the page or a composite (\"1 @3xl/page:2\"). Without it, as many as fit."
     },
     "proportions?": {
-      "enum": ["1:1", "1:2", "1:3", "2:1", "3:1"],
-      "description": "Two columns side by side in this proportion, from the screen size split names (md when it is left out), and one column below it. 1:3 is a quarter beside three quarters. 2:1 is a wide part beside a narrow one, as 8 and 4 of 12 columns are, and with split it says from which width. With proportions, min and columns are not used."
+      "enum": ["1:1", "1:2", "1:3", "2:1", "3:1", "side:rest"],
+      "description": "Two columns side by side in this proportion, from the screen size split names (md when it is left out), and one column below it. 1:3 is a quarter beside three quarters. 2:1 is a wide part beside a narrow one, as 8 and 4 of 12 columns are, and with split it says from which width. side:rest is a side column of a set width, the brand's --sidebar-width, such as 20rem, beside one that takes the rest, such as a settings menu beside a form. With proportions, min and columns are not used."
     },
     "split?": {
       "enum": ["sm", "md", "lg", "xl", "2xl"],
