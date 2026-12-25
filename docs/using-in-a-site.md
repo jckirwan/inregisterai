@@ -488,6 +488,52 @@ A rule on what is typed is a setting of the field, and the browser checks it. No
 
 A press that sends a field which does not fit makes no call: the browser shows the message on the field, and the outcome is `invalid`. What only the backend knows, such as an address already taken, is the call's answer, shown in a `field-error`.
 
+## A shell round your pages
+
+A bar or sidebar round every page is one page of its own, drawn once. It keeps a named place where your router's content goes ([0106](decisions/0106-a-page-keeps-a-place-for-the-sites-own-content.md)):
+
+```json
+{
+  "name": "app-shell-page",
+  "level": "page",
+  "kind": "composition",
+  "route": "/app-shell",
+  "purpose": "The bar and sidebar round every screen.",
+  "slots": ["content"],
+  "composition": [{ "app-shell": { "main": [{ "outlet": "content" }] } }]
+}
+```
+
+`app-shell` is your own block with a `main` slot. The place is one empty element. Ask for it by name and put anything in it: your own content, or another `ir-page`.
+
+```js
+const shell = document.querySelector('ir-page[page="app-shell-page"]');
+const inside = document.createElement('ir-page');
+shell.place('content').append(inside);
+const show = name => inside.setAttribute('page', name); // your router calls this
+```
+
+In React, portal into it, so React still owns what it draws:
+
+```jsx
+const shell = useRef(null);
+const [place, setPlace] = useState(null);
+useEffect(() => setPlace(shell.current.place('content')), []);
+return (
+  <>
+    <ir-page ref={shell} page="app-shell-page" />
+    {place && createPortal(<ir-page page={current} />, place)}
+  </>
+);
+```
+
+- Hand both `ir-page`s the same `contract`, so they share state.
+- A page drawn inside says `"frame": "plain"`, and has no `main` region of its own when the shell has one.
+- The shell is not drawn again as the page inside changes, so its open parts and focus stay.
+- With `drawPage`, the call is `pagePlace(element, 'content')`.
+- From a server the place is empty. Put content in it before sending if you want it on the first paint; taking the page over keeps it.
+- When a visitor signs out, what you put in the place yourself is yours to clear.
+
 ## Following a registry live
 
 A site draws first from what it was built with. Then it can follow its registry and take each accepted change as it lands.

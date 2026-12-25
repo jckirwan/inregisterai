@@ -8,6 +8,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- A shell is drawn once: a page may write an outlet itself, a named place the site fills with its own content or another `ir-page`, with `page.place(name)` or `pagePlace` ([0106](docs/decisions/0106-a-page-keeps-a-place-for-the-sites-own-content.md), proposed, IR187, #375).
+- A site's own atom: the docs' example imports from `@inregister/release/core`, says to call `registerOwnBlocks()`, takes a list of rows and is built against a real release by a test. An atom may set `drawsOnBrand` to be drawn again when the brand changes (#375).
 - `file-field` takes `drawn: button`, with the words in `button` and an `emphasis`: a button that opens the file chooser, the chosen file's name after it (#375).
 - `stack` takes `round`. A stack with `wash`, `round` and `padding`, in a row, is a chat bubble as wide as its words (#375).
 - `row` takes `grow: ends`: the first and last items share the room, as two dividers round "or continue with" (#375).
@@ -58,6 +60,12 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A list or object handed to a site's own atom stays one, set before or after the element is defined, and is cleared when the page's value goes, such as at sign-out (#375).
+- `web/registered.ts` and the runtime import on a server with no DOM (#375).
+- `serve --out` writes what `generate` does: when it starts, and after files change by hand (#375).
+- A card's setting may be called `items`, `enum`, `required` or `properties` (#375).
+- `generate` names the classes of a site's own atom that the release has no rule for (#375).
+- The door's refusal of a coded atom says the steps that work, and the second-copy message names a stale build cache (#375).
 - A part shown by `when` or `each` that goes while it holds focus no longer stops the page with a `removeChild` error, and the rest of the press runs. Focus moves to what comes next, or else what came before, not to the top of the page (#375).
 - An alert, and an icon or card with a tone, draws success and warning in `--color-success` and `--color-warning`, where it drew the action and ink colours. An icon and an avatar keep their size in a narrow row, where they were squeezed (#375).
 - IR114 says to use `outside-link` for an address the site serves with no page in the definition, and `find` leads there (#375).

@@ -4,6 +4,7 @@ import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage } from '../lookup.ts';
 import type { ContractState } from '../contract/store.ts';
 import { drawPage, forgetPage, keepTyped, restoreTyped } from './render-page.ts';
+import { pagePlace } from './places.ts';
 import { pageFingerprint } from './uses.ts';
 import type { ActionRequest, DrawnPage, Typed } from './render-page.ts';
 import type { CallStatus } from './bindings.ts';
@@ -154,6 +155,14 @@ export class IrPage extends ElementBase {
       route: this.getAttribute('route') ?? undefined,
       language: language ?? undefined,
     });
+  }
+
+  /**
+   * The element of a place this page keeps for the site's own content (0106), such as the middle of a shell. Put anything in
+   * it, such as another `ir-page`. It is the same element for the life of this page, before the page is drawn and after.
+   */
+  place(name: string): HTMLElement {
+    return pagePlace(this, name);
   }
 
   connectedCallback(): void {

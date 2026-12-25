@@ -49,6 +49,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'old-level-name.json': ['IR177'],
   'block-holds-itself.json': ['IR178'],
   'children-not-said.json': ['IR134'],
+  'place-marked-twice.json': ['IR187'],
   // An atom does not say which element it makes once and keeps (0053).
   'atom-names-no-control.json': ['IR714'],
   'misspelled-manifest-key.json': ['IR135'],

@@ -223,6 +223,7 @@ const HOW_TO_WRITE = [
   '- A page drawn inside the site\'s own layout (its bar, its sidebar) says `"frame": "plain"` on its card. Without it the page adds its own padding, a least height of the window and a surface fill inside the layout.',
   '- A placed block is `{ "button": { "label": "#key", ... } }`. Words are `#key`, and the draft holds the site\'s words already. Never type words, colours or sizes.',
   '- A list: `"each": "@data.orders as row"` with `"key": "@row.id"` on the block that repeats.',
+  '- A shell (a bar, a sidebar) is one page drawn once: list `"slots": ["content"]` on it, put `{ "outlet": "content" }` where each screen goes, and have the router put an `ir-page` in `shell.place("content")`. Do not wrap every screen in the shell. docs/using-in-a-site.md, "A shell round your pages".',
   '- A dialog: `"on press": { "open": "new-order" }`, and `"handle": "new-order"` on the dialog, in the same card as the button.',
   '- A page holds no `local` values. What a person types goes in a composition: `"local"`, then `"on change": { "set": { "local.name": "@event.value" } }`.',
   '- A press runs an action, not a call. Register `"owners": { "orders": { "purpose": "...", "actions": { "orders.save": { "purpose": "...", "call": "orders.post" } } } }`, and name it in the page\'s `"activates"`.',
