@@ -114,9 +114,12 @@ function partLines(file: string, input: LeftInput, matches: readonly RecipeMatch
     let found = groups.get(head);
     if (found === undefined) {
       const same = matches.filter(m => m.component === head);
-      const recipe = same.find(m => m.card === true)?.recipe ?? input.noRule.find(l => l.file === file && l.name === name)?.recipe;
-      const tag = same.find(m => m.swap !== undefined && m.swap.leave === undefined && m.swap.tag.startsWith('ir-'))?.swap?.tag;
-      const atom = atomFor(head) ?? (tag === undefined ? undefined : `the atom \`${tag.slice(3)}\``);
+      // Only a recipe with a card can be registered by name. One with none only says how `migrate swap` rewrites a use.
+      const named = input.noRule.find(l => l.file === file && l.name === name)?.recipe;
+      const recipe = same.find(m => m.card === true)?.recipe ?? (matches.some(m => m.recipe === named && m.card === true) ? named : undefined);
+      const rules = same.flatMap(m => (m.swap === undefined || m.swap.leave !== undefined ? [] : [m.swap, ...Object.values(m.swap.choose?.values ?? {})]));
+      const tags = [...new Set(rules.map(rule => rule.tag).filter(tag => tag.startsWith('ir-')))];
+      const atom = atomFor(head) ?? (tags.length === 0 ? undefined : `the atom ${tags.map(tag => `\`${tag.slice(3)}\``).join(' or ')}`);
       found = { names: new Set(), left: new Map(), ...(recipe === undefined || atomFor(head) !== undefined ? {} : { recipe }), ...(atom === undefined ? {} : { atom }) };
       groups.set(head, found);
     }

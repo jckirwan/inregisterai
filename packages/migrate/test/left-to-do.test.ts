@@ -52,6 +52,18 @@ describe('the work list', () => {
     expect(list).not.toContain('`TableBody`');
   });
 
+  test('never offers a recipe with nothing to register, and names the atoms instead (#375)', () => {
+    const file = 'src/A.tsx';
+    const recipes = join(ROOT, 'recipes');
+    const names = ['Typography', 'Stack', 'Box', 'Textarea', 'Input'];
+    const list = leftToDo(input({ noRule: names.map(name => ({ file, name, recipe: name === 'Textarea' || name === 'Input' ? 'shadcn-atoms' : name === 'Typography' ? 'mui-atoms' : 'mui-layout' })), recipes }));
+    expect(list).not.toMatch(/(mui|shadcn)-(atoms|layout)/);
+    expect(list).toContain('`Typography`: use the atom `text` or `heading`.');
+    expect(list).toContain('`Stack`: use the atom `stack` or `row`.');
+    expect(list).toContain('`Input`: use the atom `text-field`');
+    expect(list).toContain('`Box`: no recipe yet. Use `find` for the job it does.');
+  });
+
   test('a shared piece is one that files import, whatever its folder, and comes first with the count', () => {
     const project = mkdtempSync(join(tmpdir(), 'migrate-imports-'));
     const put = (file: string, text: string): void => {
