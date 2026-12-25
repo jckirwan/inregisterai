@@ -277,6 +277,26 @@ describe('the colour of the links of a side navigation at rest', () => {
   });
 });
 
+describe('links to the page being shown', () => {
+  test('in the bar look the current one has a line under it in the action colour, on a light and a dark bar', async () => {
+    const nav = use('region', { kind: 'navigation', look: 'bar' }, { label: 'Pages' }, { body: [use('row', {}, {}, { items: [link('Here', { to: '/' }), link('there')] })] });
+    const page = await open([use('bar', {}, {}, { body: [use('row', { narrow: 'keep' }, {}, { items: [nav] })] }), use('stack', {}, {}, { items: [use('bar', { surface: 'inverse' }, {}, { body: [use('row', { narrow: 'keep' }, {}, { items: [nav] })] })] })]);
+    const lines = await page.$$eval('ir-link a', all => all.map(a => { const after = getComputedStyle(a, '::after'); const probe = document.createElement('i'); probe.style.color = 'var(--color-action)'; a.append(probe); const action = getComputedStyle(probe).color; probe.remove(); return { drawn: after.content !== 'none', height: after.height, bottom: after.bottom, action: after.backgroundColor === action }; }));
+    const line = { drawn: true, height: '2px', bottom: '0px', action: true };
+    expect(lines.map(one => (one.drawn ? one : false))).toEqual([line, false, line, false]);
+    await page.close();
+  });
+
+  test('one that covers its card keeps a tone it names, and is muted with none', async () => {
+    const card = (props: Record<string, unknown>) => use('card', {}, {}, { body: [link('Here', { to: '/', cover: true, ...props })] });
+    const page = await open([words('ink'), use('text', { tone: 'muted' }, { text: 'muted' }), card({ tone: 'text' }), card({}), link('Plain', { to: '/', tone: 'text' })]);
+    const [ink, muted] = await page.$$eval('ir-text > *', all => all.map(one => getComputedStyle(one).color));
+    expect(ink).not.toBe(muted);
+    expect(await page.$$eval('ir-link a', all => all.map(a => [a.getAttribute('aria-current'), getComputedStyle(a).color]))).toEqual([['page', ink!], ['page', muted!], ['page', muted!]]);
+    await page.close();
+  });
+});
+
 /** The docs' way to put two parts in another order on a phone: each order written once, each shown at its own widths. */
 describe('two parts in another order by screen', () => {
   const links = (name: string) => use('link', { to: `/${name}` }, { label: name });

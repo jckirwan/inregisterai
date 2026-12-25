@@ -12,6 +12,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `--side-item-gap`: the room between the icon and the words of a link in a side navigation (`region` with `look: side`). The default is step 2 of the space scale, as before (#375).
 - `--side-link-text` and `--inverse-side-link-text`: the colour of the links of a side navigation at rest, apart from the muted words, on a light and on a dark side. The check holds each at 4.5. Unset, a link takes the words' colour, as before (#375).
 - `--side-column-width`: the width of the side column of `columns {proportions: side:rest}`, such as a list beside the shell's side bar. The default is `--sidebar-width`, as before (#375).
+- Fixed: a `link` with `cover` and a `tone` keeps its tone when it goes to the page being shown. Before, its words turned muted (#375).
+- `find` leads to a `region` with `look: bar` for header links with a line under the current page (#375).
 
 ## 0.16.0 - 2026-12-25
 
