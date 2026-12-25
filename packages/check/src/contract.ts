@@ -153,6 +153,9 @@ function affected(definition: Definition, callName: string): string {
   return ` ${quoteList(pages)} ${pages.length === 1 ? 'depends' : 'depend'} on this call.`;
 }
 
+/** `"returns": {}` in backend.json says nothing yet, as in a draft made from a site's calls, so nothing is compared with it. */
+const unsaid = (schema: Schema | undefined): boolean => schema !== undefined && Object.keys(schema).length === 0;
+
 /** A call says how it is made in one of two ways: a method and a path, or its API and whether it reads (0096). */
 function checkNamed(name: string, call: Call, where: string, out: Problem[]): void {
   // The file is plain JSON, so both can be there, whatever the type says.
@@ -205,7 +208,7 @@ function checkCalls(definition: Definition, out: Problem[]): void {
       continue;
     }
     // A call that promises nothing yet, such as one a migration drafted, is held to nothing.
-    const returned = provides(backend.returns, call.returns ?? {});
+    const returned = unsaid(backend.returns) ? [] : provides(backend.returns, call.returns ?? {});
     if (returned.length > 0) {
       out.push(
         error(
@@ -444,7 +447,7 @@ function checkPageAgainstBackend(definition: Definition, page: PageCard, out: Pr
       const callName = ownValue(page.data, dataName)?.map === undefined ? ownValue(page.data, dataName)?.call : undefined;
       const backend = callName === undefined ? undefined : backendFor(definition, callName);
       const given = schemaAt(backend?.returns, rest);
-      if (callName === undefined || given === undefined) continue;
+      if (callName === undefined || given === undefined || unsaid(backend?.returns)) continue;
       const issues = provides(given, wanted);
       if (issues.length === 0) continue;
       out.push(

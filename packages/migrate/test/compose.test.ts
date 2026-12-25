@@ -5,9 +5,10 @@ import { dirname, join } from 'node:path';
 import { check } from '../../check/src/index.ts';
 import { loadDefinition } from '../../definition/src/index.ts';
 import { libraryFiles } from '../../release/src/library.ts';
-import { draftCompositions, draftDefinition, parseFindings } from '../src/index.ts';
+import { composeTodo } from '../src/compose.ts';
+import { draftDefinition, parseFindings } from '../src/index.ts';
 
-/** A draft writes compositions and behaviours, with handles, where the scan found them, and never a new coded block. */
+/** A draft writes no card for what is held by hand: it says on the to-do list what to build from. */
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const made: string[] = [];
 afterAll(() => {
@@ -36,31 +37,16 @@ describe('parseFindings reads the new kinds', () => {
   test('a scan with them in it is accepted', () => expect(parseFindings(make(FINDINGS)).findings).toHaveLength(FINDINGS.length));
 });
 
-describe('draftCompositions', () => {
-  const drafts = draftCompositions(parseFindings(make(FINDINGS)));
-  const invite = drafts.find(d => d.name === 'invite-modal');
-  const team = drafts.find(d => d.name === 'team-page');
+describe('composeTodo', () => {
+  const items = composeTodo(parseFindings(make(FINDINGS))).filter(item => item.code === 'by-hand');
 
-  test('one composition for each screen with something to compose', () => expect(drafts.map(d => d.name)).toEqual(['invite-modal', 'team-page']));
+  test('one item for each file with something held by hand', () => expect(items.map(item => item.where[0])).toEqual(['src/InviteModal.tsx', 'src/pages/TeamPage.tsx']));
 
-  test('a hand-built overlay becomes an overlay with handles and the behaviours the scan saw', () => {
-    const text = JSON.stringify(invite?.card);
-    expect(invite?.card.kind).toBe('composition');
-    expect(text).toContain('"overlay"');
-    expect(text).toContain('"handle":"window"');
-    expect(text).toContain('"labelledby":"@handle.title"');
-    expect(text).toContain('"dismiss"');
-    expect(text).toContain('"trap-focus"');
-    expect(text).not.toContain('"web"');
-  });
-
-  test('state held by hand becomes a local value, lower case, with a shape and a start', () => {
-    expect(invite?.card.local).toEqual({ sent: { shape: 'boolean', start: false, purpose: expect.any(String) } });
-    expect(team?.card.local).toEqual({ showtable: { shape: 'boolean', start: false, purpose: expect.any(String) } });
-  });
-
-  test('behaviours with no overlay to hold them are left for a person, in words', () => {
-    expect(team?.notes.join(' ')).toContain('roving-focus');
+  test('it names what is there and what to build from', () => {
+    expect(items[0]?.message).toContain('a window built by hand');
+    expect(items[0]?.message).toContain('(sent)');
+    expect(items[0]?.fix).toContain('`dialog`');
+    expect(items[1]?.fix).toContain('roving-focus');
   });
 });
 
@@ -77,21 +63,14 @@ describe('draftDefinition with the new kinds', () => {
   const out = join(temp(), 'draft');
   const result = draftDefinition(parseFindings(make(FINDINGS)), { project, out });
 
-  test('writes the compositions, and no block', () => {
-    expect(readdirSync(join(out, 'compositions')).sort()).toEqual(['invite-modal.json', 'team-page.json']);
+  test('writes no stub composition and no block', () => {
+    expect(readdirSync(join(out, 'compositions'))).toEqual([]);
     expect(readdirSync(join(out, 'atoms'))).toEqual([]);
-    const card = JSON.parse(readFileSync(join(out, 'compositions', 'invite-modal.json'), 'utf8'));
-    expect(card.name).toBe('invite-modal');
-  });
-
-  test('the check has no complaint about a drafted composition', () => {
-    const problems = check(loadDefinition(out)).filter(p => p.where.includes('compositions/'));
-    expect(problems.map(p => `${p.code} ${p.message}`)).toEqual([]);
   });
 
   test('what only a person can finish is in the to-do list, in words', () => {
     const kinds = new Set(result.todo.map(t => t.code));
-    expect(kinds.has('behaviour')).toBe(true);
+    expect(kinds.has('by-hand')).toBe(true);
     expect(kinds.has('format')).toBe(true);
     const format = result.todo.find(t => t.code === 'format');
     expect(format?.message).toContain('formatters');
@@ -99,10 +78,4 @@ describe('draftDefinition with the new kinds', () => {
   });
 
   test('the draft is never written inside the project', () => expect(out.startsWith(project)).toBe(false));
-
-  test('a scan with none of the new kinds writes no composition', () => {
-    const out2 = join(temp(), 'draft');
-    draftDefinition(parseFindings(make([row('typed-in-words', 'src/App.tsx', 'Words typed into the screen: "Hello there".')])), { project, out: out2 });
-    expect(readdirSync(join(out2, 'compositions'))).toEqual([]);
-  });
 });

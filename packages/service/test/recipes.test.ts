@@ -58,7 +58,7 @@ describe('the recipes (0062)', () => {
     const full = formatRecipe(dialog, false);
     expect(full).toContain('shadcn/ui Dialog (import from @/components/ui/dialog)');
     expect(full).toContain('"kind": "composition"');
-    expect(full).toContain('send the card below with register');
+    expect(full).toContain('call register with');
   });
 });
 
@@ -116,5 +116,34 @@ describe('a registry that has not registered a recipe', () => {
     const registered = await call('register', { cards: [card] });
     expect(registered).toContain('Accepted');
     expect(await call('get', { names: ['segmented'] })).toContain('This is the segmented recipe (0062)');
+  });
+
+  test('register refuses a name it cannot use, and writes nothing', async () => {
+    const version = async (): Promise<string> => (await call('register', { words: {} })).match(/version (\d+)/)?.[1] ?? '';
+    const before = await version();
+    expect(await call('register', { recipes: ['dialo'] })).toContain('The nearest are "dialog"');
+    expect(await call('register', { recipes: ['api-redux'] })).toContain('code for the site to add');
+    expect(await call('register', { recipes: ['dialog'] })).toContain('"dialog" is already registered here');
+    // Nothing sent is read as a path, and no name becomes one.
+    expect(await call('register', { recipes: ['../recipes/tabs'] })).toContain('There is no recipe called');
+    expect(await call('register', { recipes: [{ name: 'tabs', as: '../../escape' }] })).toContain('cannot be a name here');
+    expect(await call('register', { recipes: [{ name: 'tabs', as: 'two' }, { name: 'menu', as: 'two' }] })).toContain('sent twice');
+    expect(Number(await version())).toBe(Number(before));
+    expect(existsSync(join(tmp, 'escape.json'))).toBe(false);
+  });
+
+  test('register takes a recipe by another name, with the check a card gets, and says what it takes', async () => {
+    const answer = await call('register', { recipes: [{ name: 'segmented', as: 'view-switch' }] });
+    expect(answer).toContain('Accepted');
+    expect(answer).toContain('view-switch  (block, composition)');
+    expect(answer).toContain('slots:');
+    const card = JSON.parse(readFileSync(join(tmp, 'definition', 'compositions', 'view-switch.json'), 'utf8')) as Record<string, unknown>;
+    expect(card['name']).toBe('view-switch');
+  });
+
+  test('a recipe that needs wiring is refused by the check, and the answer says where the wiring is', async () => {
+    const answer = await call('register', { recipes: ['page-shell'], brands: { nowhere: { '--x': 'y' } } });
+    expect(answer).toContain('Refused. Nothing was written.');
+    expect(answer).toContain('get "page-shell"');
   });
 });

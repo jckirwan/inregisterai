@@ -1,4 +1,4 @@
-import { givesTypedWords, PLURAL_CASES, isBind, isPage, isWordRef, validate, ownValue } from '@inregister/definition';
+import { givesTypedWords, PLURAL_CASES, isBind, isPage, isWordRef, validate, ownValue, MISSING_WORD } from '@inregister/definition';
 import type { Definition, PageCard, PluralForms, WordRef, Words } from '@inregister/definition';
 import { error, quoteList, warning, IMAGE_LINK_FIX, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -368,7 +368,8 @@ function checkUnusedWords(definition: Definition, out: Problem[]): void {
     if (open > 0) inFamily.add(key);
   });
   for (const key of known) {
-    if (keys.has(key) || inFamily.has(key)) continue;
+    // The product's own word for a missing value waits for the first formatter (IR208), so it is never unused.
+    if (keys.has(key) || inFamily.has(key) || key === MISSING_WORD) continue;
     out.push(
       warning(
         'IR214',
