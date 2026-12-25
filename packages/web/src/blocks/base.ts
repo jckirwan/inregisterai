@@ -1,4 +1,5 @@
 import { nextId } from './ids.ts';
+import { onceWhole } from './once-whole.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
 import { EARLY } from './early.ts';
@@ -67,9 +68,16 @@ export abstract class IrBlock extends ElementBase {
     this.#ready = true;
     if (this.drawsOnBrand) watchBrand(this, block => (block as IrBlock)[REDRAW]());
     const draws = !early || this.drawsOnConnect || this.#languageMoved();
+    this.#whole = this.getAttribute('reason') === null;
     if (draws) this.update();
     // Where a reason shows is read from the brand around the block, which a block drawn off the page did not have (0120).
-    if (draws || this.#madeBlocks || this.getAttribute('reason') !== null) this.#settle();
+    if (draws || this.#madeBlocks) this.#settle();
+    if (!this.#whole) {
+      onceWhole(this, () => {
+        this.#whole = true;
+        this.#settle();
+      });
+    }
     this.#hand();
     // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
     if (!this.#watched && typeof MutationObserver !== 'undefined') {
@@ -265,10 +273,13 @@ export abstract class IrBlock extends ElementBase {
   #guarded = false;
   #dressed = false;
   #reasonId = '';
+  /** Whether the page round the block is whole, so its brand can be asked without the page being styled for each block. */
+  #whole = true;
   #tip: ReasonTip | undefined;
 
   /** Whether a disabled block shows its reason on request: the brand says so in force here (`--reason-place: request`, 0120). */
   protected get reasonOnRequest(): boolean {
+    if (!this.#whole) return this.#tip !== undefined;
     return typeof getComputedStyle === 'function' && getComputedStyle(this).getPropertyValue('--ir-reason-request').trim() === '1';
   }
 

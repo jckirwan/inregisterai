@@ -12,6 +12,7 @@ import { handleDepths, isBind } from './resolve.ts';
 import type { Language, Scope } from './resolve.ts';
 import type { CallStatus, Live } from './bindings.ts';
 import { arrange } from './arrange.ts';
+import { paintBehind } from './behind.ts';
 import { keepFocus } from './keep-focus.ts';
 import { group, letGo, pruneOverlays } from './live.ts';
 import { adoption } from './adopt.ts';
@@ -92,9 +93,10 @@ function frame(target: HTMLElement, page: { readonly frame?: string; readonly ba
   for (const name of [...FRAME_CLASSES, ...BACKDROP_CLASSES]) if (!wanted.has(name) && target.classList.contains(name)) target.classList.remove(name);
   for (const name of wanted) if (!target.classList.contains(name)) target.classList.add(name);
   // A framed page, or one with its backdrop, paints the document behind it in its surface too, so nothing of another colour
-  // shows past its edge or when the page is pulled past its end. The brand stylesheet reads this mark.
+  // shows past its edge or when the page is pulled past its end. The mark is what the stylesheet reads where scripts are off.
   if (full || backdrop) setMark(target, 'data-ir-canvas', '');
   else setMark(target, 'data-ir-canvas', undefined);
+  paintBehind(target, full || backdrop);
 }
 
 /** Sets or takes off one attribute of the page's root, only when that changes it, so drawing the same page again changes nothing. */
@@ -326,6 +328,7 @@ export function forgetPage(target: HTMLElement): void {
   held.live = { state: {}, data: {}, status: {} };
   held.content = undefined;
   mounted.delete(target);
+  paintBehind(target, false);
   target.replaceChildren();
 }
 

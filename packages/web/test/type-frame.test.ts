@@ -128,8 +128,14 @@ describe('the page backdrop apart from the frame, a grain, the canvas and select
 
   test('the canvas is painted in the surface of the brand the page is drawn in, and a site\'s own rule still wins', () => {
     const css = canvasRules(SAMPLE);
-    expect(css).toContain(':root:has([data-ir-canvas]){background-color:var(--color-surface)}');
-    for (const id of SAMPLE.manifest.brands) expect(css).toContain(`[data-ir-canvas]:is([data-brand="${id}"],[data-brand="${id}"] *)`);
+    const [scripted = '', still = ''] = css.split('@media (scripting: none)');
+    expect(scripted).toContain(':root[data-ir-behind]{background-color:var(--color-surface)}');
+    // With scripts off, the stylesheet finds the page itself.
+    expect(still).toContain(':root:has([data-ir-canvas]){background-color:var(--color-surface)}');
+    for (const id of SAMPLE.manifest.brands) {
+      expect(scripted).toContain(`:root[data-ir-behind="${id}"]{`);
+      expect(still).toContain(`[data-ir-canvas]:is([data-brand="${id}"],[data-brand="${id}"] *)`);
+    }
     expect(css).not.toContain('!important');
     expect(brandStylesheet(SAMPLE)).toContain(css);
   });
