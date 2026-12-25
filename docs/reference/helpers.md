@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 34 helpers.
+A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 35 helpers.
 
 ```json
 { "set": { "local.right": { "@local.right": "added", "with": { "@local.left": "kept", "keys": "@local.ticked" } } } }
@@ -31,6 +31,7 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [not](#not) | boolean | boolean | True when a value is not true: false, left out, or anything else. |
 | [or](#or) | any | any | The value, or another when the value is left out or empty, so a composition can give a setting a default the page may change. |
 | [ordered](#ordered) | list of any | the shape of its value | The items of a list put in the order of a list of their keys, as a list a person put in order shows. An item whose key is not in the order comes after, in its own place in the list. A key with no item is passed over. With no order, the list as it was. |
+| [page-range](#page-range) | any | integer | The first or the last record a page shows, for a range line in a pager such as "11-20 of 95". The value is the page, counted from 1. Put each end in a blank of one word, such as "{from}-{to} of {count}". With nothing to show both are 0, and a page past the end is the last page. |
 | [page-step](#page-step) | any | integer | The page before or after one, held between the first and the last, as the previous and next buttons of a grid move. Pages count from 1. |
 | [page-window](#page-window) | any | any | The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links. |
 | [picture-file](#picture-file) | any | string | The address of a registered picture's own file, from its name, so a link can open the picture at full size. With brand it gives that brand's own picture where the image has one, and the picture every brand shows where it has not. A brand is chosen in the page's style, not known to the drawer, so a page that shows one brand's own picture names that brand here. It reads only the image registry, never the page, so it gives the same on every page of one definition. A name that is not registered gives nothing. |
@@ -364,6 +365,25 @@ The items of a list put in the order of a list of their keys, as a list a person
 | `[{"key":"a"},{"key":"b"},{"key":"c"}]` | `{"by":["b","x"]}` | `[{"key":"b"},{"key":"a"},{"key":"c"}]` |
 | `[{"key":"a"},{"key":"b"}]` | `{"by":[]}` | `[{"key":"a"},{"key":"b"}]` |
 | `null` | `{"by":["a"]}` | `[]` |
+
+## page-range
+
+The first or the last record a page shows, for a range line in a pager such as "11-20 of 95". The value is the page, counted from 1. Put each end in a blank of one word, such as "{from}-{to} of {count}". With nothing to show both are 0, and a page past the end is the last page.
+
+- **Passed:** any value
+- **Gives:** integer
+- **`size`**: any. How many records are on a page.
+- **`total`**: any. How many records there are.
+- **`end`** (may be left out): `"first"`, `"last"`. Which end of the range. The default is first.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `1` | `{"size":10,"total":100}` | `1` |
+| `1` | `{"size":10,"total":100,"end":"last"}` | `10` |
+| `10` | `{"size":10,"total":95}` | `91` |
+| `12` | `{"size":10,"total":95,"end":"last"}` | `95` |
+| `1` | `{"size":10,"total":0}` | `0` |
+| `null` | `{"size":"25","total":30,"end":"last"}` | `25` |
 
 ## page-step
 

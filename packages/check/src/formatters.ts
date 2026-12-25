@@ -1,4 +1,4 @@
-import { DURATION_UNITS, FORMATTER_ARGS, FORMATTER_DISPLAYS, FORMATTER_KINDS, FORMATTER_SETTINGS, LIST_JOINS, MISSING_WORD, ownValue } from '@inregister/definition';
+import { DATE_SHOWS, DURATION_UNITS, FORMATTER_ARGS, FORMATTER_DISPLAYS, FORMATTER_KINDS, FORMATTER_SETTINGS, LIST_JOINS, MISSING_WORD, ownValue } from '@inregister/definition';
 import type { Bind, Definition, Formatter, FormatterKind, Schema } from '@inregister/definition';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -62,13 +62,14 @@ function checkCard(name: string, formatter: Formatter, out: Problem[]): void {
     if (!good) fail(`The steps of the formatter "${name}" are not a list of { "below", "precision" }.`, 'Give each step a size it applies below and a whole number of digits, such as { "below": 10, "precision": 1 }.', `${where}.steps`);
   }
   if (formatter.currency !== undefined && !knownCurrency(formatter.currency)) fail(`The formatter "${name}" names the currency ${JSON.stringify(formatter.currency)}, which is not a currency code.`, 'Give an ISO 4217 code in capitals, such as "NZD" or "EUR", or leave it out and hand "currency" in the bind\'s args.', `${where}.currency`);
-  const oneOf = (key: 'unit' | 'display' | 'join', allowed: readonly string[]): void => {
+  const oneOf = (key: 'unit' | 'display' | 'join' | 'shows', allowed: readonly string[]): void => {
     const value = formatter[key];
     if (value !== undefined && !allowed.includes(value)) fail(`The formatter "${name}" sets "${key}" to ${JSON.stringify(value)}.`, `Use one of ${quoteList(allowed)}.`, `${where}.${key}`);
   };
   oneOf('unit', DURATION_UNITS);
   oneOf('display', FORMATTER_DISPLAYS);
   oneOf('join', LIST_JOINS);
+  oneOf('shows', DATE_SHOWS);
   if (formatter.kind === 'ordinal' && (typeof formatter.word !== 'string' || formatter.word === '')) {
     fail(`The ordinal formatter "${name}" names no word.`, 'Add "word": the shared word whose forms place the number at {count}, one form for each ordinal rule of the language, such as { "one": "{count}st", "other": "{count}th" }.');
   }
@@ -96,7 +97,7 @@ function argsFix(kind: FormatterKind): string {
 function fitsKind(kind: FormatterKind, shape: Schema): boolean {
   const types = (Array.isArray(shape.type) ? shape.type : [shape.type]).filter((type): type is string => typeof type === 'string');
   if (types.length === 0) return true;
-  const allowed = kind === 'list' ? ['array'] : kind === 'relative-time' ? ['string', 'number', 'integer', 'null'] : ['number', 'integer', 'string', 'null'];
+  const allowed = kind === 'list' ? ['array'] : kind === 'relative-time' || kind === 'date' ? ['string', 'number', 'integer', 'null'] : ['number', 'integer', 'string', 'null'];
   return types.some(type => allowed.includes(type));
 }
 
@@ -132,7 +133,7 @@ export function formattedShape(definition: Definition, bind: Bind, given: Schema
     out.push(error('IR316', `"${bind.$bind}" is shown as money by "${name}", but nothing says which currency.`, where, `Hand the currency in the bind, such as { "@${bind.$bind} as ${name}": { "currency": "@order.currency" } }, or use a formatter that names one.`));
   }
   if (given !== undefined && !fitsKind(formatter.kind, given)) {
-    out.push(error('IR316', `"${bind.$bind}" is not a value the ${formatter.kind} formatter "${name}" can show.`, where, formatter.kind === 'list' ? 'Show a list with a list formatter, and a single value with a number, money or other formatter.' : `Bind "${name}" to a ${formatter.kind === 'relative-time' ? 'time, as text or a number' : 'number'}.`));
+    out.push(error('IR316', `"${bind.$bind}" is not a value the ${formatter.kind} formatter "${name}" can show.`, where, formatter.kind === 'list' ? 'Show a list with a list formatter, and a single value with a number, money or other formatter.' : `Bind "${name}" to a ${formatter.kind === 'relative-time' || formatter.kind === 'date' ? 'time, as text or a number' : 'number'}.`));
   }
   return { type: 'string' };
 }

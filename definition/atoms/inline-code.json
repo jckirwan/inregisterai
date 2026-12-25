@@ -6,5 +6,6 @@
   "aliases": ["code"],
   "targets": { "web": "../../packages/web/src/blocks/inline-code.ts" },
   "control": "code",
+  "props": { "weight?": "scale:weight" },
   "text": { "code": { "shape": "plain", "required": true, "purpose": "The code to show." } }
 }

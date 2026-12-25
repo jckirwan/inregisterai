@@ -2,15 +2,27 @@
   "name": "image",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height and placed in its box. It draws no link of its own: a picture that opens its full size is the linked-image recipe, an outside-link holding an image.",
-  "aliases": ["img", "picture", "photo"],
+  "purpose": "A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer: a path on this site such as /assets/product-1.webp, or an https: address on a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. It keeps the file's own colours, so a symbol in several colours, such as a flag or a company's logo, is a registered image drawn at width icon, in place of an icon, which takes one colour. A real colour that comes from data, such as a product's, is a small round picture of it (round full, width icon or avatar) with the colour's name as its alt text. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height and placed in its box. It draws no link of its own: a picture that opens its full size is the linked-image recipe, an outside-link holding an image.",
+  "aliases": [
+    "img",
+    "picture",
+    "photo",
+    "product-photo",
+    "flag",
+    "brand-logo",
+    "multicolour-icon",
+    "coloured-icon",
+    "swatch",
+    "colour-swatch",
+    "color-swatch"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/image.ts" },
   "control": "img",
   "props": {
     "name?": "string:image",
     "picture?": {
       "type": "object",
-      "description": "A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048). Its address must be https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both.",
+      "description": "A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048). Its address is a path on this site that starts with one /, or https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both.",
       "properties": {
         "src": { "type": "string", "format": "address" },
         "alt": { "type": "string" },

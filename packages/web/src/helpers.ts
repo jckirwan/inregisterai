@@ -424,6 +424,16 @@ export const HELPERS = {
     spend(40 * listOf(args['in']).length);
     return firstRefused(from === '' ? day : from, day, readUnavailable(args['in']))?.reason ?? '';
   },
+  // The first or last record a page shows, for a line such as "11-20 of 95". Both are 0 when there is nothing to show.
+  'page-range': (value, args) => {
+    const size = pageSize(args['size']);
+    const total = Math.max(0, Math.trunc(asNumber(args['total'])) || 0);
+    const last = args['end'] === 'last';
+    if (total === 0) return 0;
+    if (size === 0) return last ? total : 1;
+    const page = Math.min(Math.max(1, Math.trunc(asNumber(value)) || 1), Math.ceil(total / size));
+    return last ? Math.min(total, page * size) : (page - 1) * size + 1;
+  },
   // Held between page 1 and the last; a page that is not a number is page 1.
   'page-step': (value, args) => {
     const count = Math.max(1, Math.trunc(asNumber(args['count'])) || 1);

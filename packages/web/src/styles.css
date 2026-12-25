@@ -686,6 +686,17 @@
   border-block-start: var(--rule-width) solid currentColor;
 }
 
+/* The same two lines cut into dashes (0101). */
+@utility ir-rule-dashed {
+  border: 0;
+  border-block-start: var(--rule-width) dashed var(--color-line);
+}
+
+@utility ir-rule-tone-dashed {
+  border: 0;
+  border-block-start: var(--rule-width) dashed currentColor;
+}
+
 /*
  * A tag in a step of the brand's tones: the words and the edge are drawn in the tone on the surface behind the tag, where every
  * tone is held readable (4.5), so the edge is always seen too. The edge is at least 1px, so a brand with no badge edge still has one.

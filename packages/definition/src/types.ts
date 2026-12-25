@@ -73,7 +73,7 @@ export interface Bind {
 }
 
 /** The kinds of formatter the product codes once on every platform (0067). A named formatter is one of these with its settings. */
-export const FORMATTER_KINDS = ['number', 'money', 'percent', 'duration', 'compact', 'ordinal', 'list', 'relative-time'] as const;
+export const FORMATTER_KINDS = ['number', 'money', 'percent', 'duration', 'compact', 'ordinal', 'list', 'relative-time', 'date'] as const;
 export type FormatterKind = (typeof FORMATTER_KINDS)[number];
 
 /** How long the words of a formatter are: `long` writes units out, `short` shortens them, `narrow` is the shortest. */
@@ -104,7 +104,12 @@ export const FORMATTER_SETTINGS: Readonly<Record<FormatterKind, readonly string[
   ordinal: ['word'],
   list: ['join', 'display'],
   'relative-time': ['display'],
+  date: ['shows', 'display'],
 };
+
+/** What a date formatter writes: the day with its year, the day and month alone, or the time. */
+export const DATE_SHOWS = ['date', 'day-month', 'time'] as const;
+export type DateShows = (typeof DATE_SHOWS)[number];
 
 /** What a bind may hand each kind of formatter in `args`, besides the value. */
 export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> = {
@@ -116,6 +121,7 @@ export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> 
   ordinal: [],
   list: [],
   'relative-time': ['now'],
+  date: [],
 };
 
 /**
@@ -144,6 +150,7 @@ const SHIPPED = [
   'not',
   'or',
   'ordered',
+  'page-range',
   'page-step',
   'page-window',
   'picture-file',
@@ -192,6 +199,8 @@ export interface Formatter {
   readonly display?: FormatterDisplay;
   /** How a list's items are joined. `and` when left out. */
   readonly join?: ListJoin;
+  /** What a date formatter writes. The default is `date`. */
+  readonly shows?: DateShows;
   /** For ordinal: the shared word whose forms, one for each ordinal rule of the language, place the number at `{count}`. */
   readonly word?: string;
   readonly cases: readonly FormatterCase[];

@@ -38,6 +38,9 @@
         "inset": {
           "--ir-inset": "{setting}"
         },
+        "overlap": {
+          "--ir-overlap": "{setting}"
+        },
         "paddingend": "padding-block-end",
         "paddingstart": "padding-block-start",
         "tagpadding": {
@@ -53,7 +56,8 @@
         "paddingblock",
         "paddingend",
         "paddingstart",
-        "tagpadding"
+        "tagpadding",
+        "overlap"
       ]
     },
     "size": {

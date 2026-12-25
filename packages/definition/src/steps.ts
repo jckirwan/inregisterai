@@ -63,6 +63,7 @@ const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'value' | '
   not: { how: 'none' },
   or: { how: 'either', of: ['value', 'else'] },
   ordered: { how: 'value' },
+  'page-range': { how: 'none' },
   'page-step': { how: 'none' },
   // At most seven links at once, each starting with `to`.
   'page-window': { how: 'all', of: ['to'], times: 7 },

@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A formatter writes a value as words for the page's language and region (record 0067). A bind names one with `as`, and the content layer writes the value with the platform's own `Intl`. A value that is missing, or not a value the formatter shows, gives the language's word `format.missing`, never a symbol typed into a block. A company adds its own in its `formatters.json`, as one of the coded kinds with its settings. This definition has 9 formatters.
+A formatter writes a value as words for the page's language and region (record 0067). A bind names one with `as`, and the content layer writes the value with the platform's own `Intl`. A value that is missing, or not a value the formatter shows, gives the language's word `format.missing`, never a symbol typed into a block. A company adds its own in its `formatters.json`, as one of the coded kinds with its settings. This definition has 12 formatters.
 
 ```json
 { "text": { "text": { "@order.total as money": { "currency": "@order.currency" } } } }
@@ -12,6 +12,8 @@ A formatter writes a value as words for the page's language and region (record 0
 | Name | Kind | Purpose |
 |---|---|---|
 | [compact](#compact) | `compact` | A large number made short, as an axis or a count shows it: 12K, 1.5M. |
+| [date](#date) | `date` | A day or a moment written short, with its year: "25 Dec 2026". For a time of day use time, and for "2 hours ago" use relative-time. |
+| [day-month](#day-month) | `date` | A day and its month, short, with no year: "Dec 25". |
 | [duration](#duration) | `duration` | A length of time in minutes, written as hours and minutes the way the language shortens them. |
 | [list](#list) | `list` | Names or numbers joined the way the language joins them: "a, b and c". |
 | [money](#money) | `money` | A sum of money in the currency the bind hands over, with that currency's own digits after the point. |
@@ -20,6 +22,7 @@ A formatter writes a value as words for the page's language and region (record 0
 | [percent](#percent) | `percent` | A share of one as a percent, so 0.25 is 25%, with up to two digits after the point. |
 | [relative-time](#relative-time) | `relative-time` | How long ago or how soon a time is, from now or from the time handed over as now: "3 days ago", "tomorrow". |
 | [rounded](#rounded) | `number` | A measure with one digit after the point below 10 and none from there, so small values keep their detail and large ones stay short. |
+| [time](#time) | `date` | The time of day of a moment: "3:40 PM". A day with no time has none. |
 
 ## compact
 
@@ -33,6 +36,32 @@ A large number made short, as an axis or a count shows it: 12K, 1.5M.
 | `1500000` | `en` |  | 1.5M |
 | `12000` | `fr` |  | 12 k |
 | `950` | `es` |  | 950 |
+
+## date
+
+A day or a moment written short, with its year: "25 Dec 2026". For a time of day use time, and for "2 hours ago" use relative-time.
+
+- **Kind:** `date`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `"2026-12-25"` | `en-GB` |  | 25 Dec 2026 |
+| `"2026-12-25"` | `en` |  | Dec 25, 2026 |
+| `"2026-12-25T15:40:00"` | `fr` |  | 25 déc. 2026 |
+| `null` | `es` |  | Sin dato |
+
+## day-month
+
+A day and its month, short, with no year: "Dec 25".
+
+- **Kind:** `date`
+- **shows:** `"day-month"`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `"2026-12-25"` | `en` |  | Dec 25 |
+| `"2026-12-25"` | `en-NZ` |  | 25 Dec |
+| `"not a date"` | `en` |  | Not known |
 
 ## duration
 
@@ -155,3 +184,16 @@ A measure with one digit after the point below 10 and none from there, so small 
 | `42.7` | `en` |  | 43 |
 | `2.5` | `fr` |  | 2,5 |
 | `1234.4` | `es` |  | 1234 |
+
+## time
+
+The time of day of a moment: "3:40 PM". A day with no time has none.
+
+- **Kind:** `date`
+- **shows:** `"time"`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `"2026-12-25T15:40:00"` | `en` |  | 3:40 PM |
+| `"2026-12-25T15:40:00"` | `fr` |  | 15:40 |
+| `"2026-12-25"` | `en` |  | Not known |

@@ -903,6 +903,10 @@
     "purpose": "The fill of a slider's thumb under a pointer. The default is the highlight surface.",
     "default": "var(--highlight-surface)"
   },
+  "--tip-width-max": {
+    "purpose": "How wide a tooltip's note may grow before its words wrap, such as 32rem. It always keeps a margin from the screen edges. The default is --overlay-width-max.",
+    "default": "var(--overlay-width-max)"
+  },
   "--tip-size": {
     "purpose": "The size of the words in a tooltip's note. It may not be under 12px (record 0030) unless the site allows small words (0082). The default is the body size.",
     "default": "var(--text-body)"

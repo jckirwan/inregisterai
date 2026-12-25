@@ -58,7 +58,19 @@ describe('pictures from content (0031)', () => {
     expect(pageWith({ picture: { $bind: 'content.photo' } }, language => photo(language, 'http://pictures.example.com/a.jpg'))).toEqual(['IR827', 'IR827', 'IR827']);
   });
 
-  test('IR827: with no hosts listed, no content picture may be drawn', () => {
+  test('a path on this site passes, listed hosts or none (0101)', () => {
+    for (const extra of [{}, { pictureHosts: null }]) {
+      expect(pageWith({ picture: { $bind: 'content.photo' } }, language => photo(language, '/assets/product-1.webp'), extra)).toEqual([]);
+    }
+  });
+
+  test('IR827: a path that could be read as another place', () => {
+    for (const src of ['//elsewhere.example.org/a.jpg', 'assets/a.jpg', '/\\elsewhere.example.org/a.jpg', '/a b.jpg', 'data:image/png;base64,AA']) {
+      expect(pageWith({ picture: { $bind: 'content.photo' } }, language => photo(language, src))).toEqual(['IR827', 'IR827', 'IR827']);
+    }
+  });
+
+  test('IR827: with no hosts listed, no content picture from elsewhere may be drawn', () => {
     expect(pageWith({ picture: { $bind: 'content.photo' } }, language => photo(language), { pictureHosts: null })).toEqual(['IR827', 'IR827', 'IR827']);
   });
 
@@ -162,7 +174,7 @@ describe("pictures from a call's answer (0048)", () => {
     expect(teamPage({ picture: { $bind: 'person.photo', via: 'equals', args: { to: 1 } } })).toContain('IR826');
   });
 
-  test("IR832: with no hosts listed, a picture from a call's answer could never be drawn", () => {
-    expect(teamPage({ picture: { $bind: 'person.photo' } }, undefined, { pictureHosts: null })).toEqual(['IR832']);
+  test("with no hosts listed, a picture from a call's answer may still be this site's own (0101)", () => {
+    expect(teamPage({ picture: { $bind: 'person.photo' } }, undefined, { pictureHosts: null })).toEqual([]);
   });
 });

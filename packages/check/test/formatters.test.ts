@@ -51,6 +51,11 @@ describe('formatters (0067)', () => {
     expect(codes(withFormatter('whole', { kind: 'number', cases: [{ value: 1, language: 'not a language', gives: '1' }] }))).toEqual(['IR315']);
   });
 
+  test('a date formatter takes what it shows from a closed list (0101)', () => {
+    expect(codes(withFormatter('when', { kind: 'date', shows: 'day-month', display: 'long' }))).toEqual([]);
+    expect(codes(withFormatter('when', { kind: 'date', shows: 'week' as NonNullable<Formatter['shows']> }))).toEqual(['IR315']);
+  });
+
   test('a company\'s own formatter of a coded kind passes', () => {
     expect(codes(withFormatter('price', { kind: 'money', currency: 'NZD', precision: 0 }))).toEqual([]);
   });

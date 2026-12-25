@@ -2,7 +2,7 @@
   "name": "icon",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A small symbol.",
+  "purpose": "A small symbol, drawn in one colour. For a symbol in several colours, such as a flag or a logo in its own colours, use the image atom at width icon.",
   "aliases": ["glyph", "svg"],
   "targets": { "web": "../../packages/web/src/blocks/icon.ts" },
   "control": "span",
