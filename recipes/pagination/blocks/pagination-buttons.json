@@ -2,8 +2,8 @@
   "name": "pagination-buttons",
   "level": "block",
   "kind": "composition",
-  "purpose": "Pages turned by buttons, for a list that changes in place with no address of its own, such as rows in a panel or a window: previous and next, the first and last pages, the ones beside the current page and a gap where pages are left out, with the page being shown marked as the current page. Give it count and current; a press raises change with the page asked for, and the page sets current. When each page has an address, use pagination-pages, whose links work without script and keep the Back button honest.",
-  "aliases": ["button-pagination", "pagination-without-addresses", "pager-buttons", "client-side-pagination"],
+  "purpose": "Pages turned by buttons, for a list that changes in place with no address of its own, such as rows in a panel or a window: previous and next, the first and last pages, the ones beside the current page and a gap where pages are left out, with the page being shown marked as the current page. Give it count and current; a press raises change with the page asked for, and the page sets current. Small round page buttons are the brand's: --pages-size (24px or more), --pages-radius, --pages-icon-size and, for arrows as wide as the numbers, a small --pages-padding-inline. They size page buttons and links alone, so no brand of their own is needed. When each page has an address, use pagination-pages, whose links work without script and keep the Back button honest.",
+  "aliases": ["page-buttons", "small-page-buttons", "round-page-buttons", "button-pagination", "pagination-without-addresses", "pager-buttons", "client-side-pagination"],
   "props": {
     "count": { "type": "number", "description": "How many pages there are." },
     "current": {

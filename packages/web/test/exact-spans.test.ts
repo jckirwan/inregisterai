@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Browser, Page } from 'playwright';
@@ -179,6 +179,17 @@ describe('a label inside a field, kept lifted', () => {
     page = await open(fields('inside'));
     expect(await at(page, 'ir-select', 'select')).toBe(false);
     expect(await at(page, 'ir-text-field', 'input')).toBe(false);
+    await page.close();
+  });
+});
+
+describe('page buttons of a brand that draws them small and round', () => {
+  const cards = [expandCardComposition(JSON.parse(readFileSync(join(ROOT, 'recipes/pagination/blocks/pagination-buttons.json'), 'utf8')), definition.entries)];
+  test('pagination-buttons draws its numbers and its arrows at --pages-size', async () => {
+    const page = await open([use('pagination-buttons', { count: 3, current: 1, arrows: 'icon-only', keepends: true }, { label: 'Pages', previous: 'Previous', next: 'Next', gap: '...' })], {}, 1000, cards);
+    await page.addStyleTag({ content: ':root,[data-brand]{--pages-size:26px;--pages-radius:999px;--pages-icon-size:14px;--pages-padding-inline:4px}' });
+    const sizes = await page.$$eval('ir-list button, ir-list ir-icon', all => all.map(one => { const b = one.getBoundingClientRect(); return `${Math.round(b.width)}x${Math.round(b.height)}`; }));
+    expect(sizes).toEqual(['26x26', '26x26', '26x26', '26x26', '26x26']);
     await page.close();
   });
 });

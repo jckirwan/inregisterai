@@ -480,6 +480,17 @@ Put `shortcut` on the button that does the thing. The keys press that button, so
 ] } }
 ```
 
+## Small round page buttons
+
+Pages turned by buttons are the `pagination-buttons` recipe, and links with addresses are `pagination-pages`. The brand sizes them for page buttons alone, so no second brand and no `brand-section` is needed: `--pages-size` (24px or more), `--pages-radius`, `--pages-icon-size` and `--pages-padding-inline`. The arrows take the same size as the numbers. With `"arrows": "icon-only"` a small `--pages-padding-inline`, such as space step 1, keeps them square.
+
+```css
+--pages-size: 26px;
+--pages-radius: 999px;
+--pages-icon-size: 0.875rem;
+--pages-padding-inline: var(--space-1);
+```
+
 ## A button named by a label above it
 
 A menu that picks a sort order can show only its value. Give the button, or the `menu` recipe, a `field`, and put a `field-label` with the same `for` above it.
