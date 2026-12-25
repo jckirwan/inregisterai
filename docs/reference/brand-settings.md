@@ -292,7 +292,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--drawer-width` | `24rem` | How wide a drawer that slides in from the start or the end is, such as 24rem. It is never wider than the screen. | `24rem` | `24rem` | `24rem` |
 | `--overlay-width-max` | `24rem` | The widest a popover or a list of choices may grow, such as 24rem. It always keeps a margin from the screen edges. | `24rem` | `24rem` | `24rem` |
 | `--list-height-max` | `18rem` | The tallest a list of choices may grow before it scrolls, such as 18rem. | `18rem` | `18rem` | `18rem` |
-| `--sidebar-width` | `16rem` | The widest a sidebar of links is when it is open, such as 16rem. | `16rem` | `16rem` | `16rem` |
+| `--sidebar-width` | `16rem` | The widest a sidebar of links is when it is open, such as 16rem. It is also the width of the side column of columns with proportions side:rest. | `16rem` | `16rem` | `16rem` |
 | `--button-hover-surface` | `var(--mark-surface)` | The fill of a primary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes. | `#1A35C4` | `#C00066` | `#C9A45C` |
 | `--button-press-surface` | `var(--button-hover-surface)` | The fill of a primary button while it is pressed. The default is its fill under a pointer. | `#1A35C4` | `#C00066` | `#C9A45C` |
 | `--button-hover-text` | `var(--mark-text)` | The words of a primary button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes. | `#FFFFFF` | `#FFFFFF` | `#10261E` |
