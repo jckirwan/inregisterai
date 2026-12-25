@@ -167,6 +167,8 @@ export class IrColumns extends IrBlock {
       this.#size.follow(columns);
       this.#follow();
     }
+    // Left from proportions, which a change of setting took off.
+    this.style.removeProperty('--ir-stick-top');
     const layout = screen ?? (this.#following ? '' : MIN_CLASSES[this.choice('min', MINS, 'regular')]);
     this.paint(`ir:grid ir:min-w-0 ${own} ${layout} ${around}`);
   }

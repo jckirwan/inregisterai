@@ -160,6 +160,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A `list`'s own `gap` holds in a side navigation (`region` with `look: side`); it was always 0 (#375).
 - A `card` in a `bar` that holds a `row` is as wide as what it holds; it shrank to its padding (#375).
 - Faster: the rows a long table brings back are made with less work (#362, #375).
+- A setting changed after the first draw draws as it would from the start, now tried for every atom and every choice, yes or no and scale setting. `columns` no longer keeps a style of its `proportions` once they are taken off (#375).
 
 ## 0.15.0 - 2026-12-25
 
