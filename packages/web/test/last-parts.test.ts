@@ -235,3 +235,18 @@ describe('a field filled or with a line under it, and a thin progress bar', () =
     await page.close();
   });
 });
+
+describe('a file button with an icon', () => {
+  test('shows it before the words or alone, keeps its name, and still opens the chooser by keyboard', async () => {
+    const page = await open('file');
+    const widths = await page.$$eval('ir-file-field [data-ir-file-face]', faces => faces.map(face => [face.querySelector('[data-ir-icon], svg')!.getBoundingClientRect().width, face.querySelector('span:not(:has(svg))')!.getBoundingClientRect().width, face.getBoundingClientRect().width]));
+    expect(widths[0]![0]).toBeGreaterThan(0);
+    expect(widths[1]![1]).toBeLessThanOrEqual(1);
+    expect(widths[1]![2]).toBeLessThan(widths[0]![2]!);
+    expect(widths[1]![2]).toBeGreaterThanOrEqual(24);
+    await page.getByRole('button', { name: 'Attach a file' }).focus();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
+    expect(chooser).toBeDefined();
+    await page.close();
+  });
+});

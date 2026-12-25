@@ -997,7 +997,7 @@ Choose a file to send. It uses the browser's own file control. With drawn set to
 
 - **Level:** atom
 - **Web element:** `<ir-file-field>`, exported as `IrFileField`
-- **Other names:** `file-upload`, `upload`, `file-button`, `upload-button`, `choose-file`, `file-chooser`
+- **Other names:** `file-upload`, `upload`, `file-button`, `upload-button`, `choose-file`, `file-chooser`, `attach-file`, `attachment-button`, `upload-icon-button`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -1013,6 +1013,8 @@ Choose a file to send. It uses the browser's own file control. With drawn set to
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `drawn` | any | `field`, `button` | no | How it is drawn. Field, the default, is the browser's own file control. Button draws a button with the button words in its place. It still is the file control, so a press, Enter and Space open the chooser. |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
+| `icon` | string (icon) |  | no | An icon on the button, before its words, by name from the brand's icon set. It is hidden from a screen reader. Only with drawn set to button. |
+| `iconalone` | boolean |  | no | With an icon, only the icon shows, such as a paperclip to attach a file. The button words stay required: they are the control's name. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 
@@ -1020,6 +1022,8 @@ Choose a file to send. It uses the browser's own file control. With drawn set to
 
 - `drawn: button` needs `button`. A button with no words says nothing, to the eye or to a screen reader.
 - `emphasis` needs `drawn: button`. Only the button look has an emphasis.
+- `icon` needs `drawn: button`. Only the button look has a place for an icon.
+- `iconalone` needs `icon`. With only the icon shown, there must be an icon to show.
 
 **Words**
 

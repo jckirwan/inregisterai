@@ -47,6 +47,12 @@ const row = (number: number): HTMLElement => {
 };
 
 const cases: Record<string, () => void> = {
+  file() {
+    document.body.append(
+      make('ir-file-field', { name: 'a', drawn: 'button', button: 'Upload', icon: 'check' }),
+      make('ir-file-field', { name: 'b', drawn: 'button', button: 'Attach a file', icon: 'check', iconalone: 'true' }),
+    );
+  },
   underline() {
     // Filled, with only a line under it, by the brand's settings.
     document.documentElement.style.setProperty('--field-border-width', '0 0 1px 0');

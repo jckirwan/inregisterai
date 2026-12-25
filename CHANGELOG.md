@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `file-field` with `drawn: button` takes `icon`, and `iconalone` for the icon alone with the button words as its name (#375).
 - A field drawn filled, or with only a line under it, is the brand's `--field-surface` and `--field-border-width`, which `find` and the brands guide now lead to. A label inside a field with only a line under it starts where the words do, in place of at its very edge (#375).
 - How tall a `progress` bar is comes from the brand's `--meter-height`, which `find` now leads to (#375).
 - `stack`, `row`, `card`, `region` and `bar` take `padding`, `paddinginline` and `paddingblock` by screen, such as `"3 sm:4"` (#375).
