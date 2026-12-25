@@ -61,7 +61,7 @@ async function runApp(at: string, source: string): Promise<{ stdout: string; std
     [
       `import { Window } from ${JSON.stringify(happyDom)};`,
       'const w = new Window();',
-      "for (const k of ['document', 'HTMLElement', 'customElements', 'CustomEvent', 'Node', 'Element', 'MutationObserver', 'ShadowRoot', 'DocumentFragment', 'SVGElement', 'Event']) globalThis[k] = w[k];",
+      "for (const k of ['document', 'HTMLElement', 'customElements', 'CustomEvent', 'Node', 'Element', 'MutationObserver', 'ShadowRoot', 'DocumentFragment', 'SVGElement', 'Event', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'Comment']) Object.defineProperty(globalThis, k, { value: typeof w[k] === 'function' && /^[a-z]/.test(k) ? w[k].bind(w) : w[k], configurable: true, writable: true });",
       'globalThis.window = w;',
       "await import('./app.js');",
     ].join('\n'),
@@ -148,6 +148,7 @@ describe('a site with the release in its own folder and installed as a package (
     expect(app.stdout).toBe('false');
     expect(app.stderr.match(/second copy of the InRegisterAi runtime/g)?.length).toBe(1);
     expect(app.stderr).toContain('using-in-a-site');
+    expect(app.stderr).toContain('node_modules/.vite');
   }, 60_000);
 });
 
@@ -180,6 +181,80 @@ describe("a site that registers one atom of its own (issue 351)", () => {
     const app = await runApp(at, APP_WITH_ATOM('../vendor/inregister/web/core.js'));
     expect(app.stderr).toBe('');
     expect(app.stdout).toBe('stamp');
+  }, 60_000);
+});
+
+describe("the example of a site's own atom in the docs (#375)", () => {
+  const guide = readFileSync(join(ROOT, 'docs', 'blocks-guide.md'), 'utf8');
+  const example = (part: 'card' | 'code' | 'app'): string => new RegExp(`<!-- own-atom:${part} -->\\n\`\`\`\\w+\\n([\\s\\S]*?)\\n\`\`\``).exec(guide)?.[1] ?? '';
+  const ROWS = [{ label: 'North', value: 4 }, { label: 'South', value: 2 }];
+  /** A site built from the card and the code exactly as the docs write them, with a page that hands the atom its rows. */
+  function docsSite(name: string): string {
+    const at = site(name);
+    const manifest = join(at, 'definition', 'inregister.json');
+    put(manifest, { ...JSON.parse(readFileSync(manifest, 'utf8')), registerFrom: ['own'] });
+    put(join(at, 'definition', 'own', 'sales-bars.json'), example('card'));
+    put(join(at, 'definition', 'own', 'sales-bars', 'web.ts'), example('code'));
+    put(join(at, 'definition', 'words', 'en.json'), { 'sales.title': 'Sales' });
+    put(join(at, 'definition', 'pages', 'press.json'), {
+      name: 'press-page', level: 'page', kind: 'composition', route: '/press', purpose: 'Sales by place.',
+      content: { key: 'press', handedIn: true, shape: { type: 'object', properties: { rows: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, value: { type: 'number' } }, required: ['label', 'value'] } } }, required: ['rows'] } },
+      composition: [{ use: 'sales-bars', props: { rows: { $bind: 'content.rows' } }, text: { label: { $word: 'sales.title' } } }],
+    });
+    const generated = generate(at);
+    expect(generated.stderr.toString()).toBe('');
+    expect(generated.exitCode).toBe(0);
+    return at;
+  }
+  const APP_FROM_DOCS = (after: string): string => `${example('app').replaceAll('./src/inregister/', './inregister/')}\n${after}\n`;
+
+  test('the docs write every part of it', () => {
+    for (const part of ['card', 'code', 'app'] as const) expect(example(part)).not.toBe('');
+  });
+
+  test('builds against a real release, and draws the rows it is handed', async () => {
+    const at = docsSite('docs-atom');
+    const checked = run(['node', join(at, 'vendor', 'inregister', 'cli.mjs'), 'check', 'definition'], at);
+    // The brand here names fonts no asset registers, so only the atom's own rules (IR1xx, IR7xx) are held to nothing.
+    expect(checked.stdout.toString()).toContain('0 errors');
+    expect(checked.stdout.toString()).not.toMatch(/IR[17]\d\d/);
+    const app = await runApp(at, APP_FROM_DOCS([
+      "const page = document.createElement('ir-page');",
+      "page.setAttribute('page', 'press-page');",
+      `page.content = { rows: ${JSON.stringify(ROWS)} };`,
+      'document.body.append(page);',
+      'await new Promise(done => setTimeout(done, 20));',
+      "const chart = page.querySelector('ir-sales-bars');",
+      "if (chart === null) console.log(page.outerHTML);",
+      'console.log(chart.textContent);',
+      "chart.rows = [{ label: 'East', value: 1 }];",
+      'console.log(chart.textContent);',
+      // A list set on an element that is not defined yet is not lost.
+      "const early = document.createElement('ir-late');",
+      "early.rows = [{ label: 'West', value: 3 }];",
+      "const { registeredBlocks } = await import('@inregister/release/core');",
+      "customElements.define('ir-late', class extends registeredBlocks().get('sales-bars') {});",
+      'document.body.append(early);',
+      'console.log(early.textContent);',
+    ].join('\n')));
+    expect(app.stderr).toBe('');
+    expect(app.stdout.split('\n')).toEqual(['North 4South 2', 'East 1', 'West 3']);
+  }, 60_000);
+
+  test("its registrations are safe to import with no DOM, as on a server, and the release's server drawer draws its element", () => {
+    const at = docsSite('docs-atom-server');
+    put(join(at, 'src', 'server.js'), ["import { registerOwnBlocks } from './inregister/web/registered';", "import '@inregister/release/core';", "import './inregister/web/blocks.js';", "import { definePage, defineBlocks } from '@inregister/release/core';", 'registerOwnBlocks();', 'definePage();', 'defineBlocks();', "console.log('safe');", ''].join('\n'));
+    put(join(at, 'src', 'draw.mjs'), ["import { readFileSync } from 'node:fs';", "import { renderPageToHtml } from '@inregister/release/server';", "const definition = JSON.parse(readFileSync(new URL('./inregister/web/definition.json', import.meta.url), 'utf8'));", `console.log(renderPageToHtml({ definition, page: 'press-page', content: { rows: ${JSON.stringify(ROWS)} } }).includes('<ir-sales-bars label="Sales"'));`, ''].join('\n'));
+    return (async () => {
+      const built = await Bun.build({ entrypoints: [join(at, 'src', 'server.js')], outdir: join(at, 'server-built'), target: 'node', format: 'esm', naming: 'server.mjs' });
+      if (!built.success) throw new AggregateError(built.logs, 'The server build failed.');
+      const ran = run(['node', join(at, 'server-built', 'server.mjs')], at);
+      expect(ran.stderr.toString()).toBe('');
+      expect(ran.stdout.toString().trim()).toBe('safe');
+      const drawn = run(['node', join(at, 'src', 'draw.mjs')], at);
+      expect(drawn.stderr.toString()).toBe('');
+      expect(drawn.stdout.toString().trim()).toBe('true');
+    })();
   }, 60_000);
 });
 

@@ -13,7 +13,7 @@
   ],
   "sources": {
     "note-box": {
-      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrNoteBox extends IrBlock {\n  static readonly observedAttributes = [] as const;\n\n  protected override update(): void {\n    this.paint('block min-w-0');\n  }\n}\n\nreflect(IrNoteBox);\n"
+      "web": "import { IrBlock, reflect } from '@inregister/release/core';\n\nexport class IrNoteBox extends IrBlock {\n  static readonly observedAttributes = [] as const;\n\n  protected override update(): void {\n    this.paint('block min-w-0');\n  }\n}\n\nreflect(IrNoteBox);\n"
     }
   }
 }

@@ -13,7 +13,7 @@ Reads a standard WordPress through its built-in REST API (`/wp-json/wp/v2`), by 
 Copy the calls you need from `contract.json`. Then, when the site makes the client and the layer:
 
 ```ts
-import { isSafeAddress, pictureAddressProblem } from '@inregister/web';
+import { isSafeAddress, pictureAddressProblem } from '@inregister/release/core';
 
 const connectors = { wp: wordpressConnector({ lists: ['wp.posts'] }) }; // createClient({ baseUrl, connectors, settings })
 const mappers = wordpressMaps({ isSafeAddress, pictureAddressProblem, pictureHosts: ['blog.example'] }); // createContractLayer

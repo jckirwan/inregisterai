@@ -4,6 +4,14 @@ import { checkStylesheets } from '../stylesheet.ts';
 import { EARLY } from './early.ts';
 import { markAtom } from '../atoms.ts';
 import { placeByScreen } from './place.ts';
+import { ElementBase } from './element-base.ts';
+import { watchBrand } from './brand-watch.ts';
+
+/** Draws a block again from outside its class: for a list or object handed to it, and for a new brand. */
+const REDRAW: unique symbol = Symbol('inregister.redraw');
+
+/** What each block was handed as a property that no attribute can hold: a list or an object. */
+const handed = new WeakMap<HTMLElement, Map<string, unknown>>();
 
 /** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
 const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
@@ -18,7 +26,7 @@ const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3
  * On the blocks that draw one real element for the page to point at (the list, the form, the picture), an `id` or an `aria-*` attribute
  * set on the block is handed to that element, because that is the one a screen reader and a label find. The block's own element no longer carries it.
  */
-export abstract class IrBlock extends HTMLElement {
+export abstract class IrBlock extends ElementBase {
   #ready = false;
   #painted: readonly string[] = [];
   #target: Element | undefined;
@@ -35,8 +43,10 @@ export abstract class IrBlock extends HTMLElement {
     // on the page (`drawsOnConnect`), or when the language around it is not the one it drew in. Any later move draws it again.
     const early = this.#early;
     this.#early = false;
+    this.#upgrade();
     this.#ready = true;
     markAtom(this);
+    if (this.drawsOnBrand) watchBrand(this, block => (block as IrBlock)[REDRAW]());
     if (!early || this.drawsOnConnect || this.#languageMoved()) this.update();
     this.#settle();
     this.#hand();
@@ -107,6 +117,7 @@ export abstract class IrBlock extends HTMLElement {
    */
   [EARLY](language: string | undefined): void {
     if (this.#ready || this.isConnected) return;
+    this.#upgrade();
     this.#given = language;
     this.#ready = true;
     this.#early = true;
@@ -144,12 +155,37 @@ export abstract class IrBlock extends HTMLElement {
   attributeChangedCallback(_name: string, before: string | null, after: string | null): void {
     // A setting given again with the value it has is no change, so nothing is drawn again (issue 184).
     if (before === after) return;
-    if (this.#ready) {
-      this.update();
-      this.#settle();
-      this.#hand();
+    // The attribute is the newer of the two, over a list or object handed in before.
+    if (after !== null) handed.get(this)?.delete(_name);
+    this[REDRAW]();
+  }
+
+  [REDRAW](): void {
+    if (!this.#ready) return;
+    this.update();
+    this.#settle();
+    this.#hand();
+  }
+
+  /**
+   * A setting given as a property before the element was defined sits on the element itself and hides the block's own. It
+   * is taken off and given again, so it reaches the block.
+   */
+  #upgrade(): void {
+    for (const name of (this.constructor as unknown as BlockClass).observedAttributes ?? []) {
+      if (!Object.hasOwn(this, name) || !(name in (Object.getPrototypeOf(this) as object))) continue;
+      const self = this as unknown as Record<string, unknown>;
+      const value = self[name];
+      delete self[name];
+      self[name] = value;
     }
   }
+
+  /**
+   * True for a block that reads brand settings in script, such as a chart on a canvas: it is drawn again when the brand
+   * changes. A look written as CSS follows the brand by itself.
+   */
+  protected readonly drawsOnBrand: boolean = false;
 
   /**
    * Whether the block reads what the page drawer holds in its slots from `held`, in order, in place of its own children. Only
@@ -523,7 +559,8 @@ interface BlockClass {
 }
 
 /**
- * Gives a block one property per watched attribute, so `el.label = x` and `label="x"` are the same thing. A property the
+ * Gives a block one property per watched attribute, so `el.label = x` and `label="x"` are the same thing. A list or an
+ * object is kept as it is, since an attribute would turn it into text, and the block is drawn again. A property the
  * block's class defines itself is kept: a text field's `value` is what is typed now, and its `value` setting is where it starts.
  */
 export function reflect(block: BlockClass): void {
@@ -532,12 +569,24 @@ export function reflect(block: BlockClass): void {
     Object.defineProperty(block.prototype, name, {
       configurable: true,
       enumerable: true,
-      get(this: HTMLElement): string {
-        return this.getAttribute(name) ?? '';
+      get(this: HTMLElement): unknown {
+        const held = handed.get(this);
+        return held?.has(name) === true ? held.get(name) : (this.getAttribute(name) ?? '');
       },
-      set(this: HTMLElement, value: string | number | null | undefined): void {
-        if (value === null || value === undefined) this.removeAttribute(name);
-        else this.setAttribute(name, String(value));
+      set(this: HTMLElement, value: unknown): void {
+        const redraw = (): void => (this as Partial<IrBlock>)[REDRAW]?.();
+        if (typeof value === 'object' && value !== null) {
+          const held = handed.get(this) ?? new Map<string, unknown>();
+          handed.set(this, held.set(name, value));
+          // Taking an attribute off draws the block, so it is drawn once either way.
+          if (this.hasAttribute(name)) this.removeAttribute(name);
+          else redraw();
+          return;
+        }
+        const had = handed.get(this)?.delete(name) === true;
+        if (value !== null && value !== undefined) this.setAttribute(name, String(value));
+        else if (this.hasAttribute(name)) this.removeAttribute(name);
+        else if (had) redraw();
       },
     });
   }

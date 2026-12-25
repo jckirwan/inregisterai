@@ -116,7 +116,7 @@ On a coded block, each setting and word is an attribute of its element, so each 
 The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `toggle-button` is `IrToggleButton` (IR702 if it is missing). It extends `IrBlock` and calls `reflect` so each watched attribute is also a property:
 
 ```ts
-import { IrBlock, reflect } from '@inregister/web/block';
+import { IrBlock, reflect } from '@inregister/release/core';
 
 export class IrNote extends IrBlock {
   static readonly observedAttributes = ['text'] as const;
@@ -133,7 +133,7 @@ reflect(IrNote);
 
 Each utility has `ir:` in front, as in the product's own blocks: the registry builds a registered block's classes with the product's stylesheet ([0045](decisions/0045-block-utilities-carry-the-ir-prefix.md)).
 
-Inside this repository, import from the file by path (the sample's `registered/wordmark/web.ts` does: `../../packages/web/src/blocks/base.ts`). A company outside it imports from the package.
+A site built on a release imports `IrBlock` and `reflect` from `@inregister/release/core`, the same copy its blocks register with. Where the package is not installed (the release is only a folder), import from the generated `web/release` file instead. Inside this repository, import from the file by path (the sample's `registered/wordmark/web.ts` does: `../../packages/web/src/blocks/base.ts`).
 
 What `IrBlock` gives a block:
 
@@ -149,6 +149,116 @@ What `IrBlock` gives a block:
 | `language()` | The language of the page around the block, for `Intl` formatting |
 
 The registration needs no code: `generate` writes `generated/web/registered.ts`, which exports `registerOwnBlocks()`, one `register` call for each coded card. The web target calls it and nothing else. There is no second way in. It is a call, not an import for its side effect, so a bundler cannot drop it as unused, even in a package marked `"sideEffects": false`. Imports in the file have no extension, so keep the code out of a folder that holds a file of the same name (IR713).
+
+## A site's own atom, from card to page
+
+An atom that draws rows of data, such as a chart. Three things to write, and one call to make.
+
+**The card**, at `definition/own/sales-bars.json`, with `"registerFrom": ["own"]` in `inregister.json`:
+
+<!-- own-atom:card -->
+```json
+{
+  "name": "sales-bars",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Sales by place as bars, each with its name and number.",
+  "targets": { "web": "sales-bars/web.ts" },
+  "control": "self",
+  "props": { "rows": [{ "label": "string", "value": "number" }] },
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "Names the chart for a screen reader." } }
+}
+```
+
+**The code**, at `definition/own/sales-bars/web.ts`:
+
+<!-- own-atom:code -->
+```ts
+import { IrBlock, reflect } from '@inregister/release/core';
+
+export interface Row {
+  readonly label: string;
+  readonly value: number;
+}
+
+export class IrSalesBars extends IrBlock {
+  static readonly observedAttributes = ['rows', 'label'] as const;
+  declare rows: readonly Row[];
+
+  protected override update(): void {
+    // Until the page hands the rows over, `rows` is empty text.
+    const rows = Array.isArray(this.rows) ? this.rows : [];
+    const most = Math.max(1, ...rows.map(row => row.value));
+    const numbers = new Intl.NumberFormat(this.language());
+    this.setAttribute('role', 'group');
+    this.setAttribute('aria-label', this.getAttribute('label') ?? '');
+    this.fillWith(this, rows.map(row => {
+      const line = document.createElement('div');
+      const name = document.createElement('span');
+      const amount = document.createElement('span');
+      const bar = document.createElement('div');
+      name.textContent = `${row.label} `;
+      amount.textContent = numbers.format(row.value);
+      // Every look is a brand setting, so a change of brand redraws it with no script.
+      bar.style.width = `${(row.value / most) * 100}%`;
+      bar.style.height = 'var(--space-2)';
+      bar.style.background = 'var(--color-action)';
+      line.append(name, amount, bar);
+      return line;
+    }));
+  }
+}
+
+reflect(IrSalesBars);
+```
+
+**The page** hands the rows over as a bind: `{ "sales-bars": { "rows": "@data.sales", "label": "#sales.title" } }`.
+
+**The site** registers its own atoms once, before the page is defined. `generate` writes `web/registered.ts` for this. Nothing else calls it, so leave it out and the element stays an empty box:
+
+<!-- own-atom:app -->
+```js
+import { definePage, useDefinition } from '@inregister/release/core';
+import './src/inregister/web/blocks.js'; // the product's atoms the pages use
+import { registerOwnBlocks } from './src/inregister/web/registered'; // the site's own atoms
+import definition from './src/inregister/web/definition.json';
+
+registerOwnBlocks();
+useDefinition(definition);
+definePage();
+```
+
+A site that writes `ir-` elements by hand calls `defineBlocks()` after `registerOwnBlocks()`.
+
+### Lists and objects
+
+A setting whose shape is a list or an object, such as `rows` above, arrives as a property, never as an attribute. There is one way to take it:
+
+- List the setting in `observedAttributes`, `declare` it, and call `reflect`. Do not give it a class field with a value, or a setter of your own.
+- Read `this.rows` in `update()`. A new value draws the atom again. So does a value set before the element was defined.
+- Set a new list, not the same one changed in place: `chart.rows = [...chart.rows, row]`.
+- A server's HTML does not hold it. The atom is drawn when the browser hands it over.
+
+### On a server
+
+`web/registered.ts` is safe to import on a server, as Next does for a client component. Nothing is drawn there by it. `web/server.js` draws your own atom's element with its words and plain settings, and the browser fills it in.
+
+### When the brand changes
+
+A look written as CSS, such as `var(--color-action)` or an `ir:` utility, follows a change of brand by itself. An atom that reads a brand setting in script, such as a chart on a canvas, says so, and is drawn again when a registry's brand arrives over `/live` (`followBrand` or `followRegistry`) or `data-brand` changes:
+
+```ts
+export class IrTrend extends IrBlock {
+  protected override readonly drawsOnBrand = true;
+
+  protected override update(): void {
+    const colour = getComputedStyle(this).getPropertyValue('--color-action').trim();
+    // draw with it
+  }
+}
+```
+
+A site that changes brand settings another way says so with `document.dispatchEvent(new CustomEvent('ir-brand'))`.
 
 ### What the check reads
 

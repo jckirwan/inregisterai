@@ -12,7 +12,7 @@
   ],
   "sources": {
     "bar-list": {
-      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrBarList extends IrBlock {\n  protected override update(): void {\n    const box = this.inner('div');\n    box.className = 'ir:grid ir:gap-ir-2 overflow-visible';\n    const bar = document.createElement('div');\n    bar.className = 'ir:h-[0.75rem] ir:rounded-[2px] ir:bg-ir-accent';\n    const tip = document.createElement('div');\n    tip.className = 'ir:w-[12rem]';\n    box.replaceChildren(bar, tip);\n  }\n}\n\nreflect(IrBarList);\n"
+      "web": "import { IrBlock, reflect } from '@inregister/release/core';\n\nexport class IrBarList extends IrBlock {\n  protected override update(): void {\n    const box = this.inner('div');\n    box.className = 'ir:grid ir:gap-ir-2 overflow-visible';\n    const bar = document.createElement('div');\n    bar.className = 'ir:h-[0.75rem] ir:rounded-[2px] ir:bg-ir-accent';\n    const tip = document.createElement('div');\n    tip.className = 'ir:w-[12rem]';\n    box.replaceChildren(bar, tip);\n  }\n}\n\nreflect(IrBarList);\n"
     }
   }
 }

@@ -18,7 +18,7 @@
   ],
   "sources": {
     "closing-note": {
-      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrClosingNote extends IrBlock {\n  static readonly observedAttributes = ['closetap', 'text', 'closelabel'] as const;\n\n  protected override update(): void {\n    const box = this.inner('div');\n    const words = document.createElement('ir-text');\n    words.setAttribute('text', this.getAttribute('text') ?? '');\n    const closer = document.createElement('ir-button');\n    closer.setAttribute('iconframe', 'square');\n    closer.setAttribute('icon', 'close');\n    closer.setAttribute('label', this.getAttribute('closelabel') ?? '');\n    box.replaceChildren(words, closer);\n  }\n}\n\nreflect(IrClosingNote);\n"
+      "web": "import { IrBlock, reflect } from '@inregister/release/core';\n\nexport class IrClosingNote extends IrBlock {\n  static readonly observedAttributes = ['closetap', 'text', 'closelabel'] as const;\n\n  protected override update(): void {\n    const box = this.inner('div');\n    const words = document.createElement('ir-text');\n    words.setAttribute('text', this.getAttribute('text') ?? '');\n    const closer = document.createElement('ir-button');\n    closer.setAttribute('iconframe', 'square');\n    closer.setAttribute('icon', 'close');\n    closer.setAttribute('label', this.getAttribute('closelabel') ?? '');\n    box.replaceChildren(words, closer);\n  }\n}\n\nreflect(IrClosingNote);\n"
     }
   }
 }

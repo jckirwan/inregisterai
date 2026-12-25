@@ -8,6 +8,7 @@ import { pageFingerprint } from './uses.ts';
 import type { ActionRequest, DrawnPage, Typed } from './render-page.ts';
 import type { CallStatus } from './bindings.ts';
 import { markAtom } from '../atoms.ts';
+import { ElementBase } from '../blocks/element-base.ts';
 import { followData, visitorStatus } from '../contract/follow-data.ts';
 import type { FollowedData } from '../contract/follow-data.ts';
 
@@ -50,7 +51,7 @@ export interface DataDetail {
 /** How long what a visitor typed is kept after their session ran out, for them to have back when they sign in again. */
 export const TYPED_KEEP = 15 * 60_000;
 
-export class IrPage extends HTMLElement {
+export class IrPage extends ElementBase {
   static readonly observedAttributes = ['page', 'route', 'lang'] as const;
 
   #contract: ContractLayer | undefined;
@@ -401,6 +402,7 @@ export class IrPage extends HTMLElement {
 }
 
 /** Registers `ir-page`. Safe to call more than once. */
-export function definePage(registry: CustomElementRegistry = customElements): void {
+export function definePage(registry: CustomElementRegistry | undefined = globalThis.customElements): void {
+  if (registry === undefined) return;
   if (registry.get('ir-page') === undefined) registry.define('ir-page', IrPage);
 }

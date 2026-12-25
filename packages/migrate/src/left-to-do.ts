@@ -302,6 +302,7 @@ export function leftToDoFiles(input: LeftInput): { readonly top: string; readonl
     '',
     `1. The release: \`npm install --save-exact @inregister/release@npm:@inregisterai/release@${RELEASE_VERSION}\`, or your package manager\'s own add with the same spec, unless it is there already.`,
     '2. The blocks, in the browser only: `import { defineBlocks } from "@inregister/release"`, then `defineBlocks()`. An `ir-` element with nothing defined is an empty box.',
+    '   When the site has an atom of its own (code in a folder named in "registerFrom"), also call `registerOwnBlocks()` from the generated `web/registered` once, before `defineBlocks()` or `definePage()`. Nothing else calls it.',
     '3. The styles: `@inregister/release/ir-atoms.css`, and after it the whole `web/brands.css` that the registry writes. It takes the place of the `brands.css` beside `mount`, which holds only the settings.',
     '4. For TypeScript, when the site writes `ir-` elements in JSX: add the generated `web/jsx.d.ts` to `include` in `tsconfig.json`. The full steps are in docs/using-in-a-site.md.',
     `5. Keep the site's linter off what is generated, or \`next build\` may fail on its style rules. In \`eslint.config.*\`, add \`{ ignores: ["${written(input.scanned)}/web/**", "${written(input.scanned)}/contract/**"] },\` to the list. In \`.eslintrc*\`, add \`"ignorePatterns": ["${written(input.scanned)}/web/", "${written(input.scanned)}/contract/"]\`.`,
