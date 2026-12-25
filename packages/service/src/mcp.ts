@@ -8,7 +8,7 @@ import * as z from 'zod/v4';
 import { formatFound } from '../../generate/src/find.ts';
 import { print, printDefault, ownValue } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
-import { unknownPart } from './registry.ts';
+import { MAX_CHANGE_RECIPES, unknownPart } from './registry.ts';
 import type { Change, Registry } from './registry.ts';
 import { migrationSteps, screenSteps } from './migrate.ts';
 import { formatPart } from './parts.ts';
@@ -83,6 +83,7 @@ const image = closed({
 const changeShape = {
   recipes: z
     .array(z.union([z.string(), closed({ name: z.string(), as: z.string().optional().describe('Your own name for it') })]))
+    .max(MAX_CHANGE_RECIPES)
     .optional()
     .describe('Recipes to register by name, such as ["dialog", { "name": "data-grid", "as": "orders-grid" }]. The registry adds their cards and what they are made with. Never copy a recipe\'s card back'),
   edits: z
