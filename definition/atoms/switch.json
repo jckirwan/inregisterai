@@ -2,7 +2,7 @@
   "name": "switch",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing.",
+  "purpose": "Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing. With tone its track is that colour while on.",
   "aliases": ["toggle", "settings-row", "setting-switch"],
   "targets": { "web": "../../packages/web/src/blocks/switch.ts" },
   "control": "input",
@@ -23,6 +23,7 @@
     "tracking?": "scale:tracking",
     "gap?": "scale:space",
     "tap?": "scale:tap",
+    "tone?": "scale:tone",
     "track?": "scale:edge",
     "controlplace?": {
       "enum": ["start", "end"],

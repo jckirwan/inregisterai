@@ -149,3 +149,30 @@ describe('the reason of a disabled tick or field', () => {
     await narrow.close();
   });
 });
+
+describe('a tick or a switch in a tone', () => {
+  const composition = [
+    { use: 'checkbox', props: { checked: true, tone: 'danger' }, text: { label: 'Toned' } },
+    { use: 'checkbox', props: { checked: true }, text: { label: 'Plain' } },
+    { use: 'switch', props: { checked: true, tone: 'danger' }, text: { label: 'Alerts' } },
+  ];
+
+  test('fills its box or its track in that colour, and leaves the words', async () => {
+    const page = await open(composition);
+    const input = (name: string) => page.getByRole(name === 'Alerts' ? 'switch' : 'checkbox', { name });
+    const of = (name: string, property: string, part?: string) => input(name).evaluate((element, [one, pseudo]) => getComputedStyle(element, pseudo).getPropertyValue(one!), [property, part] as const);
+    const danger = await page.evaluate(() => {
+      const probe = document.querySelector('[data-ir-atom]')!.appendChild(document.createElement('i'));
+      probe.style.color = 'var(--color-danger)';
+      const colour = getComputedStyle(probe).color;
+      probe.remove();
+      return colour;
+    });
+    expect(await of('Toned', 'accent-color')).toBe(danger);
+    expect(await of('Plain', 'accent-color')).not.toBe(danger);
+    // The track is a mix of the whole tone, which the browser writes in another way.
+    expect(await of('Alerts', 'background-color', '::before')).toMatch(/179, 38, 30|0\.701961 0\.14902 0\.117647/);
+    expect(await input('Toned').evaluate(element => getComputedStyle(element.parentElement!).color)).not.toBe(danger);
+    await page.close();
+  });
+});

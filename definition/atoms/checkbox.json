@@ -2,7 +2,7 @@
   "name": "checkbox",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One yes or no.",
+  "purpose": "One yes or no. With tone its ticked box is filled in that colour.",
   "aliases": ["tickbox", "settings-row-tick"],
   "targets": { "web": "../../packages/web/src/blocks/checkbox.ts" },
   "control": "input",
@@ -24,6 +24,7 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
+    "tone?": "scale:tone",
     "size?": "scale:size",
     "weight?": "scale:weight",
     "leading?": "scale:leading",
