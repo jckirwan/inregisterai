@@ -115,6 +115,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0112](0112-an-outside-link-may-leave-out-the-new-window-mark.md) | Proposed, #375: `outside-link` may draw no new window symbol. The words a screen reader hears stay required | Components: atoms |
 | [0113](0113-a-bar-may-hold-a-corner.md) | Proposed, #375: `bar` takes `hug`, only as wide as what it holds at the reading end, so a link or button stays at a corner of the screen; it keeps what holds for a bar | Components: atoms |
 | [0115](0115-a-panel-has-a-shadow-and-a-side-column-a-named-width.md) | Proposed, #375: `stack` takes `shadow` and `card` takes `round`, which may start at a screen size; `columns` takes `sidewidth` for its side column | Components: atoms; UI config and brand: base UI config |
+| [0114](0114-the-current-item-of-a-dark-side-has-a-mark-of-its-own.md) | Proposed, #375: `--inverse-nav-current-mark`, the mark of the current item on the inverse surface, held at 3 on its fill. With no mark, the fill must reach 3 on the panel. Adds to 0110 | UI config and brand: base UI config; Components: atoms |
 
 ## Adding one
 

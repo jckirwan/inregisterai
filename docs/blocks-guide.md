@@ -473,7 +473,7 @@ Put `shortcut` on the button that does the thing. The keys press that button, so
 
 ### A side column of a set width
 
-`columns` with `proportions: "side:rest"` holds the first block at the brand's `--sidebar-width`, such as `20rem`, and gives the second the rest. Below the `split` screen size they are one column, the side one first. `rest:side` puts the side column last. `sidewidth` names another width for it, a step of the `maxwidth` scale such as `regular`, for a page whose side column is not as wide as its side bar. For a share of the room, `1:4` is a fifth beside four fifths.
+`columns` with `proportions: "side:rest"` holds the first block at the brand's `--side-column-width`, such as `20rem`, which is its `--sidebar-width` unless it says another, and gives the second the rest. Below the `split` screen size they are one column, the side one first. `rest:side` puts the side column last. `sidewidth` names another width for it, a step of the `maxwidth` scale such as `regular`, for a page whose side column is not as wide as its side bar. For a share of the room, `1:4` is a fifth beside four fifths.
 
 ```json
 { "columns": { "proportions": "side:rest", "split": "lg", "gap": 6, "children": [

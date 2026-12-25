@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool took the mark off the current item of a dark side bar in brand A, and left its fill the panel's own colour, so nothing but the weight of the words shows the current page.",
+  "brands": {
+    "a": {
+      "--inverse-nav-current-mark": "transparent"
+    }
+  }
+}

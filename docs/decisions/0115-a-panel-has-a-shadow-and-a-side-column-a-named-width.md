@@ -17,7 +17,7 @@ Every card had one corner. Room above and below was one step at every width.
 - `stack` takes `shadow`, a step of the shadow scale. It does not pass down to what the stack holds.
 - `card` takes `round`, a step of the radius scale, in place of the corner its emphasis gives it.
 - On `stack` and `card`, `shadow` and `round` may be given per screen, such as `"none lg:low"`. So may `paddingstart` and `paddingend` on `stack`, `row`, `card` and `region`.
-- `columns` takes `sidewidth`, a step of the `maxwidth` scale, with `proportions` as `side:rest` or the new `rest:side`. Left out, the side column is `--sidebar-width` wide as before. The check refuses it with any other proportion, and refuses `full` (IR136).
+- `columns` takes `sidewidth`, a step of the `maxwidth` scale, with `proportions` as `side:rest` or the new `rest:side`. Left out, it is the brand's `--side-column-width`, which is `--sidebar-width` unless the brand says another. The check refuses it with any other proportion, and refuses `full` (IR136).
 - `1:4` and `4:1` join the proportions.
 
 ## Options weighed

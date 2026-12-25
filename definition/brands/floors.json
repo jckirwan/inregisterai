@@ -730,6 +730,48 @@
     "why": "The words of the current item of a navigation on an inverse panel must be readable on its fill."
   },
   {
+    "text": "--side-link-text",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on the page."
+  },
+  {
+    "text": "--side-link-text",
+    "on": "--color-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on a raised side bar."
+  },
+  {
+    "text": "--side-link-text",
+    "on": "--color-overlay",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on a drawer."
+  },
+  {
+    "text": "--side-link-text",
+    "on": "--wash-muted",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on a side bar with the muted wash."
+  },
+  {
+    "text": "--inverse-side-link-text",
+    "on": "--inverse-panel",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on the inverse panel."
+  },
+  {
+    "text": "--inverse-side-link-text",
+    "on": "--inverse-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on a card inside an inverse panel."
+  },
+  {
     "text": "--inverse-muted",
     "on": "--inverse-panel",
     "min": 4.5,

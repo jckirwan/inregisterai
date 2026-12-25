@@ -129,9 +129,9 @@ export class IrColumns extends IrBlock {
       this.#following = false;
       this.style.gridTemplateColumns = '';
       this.style.setProperty('--ir-stick-top', 'var(--ir-bar-top, 0px)');
-      // The brand's sidebar width, unless a step of the maxwidth scale is named.
+      // The brand's side column width, which is its side bar's unless it says, or a step of the maxwidth scale is named.
       const wide = this.looks(['sidewidth']);
-      this.style.setProperty('--ir-split', tracks(proportions, wide === '' ? 'var(--sidebar-width)' : 'var(--ir-side)'));
+      this.style.setProperty('--ir-split', tracks(proportions, wide === '' ? 'var(--side-column-width)' : 'var(--ir-side)'));
       const split = this.choice('split', SPLITS, 'md');
       // A twelve column split has its own one column, with the names its blocks are placed by.
       const sides = SPANS[proportions] === undefined ? SPLIT_CLASSES[split] : SPLIT_CLASSES[split].replace('ir:grid-cols-1', 'ir:ir-spans');
