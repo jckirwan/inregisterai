@@ -102,6 +102,7 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `"on press": ["team.save", { "close": "edit" }]` | Several steps for one event, run in order. Each is written as it would be alone. See [several steps for one event](#several-steps-for-one-event) |
 | `{ "outlet": "body" }` | In a composition, where the parent's own slot content goes |
 | `{ "outlet": "panels", "pick": "@tab.key" }` | Inside an `each`: only the blocks the page placed in that slot with `"key": "<the item's key>"` ([0057](decisions/0057-keyed-outlets-one-owner-for-a-choice-and-grouped-sidebars.md)) |
+| `"props": { "items": ["string"] }` | A card's `props` names its settings, so a setting may be called `items`, `enum`, `required` or `properties`. Elsewhere in a shape those are written `items!` or `items?` |
 | `"string"`, `"number"`, `"integer"`, `"boolean"`, `"object"`, `"array"`, `"string:route"` | A shape |
 | `"scale:space"` | One step of a brand scale. The loader fills in the steps. See [brands](brands.md#scales) |
 | `"small \| regular \| large"` | One of these values |

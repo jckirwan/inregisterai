@@ -570,11 +570,20 @@ export function shortenNode(node: CompositionNode, cards: CardIndex): Json {
 /** A card as it sits in a file: any of its shapes and placed blocks may be short. */
 export type WrittenCard = JsonObject;
 
+/**
+ * A card's `props` name its settings, so a setting called `items`, `enum`, `required` or `properties` is a setting. Only
+ * the long form, which says `type` or holds its `properties` as an object, is left as it is.
+ */
+function settingsByName(props: Json): Json {
+  if (!isObject(props) || 'type' in props || isObject(props['properties'])) return props;
+  return Object.fromEntries(Object.entries(props).map(([key, shape]) => [isStructural(key) ? `${key}!` : key, shape]));
+}
+
 /** The first pass over a card: its shapes. Other cards are not needed for this. */
 export function expandCardShapes(card: WrittenCard, problems: string[] = []): WrittenCard {
   const at = String(card['name'] ?? 'a card');
   const result: WrittenCard = { ...card };
-  if ('props' in card) result['props'] = expandSchema(card['props'], problems, `${at}: props`);
+  if ('props' in card) result['props'] = expandSchema(settingsByName(card['props']), problems, `${at}: props`);
   if (isObject(card['events'])) {
     result['events'] = Object.fromEntries(Object.entries(card['events']).map(([event, shape]) => [event, expandSchema(shape, problems, `${at}: events.${event}`)]));
   }

@@ -388,7 +388,7 @@ The runtime says these in the browser console (record [0051](decisions/0051-seve
 | `No release was made: the definition does not pass the check.` | `bun run release` refuses a failing sample | Fix the check first |
 | `serve needs Node 20 or later. This is Node 18...` | A release's `serve` on an old Node | Use Node 20 or later |
 | `nothing is written` after `Refused` | Working as meant | Read the problems, fix, send again |
-| `A card needs a name.`, `"x" is not a page or a composite. Only those can be registered here.` | `register` cannot take a coded block | A block with its own code is registered from a folder named in `inregister.json` |
+| `A card needs a name.`, `"x" is a coded atom, and code is not sent through the door.` | `register` cannot take code | Put the card in a folder, such as `own/x.json` with its code in `own/x/web.ts`, name the folder in `registerFrom` in `inregister.json`, then run `generate` and call `registerOwnBlocks()` ([a site's own atom](blocks-guide.md#a-sites-own-atom-from-card-to-page)) |
 | `Nothing was rewritten. Fix these first.` | `format` found a file it cannot read | Fix what it printed above |
 
 ### The registry starts and then stops at once
