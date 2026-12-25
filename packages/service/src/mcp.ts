@@ -21,6 +21,9 @@ function problemLines(problems: readonly Problem[]): string {
   return problems.map(problem => `- ${problem.code} ${problem.where}: ${problem.message}${problem.fix === undefined ? '' : ` Fix: ${problem.fix}`}`).join('\n');
 }
 
+/** The most characters a search may be. */
+const MAX_QUERY = 500;
+
 const placed = z.unknown().describe('A placed block, such as { "outside-link": { "look": "button", "href": "@content.bio.link", "text": "#bio.link" } }');
 const items = z.record(z.string(), z.unknown());
 
@@ -141,7 +144,8 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'find',
     {
       description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), the api and sign-in recipes (code a site adds to use its own tool or sign-in, such as "GraphQL", "Redux", "Laravel" or "sign in with Microsoft"), and the helpers, which work a value out, such as "tone" or "sort", and icon names, for a word such as "trash" or "more". Use this before building anything: the block may already exist, or a recipe may cover it.',
-      inputSchema: z.object({ query: z.string() }),
+      // A search is a few words. A long one costs work for every name searched, so it is refused.
+      inputSchema: z.object({ query: z.string().max(MAX_QUERY, { error: `A search is at most ${MAX_QUERY} characters. Say what you need in a few words.` }) }),
       annotations: { readOnlyHint: true },
     },
     // The release comes first, so an agent that expects a block this registry lacks can see why.

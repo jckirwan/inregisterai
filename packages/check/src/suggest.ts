@@ -58,6 +58,8 @@ const LEAST_LIKE = 0.4;
  * cannot be among them is passed over, so the answer is the same as comparing every one in full.
  */
 export function closestNames(wanted: string, existing: readonly string[], most = 3): string[] {
+  // No real name is this long, and comparing one costs its length for every name there is.
+  if (wanted.length > LONGEST_NAME) return [];
   const letters = new Map<string, number>();
   for (let at = 0; at < Math.min(wanted.length, LONGEST_NAME); at += 1) letters.set(wanted[at] as string, (letters.get(wanted[at] as string) ?? 0) + 1);
   const best: { name: string; score: number }[] = [];

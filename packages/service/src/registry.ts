@@ -527,7 +527,12 @@ export class Registry {
     if (asked.length === 0 || (asked.length > 2 && !/\bicons?\b/i.test(words))) return [];
     const set = ownValue(this.#definition.iconSets, this.#definition.baseIconSet);
     const names = Object.keys(set?.icons ?? {});
-    return [...new Set(asked.flatMap(word => iconsMeant(word, names)))].slice(0, 12);
+    const found = new Set<string>();
+    for (const word of [...new Set(asked)].slice(0, 8)) {
+      for (const name of iconsMeant(word, names)) if (found.size < 12) found.add(name);
+      if (found.size >= 12) break;
+    }
+    return [...found];
   }
 
   /** The variant sets (0063) whose name, block, purpose or variant names have every word of the search, for `find`. */

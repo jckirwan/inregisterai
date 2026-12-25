@@ -256,3 +256,15 @@ test('a refused icon name is answered with real names by what it meant (#375)', 
   expect(asked('trash-2')).toContain('"trash"');
   expect(asked('more')).toContain('"ellipsis"');
 });
+
+test('a hostile icon name in a card costs little (#375)', () => {
+  const run = (name: string): { took: number; refused: boolean } => {
+    const started = performance.now();
+    const found = checkWith(d => addComposite(d, { name: 'one-icon', level: 'block', composition: [iconNode(name)] } as never));
+    return { took: performance.now() - started, refused: found.some(problem => problem.code === 'IR803') };
+  };
+  const plain = run('no-such-icon');
+  const hostile = run(Array.from({ length: 20_000 }, (_, at) => `w${at}`).join('-').slice(0, 100_000));
+  expect(hostile.refused).toBe(true);
+  expect(hostile.took - plain.took).toBeLessThan(500);
+});

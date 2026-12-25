@@ -38,12 +38,28 @@ const MEANINGS: readonly (readonly [words: string, names: string])[] = [
 /** The words of an icon name or a search, without the numbers a set puts on a second drawing of one thing. */
 const wordsIn = (text: string): string[] => text.toLowerCase().split(/[^a-z0-9]+/).filter(word => word !== '' && !/^\d+$/.test(word));
 
+/** A name longer than this is not read: no real one is, and the work grows with its length. */
+const LONGEST_NAME = 200;
+const MOST_WORDS = 8;
+
+/** The words of each name of a list, split once for each list given. */
+const splitLists = new WeakMap<readonly string[], readonly (readonly [string, ReadonlySet<string>])[]>();
+function split(names: readonly string[]): readonly (readonly [string, ReadonlySet<string>])[] {
+  let held = splitLists.get(names);
+  if (held === undefined) {
+    held = names.filter(name => name.length <= LONGEST_NAME).map(name => [name, new Set(wordsIn(name))] as const);
+    splitLists.set(names, held);
+  }
+  return held;
+}
+
 /**
  * The names in `names` that fit what was asked for by its meaning or by a word of it, best first: the name itself, then
  * the names that mean the same, then the names that hold the word.
  */
 export function iconsMeant(asked: string, names: readonly string[], most = 8): string[] {
-  const wanted = wordsIn(asked).filter(word => word !== 'icon' && word !== 'icons');
+  if (asked.length > LONGEST_NAME) return [];
+  const wanted = [...new Set(wordsIn(asked).filter(word => word !== 'icon' && word !== 'icons'))].slice(0, MOST_WORDS);
   if (wanted.length === 0) return [];
   const whole = wanted.join('-');
   const has = new Set(names);
@@ -56,7 +72,7 @@ export function iconsMeant(asked: string, names: readonly string[], most = 8): s
     const same = meant.split(' ');
     if (asks.includes(whole) || same.includes(whole) || wanted.some(word => asks.includes(word))) same.forEach(take);
   }
-  const holding = names.filter(name => wanted.every(word => wordsIn(name).includes(word)));
+  const holding = split(names).flatMap(([name, words]) => (wanted.every(word => words.has(word)) ? [name] : []));
   holding.sort((a, b) => a.length - b.length || a.localeCompare(b)).forEach(take);
   return [...found].slice(0, most);
 }
