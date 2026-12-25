@@ -443,6 +443,8 @@ export abstract class IrBlock extends ElementBase {
   protected space(names: readonly string[]): string {
     return names
       .map(name => {
+        // Left out, as most are: read once, not once as a step and once as steps per screen (issue 362).
+        if (!this.hasAttribute(name)) return '';
         const step = this.scaleStep(name, '');
         return step === '' ? this.perScreen(name) : `ir-${name}-${step}`;
       })
