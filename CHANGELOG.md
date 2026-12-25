@@ -31,6 +31,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The MCP prompt `migrate-screen` no longer needs `parts`: the work list holds them (#375).
 - A refused icon name is answered with real names by what it meant, and `find` over MCP lists icon names for a word such as `trash` or `more` (#375).
 - The check refuses a field that a slice, an action or a call does not have, and names the right one, such as `initial` for `start` (IR676). Before, it was dropped without a word (#375).
+- The generated `contract/client.ts` trips fewer style rules of a site's linter (#375).
 - A shape with a field called `type` beside other fields is read as fields, so a helper that takes `type` is no longer said to take nothing (#375).
 - A migration draft writes `"returns": {}` on each call, so the client no longer throws on the first answer.
 

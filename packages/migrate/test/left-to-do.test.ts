@@ -68,6 +68,13 @@ describe('the work list', () => {
     expect(leftToDo(input())).toContain('`"frame": "plain"`');
   });
 
+  test('gives the line that keeps a linter off the generated folder (#375)', () => {
+    const list = leftToDo(input());
+    expect(list).toContain('{ ignores: ["src/inregister/web/**", "src/inregister/contract/**"] },');
+    expect(list).toContain('"ignorePatterns": ["src/inregister/web/", "src/inregister/contract/"]');
+    expect(list).not.toContain('eslint-disable');
+  });
+
   test('a shared piece is one that files import, whatever its folder, and comes first with the count', () => {
     const project = mkdtempSync(join(tmpdir(), 'migrate-imports-'));
     const put = (file: string, text: string): void => {

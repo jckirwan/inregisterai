@@ -6,6 +6,7 @@ It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
 
 ### Fixed
 
+- The work list gives the line that keeps a site's linter off the generated folder (#375).
 - The work list says a page inside the site's own layout needs `"frame": "plain"` (#375).
 - The work list names no recipe that `register` cannot take, such as `mui-atoms` or `mui-layout`. It names the atoms (#375).
 - A word written with an entity, such as `&apos;`, is drafted as the page shows it (#375).

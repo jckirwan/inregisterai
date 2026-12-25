@@ -189,9 +189,12 @@ function connectedLines(connected: Connected | undefined): string[] {
 /** A word a shell reads as one. */
 export const shell = (text: string): string => (/^[\w./-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`);
 
+/** Where the registry writes, by where the site keeps its source. */
+const written = (scanned: string): string => (scanned === 'src' || scanned.startsWith('src/') ? 'src/inregister' : 'inregister');
+
 function connectLines(draft: string | undefined, scanned: string, project: string | undefined): string[] {
   if (draft === undefined) return ['There is no draft definition yet. Run `npx @inregisterai/migrate` and say yes, which writes one.'];
-  const out = scanned === 'src' || scanned.startsWith('src/') ? 'src/inregister' : 'inregister';
+  const out = written(scanned);
   // A font or a picture is asked for at /assets/files/, so it must be in the folder the site serves as it stands.
   const served = project !== undefined && existsSync(join(project, 'public'));
   const args = ['--no-install', 'inregister', 'serve', draft, '--out', out, ...(served ? ['--files', 'public'] : [])];
@@ -301,6 +304,7 @@ export function leftToDoFiles(input: LeftInput): { readonly top: string; readonl
     '2. The blocks, in the browser only: `import { defineBlocks } from "@inregister/release"`, then `defineBlocks()`. An `ir-` element with nothing defined is an empty box.',
     '3. The styles: `@inregister/release/ir-atoms.css`, and after it the whole `web/brands.css` that the registry writes. It takes the place of the `brands.css` beside `mount`, which holds only the settings.',
     '4. For TypeScript, when the site writes `ir-` elements in JSX: add the generated `web/jsx.d.ts` to `include` in `tsconfig.json`. The full steps are in docs/using-in-a-site.md.',
+    `5. Keep the site's linter off what is generated, or \`next build\` may fail on its style rules. In \`eslint.config.*\`, add \`{ ignores: ["${written(input.scanned)}/web/**", "${written(input.scanned)}/contract/**"] },\` to the list. In \`.eslintrc*\`, add \`"ignorePatterns": ["${written(input.scanned)}/web/", "${written(input.scanned)}/contract/"]\`.`,
     ...(input.dark === true
       ? [
           '',

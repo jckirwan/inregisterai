@@ -118,6 +118,8 @@ All 1 files are already in the shorthand.
 
 `generate` writes, among others, `web/brands.css` (every brand), `web/definition.json`, `web/blocks.js` (imports only the blocks your pages use) and `contract/client.ts`. Do not edit them. The full list is in [the definition format](definition-format.md#generated-files).
 
+They are not the site's code, so keep its linter off them, or a build that lints (`next build`) may fail on style rules. In a flat config (`eslint.config.js`) add `{ ignores: ["src/inregister/web/**", "src/inregister/contract/**"] },` to the list. In `.eslintrc.json` add `"ignorePatterns": ["src/inregister/web/", "src/inregister/contract/"]`.
+
 ### Where font and picture files land
 
 The stylesheet and the pages ask for each registered font and picture at `/assets/files/<sha256>.<type>`. `generate` writes the files to `web/assets/files/` in its output. A site whose server serves one folder as it stands, such as a Next.js site's `public/`, names that folder with `--files`, and each file is written there too, under `assets/files/`, with no copy step of its own:
