@@ -152,6 +152,27 @@ describe('a reason shown on request (0120)', () => {
     expect(plainCss).not.toContain('--ir-reason-request');
   });
 
+  test('a text field that draws itself again stays off, and its reason is still heard', async () => {
+    const page = await open([], 'plain');
+    const found = await page.evaluate(async why => {
+      const field = document.createElement('ir-text-field');
+      for (const [name, value] of [['label', 'Name'], ['disabled', 'true'], ['reason', why]] as const) field.setAttribute(name, value);
+      document.body.append(field);
+      await new Promise(done => setTimeout(done, 50));
+      // Something put in its box later has it draw itself again.
+      const unit = document.createElement('ir-text');
+      unit.setAttribute('text', 'kg');
+      unit.dataset['irSlot'] = 'end';
+      field.append(unit);
+      await new Promise(done => setTimeout(done, 50));
+      const input = field.querySelector('input')!;
+      const heard = (input.getAttribute('aria-describedby') ?? '').split(' ').some(id => document.getElementById(id)?.textContent === why);
+      return { heard, readonly: input.readOnly, off: input.getAttribute('aria-disabled') };
+    }, WHY);
+    expect(found).toEqual({ heard: true, readonly: true, off: 'true' });
+    await page.close();
+  });
+
   test('follows the brand while the page is open', async () => {
     const page = await open([node('checkbox', {}, { label: 'Agree' }, true)]);
     await page.locator(NOTE).waitFor({ state: 'attached' });

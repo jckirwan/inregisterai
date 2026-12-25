@@ -43,7 +43,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     const select = document.createElement('select');
     this.addEventListener(OPTION_CHANGED, event => {
       event.stopPropagation();
-      this.update();
+      this.redraw();
     });
     for (const name of ['change', 'focus', 'blur']) select.addEventListener(name, () => this.#lift(select));
     this.#drawn = false;

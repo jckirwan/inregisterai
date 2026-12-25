@@ -83,6 +83,41 @@ test('the document takes the surface of the brand the page is in, follows it, an
   await page.close();
 }, 60_000);
 
+/** Counts the elements Chromium styles in each pass while `step` runs. */
+const styled = async (page: Page, step: string): Promise<number[]> => {
+  const session = await browser.newBrowserCDPSession();
+  const passes: number[] = [];
+  session.on('Tracing.dataCollected', ({ value }) => {
+    for (const one of value as unknown as { name: string; args: { elementCount?: number } }[]) if (one.name === 'UpdateLayoutTree') passes.push(one.args.elementCount ?? 0);
+  });
+  await session.send('Tracing.start', { traceConfig: { includedCategories: ['devtools.timeline'] }, transferMode: 'ReportEvents' });
+  await page.evaluate(step);
+  await page.waitForTimeout(300);
+  const done = new Promise<void>(resolve => session.once('Tracing.tracingComplete', () => resolve()));
+  await session.send('Tracing.end');
+  await done;
+  await session.detach();
+  return passes;
+};
+
+test('a long page is styled a few times as it is drawn, first or after another, and a small change styles only a small part', async () => {
+  for (const before of ['', `draw('how-it-works-page')`]) {
+    const page = await browser.newPage();
+    await page.goto(`http://localhost:${server.port}/`);
+    await page.waitForSelector('body[data-ready]', { state: 'attached' });
+    if (before !== '') await page.evaluate(before);
+    const whole = (passes: readonly number[], all: number): number => passes.filter(count => count > all / 2).length;
+    const drawn = await styled(page, `draw('atoms-page')`);
+    const all = await page.evaluate(() => document.querySelectorAll('*').length);
+    expect(all).toBeGreaterThan(1500);
+    // It was about 20 times: once for each menu, tab and panel on the page.
+    expect(whole(drawn, all)).toBeLessThanOrEqual(6);
+    const pressed = await styled(page, `[...document.querySelectorAll('button[aria-expanded="false"]')].find(one => one.offsetParent !== null).click()`);
+    expect(whole(pressed, all)).toBe(0);
+    await page.close();
+  }
+}, 60_000);
+
 test('no rule asks the document what it holds, or each small change would style the whole page again', () => {
   const asking: string[] = [];
   for (const [name, css] of Object.entries(sheets)) {

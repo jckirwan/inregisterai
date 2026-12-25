@@ -293,7 +293,7 @@ export class IrTextField extends IrBlock {
     const boxed = start.length + end.length > 0;
     // What the page shows later goes in the box too.
     this.watchChildren(() => {
-      if (this.querySelector(':scope > [data-ir-slot]') !== null) this.update();
+      if (this.querySelector(':scope > [data-ir-slot]') !== null) this.redraw();
     });
     // The input is made once and kept: when the words come back, the same one goes back (0053).
     const most = this.count('maxlength') ?? 0;
