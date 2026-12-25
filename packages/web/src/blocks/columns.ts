@@ -9,8 +9,8 @@ const MIN_CLASSES: Readonly<Record<(typeof MINS)[number], string>> = {
   full: 'ir:ir-grid-columns-full',
 };
 
-/** The splits of one of seven, the quarters, thirds and halves, the splits of a twelve column grid, and a side column of a set width. */
-const PROPORTIONS = ['1:1', '1:2', '1:3', '2:1', '3:1', '3:9', '4:8', '5:7', '6:6', '7:5', '8:4', '9:3', '3:4', '4:3', 'side:rest'] as const;
+/** The splits of one of seven, the fifths, quarters, thirds and halves, the splits of a twelve column grid, and a side column of a set width at either end. */
+const PROPORTIONS = ['1:1', '1:2', '1:3', '1:4', '2:1', '3:1', '4:1', '3:9', '4:8', '5:7', '6:6', '7:5', '8:4', '9:3', '3:4', '4:3', 'side:rest', 'rest:side'] as const;
 type Proportion = (typeof PROPORTIONS)[number];
 
 /** How many of twelve columns the first block spans in each split of a twelve column grid. The second spans the rest. */
@@ -19,12 +19,12 @@ const SPANS: Partial<Record<Proportion, number>> = { '3:9': 3, '4:8': 4, '5:7': 
 /**
  * What the two columns of a proportion take. The block writes it in `--ir-split`, so no proportion needs a rule of its own.
  * A split of a twelve column grid draws all twelve and names each block's part, so a part holds the gaps inside it whatever
- * the gap is, by screen too.
+ * the gap is, by screen too. `side` is how wide a side column is.
  */
-function tracks(proportion: Proportion): string {
+function tracks(proportion: Proportion, side: string): string {
   const span = SPANS[proportion];
   if (span !== undefined) return `[ir-a-start] repeat(${span},minmax(0,1fr)) [ir-a-end ir-b-start] repeat(${12 - span},minmax(0,1fr)) [ir-b-end]`;
-  const [first, second] = proportion === 'side:rest' ? ['var(--sidebar-width)', '1fr'] : proportion.split(':').map(share => `${share}fr`);
+  const [first, second] = proportion.split(':').map(share => (share === 'side' ? side : share === 'rest' ? '1fr' : `${share}fr`));
   return `minmax(0,${first}) minmax(0,${second})`;
 }
 
@@ -77,12 +77,12 @@ const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[numb
 };
 
 /**
- * `ir-columns`: lays blocks out in columns. Props: `min`, `columns`, `proportions`, `split`, `stick`, `frame`, `gap`, `gapinline`, `gapblock`, `padding`,
+ * `ir-columns`: lays blocks out in columns. Props: `min`, `columns`, `proportions`, `sidewidth`, `split`, `stick`, `frame`, `gap`, `gapinline`, `gapblock`, `padding`,
  * `paddinginline`, `paddingblock`. Slot: `items` (its children).
  *
  * With `proportions` there are two columns in that proportion from the screen size `split` names (Tailwind's md when it is left
  * out) up, and one below it, and `min` and `columns` are not used. `stick` then keeps the first or the last column in view while
- * the other scrolls past it. The check refuses `split` or `stick` without `proportions`, and `proportions` with `min` or `columns` (IR136).
+ * the other scrolls past it. With `side:rest` or `rest:side`, `sidewidth` names how wide the side column is. The check refuses `split` or `stick` without `proportions`, and `proportions` with `min` or `columns` (IR136).
  *
  * With `columns`, the number of columns is written the Tailwind way. It follows the screen (`"1 md:2 xl:3"`, drawn with
  * Tailwind's own classes), the nearest container (`"1 @md:2"`), or a named container (`"1 @3xl/page:2"`).
@@ -95,11 +95,12 @@ const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[numb
 export class IrColumns extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['min', 'columns', 'proportions', 'split', 'stick', 'frame', 'gap', 'gapinline', 'gapblock', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['min', 'columns', 'proportions', 'sidewidth', 'split', 'stick', 'frame', 'gap', 'gapinline', 'gapblock', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare min: string;
   declare columns: string;
   declare proportions: string;
+  declare sidewidth: string;
   declare split: string;
   declare stick: string;
   declare frame: string;
@@ -128,11 +129,13 @@ export class IrColumns extends IrBlock {
       this.#following = false;
       this.style.gridTemplateColumns = '';
       this.style.setProperty('--ir-stick-top', 'var(--ir-bar-top, 0px)');
-      this.style.setProperty('--ir-split', tracks(proportions));
+      // The brand's sidebar width, unless a step of the maxwidth scale is named.
+      const wide = this.looks(['sidewidth']);
+      this.style.setProperty('--ir-split', tracks(proportions, wide === '' ? 'var(--sidebar-width)' : 'var(--ir-side)'));
       const split = this.choice('split', SPLITS, 'md');
       // A twelve column split has its own one column, with the names its blocks are placed by.
       const sides = SPANS[proportions] === undefined ? SPLIT_CLASSES[split] : SPLIT_CLASSES[split].replace('ir:grid-cols-1', 'ir:ir-spans');
-      this.paint(`ir:grid ir:min-w-0 ${own} ${sides} ${STICK_CLASSES[split][this.choice('stick', STICKS, 'none')]} ${around}`);
+      this.paint(`ir:grid ir:min-w-0 ${own} ${sides} ${STICK_CLASSES[split][this.choice('stick', STICKS, 'none')]} ${around} ${wide}`);
       return;
     }
     const text = this.getAttribute('columns');

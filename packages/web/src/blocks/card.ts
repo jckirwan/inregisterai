@@ -46,7 +46,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
 
 /**
  * `ir-card`: a framed surface that holds other blocks. Props: `emphasis`, `picked`, `react`, `tone`, `labelledby`, `gap`, `padding`,
- * `paddinginline`, `paddingblock`, `shadow` (a step of the shadow scale, issue 235). Slot: `body` (its children).
+ * `paddinginline`, `paddingblock`, `shadow` (a step of the shadow scale, issue 235), `round` (a step of the radius scale, in place of the brand's own corner). Slot: `body` (its children).
  *
  * A picked card is the one a person chose. It is drawn with the brand's own pick settings
  * (`--pick-surface` and `--pick-line`), or with the brand's chosen colours where it gives them (issue 360), whatever its emphasis.
@@ -68,7 +68,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
  * With a `label` it is a named group by its own words, such as the panel a popover opens. Without either it says nothing of its own.
  */
 export class IrCard extends IrBlock {
-  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'kind'] as const;
+  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind'] as const;
 
   /** Whether the card named itself last time, so the group goes when the name does. */
   #named = false;
@@ -88,7 +88,7 @@ export class IrCard extends IrBlock {
     const tone = this.choice('tone', TONES, 'none');
     const tip = tone === 'none' && emphasis === 'tip';
     const frame = tone !== 'none' ? `${TONE_FRAME} ${TONE_EDGES[tone]}` : tip ? EMPHASIS_CLASSES.tip : emphasis === 'menu' ? `ir:px-(--menu-padding-inline) ir:py-(--menu-padding-block) ${EMPHASIS_CLASSES[emphasis]}` : emphasis === 'overlay' && !this.hasAttribute('padding') && !this.hasAttribute('paddinginline') && !this.hasAttribute('paddingblock') ? `ir:p-(--popover-padding) ${EMPHASIS_CLASSES[emphasis]}` : `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}`;
-    const corners = tip ? 'ir:rounded-(--tip-radius)' : tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu') ? 'ir:rounded-(--panel-radius)' : tone === 'none' && emphasis === 'raised' ? '' : 'ir:rounded-ir-card';
+    const corners = this.space(['round']) || (tip ? 'ir:rounded-(--tip-radius)' : tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu') ? 'ir:rounded-(--panel-radius)' : tone === 'none' && emphasis === 'raised' ? '' : 'ir:rounded-ir-card');
     this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${corners} ${this.#clip(emphasis === 'bare' && tone === 'none' && react === 'none')} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])} ${this.space(['shadow'])}`);
     // Named by its own words, or by a part inside it, it is a group a screen reader finds as one thing.
     const label = this.getAttribute('label') ?? '';

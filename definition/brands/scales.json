@@ -396,7 +396,7 @@
       }
     },
     "maxwidth": {
-      "purpose": "How wide a field, a button or a card may grow at its widest, so one placed alone need not stretch across its row: a short field, a 384px input, a button its own width. Each step reads its own brand setting. A block is never wider than the room it is given, and with no step it takes the whole width. The steps must not shrink as they go up.",
+      "purpose": "How wide a field, a button or a card may grow at its widest, so one placed alone need not stretch across its row: a short field, a 384px input, a button its own width. Each step reads its own brand setting. A block is never wider than the room it is given, and with no step it takes the whole width. sidewidth is how wide the side column of columns is. The steps must not shrink as they go up.",
       "steps": [
         "tiny",
         "short",
@@ -408,10 +408,14 @@
       "reads": "--max-width-{step}",
       "ramp": true,
       "owns": [
-        "maxwidth"
+        "maxwidth",
+        "sidewidth"
       ],
       "css": {
-        "maxwidth": "max-inline-size"
+        "maxwidth": "max-inline-size",
+        "sidewidth": {
+          "--ir-side": "{setting}"
+        }
       }
     },
     "measure": {

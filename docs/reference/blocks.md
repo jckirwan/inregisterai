@@ -20,7 +20,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show or switch more than one whole brand. It is never a way to restyle one part: a look for one use is a step on the block's own settings. |
 | [busy](#busy) | atom | Shows that something is loading. |
 | [button](#button) | atom | Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. |
-| [card](#card) | atom | A framed surface that holds other blocks, named as a group when it has a label. A row of a list pressed as a whole, such as a chat with an avatar, two lines and a time, is a card holding those blocks and a link or a button set to cover. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
+| [card](#card) | atom | A framed surface that holds other blocks, named as a group when it has a label. A row of a list pressed as a whole, such as a chat with an avatar, two lines and a time, is a card holding those blocks and a link or a button set to cover. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. round gives one card a corner of its own, in place of the one the brand gives every card. |
 | [change-story](#change-story) | atom | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [checkbox](#checkbox) | atom | One yes or no. With tone its ticked box is filled in that colour. |
 | [code-sample](#code-sample) | atom | Shows a piece of code or a file's contents exactly as written. |
@@ -71,7 +71,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [skip-link](#skip-link) | atom | Lets a keyboard user jump past the navigation. |
 | [slider](#slider) | atom | A value picked along a line. |
 | [spacer](#spacer) | atom | Pushes blocks apart. With size fill, or no size, it takes the room left over in a row or a stack. Placed straight in the list of a page with the full frame, it takes the room left of the screen's height: one puts what follows at the foot, two put what is between them in the middle. The size may change by screen, such as "8 lg:0" for room on a phone only. |
-| [stack](#stack) | atom | Places blocks one under another. With surface it is drawn on a surface of its own, such as a dark side bar with inverse: words, links, lines, icons and buttons inside read on it, as in a drawer with the same surface. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. A brand with --wash-action-end runs that fill to a second colour, a gradient, as on a hero panel or the side of a sign-in page. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A main part inset beside a side bar is a stack with surface, round, padding and push last-down in a column with height screen and padding, as the blocks guide shows. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
+| [stack](#stack) | atom | Places blocks one under another. With surface it is drawn on a surface of its own, such as a dark side bar with inverse: words, links, lines, icons and buttons inside read on it, as in a drawer with the same surface. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. A brand with --wash-action-end runs that fill to a second colour, a gradient, as on a hero panel or the side of a sign-in page. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A main part inset beside a side bar is a stack with surface, round, padding and push last-down in a column with height screen and padding, as the blocks guide shows. Its shadow and its corner may be there only from a screen size up, such as shadow "none lg:low". A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
 | [status-dot](#status-dot) | atom | A small mark for online, away or offline. The marks differ in shape, never in colour alone. |
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
 | [switch](#switch) | atom | Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing. With tone its track is that colour while on. |
@@ -438,11 +438,11 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 
 ### card
 
-A framed surface that holds other blocks, named as a group when it has a label. A row of a list pressed as a whole, such as a chat with an avatar, two lines and a time, is a card holding those blocks and a link or a button set to cover. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.
+A framed surface that holds other blocks, named as a group when it has a label. A row of a list pressed as a whole, such as a chat with an avatar, two lines and a time, is a card holding those blocks and a link or a button set to cover. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. round gives one card a corner of its own, in place of the one the brand gives every card.
 
 - **Level:** atom
 - **Web element:** `<ir-card>`, exported as `IrCard`
-- **Other names:** `panel`, `surface`, `tile`, `clickable-row`, `pressable-row`, `list-item`, `chat-list-item`, `clickable-card`
+- **Other names:** `panel`, `surface`, `tile`, `clickable-row`, `pressable-row`, `list-item`, `chat-list-item`, `clickable-card`, `card-corner`, `card-radius`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/card.json`
@@ -461,10 +461,11 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
-| `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
+| `shadow` | any | `none`, `low`, `raised`, `floating`, `top`, or one per screen such as `"5 lg:6"` | no |  |
+| `round` | any | `none`, `control`, `card`, `round`, or one per screen such as `"5 lg:6"` | no |  |
 | `variant` | any | `shadcn.panel` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -609,7 +610,7 @@ Lays blocks out in columns: equal ones, a set number at each of Tailwind's break
 
 - **Level:** atom
 - **Web element:** `<ir-columns>`, exported as `IrColumns`
-- **Other names:** `grid`, `col-span`, `twelve-column-grid`, `column-span`, `main-and-side`, `side-column`, `settings-layout`
+- **Other names:** `grid`, `col-span`, `twelve-column-grid`, `column-span`, `main-and-side`, `side-column`, `settings-layout`, `fixed-width-column`, `aside-column`, `one-fifth`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/columns.json`
@@ -620,7 +621,8 @@ Lays blocks out in columns: equal ones, a set number at each of Tailwind's break
 |---|---|---|---|---|
 | `min` | any | `regular`, `wide`, `full` | no | How wide a column must be before another fits beside it. With full, every block takes the whole width. |
 | `columns` | string (columns) |  | no | How many columns, written the Tailwind way. Follows the screen ("1 md:2 xl:3"), the nearest container ("1 @md:2"), or a container named in the page or a composite ("1 @3xl/page:2"). Without it, as many as fit. |
-| `proportions` | any | `1:1`, `1:2`, `1:3`, `2:1`, `3:1`, `3:9`, `4:8`, `5:7`, `6:6`, `7:5`, `8:4`, `9:3`, `3:4`, `4:3`, `side:rest` | no | Two columns side by side in this proportion, from the screen size split names (md when it is left out), and one column below it. 1:3 is a quarter beside three quarters. 2:1 is a wide part beside a narrow one, and with split it says from which width. 3:9, 4:8, 5:7, 6:6, 7:5, 8:4 and 9:3 are true spans of a twelve column grid: a span holds the gaps inside it, so 8:4 is 8 and 4 of 12 columns at any gap. Its wide part is a third of the gap wider than in 2:1, which shares the room less the one gap. 3:4 and 4:3 are of seven. side:rest is a side column of a set width, the brand's --sidebar-width, such as 20rem, beside one that takes the rest, such as a settings menu beside a form. With proportions, min and columns are not used. |
+| `proportions` | any | `1:1`, `1:2`, `1:3`, `1:4`, `2:1`, `3:1`, `4:1`, `3:9`, `4:8`, `5:7`, `6:6`, `7:5`, `8:4`, `9:3`, `3:4`, `4:3`, `side:rest`, `rest:side` | no | Two columns side by side in this proportion, from the screen size split names (md when it is left out), and one column below it. 1:3 is a quarter beside three quarters, and 1:4 a fifth beside four fifths. 2:1 is a wide part beside a narrow one, and with split it says from which width. 3:9, 4:8, 5:7, 6:6, 7:5, 8:4 and 9:3 are true spans of a twelve column grid: a span holds the gaps inside it, so 8:4 is 8 and 4 of 12 columns at any gap. Its wide part is a third of the gap wider than in 2:1, which shares the room less the one gap. 3:4 and 4:3 are of seven. side:rest is a side column of a set width, the brand's --sidebar-width, such as 20rem, beside one that takes the rest, such as a settings menu beside a form. rest:side puts the side column at the end. sidewidth, a step of the maxwidth scale but full, is how wide the side column is in place of --sidebar-width. With proportions, min and columns are not used. |
+| `sidewidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `split` | any | `sm`, `md`, `lg`, `xl`, `2xl` | no | With proportions, the screen size from which the two columns sit side by side, one of Tailwind's breakpoints. Below it they are one column. The default is md. |
 | `frame` | any | `narrow`, `regular`, `wide`, `wider` | no |  |
 | `stick` | any | `none`, `first`, `last` | no | With proportions, the column that stays in view while the other scrolls past it, below any sticky bar at the top. Only while the columns sit side by side. The default is none. |
@@ -633,6 +635,8 @@ Lays blocks out in columns: equal ones, a set number at each of Tailwind's break
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `sidewidth` needs `proportions: side:rest` or `proportions: rest:side`. Only those two have a side column of a set width, so it does nothing without one of them.
+- `sidewidth: full` cannot go with `proportions`. A side column as wide as all the room leaves none for the rest.
 - `split` needs `proportions`. It says from which screen size the two proportioned columns sit side by side, so it does nothing without proportions.
 - `stick` needs `proportions`. Only one of two proportioned columns can stay in view, so it does nothing without proportions.
 - `proportions` cannot go with `min`. With proportions there are two columns in that proportion, so a least width is not used.
@@ -1864,8 +1868,8 @@ A named part of a page: header, navigation, main, side, footer, search, or a sec
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -1952,8 +1956,8 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2138,11 +2142,11 @@ Pushes blocks apart. With size fill, or no size, it takes the room left over in 
 
 ### stack
 
-Places blocks one under another. With surface it is drawn on a surface of its own, such as a dark side bar with inverse: words, links, lines, icons and buttons inside read on it, as in a drawer with the same surface. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. A brand with --wash-action-end runs that fill to a second colour, a gradient, as on a hero panel or the side of a sign-in page. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A main part inset beside a side bar is a stack with surface, round, padding and push last-down in a column with height screen and padding, as the blocks guide shows. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.
+Places blocks one under another. With surface it is drawn on a surface of its own, such as a dark side bar with inverse: words, links, lines, icons and buttons inside read on it, as in a drawer with the same surface. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. A brand with --wash-action-end runs that fill to a second colour, a gradient, as on a hero panel or the side of a sign-in page. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A main part inset beside a side bar is a stack with surface, round, padding and push last-down in a column with height screen and padding, as the blocks guide shows. Its shadow and its corner may be there only from a screen size up, such as shadow "none lg:low". A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.
 
 - **Level:** atom
 - **Web element:** `<ir-stack>`, exported as `IrStack`
-- **Other names:** `vstack`, `column`, `filled-section`, `call-to-action`, `chat-bubble`, `bubble`, `chat-message`, `side-bar`, `dark-sidebar`, `sidebar-surface`, `sticky-sidebar`, `full-height-side`, `side-bar-without-line`, `gradient-panel`, `gradient`, `inset-panel`, `sidebar-inset`
+- **Other names:** `vstack`, `column`, `filled-section`, `call-to-action`, `chat-bubble`, `bubble`, `chat-message`, `side-bar`, `dark-sidebar`, `sidebar-surface`, `sticky-sidebar`, `full-height-side`, `side-bar-without-line`, `gradient-panel`, `gradient`, `inset-panel`, `sidebar-inset`, `panel-shadow`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/stack.json`
@@ -2160,12 +2164,13 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
 | `washwords` | boolean |  | no | With wash, words and everything else inside take the wash's words colour (--wash-warning-text for warning, and so on), as they do in a stack filled with the action wash, and what has a surface of its own, such as a field, a card or a main button, takes the fill and the words. A tone written inside is not drawn. Without it they keep the page's colours. The action and scrim washes always do this. |
 | `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `round` | any | `none`, `control`, `card`, `round`, or one per screen such as `"5 lg:6"` | no |  |
+| `shadow` | any | `none`, `low`, `raised`, `floating`, `top`, or one per screen such as `"5 lg:6"` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 

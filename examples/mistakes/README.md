@@ -27,6 +27,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `block-holds-itself.json` | Two blocks that hold each other | IR178 |
 | `settings-that-fight.json` | A row with a growing field and spread set to center, and a container with a frame step and the old max | IR136 |
 | `split-without-proportions.json` | Equal columns given split, which only works with proportions | IR136 |
+| `side-width-without-a-side.json` | Columns given sidewidth with a proportion that has no side column | IR136 |
 | `motion-without-its-list.json` | Stagger on a node that does not repeat, enterOn with no enter step, otherwise with no when | IR136 |
 | `icon-only-link-without-icon.json` | An outside link shown icon only, with no icon | IR136 |
 | `outside-link-loud-and-coloured.json` | An outside link drawn as a button that also takes the action colour on card hover | IR136 |

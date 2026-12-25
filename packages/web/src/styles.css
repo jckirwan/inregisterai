@@ -1963,6 +1963,14 @@ html {
 }
 
 /*
+ * A box that holds nothing but a person's picture is as wide as the picture, so what follows it in a tight row starts after it (375).
+ * A picture never shrinks. A box with words in it still does, so long words wrap and stay in the row.
+ */
+ir-row > ir-stack.ir\:flex:has(> ir-avatar):not(:has(> :not(ir-avatar, ir-spacer, ir-divider))) {
+  flex-shrink: 0;
+}
+
+/*
  * A card is the group its parts react to. A link in it may cover the whole card (ir-cover), so a press anywhere follows it.
  * Every other control in the card is lifted above the cover, so it can still be pressed on its own.
  */

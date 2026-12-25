@@ -193,6 +193,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A row with a growing field and spread, and a container with a frame step and the old max.
   'settings-that-fight.json': ['IR136', 'IR136'],
   'split-without-proportions.json': ['IR136'],
+  'side-width-without-a-side.json': ['IR136'],
   // Stagger on a node that does not repeat, enterOn with no enter step, and otherwise with no when.
   'motion-without-its-list.json': ['IR136', 'IR136', 'IR136'],
   'space-per-screen-typed-in.json': ['IR125'],
