@@ -34,7 +34,7 @@ const BAR = [
  * The `side` look: what a navigation down the side of a page gives what is placed in it, as the sidebar draws it. The groups
  * sit one under another. A group's heading is small and quiet, its links are full rows in a bare list, and the page being shown
  * is filled with the highlight surface, in the brand's --nav-current-weight (semibold unless it says), and marked down its start edge.
- * A link with a `size` or a `tap` of its own keeps it (issue 375). Every value is a brand setting.
+ * At rest a link takes the brand's --side-link-text. One with a `tone`, a `size` or a `tap` of its own keeps it (issue 375). Every value is a brand setting.
  */
 const SIDE = [
   // Newly shown, it fades in and slides down a little, as the brand's motion says, and not at all for a person who asked for less.
@@ -48,7 +48,7 @@ const SIDE = [
   'ir:[ir-row>&]:shrink-0',
   'ir:[&_ir-link]:block',
   // A link drawn as a button (an outside-link with look button) is a button here too, not a row of the list (issue 375).
-  'ir:ir-side-links ir:[&_:not([tap],[look=button])>a]:min-h-(--row-height) ir:[&_:not([size],[look=button])>a]:text-ir-size-small ir:[&_:where(:not([tone],[look=button]))>a]:text-ir-ink',
+  'ir:ir-side-links ir:[&_:not([tap],[look=button])>a]:min-h-(--row-height) ir:[&_:not([size],[look=button])>a]:text-ir-size-small',
 ].join(' ');
 
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = { none: '', bar: BAR, side: SIDE };

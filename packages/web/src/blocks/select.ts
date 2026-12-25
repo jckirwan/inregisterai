@@ -1,6 +1,6 @@
 import { reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
-import { FIELD_CLASSES, IrField, fieldLook, floatingLabel, markRequired } from './field.ts';
+import { FIELD_CLASSES, IrField, fieldLook, floatingLabel, markRequired, reaches } from './field.ts';
 import { OPTION_CHANGED, nativeOptions } from './options.ts';
 
 /**
@@ -17,7 +17,7 @@ import { OPTION_CHANGED, nativeOptions } from './options.ts';
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size'] as const;
 
   declare field: string;
   declare name: string;
@@ -87,9 +87,10 @@ export class IrSelect extends IrField<HTMLSelectElement> {
 
   protected override update(): void {
     fieldLook(this);
-    this.paint(`ir:relative ir:block ir:min-w-0 ${this.space(['maxwidth'])}`);
+    this.paint(`ir:relative ir:block ir:min-w-0 ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const select = this.control();
-    select.className = `${FIELD_CLASSES} ir:appearance-none ir:cursor-pointer ${this.getAttribute('labelplace') === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
+    const size = this.looks(['size']);
+    select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.getAttribute('labelplace') === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
     // The arrow at the end is drawn here, so every brand shows the same one. A press on it goes through to the select.
     if (this.#chevron === undefined || this.#chevron.parentElement !== this) {
       this.#chevron = drawIcon('down');

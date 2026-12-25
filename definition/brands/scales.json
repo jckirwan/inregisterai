@@ -377,7 +377,7 @@
       }
     },
     "frame": {
-      "purpose": "How wide a frame (a container) or a set of columns grows at its widest, so a page's column can be the width a design measures. Each step reads its own brand setting, so a brand sets how wide each one is. A frame is never wider than the room it is given. The steps must not shrink as they go up. A table takes a step as the least width of its rows, so it scrolls sideways before its columns get narrower.",
+      "purpose": "How wide a frame (a container) or a set of columns grows at its widest, so a page's column can be the width a design measures. Each step reads its own brand setting, so a brand sets how wide each one is. A frame is never wider than the room it is given. The steps must not shrink as they go up. A table takes a step as the least width of its rows, so it scrolls sideways before its columns get narrower. A scroll-box takes a step as the least width of what is in it.",
       "steps": [
         "narrow",
         "regular",
@@ -388,15 +388,19 @@
       "ramp": true,
       "owns": [
         "frame",
-        "minwidth"
+        "minwidth",
+        "contentwidth"
       ],
       "css": {
         "frame": "max-inline-size",
-        "minwidth": "min-inline-size"
+        "minwidth": "min-inline-size",
+        "contentwidth": {
+          "--ir-content-width": "{setting}"
+        }
       }
     },
     "maxwidth": {
-      "purpose": "How wide a field, a button or a card may grow at its widest, so one placed alone need not stretch across its row: a short field, a 384px input, a button its own width. Each step reads its own brand setting. A block is never wider than the room it is given, and with no step it takes the whole width. The steps must not shrink as they go up.",
+      "purpose": "How wide a field, a button or a card may grow at its widest, so one placed alone need not stretch across its row: a short field, a 384px input, a button its own width. Each step reads its own brand setting. A block is never wider than the room it is given, and with no step it takes the whole width. sidewidth is how wide the side column of columns is. The steps must not shrink as they go up.",
       "steps": [
         "tiny",
         "short",
@@ -408,10 +412,14 @@
       "reads": "--max-width-{step}",
       "ramp": true,
       "owns": [
-        "maxwidth"
+        "maxwidth",
+        "sidewidth"
       ],
       "css": {
-        "maxwidth": "max-inline-size"
+        "maxwidth": "max-inline-size",
+        "sidewidth": {
+          "--ir-side": "{setting}"
+        }
       }
     },
     "measure": {
@@ -799,7 +807,7 @@
       }
     },
     "wash": {
-      "purpose": "A fill with its own words colour: the brand's muted wash, a wash of the danger, success or warning colour, none at all (clear), a full fill of the action colour (action), or a see-through layer that keeps words readable over any picture (scrim). Unlike a data fill a wash is held only to its words, 4.5 against it, and not to the page behind it. Each step brings its own text colour. A stack filled with action or scrim also points the colours of what is in it at that pair.",
+      "purpose": "A fill with its own words colour: the brand's muted wash, a wash of the danger, success or warning colour, none at all (clear), a full fill of the action colour (action), the same colour kept flat in a brand whose action wash runs to a second colour (solid), or a see-through layer that keeps words readable over any picture (scrim). Unlike a data fill a wash is held only to its words, 4.5 against it, and not to the page behind it. Each step brings its own text colour. A stack filled with action, solid or scrim also points the colours of what is in it at that pair.",
       "steps": [
         "muted",
         "danger",
@@ -807,7 +815,8 @@
         "action",
         "success",
         "warning",
-        "scrim"
+        "scrim",
+        "solid"
       ],
       "reads": "--wash-{step}",
       "floors": [

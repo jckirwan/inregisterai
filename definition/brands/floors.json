@@ -730,6 +730,48 @@
     "why": "The words of the current item of a navigation on an inverse panel must be readable on its fill."
   },
   {
+    "text": "--side-link-text",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on the page."
+  },
+  {
+    "text": "--side-link-text",
+    "on": "--color-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on a raised side bar."
+  },
+  {
+    "text": "--side-link-text",
+    "on": "--color-overlay",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on a drawer."
+  },
+  {
+    "text": "--side-link-text",
+    "on": "--wash-muted",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on a side bar with the muted wash."
+  },
+  {
+    "text": "--inverse-side-link-text",
+    "on": "--inverse-panel",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on the inverse panel."
+  },
+  {
+    "text": "--inverse-side-link-text",
+    "on": "--inverse-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The links of a side navigation must be readable on a card inside an inverse panel."
+  },
+  {
     "text": "--inverse-muted",
     "on": "--inverse-panel",
     "min": 4.5,
@@ -779,6 +821,13 @@
     "why": "A section filled with the action colour holds words."
   },
   {
+    "text": "--wash-solid-text",
+    "on": "--wash-solid",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A tile, a label or a section filled with the solid wash holds a symbol or words."
+  },
+  {
     "text": "--wash-scrim-text",
     "on": "--wash-scrim",
     "min": 4.5,
@@ -818,6 +867,22 @@
     "why": "The chosen tab's words must be readable on what is behind them: the page, the highlight of a pill or a track, or its own fill."
   },
   {
+    "text": "--tab-underline-text",
+    "on": "--tab-underline-surface",
+    "min": 4.5,
+    "kind": "text",
+    "unset": { "--tab-underline-text": "--tab-selected-text" },
+    "why": "The chosen tab's words must be readable on the fill an underlined row gives it."
+  },
+  {
+    "text": "--tab-underline-text",
+    "on": "--tab-underline-surface",
+    "min": 4.5,
+    "kind": "text",
+    "unset": { "--tab-underline-surface": "--tab-selected-surface", "--tab-selected-surface": "--color-surface" },
+    "why": "The chosen tab's words in an underlined row must be readable on what is behind them: the page, or the fill of the chosen tab."
+  },
+  {
     "text": "--pages-current-edge",
     "on": "--color-surface",
     "min": 3,
@@ -825,10 +890,11 @@
     "why": "The edge round the page being shown is drawn as a shape, so it must be visible on the page."
   },
   {
-    "text": "--color-text",
+    "text": "--pages-current-text",
     "on": "--pages-current-surface",
     "min": 4.5,
     "kind": "text",
+    "unset": { "--pages-current-text": "--color-text" },
     "why": "The words of the page being shown must be readable on the fill behind them."
   },
   {

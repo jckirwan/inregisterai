@@ -2,7 +2,7 @@
   "name": "text-field",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One line of typed input, such as a name or a search box. It is drawn filled, or with only a line under it, by brand settings: --field-surface is its fill, --field-border-width \"0 0 1px 0\" leaves only the line below, and --field-line is that line, which the check holds at 3 to 1. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it.",
+  "purpose": "One line of typed input, such as a name or a search box. It is drawn filled, or with only a line under it, by brand settings: --field-surface is its fill, --field-border-width \"0 0 1px 0\" leaves only the line below, and --field-line is that line, which the check holds at 3 to 1. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as \"lede md:small\"; the check warns (IR535).",
   "aliases": [
     "input",
     "text-input",
@@ -21,7 +21,10 @@
     "filled-field",
     "underline-input",
     "underlined-field",
-    "standard-field"
+    "standard-field",
+    "pin-input",
+    "code-boxes",
+    "borderless-input"
   ],
   "targets": { "web": "../../packages/web/src/blocks/text-field.ts" },
   "control": "input",
@@ -72,6 +75,10 @@
       "type": "boolean",
       "description": "Only the digits 0 to 9 may be typed, and a phone shows its number keys. For a code or a number that is not counted with, such as six digits with minlength and maxlength both 6. It needs the invalid words."
     },
+    "boxes?": {
+      "type": "boolean",
+      "description": "Draws a code in one box for each digit, such as six for maxlength 6, up to 12. It is still one field: a paste lands whole, a phone offers the code from the message, the arrows and Backspace move as in any field, and a screen reader hears one field with one name. Give it autocomplete one-time-code. For the code as each digit is typed, add the live-value behaviour."
+    },
     "suggestions?": {
       "type": "string",
       "description": "The \"name\" setting of a suggestions block whose choices the field offers as you type."
@@ -96,9 +103,13 @@
     "tap?": "scale:tap",
     "face?": "scale:face",
     "maxwidth?": "scale:maxwidth",
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does."
+    },
     "look?": {
-      "enum": ["outlined", "filled", "underlined"],
-      "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
+      "enum": ["outlined", "filled", "underlined", "bare"],
+      "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill while it is empty, and a line under it once it has words, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen."
     },
     "labelunseen?": {
       "type": "boolean",
@@ -117,6 +128,49 @@
     }
   },
   "together": [
+    {
+      "if": "fullwidth",
+      "needs": "maxwidth",
+      "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
+    },
+    {
+      "if": { "look": "bare" },
+      "needs": "placeholder",
+      "why": "A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11)."
+    },
+    { "if": "boxes", "needs": "digits", "why": "Digits are all one width, so each can sit in the middle of its box." },
+    {
+      "if": "boxes",
+      "needs": { "maxlength": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
+      "why": "It is how many boxes there are, and more than 12 do not fit a phone."
+    },
+    {
+      "if": { "look": "bare" },
+      "refuses": "labelunseen",
+      "why": "Once words are typed the placeholder has gone, so nothing on the screen would say what the field is."
+    },
+    {
+      "if": "boxes",
+      "refuses": "placeholder",
+      "why": "The boxes are drawn empty, one digit wide, so there is no room for an example."
+    },
+    { "if": "boxes", "refuses": "tracking", "why": "The digits are set one in each box, and this would move them out." },
+    {
+      "if": "boxes",
+      "refuses": "density",
+      "why": "The boxes are as tall as the brand's fields, so this would do nothing."
+    },
+    {
+      "if": "boxes",
+      "refuses": "paddingblock",
+      "why": "The boxes are as tall as the brand's fields, so this would do nothing."
+    },
+    { "if": "boxes", "refuses": "expands", "why": "A code opens no list of choices." },
+    {
+      "if": "boxes",
+      "refuses": { "labelplace": ["inside", "raised"] },
+      "why": "A label inside would lie over the boxes."
+    },
     { "if": "minlength", "needs": "invalid", "why": "A rule needs words that say it." },
     { "if": "digits", "needs": "invalid", "why": "A rule needs words that say it." },
     {

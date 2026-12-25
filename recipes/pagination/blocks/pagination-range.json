@@ -1,0 +1,132 @@
+{
+  "name": "pagination-range",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A short pager: which records are shown, such as \"1-5 of 10\", with previous and next. Give it the page, how many records a page holds and how many there are. A press raises change with the page asked for, and the page sets it. The line is a word of your own with its blanks filled, so each language puts it in its own order: { \"#orders.range\": { \"from\": { \"@state.orders.page\": \"page-range\", \"size\": 5, \"total\": \"@data.orders.total\" }, \"to\": { the same with \"end\": \"last\" }, \"total\": \"@data.orders.total\" } }. On the first page previous is a dimmed symbol that cannot be pressed, and on the last page next is, so nothing moves. For numbered pages use pagination-pages or pagination-buttons.",
+  "aliases": [
+    "range-pager",
+    "table-pager",
+    "rows-shown",
+    "previous-next",
+    "records-range",
+    "1-5-of-10",
+    "table-pagination"
+  ],
+  "props": {
+    "page": { "type": "number", "description": "The page being shown, counted from 1." },
+    "size": { "type": "number", "description": "How many records a page holds." },
+    "total": { "type": "number", "description": "How many records there are." }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the navigation, such as \"Pages of orders\"."
+    },
+    "range": {
+      "shape": "with-blanks",
+      "required": true,
+      "purpose": "Which records are shown, such as \"{from}-{to} of {total}\". Its two ends come from the page-range helper."
+    },
+    "previous": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The name of the button to the page before. Only its symbol is drawn."
+    },
+    "next": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The name of the button to the page after. Only its symbol is drawn."
+    }
+  },
+  "events": { "change": { "page": "integer" } },
+  "print": "hidden",
+  "composition": [
+    {
+      "region": {
+        "kind": "navigation",
+        "label": "@text.label",
+        "children": [
+          {
+            "row": {
+              "align": "center",
+              "narrow": "keep",
+              "spread": "end",
+              "gap": 2,
+              "children": [
+                { "text": { "size": "small", "tone": "muted", "numbers": "tabular", "text": "@text.range" } },
+                {
+                  "list": {
+                    "look": "pages",
+                    "edges": "icon-only",
+                    "behaviours": ["hold-place"],
+                    "children": [
+                      {
+                        "icon": {
+                          "name": "back",
+                          "icontone": "disabled",
+                          "label": "@text.previous",
+                          "when": { "@props.page": "compare", "is": "at-most", "than": 1 }
+                        }
+                      },
+                      {
+                        "button": {
+                          "emphasis": "text",
+                          "label": "@text.previous",
+                          "when": { "@props.page": "compare", "is": "above", "than": 1 },
+                          "on press": {
+                            "raise": {
+                              "change": { "page": { "@props.page": "page-step", "by": -1, "count": "@props.total" } }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "button": {
+                          "emphasis": "text",
+                          "label": "@text.next",
+                          "when": {
+                            "@props.total": "compare",
+                            "is": "above",
+                            "than": {
+                              "@props.page": "page-range",
+                              "size": "@props.size",
+                              "total": "@props.total",
+                              "end": "last"
+                            }
+                          },
+                          "on press": {
+                            "raise": {
+                              "change": { "page": { "@props.page": "page-step", "by": 1, "count": "@props.total" } }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "icon": {
+                          "name": "next",
+                          "icontone": "disabled",
+                          "label": "@text.next",
+                          "when": {
+                            "@props.total": "compare",
+                            "is": "at-most",
+                            "than": {
+                              "@props.page": "page-range",
+                              "size": "@props.size",
+                              "total": "@props.total",
+                              "end": "last"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

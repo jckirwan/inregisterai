@@ -2,7 +2,7 @@
   "name": "stack",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Places blocks one under another. With surface it is drawn on a surface of its own, such as a dark side bar with inverse: words, links, lines, icons and buttons inside read on it, as in a drawer with the same surface. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. A brand with --wash-action-end runs that fill to a second colour, a gradient, as on a hero panel or the side of a sign-in page. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A main part inset beside a side bar is a stack with surface, round, padding and push last-down in a column with height screen and padding, as the blocks guide shows. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.",
+  "purpose": "Places blocks one under another. With surface it is drawn on a surface of its own, such as a dark side bar with inverse: words, links, lines, icons and buttons inside read on it, as in a drawer with the same surface. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. A brand with --wash-action-end runs that fill to a second colour, a gradient, as on a hero panel or the side of a sign-in page. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A main part inset beside a side bar is a stack with surface, round, padding and push last-down in a column with height screen and padding, as the blocks guide shows. Its shadow and its corner may be there only from a screen size up, such as shadow \"none lg:low\". A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.",
   "aliases": [
     "vstack",
     "column",
@@ -20,7 +20,8 @@
     "gradient-panel",
     "gradient",
     "inset-panel",
-    "sidebar-inset"
+    "sidebar-inset",
+    "panel-shadow"
   ],
   "targets": { "web": "../../packages/web/src/blocks/stack.ts" },
   "control": "self",
@@ -54,15 +55,16 @@
     "padding?": "scale:space per screen",
     "paddinginline?": "scale:space per screen",
     "paddingblock?": "scale:space per screen",
-    "paddingstart?": "scale:space",
-    "paddingend?": "scale:space",
+    "paddingstart?": "scale:space per screen",
+    "paddingend?": "scale:space per screen",
     "wash?": "scale:wash",
     "washwords?": {
       "type": "boolean",
-      "description": "With wash, words and everything else inside take the wash's words colour (--wash-warning-text for warning, and so on), as they do in a stack filled with the action wash, and what has a surface of its own, such as a field, a card or a main button, takes the fill and the words. A tone written inside is not drawn. Without it they keep the page's colours. The action and scrim washes always do this."
+      "description": "With wash, words and everything else inside take the wash's words colour (--wash-warning-text for warning, and so on), as they do in a stack filled with the action wash, and what has a surface of its own, such as a field, a card or a main button, takes the fill and the words. A tone written inside is not drawn. Without it they keep the page's colours. The action, solid and scrim washes always do this."
     },
     "surface?": "scale:surface",
-    "round?": "scale:radius"
+    "round?": "scale:radius per screen",
+    "shadow?": "scale:shadow per screen"
   },
   "slots": ["items"],
   "children": "free",

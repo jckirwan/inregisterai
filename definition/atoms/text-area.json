@@ -2,8 +2,8 @@
   "name": "text-area",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Several lines of typed input. It grows with what is typed.",
-  "aliases": ["textarea", "multiline-field"],
+  "purpose": "Several lines of typed input. It grows with what is typed. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as \"lede md:small\"; the check warns (IR535).",
+  "aliases": ["textarea", "multiline-field", "composer-field"],
   "targets": { "web": "../../packages/web/src/blocks/text-area.ts" },
   "control": "textarea",
   "props": {
@@ -20,11 +20,28 @@
     },
     "tap?": "scale:tap",
     "maxwidth?": "scale:maxwidth",
+    "size?": "scale:size per screen",
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does."
+    },
     "look?": {
-      "enum": ["outlined", "filled", "underlined"],
-      "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
+      "enum": ["outlined", "filled", "underlined", "bare"],
+      "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill while it is empty, and a line under it once it has words, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen."
     }
   },
+  "together": [
+    {
+      "if": "fullwidth",
+      "needs": "maxwidth",
+      "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
+    },
+    {
+      "if": { "look": "bare" },
+      "needs": "placeholder",
+      "why": "A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11)."
+    }
+  ],
   "events": { "change": { "value": "string" } },
   "text": {
     "placeholder": {

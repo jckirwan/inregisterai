@@ -14,10 +14,11 @@ const swaps = (fill: string, words: string): Readonly<Record<string, string>> =>
   '--ir-area-ring': `var(--rule-width) solid ${words}`,
   '--ir-area-words': words,
   '--color-disabled': words,
-  // The current item of a navigation follows the fill and its words.
+  // The current item of a navigation and the links beside it follow the fill and its words.
   '--nav-current-surface': 'initial',
   '--nav-current-text': 'initial',
   '--nav-current-mark': 'initial',
+  '--side-link-text': 'initial',
   '--ir-under': 'initial',
 });
 

@@ -473,7 +473,7 @@ Put `shortcut` on the button that does the thing. The keys press that button, so
 
 ### A side column of a set width
 
-`columns` with `proportions: "side:rest"` holds the first block at the brand's `--sidebar-width`, such as `20rem`, and gives the second the rest. Below the `split` screen size they are one column, the side one first.
+`columns` with `proportions: "side:rest"` holds the first block at the brand's `--side-column-width`, such as `20rem`, which is its `--sidebar-width` unless it says another, and gives the second the rest. Below the `split` screen size they are one column, the side one first. `rest:side` puts the side column last. `sidewidth` names another width for it, a step of the `maxwidth` scale such as `regular`, for a page whose side column is not as wide as its side bar. For a share of the room, `1:4` is a fifth beside four fifths.
 
 ```json
 { "columns": { "proportions": "side:rest", "split": "lg", "gap": 6, "children": [
@@ -499,6 +499,8 @@ A page ground, and on it one rounded panel that fills what is left beside the si
   ] } }
 ] } }
 ```
+
+A shadow under the panel is `"shadow": "low"` on it, a step of the brand's shadows. To float it only beside the side bar, write its corner, its shadow and the room round it by screen: `"round": "none lg:card"`, `"shadow": "none lg:low"` and, on the column, `"padding": "0 lg:2"`. For room that differs above, such as none under a bar on a wide screen, `"paddingstart": "2 lg:0"`. Write `padding` with the same screen size where both change: at a size only `padding` names, it wins.
 
 Below the `lg` screen size the side bar is not shown, and the panel takes the whole width. Put a `drawer` with the same links in the panel for those screens.
 
@@ -587,6 +589,9 @@ Two buttons that share one save, such as a star and a pass on one row, cannot bo
 ## A dense filter panel and a wide table
 
 - A group with a small title and no frame: `field-group` with `look: bare`. The title is the brand's small text size, so a brand with 12px small text draws it at 12px.
+- A field of a set width in a row, such as a 250px filter: `maxwidth` with `fullwidth`. Without `fullwidth` a field in a row is only as wide as what it holds.
+- A field with no edge, such as the box a message is written in inside a card: `text-area` with `look: bare` and a `placeholder`, in the `card` that has the edge. A small list of rows per page is a `select` with `look: bare`.
+- A sign-in code in six boxes: `{ "text-field": { "name": "code", "autocomplete": "one-time-code", "digits": true, "boxes": true, "minlength": 6, "maxlength": 6, "label": "#sign.code", "invalid": "#sign.sixDigits" } }`. It is one field, so a paste and a code the phone offers land whole. For the code as it is typed, add `live-value`.
 - Two short boxes side by side with only their example words: a `row` of `number-field`s with `maxwidth: tiny` (6rem) and a `placeholder`, each named by a `field-label` with `unseen`. A `text-field` takes `labelunseen`. For 32px boxes the brand sets `--field-height: 32px`; give `paddingblock: 1`, and with 14px words a `--field-border-width` of 1px.
 - A button of a set width, such as a search button in a bar or a button for a chosen value: a button that opens a box, given `maxwidth`, is that wide. On a `popover` or a `dialog`, set it as `trigger.maxwidth`. The brand sets each step: `short` is 11rem (176px), `narrow` 12rem and `regular` 20rem, and a brand that sets `--max-width-regular: 16rem` has 256px. There is no width in pixels on a use. With `arrow: none` it draws no arrow and keeps the width. On a button that opens nothing, `maxwidth` is only the widest it grows: in a row it is as wide as its words.
 - A search button with an icon, words and a key hint, of a set width: a `card` with `maxwidth` that holds a `row` (`narrow: keep`, `grow: second`) of an `icon`, a `button` with `cover` and `emphasis: text`, and a `key`. A press anywhere on the card, the key too, presses the button. In a `bar`, put the card in a `row` with `grow: first`, or it is only as wide as its words.
@@ -609,7 +614,16 @@ Two buttons that share one save, such as a star and a pass on one row, cannot bo
 - Content flush to a card's edges, such as a picture or a band of colour: `card` with `padding: 0`, which clips it to the card's corners. A `bare` card draws nothing, so it clips nothing (#373), unless it has a `shadow` step or a `react`. Round the picture itself there, with `round`.
 - An outside link beside a button: give both the same `density`. With words that wrap, `align: start`; `gap` is the room before its symbol.
 - A sorted plain table: `sortcolumn` and `direction` say `aria-sort` on that head. `rowheader` makes the first column head each row; `rowheadercolumn` names another column.
+- A bell with a number on its corner: `button` with `icon`, `iconframe`, `badgecount` and `badgelabel`, or `trigger.icon` and `trigger.iconframe` on a `popover` or a `menu` that has the count. The count covers a quarter of the icon at most, and a screen reader hears the name, the count and its words. `badgetone` colours it. Leave room for a long count at the reading end, such as a gap in a row.
+- A round icon that is a link to another site: `outside-link` with `look: button`, `icon` and `iconframe: square`. It is a circle where the brand's buttons are round, or with `round: round`. `button` takes the same two.
+- An arrow that is off at the end of a pager: `button` with `icon`, `iconframe` and `disabled`. Its `reason` takes no room: it is heard with the button and shown on focus, under a pointer or on a touch press.
+- A solid icon tile: `icon` with `framed` and `wash: solid` for the action colour, or `fill` for a data colour. The other washes are light tints.
 - A head that explains itself: a `row` holding the head's words and a `popover` with `trigger.iconframe`, `trigger.icon` and `trigger.emphasis: text`. It opens on a press, so keys and touch reach it. A `title` attribute does not, and a `tooltip` needs a pointer or keyboard focus.
+- A column of tick boxes, and a column of long names: `"widths": "fit regular rest", "cut": "2"` on the `table`. The tick boxes take only their own room. The names end in an ellipsis, and show in full in a note on hover, focus or a touch ([0118](decisions/0118-a-cut-cell-shows-its-words-when-reached.md)).
+- A table with a pager that says "1-5 of 10": the `pagination-range` recipe under it. Its line is a word of your own, such as `"orders.range": "{from}-{to} of {total}"`, in every language, its ends filled by the `page-range` helper.
+- A group of rows in a card that scrolls sideways on a phone: `scroll-box` with `look: bare`, `height: all` and a `contentwidth`, in a `card` with `padding: 0`. It has a name and takes focus, so the arrow keys move it. For facts in rows and columns use a `table`, which does this by itself.
+- A line down between the markers of a timeline: the `timeline` recipe, or `divider` with `direction: down` under each marker, in a `stack` with `align: center`, in a `row` with `align: stretch` and `narrow: keep`.
+- A muted note with a link in it: `rich-text` with `tone: muted`. The link keeps its line.
 - A table the page scrolls: `stickyheads` with `pagescroll`. From 48rem of width up, the page scrolls both ways and the heads stop under a sticky `bar`. The bar stays at the top but moves sideways with the page. Under 48rem the table scrolls in its own box, so the page reflows (WCAG 1.4.10). Nothing round the table may clip or scroll.
 
 ## Test a block

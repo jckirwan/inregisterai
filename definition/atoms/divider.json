@@ -2,8 +2,17 @@
   "name": "divider",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as \"or continue with\", place a divider, a text and a divider in a row with grow ends and narrow keep.",
-  "aliases": ["separator", "rule", "hr", "dashed-line"],
+  "purpose": "A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as \"or continue with\", place a divider, a text and a divider in a row with grow ends and narrow keep. With direction down it runs from top to bottom, such as the line between two markers of a timeline or between two parts of a row.",
+  "aliases": [
+    "separator",
+    "rule",
+    "hr",
+    "dashed-line",
+    "vertical-divider",
+    "vertical-line",
+    "timeline-line",
+    "connector"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/divider.ts" },
   "control": "hr",
   "props": {
@@ -12,6 +21,18 @@
     "line?": {
       "enum": ["solid", "dashed", "gradient"],
       "description": "How the line is drawn. Dashed is a solid line cut into dashes. Solid is the brand's line colour, or the tone when one is given. Gradient blends from the brand's rule gradient start colour to its end colour, and turns round in a language that reads the other way, and takes no tone. The default is solid."
+    },
+    "direction?": {
+      "enum": ["across", "down"],
+      "description": "Which way the line runs. Across is the default. Down runs from top to bottom: in a row with align stretch it is as tall as the row, and in a stack it takes the height left, in the middle. A screen reader skips a line that runs down, since what is beside it says what it parts."
     }
-  }
+  },
+  "together": [
+    { "if": { "direction": "down" }, "refuses": "length", "why": "A line that runs down is as tall as its place." },
+    {
+      "if": { "direction": "down" },
+      "refuses": { "line": "gradient" },
+      "why": "The gradient is drawn along a line that runs across."
+    }
+  ]
 }

@@ -17,6 +17,8 @@ const SHARED: Record<string, readonly string[]> = {
   // One bound on helpers: a card is held where it is written, a bind on a page where it is used (0084).
   IR324: ['helpers.ts', 'walk.ts'],
   IR501: ['brands.ts', 'scales.ts'],
+  // A line height is a plain number: the steps of the leading scale, and the brand's one for small words (0117).
+  IR516: ['brands.ts', 'scales.ts'],
   IR623: ['contract.ts', 'owners.ts'],
   IR655: ['contract.ts', 'session.ts'],
 };

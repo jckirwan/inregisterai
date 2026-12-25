@@ -2,7 +2,7 @@
   "name": "button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge.",
+  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon.",
   "aliases": [
     "btn",
     "large-button",
@@ -14,7 +14,10 @@
     "fixed-width-search-button",
     "search-button-with-key-hint",
     "grey-button",
-    "secondary-button"
+    "secondary-button",
+    "bell-with-a-count",
+    "icon-button-with-a-badge",
+    "round-icon-button"
   ],
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
@@ -61,8 +64,9 @@
     },
     "iconframe?": {
       "enum": ["square", "padded"],
-      "description": "Shows only the icon, in a frame of its own; the label stays as the name a screen reader says, and with no label nothing is drawn. square is at least the tap size each way with the second space step all round, as a close button is; with the text emphasis it is the bare symbol, with no fill and no edge, and under a pointer a wash of its own colour as strong as the brand's --symbol-hover-wash. padded is the tap height with room to the sides, as an icon button in a toolbar is, and less room at the compact density."
+      "description": "Shows only the icon, in a frame of its own; the label stays as the name a screen reader says, and with no label nothing is drawn. square is at least the tap size each way with the second space step all round, as a close button is; with the text emphasis it is the bare symbol, with no fill and no edge, and under a pointer a wash of its own colour as strong as the brand's --symbol-hover-wash. padded is the tap height with room to the sides, as an icon button in a toolbar is, and less room at the compact density. Disabled, its reason is not drawn beside it: it is heard with the button, and shown in a box on focus, under a resting pointer or on a touch press."
     },
+    "round?": "scale:radius",
     "move?": {
       "enum": ["up", "down"],
       "description": "Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. The reorder behaviour listens for it. Give icon or move, not both."
@@ -83,7 +87,7 @@
     },
     "disabled?": {
       "type": "boolean",
-      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself. For a pager's arrows on the first and last page, use the pagination recipe with keepends, which needs no reason."
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason: beside it, or for a button drawn as its icon alone, such as a pager's end arrow, in a box shown on focus, under a pointer or on a touch press. Not for a save under way: while the action a press runs is running, the button waits by itself. For a pager's arrows on the first and last page, use the pagination recipe with keepends, which needs no reason."
     },
     "dashed?": {
       "type": "boolean",
@@ -95,7 +99,7 @@
     },
     "badgecount?": {
       "type": "number",
-      "description": "A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as \"Columns, 2 hidden\". With 0 nothing is shown. It looks as a badge does; badgetone gives the count alone a step of the washes, such as danger for a red count, so a status badge keeps the brand's look."
+      "description": "A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as \"Columns, 2 hidden\". With 0 nothing is shown. With iconframe it sits over the corner of the icon and covers a quarter of it at most. It looks as a badge does; badgetone gives the count alone a step of the washes, such as danger for a red count, so a status badge keeps the brand's look."
     },
     "badgetone?": "scale:wash",
     "tap?": "scale:tap",
@@ -130,7 +134,11 @@
     { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
     { "if": "badgetone", "needs": "badgecount", "why": "It colours a count, so there must be one." },
     { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },
-    { "if": "badgecount", "refuses": "iconframe", "why": "A button drawn as its icon alone has no room for a count." },
+    {
+      "if": "round",
+      "needs": "iconframe",
+      "why": "It shapes the frame of an icon alone. Other buttons take the brand's own corners."
+    },
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
     { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." },
     { "if": "move", "needs": "iconframe", "why": "The move symbol is drawn alone, so it needs a frame to sit in." },
@@ -240,7 +248,7 @@
     "reason": {
       "shape": "plain",
       "required": false,
-      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+      "purpose": "Why the control is disabled. Read out with it, and shown beside it, or on focus, hover or a touch press when only its icon is drawn."
     }
   },
   "events": { "press": { "type": "object", "properties": {}, "required": [] } },

@@ -1,29 +1,71 @@
-import { childLists, isBind } from '@inregister/definition';
+import { childLists, isBind, resolveToken, stepSetting } from '@inregister/definition';
 import type { CompositionNode, Definition, Floor } from '@inregister/definition';
+import { problemList, warning } from './problem.ts';
+import type { Problem } from './problem.ts';
+import { leastPixels } from './scales.ts';
 import { allCards } from './walk.ts';
 
 /**
  * A field drawn in a look of its own (its `look` setting) is held to the floors a field is held to. Filled takes the brand's
- * `--field-filled-surface`; outlined and underlined stand on the page. A brand is held only to the looks a page asks for.
+ * `--field-filled-surface`; outlined, underlined and bare stand on the page. A brand is held only to the looks a page asks for.
  */
 const FIELDS: readonly string[] = ['text-field', 'text-area', 'number-field', 'date-field', 'time-field', 'select'];
 
-const SURFACES: Readonly<Record<string, string>> = { filled: '--field-filled-surface', outlined: '--color-surface', underlined: '--color-surface' };
+const SURFACES: Readonly<Record<string, string>> = { filled: '--field-filled-surface', outlined: '--color-surface', underlined: '--color-surface', bare: '--color-surface' };
+
+/** Every field a card or a page draws, with the file it is in. */
+function* fieldsUsed(definition: Definition): Generator<{ readonly node: CompositionNode; readonly card: string; readonly file: string }> {
+  for (const card of allCards(definition)) {
+    const left = [...(card.composition ?? [])];
+    for (let node = left.pop(); node !== undefined; node = left.pop()) {
+      if (node.use !== undefined && FIELDS.includes(node.use)) yield { node, card: card.name, file: card.file };
+      for (const [, children] of childLists(node)) left.push(...children);
+    }
+  }
+}
+
+/** Everything a floor asks for, without the words of why. */
+const pairOf = ({ why: _why, ...asks }: Floor): string => JSON.stringify(Object.entries(asks).sort(([a], [b]) => a.localeCompare(b)));
 
 export function fieldLookFloors(definition: Definition): readonly Floor[] {
   const asked = new Set<string>();
-  const visit = (nodes: readonly CompositionNode[]): void => {
-    for (const node of nodes) {
-      const look: unknown = node.use !== undefined && FIELDS.includes(node.use) ? node.props?.['look'] : undefined;
-      // A look taken from a value may be any of them.
-      for (const one of isBind(look) ? Object.keys(SURFACES) : [look]) {
-        const surface = typeof one === 'string' ? SURFACES[one] : undefined;
-        if (surface !== undefined) asked.add(surface);
-      }
-      for (const [, children] of childLists(node)) visit(children);
+  for (const { node } of fieldsUsed(definition)) {
+    const look: unknown = node.props?.['look'];
+    // A look taken from a value may be any of them.
+    for (const one of isBind(look) ? Object.keys(SURFACES) : [look]) {
+      const surface = typeof one === 'string' && Object.hasOwn(SURFACES, one) ? SURFACES[one] : undefined;
+      if (surface !== undefined) asked.add(surface);
     }
-  };
-  for (const card of allCards(definition)) visit(card.composition ?? []);
+  }
   const fields = definition.floors.filter(floor => floor.on === '--field-surface');
-  return [...asked].flatMap(surface => fields.map(floor => ({ ...floor, on: surface })));
+  // A pair the brand is held to on that surface anyway is not said twice.
+  const held = new Set(definition.floors.map(pairOf));
+  return [...asked].flatMap(surface => fields.map(floor => ({ ...floor, on: surface })).filter(floor => !held.has(pairOf(floor))));
+}
+
+/** Under this an iPhone zooms the page in when a person enters the field, and does not zoom back. */
+const ZOOMS_UNDER = 16;
+
+/** IR535 (warning): a field's own `size` is under 16px on the smallest screen. A field that names no size is the brand's body size, and is not told of. */
+export function fieldZoom(definition: Definition): Problem[] {
+  const out = problemList();
+  const scale = definition.scales['size'];
+  if (scale === undefined) return out;
+  for (const { node, card, file } of fieldsUsed(definition)) {
+    const size: unknown = node.props?.['size'];
+    const step = typeof size === 'string' ? size.trim().split(/\s+/)[0] : undefined;
+    const known = scale.steps.find(one => String(one) === step);
+    if (known === undefined) continue;
+    const setting = stepSetting(scale, known);
+    const small = Object.entries(definition.brands).flatMap(([id, tokens]) => {
+      const value = resolveToken(setting, tokens, definition.sharedTokens);
+      const pixels = value === undefined ? undefined : leastPixels(value);
+      return pixels !== undefined && pixels < ZOOMS_UNDER ? [`${pixels}px in brand "${id}"`] : [];
+    });
+    if (small.length === 0) continue;
+    out.push(
+      warning('IR535', `"${card}" draws the words of a "${node.use}" at "${step}" on a phone (${small.join(', ')}), under ${ZOOMS_UNDER}px. An iPhone zooms the page in when a person enters such a field.`, file, `Give it a step of ${ZOOMS_UNDER}px or more on the smallest screen and the smaller one from a size up, such as "lede md:${step}", or leave it if the zoom is meant.`),
+    );
+  }
+  return out;
 }

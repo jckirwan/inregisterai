@@ -1,0 +1,9 @@
+{
+  "story": "An AI tool gave the current page of a pager a dark fill and dark words of its own, so its number could not be read.",
+  "brands": {
+    "a": {
+      "--pages-current-surface": "#101418",
+      "--pages-current-text": "#222222"
+    }
+  }
+}

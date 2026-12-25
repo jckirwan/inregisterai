@@ -15,9 +15,13 @@
       "description": "The words in the field to start with. New words given later go in the field when they change."
     },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
+    "autoselect?": {
+      "type": "boolean",
+      "description": "With true the first choice that fits is active while the person types, so Enter takes it without an arrow key, and a screen reader says it. Left out, Enter takes only a choice the arrow keys reached."
+    },
     "tap?": "scale:tap",
     "paddingblock?": "scale:space",
-    "size?": "scale:size"
+    "size?": "scale:size per screen"
   },
   "text": {
     "label": {
@@ -83,6 +87,7 @@
                 {
                   "active-descendant": {
                     "field": "@handle.field",
+                    "autoselect": "@props.autoselect",
                     "open": { "@local.count": "match", "to": 0, "then": false, "else": "@local.open" }
                   }
                 },

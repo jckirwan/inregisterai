@@ -211,6 +211,22 @@ const nonText = () => {
         for (const e of document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select')) {
           if (!__vis(e) || e.disabled) continue;
           const s = getComputedStyle(e); const parent = __bg(e.parentElement);
+          // A code in boxes (0117) is one field over the boxes it is written in, so each box is what a person sees.
+          const code = e.closest('[data-ir-code]');
+          if (code !== null) {
+            const boxes = [...code.querySelectorAll(':scope > span')];
+            const least = Math.min(...boxes.map((box) => __edge(box, parent)));
+            if (boxes.length === 0 || least < 3) bad.push({ sel: __sel(e), what: 'box of a code (border vs surface)', ratio: boxes.length === 0 ? 0 : +least.toFixed(2) });
+            continue;
+          }
+          // A field with no edge (0117) is known by its placeholder while it is empty, which is held as words are (4.5). With words in it, it has a line and is measured as any field.
+          if (e.closest('[look=bare]') !== null && e.matches(':placeholder-shown') && e.placeholder.trim() !== '') {
+            const hint = getComputedStyle(e, '::placeholder');
+            const ink = __rgba(hint.color); ink[3] *= Number(hint.opacity);
+            const seen = __cr(__over(ink, parent), parent);
+            if (seen < 4.5) bad.push({ sel: __sel(e), what: 'placeholder of a field with no edge', ratio: +seen.toFixed(2) });
+            continue;
+          }
           const border = __edge(e, parent);
           const fill = __cr(__over(__rgba(s.backgroundColor), parent), parent);
           if (Math.max(border, fill) < 3) bad.push({ sel: __sel(e), what: 'field boundary (border/fill vs surface)', ratio: +Math.max(border, fill).toFixed(2), border: +border.toFixed(2), fill: +fill.toFixed(2) });
@@ -832,7 +848,8 @@ if (runs('layout')) {
         const seen = await page.evaluate(() => [...document.querySelectorAll('[data-ir-page] :is(ir-text-field, ir-number-field, ir-text-area, ir-select, ir-date-field, ir-time-field, ir-file-field, ir-colour-field, ir-slider)')].map((block) => {
           const control = block.querySelector('input, select, textarea');
           if (!control) return null;
-          const own = control.getBoundingClientRect();
+          // The input of a code in boxes is a digit wider than its boxes, which cut it off, so the row of boxes is what is drawn.
+          const own = (control.closest('[data-ir-code]') ?? control).getBoundingClientRect();
           const room = block.parentElement.getBoundingClientRect();
           return { block: block.localName, left: own.left, right: own.right, roomLeft: room.left, roomRight: room.right, appearance: getComputedStyle(control).webkitAppearance || getComputedStyle(control).appearance };
         }).filter((one) => one !== null));
@@ -1521,7 +1538,7 @@ if (runs('live')) {
       return { still: true, out: list.map((s) => found.get(s.name)), count: parts[0].count };
     };
     const sweepOn = (page, list) => page.evaluate(([brand, list]) => {
-      const PROPS = ['color', 'rotate', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-left-radius', 'border-bottom-right-radius', 'box-shadow', 'outline-color', 'outline-width', 'outline-offset', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'letter-spacing', 'line-height', 'text-transform', 'text-decoration-color', 'text-decoration-thickness', 'text-underline-offset', 'padding-top', 'padding-left', 'row-gap', 'column-gap', 'width', 'height', 'min-height', 'max-width', 'max-height', 'inset-block-start', 'transition-duration', 'transition-timing-function', 'animation-duration', 'animation-timing-function', 'color-scheme', 'accent-color', 'opacity', 'fill', 'stroke', 'backdrop-filter', 'filter', 'translate', 'scale', 'aspect-ratio', 'display', 'caret-color', 'scrollbar-color', 'mask-image', 'grid-template-columns', 'flex-basis', 'min-width', 'stroke-width', 'mask-size', '-webkit-mask-size', 'mask-position', 'border-image-source', 'background-size', 'background-position', '-webkit-text-fill-color', 'font-variant-numeric', 'vertical-align'];
+      const PROPS = ['color', 'rotate', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-left-radius', 'border-bottom-right-radius', 'box-shadow', 'outline-color', 'outline-width', 'outline-offset', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'letter-spacing', 'line-height', 'text-transform', 'text-decoration-color', 'text-decoration-thickness', 'text-underline-offset', 'padding-top', 'padding-left', 'row-gap', 'column-gap', 'width', 'height', 'min-height', 'max-width', 'max-height', 'inset-block-start', 'transition-duration', 'transition-timing-function', 'animation-duration', 'animation-timing-function', 'color-scheme', 'accent-color', 'opacity', 'fill', 'stroke', 'backdrop-filter', 'filter', 'translate', 'scale', 'aspect-ratio', 'display', 'caret-color', 'scrollbar-color', 'mask-image', 'grid-template-columns', 'flex-basis', 'min-width', 'stroke-width', 'mask-size', '-webkit-mask-size', 'mask-position', 'border-image-source', 'background-size', 'background-position', '-webkit-text-fill-color', 'font-variant-numeric', 'vertical-align', 'text-wrap'];
       const host = document.querySelector(`[data-brand="${brand}"]`);
       const all = [host, ...host.querySelectorAll('*')];
       const read = (e, pseudo) => { const s = getComputedStyle(e, pseudo); return PROPS.map((p) => s.getPropertyValue(p)).join('|'); };

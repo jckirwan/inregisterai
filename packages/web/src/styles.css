@@ -160,6 +160,21 @@
   letter-spacing: var(--button-tracking);
 }
 
+/*
+ * Quiet words: every paragraph in the muted colour at normal line height, but one whose text or rich-text names its own leading or
+ * tone (375). `:where` keeps the rule as strong as it was.
+ * It looks for the settings of the two atoms above a paragraph, never for a class: a class looked for there has the browser style
+ * everything inside a block anew each time any class on it changes.
+ */
+@utility ir-quiet-words {
+  & p:where(:not([class*='ir-leading-'], ir-text[leading] *, ir-rich-text[leading] *)) {
+    line-height: var(--leading-normal);
+  }
+  & p:where(:not([class*='ir-tone-'])) {
+    color: var(--color-muted);
+  }
+}
+
 @utility ir-type-badge {
   font-style: var(--badge-style);
 }
@@ -288,6 +303,7 @@
   --ir-was-table-head-line: var(--table-head-line);
   --ir-was-tab-selected-surface: var(--tab-selected-surface);
   --ir-was-pages-current-surface: var(--pages-current-surface);
+  --ir-was-pages-current-text: var(--pages-current-text);
   & > * {
     --color-text: var(--chosen-text, var(--ir-was-color-text));
     --color-muted: var(--chosen-text, var(--ir-was-color-muted));
@@ -316,6 +332,7 @@
     --table-head-line: var(--chosen-text, var(--ir-was-table-head-line));
     --tab-selected-surface: var(--ir-chosen-fill, var(--ir-was-tab-selected-surface));
     --pages-current-surface: var(--ir-chosen-fill, var(--ir-was-pages-current-surface));
+    --pages-current-text: var(--chosen-text, var(--ir-was-pages-current-text));
   }
 }
 
@@ -592,14 +609,15 @@
 
 /*
  * The chosen tab's words keep their colour under a pointer and the keyboard. On a fill of its own (`--tab-selected-surface`)
- * its ring takes the words' colour too: the mix is of none of the fill, so it is nothing while the fill is unset.
+ * its ring takes the words' colour too: the mix is of none of the fill, so it is nothing while the fill is unset. An underlined
+ * row names a fill and words of its own first (0116), which the brand stylesheet hands it.
  */
 @utility ir-tab-chosen {
-  background-color: var(--tab-selected-surface, var(--ir-tab-fill, transparent));
-  --ir-tab-ring: color-mix(in srgb, var(--tab-selected-surface) 0%, var(--tab-selected-text));
-  &:hover,
-  &:focus-visible {
-    color: var(--tab-selected-text);
+  --ir-tab-own: var(--ir-tab-line-fill, var(--tab-selected-surface));
+  background-color: var(--ir-tab-own, var(--ir-tab-fill, transparent));
+  --ir-tab-ring: color-mix(in srgb, var(--ir-tab-own) 0%, var(--ir-tab-words, var(--tab-selected-text)));
+  &[aria-selected] {
+    color: var(--ir-tab-words, var(--tab-selected-text));
   }
   &:focus-visible {
     outline-color: var(--ir-tab-ring, var(--color-text));
@@ -622,8 +640,8 @@
 
 /* A line between two sections. */
 @utility ir-rule {
-  border: 0;
-  border-block-start: var(--rule-width) solid var(--color-line);
+  border: 0 solid var(--color-line);
+  border-block-start-width: var(--rule-width);
 }
 
 /*
@@ -696,19 +714,19 @@
 
 /* A line between two sections in a step of the brand's tones: the tone's class sets the colour, and the line is drawn in it. */
 @utility ir-rule-tone {
-  border: 0;
-  border-block-start: var(--rule-width) solid currentColor;
+  border: 0 solid currentColor;
+  border-block-start-width: var(--rule-width);
 }
 
 /* The same two lines cut into dashes (0101). */
 @utility ir-rule-dashed {
-  border: 0;
-  border-block-start: var(--rule-width) dashed var(--color-line);
+  border: 0 dashed var(--color-line);
+  border-block-start-width: var(--rule-width);
 }
 
 @utility ir-rule-tone-dashed {
-  border: 0;
-  border-block-start: var(--rule-width) dashed currentColor;
+  border: 0 dashed currentColor;
+  border-block-start-width: var(--rule-width);
 }
 
 /*
@@ -870,11 +888,11 @@
 @utility ir-pick-card {
   border: var(--tier-border-width) solid var(--color-line);
   border-radius: var(--radius-card);
-  padding: var(--space-3);
+  padding: var(--ir-pick-room, var(--space-3));
   &:has(input:checked) {
     border-width: calc(var(--tier-border-width) * 2 + 1px);
     border-color: var(--chosen-line, var(--pick-line));
-    padding: calc(var(--space-3) - var(--tier-border-width) - 1px);
+    padding: calc(var(--ir-pick-room, var(--space-3)) - var(--tier-border-width) - 1px);
     font-weight: var(--chosen-weight, 700);
   }
   &:has(input:focus-visible) {
@@ -1408,6 +1426,35 @@ input[type='range'][data-ir-disabled] {
   background-color: transparent;
 }
 
+/*
+ * A one-time code in boxes (0117): one input laid over a row of empty boxes. Each digit has a box and the gap after it for its
+ * room, so the letter spacing is that room less the digit. The input is one box longer than the row, so the last digit's room
+ * never makes it scroll. The boxes get narrower where the row does. The block sets the widths, which follow how many boxes there are.
+ */
+[data-ir-code] {
+  overflow: clip;
+  > input {
+    padding-left: calc((var(--ir-pitch) - var(--space-2) - 1ch) / 2);
+    letter-spacing: calc(var(--ir-pitch) - 1ch);
+    /* Forced colours put a plate behind words, which would cover the sides of the boxes. The words keep the person's own colour. */
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+      color: FieldText;
+    }
+  }
+  &:has(> [aria-invalid='true']) > span {
+    border-color: var(--color-danger);
+  }
+}
+
+/*
+ * A bare field shows it is a field by its placeholder (0117). Once that has gone, a line under what was typed does, on a touch
+ * screen too. It is a shadow, so nothing moves and a brand with no edge has it. In forced colours the whole edge shows.
+ */
+[look='bare'] > :is(input, textarea, [data-ir-field-box]):not(:placeholder-shown, :has(:placeholder-shown)) {
+  box-shadow: inset 0 calc(-1 * var(--rule-width)) var(--color-line-strong);
+}
+
 /* The mark on a required field's label, when the brand has one (`--required-mark`). Its span is hidden from a screen reader. */
 [data-ir-required]::after {
   content: var(--ir-required-mark, none);
@@ -1582,10 +1629,13 @@ input[type='range'][data-ir-disabled] {
   }
 }
 
-/* The links down the side of a page: full rows. Their height, size and colour are theirs to set, so `region` gives those. */
+/* The links down the side of a page: full rows. Their height and size are theirs to set, so `region` gives those. */
 @utility ir-side-links {
+  & :where(:not([tone], [look='button'])) > a {
+    color: var(--side-link-text, var(--color-text));
+  }
   & :where(:not([look='button'])) > a {
-    @apply ir:relative ir:flex ir:w-full ir:items-center ir:rounded-ir-control ir:px-(--side-item-room) ir:no-underline;
+    @apply ir:relative ir:flex ir:w-full ir:items-center ir:rounded-ir-control ir:gap-(--side-item-gap) ir:px-(--side-item-room) ir:no-underline;
     &:hover,
     &:focus-visible {
       @apply ir:bg-ir-highlight;
@@ -1620,6 +1670,71 @@ input[type='range'][data-ir-disabled] {
     height: 1lh;
     align-items: center;
   }
+}
+
+/*
+ * The words of a column head with no size of their own take the brand's head size (issue 375), or are as they were with none. A
+ * muted head is small, and gives its colour to words and links with no tone of their own (issue 352).
+ */
+@utility ir-head-size {
+  & :is(ir-text:not([size]) p, ir-rich-text:not([size])) {
+    font-size: var(--table-head-size, var(--ir-head-words, var(--text-body)));
+  }
+}
+
+@utility ir-head-muted {
+  --ir-head-words: var(--text-small);
+  & :is(ir-text:not([tone]) p, ir-rich-text:not([tone]), ir-rich-text:not([tone]) a) {
+    color: inherit;
+  }
+}
+
+/*
+ * A cell whose words are one line cut with an ellipsis (0118). Asking for no width of its own, it never widens its column. A link
+ * is whole on a touch screen, where a touch follows it, and everything is whole on paper.
+ */
+@utility ir-cut {
+  max-width: 0;
+  overflow-wrap: anywhere;
+  @media screen {
+    & p {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  @media screen and (hover: hover) {
+    & :is(ir-link, ir-outside-link) {
+      display: block;
+    }
+    & :is(ir-link, ir-outside-link) a {
+      display: block;
+      align-content: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+/*
+ * A divider from top to bottom: its line is a side edge in place of a top one. In a row it is as tall as the row, and in a stack
+ * it takes the height left, in the middle. The writing direction is never turned for this: a site's CSS minifier may write
+ * `border-block-start` as `border-top`, which is the same line only while words run across.
+ */
+@utility ir-down {
+  & > hr {
+    border-width: 0 0 0 var(--rule-width);
+  }
+  ir-stack > & {
+    flex: 1;
+    align-self: center;
+  }
+}
+
+/* One column at least as wide as `--ir-content-width`, a step of the frame scale, for a box that scrolls sideways. */
+@utility ir-content-wide {
+  grid-template-columns: minmax(var(--ir-content-width), 1fr);
 }
 
 @utility ir-push-last {
@@ -1963,6 +2078,14 @@ html {
 }
 
 /*
+ * A box that holds nothing but a person's picture is as wide as the picture, so what follows it in a tight row starts after it (375).
+ * A picture never shrinks. A box with words in it still does, so long words wrap and stay in the row.
+ */
+ir-row > ir-stack.ir\:flex:has(> ir-avatar):not(:has(> :not(ir-avatar, ir-spacer, ir-divider))) {
+  flex-shrink: 0;
+}
+
+/*
  * A card is the group its parts react to. A link in it may cover the whole card (ir-cover), so a press anywhere follows it.
  * Every other control in the card is lifted above the cover, so it can still be pressed on its own.
  */
@@ -2055,7 +2178,7 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
     border-color: var(--pages-current-edge);
     background-color: var(--pages-current-surface);
     font-weight: var(--pages-current-weight);
-    color: var(--color-text);
+    color: var(--pages-current-text, var(--color-text));
   }
 }
 
@@ -2150,6 +2273,12 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   background-image: linear-gradient(to right, var(--rule-gradient-start), var(--rule-gradient-end));
   &:dir(rtl) {
     scale: -1 1;
+  }
+  .ir\:ir-down > & {
+    border: 0;
+    block-size: 100%;
+    inline-size: var(--rule-width);
+    background-image: linear-gradient(var(--rule-gradient-start), var(--rule-gradient-end));
   }
 }
 

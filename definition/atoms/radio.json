@@ -32,15 +32,21 @@
     },
     "look?": {
       "enum": ["none", "card"],
-      "description": "With card the radio is a card: what is in content sits above the label, the dot is not drawn, and the chosen card has a thicker edge in the picking colour and heavier words, so it does not rest on colour. It is still a radio, read out and moved with the arrow keys. The default is none."
+      "description": "With card the radio is a card: what is in content sits above the label, the dot is not drawn, and the chosen card has a thicker edge in the picking colour and heavier words, so it does not rest on colour. It is still a radio, read out and moved with the arrow keys. padding is the room inside it, a step of the space scale, never less than its chosen edge takes; left out, step 3. The default is none."
     },
+    "padding?": "scale:space",
     "drawn?": {
       "type": "boolean",
       "description": "Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's."
     }
   },
   "together": [
-    { "if": { "look": "card" }, "refuses": "drawn", "why": "A card draws no dot, so there is no box to draw." }
+    { "if": { "look": "card" }, "refuses": "drawn", "why": "A card draws no dot, so there is no box to draw." },
+    {
+      "if": "padding",
+      "needs": { "look": "card" },
+      "why": "The padding is the room inside a card, and only a radio drawn as a card has one."
+    }
   ],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the choice. Pressing the words chooses it too." },

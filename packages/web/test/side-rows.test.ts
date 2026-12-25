@@ -80,6 +80,15 @@ const link = (label: string, props: Record<string, unknown> = {}, text: Record<s
 /** A side bar beside the page's words, which is how it is narrow or wide. */
 const beside = (side: unknown) => [use('row', { narrow: 'keep', grow: 'last' }, {}, { items: [side, words('main')] })];
 
+test('a list column beside a side bar has a width of its own, the side bar\'s until the brand says another', async () => {
+  const page = await open([use('row', { narrow: 'keep', grow: 'last' }, {}, { items: [use('stack', { look: 'side' }, {}, { items: [link('a')] }), use('columns', { proportions: 'side:rest', gap: 0 }, {}, { items: [words('list'), words('picked')] })] })], {}, 1400);
+  const widths = async () => [(await box(page, 'ir-stack')).width, (await box(page, 'ir-columns > ir-text')).width];
+  expect(await widths()).toEqual([256, 256]);
+  await page.addStyleTag({ content: '[data-brand]{--side-column-width:20rem}' });
+  expect(await widths()).toEqual([256, 320]);
+  await page.close();
+});
+
 describe('a rail', () => {
   const stack = (look: string, items: unknown[]) => use('stack', { look }, {}, { items });
   const alone = [link('a', { icon: 'menu', iconalone: true }), link('b', { icon: 'menu', iconalone: true })];
@@ -218,6 +227,72 @@ describe('the current item of a side navigation', () => {
     expect(await weights()).toEqual(['600', '400']);
     await page.addStyleTag({ content: '[data-brand]{--nav-current-weight:400}' });
     expect(await weights()).toEqual(['400', '400']);
+    await page.close();
+  });
+});
+
+describe('the mark of the current item in a dark side navigation (0114)', () => {
+  const pages = use('region', { kind: 'navigation', look: 'side' }, { label: 'Pages' }, { body: [link('Here', { to: '/' }), link('there')] });
+  test.each(['side', 'rail'])('in a %s it is the words\' colour until the brand says another, and a light side beside it is left alone', async look => {
+    const inside = look === 'rail' ? link('Here', { to: '/', icon: 'menu', iconalone: true }) : pages;
+    const page = await open([use('stack', { look, surface: 'inverse' }, {}, { items: [inside] }), use('stack', { look }, {}, { items: [inside] })]);
+    const marks = (): Promise<string[]> => page.$$eval('a[aria-current=page]', all => all.map(element => getComputedStyle(element).boxShadow));
+    const words = await page.$eval('a[aria-current=page]', element => getComputedStyle(element).color);
+    const [dark, light] = await marks();
+    expect(dark).toBe(`${words} 3px 0px 0px 0px inset`);
+    await page.addStyleTag({ content: '[data-brand]{--inverse-nav-current-mark:rgb(255, 180, 0)}' });
+    expect(await marks()).toEqual(['rgb(255, 180, 0) 3px 0px 0px 0px inset', light!]);
+    await page.close();
+  });
+});
+
+describe('the room between an icon and its words in a side navigation', () => {
+  test('is step 2 of the space scale, unless the brand says another, and a link anywhere else keeps its own', async () => {
+    const one = link('there', { icon: 'menu' });
+    const page = await open([use('region', { kind: 'navigation', look: 'side' }, { label: 'Pages' }, { body: [one] }), one]);
+    const gaps = (): Promise<number[]> => page.$$eval('ir-link a', all => all.map(a => Math.round(a.lastElementChild!.getBoundingClientRect().left - a.querySelector('[data-ir-icon]')!.getBoundingClientRect().right)));
+    expect(await gaps()).toEqual([8, 8]);
+    await page.addStyleTag({ content: '[data-brand]{--side-item-gap:14px}' });
+    expect(await gaps()).toEqual([14, 8]);
+    await page.close();
+  });
+});
+
+describe('the colour of the links of a side navigation at rest', () => {
+  const pages = use('region', { kind: 'navigation', look: 'side' }, { label: 'Pages' }, { body: [link('Here', { to: '/' }), link('there'), link('quiet', { tone: 'muted' })] });
+  test('is the words\' colour until the brand says another, on a light and on a dark side, and not for a link with a tone', async () => {
+    const page = await open([use('stack', { look: 'side' }, {}, { items: [pages] }), use('stack', { look: 'side', surface: 'inverse' }, {}, { items: [pages] }), use('stack', { wash: 'action' }, {}, { items: [pages] })]);
+    const colours = (): Promise<string[]> => page.$$eval('ir-link a', all => all.map(a => getComputedStyle(a).color));
+    const before = await colours();
+    for (const at of [0, 3, 6]) expect(before[at + 1]).toBe(before[at]!);
+    await page.addStyleTag({ content: '[data-brand]{--side-link-text:rgb(70, 80, 90);--inverse-side-link-text:rgb(200, 210, 220)}' });
+    expect(await colours()).toEqual(before.map((was, at) => (at === 1 ? 'rgb(70, 80, 90)' : at === 4 ? 'rgb(200, 210, 220)' : was)));
+    // Under a pointer it takes the words' colour.
+    for (const at of [1, 4]) {
+      await page.locator('ir-link a').nth(at).hover();
+      await page.waitForTimeout(300);
+      expect((await colours())[at]).toBe(before[at]!);
+    }
+    await page.close();
+  });
+});
+
+describe('links to the page being shown', () => {
+  test('in the bar look the current one has a line under it in the action colour, on a light and a dark bar', async () => {
+    const nav = use('region', { kind: 'navigation', look: 'bar' }, { label: 'Pages' }, { body: [use('row', {}, {}, { items: [link('Here', { to: '/' }), link('there')] })] });
+    const page = await open([use('bar', {}, {}, { body: [use('row', { narrow: 'keep' }, {}, { items: [nav] })] }), use('stack', {}, {}, { items: [use('bar', { surface: 'inverse' }, {}, { body: [use('row', { narrow: 'keep' }, {}, { items: [nav] })] })] })]);
+    const lines = await page.$$eval('ir-link a', all => all.map(a => { const after = getComputedStyle(a, '::after'); const probe = document.createElement('i'); probe.style.color = 'var(--color-action)'; a.append(probe); const action = getComputedStyle(probe).color; probe.remove(); return { drawn: after.content !== 'none', height: after.height, bottom: after.bottom, action: after.backgroundColor === action }; }));
+    const line = { drawn: true, height: '2px', bottom: '0px', action: true };
+    expect(lines.map(one => (one.drawn ? one : false))).toEqual([line, false, line, false]);
+    await page.close();
+  });
+
+  test('one that covers its card keeps a tone it names, and is muted with none', async () => {
+    const card = (props: Record<string, unknown>) => use('card', {}, {}, { body: [link('Here', { to: '/', cover: true, ...props })] });
+    const page = await open([words('ink'), use('text', { tone: 'muted' }, { text: 'muted' }), card({ tone: 'text' }), card({}), link('Plain', { to: '/', tone: 'text' })]);
+    const [ink, muted] = await page.$$eval('ir-text > *', all => all.map(one => getComputedStyle(one).color));
+    expect(ink).not.toBe(muted);
+    expect(await page.$$eval('ir-link a', all => all.map(a => [a.getAttribute('aria-current'), getComputedStyle(a).color]))).toEqual([['page', ink!], ['page', muted!], ['page', muted!]]);
     await page.close();
   });
 });

@@ -13,7 +13,8 @@ const REACHES = ['tap', 'words'] as const;
 /**
  * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `iconalone`, `currenticon`, `badgecount`, `badgeplace`, `badgetone`, `cover`, `cardhover` and `opens`. Text slots: `label`, `badgelabel`, `newwindowlabel`.
  *
- * With `cover` the link lays an empty layer over the card it sits in, so a press anywhere on the card follows it. The link
+ * With `cover` the link lays an empty layer over the card it sits in, so a press anywhere on the card follows it. With a `tone`
+ * of its own too, it keeps that tone when it goes to the page being shown, since its words are the card's. The link
  * keeps its own words and focus ring, and the card lifts every other control above the layer. With `cardhover` it reacts
  * when its card is hovered or has focus inside it.
  *
@@ -114,7 +115,7 @@ export class IrLink extends IrBlock {
     const said = this.getAttribute('badgelabel') ?? '';
     const counted = count !== 0 && said !== '';
     const atEnd = counted && this.choice('badgeplace', ['end', 'words'] as const, 'end') === 'end';
-    link.className = `ir:ir-focus ${atEnd ? 'ir:flex' : 'ir:inline-flex'} ${alone ? 'ir:min-w-ir-tap ir:justify-center' : ''} ${short ? '' : 'ir:min-h-ir-tap'} ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ir:underline ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
+    link.className = `ir:ir-focus ${atEnd ? 'ir:flex' : 'ir:inline-flex'} ${alone ? 'ir:min-w-ir-tap ir:justify-center' : ''} ${short ? '' : 'ir:min-h-ir-tap'} ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ir:underline ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset) ${this.flag('cover') && this.scaleStep('tone', '') !== '' ? '' : 'ir:aria-[current=page]:text-ir-muted'} ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
     // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));
     if (alone) words.find((part): part is HTMLSpanElement => part.textContent === this.getAttribute('label'))?.classList.add('ir:sr-only');

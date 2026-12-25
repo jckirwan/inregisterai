@@ -53,6 +53,11 @@ export class IrToggleButton extends IrBlock {
     return at < 0 ? [] : [...drawn.childNodes].slice(at + 1);
   }
 
+  /** Drawn as its icon alone it has no room for a line of words, so a disabled one says why on request (0103). */
+  protected override get reasonOnRequest(): boolean {
+    return this.flag('iconalone') && ((this.getAttribute('icon') ?? '') !== '' || (this.#extras?.length ?? 0) > 0);
+  }
+
   protected override update(): void {
     this.paint('ir:inline-block');
     this.#extras ??= this.#given();

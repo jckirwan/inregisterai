@@ -2,8 +2,17 @@
   "name": "rich-text",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge.",
-  "aliases": ["rich-text-field", "formatted-text", "prose", "link-among-words", "inline-link", "terms-and-privacy"],
+  "purpose": "Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. With tone every word takes one step of the brand's tones, such as muted for a note, and a link in it keeps its line, so it still reads as a link.",
+  "aliases": [
+    "rich-text-field",
+    "formatted-text",
+    "prose",
+    "link-among-words",
+    "inline-link",
+    "terms-and-privacy",
+    "muted-rich-text",
+    "note-with-link"
+  ],
   "distinctFrom": [
     {
       "name": "text",
@@ -19,6 +28,7 @@
   },
   "props": {
     "size?": "scale:size",
+    "tone?": "scale:tone",
     "leading?": "scale:leading per screen",
     "iconsize?": "scale:icon",
     "icontone?": "scale:tone",

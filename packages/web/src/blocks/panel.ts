@@ -71,6 +71,7 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
   '--tab-selected-surface': 'initial',
   '--pages-current-edge': 'var(--ir-page-surface)',
   '--pages-current-surface': 'initial',
+  '--pages-current-text': 'initial',
   '--table-head-line': 'var(--ir-page-surface)',
   // A brand's line colour is held on the page's surfaces only, so in a dark area the line follows the words.
   '--link-line-colour': 'currentColor',
@@ -97,7 +98,8 @@ const INVERSE_OWN: Readonly<Record<string, string>> = {
   '--button-quiet-press-text': 'var(--inverse-quiet-hover-text)',
   '--nav-current-surface': 'var(--inverse-nav-current-surface)',
   '--nav-current-text': 'initial',
-  '--nav-current-mark': 'initial',
+  '--nav-current-mark': 'var(--inverse-nav-current-mark)',
+  '--side-link-text': 'var(--inverse-side-link-text)',
   '--color-muted': 'var(--inverse-muted, var(--ir-page-surface))',
 };
 

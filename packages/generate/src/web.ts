@@ -86,6 +86,18 @@ function reasonPlace(definition: Definition, brand: string): Tokens {
 /** The typed fields whose box can stand beside the reason it is off. */
 const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):has(>[data-ir-reason]):not([hidden])';
 
+/** The small words whose line height a brand sets: what names a field or is said about it, and what is on a button. */
+const SMALL_WORDS = ':where(ir-field-label,ir-text-field)>label,:where(ir-field-hint,ir-field-error)>p,:where(ir-field-group>fieldset)>legend,span:where([data-ir-reason]),:where(ir-button,ir-toggle-button):where(:not([size]))>button,:where(ir-outside-link[look=button]:not([size]))>a';
+
+/**
+ * The line height of small words (`--small-leading`), written only when a brand sets it, so a brand that does not has not one
+ * byte more. It weighs one element: more than a button's own reset, and less than a leading step on one block.
+ */
+function smallLeadingRules(definition: Definition): string {
+  const set = definition.manifest.brands.some(id => (setting(definition, id, '--small-leading')?.trim() ?? 'initial') !== 'initial');
+  return set ? `${SMALL_WORDS}{line-height:var(--small-leading,inherit)}\n` : '';
+}
+
 /** The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. */
 function requiredMark(definition: Definition, brand: string): Tokens {
   const mark = setting(definition, brand, '--required-mark')?.trim() ?? 'none';
@@ -361,7 +373,7 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   if (pictures !== '') parts.push(inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules(definition.scales['tone'])}${steps}`));
+  if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules(definition.scales['tone'])}${smallLeadingRules(definition)}${steps}`));
   parts.push(canvasRules(definition));
   // Print last, so paper's values follow each brand's own (0032).
   parts.push(printStylesheet(definition));
@@ -419,11 +431,16 @@ export function buttonStateRules(tones?: Scale): string {
     // The action wash from one colour to another (0111). The product writes the gradient, in sRGB so it is the mix the check
     // measured. With no second colour set the whole value is nothing, so the wash stays flat. Forced colours draw no fill.
     '@media (forced-colors:none){.ir-wash-action{background-image:linear-gradient(var(--wash-action-direction) in srgb,var(--wash-action),var(--wash-action-end))}}',
-    // A disabled button says why below it, or beside it where the line has room (`--reason-place`). Unlayered, so it wins over
+    // An underlined row of tabs may have a chosen fill and words of its own (0116). In a dark area and in a picked card it gives
+    // them up for the shared pair, which those point at their own colours.
+    'ir-row[look="tabs"]{--ir-tab-line-fill:var(--tab-underline-surface);--ir-tab-words:var(--tab-underline-text)}',
+    ':is([style*="--pick-surface:"],.ir\\:ir-chosen-card) ir-row[look="tabs"]{--ir-tab-line-fill:initial;--ir-tab-words:initial}',
+    // A disabled button says why below it, or beside it where the line has room (`--reason-place`). One drawn as its icon alone
+    // says it in a box on request (0103), so its reason, a popover, is left out. Unlayered, so it wins over
     // the classes the atom wrote.
-    ':is(ir-button,ir-toggle-button)>[data-ir-reason]{display:var(--ir-reason-display,block)}',
-    ':is(ir-button,ir-toggle-button)>button:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',
-    'ir-button>button.ir\\:w-full:has(+[data-ir-reason]){width:var(--ir-reason-width,100%)}',
+    ':is(ir-button,ir-toggle-button)>[data-ir-reason]:not([popover]){display:var(--ir-reason-display,block)}',
+    ':is(ir-button,ir-toggle-button)>button:has(+[data-ir-reason]:not([popover])){margin-inline-end:var(--ir-reason-gap,0px)}',
+    'ir-button>button.ir\\:w-full:has(+[data-ir-reason]:not([popover])){width:var(--ir-reason-width,100%)}',
     // The same for a tick or a switch, after its words.
     ':is(ir-checkbox,ir-radio,ir-switch)>[data-ir-reason]{display:var(--ir-reason-display,block)}',
     ':is(ir-checkbox,ir-radio,ir-switch)>label:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',
@@ -482,6 +499,12 @@ function pageToneRules(tones: Scale | undefined): string[] {
 }
 
 /**
+ * A step read by what a block holds, not by the block: a layer's `inset` stands back the children it places. Said on the block
+ * itself, a layer inside a layer would move by its own inset and not the outer one's (#375).
+ */
+const ON_CHILDREN = new Set(['inset']);
+
+/**
  * One class for each step of each scale, reading the step's brand setting: `.ir-gap-4{gap:var(--space-4)}`.
  * A block names a step and gets the class, so it never holds a value. A step a customer adds gets its class here too.
  */
@@ -497,9 +520,12 @@ export function scaleRules(definition: Definition): string {
         const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', own))}`);
         // One direction of a gap names its class twice, so it beats \`gap\`, whichever rule comes later (#355).
         const named = setting === 'gapinline' || setting === 'gapblock' ? `ir-${setting}-${step}.ir-${setting}-${step}` : `ir-${setting}-${step}`;
-        rules.push(`.${named}{${declarations.join(';')}}`);
+        const held = ON_CHILDREN.has(setting) ? '>*' : '';
+        // Nothing a layer places takes the inset of a layer further out. No weight, so the step classes win.
+        if (held !== '' && step === scale.steps[0]) rules.push(`:where(ir-layer>*){--ir-${setting}:0}`);
+        rules.push(`.${named}${held}{${declarations.join(';')}}`);
         // A setting some card takes per screen (0040) gets a class for each screen size too: `ir:md:ir-padding-6`, from md up.
-        if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.ir\\:${size}\\:ir-${setting}-${step}${named.slice(`ir-${setting}-${step}`.length).replace('.ir-', `.ir\\:${size}\\:ir-`)}{${declarations.join(';')}}`);
+        if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.ir\\:${size}\\:ir-${setting}-${step}${named.slice(`ir-${setting}-${step}`.length).replace('.ir-', `.ir\\:${size}\\:ir-`)}${held}{${declarations.join(';')}}`);
       }
     }
   }

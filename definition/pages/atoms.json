@@ -257,6 +257,20 @@
         "max": "string",
         "wordLabel": "string",
         "wordHint": "string",
+        "signInCode": "string",
+        "codeInvalid": "string",
+        "comment": "string",
+        "commentHint": "string",
+        "filterBy": "string",
+        "applyFilter": "string",
+        "previousPage": "string",
+        "firstPage": "string",
+        "notifications": "string",
+        "unread": "string",
+        "noteCaption": "string",
+        "noteHead": "string",
+        "note1": "string",
+        "note2": "string",
         "sortedCaption": "string",
         "headRef": "string",
         "headCost": "string",
@@ -738,6 +752,16 @@
                                           "newwindowlabel": "@content.samples.newWindow",
                                           "label": "@content.samples.outsideLink"
                                         }
+                                      },
+                                      {
+                                        "outside-link": {
+                                          "href": "https://example.com",
+                                          "look": "button",
+                                          "icon": "external-link",
+                                          "iconframe": "square",
+                                          "round": "round",
+                                          "label": "@content.samples.outsideLink"
+                                        }
                                       }
                                     ]
                                   }
@@ -991,6 +1015,24 @@
                                             { "text": { "text": "@content.samples.rowWork2" } }
                                           ]
                                         }
+                                      },
+                                      {
+                                        "table": {
+                                          "widths": "fit rest",
+                                          "cut": "2",
+                                          "numeric": "1",
+                                          "caption": "@content.samples.noteCaption",
+                                          "headers": [
+                                            { "text": { "text": "@content.samples.headRef" } },
+                                            { "text": { "text": "@content.samples.noteHead" } }
+                                          ],
+                                          "cells": [
+                                            { "amount": { "value": 1, "kind": "number" } },
+                                            { "text": { "text": "@content.samples.note1" } },
+                                            { "amount": { "value": 2, "kind": "number" } },
+                                            { "text": { "text": "@content.samples.note2" } }
+                                          ]
+                                        }
                                       }
                                     ]
                                   }
@@ -1016,7 +1058,18 @@
                                     "children": [
                                       { "divider": {} },
                                       { "divider": { "tone": "accent" } },
-                                      { "divider": { "length": 7, "line": "gradient" } }
+                                      { "divider": { "length": 7, "line": "gradient" } },
+                                      {
+                                        "row": {
+                                          "gap": 3,
+                                          "align": "stretch",
+                                          "children": [
+                                            { "text": { "text": "@content.samples.one" } },
+                                            { "divider": { "direction": "down" } },
+                                            { "text": { "text": "@content.samples.two" } }
+                                          ]
+                                        }
+                                      }
                                     ]
                                   }
                                 },
@@ -1195,6 +1248,24 @@
                                           "icontone": "accent",
                                           "label": "@content.samples.close"
                                         }
+                                      },
+                                      {
+                                        "button": {
+                                          "iconframe": "square",
+                                          "icon": "arrow-left",
+                                          "disabled": true,
+                                          "label": "@content.samples.previousPage",
+                                          "reason": "@content.samples.firstPage"
+                                        }
+                                      },
+                                      {
+                                        "button": {
+                                          "iconframe": "square",
+                                          "icon": "bell",
+                                          "badgecount": 3,
+                                          "badgelabel": "@content.samples.unread",
+                                          "label": "@content.samples.notifications"
+                                        }
                                       }
                                     ]
                                   }
@@ -1342,6 +1413,42 @@
                                           "maxwidth": "wide",
                                           "label": "@content.samples.name",
                                           "placeholder": "@content.samples.namePlaceholder"
+                                        }
+                                      },
+                                      {
+                                        "text-field": {
+                                          "name": "atoms-code",
+                                          "boxes": true,
+                                          "digits": true,
+                                          "maxlength": 6,
+                                          "autocomplete": "one-time-code",
+                                          "label": "@content.samples.signInCode",
+                                          "invalid": "@content.samples.codeInvalid"
+                                        }
+                                      },
+                                      {
+                                        "text-field": {
+                                          "name": "atoms-comment",
+                                          "look": "bare",
+                                          "label": "@content.samples.comment",
+                                          "placeholder": "@content.samples.commentHint"
+                                        }
+                                      },
+                                      {
+                                        "row": {
+                                          "gap": 2,
+                                          "align": "end",
+                                          "children": [
+                                            {
+                                              "text-field": {
+                                                "name": "atoms-filter",
+                                                "maxwidth": "short",
+                                                "fullwidth": true,
+                                                "label": "@content.samples.filterBy"
+                                              }
+                                            },
+                                            { "button": { "label": "@content.samples.applyFilter" } }
+                                          ]
                                         }
                                       }
                                     ]
@@ -2575,6 +2682,13 @@
                                       {
                                         "card": {
                                           "behaviours": ["skip-offscreen"],
+                                          "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                        }
+                                      },
+                                      {
+                                        "card": {
+                                          "shadow": "none lg:raised",
+                                          "round": "none lg:card",
                                           "children": [{ "text": { "text": "@content.samples.sentence" } }]
                                         }
                                       }

@@ -27,7 +27,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // An allowance with no reason allows nothing (0082).
   'small-words-with-no-reason.json': ['IR512', 'IR527'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(62).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
+  'brand-value-with-css.json': [...Array(63).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too. Brand A
   // has a page backdrop, so the two pale edges fail again where its glows meet.
@@ -42,7 +42,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(66).fill('IR509'),
+  'see-through-page-colour.json': Array(67).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'backend-says-nothing.json': ['IR675'],
@@ -83,6 +83,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'pagination-to-a-script.json': ['IR137'],
   // One word is a number and one is no step of the column scale, so the one rule names both.
   'table-widths-typed-in.json': ['IR176'],
+  'grid-column-that-fits.json': ['IR176'],
+  'current-page-words-lost.json': ['IR505'],
   // The bare grid of days with its month typed in: the fix leads to the calendar (0086).
   'days-with-no-way-on.json': ['IR181'],
   'days-bound-to-a-month-nothing-sets.json': ['IR181'],
@@ -193,6 +195,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A row with a growing field and spread, and a container with a frame step and the old max.
   'settings-that-fight.json': ['IR136', 'IR136'],
   'split-without-proportions.json': ['IR136'],
+  'side-width-without-a-side.json': ['IR136'],
   // Stagger on a node that does not repeat, enterOn with no enter step, and otherwise with no when.
   'motion-without-its-list.json': ['IR136', 'IR136', 'IR136'],
   'space-per-screen-typed-in.json': ['IR125'],
@@ -210,6 +213,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'button-named-by-no-label.json': ['IR118'],
   'two-fields-with-one-field.json': ['IR186'],
   'reason-place-typo.json': ['IR529'],
+  'bare-field-with-no-words.json': ['IR136'],
+  'code-in-too-many-boxes.json': ['IR136'],
+  'small-field-on-a-phone.json': ['IR535'],
   'required-mark-typo.json': ['IR532'],
   'site-hsl-as-hex.json': ['IR531'],
   'resting-toggle-fill-unreadable.json': ['IR505', 'IR505'],
@@ -222,6 +228,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'row-push-and-spread.json': ['IR136'],
   // One for each surface words are read on in brand A (#369).
   'link-line-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505', 'IR505', 'IR505'],
+  // No mark and a fill too close to the panel: nothing shows the current page (0114).
+  'dark-side-with-no-current-mark.json': ['IR505'],
+  'side-links-too-faint.json': ['IR505', 'IR505'],
   // A new window with no words to say so, and a link with no line and no heavier weight (0048).
   'new-window-without-words.json': ['IR136', 'IR136'],
   'opens-on-a-block-that-is-no-link.json': ['IR139'],

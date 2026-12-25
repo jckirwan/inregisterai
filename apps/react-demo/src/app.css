@@ -26,8 +26,8 @@ body {
       color: var(--color-text) !important;
     }
     &[aria-selected='true'] {
-      background-color: var(--tab-selected-surface, var(--ir-tab-fill, transparent)) !important;
-      color: var(--tab-selected-text) !important;
+      background-color: var(--ir-tab-line-fill, var(--tab-selected-surface, var(--ir-tab-fill, transparent))) !important;
+      color: var(--ir-tab-words, var(--tab-selected-text)) !important;
     }
   }
 }

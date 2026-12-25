@@ -35,6 +35,8 @@ export const behaviour: Behaviour = {
     const { element } = context;
     const view = element.ownerDocument.defaultView;
     let anchorId: unknown;
+    /** The part, by its id, or the element itself from an atom that places its own box (0103). */
+    const beside = (): HTMLElement | null => (anchorId instanceof HTMLElement ? anchorId : partAt(element, anchorId));
     let side: Side = 'below';
     let active = true;
     let sameWidth = false;
@@ -69,14 +71,14 @@ export const behaviour: Behaviour = {
      * can be. A button in view moves nothing, and the scroll is never animated, so it suits a person who asked for less motion.
      */
     const reveal = (): void => {
-      const anchor = partAt(element, anchorId);
+      const anchor = beside();
       if (anchor === null) return;
       const button = context.controlOf(anchor);
       if (button.getAttribute('aria-expanded') !== 'true' || typeof button.scrollIntoView !== 'function') return;
       button.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     };
     const place = (): void => {
-      const anchor = partAt(element, anchorId);
+      const anchor = beside();
       if (!active || anchor === null || view === null) {
         layer(false);
         const letGo = (): void => {

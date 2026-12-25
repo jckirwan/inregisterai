@@ -5,6 +5,7 @@ import { EARLY } from './early.ts';
 import { markAtom } from '../atoms.ts';
 import { placeByScreen } from './place.ts';
 import { ElementBase } from './element-base.ts';
+import { ReasonTip } from './reason-tip.ts';
 import { watchBrand } from './brand-watch.ts';
 
 /** Draws a block again from outside its class: for a list or object handed to it, and for a new brand. */
@@ -263,6 +264,13 @@ export abstract class IrBlock extends ElementBase {
   #guarded = false;
   #dressed = false;
   #reasonId = '';
+  #tip: ReasonTip | undefined;
+
+  /** Whether a disabled block has no room for its reason, as a button drawn as its icon alone: it is then shown on request (0103). */
+  protected get reasonOnRequest(): boolean {
+    return false;
+  }
+
   #tap = '';
 
   /** Whether something is, or is in, what the page placed in a slot of this block: that is its own block, with its own settings. */
@@ -275,7 +283,7 @@ export abstract class IrBlock extends ElementBase {
    * After each draw, a block that declares `disabled`, `density` or `tap` is dressed for them.
    *
    * A disabled control is not the browser's `disabled`, which cannot be focused and so cannot say why. It has `aria-disabled`,
-   * stays in the Tab order, ignores presses and typing, and stops only the keys that would act on it (issue 359), and shows its `reason` beside it and ties the reason to the control, so
+   * stays in the Tab order, ignores presses and typing, and stops only the keys that would act on it (issue 359), and shows its `reason` beside it, or on request where it is drawn as its icon alone (0103), and ties the reason to the control, so
    * a screen reader says it with the control (WCAG 2.2). Its colours are the brand's disabled colour, in `styles.css`.
    * A density step sets the least height of the control the block drew.
    * A tap step sets the least size of what a person presses in this one use: its class on the block sets `--tap-min` for
@@ -338,11 +346,18 @@ export abstract class IrBlock extends ElementBase {
       note ??= document.createElement('span');
       note.dataset['irReason'] = '';
       note.id = this.#reasonId;
-      note.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
+      if (this.reasonOnRequest) this.#tip ??= new ReasonTip(this, note, () => this.querySelector(':scope > button'));
+      else {
+        this.#tip = this.#tip?.stop();
+        note.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
+      }
       // Only what changed is touched, so a redraw takes nothing out and puts nothing back (issue 184).
       if (note.textContent !== reason) note.textContent = reason;
       if (this.lastElementChild !== note) this.append(note);
-    } else note?.remove();
+    } else {
+      this.#tip = this.#tip?.stop();
+      note?.remove();
+    }
     for (const control of controls) {
       const described = (control.getAttribute('aria-describedby') ?? '').split(' ').filter(one => one !== '' && one !== this.#reasonId);
       if (off && reason !== '') described.push(this.#reasonId);
@@ -543,9 +558,12 @@ export abstract class IrBlock extends ElementBase {
 
   /** Sets the block's own utility classes, leaving any class the page author added. */
   protected paint(classes: string): void {
-    this.classList.remove(...this.#painted);
-    this.#painted = classes.split(' ').filter(name => name !== '');
-    this.classList.add(...this.#painted);
+    const next = classes.split(' ').filter(name => name !== '');
+    const gone = this.#painted.filter(name => !next.includes(name));
+    this.#painted = next;
+    // Only what changed is written. A class taken off and put back has the browser style everything inside the block anew.
+    if (gone.length > 0) this.classList.remove(...gone);
+    if (next.some(name => !this.classList.contains(name))) this.classList.add(...next);
   }
 
   /**

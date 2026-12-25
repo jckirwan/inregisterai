@@ -1,5 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
-import { BUTTON_FRAME, BUTTON_LOOK } from './button.ts';
+import { BARE_SYMBOL, BUTTON_FRAME, BUTTON_LOOK, ICON_FRAMES } from './button.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 import { stepIcon, withIcon } from './icons.ts';
 import { isSafeAddress } from '../address.ts';
@@ -69,7 +69,8 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  *
  * With `show` set to `icon-only` the words are hidden from the eye and stay for a screen reader, so the link is still named
  * by them, and it is at least the brand's tap size each way. With no icon the words are shown, so the link is never empty.
- * `cover` and `cardhover` work as they do on `link`.
+ * `cover` and `cardhover` work as they do on `link`. With `iconframe` the button look shows the icon alone in the frame `button`
+ * draws for one, and `round` is a step of the round scale for that frame.
  *
  * With `opens: new` the address opens in a new window, as on `link` (see `opens.ts`): `rel="noopener noreferrer"`, the words
  * of `newwindowlabel` after the label for a screen reader, and the brand's new window symbol after the words when the use
@@ -86,7 +87,7 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  * tone scales for the icon alone.
  */
 export class IrOutsideLink extends IrBlock {
-  static readonly observedAttributes = ['label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark'] as const;
+  static readonly observedAttributes = ['label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark', 'iconframe', 'round'] as const;
 
   declare label: string;
   declare href: string;
@@ -112,6 +113,8 @@ export class IrOutsideLink extends IrBlock {
   declare show: string;
   declare cover: string;
   declare cardhover: string;
+  declare iconframe: string;
+  declare round: string;
 
   /** What the page put in the picture slot, taken once. */
   #pictures: ChildNode[] | undefined;
@@ -134,7 +137,10 @@ export class IrOutsideLink extends IrBlock {
     const bare = look === 'button' && this.scaleStep('emphasis', '') === 'text';
     // With reach set to words it is only as tall as its words, held by the spacing exception the gate measures (0048).
     const short = look === 'link' && this.choice('reach', REACHES, 'tap') === 'words';
-    this.paint(look === 'button' && !bare ? 'ir:block' : short ? 'ir:inline-flex' : 'ir:inline-block');
+    const icon = this.getAttribute('icon') ?? '';
+    // An icon alone in a frame of its own, drawn as `button` draws it (`iconframe`).
+    const frame = look === 'button' && icon !== '' ? ICON_FRAMES.find(one => one === this.getAttribute('iconframe')) : undefined;
+    this.paint(look === 'button' && !bare && frame === undefined ? 'ir:block' : short ? 'ir:inline-flex' : 'ir:inline-block');
     const link = this.inner('a');
     const href = this.getAttribute('href') ?? '';
     if (href !== '' && isSafeAddress(href)) link.setAttribute('href', href.trim());
@@ -146,8 +152,7 @@ export class IrOutsideLink extends IrBlock {
     else link.removeAttribute('download');
     const fresh = opensNew(this);
     markOpens(link, fresh);
-    const icon = this.getAttribute('icon') ?? '';
-    const iconOnly = icon !== '' && this.choice('show', ['words', 'icon-only'] as const, 'words') === 'icon-only';
+    const iconOnly = frame !== undefined || icon !== '' && this.choice('show', ['words', 'icon-only'] as const, 'words') === 'icon-only';
     // The action colour would paint over a button's own colours, so it is only for the link look (IR136).
     const hover = this.choice('cardhover', CARD_HOVERS, 'none');
     // The line goes only where a heavy weight still marks the link without colour (WCAG 1.4.1). A button look has none.
@@ -168,7 +173,11 @@ export class IrOutsideLink extends IrBlock {
     const base = look === 'link' && this.scaleStep('tone', '') !== '' ? own.replace(' ir:text-ir-ink', '') : own;
     const drawn = `${short && !iconOnly ? base.replace(' ir:min-h-ir-tap', '') : base} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]} ${steps}`;
     const start = !iconOnly && this.choice('align', ['center', 'start'] as const, 'center') === 'start';
-    link.className = (start ? startAligned(drawn) : drawn).replace(/\s+/g, ' ').trim();
+    if (frame !== undefined) {
+      const room = frame === 'square' ? 'ir:min-h-ir-tap ir:min-w-ir-tap ir:p-ir-2' : 'ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2';
+      const loud = bare && frame === 'square' ? BARE_SYMBOL : `${BUTTON_LOOK} ${this.emphasisClass()}`;
+      link.className = `${loud} ir:no-underline ${room} ${this.looks(['round'])} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]}`.replace(/\s+/g, ' ').trim();
+    } else link.className = (start ? startAligned(drawn) : drawn).replace(/\s+/g, ' ').trim();
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));
     // The icon's own size and tone. A tone is held readable on the brand's surfaces, so it is not drawn on a filled button.
     const filled = look === 'button' && ['', 'primary', 'danger', 'success', 'warning'].includes(this.scaleStep('emphasis', ''));

@@ -47,6 +47,7 @@
     "../recipes/sortable-list/blocks",
     "../recipes/step-marker/blocks",
     "../recipes/tabs/blocks",
+    "../recipes/timeline/blocks",
     "../recipes/toast/blocks",
     "../recipes/toggle-group/blocks",
     "../recipes/tooltip/blocks"

@@ -6,7 +6,7 @@ import { FIELD_CLASSES, IrInputField, typedFace } from './field.ts';
  * Event: `change` with `{ value }` as a number. An empty field gives no number, so nothing is raised for it.
  */
 export class IrNumberField extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'face', 'placeholder', 'paddingblock', 'look'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'face', 'placeholder', 'paddingblock', 'look', 'fullwidth', 'size'] as const;
 
   declare field: string;
   declare name: string;

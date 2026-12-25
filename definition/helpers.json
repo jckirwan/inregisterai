@@ -374,7 +374,7 @@
       },
       "required": ["in"]
     },
-    "returns": "number",
+    "returns": "integer",
     "cases": [
       { "value": "age", "args": { "in": [{ "key": "name" }, { "key": "age" }] }, "gives": 2 },
       { "value": "height", "args": { "in": [{ "key": "name" }, { "key": "age" }] }, "gives": 0 },

@@ -13,8 +13,8 @@ const RECIPES = join(ROOT, 'recipes');
 describe('the recipes (0062)', () => {
   const recipes = loadRecipes(RECIPES);
 
-  test('every composition the product once shipped is a recipe, and the product ships none in its base', () => {
-    expect(recipes.map(recipe => recipe.name)).toEqual(['accordion', 'alert', 'breadcrumb', 'calendar', 'carousel', 'close-button', 'combobox', 'data-grid', 'date-range', 'dialog', 'drawer', 'hidden-text', 'icon-button', 'lightbox', 'linked-image', 'listbox-select', 'menu', 'menubar', 'mui-button-variants', 'mui-chip-variants', 'mui-control-variants', 'mui-field-variants', 'nav-disclosure', 'navbar', 'page-shell', 'paged-list', 'pagination', 'popover', 'removable-tag', 'segmented', 'shadcn-badge-variants', 'shadcn-button-variants', 'shadcn-card-variants', 'shadcn-control-variants', 'shadcn-field-variants', 'shadcn-toggle-variants', 'sidebar', 'sidebar-group', 'sortable-list', 'step-marker', 'tabs', 'toast', 'toggle-group', 'tooltip']);
+  test('every recipe is on this list, and the product ships no composition in its base', () => {
+    expect(recipes.map(recipe => recipe.name)).toEqual(['accordion', 'alert', 'breadcrumb', 'calendar', 'carousel', 'close-button', 'combobox', 'data-grid', 'date-range', 'dialog', 'drawer', 'hidden-text', 'icon-button', 'lightbox', 'linked-image', 'listbox-select', 'menu', 'menubar', 'mui-button-variants', 'mui-chip-variants', 'mui-control-variants', 'mui-field-variants', 'nav-disclosure', 'navbar', 'page-shell', 'paged-list', 'pagination', 'popover', 'removable-tag', 'segmented', 'shadcn-badge-variants', 'shadcn-button-variants', 'shadcn-card-variants', 'shadcn-control-variants', 'shadcn-field-variants', 'shadcn-toggle-variants', 'sidebar', 'sidebar-group', 'sortable-list', 'step-marker', 'tabs', 'timeline', 'toast', 'toggle-group', 'tooltip']);
     const definition = loadDefinition(join(ROOT, 'definition'));
     const inBase = Object.values(definition.entries).filter(card => card.kind === 'composition' && card.file.startsWith('blocks/'));
     expect(inBase.map(card => card.name)).toEqual([]);

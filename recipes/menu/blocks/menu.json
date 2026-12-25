@@ -34,7 +34,7 @@
     },
     "badgecount?": {
       "type": "number",
-      "description": "A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it."
+      "description": "A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it. For a bell with a number on its corner, give trigger.icon and trigger.iconframe too."
     },
     "badgetone?": "scale:wash"
   },

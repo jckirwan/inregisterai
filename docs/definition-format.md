@@ -858,7 +858,7 @@ A string setting on a card may also have `format`. It says the text must name so
 | `"field"` | The `field` setting of a field placed in the same card | `field-label`, `field-hint` and `field-error`, for their `for` | IR117 |
 | `"path"` | A path on this site: one `/` first, not `//`, and no scheme, backslash, space or control character | `pagination-pages`, for its `to` | IR137 |
 | `"columns"` | A number of columns from 1 to 6 that may change at Tailwind's breakpoints, written the Tailwind way: `"1 md:2 xl:3"` | `masonry` and `columns`, for their `columns` | IR122 |
-| `"column-steps"` | Words, separated by spaces, each a step of the column scale (`"narrow wide wide regular"`), never a number | `table`, for its `widths` | IR176 |
+| `"column-steps"` | Words, separated by spaces, each a step of the column scale (`"narrow wide wide regular"`), `fit` or `rest`, never a number | `table`, for its `widths` | IR176 |
 | `"changing"` | Nothing typed in: a bind to a `@local` or `@state` value that the card or page sets, or to `@props`, and then whoever gives that setting is held to the same | `day-grid`, for its `month` | IR181 |
 
 ```json

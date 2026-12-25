@@ -5,12 +5,13 @@ import { IrTick } from './tick.ts';
 /**
  * `ir-radio`: one choice out of a few. Props: `name`, `value`, `checked`, `field`. Text slot: `label` (required).
  * With `look: card` the label is a card: the page's content sits above the words, and the input is read and not drawn.
+ * `padding` is the room inside the card, a step of the space scale.
  * Event: `change` with `{ value }`, the value of the radio now chosen.
  *
  * Radios with the same `name` work as a set: the browser lets one be chosen, and the arrow keys move between them.
  */
 export class IrRadio extends IrTick {
-  static readonly observedAttributes = ['label', 'name', 'value', 'checked', 'field', 'disabled', 'reason', 'tap', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn', 'look', 'icon', 'tone'] as const;
+  static readonly observedAttributes = ['label', 'name', 'value', 'checked', 'field', 'disabled', 'reason', 'tap', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn', 'look', 'icon', 'tone', 'padding'] as const;
 
   declare label: string;
   declare name: string;
