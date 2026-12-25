@@ -174,3 +174,10 @@ test("a list's own gap holds in a side navigation, and with none it is still flu
   expect(await gap('none')).toBe('0px');
   await page.close();
 });
+
+test('a card in a bar is as wide as what it holds, with rows in it', async () => {
+  const page = await open('<ir-bar><ir-card id="c"><ir-row><ir-icon name="person"></ir-icon><ir-text text="Some words in a card"></ir-text></ir-row></ir-card></ir-bar>');
+  expect((await box(page, '#c')).width).toBeGreaterThan(200);
+  expect((await box(page, '#c ir-text')).height).toBeLessThan(30);
+  await page.close();
+});
