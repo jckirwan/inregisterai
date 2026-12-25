@@ -2,8 +2,8 @@
   "name": "combobox",
   "level": "block",
   "kind": "composition",
-  "purpose": "A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count.",
-  "aliases": ["typeahead", "autocomplete-field", "searchable-select"],
+  "purpose": "A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. With empty, a search that nothing fits says so, in the site's own words, under the field. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count.",
+  "aliases": ["typeahead", "autocomplete-field", "searchable-select", "no-results"],
   "props": {
     "name": { "type": "string", "description": "The name the typed words are sent under." },
     "field?": {
@@ -32,6 +32,11 @@
       "shape": "plain",
       "required": true,
       "purpose": "Said after the number when any other number of choices fits, such as \"choices\". Required, so a screen reader hears how many choices fit."
+    },
+    "empty": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown under the field, and read out, when nothing in the list fits what was typed, such as \"No language found\". Left out, the list is just put away and the count is read out."
     }
   },
   "slots": ["options"],
@@ -91,6 +96,25 @@
             }
           },
           {
+            "stack": {
+              "gap": 0,
+              "when": "@text.empty",
+              "children": [
+                {
+                  "card": {
+                    "emphasis": "menu",
+                    "padding": 3,
+                    "when": { "@local.count": "match", "to": 0, "then": "@local.open", "else": false },
+                    "behaviours": [
+                      { "anchor-position": { "anchor": "@handle.field", "active": true, "samewidth": true } }
+                    ],
+                    "children": [{ "text": { "tone": "muted", "text": "@text.empty" } }]
+                  }
+                }
+              ]
+            }
+          },
+          {
             "announce": {
               "text": {
                 "@local.open": "match",
@@ -99,7 +123,12 @@
                   "@local.count": "match",
                   "to": 1,
                   "then": { "@local.count": "join", "with": "@text.result" },
-                  "else": { "@local.count": "join", "with": "@text.results" }
+                  "else": {
+                    "@local.count": "match",
+                    "to": 0,
+                    "then": { "@text.empty": "or", "else": { "@local.count": "join", "with": "@text.results" } },
+                    "else": { "@local.count": "join", "with": "@text.results" }
+                  }
                 },
                 "else": ""
               }

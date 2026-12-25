@@ -106,7 +106,8 @@ export const behaviour: Behaviour = {
       const to = (event as FocusEvent).relatedTarget;
       if (to instanceof Node && element.contains(to)) return;
       activate(undefined);
-      if (open) ask(false);
+      // Asked even when the list is not shown, so words shown in its place, such as "nothing found", are put away too (#375).
+      ask(false);
     };
     // A press on a choice must not take focus from the field.
     const onDown = (event: Event): void => {
