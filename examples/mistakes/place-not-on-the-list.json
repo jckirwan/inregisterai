@@ -1,0 +1,13 @@
+{
+  "story": "An AI tool wanted a row centred on a phone. It wrote spread: \"middle lg:start\", and middle is not one of the places a row has.",
+  "entries": [
+    {
+      "name": "place-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/place",
+      "purpose": "A page with a row centred on a phone.",
+      "composition": [{ "use": "page-shell", "slots": { "main": [{ "use": "row", "props": { "spread": "middle lg:start" }, "slots": { "items": [{ "use": "divider" }] } }] } }]
+    }
+  ]
+}

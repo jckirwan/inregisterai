@@ -200,7 +200,11 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
       if (/^[a-z][a-z0-9-]*$/.test(name)) return { scale: name, ...(extra.length === 0 ? {} : { extra: extra.map(enumValue) }), ...(responsive ? { responsive: true } : {}) };
     }
     if (type === 'string' && format !== undefined && format !== '' && more.length === 0 && !shape.includes(' ')) return { type: 'string', format } as Schema;
-    if (shape.includes(' | ')) return { enum: shape.split(' | ').map(enumValue) };
+    // "start | center per screen" takes one of them, or one that changes at each screen size, such as "center lg:start" (0102).
+    if (shape.includes(' | ')) {
+      const responsive = shape.endsWith(PER_SCREEN);
+      return { enum: (responsive ? shape.slice(0, -PER_SCREEN.length) : shape).split(' | ').map(enumValue), ...(responsive ? { responsive: true } : {}) };
+    }
     problems.push(`${where}: "${shape}" is not a shape. Use string, number, integer, boolean, object, array, a named shape (${Object.keys(NAMED_SHAPES).join(', ')}), or a list of values such as "small | large"`);
     return {};
   }
@@ -245,6 +249,7 @@ function shortSchema(schema: Schema): Json {
   if (keys === 'type' && schema.type !== undefined) return schema.type;
   if (keys === 'format,type' && schema.type === 'string') return `string:${schema.format}`;
   if (keys === 'enum' && schema.enum !== undefined && schema.enum.length > 1) return schema.enum.map(String).join(' | ');
+  if (keys === 'enum,responsive' && schema.responsive === true && schema.enum !== undefined && schema.enum.length > 1) return `${schema.enum.map(String).join(' | ')}${PER_SCREEN}`;
   if (keys === 'items,type' && schema.type === 'array' && schema.items !== undefined) return [shortenSchema(schema.items)];
   if (keys === 'type,values' && schema.type === 'object' && schema.values !== undefined) return { [MAP_KEY]: shortenSchema(schema.values) };
   if ((keys === 'properties,required,type' || keys === 'properties,required,type,values') && schema.type === 'object' && schema.properties !== undefined) {

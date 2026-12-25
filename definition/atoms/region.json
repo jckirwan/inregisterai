@@ -16,7 +16,9 @@
     },
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "paddingblock?": "scale:space",
+    "paddingstart?": "scale:space",
+    "paddingend?": "scale:space"
   },
   "together": [
     {
