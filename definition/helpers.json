@@ -156,9 +156,35 @@
     },
     "returns": {},
     "cases": [
-      { "value": 3, "args": { "count": 10, "part": "first", "run": 4, "to": "/p?page=" }, "gives": [{ "key": "1", "label": 1, "to": "/p?page=1" }, { "key": "2", "label": 2, "to": "/p?page=2" }, { "key": "3", "label": 3, "to": "/p?page=3" }, { "key": "4", "label": 4, "to": "/p?page=4" }] },
-      { "value": 9, "args": { "count": 10, "part": "last", "run": 4, "to": "/p?page=" }, "gives": [{ "key": "7", "label": 7, "to": "/p?page=7" }, { "key": "8", "label": 8, "to": "/p?page=8" }, { "key": "9", "label": 9, "to": "/p?page=9" }, { "key": "10", "label": 10, "to": "/p?page=10" }] },
-      { "value": 4, "args": { "count": 10, "part": "middle", "run": 4, "to": "/p?page=" }, "gives": [{ "key": "3", "label": 3, "to": "/p?page=3" }, { "key": "4", "label": 4, "to": "/p?page=4" }, { "key": "5", "label": 5, "to": "/p?page=5" }] },
+      {
+        "value": 3,
+        "args": { "count": 10, "part": "first", "run": 4, "to": "/p?page=" },
+        "gives": [
+          { "key": "1", "label": 1, "to": "/p?page=1" },
+          { "key": "2", "label": 2, "to": "/p?page=2" },
+          { "key": "3", "label": 3, "to": "/p?page=3" },
+          { "key": "4", "label": 4, "to": "/p?page=4" }
+        ]
+      },
+      {
+        "value": 9,
+        "args": { "count": 10, "part": "last", "run": 4, "to": "/p?page=" },
+        "gives": [
+          { "key": "7", "label": 7, "to": "/p?page=7" },
+          { "key": "8", "label": 8, "to": "/p?page=8" },
+          { "key": "9", "label": 9, "to": "/p?page=9" },
+          { "key": "10", "label": 10, "to": "/p?page=10" }
+        ]
+      },
+      {
+        "value": 4,
+        "args": { "count": 10, "part": "middle", "run": 4, "to": "/p?page=" },
+        "gives": [
+          { "key": "3", "label": 3, "to": "/p?page=3" },
+          { "key": "4", "label": 4, "to": "/p?page=4" },
+          { "key": "5", "label": 5, "to": "/p?page=5" }
+        ]
+      },
       {
         "value": 1,
         "args": { "count": 5, "part": "first", "to": "/p?page=" },

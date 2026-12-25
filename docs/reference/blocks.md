@@ -39,7 +39,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [field-label](#field-label) | atom | Names a field. Read aloud by screen readers. |
 | [figure](#figure) | atom | A picture or chart with its caption. |
 | [file-field](#file-field) | atom | Choose a file to send. It uses the browser's own file control. |
-| [form](#form) | atom | Gathers fields and sends them. Pressing Enter in a field sends it. |
+| [form](#form) | atom | Gathers fields and sends them. Pressing Enter in a field sends it. It checks its fields first: a required field left empty, or an email that is not one, holds the send and the browser says why, so submit is raised only for a form that passes. One button with submits is enough to save, and on submit may also set a value or close a window. Never two Save buttons swapped by when. |
 | [heading](#heading) | atom | A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader. |
 | [highlight](#highlight) | atom | Marks words as found or important. |
 | [icon](#icon) | atom | A small symbol. |
@@ -1012,11 +1012,11 @@ Choose a file to send. It uses the browser's own file control.
 
 ### form
 
-Gathers fields and sends them. Pressing Enter in a field sends it.
+Gathers fields and sends them. Pressing Enter in a field sends it. It checks its fields first: a required field left empty, or an email that is not one, holds the send and the browser says why, so submit is raised only for a form that passes. One button with submits is enough to save, and on submit may also set a value or close a window. Never two Save buttons swapped by when.
 
 - **Level:** atom
 - **Web element:** `<ir-form>`, exported as `IrForm`
-- **Other names:** none
+- **Other names:** `form-validation`, `validated-form`, `save-form`
 - **Drawn by:** web
 - **Control:** `<form>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
