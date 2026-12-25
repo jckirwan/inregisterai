@@ -14,4 +14,8 @@ export const FILLED_SWAPS: Readonly<Record<string, string>> = {
   '--ir-area-ring': 'var(--rule-width) solid var(--wash-action-text)',
   '--ir-area-words': 'var(--wash-action-text)',
   '--color-disabled': 'var(--wash-action-text)',
+  // The current item of a navigation follows the fill and its words.
+  '--nav-current-surface': 'initial',
+  '--nav-current-text': 'initial',
+  '--nav-current-mark': 'initial',
 };

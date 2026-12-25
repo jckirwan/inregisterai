@@ -707,6 +707,29 @@
     "why": "Accent words, titles and rules inside an inverse panel must be readable on it."
   },
   {
+    "text": "--inverse-button-text",
+    "on": "--inverse-button-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of a primary button on an inverse panel must be readable on its fill."
+  },
+  {
+    "text": "--nav-current-text",
+    "on": "--nav-current-surface",
+    "min": 4.5,
+    "kind": "text",
+    "unset": { "--nav-current-text": "--color-text", "--nav-current-surface": "--highlight-surface" },
+    "why": "The words of the current item of a navigation must be readable on its fill."
+  },
+  {
+    "text": "--color-surface",
+    "on": "--inverse-nav-current-surface",
+    "min": 4.5,
+    "kind": "text",
+    "unset": { "--inverse-nav-current-surface": "--inverse-panel" },
+    "why": "The words of the current item of a navigation on an inverse panel must be readable on its fill."
+  },
+  {
     "text": "--color-surface",
     "on": "--inverse-raised",
     "min": 4.5,

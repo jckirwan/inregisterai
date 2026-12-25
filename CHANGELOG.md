@@ -8,6 +8,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `stack` takes `surface`, so a side bar can have a surface of its own, such as a dark one with `inverse`. An inverse panel may set its own primary and quiet button (`--inverse-button-*`, `--inverse-quiet-*`) and current item (`--inverse-nav-current-surface`) ([0106](docs/decisions/0106-a-side-bar-has-a-surface-of-its-own.md), proposed, #375).
+- The current item of a side navigation takes `--nav-current-surface`, `--nav-current-text` and `--nav-current-mark` (#375).
+- `stack` takes `height: stays`: a side bar as tall as the screen that stays as the page scrolls and scrolls its own list (#375).
+- `bar` takes `edge: none` and `surface` (#375).
+- `button` takes `cover`, so a whole row of a list can be pressed. `card` with a covering link or button is that row (#375).
+- `icon` takes `wash` with `framed`: a symbol in a round filled with a brand colour (#375).
+- `spacer` `size` may change by screen, such as `"8 lg:0"` (#375).
 - `file-field` takes `drawn: button`, with the words in `button` and an `emphasis`: a button that opens the file chooser, the chosen file's name after it (#375).
 - `stack` takes `round`. A stack with `wash`, `round` and `padding`, in a row, is a chat bubble as wide as its words (#375).
 - `row` takes `grow: ends`: the first and last items share the room, as two dividers round "or continue with" (#375).
@@ -58,6 +65,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A link keeps `aria-current` right when the address moves without it being drawn again, as in a shell drawn once (#375).
+- A button in a `row` with `look: segments` is drawn, joined like a toggle button, where it was hidden (#375).
+- IR179 no longer warns about two spacers that are never shown at the same width (#375).
 - The refusal for closing a parent's drawer from a child composition (IR304) says to raise an event and close it where the child is placed, and `find` and the docs say the same (#375).
 - A link inside a drawer or a dialog goes where it says. Closing the drawer no longer steps back over the link's move, a link closes the drawer or menu it is in, and Back then returns one page (#375).
 - A part shown by `when` or `each` that goes while it holds focus no longer stops the page with a `removeChild` error, and the rest of the press runs. Focus moves to what comes next, or else what came before, not to the top of the page (#375).

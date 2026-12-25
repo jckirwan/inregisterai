@@ -114,16 +114,23 @@ export function checkButtonFills(definition: Definition): Problem[] {
       const base = stepSetting(emphasisScale, emphasis);
       for (const state of ['', '-hover', '-press']) {
         const fill = `${base}${state}-surface`;
-        const value = read(fill);
-        // Only a see-through fill lets the area through: one that cannot be laid over nothing.
-        if (value === undefined || measureContrast(value, value).kind !== 'see-through') continue;
+        // A quiet button on an inverse panel reads settings of its own (0106), which follow its own unless the brand sets them.
+        const inside = (area: Area, name: string): string => (area === 'inverse' && emphasis === 'quiet' ? name.replace('--button-quiet-press', '--inverse-quiet-hover').replace('--button-quiet', '--inverse-quiet') : name);
         const words = [`${base}${state}-text`, ...(state === '' ? tones.filter(use => use.emphasis === emphasis).map(use => stepSetting(toneScale, use.tone)) : [])];
         const failing = AREAS.filter(area => areas.has(area.key)).flatMap(area => {
-          const one = words.map(name => ({ name, got: ratio(name, fill, area.under) })).find(word => word.got !== undefined && word.got < 4.5);
-          return one?.got === undefined ? [] : [`${area.where}, "${one.name}" has a contrast of ${one.got.toFixed(2)}`];
+          const under = inside(area.key, fill);
+          const value = read(under);
+          if (value === undefined) return [];
+          // Only a see-through fill lets the area through: one that cannot be laid over nothing. A solid one is the floors' to hold,
+          // but for a pair the brand sets for the inverse panel alone.
+          const solid = measureContrast(value, value).kind !== 'see-through';
+          if (solid && words.every(name => read(inside(area.key, name)) === read(name) && value === read(fill))) return [];
+          const one = words.map(name => ({ name: inside(area.key, name), got: ratio(inside(area.key, name), under, area.under) })).find(word => word.got !== undefined && word.got < 4.5);
+          return one?.got === undefined ? [] : [{ fill: under, said: `${area.where}, "${one.name}" has a contrast of ${one.got.toFixed(2)}` }];
         });
         if (failing.length === 0) continue;
-        out.push(error('IR528', `In brand "${id}", "${fill}" is see-through, so a filled area shows through a ${emphasis} button: ${failing.join(', and ')}. The least allowed is 4.5.`, `brands/${id}.css: ${fill}`, `Make "${fill}" a solid colour, such as var(--color-surface).`));
+        const where = failing.some(one => one.fill === fill) ? fill : (failing[0]?.fill ?? fill);
+        out.push(error('IR528', `In brand "${id}", "${where}" leaves a ${emphasis} button unreadable in a filled area: ${failing.map(one => one.said).join(', and ')}. The least allowed is 4.5.`, `brands/${id}.css: ${where}`, `Make "${where}" a solid colour, such as var(--color-surface), or give it words that read on it.`));
       }
     }
   }

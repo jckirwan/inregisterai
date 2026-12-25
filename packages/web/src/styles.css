@@ -1368,6 +1368,33 @@ input[type='range'][data-ir-disabled] {
  * A choice of one among a few, drawn as joined segments. The radios inside keep their real inputs, hidden to the eye and
  * not to a screen reader or the Tab key. The chosen segment has a thick inside edge and heavier words, so it does not rest on colour.
  */
+/*
+ * The current item of a navigation down a side: a fill, the colour of its words and a mark down its start edge. Each is the
+ * brand's own setting, and left unset it is the highlight, the words' colour and the action colour.
+ */
+@utility ir-nav-current {
+  background-color: var(--nav-current-surface, var(--highlight-surface));
+  color: var(--nav-current-text, var(--color-text));
+  box-shadow: inset 3px 0 0 var(--nav-current-mark, var(--color-action));
+  &:dir(rtl) {
+    box-shadow: inset -3px 0 0 var(--nav-current-mark, var(--color-action));
+  }
+  &:hover,
+  &:focus-visible {
+    background-color: var(--nav-current-surface, var(--highlight-surface));
+  }
+}
+
+/* A column that stays at the top of the screen as the page scrolls, as tall as the screen less a bar there, and scrolls its own list. */
+@utility ir-stays {
+  position: sticky;
+  inset-block-start: var(--ir-bar-top, 0px);
+  align-self: flex-start;
+  block-size: calc(100dvh - var(--ir-bar-top, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 @utility ir-segments {
   display: inline-flex;
   overflow: hidden;
@@ -1397,7 +1424,7 @@ input[type='range'][data-ir-disabled] {
     outline-color: var(--chosen-text, var(--color-text));
   }
   /* Toggle buttons joined the same way (#227): the row's edge is theirs, and the pressed one is marked as a picked segment. */
-  & > ir-toggle-button > button {
+  & > :is(ir-toggle-button, ir-button) > button {
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -1405,17 +1432,17 @@ input[type='range'][data-ir-disabled] {
   }
   /* One rule for both kinds of chosen segment, so the sheet carries its words' colours once. */
   & label:has(input:checked),
-  & > ir-toggle-button > button[aria-pressed='true'] {
+  & > :is(ir-toggle-button, ir-button) > button[aria-pressed='true'] {
     background-color: var(--chosen-surface, var(--pick-surface));
     box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--chosen-line, var(--pick-line));
     font-weight: var(--chosen-weight, 700);
     @apply ir:ir-chosen-words;
   }
-  & > ir-toggle-button > button:focus-visible {
+  & > :is(ir-toggle-button, ir-button) > button:focus-visible {
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: -4px;
   }
-  & > ir-toggle-button > button[aria-pressed='true']:focus-visible {
+  & > :is(ir-toggle-button, ir-button) > button[aria-pressed='true']:focus-visible {
     outline-color: var(--chosen-text, var(--color-text));
   }
 }

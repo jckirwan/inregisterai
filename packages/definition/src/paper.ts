@@ -39,6 +39,12 @@ const INVERSE_ON_PAPER: Readonly<Record<string, string>> = {
   '--inverse-accent': PAPER,
   '--inverse-raised': 'var(--print-ink)',
   '--inverse-line': 'var(--print-line)',
+  '--inverse-button-surface': PAPER,
+  '--inverse-button-text': 'var(--print-ink)',
+  '--inverse-quiet-surface': 'var(--print-ink)',
+  '--inverse-quiet-text': PAPER,
+  '--inverse-quiet-hover-surface': 'var(--print-ink)',
+  '--inverse-quiet-hover-text': PAPER,
 };
 
 /** A brand's own fills for a chosen control, a tab, a table head and a card under a pointer are for the screen: on paper it is drawn in the paper and ink a tick box takes. */
@@ -49,6 +55,10 @@ const CHOSEN_ON_PAPER: Readonly<Record<string, string>> = {
   '--chosen-surface': 'initial',
   '--chosen-text': 'initial',
   '--chosen-line': 'initial',
+  '--nav-current-surface': 'initial',
+  '--nav-current-text': 'initial',
+  '--nav-current-mark': 'initial',
+  '--inverse-nav-current-surface': 'initial',
 };
 
 /**

@@ -26,7 +26,7 @@ const LOOKS = ['none', 'bar', 'side'] as const;
 const BAR = [
   'ir:order-last ir:basis-full! ir:@2xl:order-none ir:@2xl:basis-auto! ir:@2xl:grow',
   PILL_LINKS,
-  "ir:@max-2xl:[&_ir-row]:flex-col ir:@max-2xl:[&_ir-row]:items-stretch ir:@max-2xl:[&_ir-row]:gap-y-ir-1 ir:@max-2xl:[&_ir-link]:block ir:@max-2xl:[&_a]:flex ir:@max-2xl:[&_a]:justify-start ir:@max-2xl:[&_a]:px-ir-2 ir:@max-2xl:[&_a[aria-current=page]]:after:hidden ir:@max-2xl:[&_a[aria-current=page]]:bg-ir-highlight ir:@max-2xl:[&_a[aria-current=page]]:shadow-[inset_3px_0_0_var(--color-action)] ir:@max-2xl:rtl:[&_a[aria-current=page]]:shadow-[inset_-3px_0_0_var(--color-action)]",
+  "ir:@max-2xl:[&_ir-row]:flex-col ir:@max-2xl:[&_ir-row]:items-stretch ir:@max-2xl:[&_ir-row]:gap-y-ir-1 ir:@max-2xl:[&_ir-link]:block ir:@max-2xl:[&_a]:flex ir:@max-2xl:[&_a]:justify-start ir:@max-2xl:[&_a]:px-ir-2 ir:@max-2xl:[&_a[aria-current=page]]:after:hidden ir:@max-2xl:[&_a[aria-current=page]]:ir-nav-current",
   'ir:@2xl:[&_ir-divider]:mx-ir-2 ir:@2xl:[&_ir-divider]:self-center ir:@2xl:[&_ir-divider_hr]:h-5 ir:@2xl:[&_ir-divider_hr]:w-px ir:@2xl:[&_ir-divider_hr]:border-0 ir:@2xl:[&_ir-divider_hr]:bg-ir-line ir:@max-2xl:[&_ir-divider]:my-ir-1',
 ].join(' ');
 
@@ -46,8 +46,7 @@ const SIDE = [
   'ir:[&_ir-link]:block',
   'ir:[&_a]:relative ir:[&_a]:flex ir:[&_a]:min-h-(--row-height) ir:[&_a]:w-full ir:[&_a]:items-center ir:[&_a]:rounded-ir-control ir:[&_a]:px-ir-2',
   'ir:[&_a]:text-ir-size-small ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight',
-  'ir:[&_a[aria-current=page]]:bg-ir-highlight ir:[&_a[aria-current=page]]:font-semibold ir:[&_a[aria-current=page]]:text-ir-ink',
-  'ir:[&_a[aria-current=page]]:shadow-[inset_3px_0_0_var(--color-action)] ir:rtl:[&_a[aria-current=page]]:shadow-[inset_-3px_0_0_var(--color-action)]',
+  'ir:[&_a[aria-current=page]]:font-semibold ir:[&_a[aria-current=page]]:ir-nav-current',
 ].join(' ');
 
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = { none: '', bar: BAR, side: SIDE };

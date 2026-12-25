@@ -94,7 +94,6 @@ describe('a link in an overlay, in a real browser', () => {
 
   test('a link to the page being shown only closes the drawer', async () => {
     const page = await visit('push');
-    await page.evaluate(() => addEventListener('navigate', event => event.stopImmediatePropagation(), true));
     await follow(page, 'drawer', '#to-start-a');
     expect(path(page)).toBe('/start/a');
     await step(page, -1);
@@ -110,6 +109,36 @@ describe('a link in an overlay, in a real browser', () => {
     expect(path(page)).toBe('/start/a');
     await step(page, -1);
     expect(path(page)).toBe('/start');
+    await page.close();
+  }, 30_000);
+
+  test('the current item follows the address, whoever moves it', async () => {
+    const page = await visit('push');
+    const current = () => page.evaluate(() => [...document.querySelectorAll('a[aria-current=page]')].map(link => link.getAttribute('href')));
+    expect(await current()).toEqual(['/start/a']);
+    await call(page, 'move', '/b');
+    expect(await current()).toEqual(['/b']);
+    await step(page, -1);
+    expect(await current()).toEqual(['/start/a']);
+    await page.close();
+  }, 30_000);
+
+  test('a side bar keeps its surface, a spacer takes a size per screen, and a button covers its card', async () => {
+    const page = await visit('push');
+    const seen = await page.evaluate(() => {
+      const stack = document.querySelector('ir-stack') as HTMLElement;
+      return {
+        surface: stack.style.getPropertyValue('--color-surface'),
+        kept: stack.style.getPropertyValue('--ir-page-surface'),
+        stays: stack.classList.contains('ir:ir-stays'),
+        spacer: document.querySelector('ir-spacer')?.className,
+        button: document.querySelector('ir-button button')?.className,
+      };
+    });
+    expect([seen.surface, seen.kept, seen.stays]).toEqual(['var(--inverse-panel)', 'var(--ir-kept-surface)', true]);
+    expect(seen.spacer).toContain('ir-box-8 ir:lg:ir-box-0');
+    expect(seen.button).toContain('ir:ir-cover');
+    expect(seen.button).not.toContain('ir:relative');
     await page.close();
   }, 30_000);
 

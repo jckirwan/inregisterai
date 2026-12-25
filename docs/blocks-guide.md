@@ -73,7 +73,7 @@ Both are read from a folder. The product's own atoms sit in `definition/atoms/` 
 { "targets": ["web"], "registerFrom": ["../registered"] }
 ```
 
-Each folder is read like `atoms/`: every `.json` file in it is a card. The sample's `registered/` folder holds `wordmark`, `band`, `mosaic` and others, written the way a company would write its own.
+Each folder is read like `atoms/`: every `.json` file in it is a card. The sample's `registered/` folder holds `wordmark`, `band`, `mosaic` and others, written the way a company would write its own. They are the sample company's, not the product's: a release and your registry do not have them. For a filled section use `stack` with `wash` or `surface`.
 
 ### The card
 

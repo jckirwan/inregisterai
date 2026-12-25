@@ -39,6 +39,10 @@ menu.popover = 'auto';
 menu.append(link('/d'));
 document.body.append(menu);
 
+const looks = document.createElement('div');
+looks.innerHTML = '<ir-stack surface="inverse" height="stays"></ir-stack><ir-spacer size="8 lg:0"></ir-spacer><ir-button label="Open chat" emphasis="text" cover="true"></ir-button>';
+document.body.append(looks);
+
 const title = document.createElement('h1');
 document.body.append(title);
 const draw = (): void => void (title.textContent = location.pathname);
@@ -47,6 +51,8 @@ addEventListener('popstate', draw);
 addEventListener('navigate', event => {
   event.preventDefault();
   const to = (event as CustomEvent<{ to: string }>).detail.to;
+  // A router does nothing for the page it is on.
+  if (to === location.pathname) return;
   const move = (): void => {
     history.pushState(null, '', to);
     draw();
