@@ -211,3 +211,12 @@ describe('a link in a side bar', () => {
     await page.close();
   });
 });
+
+test('the current item of a navigation draws its own icon, and follows the mark as it moves', async () => {
+  const page = await open('<ir-link to="/a" label="Home" icon="person" currenticon="check"></ir-link>');
+  const shown = () => page.$$eval('ir-link a > :not(span:last-child)', icons => icons.map(icon => getComputedStyle(icon).display !== 'none'));
+  expect(await shown()).toEqual([true, false]);
+  await page.$eval('ir-link a', link => link.setAttribute('aria-current', 'page'));
+  expect(await shown()).toEqual([false, true]);
+  await page.close();
+});

@@ -4,14 +4,14 @@ import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 import { onAddress } from './address-watch.ts';
 import { badgeSteps, BADGE_LOOK } from './badge.ts';
-import { withIcon } from './icons.ts';
+import { drawIcon, withIcon } from './icons.ts';
 import { NAV_ITEM, NAV_LINE } from './nav-look.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 
 const REACHES = ['tap', 'words'] as const;
 
 /**
- * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `iconalone`, `badgecount`, `cover`, `cardhover` and `opens`. Text slots: `label`, `badgelabel`, `newwindowlabel`.
+ * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `iconalone`, `currenticon`, `badgecount`, `cover`, `cardhover` and `opens`. Text slots: `label`, `badgelabel`, `newwindowlabel`.
  *
  * With `cover` the link lays an empty layer over the card it sits in, so a press anywhere on the card follows it. The link
  * keeps its own words and focus ring, and the card lifts every other control above the layer. With `cardhover` it reacts
@@ -31,10 +31,11 @@ const REACHES = ['tap', 'words'] as const;
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'currenticon'] as const;
 
   declare label: string;
   declare iconalone: string;
+  declare currenticon: string;
   declare badgecount: string;
   declare badgelabel: string;
   declare reach: string;
@@ -113,6 +114,16 @@ export class IrLink extends IrBlock {
     // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));
     if (alone) words.find((part): part is HTMLSpanElement => part.textContent === this.getAttribute('label'))?.classList.add('ir:sr-only');
+    // Both icons are drawn and the stylesheet shows one by the link's `aria-current`, whoever sets it.
+    const current = icon === '' ? '' : (this.getAttribute('currenticon') ?? '');
+    if (current !== '') {
+      const at = words.findIndex(part => part instanceof HTMLElement && part.textContent !== this.getAttribute('label'));
+      const usual = words[at] as HTMLElement;
+      const filled = drawIcon(current);
+      usual.classList.add('ir:[[aria-current]>&]:hidden');
+      filled.classList.add('ir:[:not([aria-current])>&]:hidden');
+      words.splice(at + 1, 0, filled);
+    }
     if (counted) words.push(...this.#counted(count, said));
     const fresh = opensNew(this);
     markOpens(link, fresh);
