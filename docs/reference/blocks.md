@@ -1153,7 +1153,7 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `name` | string (image) |  | no |  |
-| `picture` | { src: string (address), alt: string, width?: number, height?: number } |  | no | A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048). Its address is a path on this site that starts with one /, or https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both. |
+| `picture` | { src: string (address), alt: string, width?: number, height?: number } |  | no | A picture from content or from a call's answer, bound whole with $bind and never typed in (0031, 0048): a composition takes it as one setting, "photo": "picture", and writes "@props.photo", never its src and alt one by one. Its address is a path on this site that starts with one /, or https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both. |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
