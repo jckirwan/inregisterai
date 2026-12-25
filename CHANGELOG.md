@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `bar` takes `hug`: it is only as wide as what it holds, so a help or source link or one button stays at a corner of the screen while the page scrolls ([0113](docs/decisions/0113-a-bar-may-hold-a-corner.md), proposed, #375).
 - `button` takes `badgetone`, a step of the washes for its count alone, such as a red count beside status badges that keep their own look (#375).
 - IR219 for an icon in an `outside-link` picture slot says to write `icon` with `show: icon-only`, and the card and `find` say the same (#375).
 - The `row` card says a text with `truncate` in the growing item is cut on one line, with `narrow: keep` to hold the row on one line (#375).

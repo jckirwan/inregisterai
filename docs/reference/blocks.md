@@ -16,7 +16,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [avatar](#avatar) | atom | A person's picture, or their initials. It takes no press of its own. For an avatar that is a button, or one that opens a menu such as an account menu, put it in a card with emphasis bare, in a row beside a button with cover, emphasis text and iconalone, or a menu with trigger.cover: a press on the picture presses it. The button keeps a symbol beside the picture, and its label is its name. Do not use overlap, which draws the picture over the button. |
 | [badge](#badge) | atom | A short label that marks a status or a role. |
 | [band](#band) | atom | The sample company's own block, not in a release (use a stack with wash or surface there). A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
-| [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It is on the page's surface with a line, unless surface names another and edge is none. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. |
+| [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It is on the page's surface with a line, unless surface names another and edge is none. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. With hug it is only as wide as what it holds, at the reading end, with no line: a help or source link, or one button, that stays at a corner of the screen while the page scrolls. Write stick bottom and hug, and put it last on the page, where it is also last to be read and tabbed to. On a page that may be shorter than the screen, put a spacer with size fill before it, so it is at the foot of the screen there too. It takes the bottom edge, so a page has one corner and no other bottom bar beside it. A window over the page covers it, and it is not printed. |
 | [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show or switch more than one whole brand. It is never a way to restyle one part: a look for one use is a step on the block's own settings. |
 | [busy](#busy) | atom | Shows that something is loading. |
 | [button](#button) | atom | Starts an action when pressed. |
@@ -248,11 +248,11 @@ The sample company's own block, not in a release (use a stack with wash or surfa
 
 ### bar
 
-A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It is on the page's surface with a line, unless surface names another and edge is none. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge.
+A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It is on the page's surface with a line, unless surface names another and edge is none. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. With hug it is only as wide as what it holds, at the reading end, with no line: a help or source link, or one button, that stays at a corner of the screen while the page scrolls. Write stick bottom and hug, and put it last on the page, where it is also last to be read and tabbed to. On a page that may be shorter than the screen, put a spacer with size fill before it, so it is at the foot of the screen there too. It takes the bottom edge, so a page has one corner and no other bottom bar beside it. A window over the page covers it, and it is not printed.
 
 - **Level:** atom
 - **Web element:** `<ir-bar>`, exported as `IrBar`
-- **Other names:** `sticky-header`, `sticky-bar`, `action-bar`
+- **Other names:** `sticky-header`, `sticky-bar`, `action-bar`, `corner-button`, `floating-action-button`, `fab`, `floating-link`, `help-link-at-corner`, `fixed-corner`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -263,6 +263,7 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `stick` | any | `top`, `bottom` | no |  |
+| `hug` | boolean |  | no |  |
 | `edge` | any | `line`, `none` | no | Whether a rule divides the bar from the page. The default is line. |
 | `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |

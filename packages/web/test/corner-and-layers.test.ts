@@ -131,3 +131,58 @@ describe('a count on a button with a wash of its own', () => {
     await page.close();
   });
 });
+
+describe('a bar held at a corner', () => {
+  const links = (count: number) => Array.from({ length: count }, (_, n) => ({ use: 'link', props: { to: '/docs' }, text: { label: `Page number ${n}, with words enough to reach across a narrow screen` } }));
+  const corner = { use: 'bar', props: { stick: 'bottom', hug: true }, slots: { body: [{ use: 'outside-link', props: { href: 'https://example.com', look: 'button' }, text: { label: 'Help' } }] } };
+  const shown = async (page: Page) => ({ bar: await box(page, 'ir-bar'), help: await box(page, 'ir-bar a'), view: page.viewportSize()! });
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`is only as wide as what it holds, at the bottom end of the screen, ${dir}`, async () => {
+      const page = await open([...links(40), corner], dir, 'full', 390);
+      const { bar, view } = await shown(page);
+      expect(bar.y + bar.height).toBeCloseTo(view.height, 0);
+      expect(bar.width).toBeLessThan(view.width / 2);
+      const toEnd = dir === 'ltr' ? view.width - (bar.x + bar.width) : bar.x;
+      expect(toEnd).toBeLessThan(view.width - bar.width - toEnd);
+      await page.close();
+    });
+  }
+
+  test('stays above the strip a phone keeps at the bottom, and leaves that room for focus too', async () => {
+    const page = await open([...links(40), corner], 'ltr', 'full', 390);
+    const phone = await page.context().newCDPSession(page);
+    await phone.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34, bottomMax: 34 } });
+    // A phone has its strip before the page is drawn, so the bar is drawn again here to measure with it.
+    await page.evaluate(() => document.querySelector('ir-bar')!.setAttribute('edge', 'none'));
+    const { bar, view } = await shown(page);
+    expect(bar.y + bar.height).toBeCloseTo(view.height - 34, 0);
+    expect(await page.evaluate(() => Number.parseFloat(document.documentElement.style.getPropertyValue('--ir-bar-bottom')))).toBeGreaterThanOrEqual(bar.height + 34);
+    await page.close();
+  });
+
+  test('covers no focused link, nor the end of the page, on a screen 320 by 256, and widens nothing', async () => {
+    const page = await open([...links(12), corner], 'ltr', 'full', 320);
+    await page.setViewportSize({ width: 320, height: 256 });
+    for (let n = 0; n < 12; n += 1) {
+      await page.keyboard.press('Tab');
+      const focused = (await page.locator(':focus').boundingBox())!;
+      expect(focused.y + focused.height).toBeLessThanOrEqual((await box(page, 'ir-bar')).y + 0.5);
+    }
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const last = await box(page, 'ir-link', 11);
+    expect(last.y + last.height).toBeLessThanOrEqual((await box(page, 'ir-bar')).y + 0.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.close();
+  });
+
+  test('is at the foot of the screen on a short page too, is not printed, and lies under a window over the page', async () => {
+    const page = await open([words('Short'), { use: 'spacer', props: { size: 'fill' } }, corner, { use: 'overlay', props: { open: true }, text: { label: 'Window' }, slots: { body: [words('In it')] } }], 'ltr', 'full', 390);
+    const { bar, help, view } = await shown(page);
+    expect(bar.y + bar.height).toBeGreaterThan(view.height - 40);
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('ir-bar') === null, [help.x + help.width / 2, help.y + help.height / 2])).toBe(true);
+    await page.emulateMedia({ media: 'print' });
+    expect(await page.locator('ir-bar').isVisible()).toBe(false);
+    await page.close();
+  });
+});

@@ -111,6 +111,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0108](0108-a-calendar-jumps-to-a-month-and-a-year.md) | Proposed, nothing built: a calendar with a month and a year to jump to, by `between` on `join` and two more fields on the grid's `month` event | Components: atoms, helpers |
 | [0107](0107-words-over-a-picture-go-on-a-scrim.md) | Proposed: words over a picture go on a `scrim` step of the wash scale, held at 4.5 over a pure white and a pure black picture | UI config and brand: base UI config; Components: atoms |
 | [0109](0109-an-icon-may-have-a-faint-part.md) | Proposed: an icon may have parts at 0.2 to 1 of full strength, with at least one at full strength | UI config and brand: assets registry; Components: atoms |
+| [0113](0113-a-bar-may-hold-a-corner.md) | Proposed, #375: `bar` takes `hug`, only as wide as what it holds at the reading end, so a link or button stays at a corner of the screen; it keeps what holds for a bar | Components: atoms |
 
 ## Adding one
 
