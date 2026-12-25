@@ -377,7 +377,7 @@
       }
     },
     "frame": {
-      "purpose": "How wide a frame (a container) or a set of columns grows at its widest, so a page's column can be the width a design measures. Each step reads its own brand setting, so a brand sets how wide each one is. A frame is never wider than the room it is given. The steps must not shrink as they go up. A table takes a step as the least width of its rows, so it scrolls sideways before its columns get narrower.",
+      "purpose": "How wide a frame (a container) or a set of columns grows at its widest, so a page's column can be the width a design measures. Each step reads its own brand setting, so a brand sets how wide each one is. A frame is never wider than the room it is given. The steps must not shrink as they go up. A table takes a step as the least width of its rows, so it scrolls sideways before its columns get narrower. A scroll-box takes a step as the least width of what is in it.",
       "steps": [
         "narrow",
         "regular",
@@ -388,11 +388,15 @@
       "ramp": true,
       "owns": [
         "frame",
-        "minwidth"
+        "minwidth",
+        "contentwidth"
       ],
       "css": {
         "frame": "max-inline-size",
-        "minwidth": "min-inline-size"
+        "minwidth": "min-inline-size",
+        "contentwidth": {
+          "--ir-content-width": "{setting}"
+        }
       }
     },
     "maxwidth": {

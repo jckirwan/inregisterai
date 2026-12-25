@@ -47,9 +47,11 @@
       "--title-fill": "none",
       "--title-fill-ink": "currentColor",
       "--display-size": "clamp(2.6rem, 7.4vw, 6.5rem)",
+      "--display-wrap": "balance",
       "--heading-stretch": "75%",
       "--icon-frame-size": "3rem",
       "--table-cell-padding-block": "var(--space-2)",
+      "--table-cell-padding-inline": "var(--space-3)",
       "--table-head-line-width": "var(--tier-border-width)",
       "--side-item-room": "var(--space-2)",
       "--side-item-gap": "var(--space-2)",
@@ -145,6 +147,7 @@
       "--row-height": "2.25rem",
       "--tab-height": "var(--row-height)",
       "--table-head-weight": "600",
+      "--table-head-size": "initial",
       "--table-row-head-weight": "600",
       "--table-head-line": "var(--color-text)",
       "--tab-weight": "500",
@@ -470,6 +473,7 @@
       "--tab-padding-inline": "var(--space-3)",
       "--pages-current-edge": "var(--color-text)",
       "--pages-current-surface": "transparent",
+      "--pages-current-text": "initial",
       "--bar-padding": "var(--space-1)",
       "--bar-gap": "var(--space-1)",
       "--bar-radius": "var(--radius-control)",
@@ -517,7 +521,8 @@
       "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))",
       "--table-head-padding-block": "var(--space-2)",
       "--icon-frame-size": "3rem",
-      "--table-cell-padding-block": "var(--space-2)"
+      "--table-cell-padding-block": "var(--space-2)",
+      "--table-cell-padding-inline": "var(--space-3)"
     },
     "pill": {
       "--wash-action": "var(--color-action)",
@@ -545,9 +550,11 @@
       "--title-fill": "none",
       "--title-fill-ink": "currentColor",
       "--display-size": "clamp(2.6rem, 7.4vw, 6.5rem)",
+      "--display-wrap": "balance",
       "--heading-stretch": "75%",
       "--icon-frame-size": "3rem",
       "--table-cell-padding-block": "var(--space-2)",
+      "--table-cell-padding-inline": "var(--space-3)",
       "--table-head-line-width": "var(--tier-border-width)",
       "--side-item-room": "var(--space-2)",
       "--side-item-gap": "var(--space-2)",
@@ -643,6 +650,7 @@
       "--row-height": "2.25rem",
       "--tab-height": "var(--row-height)",
       "--table-head-weight": "600",
+      "--table-head-size": "initial",
       "--table-row-head-weight": "600",
       "--table-head-line": "var(--color-text)",
       "--tab-weight": "500",
@@ -968,6 +976,7 @@
       "--tab-padding-inline": "var(--space-3)",
       "--pages-current-edge": "var(--color-text)",
       "--pages-current-surface": "transparent",
+      "--pages-current-text": "initial",
       "--bar-padding": "var(--space-1)",
       "--bar-gap": "var(--space-1)",
       "--bar-radius": "var(--radius-control)",
@@ -1015,7 +1024,8 @@
       "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))",
       "--table-head-padding-block": "var(--space-2)",
       "--icon-frame-size": "3rem",
-      "--table-cell-padding-block": "var(--space-2)"
+      "--table-cell-padding-block": "var(--space-2)",
+      "--table-cell-padding-inline": "var(--space-3)"
     },
     "tab-strip": {
       "--wash-action": "var(--color-action)",
@@ -1043,9 +1053,11 @@
       "--title-fill": "none",
       "--title-fill-ink": "currentColor",
       "--display-size": "clamp(2.6rem, 7.4vw, 6.5rem)",
+      "--display-wrap": "balance",
       "--heading-stretch": "75%",
       "--icon-frame-size": "3rem",
       "--table-cell-padding-block": "var(--space-2)",
+      "--table-cell-padding-inline": "var(--space-3)",
       "--table-head-line-width": "var(--tier-border-width)",
       "--side-item-room": "var(--space-2)",
       "--side-item-gap": "var(--space-2)",
@@ -1141,6 +1153,7 @@
       "--row-height": "2.25rem",
       "--tab-height": "var(--row-height)",
       "--table-head-weight": "600",
+      "--table-head-size": "initial",
       "--table-row-head-weight": "600",
       "--table-head-line": "var(--color-text)",
       "--tab-weight": "500",
@@ -1466,6 +1479,7 @@
       "--tab-padding-inline": "var(--space-3)",
       "--pages-current-edge": "var(--color-text)",
       "--pages-current-surface": "transparent",
+      "--pages-current-text": "initial",
       "--bar-padding": "var(--space-1)",
       "--bar-gap": "var(--space-1)",
       "--bar-radius": "var(--radius-control)",
@@ -1513,7 +1527,8 @@
       "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))",
       "--table-head-padding-block": "var(--space-2)",
       "--icon-frame-size": "3rem",
-      "--table-cell-padding-block": "var(--space-2)"
+      "--table-cell-padding-block": "var(--space-2)",
+      "--table-cell-padding-inline": "var(--space-3)"
     },
     "modal": {
       "--wash-action": "var(--color-action)",
@@ -1541,9 +1556,11 @@
       "--title-fill": "none",
       "--title-fill-ink": "currentColor",
       "--display-size": "clamp(2.6rem, 7.4vw, 6.5rem)",
+      "--display-wrap": "balance",
       "--heading-stretch": "75%",
       "--icon-frame-size": "3rem",
       "--table-cell-padding-block": "var(--space-2)",
+      "--table-cell-padding-inline": "var(--space-3)",
       "--table-head-line-width": "var(--tier-border-width)",
       "--side-item-room": "var(--space-2)",
       "--side-item-gap": "var(--space-2)",
@@ -1639,6 +1656,7 @@
       "--row-height": "2.25rem",
       "--tab-height": "var(--row-height)",
       "--table-head-weight": "600",
+      "--table-head-size": "initial",
       "--table-row-head-weight": "600",
       "--table-head-line": "var(--color-text)",
       "--tab-weight": "500",
@@ -1964,6 +1982,7 @@
       "--tab-padding-inline": "var(--space-3)",
       "--pages-current-edge": "var(--color-text)",
       "--pages-current-surface": "transparent",
+      "--pages-current-text": "initial",
       "--bar-padding": "var(--space-1)",
       "--bar-gap": "var(--space-1)",
       "--bar-radius": "var(--radius-control)",
@@ -2011,7 +2030,8 @@
       "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))",
       "--table-head-padding-block": "var(--space-2)",
       "--icon-frame-size": "3rem",
-      "--table-cell-padding-block": "var(--space-2)"
+      "--table-cell-padding-block": "var(--space-2)",
+      "--table-cell-padding-inline": "var(--space-3)"
     }
   }
 }

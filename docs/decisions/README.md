@@ -116,6 +116,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0113](0113-a-bar-may-hold-a-corner.md) | Proposed, #375: `bar` takes `hug`, only as wide as what it holds at the reading end, so a link or button stays at a corner of the screen; it keeps what holds for a bar | Components: atoms |
 | [0115](0115-a-panel-has-a-shadow-and-a-side-column-a-named-width.md) | Proposed, #375: `stack` takes `shadow` and `card` takes `round`, which may start at a screen size; `columns` takes `sidewidth` for its side column | Components: atoms; UI config and brand: base UI config |
 | [0114](0114-the-current-item-of-a-dark-side-has-a-mark-of-its-own.md) | Proposed, #375: `--inverse-nav-current-mark`, the mark of the current item on the inverse surface, held at 3 on its fill. With no mark, the fill must reach 3 on the panel. Adds to 0110 | UI config and brand: base UI config; Components: atoms |
+| [0118](0118-a-cut-cell-shows-its-words-when-reached.md) | Proposed, #375: `table` takes `cut`, columns whose words end in an ellipsis and are whole again on focus or a press, with no new Tab stop; `widths` takes `fit` and `rest` | Components: atoms |
 
 ## Adding one
 

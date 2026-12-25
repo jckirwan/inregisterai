@@ -31,7 +31,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it, with the month in full. For a short form, such as "25 Dec 2026", "Dec 25" or "3:40 PM", show words with the date, day-month or time formatter; for "2 hours ago" the relative-time formatter. |
 | [day-grid](#day-grid) | atom | The days of one month, to pick one day or a first and a last. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field. |
 | [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow and which way it points, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. For an arrow that points right while closed and down while open, the brand sets --disclosure-arrow-turn to -90deg and --disclosure-arrow-open-turn to 0deg. |
-| [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as "or continue with", place a divider, a text and a divider in a row with grow ends and narrow keep. |
+| [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as "or continue with", place a divider, a text and a divider in a row with grow ends and narrow keep. With direction down it runs from top to bottom, such as the line between two markers of a timeline or between two parts of a row. |
 | [drift-picture](#drift-picture) | atom | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. |
 | [field-group](#field-group) | atom | A set of fields that belong together, with a title. |
@@ -64,9 +64,9 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [radio](#radio) | atom | One choice out of a few. Radios with the same name work as a set. With look card it is a card to pick, such as a theme with a small picture of it above its name. With tone its chosen circle is in that colour (a card draws no circle). |
 | [ratio-box](#ratio-box) | atom | Keeps a fixed shape, such as 16 by 9. |
 | [region](#region) | atom | A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look bar, its links are a header's, the current one with a line under it in the action colour. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark; in a dark side bar --inverse-nav-current-surface and -mark). A link with no tone takes --side-link-text at rest, and --inverse-side-link-text in a dark side bar. The room inside a row is --side-item-room, and between its icon and words --side-item-gap. A side bar or a drawer of links uses it. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
-| [rich-text](#rich-text) | atom | Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. |
+| [rich-text](#rich-text) | atom | Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. With tone every word takes one step of the brand's tones, such as muted for a note, and a link in it keeps its line, so it still reads as a link. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. A row on a wide screen that is a stack on a phone is narrow stack: below 24rem of its own width each item takes a full line. With overlap small pictures sit partly over each other, such as the people on a task. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline. |
-| [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem). |
+| [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem). A group of rows in a card that would squeeze on a phone goes in one with look bare, height all and a contentwidth: it scrolls sideways, by touch or with the arrow keys once it has focus, and the page does not. |
 | [select](#select) | atom | Pick one from a list. To start with nothing chosen and no words, give value "" and no placeholder. |
 | [skip-link](#skip-link) | atom | Lets a keyboard user jump past the navigation. |
 | [slider](#slider) | atom | A value picked along a line. |
@@ -75,7 +75,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [status-dot](#status-dot) | atom | A small mark for online, away or offline. The marks differ in shape, never in colour alone. |
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
 | [switch](#switch) | atom | Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing. With tone its track is that colour while on. |
-| [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words. |
+| [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block; the sides of every cell and head are --table-cell-padding-inline. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words. A column of tick boxes is fit in widths, so it is no wider than a box. A column of long names has a step in widths and is listed in cut, so its words end in an ellipsis. |
 | [tag](#tag) | atom | A label. Without anything inside it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. What the page puts in its end slot is drawn inside it after the words, such as the remove button of the removable-tag recipe. |
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
@@ -829,11 +829,11 @@ Words that open to show more. The browser's own details and summary, so it works
 
 ### divider
 
-A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as "or continue with", place a divider, a text and a divider in a row with grow ends and narrow keep.
+A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as "or continue with", place a divider, a text and a divider in a row with grow ends and narrow keep. With direction down it runs from top to bottom, such as the line between two markers of a timeline or between two parts of a row.
 
 - **Level:** atom
 - **Web element:** `<ir-divider>`, exported as `IrDivider`
-- **Other names:** `separator`, `rule`, `hr`, `dashed-line`
+- **Other names:** `separator`, `rule`, `hr`, `dashed-line`, `vertical-divider`, `vertical-line`, `timeline-line`, `connector`
 - **Drawn by:** web
 - **Control:** `<hr>`, made once and kept
 - **Defined in:** `definition/atoms/divider.json`
@@ -845,6 +845,12 @@ A line between two sections. It runs the full width unless given a length. Insid
 | `length` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `line` | any | `solid`, `dashed`, `gradient` | no | How the line is drawn. Dashed is a solid line cut into dashes. Solid is the brand's line colour, or the tone when one is given. Gradient blends from the brand's rule gradient start colour to its end colour, and turns round in a language that reads the other way, and takes no tone. The default is solid. |
+| `direction` | any | `across`, `down` | no | Which way the line runs. Across is the default. Down runs from top to bottom: in a row with align stretch it is as tall as the row, and in a stack it takes the height left, in the middle. A screen reader skips a line that runs down, since what is beside it says what it parts. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `direction: down` cannot go with `length`. A line that runs down is as tall as its place.
+- `direction: down` cannot go with `line: gradient`. The gradient is drawn along a line that runs across.
 
 ### drift-picture
 
@@ -1887,11 +1893,11 @@ A named part of a page: header, navigation, main, side, footer, search, or a sec
 
 ### rich-text
 
-Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge.
+Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. With tone every word takes one step of the brand's tones, such as muted for a note, and a link in it keeps its line, so it still reads as a link.
 
 - **Level:** atom
 - **Web element:** `<ir-rich-text>`, exported as `IrRichText`
-- **Other names:** `rich-text-field`, `formatted-text`, `prose`, `link-among-words`, `inline-link`, `terms-and-privacy`
+- **Other names:** `rich-text-field`, `formatted-text`, `prose`, `link-among-words`, `inline-link`, `terms-and-privacy`, `muted-rich-text`, `note-with-link`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/rich-text.json`
@@ -1901,6 +1907,7 @@ Paragraphs, headings, lists and pictures, with bold, emphasis, links and line br
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
 | `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
@@ -1981,11 +1988,11 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 ### scroll-box
 
-An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem).
+An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. With look bare it has no frame and no padding. How tall it may grow is --scroll-max, set in brands/shared.css or in every brand; it may follow the height of the screen, such as min(60dvh, 32rem). A group of rows in a card that would squeeze on a phone goes in one with look bare, height all and a contentwidth: it scrolls sideways, by touch or with the arrow keys once it has focus, and the page does not.
 
 - **Level:** atom
 - **Web element:** `<ir-scroll-box>`, exported as `IrScrollBox`
-- **Other names:** `scroll-area`, `chat-scroll`, `stick-to-bottom`, `scroll-to-bottom`, `message-list`, `scroll-box-without-border`, `scroll-box-height`, `chat-window`, `fill-remaining-height`
+- **Other names:** `scroll-area`, `chat-scroll`, `stick-to-bottom`, `scroll-to-bottom`, `message-list`, `scroll-box-without-border`, `scroll-box-height`, `chat-window`, `fill-remaining-height`, `horizontal-scroll`, `scroll-sideways`, `rows-that-scroll-sideways`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/scroll-box.json`
@@ -1995,7 +2002,8 @@ An area that scrolls inside itself. With follow it starts at its end and stays t
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `look` | any | `framed`, `bare` | no | How the box is drawn. Framed, the default, has an edge and room inside it. Bare has neither, so a list in it is flush with what is round it, such as a list of chats in a side column; its focus ring, and the rings of what is in it, are drawn inside. |
-| `height` | any | `max`, `rest` | no | How tall the box is. Max, the default, is as tall as what is in it up to the brand's --scroll-max. Rest is what the others in its stack leave, whatever it holds: the messages of a chat between its head and its composer. Put it straight in a stack with height stays or screen; anywhere else it is as tall as max. |
+| `height` | any | `max`, `rest`, `all` | no | How tall the box is. Max, the default, is as tall as what is in it up to the brand's --scroll-max. Rest is what the others in its stack leave, whatever it holds: the messages of a chat between its head and its composer. Put it straight in a stack with height stays or screen; anywhere else it is as tall as max. All is as tall as what is in it, with no greatest height, for a box that scrolls sideways only. |
+| `contentwidth` | any | `narrow`, `regular`, `wide`, `wider` | no |  |
 | `fade` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `follow` | boolean |  | no | Starts scrolled to its end and stays there as rows are added or words grow, unless the person has scrolled up; scrolling back to the end follows again. For a chat or a log. To have new rows read out too, add the live-region behaviour. |
 
@@ -2277,11 +2285,11 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 
 ### table
 
-Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words.
+Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block; the sides of every cell and head are --table-cell-padding-inline. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words. A column of tick boxes is fit in widths, so it is no wider than a box. A column of long names has a step in widths and is listed in cut, so its words end in an ellipsis.
 
 - **Level:** atom
 - **Web element:** `<ir-table>`, exported as `IrTable`
-- **Other names:** `table-density`, `compact-table`, `cell-padding`, `select-all-rows`, `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`
+- **Other names:** `table-density`, `compact-table`, `cell-padding`, `select-all-rows`, `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`, `fixed-column-width`, `truncated-cell`, `ellipsis-cell`, `checkbox-column`, `table-head-size`
 - **Drawn by:** web
 - **Control:** `<table>`, made once and kept
 - **Defined in:** `definition/atoms/table.json`
@@ -2310,7 +2318,8 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `look` | any | `plain`, `grid` | no | How the table is drawn. Plain is the default. Grid draws a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, a thin mark at the end of each header cell, and a rule under every row. |
 | `minheight` | any | `short`, `regular`, `tall` | no |  |
 | `firstweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
-| `widths` | string (column-steps) |  | no | The width of each column from the first, written with spaces as steps of the column scale, such as "narrow wide wide regular". A grid with columns is drawn in fixed columns, and the rest of the width is left empty. |
+| `widths` | string (column-steps) |  | no | The width of each column from the first, written with spaces as steps of the column scale, such as "narrow wide wide regular". Two more words are allowed: fit, a column no wider than what is in it, such as one of tick boxes, and rest, a column with no width of its own, which takes what the others leave. A column is never narrower than its longest word, unless it is listed in cut. A grid with columns is drawn in fixed columns, takes no fit, and leaves the rest of the width empty. |
+| `cut` | string |  | no | The columns whose text and links are one line cut with an ellipsis, counted from 1 and written with spaces, such as "2 4". Give each a step in widths, or rest. The full words show while the cell has focus, in every cut cell while the table's own box has the keyboard's focus, and in a cell that is pressed. A screen reader always reads them, and paper shows them. |
 | `nowrap` | boolean |  | no | Keeps the words of every cell on one line. The table then scrolls sideways inside its box on a narrow screen, as it does when it is wider than its room. |
 | `minwidth` | any | `narrow`, `regular`, `wide`, `wider` | no |  |
 
@@ -2323,6 +2332,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 - `stickyheads` cannot go with `look: grid`. The grid look draws its rules on the rows and under the whole header, which do not travel with a head that stays.
 - `paddinginline` cannot go with `look: grid`. The grid look takes its room from the brand's grid settings.
 - `paddingblock` cannot go with `look: grid`. The grid look takes its row height from the brand's grid settings.
+- `cut` needs `widths`. The words are cut at the width of their column, so say how wide the columns are.
 
 **Words**
 

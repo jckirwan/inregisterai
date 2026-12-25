@@ -15,6 +15,10 @@
     "purpose": "The size of a heading set at display size, for the one big statement of a page. It may follow the width of the screen, such as clamp(2.75rem, 7.5vw, 6.5rem). The default is a little over twice the heading size.",
     "default": "calc(var(--heading-size) * 2.2)"
   },
+  "--display-wrap": {
+    "purpose": "How the lines of a heading at display size break: balance makes them about as long as each other (the default), and wrap fills each line before the next.",
+    "default": "balance"
+  },
   "--heading-stretch": {
     "purpose": "How wide or narrow the heading typeface is drawn, for a typeface that has a width of its own to set, such as 75%. normal keeps the typeface as it comes.",
     "default": "normal"
@@ -1103,6 +1107,10 @@
     "purpose": "How heavy the words of a table's column headers are. The default is 600.",
     "default": "600"
   },
+  "--table-head-size": {
+    "purpose": "How big the words of a table's column headers are, a size such as var(--text-small). It is for text and rich text with no size of their own. The default, initial, leaves them at the body size, and at the small size in a table with a muted headlook.",
+    "default": "initial"
+  },
   "--table-row-head-weight": {
     "purpose": "How heavy the words of a table's row headers (the first cell of each row, with rowheader) are. The default is 600.",
     "default": "600"
@@ -1130,6 +1138,10 @@
   "--table-cell-padding-block": {
     "purpose": "The room above and below the words in a table's cell. The default is the second space step. Set it here, not with paddingblock on the table, when the column headers should keep the room of --table-head-padding-block. A table given padding or paddingblock takes that instead.",
     "default": "var(--space-2)"
+  },
+  "--table-cell-padding-inline": {
+    "purpose": "The room at each side of the words in a table's cells and column headers. The default is the third space step. A table given padding or paddinginline takes that instead, and a grid takes --grid-padding-inline.",
+    "default": "var(--space-3)"
   },
   "--table-head-line-width": {
     "purpose": "How thick the line under a table's column heads is, in a plain table and in a grid. The default is the brand's tier edge width. Its colour is --table-head-line.",
@@ -1410,6 +1422,10 @@
   "--pages-current-surface": {
     "purpose": "The fill behind the page being shown in pagination. The words keep their contrast on it. The default is none.",
     "default": "transparent"
+  },
+  "--pages-current-text": {
+    "purpose": "The colour of the words of the page being shown in pagination, such as a light one on a dark --pages-current-surface. They must reach 4.5 on that fill, or on the page when there is none. The default, initial, is the text colour.",
+    "default": "initial"
   },
   "--bar-padding": {
     "purpose": "The room between the edge of a bar of menus and its menus. The default is the first space step.",

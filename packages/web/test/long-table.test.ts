@@ -25,7 +25,7 @@ describe('a table with nothing set (#354)', () => {
     expect(words(seen.plain.box)).toContain('ir:overflow-x-auto');
     expect(seen.plain.table).toBe('ir:w-full ir:border-collapse');
     expect(seen.plain.rows).toEqual(['', '', '']);
-    expect(words(seen.plain.cells[0])).toEqual(expect.arrayContaining(['ir:px-ir-3', 'ir:py-(--table-cell-padding-block)']));
+    expect(words(seen.plain.cells[0])).toEqual(expect.arrayContaining(['ir:px-(--table-cell-padding-inline)', 'ir:py-(--table-cell-padding-block)']));
   });
 });
 

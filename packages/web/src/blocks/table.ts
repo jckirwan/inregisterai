@@ -4,12 +4,12 @@ import { nextId } from './ids.ts';
 import { arrange } from '../render/arrange.ts';
 
 const HEAD =
-  'ir:border-b-(length:--table-head-line-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink';
+  'ir:border-b-(length:--table-head-line-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink ir:ir-head-size';
 /** The muted small look of a head (issue 352): regular weight, so bold words in it still stand out. */
 const MUTED_HEAD = HEAD.replace('ir:font-(weight:--table-head-weight)', 'ir:font-(weight:--weight-regular) ir:text-ir-size-small').replace(
   'ir:text-ir-ink',
   // A block in the head draws its words in its own colour and size, so those take the head's. A tone or size the use gave it stays.
-  'ir:text-ir-muted ir:[&_:is(ir-text:not([tone])_p,ir-rich-text,ir-rich-text_a)]:text-[color:inherit] ir:[&_:is(ir-text:not([size])_p,ir-rich-text:not([size]))]:text-[length:inherit]',
+  'ir:text-ir-muted ir:ir-head-muted',
 );
 const CELL = 'ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:font-ir-body ir:leading-(--table-leading) ir:text-ir-ink';
 /**
@@ -35,7 +35,9 @@ const START = 'ir:text-start';
 const NUMBER = 'ir:text-end ir:[font-variant-numeric:var(--table-numbers)]';
 /** A cell's room above and below is the brand's, so a brand gives cells their own while a head keeps `--table-head-padding-block`. */
 const CELL_BLOCK = 'ir:py-(--table-cell-padding-block)';
-const ROOM = `ir:px-ir-3 ${CELL_BLOCK}`;
+/** Its room at the sides is the brand's too, the same for a head as for the cells under it, so their words line up. */
+const CELL_SIDES = 'ir:px-(--table-cell-padding-inline)';
+const ROOM = `${CELL_SIDES} ${CELL_BLOCK}`;
 
 /**
  * The tones a row may take (issue 354). Each is a share (`--row-tint`) of one of the brand's own colours, see-through, so it lies
@@ -67,6 +69,11 @@ const STAYS_HEAD = 'ir:z-11';
 /** A control past the columns that stay is scrolled clear of them when it takes focus (WCAG 2.4.11). */
 const CLEAR_SIDE = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-inline-start:var(--ir-table-cols,0px)]';
 
+/** A cell whose words are cut at the width of its column (0118). */
+const CUT = 'ir:ir-cut';
+/** What a press on a cut cell is for already, so it does not also show the cell's words. */
+const PRESSABLE = 'a, button, input, select, textarea, label, summary';
+
 /** While the table fits, the page scrolls it: the box clips nothing, so the heads stop under the page's bar. */
 const PAGE_BOX = 'ir:overflow-visible ir:w-full ir:[contain:inline-size]';
 /** The least width at which `pagescroll` lets the page scroll both ways: under it the box scrolls, so the page reflows (1.4.10). */
@@ -77,7 +84,7 @@ const SCROLL_BOX = 'ir:overflow-auto ir:max-h-[calc(100dvh-var(--ir-bar-top,0px)
 const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block-start:var(--ir-table-head,0px)]';
 
 /**
- * `ir-table`: facts in rows and columns. Props: `numeric`, `rowheader`, `rowheadercolumn`, `sortcolumn`, `direction`, `headfit`, `pagescroll`, `captionunseen`, `captionplace`, `padding`, `look`, `headlook`, `widths`, `minheight`, `firstweight`, `nowrap`, `minwidth`. Text slot: `caption` (required).
+ * `ir-table`: facts in rows and columns. Props: `numeric`, `rowheader`, `rowheadercolumn`, `sortcolumn`, `direction`, `headfit`, `pagescroll`, `captionunseen`, `captionplace`, `padding`, `look`, `headlook`, `widths`, `minheight`, `firstweight`, `nowrap`, `cut`, `minwidth`. Text slot: `caption` (required).
  * Slots: `headers` (one block for each column) and `cells` (one block for each cell, row by row).
  *
  * It draws a real `<table>` with a `<caption>`, a `<th scope="col">` for each column, and a `<td>` for each cell.
@@ -103,6 +110,11 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * `minwidth` is a step of the frame scale, the least width of the rows: under it the table scrolls sideways and its columns do not get narrower.
  * `stickycolumns`, 1 or 2, keeps the first columns at the start as the table scrolls sideways, such as a column of names, with
  * the row's tint on them. Where they would take more than two thirds of the box, only as many stay as leave room to scroll.
+ * In `widths`, `fit` is a column as narrow as what is in it, such as one of tick boxes, and `rest` one with no width of its own.
+ * `cut` lists the columns, counted from 1, whose text and links are one line that ends in an ellipsis, so a long name does not
+ * widen the column. The full words are a step away for everyone (0118): they show while the cell or anything in it has focus,
+ * in every cut cell while the box that scrolls has the keyboard's focus, and in the one cell a person presses. A screen
+ * reader always reads them in full, and paper shows them.
  * With `nowrap` the words in a cell stay on one line and the table scrolls sideways instead.
  * `numeric` lists the columns (counted from 1, such as `2 3`) whose numbers sit at the end of the cell. Their digits are drawn as the brand's `--table-numbers` says: all one width, so they line up, unless it sets another.
  * The number of headers is the number of columns. A row that is short is filled out with empty cells.
@@ -115,7 +127,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * With no caption, or no headers, nothing is drawn, so a table is never unnamed or without column names.
  */
 export class IrTable extends IrBlock {
-  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit'] as const;
+  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit', 'cut'] as const;
 
   declare caption: string;
   declare numeric: string;
@@ -140,6 +152,7 @@ export class IrTable extends IrBlock {
   declare sortcolumn: string;
   declare direction: string;
   declare stickycolumns: string;
+  declare cut: string;
 
   /** The heads this table has said are sorted, so it takes back only what it said: a behaviour may say its own. */
   readonly #marked = new WeakSet<Element>();
@@ -214,7 +227,7 @@ export class IrTable extends IrBlock {
     const sides = this.scaleStep('paddinginline', '');
     const ends = this.scaleStep('paddingblock', '');
     if (sides === '' && ends === '') return all === '' ? ROOM : this.space(['padding']);
-    const inline = sides !== '' ? `ir-paddinginline-${sides}` : all !== '' ? `ir-paddinginline-${all}` : 'ir:px-ir-3';
+    const inline = sides !== '' ? `ir-paddinginline-${sides}` : all !== '' ? `ir-paddinginline-${all}` : CELL_SIDES;
     const block = ends !== '' ? `ir-paddingblock-${ends}` : all !== '' ? `ir-paddingblock-${all}` : CELL_BLOCK;
     return `${inline} ${block}`;
   }
@@ -333,9 +346,9 @@ export class IrTable extends IrBlock {
     if (this.held !== undefined || cells.length > 0) this.#cells = cells;
   }
 
-  /** The columns, counted from 1, that hold numbers. */
-  #numbers(): ReadonlySet<number> {
-    const listed = (this.getAttribute('numeric') ?? '').split(/[\s,]+/).map(Number);
+  /** The columns a setting lists, counted from 1: those that hold numbers, or whose words are cut. */
+  #listed(setting: 'numeric' | 'cut'): ReadonlySet<number> {
+    const listed = (this.getAttribute(setting) ?? '').split(/[\s,]+/).map(Number);
     return new Set(listed.filter(column => Number.isInteger(column) && column > 0));
   }
 
@@ -346,6 +359,16 @@ export class IrTable extends IrBlock {
       write(cell, 'aria-sort', direction);
       this.#marked.add(cell);
     } else if (this.#marked.delete(cell)) cell.removeAttribute('aria-sort');
+  }
+
+  /** Shows the words of a cut cell in full when it is pressed, and cuts them again at the next press (0118). */
+  #unfold(event: Event): void {
+    const pressed = event.target;
+    if (!(pressed instanceof Element) || pressed.closest(PRESSABLE) !== null) return;
+    // A press that ends a selection of words is not asking for more of them.
+    if (this.ownerDocument.getSelection()?.isCollapsed === false) return;
+    const cell = pressed.closest('td, th');
+    if (cell?.classList.contains(CUT)) cell.toggleAttribute('data-ir-whole');
   }
 
   /** The box that scrolls is a Tab stop, unless what it holds is a grid, whose cells the arrows reach one by one. */
@@ -364,6 +387,7 @@ export class IrTable extends IrBlock {
     if (box === null || table === undefined || table === null) return;
     this.#box = box;
     this.#table = table;
+    table.addEventListener('click', event => this.#unfold(event));
     this.#title = table.caption ?? undefined;
     this.#own = (table.caption?.id ?? '').replace(/-caption$/, '') || nextId('ir-table');
     this.#header = table.tHead ?? undefined;
@@ -403,6 +427,7 @@ export class IrTable extends IrBlock {
     if (table === undefined) {
       table = document.createElement('table');
       this.#table = table;
+      table.addEventListener('click', event => this.#unfold(event));
       // A behaviour may make the table a grid (grid-cells). Then a person moves cell by cell with the arrows and the view follows
       // focus, so the box that scrolls is no Tab stop of its own: one stop for the grid, as the grid pattern asks (issue 229).
       const made = table;
@@ -430,7 +455,9 @@ export class IrTable extends IrBlock {
       const group = document.createElement('colgroup');
       for (const step of widths) {
         const column = document.createElement('col');
-        column.className = `ir-colwidth-${step}`;
+        // A column that fits is asked to be 1px and is never narrower than what is in it. A grid's fixed columns cannot do that.
+        if (step === 'fit' && !grid) column.width = '1';
+        else if (step !== 'fit' && step !== 'rest') column.className = `ir-colwidth-${step}`;
         group.append(column);
       }
       if (grid && widths.length > 0) group.append(document.createElement('col'));
@@ -438,7 +465,8 @@ export class IrTable extends IrBlock {
       this.#fixed = fixed;
     }
     const lead = this.scaleStep('firstweight', '') === '' ? '' : `ir-weight-${this.scaleStep('firstweight', '')}`;
-    const numbers = this.#numbers();
+    const numbers = this.#listed('numeric');
+    const cut = this.#listed('cut');
     const keep = this.flag('nowrap') ? 'ir:whitespace-nowrap' : '';
     const columns = this.#heads.length;
 
@@ -465,7 +493,7 @@ export class IrTable extends IrBlock {
     const heading = Number.isInteger(named) && named > 0 ? named - 1 : this.flag('rowheader') ? 0 : -1;
     // The classes of each column are worked out once, not once for each cell of a long table (issue 362).
     const column = (index: number, end: string): string =>
-      `${CELL} ${keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(index + 1) ? NUMBER : START} ${index === heading ? 'ir:font-(weight:--table-row-head-weight)' : index === 0 ? lead : ''} ${index < stays ? `${STAYS[index]} ${STAYS_CELL}` : ''} ${end}`.replace(/\s+/g, ' ').trim();
+      `${CELL} ${cut.has(index + 1) ? CUT : keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(index + 1) ? NUMBER : START} ${index === heading ? 'ir:font-(weight:--table-row-head-weight)' : index === 0 ? lead : ''} ${index < stays ? `${STAYS[index]} ${STAYS_CELL}` : ''} ${end}`.replace(/\s+/g, ' ').trim();
     const plain = Array.from({ length: columns }, (_, index) => column(index, ''));
     const last = Array.from({ length: columns }, (_, index) => column(index, LAST));
     const body = (this.#body ??= document.createElement('tbody'));
