@@ -15,12 +15,12 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [audio](#audio) | atom | A sound recording. |
 | [avatar](#avatar) | atom | A person's picture, or their initials. |
 | [badge](#badge) | atom | A short label that marks a status or a role. |
-| [band](#band) | atom | A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
-| [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. |
+| [band](#band) | atom | The sample company's own block, not in a release (use a stack with wash or surface there). A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
+| [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It is on the page's surface with a line, unless surface names another and edge is none. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. |
 | [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show or switch more than one whole brand. It is never a way to restyle one part: a look for one use is a step on the block's own settings. |
 | [busy](#busy) | atom | Shows that something is loading. |
 | [button](#button) | atom | Starts an action when pressed. |
-| [card](#card) | atom | A framed surface that holds other blocks, named as a group when it has a label. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. |
+| [card](#card) | atom | A framed surface that holds other blocks, named as a group when it has a label. A row of a list pressed as a whole, such as a chat with an avatar, two lines and a time, is a card holding those blocks and a link or a button set to cover. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. |
 | [change-story](#change-story) | atom | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [checkbox](#checkbox) | atom | One yes or no. |
 | [code-sample](#code-sample) | atom | Shows a piece of code or a file's contents exactly as written. |
@@ -63,15 +63,15 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [quote](#quote) | atom | A quotation, with its source. |
 | [radio](#radio) | atom | One choice out of a few. Radios with the same name work as a set. With look card it is a card to pick, such as a theme with a small picture of it above its name. |
 | [ratio-box](#ratio-box) | atom | Keeps a fixed shape, such as 16 by 9. |
-| [region](#region) | atom | A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. |
+| [region](#region) | atom | A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark). A side bar or a drawer of links uses it. |
 | [rich-text](#rich-text) | atom | Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. With overlap small pictures sit partly over each other, such as the people on a task. |
 | [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. |
 | [select](#select) | atom | Pick one from a list. |
 | [skip-link](#skip-link) | atom | Lets a keyboard user jump past the navigation. |
 | [slider](#slider) | atom | A value picked along a line. |
-| [spacer](#spacer) | atom | Pushes blocks apart. With size fill, or no size, it takes the room left over in a row or a stack. Placed straight in the list of a page with the full frame, it takes the room left of the screen's height: one puts what follows at the foot, two put what is between them in the middle. |
-| [stack](#stack) | atom | Places blocks one under another. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end. |
+| [spacer](#spacer) | atom | Pushes blocks apart. With size fill, or no size, it takes the room left over in a row or a stack. Placed straight in the list of a page with the full frame, it takes the room left of the screen's height: one puts what follows at the foot, two put what is between them in the middle. The size may change by screen, such as "8 lg:0" for room on a phone only. |
+| [stack](#stack) | atom | Places blocks one under another. With surface it is drawn on a surface of its own, such as a dark side bar with inverse: words, links, lines, icons and buttons inside read on it, as in a drawer with the same surface. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end. |
 | [status-dot](#status-dot) | atom | A small mark for online, away or offline. The marks differ in shape, never in colour alone. |
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
 | [switch](#switch) | atom | Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing. |
@@ -226,7 +226,7 @@ A short label that marks a status or a role.
 
 ### band
 
-A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone.
+The sample company's own block, not in a release (use a stack with wash or surface there). A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone.
 
 - **Level:** atom
 - **Web element:** `<ir-band>`, exported as `IrBand`
@@ -248,7 +248,7 @@ A section that runs the full width of the page in one of the brand's tones: plai
 
 ### bar
 
-A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge.
+A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It is on the page's surface with a line, unless surface names another and edge is none. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge.
 
 - **Level:** atom
 - **Web element:** `<ir-bar>`, exported as `IrBar`
@@ -263,6 +263,8 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `stick` | any | `top`, `bottom` | no |  |
+| `edge` | any | `line`, `none` | no | Whether a rule divides the bar from the page. The default is line. |
+| `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
@@ -337,6 +339,7 @@ Starts an action when pressed.
 |---|---|---|---|---|
 | `field` | string |  | no | The name of the button on the page, for a button that shows only a value, such as the button of a sort menu. A field-label with the same "for" must stand with it: a screen reader says the label and then the button's words. |
 | `submits` | boolean |  | no | Makes this the button that sends the form it sits in. |
+| `cover` | boolean |  | no | Lets a press anywhere on the card it sits in press it, as a link's cover does, such as a row of a list of chats with an avatar, two lines and a time. The card's other controls are still pressed on their own. Draw it with emphasis text. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
@@ -432,11 +435,11 @@ Starts an action when pressed.
 
 ### card
 
-A framed surface that holds other blocks, named as a group when it has a label. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus.
+A framed surface that holds other blocks, named as a group when it has a label. A row of a list pressed as a whole, such as a chat with an avatar, two lines and a time, is a card holding those blocks and a link or a button set to cover. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus.
 
 - **Level:** atom
 - **Web element:** `<ir-card>`, exported as `IrCard`
-- **Other names:** `panel`, `surface`, `tile`
+- **Other names:** `panel`, `surface`, `tile`, `clickable-row`, `pressable-row`, `list-item`, `chat-list-item`, `clickable-card`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/card.json`
@@ -1106,7 +1109,7 @@ A small symbol, drawn in one colour. For a symbol in several colours, such as a 
 
 - **Level:** atom
 - **Web element:** `<ir-icon>`, exported as `IrIcon`
-- **Other names:** `glyph`, `svg`
+- **Other names:** `glyph`, `svg`, `icon-circle`, `icon-in-a-circle`, `filled-icon`, `stat-icon`
 - **Drawn by:** web
 - **Control:** `<span>`, made once and kept
 - **Defined in:** `definition/atoms/icon.json`
@@ -1119,11 +1122,13 @@ A small symbol, drawn in one colour. For a symbol in several colours, such as a 
 | `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Draws the symbol in the colour of a message's tone, a brand setting. With no name it draws the tone's own symbol, so a tone never rests on colour alone. Left out, or none, the symbol is in the colour of the words around it, and a name is needed (IR173). |
 | `iconsize` | any | `tiny`, `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `framed` | boolean |  | no | Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message or an empty page. |
+| `framed` | boolean |  | no | Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message, a figure or an empty page. wash fills it with a brand colour. |
+| `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `wash` needs `framed: true`. The fill is the frame's, and an unframed symbol has none.
 - `icontone` cannot go with `tone`. Both set the colour of the symbol, so the order of the CSS would decide which one shows. Use tone for a message's colour, or icontone for a step of the tone scale.
 
 **Words**
@@ -1808,11 +1813,11 @@ Keeps a fixed shape, such as 16 by 9.
 
 ### region
 
-A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters.
+A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark). A side bar or a drawer of links uses it.
 
 - **Level:** atom
 - **Web element:** `<ir-region>`, exported as `IrRegion`
-- **Other names:** `landmark`, `section`
+- **Other names:** `sidebar-nav-links`, `current-nav-item`, `active-link`, `landmark`, `section`
 - **Drawn by:** web
 - **Control:** `<main>`, made once and kept; made again when `kind` changes
 - **Defined in:** `definition/atoms/region.json`
@@ -1902,7 +1907,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `overlap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `fit` | boolean |  | no | Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container, except in a box as wide as what it holds, such as a card in a row or in a centred stack, where it is not one, so its words are not squeezed. |
-| `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track`, `bar` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none. |
+| `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track`, `bar` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; a button placed in it is joined as a toggle button is, anything else is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none. |
 | `overflow` | any | `wrap`, `scroll` | no | With a tabs look, what the row does when its tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways, and select-one brings the chosen tab into view. The default is wrap. |
 | `numbers` | boolean |  | no | With a tabs look, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. |
 | `tabpadding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
@@ -2080,7 +2085,7 @@ A value picked along a line.
 
 ### spacer
 
-Pushes blocks apart. With size fill, or no size, it takes the room left over in a row or a stack. Placed straight in the list of a page with the full frame, it takes the room left of the screen's height: one puts what follows at the foot, two put what is between them in the middle.
+Pushes blocks apart. With size fill, or no size, it takes the room left over in a row or a stack. Placed straight in the list of a page with the full frame, it takes the room left of the screen's height: one puts what follows at the foot, two put what is between them in the middle. The size may change by screen, such as "8 lg:0" for room on a phone only.
 
 - **Level:** atom
 - **Web element:** `<ir-spacer>`, exported as `IrSpacer`
@@ -2093,15 +2098,15 @@ Pushes blocks apart. With size fill, or no size, it takes the room left over in 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `fill`, `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `size` | any | `fill`, `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 
 ### stack
 
-Places blocks one under another. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end.
+Places blocks one under another. With surface it is drawn on a surface of its own, such as a dark side bar with inverse: words, links, lines, icons and buttons inside read on it, as in a drawer with the same surface. With wash set to action it is a section filled with the brand's action colour, such as a call to sign up, and what is in it takes the colour that reads on the fill. With wash set to scrim it is a see-through layer over a picture, placed over it in a layer, and what is in it takes the scrim's words colour. A chat bubble is this stack with round and padding, placed in a row so it is only as wide as its words: a row with spread end puts it at the end.
 
 - **Level:** atom
 - **Web element:** `<ir-stack>`, exported as `IrStack`
-- **Other names:** `vstack`, `column`, `filled-section`, `call-to-action`, `chat-bubble`, `bubble`, `chat-message`
+- **Other names:** `vstack`, `column`, `filled-section`, `call-to-action`, `chat-bubble`, `bubble`, `chat-message`, `side-bar`, `dark-sidebar`, `sidebar-surface`, `sticky-sidebar`, `full-height-side`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/stack.json`
@@ -2114,13 +2119,14 @@ Places blocks one under another. With wash set to action it is a section filled 
 | `push` | any | `none`, `last-down` | no |  |
 | `align` | any | `start`, `center`, or one per screen such as `"center lg:start"` | no |  |
 | `look` | any | `none`, `quiet`, `side`, `rail`, `menu`, `options`, `notices`, `sections`, `label-resting`, `label-raised` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden. Every value is a brand setting. With menu, each button in it is drawn as a row of a list, as a menu's items are: full width, words at the start, a soft fill when hovered or focused, and the stack scrolls when the list is long. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. With notices, it holds short notes such as a toast's, fixed in the bottom corner at the reading end of the screen, above the page and its bars, the newest last, each as wide as the brand's overlay width and never wider than the screen less room on each side; it takes no presses of its own, so the page under it stays reachable. With sections, it is a run of the sections of a page: the room between them is the brand's section gap, and the room after a heading placed in it is the brand's section heading gap, so pages keep one rhythm and need no spacers. It takes no gap of its own. With label-resting and label-raised, the first thing in it is a name drawn on the box of the control after it, as a text field's label inside is: resting where the control's words would be, which are then not drawn, or raised onto its edge. Choose between the two by whether the control has a value. The default is none. |
-| `height` | any | `auto`, `screen` | no | With screen, the stack is at least as tall as the screen, for a column on a plain page or one of two halves side by side. A spacer that fills then shares the room left: one above and one below put what is between them in the middle. A full page already takes the screen's height, so there a spacer is enough. The default is auto, as tall as what it holds. |
+| `height` | any | `auto`, `screen`, `stays` | no | With screen, the stack is at least as tall as the screen, for a column on a plain page or one of two halves side by side. A spacer that fills then shares the room left: one above and one below put what is between them in the middle. A full page already takes the screen's height, so there a spacer is enough. The default is auto, as tall as what it holds. With stays it is a side bar: as tall as the screen, it stays at the top while the page scrolls and scrolls its own list; where the columns stack on a narrow screen, give it "screens": "lg" and put a drawer there. |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
+| `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)

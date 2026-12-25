@@ -807,6 +807,46 @@
     "purpose": "The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are the page's surface colour, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour.",
     "default": "var(--inverse-panel)"
   },
+  "--inverse-button-surface": {
+    "purpose": "The fill of a primary button on the inverse surface, such as a dark side bar that keeps the action colour. The default is the page's surface colour.",
+    "default": "var(--color-surface)"
+  },
+  "--inverse-button-text": {
+    "purpose": "The words of a primary button on the inverse surface. They must reach 4.5 on --inverse-button-surface. The default is --inverse-panel.",
+    "default": "var(--inverse-panel)"
+  },
+  "--inverse-quiet-surface": {
+    "purpose": "The fill of a quiet button on the inverse surface, such as transparent. The default is the quiet button's own fill.",
+    "default": "var(--button-quiet-surface)"
+  },
+  "--inverse-quiet-text": {
+    "purpose": "The words of a quiet button on the inverse surface. With a transparent fill they are read on the panel. The default is the quiet button's own words.",
+    "default": "var(--button-quiet-text)"
+  },
+  "--inverse-quiet-hover-surface": {
+    "purpose": "The fill of a quiet button on the inverse surface under a pointer and while pressed. The default is the quiet button's own.",
+    "default": "var(--button-quiet-hover-surface)"
+  },
+  "--inverse-quiet-hover-text": {
+    "purpose": "The words of a quiet button on the inverse surface under a pointer and while pressed. The default is the quiet button's own.",
+    "default": "var(--button-quiet-hover-text)"
+  },
+  "--nav-current-surface": {
+    "purpose": "The fill of the current item of a navigation down a side. Left unset, the highlight surface.",
+    "default": "initial"
+  },
+  "--nav-current-text": {
+    "purpose": "The words of the current item of a navigation down a side. Left unset, the words' colour.",
+    "default": "initial"
+  },
+  "--nav-current-mark": {
+    "purpose": "The mark down the start edge of the current item of a navigation down a side. Left unset, the action colour.",
+    "default": "initial"
+  },
+  "--inverse-nav-current-surface": {
+    "purpose": "The fill of the current item of a navigation on the inverse surface. Left unset, the panel, so the mark and the weight say it.",
+    "default": "initial"
+  },
   "--inverse-line": {
     "purpose": "The colour of edges and rules between parts inside an inverse panel, such as a card's edge. The default is the page's muted colour.",
     "default": "var(--color-muted)"

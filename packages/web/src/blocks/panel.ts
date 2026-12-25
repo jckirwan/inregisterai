@@ -71,16 +71,39 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * What an inverse panel alone points at, over `INVERSE_SWAPS`: its primary and quiet buttons and its current navigation item,
+ * each a brand setting of its own (0110). A brand that sets none draws them as before. A section filled with the action wash
+ * takes none of these.
+ */
+const INVERSE_OWN: Readonly<Record<string, string>> = {
+  '--button-surface': 'var(--inverse-button-surface, var(--ir-page-surface))',
+  '--button-border-color': 'var(--inverse-button-surface, var(--ir-page-surface))',
+  '--button-text': 'var(--inverse-button-text, var(--inverse-panel))',
+  '--button-quiet-surface': 'var(--inverse-quiet-surface)',
+  '--button-quiet-text': 'var(--inverse-quiet-text)',
+  '--button-quiet-hover-surface': 'var(--inverse-quiet-hover-surface)',
+  '--button-quiet-hover-text': 'var(--inverse-quiet-hover-text)',
+  '--button-quiet-press-surface': 'var(--inverse-quiet-hover-surface)',
+  '--button-quiet-press-text': 'var(--inverse-quiet-hover-text)',
+  '--nav-current-surface': 'var(--inverse-nav-current-surface)',
+  '--nav-current-text': 'initial',
+  '--nav-current-mark': 'initial',
+};
+
+const INVERSE_ALL: Readonly<Record<string, string>> = { ...INVERSE_SWAPS, ...INVERSE_OWN };
+
+/**
  * Draws `panel` on a step of the surface scale and gives back the class for its fill. `fallback` is the class the block always
  * drew with. Inverse swaps the settings for everything inside, as `INVERSE_SWAPS` says; any other step is the brand's surface of
  * that name, on which the floors hold every word the brand draws.
  */
 export function paintSurface(holder: HTMLElement, panel: HTMLElement, step: string, fallback: string): string {
   for (const name of Object.keys(INVERSE_KEPT)) holder.style.removeProperty(name);
-  for (const name of Object.keys(INVERSE_SWAPS)) panel.style.removeProperty(name);
+  for (const name of Object.keys(INVERSE_ALL)) panel.style.removeProperty(name);
   if (step === '') return fallback;
   if (step !== 'inverse') return `ir-surface-${step}`;
-  for (const [name, value] of Object.entries(INVERSE_KEPT)) holder.style.setProperty(name, value);
-  for (const [name, value] of Object.entries(INVERSE_SWAPS)) panel.style.setProperty(name, value);
+  // A block that is its own panel cannot keep the page's surface on itself, so it reads the one the brand stylesheet kept.
+  for (const [name, value] of Object.entries(INVERSE_KEPT)) holder.style.setProperty(name, holder === panel ? 'var(--ir-kept-surface)' : value);
+  for (const [name, value] of Object.entries(INVERSE_ALL)) panel.style.setProperty(name, value);
   return 'ir:bg-ir-surface';
 }

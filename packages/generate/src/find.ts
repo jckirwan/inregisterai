@@ -98,6 +98,8 @@ export interface FindResult {
 
 const MAX_FOUND = 8;
 
+const SMALL_WORDS = new Set(['a', 'an', 'the', 'of', 'in', 'from', 'to']);
+
 /** The words of a text. A card already on disk may have something else there: that finds nothing, and stops no one. */
 function words(text: unknown): string[] {
   if (typeof text !== 'string') return [];
@@ -139,7 +141,10 @@ export function findFormatters(formatters: Readonly<Record<string, { readonly pu
 
 /** Searches the shared list by name, other name and purpose. Also says when a name was left out on purpose. */
 export function find(list: SharedList, query: string): FindResult {
-  const wanted = words(query);
+  // The small words of a question match the small words of a name, so they are left out unless they are all there is.
+  const asked = words(query);
+  const meant = asked.filter(word => !SMALL_WORDS.has(word));
+  const wanted = meant.length > 0 ? meant : asked;
   const joined = wanted.join('-');
   if (wanted.length === 0) return { query, found: [], leftOut: [] };
   // A behaviour is searched as an entry is: its reads stand for settings and its events for events.

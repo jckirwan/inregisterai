@@ -1,4 +1,4 @@
-import { childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith } from '@inregister/definition';
+import { childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith, BREAKPOINT_NAMES } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import { partsOf } from './reach.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
@@ -94,6 +94,20 @@ export function checkStructure(definition: Definition): Problem[] {
   return out;
 }
 
+/** Two nodes that no screen width shows at once, as `lg` and `max-lg` (0100). */
+function neverTogether(one: CompositionNode, two: CompositionNode): boolean {
+  const read = (node: CompositionNode): { max: boolean; at: number } | undefined => {
+    const given: unknown = node.screens;
+    if (typeof given !== 'string') return undefined;
+    const max = given.startsWith('max-');
+    const at = BREAKPOINT_NAMES.indexOf((max ? given.slice(4) : given) as (typeof BREAKPOINT_NAMES)[number]);
+    return at < 0 ? undefined : { max, at };
+  };
+  const [a, b] = [read(one), read(two)];
+  if (a === undefined || b === undefined || a.max === b.max) return false;
+  return a.max ? a.at <= b.at : b.at <= a.at;
+}
+
 /**
  * IR179 (a warning): two spacers side by side in one list. Each is a legal step, but a run of them copies the room of an old page
  * into structure, and breaks when the content moves (#296). The room between sections is the brand's rhythm: a stack with the
@@ -102,7 +116,7 @@ export function checkStructure(definition: Definition): Problem[] {
 function checkSpacerRuns(card: Card, out: Problem[]): void {
   const walk = (nodes: readonly CompositionNode[], where: string): void => {
     nodes.forEach((node, index) => {
-      if (node.use === 'spacer' && index > 0 && nodes[index - 1]?.use === 'spacer' && nodes[index - 2]?.use !== 'spacer') {
+      if (node.use === 'spacer' && index > 0 && nodes[index - 1]?.use === 'spacer' && nodes[index - 2]?.use !== 'spacer' && !neverTogether(node, nodes[index - 1] as CompositionNode)) {
         out.push(
           warning(
             'IR179',

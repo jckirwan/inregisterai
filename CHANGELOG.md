@@ -20,6 +20,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A data colour refused as a shape (IR505) now says what to do instead: a darker step, or for a pale label a `wash` with an edge (#375).
 - An icon in a site's own set may have faint parts: `opacity` from 0.2 to 1, with at least one part at full strength ([0109](docs/decisions/0109-an-icon-may-have-a-faint-part.md), proposed, #375).
 - Words over a picture: `wash: scrim` on a `stack` placed over a picture in a `layer`, with `--wash-scrim-color`, `--wash-scrim-strength` and `--wash-scrim-text`, held readable over a pure white and a pure black picture ([0107](docs/decisions/0107-words-over-a-picture-go-on-a-scrim.md), proposed). `find` answers "scrim", "overlay on image", "text over image" and "hero image" (#375).
+- `stack` takes `surface`, so a side bar can have a surface of its own, such as a dark one with `inverse`. An inverse panel may set its own primary and quiet button (`--inverse-button-*`, `--inverse-quiet-*`) and current item (`--inverse-nav-current-surface`) ([0110](docs/decisions/0110-a-side-bar-has-a-surface-of-its-own.md), proposed, #375).
+- The current item of a side navigation takes `--nav-current-surface`, `--nav-current-text` and `--nav-current-mark` (#375).
+- `stack` takes `height: stays`: a side bar as tall as the screen that stays as the page scrolls and scrolls its own list (#375).
+- `bar` takes `edge: none` and `surface` (#375).
+- `button` takes `cover`, so a whole row of a list can be pressed. `card` with a covering link or button is that row (#375).
+- `icon` takes `wash` with `framed`: a symbol in a round filled with a brand colour (#375).
+- `spacer` `size` may change by screen, such as `"8 lg:0"` (#375).
 - `file-field` takes `drawn: button`, with the words in `button` and an `emphasis`: a button that opens the file chooser, the chosen file's name after it (#375).
 - `stack` takes `round`. A stack with `wash`, `round` and `padding`, in a row, is a chat bubble as wide as its words (#375).
 - `row` takes `grow: ends`: the first and last items share the room, as two dividers round "or continue with" (#375).
@@ -76,6 +83,11 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A card's setting may be called `items`, `enum`, `required` or `properties` (#375).
 - `generate` names the classes of a site's own atom that the release has no rule for (#375).
 - The door's refusal of a coded atom says the steps that work, and the second-copy message names a stale build cache (#375).
+- A link keeps `aria-current` right when the address moves without it being drawn again, as in a shell drawn once (#375).
+- A button in a `row` with `look: segments` is drawn, joined like a toggle button, where it was hidden (#375).
+- IR179 no longer warns about two spacers that are never shown at the same width (#375).
+- The refusal for closing a parent's drawer from a child composition (IR304) says to raise an event and close it where the child is placed, and `find` and the docs say the same (#375).
+- A link inside a drawer or a dialog goes where it says. Closing the drawer no longer steps back over the link's move, a link closes the drawer or menu it is in, and Back then returns one page (#375).
 - A part shown by `when` or `each` that goes while it holds focus no longer stops the page with a `removeChild` error, and the rest of the press runs. Focus moves to what comes next, or else what came before, not to the top of the page (#375).
 - An alert, and an icon or card with a tone, draws success and warning in `--color-success` and `--color-warning`, where it drew the action and ink colours. An icon and an avatar keep their size in a narrow row, where they were squeezed (#375).
 - IR114 says to use `outside-link` for an address the site serves with no page in the definition, and `find` leads there (#375).

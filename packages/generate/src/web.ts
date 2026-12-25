@@ -445,6 +445,7 @@ function pageToneRules(tones: Scale | undefined): string[] {
   const steps = tones.steps.map(step => ({ step, own: webSettingName(stepSetting(tones, step)), kept: `--ir-page-tone-${step}` }));
   const frame = `:is(.ir-frame-button,.ir\\:ir-frame-button)${OWN_FILL}`;
   return [
+    ':where(:root,:host,[data-brand]){--ir-kept-surface:var(--color-surface)}',
     `:where(:root,:host,[data-brand]){${steps.map(({ own, kept }) => `${kept}:var(${own})`).join(';')}}`,
     ...steps.flatMap(({ step, kept }) => [
       `${frame}.ir-tone-${step},${frame} .ir-tone-${step}{color:var(${kept})}`,
@@ -485,7 +486,8 @@ export function scaleRules(definition: Definition): string {
 function screenSettings(definition: Definition): Set<string> {
   const names = new Set<string>();
   for (const card of Object.values(definition.entries)) {
-    for (const [name, shape] of Object.entries(card.props?.properties ?? {})) if (shape.scale !== undefined && shape.responsive === true) names.add(name);
+    for (const [name, shape] of Object.entries(card.props?.properties ?? {})) // A spacer's size takes the space scale's box, so its steps per screen are the box's (375).
+      if (shape.scale !== undefined && shape.responsive === true) names.add(shape.scale === 'space' && name === 'size' ? 'box' : name);
   }
   return names;
 }

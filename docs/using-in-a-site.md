@@ -285,6 +285,8 @@ A host that loads its own data gives the handle each answer with the state from 
 
 Links between pages are real `<a href>` elements, so addresses, reloads and the back button work. `clickedRoute(definition, event)` tells you, for a click, which route to change to without a full reload.
 
+**A link in a drawer or a dialog** goes where it says and closes it, so a site writes a link in one place and needs no code to close anything. Back then returns to the page the drawer was opened from, one step. Your router only has to move as usual. A link in a `menu` or `popover` closes that too.
+
 ## Pages made of parts
 
 A page can be made of parts built apart: micro-frontends, islands, a widget dropped into a host page. Every copy of the atoms' stylesheet uses the same class names in the same layer, so a part that builds the atoms' CSS into its own bundle decides how every block on the page looks, by loading last. So a page has **one atoms stylesheet, of one release**, the way it has one runtime ([0051](decisions/0051-several-parts-on-one-page.md)).

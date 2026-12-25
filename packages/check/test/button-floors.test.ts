@@ -31,6 +31,15 @@ describe('a button that keeps its own fill (#350)', () => {
     expect(problems[0]?.message).toContain('inside a stack with "wash": "action"');
   });
 
+  test('IR528: a quiet button on an inverse panel takes settings of its own, held on the panel (0110)', () => {
+    const own = set('a', { '--inverse-quiet-surface': 'transparent', '--inverse-quiet-text': 'var(--color-text)' });
+    expect(codes(own)).toContain('IR528');
+    expect(own[0]?.message).toContain('"--inverse-quiet-text" has a contrast');
+    // Words that read on the panel leave only a button that names a page tone, which keeps that tone over a see-through fill.
+    const light = set('a', { '--inverse-quiet-surface': 'transparent', '--inverse-quiet-text': 'var(--color-surface)' });
+    expect(light.filter(one => one.message.includes('"--inverse-quiet-text"'))).toEqual([]);
+  });
+
   test('IR528: a stack filled with the action colour is held on its own, with nothing drawn inverse', () => {
     const problems = checkWith((d: Mutable<Definition>) => {
       /** Takes every inverse surface and backing out, so only the filled stack is left to fail. */

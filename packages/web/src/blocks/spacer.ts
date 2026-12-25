@@ -16,6 +16,13 @@ export class IrSpacer extends IrBlock {
   declare size: string;
 
   protected override update(): void {
+    // A step per screen, such as "8 lg:0": the same room classes, one for each screen size named.
+    const sized = this.perScreen('size').replaceAll('ir-size-', 'ir-box-');
+    if (sized !== '') {
+      this.paint(`ir:block ir:shrink-0 ${sized}`);
+      this.setAttribute('aria-hidden', 'true');
+      return;
+    }
     const named = this.scaleStep('size', 'fill');
     const size = ownValue(OLD_SIZES, named) ?? named;
     this.paint(`ir:block ir:shrink-0 ${size === 'fill' ? 'ir:grow' : `ir-box-${size}`}`);

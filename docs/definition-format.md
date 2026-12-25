@@ -473,6 +473,7 @@ Every value has one owner ([0053](decisions/0053-only-atoms-are-coded-behaviours
 - Setting one brings up to date only what reads it, so a focused field elsewhere keeps its focus and what was typed.
 - A name is a setting or local, never both (IR145). A read or a set of a value the card does not declare is refused (IR309).
 - `{ "raise": "<event>" }` raises an event the card lists (IR146). The page answers it with `on`, as it answers an atom's.
+- A composition cannot close an overlay it does not hold. When a `drawer` or `dialog` holds a composition, the composition raises an event, `{ "button": { "label": "@text.done", "on press": { "raise": "done" } } }`, and the one that opened the overlay closes it: `{ "filters": { "on done": { "close": "menu" } } }`. A link needs none of this: it goes where it says and closes the overlay it is in.
 
 ### Several steps for one event
 

@@ -15,6 +15,9 @@
  *   closes, however many are stacked.
  * - **Back closes the top overlay.** Each open overlay adds one history entry; Back pops it and closes the top. An overlay
  *   closed any other way takes its own entry back off, so Back then leaves the page as a person expects.
+ * - **A link inside an overlay goes where it says.** It closes every overlay, and takes no step back, which would undo the
+ *   link's move. Nor does closing an overlay after the site has moved on some other way. The entry left behind, between the
+ *   two pages, is stepped over, so Back and Forward each move one page. An open popover holding the link closes too.
  * - **Anything can ask whether an overlay is open:** `isOpen`, `opened`, `top`, and `subscribe` for each change.
  * - **A second overlay is refused while one is open**, unless it is marked stacking, such as a confirm on top of an edit
  *   dialog. A refused or unknown open is reported, never silent.
@@ -77,8 +80,8 @@ interface Open {
   readonly id: string;
   /** The control that had focus when it opened. */
   readonly opener: HTMLElement | null;
-  /** Whether it added a history entry still there. */
-  pushed: boolean;
+  /** The number of the history entry it added, or 0 when it added none. */
+  readonly entry: number;
 }
 
 /** One stack, on the host it is given. Tests make their own; a page uses `overlayStack()`. */
@@ -94,6 +97,12 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
   let queued = false;
   /** Set once a dismiss closed something in this press, until the change is drawn. */
   let dismissed = false;
+  /** The entries left in the history behind a page the site moved to. Each is stepped over when the browser arrives at it. */
+  const left = new Set<number>();
+  /** The last entry number given. */
+  let numbered = 0;
+  /** The state of the entry the browser was last seen on, which says which way it then moved. */
+  let last: unknown;
   /** History entries this stack took back itself, so the `popstate` they cause closes nothing. */
   let ownPops = 0;
   /** The page root's own overflow before the lock, put back when it comes off. */
@@ -132,17 +141,27 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
     }
   };
 
-  /** Takes the overlays from `index` up off the stack, top first. With `fromBack`, Back already took the top one's entry. */
-  const closeFrom = (index: number, fromBack: boolean): void => {
+  const stateNow = (): Readonly<Record<string, unknown>> => {
+    const state = win?.history?.state as unknown;
+    return typeof state === 'object' && state !== null ? (state as Record<string, unknown>) : {};
+  };
+  const entryOf = (state: unknown, name: 'irEntry' | 'irUnder'): unknown => (typeof state === 'object' && state !== null ? (state as Record<string, unknown>)[name] : undefined);
+
+  /**
+   * Takes the overlays from `index` up off the stack, top first. With `fromBack`, Back already took the top one's entry. With
+   * `moving`, a link is taking the browser elsewhere. An entry is taken back only while the browser is still on it: once the
+   * site has moved on, a step back would undo that move (0053), so the entry is left and stepped over later.
+   */
+  const closeFrom = (index: number, fromBack: boolean, moving = false): void => {
     const gone = stack.splice(index).reverse();
-    let pops = 0;
-    gone.forEach((one, at) => {
-      if (one.pushed && !(fromBack && at === 0)) pops += 1;
-      focusBack = one.opener;
-    });
-    if (pops > 0 && win?.history !== undefined) {
-      ownPops += 1;
-      win.history.go(-pops);
+    for (const one of gone) focusBack = one.opener;
+    const entries = gone.slice(fromBack ? 1 : 0).filter(one => one.entry > 0);
+    const first = entries[0];
+    if (first !== undefined && win?.history !== undefined) {
+      if (!moving && stateNow()['irEntry'] === first.entry) {
+        ownPops += 1;
+        win.history.go(-entries.length);
+      } else for (const one of entries) left.add(one.entry);
     }
     lock();
     changed();
@@ -152,18 +171,50 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
   // A host that hands no event, as a stand-in may, has nothing to mark.
   const mark = (event: unknown): void => void (typeof event === 'object' && event !== null && taken.add(event as Event));
   const onPop = (event: Event): void => {
+    const from = last;
+    last = win?.history?.state as unknown;
     if (ownPops > 0) {
       ownPops -= 1;
       mark(event);
       return;
     }
     const top = stack[stack.length - 1];
-    if (top?.pushed === true) {
+    if (top !== undefined && top.entry > 0) {
       mark(event);
       closeFrom(stack.length - 1, true);
+      return;
+    }
+    // Arrived at an entry left behind: go on the way the browser was going, forward when it came from the page under it.
+    const here = entryOf(last, 'irEntry');
+    if (typeof here === 'number' && left.has(here)) {
+      mark(event);
+      if (entryOf(from, 'irUnder') === here) win?.history.forward();
+      else win?.history.back();
     }
   };
   win?.addEventListener('popstate', onPop);
+
+  /** A plain press on a link inside the top overlay, or inside an open popover: the person is going somewhere, so it closes. */
+  const onClick = (event: MouseEvent): void => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const path = event.composedPath() as Element[];
+    const link = path.find(node => node.nodeName === 'A' && node.hasAttribute?.('href')) as HTMLAnchorElement | undefined;
+    if (link === undefined || link.hasAttribute('download') || (link.target !== '' && link.target !== '_self')) return;
+    if (link.protocol !== 'http:' && link.protocol !== 'https:') return;
+    const popovers = path.filter(node => node.nodeType === 1 && node.hasAttribute('popover'));
+    const element = known.get(stack[stack.length - 1]?.id ?? '')?.element;
+    const inside = element !== undefined && path.includes(element);
+    if (!inside && popovers.length === 0) return;
+    const href = link.href;
+    const moves = href !== doc?.location?.href;
+    // After the site's own router has had the click.
+    setTimeout(() => {
+      for (const one of popovers as HTMLElement[]) if (one.isConnected && one.matches(':popover-open')) one.hidePopover();
+      if (inside && stack.length > 0) closeFrom(0, false, moves);
+    }, 0);
+  };
+  // Before anything else hears the click, so the address read above is the one the link was pressed on.
+  doc?.addEventListener?.('click', onClick, true);
 
   const indexOf = (id: string): number => stack.findIndex(one => one.id === id);
 
@@ -192,12 +243,16 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
       const focused = doc?.activeElement;
       const opener = focused !== undefined && focused !== null && focused !== doc?.body && typeof (focused as HTMLElement).focus === 'function' ? (focused as HTMLElement) : null;
       const history = win?.history;
-      let pushed = false;
+      let number = 0;
       if (history !== undefined) {
-        history.pushState({ ...(typeof history.state === 'object' && history.state !== null ? history.state : {}), irOverlay: id }, '');
-        pushed = true;
+        number = numbered = Math.max(numbered + 1, Date.now());
+        const { irUnder: _under, ...state } = stateNow();
+        // The entry underneath is marked too, so a later Forward from it is told from a Back to the one above.
+        history.replaceState?.({ ...stateNow(), irUnder: number }, '');
+        history.pushState({ ...state, irOverlay: id, irEntry: number }, '');
+        last = history.state;
       }
-      stack.push({ id, opener, pushed });
+      stack.push({ id, opener, entry: number });
       lock();
       changed();
       return 'opened';
