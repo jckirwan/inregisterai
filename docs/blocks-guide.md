@@ -547,7 +547,20 @@ Two buttons that share one save, such as a star and a pass on one row, cannot bo
 
 - A group with a small title and no frame: `field-group` with `look: bare`. The title is the brand's small text size, so a brand with 12px small text draws it at 12px.
 - Two short boxes side by side with only their example words: a `row` of `number-field`s with `maxwidth: tiny` (6rem) and a `placeholder`, each named by a `field-label` with `unseen`. A `text-field` takes `labelunseen`. For 32px boxes the brand sets `--field-height: 32px`; give `paddingblock: 1`, and with 14px words a `--field-border-width` of 1px.
-- A button of a set width, such as a search button in a bar or a button for a chosen value: a button that opens a box, given `maxwidth`, is that wide. On a `popover` or a `dialog`, set it as `trigger.maxwidth`. The brand sets each step: `short` is 11rem (176px), `narrow` 12rem and `regular` 20rem, and a brand that sets `--max-width-regular: 16rem` has 256px. There is no width in pixels on a use. On a button that opens nothing, `maxwidth` is only the widest it grows: in a row it is as wide as its words.
+- A button of a set width, such as a search button in a bar or a button for a chosen value: a button that opens a box, given `maxwidth`, is that wide. On a `popover` or a `dialog`, set it as `trigger.maxwidth`. The brand sets each step: `short` is 11rem (176px), `narrow` 12rem and `regular` 20rem, and a brand that sets `--max-width-regular: 16rem` has 256px. There is no width in pixels on a use. With `arrow: none` it draws no arrow and keeps the width. On a button that opens nothing, `maxwidth` is only the widest it grows: in a row it is as wide as its words.
+- A search button with an icon, words and a key hint, of a set width: a `card` with `maxwidth` that holds a `row` (`narrow: keep`, `grow: second`) of an `icon`, a `button` with `cover` and `emphasis: text`, and a `key`. A press anywhere on the card, the key too, presses the button. In a `bar`, put the card in a `row` with `grow: first`, or it is only as wide as its words.
+
+```json
+{ "row": { "grow": "first", "narrow": "keep", "children": [
+  { "card": { "maxwidth": "regular", "padding": 0, "paddinginline": 3, "children": [
+    { "row": { "narrow": "keep", "grow": "second", "children": [
+      { "icon": { "name": "search" } },
+      { "button": { "label": "#search.open", "cover": true, "emphasis": "text", "align": "start" } },
+      { "key": { "label": "#search.keys" } }
+    ] } }
+  ] } }
+] } }
+```
 - One item at the end of a line, such as a close button after a few words: `row` with `push: last-end`. It takes no empty block, so nothing drops to a line of its own when the row wraps.
 - A raised bar with no frame across the top of a page: `card` with `emphasis: raised`, inside a `bar` with `padding: 0` when it stays put.
 - Content flush to a card's edges, such as a picture or a band of colour: `card` with `padding: 0`, which clips it to the card's corners. A `bare` card draws nothing, so it clips nothing (#373), unless it has a `shadow` step or a `react`. Round the picture itself there, with `round`.

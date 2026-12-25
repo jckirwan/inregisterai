@@ -2,8 +2,8 @@
   "name": "button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Starts an action when pressed.",
-  "aliases": ["btn", "set-width-button", "fixed-width-search-button"],
+  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar.",
+  "aliases": ["btn", "set-width-button", "fixed-width-search-button", "search-button-with-key-hint"],
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {

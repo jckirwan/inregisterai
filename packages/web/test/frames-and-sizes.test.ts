@@ -101,3 +101,21 @@ describe('a scroll box that takes the room left', () => {
     }
   }, 30_000);
 });
+
+/** A search button of a set width in a bar, with a key hint, from blocks as they are. */
+describe('a search button of a set width, with a key hint', () => {
+  const card = '<ir-card maxwidth="regular" padding="0" paddinginline="3"><ir-row data-ir-slot="body" narrow="keep" grow="second"><ir-icon name="search"></ir-icon><ir-button cover="true" emphasis="text" align="start" label="Search"></ir-button><ir-key label="Ctrl K"></ir-key></ir-row></ir-card>';
+
+  test('is as wide as the step in a bar when a row grows the card, with the key at its end and no arrow', async () => {
+    const page = await open(`<ir-bar><ir-row grow="first" narrow="keep">${card}<ir-text text="after"></ir-text></ir-row></ir-bar>`);
+    const [outer, key] = [await box(page, 'ir-card'), await box(page, 'ir-key')];
+    expect(`${outer.width}px`).toBe(await style(page, 'ir-card', 'max-inline-size'));
+    expect(outer.x + outer.width - (key.x + key.width)).toBeLessThan(20);
+    expect(await page.$$('ir-button [data-ir-icon], ir-button svg')).toHaveLength(0);
+    // A press on the key is a press on the button, which covers the card.
+    await page.evaluate(() => document.querySelector('button')!.addEventListener('click', () => (document.body.dataset.pressed = 'yes')));
+    await page.mouse.click(key.x + 2, key.y + 2);
+    expect(await page.evaluate(() => document.body.dataset.pressed)).toBe('yes');
+    await page.close();
+  }, 30_000);
+});
