@@ -25,6 +25,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Fixed
 
 - A migration draft writes `"returns": {}` on each call, so the client no longer throws on the first answer.
+- A table gives a button and the panel it places beside it one cell, so a menu in a row no longer moves the cells that follow. A window over the page is no cell either; a table that had a header for such an empty column should drop it (#375).
 
 ## 0.15.0 - 2026-12-25
 
