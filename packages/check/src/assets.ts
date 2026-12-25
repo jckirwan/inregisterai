@@ -38,7 +38,7 @@ export const ICON_ELEMENTS: readonly string[] = ['path', 'circle', 'rect', 'line
 export const ICON_ATTRIBUTES: readonly string[] = ['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points', 'width', 'height', 'transform', 'fill', 'opacity'];
 
 /**
- * The faintest a part of a two-tone icon may be (0108). At least one part is drawn at full strength, in the colour of the words,
+ * The faintest a part of a two-tone icon may be (0109). At least one part is drawn at full strength, in the colour of the words,
  * so the symbol keeps their contrast.
  */
 const FAINTEST_PART = 0.2;

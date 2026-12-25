@@ -1,4 +1,4 @@
-# 0108. An icon may have a faint part
+# 0109. An icon may have a faint part
 
 **Status:** Proposed, 2026-12-25. Asked for in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
 **Box:** UI config and brand: assets registry; Components: atoms (`icon`)

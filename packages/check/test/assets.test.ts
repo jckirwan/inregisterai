@@ -46,7 +46,7 @@ describe('assets', () => {
     expect(codes(problems)).toContain('IR801');
   });
 
-  test('a two-tone icon passes: a faint part beside a part at full strength (0108)', () => {
+  test('a two-tone icon passes: a faint part beside a part at full strength (0109)', () => {
     const problems = withSet('duo', set => {
       set.icons.close = [['path', { d: 'M3 3h18v18H3z', opacity: '0.2' }], ['path', { d: 'M6 6l12 12' }]];
       set.icons.check = [['circle', { cx: '12', cy: '12', r: '9', opacity: '.4' }], ['path', { d: 'M6 12l4 4', opacity: '1' }]];
