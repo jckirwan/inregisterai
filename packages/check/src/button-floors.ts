@@ -1,6 +1,6 @@
 import { childLists, handledParts, isBind, measureContrast, ownValue, parseColour, resolveToken, stepSetting } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
-import { error, quoteList, problemList } from './problem.ts';
+import { error, warning, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -15,6 +15,9 @@ import { worstOverAnything } from './behind.ts';
  * - a tone a button names, on that button's own fill, which a brand may set to any colour;
  * - a see-through fill under a button inside a dark area (an inverse panel, or a stack filled with the action wash or the
  *   scrim), where the area shows through, so the words are read on it.
+ *
+ * IR533 (warning): a tone on something in a stack with the action or scrim wash, which takes the fill's words colour instead
+ * (0090, 0107). It is told rather than left to be ignored.
  *
  * Only what a page or composition asks for is held, so a brand is not held to a look no page draws: a see-through fill is
  * measured only in an area that a button of its emphasis can be inside.
@@ -40,6 +43,12 @@ type Props = Readonly<Record<string, unknown>>;
 type Drawn = { readonly block: string; readonly props: Props; readonly at: string };
 type Place = { readonly node: CompositionNode; readonly card: Card };
 
+/** The tones a filled stack points at its words' colour. `text` is that colour already, and data colours are kept. */
+export const AREA_TONES: readonly string[] = ['muted', 'secondary', 'action', 'accent', 'danger', 'success', 'warning'];
+
+/** A tone written on something that stands in a filled stack, where it is not drawn. */
+type Unseen = { readonly card: string; readonly file: string; readonly block: string; readonly setting: string; readonly tone: string; readonly wash: string };
+
 /** The buttons an area may hold: each emphasis, and each emphasis with a tone it may take there. */
 type Held = Set<string>;
 
@@ -48,7 +57,7 @@ type Held = Set<string>;
  * dark area. What a slot or a composition can put in an area counts, by every use there is now; a use added later is read
  * when it comes in.
  */
-function asked(definition: Definition): { readonly tones: readonly Use[]; readonly emphases: ReadonlySet<string>; readonly inside: ReadonlyMap<Area, Held> } {
+function asked(definition: Definition): { readonly tones: readonly Use[]; readonly emphases: ReadonlySet<string>; readonly inside: ReadonlyMap<Area, Held>; readonly unseen: readonly Unseen[] } {
   const steps = (definition.scales['tone']?.steps ?? []).map(String);
   /** A tone chosen by a value may be any step it can give. A disabled control's colour is exempt (WCAG 1.4.3). */
   const toneSteps = (value: unknown): readonly string[] => {
@@ -82,7 +91,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
   const emphases = new Set<string>();
   /** Every place each composition is used, for what fills its slots and what reaches into it. */
   const uses = new Map<string, Place[]>();
-  const areas: (Place & { readonly keys: readonly Area[] })[] = [];
+  const areas: (Place & { readonly keys: readonly Area[]; readonly washes: readonly string[] })[] = [];
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
       const { node } = visit;
@@ -90,6 +99,8 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       if (node.use !== undefined) uses.set(node.use, [...(uses.get(node.use) ?? []), { node, card }]);
       const sets: Drawn[] = [{ block: node.use ?? '', props: own, at: `${visit.where}.props` }, ...reached(node).map(one => ({ block: one.block, props: one.props, at: `${visit.where}.reach.${one.handle}` }))];
       const keys = new Set<Area>();
+      // Only a wash written in: one from a value may draw no fill at all.
+      const washes = sets.flatMap(({ block, props }) => (block === 'stack' && (props['wash'] === 'action' || props['wash'] === 'scrim') ? [String(props['wash'])] : []));
       for (const { block, props, at } of sets) {
         if (Object.values(props).includes('inverse')) keys.add('inverse');
         // A wash taken from a value may be the action one, or the scrim.
@@ -100,7 +111,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
         hold(all, block, props);
         for (const { emphasis, tone, min, setting } of tonesOf(props)) tones.push({ emphasis, tone, min, where: `${at}.${setting}` });
       }
-      if (keys.size > 0) areas.push({ node, card, keys: [...keys] });
+      if (keys.size > 0) areas.push({ node, card, keys: [...keys], washes });
     });
   }
 
@@ -108,17 +119,21 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
    * Adds what can be drawn at a node and under it. `written` says the node stands in its card's own composition, where an
    * outlet is filled by the card's uses; inside a composition read for one use, that use's slots are read already.
    */
-  const gather = (held: Held, { node, card }: Place, written: boolean, seen: ReadonlySet<string>): void => {
-    hold(held, node.use ?? '', node.props ?? {});
-    for (const one of reached(node)) hold(held, one.block, one.props);
+  const gather = (held: Held, { node, card }: Place, written: boolean, seen: ReadonlySet<string>, note: (block: string, props: Props, card: Card) => void): void => {
+    const take = (block: string, props: Props): void => {
+      hold(held, block, props);
+      note(block, props, card);
+    };
+    take(node.use ?? '', node.props ?? {});
+    for (const one of reached(node)) take(one.block, one.props);
     if (written && node.handle !== undefined) {
-      for (const use of uses.get(card.name) ?? []) for (const one of reached(use.node)) if (one.handle === node.handle) hold(held, one.block, one.props);
+      for (const use of uses.get(card.name) ?? []) for (const one of reached(use.node)) if (one.handle === node.handle) take(one.block, one.props);
     }
     const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
     if (used !== undefined && used.kind !== 'coded' && !seen.has(used.name)) {
-      for (const child of used.composition ?? []) gather(held, { node: child, card: used }, false, new Set([...seen, used.name]));
+      for (const child of used.composition ?? []) gather(held, { node: child, card: used }, false, new Set([...seen, used.name]), note);
     }
-    for (const [, children] of childLists(node)) for (const child of children) gather(held, { node: child, card }, written, seen);
+    for (const [, children] of childLists(node)) for (const child of children) gather(held, { node: child, card }, written, seen, note);
     if (!written || node.outlet === undefined) return;
     // A page's own outlet is the site's to fill (0106), with anything.
     if (card.level === 'page') {
@@ -128,16 +143,25 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
     const slot = `${card.name} ${node.outlet}`;
     if (seen.has(slot)) return;
     for (const use of uses.get(card.name) ?? []) {
-      for (const child of use.node.slots?.[node.outlet] ?? []) gather(held, { node: child, card: use.card }, true, new Set([...seen, slot]));
+      for (const child of use.node.slots?.[node.outlet] ?? []) gather(held, { node: child, card: use.card }, true, new Set([...seen, slot]), note);
     }
   };
   const inside = new Map<Area, Held>();
+  const unseen = new Map<string, Unseen>();
   for (const area of areas) {
     const held: Held = new Set();
-    gather(held, area, true, new Set([area.card.name]));
+    gather(held, area, true, new Set([area.card.name]), (block, props, card) => {
+      // A button that keeps its own fill keeps its tone (issue 350).
+      if (area.washes[0] === undefined || (block === 'button' && emphasesOf(props).some(step => TONED.includes(step)))) return;
+      const takes = ownValue(definition.entries, block)?.props?.properties ?? {};
+      for (const [setting, tone] of Object.entries(props)) {
+        if (typeof tone !== 'string' || !AREA_TONES.includes(tone) || (ownValue(takes, setting) as { scale?: string } | undefined)?.scale !== 'tone') continue;
+        unseen.set(`${card.name} ${block} ${setting} ${tone}`, { card: card.name, file: card.file, block, setting, tone, wash: area.washes[0] });
+      }
+    });
     for (const key of area.keys) inside.set(key, new Set([...(inside.get(key) ?? []), ...held]));
   }
-  return { tones, emphases, inside };
+  return { tones, emphases, inside, unseen: [...unseen.values()] };
 }
 
 /** IR528, for every brand. A colour that cannot be measured is already warned about by the floors. */
@@ -145,8 +169,11 @@ export function checkButtonFills(definition: Definition): Problem[] {
   const toneScale = definition.scales['tone'];
   const emphasisScale = definition.scales['emphasis'];
   if (toneScale === undefined || emphasisScale === undefined) return [];
-  const { tones, emphases, inside: held } = asked(definition);
+  const { tones, emphases, inside: held, unseen } = asked(definition);
   const out = problemList();
+  for (const one of unseen) {
+    out.push(warning('IR533', `"${one.card}" gives "${one.block}" the tone "${one.tone}" (${one.setting}) inside a stack with "wash": "${one.wash}", where it is not drawn: what stands on the fill takes the fill's words colour.`, one.file, `Take "${one.setting}" off, or move the "${one.block}" out of the filled stack.`));
+  }
   for (const [id, tokens] of Object.entries(definition.brands)) {
     const read = (name: string): string | undefined => resolveToken(name, tokens, definition.sharedTokens);
     /** The contrast of `words` on `fill` laid over `under`, when both can be measured. */

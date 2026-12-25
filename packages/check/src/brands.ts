@@ -36,6 +36,7 @@ import { worstOverAnything } from './behind.ts';
  * IR532 `--required-mark` is not none, asterisk or asterisk-danger
  * IR531 a `--site-*-hsl` setting is not three HSL numbers, which the site wraps in `hsl()` (0099)
  * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
+ * IR533 (warning) a tone in a filled stack, which is not drawn there (0090); it is raised in button-floors.ts
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out = problemList();

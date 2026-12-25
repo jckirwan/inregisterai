@@ -1,5 +1,7 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { Definition } from '@inregister/definition';
+import { AREA_TONES } from '../src/button-floors.ts';
+import { FILLED_SWAPS } from '../../web/src/blocks/filled.ts';
 import { checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 
@@ -123,5 +125,27 @@ describe('a button that keeps its own fill (#350)', () => {
     test("a page's own outlet in it is the site's to fill, so any button the definition draws counts", () => {
       expect(drawn({ page: { level: 'page', slots: ['extra'], composition: [filled({ outlet: 'extra' }), button] } })).toHaveLength(1);
     });
+  });
+
+  test('IR533: a tone on something in a filled stack is said, by the block and the setting, and nothing else is', () => {
+    const found = checkWith((d: Mutable<Definition>) => {
+      const words = (tone: string) => ({ use: 'text', props: { tone }, text: { text: { $bind: 'words.example.title' } } });
+      const inner = { name: 'toned', kind: 'composition', level: 'block', file: 'compositions/toned.json', purpose: 'x', props: {}, slots: [], composition: [words('accent')] };
+      const filled = (wash: string, ...items: unknown[]) => ({ use: 'stack', props: { wash }, slots: { items } });
+      const outer = { ...inner, name: 'outer', file: 'compositions/outer.json', composition: [filled('action', { use: 'toned' }, words('text'), words('data-1'), { use: 'button', props: { emphasis: 'quiet', tone: 'danger' } }), filled('quiet', words('success'))] };
+      Object.assign(d.entries, { toned: inner, outer });
+    }).filter(one => one.code === 'IR533');
+    expect(found.map(one => one.severity)).toEqual(['warning']);
+    expect(found[0]?.message).toContain('"toned" gives "text" the tone "accent" (tone) inside a stack with "wash": "action"');
+  });
+
+  test('the tones IR533 names are those the web points at the words colour', () => {
+    expect([...AREA_TONES].sort()).toEqual(
+      Object.entries(FILLED_SWAPS)
+        .filter(([, value]) => value === 'var(--wash-action-text)')
+        .flatMap(([name]) => (name.startsWith('--color-') ? [name.slice('--color-'.length)] : []))
+        .filter(step => ['muted', 'secondary', 'action', 'accent', 'danger', 'success', 'warning'].includes(step))
+        .sort(),
+    );
   });
 });

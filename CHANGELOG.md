@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- The check warns (IR533) about a tone on something in a stack with `"wash": "action"` or `"scrim"`, which takes the fill's words colour instead ([0090](docs/decisions/0090-a-section-filled-with-the-action-colour.md), #375).
 - A shell is drawn once: a page may write an outlet itself, a named place the site fills with its own content or another `ir-page`, with `page.place(name)` or `pagePlace` ([0106](docs/decisions/0106-a-page-keeps-a-place-for-the-sites-own-content.md), proposed, IR187, #375).
 - A site's own atom: the docs' example imports from `@inregister/release/core`, says to call `registerOwnBlocks()`, takes a list of rows and is built against a real release by a test. An atom may set `drawsOnBrand` to be drawn again when the brand changes (#375).
 - `radio` takes `look: card`: a card to pick, with its content above the label and no dot drawn (#375).
