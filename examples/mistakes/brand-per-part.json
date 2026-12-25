@@ -467,7 +467,18 @@
       "--menu-list-width-min": "var(--menu-width-min)",
       "--disclosure-weight": "initial",
       "--disclosure-leading": "initial",
-      "--disclosure-tracking": "initial"
+      "--disclosure-tracking": "initial",
+      "--required-mark": "none",
+      "--tip-width-max": "var(--overlay-width-max)",
+      "--radius-button": "initial",
+      "--tab-selected-surface": "initial",
+      "--table-head-surface": "initial",
+      "--card-line": "initial",
+      "--card-hover-surface": "initial",
+      "--wash-success": "color-mix(in srgb, var(--color-success) 12%, var(--color-surface))",
+      "--wash-success-text": "color-mix(in srgb, var(--color-success) 70%, var(--color-text))",
+      "--wash-warning": "color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))",
+      "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))"
     }
   },
   "entries": [

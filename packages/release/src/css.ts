@@ -398,10 +398,11 @@ export function tailwindPreset(webSource: string): string {
  * about 42 KB of one repeated phrase, which is about 1 KB more to download once compressed.
  * To 217 KiB for the room on a page (issue 375): under 1 KB of rules, where 337 bytes were left.
  * To 218 KiB for showing a node at some screen widths only (0100): ten rules, about 1.2 KB.
- * To 220 KiB for one part of a brand with a look of its own (issue 375): the chosen tab, a table's head, a link card, a button's
- * corner and two more washes, about 1.5 KB.
+ * To 229 KiB for what five rebuilt apps could not say (issue 375): a look of its own for the chosen tab, a table's head, a link
+ * card and a button's corner, places by screen width (0102), things inside a field's box, labels inside a select, and dashes.
+ * About 10 KB of rules, each with the same repeated phrase, which is about 1 KB more to download once compressed.
  */
-export const STYLESHEET_BUDGET = 220 * 1024;
+export const STYLESHEET_BUDGET = 229 * 1024;
 
 /**
  * What stops a atoms stylesheet from shipping (record 0051): an `@import` (the sheet is one file, parsed once per page, and a

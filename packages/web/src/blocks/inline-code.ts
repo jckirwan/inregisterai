@@ -11,7 +11,7 @@ export class IrInlineCode extends IrBlock {
     this.paint('ir:inline');
     const code = this.inner('code');
     code.dir = 'ltr';
-    code.className = `ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink ${this.looks(['weight'])}`;
+    code.className = `ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink ${this.looks(['weight'])}`.trim();
     this.setText(code, this.getAttribute('code') ?? '');
   }
 }

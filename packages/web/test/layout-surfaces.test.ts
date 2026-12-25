@@ -124,7 +124,7 @@ describe('dialog width, type size and sticky parts (#68)', () => {
 describe('tabs look and numbers (#69), on the row of the composed tabs (#174)', () => {
   test('the pills look has no rule, the underline look is the default, and numbers come from the stylesheet', () => {
     expect(seen.tabs.list).toContain('ir:ir-tabs-numbered');
-    expect(seen.tabs.list).toContain('ir:[&_button[aria-selected=true]]:bg-ir-highlight');
+    expect(seen.tabs.list).toContain('ir:[--ir-tab-fill:var(--highlight-surface)]');
     expect(seen.tabs.list).not.toContain('ir:border-ir-line');
     expect(seen.tabs.plain).toContain('ir:border-ir-line');
     expect(seen.tabs.plain).not.toContain('ir:ir-tabs-numbered');
