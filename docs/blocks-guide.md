@@ -433,6 +433,8 @@ An avatar that opens an account menu, or a flag that opens a language menu, is a
 
 The button needs words, which are its name. To show only the picture and a small arrow, give it `trigger.icon` with `trigger.iconalone`; to show a name beside the picture, leave those two out. For a language menu, put an `image` of the flag where the `avatar` is, and give the items the languages.
 
+The `popover` recipe is opened by an avatar the same way: put it where the `menu` is, with `trigger.cover`, and `"arrow": "none"` in place of `trigger.arrow`. Its button takes any button setting as `trigger.<setting>`, such as `trigger.iconsize` for a smaller or larger icon.
+
 A picture that is a plain button, with no menu, is the same card with a `button` where the `menu` is: `cover`, `emphasis: text`, its `label`, and an `icon` with `iconalone` for the symbol beside the picture. Put the two in a row with a `gap`, not `overlap`, which draws the picture over the button. A button cannot be the picture alone, with no symbol.
 
 ### A search that finds nothing
@@ -490,7 +492,7 @@ A page ground, and on it one rounded panel that fills what is left beside the si
     { "stack": { "look": "side", "edge": "none", "height": "stays", "screens": "lg", "children": [{ "link": { "to": "/how-it-works", "label": "#prefs.profile" } }] } },
     { "stack": { "height": "screen", "padding": 2, "children": [
       { "stack": { "surface": "page", "round": "card", "padding": 4, "push": "last-down", "children": [
-        { "stack": { "children": [{ "heading": { "level": 1, "text": "#prefs.profile" } }] } },
+        { "stack": { "children": [{ "heading": { "rank": 1, "text": "#prefs.profile" } }] } },
         { "spacer": {} }
       ] } }
     ] } }
