@@ -168,3 +168,28 @@ describe('the count on a link', () => {
     }
   }, 60_000);
 });
+
+describe('the current item of a narrow rail of icons', () => {
+  const rail = (surface: string): string =>
+    `<ir-stack look="rail" surface="${surface}"><ir-link id="here" to="/" icon="home" iconalone="true" label="Home"></ir-link><ir-link id="other" to="/x" icon="home" iconalone="true" label="Other"></ir-link></ir-stack>`;
+  const open_ = (surface: string): string =>
+    `<ir-stack look="side" surface="${surface}"><ir-region kind="navigation" look="side" label="n"><ir-stack data-ir-slot="body"><ir-link id="side" to="/" icon="home" label="Home"></ir-link></ir-stack></ir-region></ir-stack>`;
+
+  test('is drawn as in the open side bar, light and dark, and reads at 3 to 1', async () => {
+    for (const brand of BRANDS) {
+      for (const surface of ['page', 'inverse']) {
+        const page = await open(rail(surface) + open_(surface), brand);
+        for (const property of ['color', 'background-color', 'box-shadow']) expect(await style(page, '#here', property)).toBe(await style(page, '#side', property));
+        expect(await style(page, '#here', 'box-shadow')).not.toBe(await style(page, '#other', 'box-shadow'));
+        const fill = await style(page, '#here', 'background-color');
+        const behind = surface === 'page' ? fill : await style(page, 'ir-stack[look=rail]', 'background-color');
+        // A dark area with no current fill of the brand's own marks the item by its bar alone, as the open side bar does.
+        const under = fill === behind || surface === 'page' ? fill : behind;
+        expect(contrast(await style(page, '#here', 'color'), under)).toBeGreaterThanOrEqual(3);
+        const mark = (await style(page, '#here', 'box-shadow')).match(/(rgb|color)\([^)]*\)/)![0];
+        expect(contrast(mark, under)).toBeGreaterThanOrEqual(3);
+        await page.close();
+      }
+    }
+  }, 60_000);
+});

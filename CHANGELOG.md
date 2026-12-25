@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- Fixed: the current item of a `stack` with `look: rail` is filled and marked as in the open side bar, in place of only muted, which on an icon alone read as faded (#375).
 - The count on a `link` takes `badgetone`, a step of the wash scale (#375).
 - `date-field` and `time-field` take `paddingblock` and `size`, and the `combobox` recipe takes them too, so they stand as tall as a `text-field` (#375).
 - `find` leads to a search button of a set width with a key hint, which blocks already draw (#375).

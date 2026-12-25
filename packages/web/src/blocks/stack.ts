@@ -80,6 +80,12 @@ const NAMED = 'ir:relative ir:[&>ir-text:first-child]:absolute ir:[&>ir-text:fir
 const RESTING = `${NAMED} ir:[&>ir-text:first-child]:top-[calc(var(--field-height)/2)] ir:[&>ir-text:first-child>*]:text-ir-muted! ir:[&>ir-button>button>span:first-child]:opacity-0`;
 const RAISED = `${NAMED} ir:[&>ir-text:first-child]:top-0 ir:[&>ir-text:first-child]:scale-75 ir-labels-on-edge ir:[&>ir-text:first-child]:px-ir-1`;
 
+/**
+ * The page being shown in a rail, as the open side bar draws it (a `region` with look side): the brand's current fill, words and
+ * mark. A link's own current look is muted words, which on an icon alone reads as faded.
+ */
+const RAIL_CURRENT = 'ir:[&_a]:rounded-ir-control ir:[&_a[aria-current=page]]:ir-nav-current';
+
 // Its width is the sidebar's, not a share of its place, so a column or a row that holds it is that wide too.
 const SIDE = 'ir:h-full ir:w-(--sidebar-width) ir:max-w-full ir:[ir-row>&]:shrink-0 ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
 
@@ -91,7 +97,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   // it is hidden, such as its folded navigation, it is only as wide as what still shows. Side then drops the line; rail keeps it.
   // A rail is also that narrow while each of its links shows only its icon.
   side: `${SIDE} ir:[&:has(>[hidden])]:border-e-0`,
-  rail: `${SIDE} ir:[&:has(ir-link[iconalone=true]):not(:has(ir-link:not([iconalone=true])))]:w-fit`,
+  rail: `${SIDE} ${RAIL_CURRENT} ir:[&:has(ir-link[iconalone=true]):not(:has(ir-link:not([iconalone=true])))]:w-fit`,
   menu: MENU_ROWS,
   options: OPTION_ROWS,
   notices: NOTICES,
