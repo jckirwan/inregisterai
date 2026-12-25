@@ -8,7 +8,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { readTokenFiles } from './brand.ts';
 import { planMuiConnect, PROVIDER } from './connect-mui.ts';
 import type { MuiConnect } from './connect-mui.ts';
-import { connectFiles, meaningOf, withSiteSettings } from './connect.ts';
+import { connectFiles, hasDarkLook, meaningOf, withSiteSettings } from './connect.ts';
 import type { ConnectPlan } from './connect.ts';
 import { draftDefinition } from './draft-definition.ts';
 import type { DraftResult } from './draft-definition.ts';
@@ -27,7 +27,7 @@ import type { Site } from './site.ts';
 import { planSwaps, reactMajor } from './swap.ts';
 import { serverFramework } from './server-drawn.ts';
 import { canWrite, plain, reasonOf, writeInside } from './safe.ts';
-import { brandStylesheet, canFollow, installRelease, mountFolder, mountTargets, planMount, registryAddress, watchInstall, writeMount } from './mount.ts';
+import { brandStylesheet, canFollow, installRelease, lacksLooks, mountFolder, mountTargets, planMount, registryAddress, watchInstall, writeMount } from './mount.ts';
 import type { Mount, MountPlan } from './mount.ts';
 import type { SwapLeft } from './swap.ts';
 
@@ -38,8 +38,8 @@ export interface GuidedOptions {
   readonly out?: string;
   readonly yes?: boolean;
   readonly allowDirty?: boolean;
-  /** Swap library components even when the site cannot draw the `ir-` elements yet. */
-  readonly swapAnyway?: boolean;
+  /** Swap the library components that have one right answer, where the site can draw the element. Off by default. */
+  readonly swap?: boolean;
   /** Never add the release to the site: hold swaps back as if it could not be added. */
   readonly noInstall?: boolean;
   /** A release tarball or folder to install, in place of the one on npm. */
@@ -56,14 +56,16 @@ interface Changes {
   readonly changed: readonly { file: string; before: string; after: string }[];
   /** Uses moved to each `ir-` element. */
   readonly moved: ReadonlyMap<string, number>;
-  /** Uses written although the site cannot draw the element yet, as `--swap` asks. */
-  readonly empty: number;
   /** Uses that would move if the site could draw the element. */
   readonly held: ReadonlyMap<string, number>;
 }
 
 interface Plan extends Changes {
   readonly draft: DraftResult;
+  /** Whether library components are swapped in this run. */
+  readonly swapping: boolean;
+  /** The site has a dark look, which a brand does not hold. */
+  readonly dark: boolean;
   readonly fix: FixResult;
   /** What it takes to put the runtime in the site, when it can be done. */
   readonly mount?: Mount;
@@ -173,6 +175,9 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   // Then the swaps, on the files as the fixes left them.
   const matches = readMatches(options.recipes);
   const can = drawable(root);
+  const dark = hasDarkLook(filesUnder(root, isCss).filter(path => !/(^|[\\/])(vendor|\.next)[\\/]/.test(relative(root, path)) && projectFile(root, relative(root, path)) !== undefined).map(path => readFileSync(path, 'utf8')));
+  // A brand is one look, so on a site with a dark one a swapped component would lose it.
+  const swapping = options.swap === true && !dark;
   const source = join(copy, site.scanned);
   const spaces = [...tokenCopies, ...filesUnder(source, isCss)];
   // The copy has no package.json, so the React version, and whether a server draws the site, are read from the site.
@@ -190,25 +195,24 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
 
   /** The changes when the site can draw what `draws` says it can. */
   const withSwaps = (draws: (tag: string) => boolean, connects = false): Changes => {
-    const ready = matches.map(match => (options.swapAnyway === true || tagsOf(match).every(draws) ? match : (({ swap: _, ...rest }) => rest)(match)));
+    const ready = matches.map(match => (swapping && tagsOf(match).every(draws) ? match : (({ swap: _, ...rest }) => rest)(match)));
     writeFixes(source, planSwaps(source, ready, context));
     if (connects) for (const edit of connect.edits) writeFileSync(edit.path, edit.after);
     const after = read();
     const moved = new Map<string, number>();
     for (const [path, text] of after) added(fixed.get(path) ?? '', text, moved);
     const held = new Map<string, number>();
-    for (const [tag, n] of all) if (n > (moved.get(tag) ?? 0)) held.set(tag, n - (moved.get(tag) ?? 0));
+    for (const [tag, n] of swapping ? all : []) if (n > (moved.get(tag) ?? 0)) held.set(tag, n - (moved.get(tag) ?? 0));
     const changed = [...after]
       .filter(([path, text]) => text !== before.get(path))
       .map(([path, text]) => ({ file: relative(copy, path).split('\\').join('/'), before: before.get(path) ?? '', after: text }))
       .sort((a, b) => a.file.localeCompare(b.file));
     restore();
-    const empty = [...moved].reduce((n, [tag, count]) => n + (draws(tag) ? 0 : count), 0);
-    return { changed, moved, empty, held };
+    return { changed, moved, held };
   };
 
   // A site that cannot draw what would move is given the runtime, when that can be done.
-  const atoms = [...all.keys()].filter(tag => !can(tag)).map(tag => tag.replace(/^ir-/, ''));
+  const atoms = [...(swapping ? all.keys() : [])].filter(tag => !can(tag)).map(tag => tag.replace(/^ir-/, ''));
   const connects = connect.added.length > 0;
   const mui = planMui(root);
   const themes = mui.edit !== undefined;
@@ -227,12 +231,15 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
   const without = withSwaps(can);
   const chosen = mounting.mount === undefined ? without : withSwaps(tag => can(tag) || mounting.mount!.atoms.includes(tag.replace(/^ir-/, '')), true);
   const at = (file: string): string => (site.scanned === '' ? file : `${site.scanned}/${file}`);
-  writeFixes(source, everything);
+  // With swaps off every library use is left, so each is listed with its recipe.
+  if (swapping) writeFixes(source, everything);
   const noRule = matchUses(filesUnder(source, isSource).flatMap(path => libraryUsesIn(at(relative(source, path).split('\\').join('/')), readFileSync(path, 'utf8'))), matches)
-    .filter(entry => entry.swap === undefined && entry.part !== true)
+    .filter(entry => (!swapping || entry.swap === undefined) && entry.part !== true)
     .map(entry => ({ file: entry.use.file, name: entry.use.name, ...(entry.recipe === undefined ? {} : { recipe: entry.recipe }) }));
   return {
     draft: { ...draft, out },
+    swapping,
+    dark,
     ...chosen,
     changed: withEntry(withEntry(chosen.changed, mounting.mount === undefined ? undefined : mui.edit), mounting.mount?.entry),
     settings: connect.connected,
@@ -246,7 +253,7 @@ function plan(site: Site, options: GuidedOptions, out: string, scratch: string):
       left: connect.left,
     },
     ...(mounting.mount === undefined ? (mounting.why === undefined ? {} : { noMount: mounting.why }) : { mount: mounting.mount }),
-    swapLeft: everything.leftUses.map(l => ({ ...l, file: at(l.file) })),
+    swapLeft: (swapping ? everything.leftUses : []).map(l => ({ ...l, file: at(l.file) })),
     noRule,
   };
 }
@@ -307,7 +314,7 @@ function connectSummary({ added, held, joined, left }: Plan['connect']): string[
 }
 
 /** The plan on screen, always under 40 lines. */
-function summary(site: Site, result: Plan, writesDraft: boolean, out: string): string[] {
+function summary(site: Site, result: Plan, writesDraft: boolean, out: string, swapAsked: boolean): string[] {
   const lines = [`Plan for ${site.findings.findings.length} findings in ${site.scanned === '' ? 'this folder' : `${site.scanned}/`}.`, ''];
   if (result.changed.length === 0) lines.push('No file of the site would change.');
   else {
@@ -319,8 +326,13 @@ function summary(site: Site, result: Plan, writesDraft: boolean, out: string): s
   lines.push(...connectSummary(result.connect));
   if (result.mui.edit !== undefined) lines.push('', ...(result.mount === undefined ? ['Your MUI theme is not connected, since the release is not added.'] : [`Would connect your MUI theme, in ${result.mui.edit.file}:`, ...result.mui.edit.added.map(line => `  ${line}`)]));
   if (result.mui.why !== undefined) lines.push('', `Your MUI theme is not connected: ${result.mui.why}`);
-  lines.push('', `Library components that move to atoms: ${total(result.moved)}${result.moved.size === 0 ? '' : ` (${list(result.moved)})`}.`, `Findings with one right answer, which would be fixed: ${fixed}.`);
-  if (result.empty > 0) lines.push(`Warning: ${plural(result.empty, 'of these draws', 'of these draw')} nothing. They are empty boxes until the site has the release. drift-scan/left-to-do.md says how.`);
+  lines.push('');
+  if (result.swapping) lines.push(`Library components that move to atoms: ${total(result.moved)}${result.moved.size === 0 ? '' : ` (${list(result.moved)})`}.`);
+  else if (swapAsked)
+    lines.push('No library component is swapped: the site has a dark look, which a brand does not hold, so a swapped one would lose it.');
+  else lines.push('No library component is swapped. --swap moves the ones with one right answer.');
+  if (result.dark) lines.push('The site has a dark look. It does not follow the brand yet: add a dark brand before a screen moves there.');
+  lines.push(`Findings with one right answer, which would be fixed: ${fixed}.`);
   if (total(result.held) > 0) lines.push(`Held back: ${plural(total(result.held), 'use')} (${list(result.held)}). The site cannot draw them yet, and they would be empty boxes. See drift-scan/left-to-do.md.`);
   if (result.noMount !== undefined) lines.push(`The release is not added: ${result.noMount}`);
   if (result.mount !== undefined) lines.push(...mountSummary(result.mount));
@@ -331,7 +343,7 @@ function summary(site: Site, result: Plan, writesDraft: boolean, out: string): s
   lines.push('', 'Left for a person or an AI tool:');
   for (const [kind, n] of [...kinds].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 8)) lines.push(`  ${String(n).padStart(4)}  ${kind}`);
   if (result.swapLeft.length > 0) lines.push(`  ${String(result.swapLeft.length).padStart(4)}  library components that stay, each with its reason in drift-scan/left-to-do.md`);
-  if (result.noRule.length > 0) lines.push(`  ${String(result.noRule.length).padStart(4)}  library imports that cannot be swapped yet`);
+  if (result.noRule.length > 0) lines.push(`  ${String(result.noRule.length).padStart(4)}  ${result.swapping ? 'library imports that cannot be swapped yet' : 'library uses, each with its recipe in drift-scan/left-to-do.md'}`);
   lines.push('', writesDraft ? `Would write a draft definition to ${out}.` : `The draft definition at ${out} is kept as it is.`);
   if (result.changed.length > 0) lines.push('The whole diff is in drift-scan/plan.diff.');
   return lines;
@@ -380,6 +392,7 @@ function connectedFor(result: Plan, applied: boolean): Connected {
     });
   const left = result.connect.left.map(one => ({ name: one.name, why: one.reason }));
   const theme = result.mui.why ?? (result.mui.edit !== undefined && result.mount === undefined ? 'The release is not added.' : undefined);
+  if (result.dark) left.push({ name: 'The dark look', why: 'It does not follow the brand yet. Add a dark brand before a screen moves there.' });
   return { joined, own, left: [...left, ...(theme === undefined ? [] : [{ name: 'MUI theme', why: theme }])] };
 }
 
@@ -418,10 +431,10 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     let applied = false;
     const todo = (findings: Site['findings']): void => {
       const source = join(root, site.scanned);
-      const swapLeft = planSwaps(source, readMatches(options.recipes), { brand: filesUnder(source, isCss) }).leftUses.map(l => ({ ...l, file: site.scanned === '' ? l.file : `${site.scanned}/${l.file}` }));
-      writeTodo(root, reports, leftToDoFiles({ findings, swapLeft, noRule: result.noRule, fixLeft: result.fix.left, held: result.held, draft: holdsFiles(out) ? out : undefined, scanned: site.scanned, recipes: options.recipes, connected: connectedFor(result, applied) }));
+      const swapLeft = (result.swapping ? planSwaps(source, readMatches(options.recipes), { brand: filesUnder(source, isCss) }).leftUses : []).map(l => ({ ...l, file: site.scanned === '' ? l.file : `${site.scanned}/${l.file}` }));
+      writeTodo(root, reports, leftToDoFiles({ findings, swapLeft, noRule: result.noRule, fixLeft: result.fix.left, held: result.held, draft: holdsFiles(out) ? out : undefined, scanned: site.scanned, recipes: options.recipes, connected: connectedFor(result, applied), ...(result.dark ? { dark: true } : {}) }));
     };
-    for (const line of summary(site, result, writesDraft, out)) say(line);
+    for (const line of summary(site, result, writesDraft, out, options.swap === true)) say(line);
     writeInside(root, join(reports, 'plan.diff'), result.changed.map(one => unifiedDiff(one.file, one.before, one.after)).join(''));
     todo(site.findings);
 
@@ -471,12 +484,11 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
         // An earlier run's stylesheet is kept, unless it lacks a name this run connects.
         const sheet = join(root, mount.folder, 'brands.css');
         const held = mount.again && existsSync(sheet) ? readFileSync(sheet, 'utf8') : undefined;
-        if (held === undefined || result.settings.some(one => result.connect.added.includes(one.name) && !held.includes(`${one.site}:`))) brand = brandStylesheet(root, brandFor(site, options, scratch, out), scratch);
+        if (held === undefined || lacksLooks(mount, held) || result.settings.some(one => result.connect.added.includes(one.name) && !held.includes(`${one.site}:`))) brand = brandStylesheet(root, brandFor(site, options, scratch, out), scratch);
       } catch (error) {
         say(`The release could not be added: ${reasonOf(error)}`);
         sayAltered();
-        const { empty } = result.without;
-        say(empty > 0 ? `You asked for --swap, so ${plural(empty, 'use')} still ${empty === 1 ? 'moves' : 'move'}, and will be an empty box until the site has the release. drift-scan/left-to-do.md says how.` : 'Swaps are held back. The other fixes are made.');
+        say(result.swapping ? 'Swaps are held back. The other fixes are made.' : 'The other fixes are made.');
         const { mount: _mount, ...rest } = result;
         result = { ...rest, ...result.without, connect: { ...rest.connect, added: [] } };
       }
@@ -488,7 +500,7 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
       writeMount(root, result.mount, brand, scratch);
       say(`Wrote ${result.mount.folder}/${result.mount.entry === undefined ? '' : ` and added its import to ${result.mount.entry.file}`}.`);
       if (result.mount.registry !== '' && !canFollow(root)) say(`The release this site has cannot follow a registry yet, so ${result.mount.registry} was not written. Update the release, then run this again with --registry.`);
-      if (result.mount.byHand.length > 0) for (const line of ['Add this yourself, or the new elements are empty boxes:', ...result.mount.byHand.map(one => `  ${one}`)]) say(line);
+      if (result.mount.byHand.length > 0) for (const line of [result.mount.atoms.length === 0 ? 'Add this yourself, or the brand is not loaded:' : 'Add this yourself, or the new elements are empty boxes:', ...result.mount.byHand.map(one => `  ${one}`)]) say(line);
     }
     if (writesDraft) {
       draftInto(site, options, scratch, out);
@@ -531,7 +543,7 @@ export async function runGuided(options: GuidedOptions): Promise<number> {
     todo(now.findings);
     const confirmed = result.fix.expected.length === 0 ? '' : ` ${check.cleared.length} of ${result.fix.expected.length} fixes confirmed.`;
     say(`Scan now: ${now.findings.findings.length} findings, ${site.findings.findings.length} before.${confirmed}${fresh.length > 0 ? ` More than before: ${fresh.join(', ')}. See drift-scan/left-to-do.md.` : ''}`);
-    say('What is left, and what the site still needs to draw the new elements, is in drift-scan/left-to-do.md.');
+    say(total(result.moved) === 0 ? 'What is left is in drift-scan/left-to-do.md.' : 'What is left, and what the site still needs to draw the new elements, is in drift-scan/left-to-do.md.');
     return check.stillThere.length > 0 ? 1 : 0;
   } catch (error) {
     sayAltered();

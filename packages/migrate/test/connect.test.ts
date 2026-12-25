@@ -297,6 +297,8 @@ const SITE = {
   'tsconfig.json': '{}\n',
   '.gitignore': 'node_modules\ndrift-scan\n',
   'src/app/layout.tsx': "import './globals.css';\n\nexport default function Layout({ children }: { children: React.ReactNode }) {\n  return (\n    <html>\n      <body>{children}</body>\n    </html>\n  );\n}\n",
+  'src/app/page.tsx': "import { Button } from '@/components/ui/button';\n\nexport default function Page() {\n  return <Button>Save</Button>;\n}\n",
+  'src/components/ui/button.tsx': 'export const Button = (props: object) => <button {...props} />;\n',
   'src/app/globals.css': [
     ':root {',
     '  --background: #ffffff;',
@@ -318,11 +320,14 @@ const SITE = {
     'body { margin: 0; background: var(--background); color: var(--foreground); font: 16px sans-serif; }',
     '.button { background: var(--color-primary); color: var(--primary-foreground); border: 2px solid var(--border); border-radius: var(--radius); padding: 12px; }',
     '.note { background: var(--color-muted); color: var(--muted-foreground); padding: 12px; }',
+    '.field { border: 1px solid var(--border); border-radius: var(--radius); background: transparent; color: inherit; padding: 8px; }',
+    '.switch { width: 32px; height: 18px; border: 0; border-radius: 9px; background: var(--color-primary); }',
+    'dialog { background: var(--background); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius); }',
     '.tag { background: var(--color-accent); padding: 4px; }',
     '',
   ].join('\n'),
 };
-const BODY = '<button class="button">Save</button><p class="note">A note</p><span class="tag">new</span>';
+const BODY = '<button class="button">Save</button><p class="note">A note</p><span class="tag">new</span><input class="field" value="Rowan"><button class="switch" role="switch" aria-checked="true" aria-label="Email"></button><dialog open><h2>New order</h2><button class="button">Create</button></dialog>';
 
 describe('a shadcn-like site, migrated', () => {
   const site = join(folder, 'my shop');
@@ -364,6 +369,12 @@ describe('a shadcn-like site, migrated', () => {
     expect(css).toContain('--color-primary: var(--primary);');
     expect(readFileSync(join(site, 'src', 'app', 'layout.tsx'), 'utf8')).toStartWith("import InRegisterAiMount from '../inregister/mount';\n");
     expect(existsSync(join(site, 'src', 'inregister', 'define.ts'))).toBe(false);
+    expect(existsSync(join(site, 'src', 'inregister', 'elements.d.ts'))).toBe(false);
+    // No component moved, and the stylesheet holds the settings and fonts, not one atom's look.
+    expect(readFileSync(join(site, 'src', 'app', 'page.tsx'), 'utf8')).toBe(SITE['src/app/page.tsx']);
+    expect(brands).toStartWith('/* The brand settings only');
+    expect(brands).toContain('--ir-brands:');
+    expect(brands).not.toMatch(/\.ir-|ir-button|@media/);
     expect(readFileSync(join(site, 'src', 'inregister', 'mount.tsx'), 'utf8')).toContain("import './brands.css';");
     const draft = readFileSync(join(out, 'brands', 'draft.css'), 'utf8');
     expect(draft).toContain('--site-primary: var(--color-action);');
@@ -384,7 +395,7 @@ describe('a shadcn-like site, migrated', () => {
   test('the screen is the same, the brand moves the old button, and dark stays', async () => {
     const browser = await chromium.launch();
     try {
-      const page = await browser.newPage({ viewport: { width: 400, height: 240 } });
+      const page = await browser.newPage({ viewport: { width: 400, height: 520 } });
       const shot = async (sheets: string[], dark = false): Promise<Buffer> => {
         await page.setContent(`<html${dark ? ' class="dark"' : ''}><head>${sheets.map(css => `<style>${css}</style>`).join('')}</head><body>${BODY}</body></html>`);
         return page.screenshot();
@@ -397,7 +408,7 @@ describe('a shadcn-like site, migrated', () => {
       expect((await shot([brands, now], true)).equals(dark)).toBe(true);
       const moved = brands.replace(/(--color-action:) [^;]+;/g, '$1 #b91c1c;');
       expect((await shot([moved, now])).equals(light)).toBe(false);
-      expect(await page.locator('.button').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(185, 28, 28)');
+      expect(await page.locator('.button').first().evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(185, 28, 28)');
       expect((await shot([moved, now], true)).equals(dark)).toBe(true);
     } finally {
       await browser.close();

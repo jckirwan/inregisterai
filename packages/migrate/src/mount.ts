@@ -366,14 +366,32 @@ export function brandStylesheet(root: string, brandCss: string, scratch: string)
   return css;
 }
 
+/** The line a stylesheet with the settings alone starts with. */
+const SETTINGS_ONLY = '/* The brand settings only: no atom is mounted, so there is no look of one here. */';
+
+/**
+ * The part of a brand stylesheet a page with no atom needs: the fonts in use, the blocks of settings on a screen, and the
+ * sheet's mark.
+ */
+export function settingsOnly(css: string): string {
+  const screen = css.split(/^@media /m)[0]!;
+  const fonts = screen.match(/^@font-face \{\n[\s\S]*?\n\}$/gm) ?? [];
+  const settings = screen.match(/^@layer inregister \{\n(?::root|:host|\[data-brand)[\s\S]*?\n\}\n\}$/gm) ?? [];
+  const mark = /\n\/\* Its mark[\s\S]*$/.exec(css)?.[0] ?? '\n';
+  return `${SETTINGS_ONLY}\n${[...fonts, ...settings].join('\n\n')}\n${mark}`;
+}
+
+/** Whether an earlier run's stylesheet has too little for the atoms this mount defines. */
+export const lacksLooks = (mount: Mount, held: string): boolean => mount.atoms.length > 0 && held.startsWith(SETTINGS_ONLY);
+
 /** Writes the folder. The entry is one of the run's planned changes. `scratch` holds what `brandStylesheet` left there. */
 export function writeMount(root: string, mount: Mount, brand: string | undefined, scratch: string): void {
   const at = (name: string): string => join(root, mount.folder, name);
   for (const [name, text] of mountFiles(mount, canFollow(root))) writeInside(root, at(name), keepAddress(root, `${mount.folder}/${name}`, text, mount.given));
   if (brand !== undefined) {
-    writeInside(root, at('brands.css'), brand);
+    writeInside(root, at('brands.css'), mount.atoms.length > 0 ? brand : settingsOnly(brand));
     const types = readFileSync(join(scratch, 'elements.d.ts'), 'utf8');
-    if (mount.typescript && types !== '') writeInside(root, at('elements.d.ts'), types);
+    if (mount.atoms.length > 0 && mount.typescript && types !== '') writeInside(root, at('elements.d.ts'), types);
   }
   if (mount.theme === true) {
     // The table of what the brand said is read from the stylesheet the folder holds, an earlier run's when that is kept.
@@ -390,5 +408,5 @@ export function writeMount(root: string, mount: Mount, brand: string | undefined
 /** Every file of the mount folder, so each is checked before any is written. */
 export function mountTargets(mount: Mount): string[] {
   const provider = `${PROVIDER}.${mount.typescript ? 'ts' : 'js'}`;
-  return [...mountFiles(mount).keys(), 'brands.css', 'elements.d.ts', ...(mount.theme === true || mount.given !== undefined ? [provider] : [])].map(name => `${mount.folder}/${name}`);
+  return [...mountFiles(mount).keys(), 'brands.css', ...(mount.atoms.length > 0 ? ['elements.d.ts'] : []), ...(mount.theme === true || mount.given !== undefined ? [provider] : [])].map(name => `${mount.folder}/${name}`);
 }

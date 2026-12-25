@@ -47,6 +47,8 @@ function program(name: string, body = ''): void {
 }
 const started = (): string[] => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
 
+/** What a site that has the release mounted holds, so a swapped element draws. */
+const MOUNTED = { 'vendor/inregister/library/library.json': '{}\n', 'src/main.tsx': "import '@inregister/release/web/ir-atoms.css';\nimport './inregister/web/brands.css';\nimport { registeredBlocks, blockTag } from '@inregister/release';\nfor (const [name, element] of registeredBlocks()) customElements.define(blockTag(name), element);\n" };
 const BUTTON = "import { Button } from '@/components/ui/button';\n";
 const SITE = {
   '.gitignore': 'node_modules\ndrift-scan\n',
@@ -74,7 +76,7 @@ const run = async (root: string, extra: Partial<Parameters<typeof runGuided>[0]>
   const said: string[] = [];
   const out = { code: undefined as number | undefined, error: undefined as Error | undefined, said };
   try {
-    out.code = await runGuided({ root, recipes: join(ROOT, 'recipes'), yes: true, say: line => said.push(line), ...extra });
+    out.code = await runGuided({ root, swap: true, recipes: join(ROOT, 'recipes'), yes: true, say: line => said.push(line), ...extra });
   } catch (error) {
     out.error = error as Error;
   }
@@ -138,9 +140,9 @@ describe('the scan after the changes', () => {
   });
 
   test('it is fetched outside the site, so no npm setting of the site is read, and node runs it', async () => {
-    const root = site({ '.npmrc': 'script-shell=./sh.sh\n' });
+    const root = site({ ...MOUNTED, '.npmrc': 'script-shell=./sh.sh\n' });
     npm();
-    const done = await run(root, { swapAnyway: true, noInstall: true });
+    const done = await run(root, { noInstall: true });
     expect(done.text).toContain('Scan now: 0 findings');
     expect(done.code).toBe(0);
     expect(started()).toHaveLength(1);
@@ -152,9 +154,9 @@ describe('the scan after the changes', () => {
   });
 
   test('when it cannot be fetched the run finishes, and says that and how to scan', async () => {
-    const root = site();
+    const root = site(MOUNTED);
     npm('', 'echo "npm error notarget No matching version found" >&2; exit 1');
-    const done = await run(root, { swapAnyway: true, noInstall: true });
+    const done = await run(root, { noInstall: true });
     expect(done.error).toBeUndefined();
     expect(read(root, 'src/App.tsx')).toContain('<ir-button');
     expect(existsSync(`${root}-inregister`)).toBe(true);
