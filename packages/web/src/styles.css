@@ -279,6 +279,11 @@
   --ir-was-badge-surface: var(--badge-surface);
   --ir-was-link-line-colour: var(--link-line-colour, currentColor);
   --ir-was-toggle-surface: var(--toggle-surface);
+  --ir-was-tab-selected-text: var(--tab-selected-text);
+  --ir-was-pages-current-edge: var(--pages-current-edge);
+  --ir-was-table-head-line: var(--table-head-line);
+  --ir-was-tab-selected-surface: var(--tab-selected-surface);
+  --ir-was-pages-current-surface: var(--pages-current-surface);
   & > * {
     --color-text: var(--chosen-text, var(--ir-was-color-text));
     --color-muted: var(--chosen-text, var(--ir-was-color-muted));
@@ -302,6 +307,11 @@
     --badge-surface: var(--ir-chosen-fill, var(--ir-was-badge-surface));
     --link-line-colour: var(--chosen-text, var(--ir-was-link-line-colour));
     --toggle-surface: var(--ir-chosen-fill, var(--ir-was-toggle-surface));
+    --tab-selected-text: var(--chosen-text, var(--ir-was-tab-selected-text));
+    --pages-current-edge: var(--chosen-text, var(--ir-was-pages-current-edge));
+    --table-head-line: var(--chosen-text, var(--ir-was-table-head-line));
+    --tab-selected-surface: var(--ir-chosen-fill, var(--ir-was-tab-selected-surface));
+    --pages-current-surface: var(--ir-chosen-fill, var(--ir-was-pages-current-surface));
   }
 }
 

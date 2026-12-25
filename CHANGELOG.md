@@ -29,7 +29,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `text-area` takes a `placeholder`, as `text-field` does (#375).
 - `columns` takes `proportions: side:rest`: a side column of the brand's `--sidebar-width` beside one that takes the rest (#375).
 - The blocks guide has worked cards for these, and says a submit button stays on while the form says what is missing (#375).
-- The atoms stylesheet's budget is 231 KiB, up from 229 (#375).
+- The atoms stylesheet's budget is 233 KiB, up from 229 (#375).
 - A data colour refused as a shape (IR505) now says what to do instead: a darker step, or for a pale label a `wash` with an edge (#375).
 - An icon in a site's own set may have faint parts: `opacity` from 0.2 to 1, with at least one part at full strength ([0109](docs/decisions/0109-an-icon-may-have-a-faint-part.md), proposed, #375).
 - Words over a picture: `wash: scrim` on a `stack` placed over a picture in a `layer`, with `--wash-scrim-color`, `--wash-scrim-strength` and `--wash-scrim-text`, held readable over a pure white and a pure black picture ([0107](docs/decisions/0107-words-over-a-picture-go-on-a-scrim.md), proposed). `find` answers "scrim", "overlay on image", "text over image" and "hero image" (#375).
