@@ -22,6 +22,15 @@ function scopeOf(prelude: string, within: Scope): Scope {
   return within === 'site' && ordinary.some(one => /^(?::root|:host|html|body|\*|&)$/.test(one)) ? 'site' : 'part';
 }
 
+/** The brand's name for one of the site's own settings (record 0099): `--primary` is `--site-primary`. */
+export const siteName = (name: string): string => `--site-${name.slice(2)}`;
+
+/** What a connected line says the site's value is: the fallback of `var(--site-name, value)`. Any other value is itself. */
+export function unwrapSite(name: string, value: string): string {
+  const head = /^var\(\s*(--[\w-]+)\s*,\s*/.exec(value);
+  return head !== null && head[1] === siteName(name) && value.endsWith(')') ? value.slice(head[0].length, -1).trim() : value;
+}
+
 /** Every custom property a sheet sets, in order, with the scope it is set in. Text in quotes is never taken for a rule. */
 function declarations(css: string): { name: string; value: string; scope: Scope }[] {
   const found: { name: string; value: string; scope: Scope }[] = [];
@@ -29,7 +38,7 @@ function declarations(css: string): { name: string; value: string; scope: Scope 
   let from = 0;
   const end = (at: number): void => {
     const m = DECLARATION.exec(css.slice(from, at));
-    if (m !== null) found.push({ name: m[1] ?? '', value: (m[2] ?? '').trim(), scope: open.at(-1) ?? 'site' });
+    if (m !== null) found.push({ name: m[1] ?? '', value: unwrapSite(m[1] ?? '', (m[2] ?? '').trim()), scope: open.at(-1) ?? 'site' });
   };
   for (let at = 0; at < css.length; at++) {
     const c = css[at];
@@ -143,6 +152,34 @@ export function mapCommonNames(tokens: ReadonlyMap<string, string>): Mapped[] {
     out.push({ setting, from, value: BARE_HSL.test(raw) ? `hsl(${raw})` : raw });
   }
   return out;
+}
+
+/**
+ * The site's settings the draft brand still has to hold as they are. A connected name lives in `--site-*`, so it, and an
+ * alias of it, are left out unless a product setting points at it. Copied as it is, it would override the site's dark look
+ * wherever the brand stylesheet is followed.
+ */
+export function stillNeeded(tokens: ReadonlyMap<string, string>, connected: ReadonlySet<string>, product: ReadonlySet<string>, values: readonly string[]): Map<string, string> {
+  const refs = (value: string): string[] => [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map(m => m[1]!);
+  const needed = new Set<string>();
+  const need = (name: string): void => {
+    const value = tokens.get(name);
+    if (value === undefined || needed.has(name)) return;
+    needed.add(name);
+    refs(value).forEach(need);
+  };
+  for (const name of product) need(name);
+  values.flatMap(refs).forEach(need);
+  const gone = new Set([...connected].filter(name => !needed.has(name)));
+  for (let more = true; more; ) {
+    more = false;
+    for (const [name, value] of tokens)
+      if (!needed.has(name) && !gone.has(name) && refs(value).some(ref => gone.has(ref))) {
+        gone.add(name);
+        more = true;
+      }
+  }
+  return new Map([...tokens].filter(([name]) => !gone.has(name)));
 }
 
 /** Colours typed in, most used first, as `[value, findings]`. */

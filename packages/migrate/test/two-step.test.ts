@@ -145,6 +145,8 @@ describe('migrate with no command', () => {
     expect(run.code).toBe(0);
     expect(run.out).toContain('Held back: 1 use (1 to ir-button)');
     expect(run.out).toContain('You asked for nothing to be installed.');
+    expect(run.out).toContain('1 setting of your own could read the brand, and is not connected');
+    expect(read(root, 'src/index.css')).toBe(SHADCN['src/index.css']);
     expect(read(root, PAGE)).toContain('<Button variant="outline">');
     expect(read(root, 'drift-scan/left-to-do.md')).toContain('Held back until then: 1 to `ir-button`');
     git(root, 'commit', '-qam', 'colour');
