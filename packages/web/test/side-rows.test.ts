@@ -186,3 +186,27 @@ describe('a side bar with no line', () => {
     });
   }
 });
+
+describe('a count on a link', () => {
+  const inbox = (props: Record<string, unknown> = {}) => beside(use('stack', { look: 'side' }, {}, { items: [link('Inbox', { badgecount: 3, ...props }, { badgelabel: 'unread' })] }));
+  /** The room between where the words end and where the count starts, and between the count's end and the link's. */
+  const room = (page: Page): Promise<{ after: number; end: number }> =>
+    page.$eval('ir-link a', element => {
+      const range = document.createRange();
+      range.selectNodeContents(element.firstChild!);
+      const count = element.querySelector('[data-ir-count]')!.getBoundingClientRect();
+      return { after: count.left - range.getBoundingClientRect().right, end: element.closest('ir-link')!.getBoundingClientRect().right - count.right };
+    });
+
+  test('is at the end of the line, unless badgeplace says after the words', async () => {
+    let page = await open(inbox());
+    expect((await room(page)).end).toBeCloseTo(0, 0);
+    expect((await room(page)).after).toBeGreaterThan(100);
+    await page.close();
+    page = await open(inbox({ badgeplace: 'words' }));
+    expect((await room(page)).after).toBeCloseTo(8, 0);
+    expect((await room(page)).end).toBeGreaterThan(100);
+    expect(await page.getByRole('link').ariaSnapshot()).toContain('Inbox 3 unread');
+    await page.close();
+  });
+});

@@ -1271,7 +1271,7 @@ Goes to another page.
 
 - **Level:** atom
 - **Web element:** `<ir-link>`, exported as `IrLink`
-- **Other names:** `anchor`, `hyperlink`, `icon-link`, `nav-item-count`, `link-with-badge`, `filled-icon-when-current`, `active-nav-icon`
+- **Other names:** `anchor`, `hyperlink`, `icon-link`, `nav-item-count`, `link-with-badge`, `count-after-words`, `filled-icon-when-current`, `active-nav-icon`
 - **Drawn by:** web
 - **Control:** `<a>`, made once and kept
 - **Defined in:** `definition/atoms/link.json`
@@ -1295,7 +1295,8 @@ Goes to another page.
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
 | `iconalone` | boolean |  | no | With true and an icon, only the icon shows, such as in a narrow side bar. The label stays as the name a screen reader says, so it is still required. |
 | `currenticon` | string (icon) |  | no | The icon drawn in place of icon while the link is the current one (aria-current), by name from the brand's icon set, such as the filled form of the same symbol. Give it with icon. |
-| `badgecount` | number |  | no | A count shown in a badge at the end of the link, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as "Inbox 3 unread". With 0 nothing is shown. |
+| `badgecount` | number |  | no | A count shown in a badge at the end of the link, or right after its words as badgeplace says, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as "Inbox 3 unread". With 0 nothing is shown. |
+| `badgeplace` | any | `end`, `words` | no | Where the count sits: at the end of the line, as in a side navigation, or right after the words. The default is end. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
 
@@ -1306,6 +1307,7 @@ Goes to another page.
 - `currenticon` needs `icon`. It takes the place of an icon, so there must be one.
 - `badgecount` needs `badgelabel`. A number alone does not say what it counts.
 - `badgelabel` needs `badgecount`. The words are heard after a count, so there must be one.
+- `badgeplace` needs `badgecount`. It places a count, so there must be one.
 - `reach: words` cannot go with `tap`. Both set how large the target is.
 - `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
 

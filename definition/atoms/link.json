@@ -9,6 +9,7 @@
     "icon-link",
     "nav-item-count",
     "link-with-badge",
+    "count-after-words",
     "filled-icon-when-current",
     "active-nav-icon"
   ],
@@ -58,7 +59,11 @@
     },
     "badgecount?": {
       "type": "number",
-      "description": "A count shown in a badge at the end of the link, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as \"Inbox 3 unread\". With 0 nothing is shown."
+      "description": "A count shown in a badge at the end of the link, or right after its words as badgeplace says, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as \"Inbox 3 unread\". With 0 nothing is shown."
+    },
+    "badgeplace?": {
+      "enum": ["end", "words"],
+      "description": "Where the count sits: at the end of the line, as in a side navigation, or right after the words. The default is end."
     },
     "tap?": "scale:tap",
     "reach?": {
@@ -72,6 +77,7 @@
     { "if": "currenticon", "needs": "icon", "why": "It takes the place of an icon, so there must be one." },
     { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
     { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },
+    { "if": "badgeplace", "needs": "badgecount", "why": "It places a count, so there must be one." },
     { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." },
     {
       "if": { "opens": "new" },
