@@ -31,8 +31,8 @@
     },
     "maxwidth?": "scale:maxwidth",
     "labelplace?": {
-      "enum": ["above", "inside"],
-      "description": "Where the label sits. Above is the default. Inside draws it on the button, as a text field's labelplace inside does: resting while nothing is chosen, in place of the placeholder, and raised onto the edge once there is a choice."
+      "enum": ["above", "inside", "raised"],
+      "description": "Where the label sits. Above is the default. Inside draws it on the button, as a text field's labelplace inside does: resting while nothing is chosen, in place of the placeholder, and raised onto the edge once there is a choice. Raised keeps it on the edge with nothing chosen too, beside the placeholder."
     },
     "arrowicon?": {
       "type": "string",
@@ -43,7 +43,7 @@
   "together": [
     {
       "if": "labelunseen",
-      "refuses": { "labelplace": "inside" },
+      "refuses": { "labelplace": ["inside", "raised"] },
       "why": "A label inside is a drawn label, so one that is not drawn has no place to sit."
     }
   ],
@@ -74,7 +74,7 @@
           "@props.labelplace": "match",
           "to": "inside",
           "then": { "@local.words": "match", "to": "", "then": "label-resting", "else": "label-raised" },
-          "else": "none"
+          "else": { "@props.labelplace": "match", "to": "raised", "then": "label-raised", "else": "none" }
         },
         "children": [
           {

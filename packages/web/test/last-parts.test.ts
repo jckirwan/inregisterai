@@ -132,6 +132,28 @@ describe('a listbox-select with a field', () => {
   });
 });
 
+describe('a listbox-select with its label raised', () => {
+  test('has it on its edge with nothing chosen, where a label inside rests, and both stand there once there is a choice', async () => {
+    const page = await open('raised');
+    // How far the middle of the label is from the top edge of its button.
+    const off = async (name: string): Promise<number> => {
+      const label = (await page.getByText(name, { exact: true }).boundingBox())!;
+      const button = (await page.getByRole('combobox', { name }).boundingBox())!;
+      return Math.abs(label.y + label.height / 2 - button.y);
+    };
+    expect(await off('Raised')).toBeLessThan(3);
+    expect(await off('Inside')).toBeGreaterThan(10);
+    expect(await page.getByRole('combobox', { name: 'Raised' }).textContent()).toContain('Pick a fruit');
+    for (const name of ['Raised', 'Inside']) {
+      await page.getByRole('combobox', { name }).press('Enter');
+      await page.keyboard.press('Enter');
+    }
+    expect(await off('Raised')).toBeLessThan(3);
+    expect(await off('Inside')).toBeLessThan(3);
+    await page.close();
+  });
+});
+
 describe('an icon in the label of a tick', () => {
   test('stands before the words, is not said, and with the control at the end stays beside the words', async () => {
     const page = await open('icons');

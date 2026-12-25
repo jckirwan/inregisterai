@@ -842,12 +842,12 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
-| `labelplace` | any | `above`, `inside` | no | Where the label sits. Above is the default. Inside draws it on the button, as a text field's labelplace inside does: resting while nothing is chosen, in place of the placeholder, and raised onto the edge once there is a choice. |
+| `labelplace` | any | `above`, `inside`, `raised` | no | Where the label sits. Above is the default. Inside draws it on the button, as a text field's labelplace inside does: resting while nothing is chosen, in place of the placeholder, and raised onto the edge once there is a choice. Raised keeps it on the edge with nothing chosen too, beside the placeholder. |
 | `arrowicon` | string (icon) |  | no | The icon drawn as the arrow on the button, by name from the brand's icon set, in place of the brand's down symbol. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
-- `labelunseen` cannot go with `labelplace: inside`. A label inside is a drawn label, so one that is not drawn has no place to sit.
+- `labelunseen` cannot go with `labelplace: inside` or `labelplace: raised`. A label inside is a drawn label, so one that is not drawn has no place to sit.
 
 **Words**
 
