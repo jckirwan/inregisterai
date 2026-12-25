@@ -17,7 +17,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
-- A page no longer has all its styles worked out again at each small change, such as a menu opening. Two rules asked the document what it holds (`:root:has(...)` in the brand stylesheet and `html:has(ir-bar)` in the blocks'), and the document holds every brand setting. The page drawer now writes the page's brand on the document (`data-ir-behind`). On the sample's longest page, drawing goes from about 1.3 to 0.55 seconds, and a press that opens something from about 90 to 16 milliseconds (#375).
+- A disabled `text-field` with something in its box, and a disabled `select` whose choices changed, stay fully off when they draw themselves again: read only, with the reason still heard. A hint or an error that arrives later no longer takes the reason away (#375).
+- A page no longer has all its styles worked out again at each small change, such as a menu opening. Two rules asked the document what it holds (`:root:has(...)` in the brand stylesheet and `html:has(ir-bar)` in the blocks'), and the document holds every brand setting. The page drawer now writes the page's brand on the document (`data-ir-behind`). A rule for the blocks of a page that holds a spacer did the same to the page, and is now a value the page sets. On the sample's longest page, drawing goes from about 1.3 to 0.55 seconds, going there from another page from about 1.2 to 0.4, and a press that opens something from about 90 to 16 milliseconds (#375).
 - Images with a picture for each brand, a sticky bar and a disabled control's reason ask the browser for sizes and styles once the page is whole, not each as it goes on the page (#375).
 - The deploy's live-site check no longer passes when the host's bot protection refused it on every page. With `--registry` it builds the same commit's site and watches that follow the live registry; without it, it fails (#375).
 

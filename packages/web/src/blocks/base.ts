@@ -198,6 +198,11 @@ export abstract class IrBlock extends ElementBase {
     this[REDRAW]();
   }
 
+  /** Draws the block again and dresses it, as a changed setting does. `update` alone leaves a disabled control half undone (issue 375). */
+  protected redraw(): void {
+    this[REDRAW]();
+  }
+
   [REDRAW](): void {
     if (!this.#ready) return;
     this.update();
