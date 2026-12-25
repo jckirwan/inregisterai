@@ -101,6 +101,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0098](0098-a-call-may-stay-live.md) | Proposed, #378: a site's own tool, such as a GraphQL subscription, may keep a call live. The tool holds the connection; the answers go into the one cache | State: API |
 | [0099](0099-migration-connects-the-brand-first.md) | Proposed, #375: `migrate` makes the registry the source of a site's own design settings first, so its old components follow the brand. An AI tool then moves the components from a work list. Adds to 0097: `migrate` may also edit the site's own settings file and swap its MUI provider | UI config and brand: the registry and its subscription |
 | [0100](0100-a-node-may-be-shown-at-some-screen-widths.md) | Proposed, #375: a node may say `screens`, such as `lg` or `max-lg`, and is shown at those widths only, out of reach of everyone at others | Components: the page drawer |
+| [0101](0101-where-a-disabled-buttons-reason-shows.md) | Proposed, nothing built: a button drawn as its icon alone would show why it is off on hover, focus or press | Components: atoms |
 
 ## Adding one
 
