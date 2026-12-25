@@ -22,6 +22,11 @@
  * - **A second overlay is refused while one is open**, unless it is marked stacking, such as a confirm on top of an edit
  *   dialog. A refused or unknown open is reported, never silent.
  *
+ * - **Code names an overlay as a page does.** `open`, `close`, `dismiss` and `isOpen` take the overlay's handle, such as
+ *   `menu`, or its whole id. A handle that two overlays share opens neither.
+ * - **A move wins.** The history entry of an overlay that was closed is taken back a moment later, so a site that closes an
+ *   overlay and moves to another page at once is not moved back.
+ *
  * Popovers and menus are not on this stack: the browser's own light-dismiss stack holds them.
  */
 
@@ -107,6 +112,8 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
   let numbered = 0;
   /** The state of the entry the browser was last seen on, which says which way it then moved. */
   let last: unknown;
+  /** Entries of closed overlays not yet taken back, the top one first. */
+  let taking: readonly Open[] | undefined;
   /** History entries this stack took back itself, so the `popstate` they cause closes nothing. */
   let ownPops = 0;
   /** The page root's own overflow before the lock, put back when it comes off. */
@@ -162,13 +169,26 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
     const entries = gone.slice(fromBack ? 1 : 0).filter(one => one.entry > 0);
     const first = entries[0];
     if (first !== undefined && win?.history !== undefined) {
-      if (!moving && stateNow()['irEntry'] === first.entry) {
-        ownPops += 1;
-        win.history.go(-entries.length);
-      } else for (const one of entries) left.add(one.entry);
+      if (!moving && taking === undefined && stateNow()['irEntry'] === first.entry) {
+        taking = entries;
+        // A step back asked for now would undo a move the site makes in this same turn, so it waits for the next one.
+        setTimeout(takeBack);
+      } else if (!moving && taking !== undefined) taking = [...taking, ...entries];
+      else for (const one of entries) left.add(one.entry);
     }
     lock();
     changed();
+  };
+
+  const takeBack = (): void => {
+    const entries = taking;
+    taking = undefined;
+    const first = entries?.[0];
+    if (entries === undefined || first === undefined || win?.history === undefined) return;
+    if (stateNow()['irEntry'] === first.entry) {
+      ownPops += 1;
+      win.history.go(-entries.length);
+    } else for (const one of entries) left.add(one.entry);
   };
 
   const taken = new WeakSet<Event>();
@@ -254,9 +274,17 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
       if (history !== undefined) {
         number = numbered = Math.max(numbered + 1, Date.now());
         const { irUnder: _under, ...state } = stateNow();
-        // The entry underneath is marked too, so a later Forward from it is told from a Back to the one above.
-        history.replaceState?.({ ...stateNow(), irUnder: number }, '');
-        history.pushState({ ...state, irOverlay: id, irEntry: number }, '');
+        const spare = taking?.[0];
+        if (spare !== undefined && stateNow()['irEntry'] === spare.entry) {
+          // An overlay opened in the same turn as one closed takes over its entry.
+          for (const one of taking?.slice(1) ?? []) left.add(one.entry);
+          taking = undefined;
+          history.replaceState?.({ ...state, irOverlay: id, irEntry: number }, '');
+        } else {
+          // The entry underneath is marked too, so a later Forward from it is told from a Back to the one above.
+          history.replaceState?.({ ...stateNow(), irUnder: number }, '');
+          history.pushState({ ...state, irOverlay: id, irEntry: number }, '');
+        }
         last = history.state;
       }
       stack.push({ id, opener, entry: number });
