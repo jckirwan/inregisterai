@@ -21,6 +21,10 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `migrate --registry <address>` has the site follow that registry's brand (#375).
 - The check refuses a call with no `returns` (IR674), and warns when `contract/backend.json` says `"returns": {}` for an operation a call uses (IR675).
 - `stack` takes `height: screen`: it is at least as tall as the screen, for a column on a plain page or each of two halves side by side. A spacer that fills then centres what it holds (#375).
+- `spread` and `align` on a row, and `align` on a stack, text and heading, may differ by screen size: `"center lg:start"` ([0102](docs/decisions/0102-places-and-room-that-differ-by-width-and-side.md), proposed).
+- `card`, `stack`, `row` and `region` take `paddingstart` and `paddingend`, a space step for the room above only or below only.
+- `find col-span` leads to `columns`: `proportions: "2:1"` with `split` is a wide part beside a narrow one.
+- A row in the item that takes the room left in a row, or in a container, keeps following its own width.
 - A node may say `screens`, such as `lg` or `max-lg`, and is shown at those widths only. At others it is out of reach of the keyboard and screen readers too ([0100](docs/decisions/0100-a-node-may-be-shown-at-some-screen-widths.md), proposed, #375). The check refuses anything else (IR185).
 
 ### Changed

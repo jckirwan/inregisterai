@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { placeByScreen } from './place.ts';
 
 const SPREADS = ['start', 'center', 'end', 'apart', 'around', 'evenly'] as const;
 const GROWS = ['none', 'first', 'second', 'third', 'last'] as const;
@@ -31,6 +32,10 @@ const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   baseline: 'ir:items-baseline',
   stretch: 'ir:items-stretch',
 };
+
+/** What each value means at a later screen size (0102). */
+const JUSTIFY_VALUES: Readonly<Record<(typeof SPREADS)[number], string>> = { start: 'flex-start', center: 'center', end: 'flex-end', apart: 'space-between', around: 'space-around', evenly: 'space-evenly' };
+const ITEMS_VALUES: Readonly<Record<(typeof ALIGNS)[number], string>> = { start: 'flex-start', center: 'center', end: 'flex-end', baseline: 'baseline', stretch: 'stretch' };
 
 /** Chrome reads an `align` attribute on any element as the old one of HTML, which lines up the words inside too. The row's is only for its items. */
 const WORDS_AS_THEY_ARE = 'ir:[text-align:inherit]';
@@ -141,7 +146,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
+  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
 
   declare spread: string;
   declare align: string;
@@ -183,9 +188,9 @@ export class IrRow extends IrBlock {
   protected override update(): void {
     this.#again();
     this.watchChildren(() => this.#again());
-    const spread = this.choice('spread', SPREADS, 'start');
+    const spread = placeByScreen(this, 'spread', SPREADS, { justify: JUSTIFY_VALUES });
     const grow = this.choice('grow', GROWS, 'none');
-    const align = ALIGNS.find(one => one === this.getAttribute('align'));
+    const align = placeByScreen(this, 'align', ALIGNS, { items: ITEMS_VALUES });
     // Items that grow (a field and its button) stack on a narrow row. Independent items, such as links or small buttons, share lines.
     const narrow = this.choice('narrow', NARROWS, grow === 'first' ? 'stack' : 'wrap');
     const gap = this.space(['gap']);
@@ -208,7 +213,7 @@ export class IrRow extends IrBlock {
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.
     const box = this.flag('fit') ? 'ir:flex-none ir:w-fit ir:max-w-full' : 'ir:@container ir:w-full ir:max-w-full';
     this.paint(
-      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : `${ALIGN_CLASSES[align]} ${WORDS_AS_THEY_ARE}`} ${growing.grow} ${this.choice('push', PUSHES, 'none') === 'last-end' ? 'ir:*:last:ms-auto' : ''} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]} ${each}`,
+      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread.first ?? 'start']} ${spread.classes} ${align.first === undefined ? growing.align : `${ALIGN_CLASSES[align.first]} ${align.classes} ${WORDS_AS_THEY_ARE}`} ${growing.grow} ${this.choice('push', PUSHES, 'none') === 'last-end' ? 'ir:*:last:ms-auto' : ''} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${LOOK_CLASSES[look]} ${each}`,
     );
   }
 }

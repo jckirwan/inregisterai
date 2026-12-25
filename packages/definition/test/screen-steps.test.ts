@@ -64,3 +64,19 @@ describe('a node’s otherwise, enterOn and stagger (0040)', () => {
     expect(problems).toEqual(['composition.text: "enterOn" is one of draw, view']);
   });
 });
+
+describe('a place per screen (0102)', () => {
+  const shape = expandSchema('start | center per screen');
+
+  test('a list written "per screen" takes one value per screen, and turns back the same', () => {
+    expect(shape).toEqual({ enum: ['start', 'center'], responsive: true });
+    expect(shortenSchema(shape)).toBe('start | center per screen');
+    expect(validate('center lg:start', shape)).toEqual([]);
+    expect(validate('center', shape)).toEqual([]);
+  });
+
+  test('anything off the list is refused in plain words', () => {
+    expect(validate('center lg:middle', shape).join()).toContain('must be one of "start", "center", or one and then one at each screen size such as "center lg:start"');
+    expect(validate('middle', shape).join()).toContain('must be one of "start", "center"');
+  });
+});

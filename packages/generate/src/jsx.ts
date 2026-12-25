@@ -4,7 +4,11 @@ import { GENERATED_NOTE } from './index.ts';
 /** The TypeScript type of one setting, as the element's attribute takes it. */
 function settingType(schema: Schema | undefined): string {
   if (schema === undefined) return 'string';
-  if (schema.enum !== undefined && schema.enum.length > 0) return schema.enum.map(value => JSON.stringify(String(value))).join(' | ');
+  if (schema.enum !== undefined && schema.enum.length > 0) {
+    const one = schema.enum.map(value => JSON.stringify(String(value))).join(' | ');
+    // One per screen, such as "center lg:start" or "5 lg:6" (0040, 0102): the check says which are right.
+    return schema.responsive === true ? `${one} | \`\${string} \${string}\`` : one;
+  }
   switch (schema.type) {
     // Blocks read a boolean setting as the words "true" and "false". React hands a custom element `true` as an empty attribute.
     case 'boolean':

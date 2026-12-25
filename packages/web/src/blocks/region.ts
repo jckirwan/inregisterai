@@ -62,7 +62,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = { none: '
  * `side` as a navigation down the side of a page does.
  */
 export class IrRegion extends IrBlock {
-  static readonly observedAttributes = ['label', 'kind', 'anchor', 'look', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['label', 'kind', 'anchor', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'] as const;
 
   declare label: string;
   declare kind: string;
@@ -70,7 +70,7 @@ export class IrRegion extends IrBlock {
   declare look: string;
 
   protected override update(): void {
-    this.paint(`ir:block ir:min-w-0 ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[this.choice('look', LOOKS, 'none')]}`);
+    this.paint(`ir:block ir:min-w-0 ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${LOOK_CLASSES[this.choice('look', LOOKS, 'none')]}`);
     const region = this.wrap(KIND_TAGS[this.choice('kind', KINDS, 'main')]);
     region.className = 'ir:block ir:min-w-0';
     this.pass(region, 'aria-label', this.getAttribute('label'));

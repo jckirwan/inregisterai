@@ -3,6 +3,7 @@ import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
 import { EARLY } from './early.ts';
 import { markAtom } from '../atoms.ts';
+import { placeByScreen } from './place.ts';
 
 /** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
 const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
@@ -354,11 +355,13 @@ export abstract class IrBlock extends HTMLElement {
    * lists, not looks, so they take no scale. A setting a block does not declare is never set, so it adds nothing.
    */
   protected behave(defaults: { numbers?: 'tabular' | 'proportional' } = {}): string {
-    const align = this.choice('align', ['start', 'center', 'end'] as const, 'start');
+    // One place, or one per screen (0102). Start is said outright when a later size differs, so it does not take a parent's.
+    const align = placeByScreen(this, 'align', ['start', 'center', 'end'] as const, { text: { start: 'start', center: 'center', end: 'end' } });
+    const placed = align.first === 'center' ? 'ir:text-center' : align.first === 'end' ? 'ir:text-end' : align.stepped ? 'ir:text-start' : '';
     const lines = this.flag('truncate') ? '1' : this.choice('clamp', ['1', '2', '3', '4', '5', '6'] as const, '1');
     const clamped = this.flag('truncate') || this.hasAttribute('clamp');
     const numbers = this.choice('numbers', ['tabular', 'proportional'] as const, defaults.numbers ?? 'proportional');
-    return [align === 'start' ? '' : align === 'center' ? 'ir:text-center' : 'ir:text-end', clamped ? CLAMPS[lines] : '', numbers === 'tabular' ? 'ir:tabular-nums' : defaults.numbers === undefined ? '' : 'ir:proportional-nums'].filter(text => text !== '').join(' ');
+    return [placed, align.classes, clamped ? CLAMPS[lines] : '', numbers === 'tabular' ? 'ir:tabular-nums' : defaults.numbers === undefined ? '' : 'ir:proportional-nums'].filter(text => text !== '').join(' ');
   }
 
   /**

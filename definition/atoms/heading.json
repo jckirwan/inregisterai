@@ -19,7 +19,7 @@
       "enum": ["none", "upper", "lower", "title"],
       "description": "How the letters are drawn. Without it the heading takes its rank's case from the brand. The words stay as written for a screen reader."
     },
-    "align?": "start | center | end",
+    "align?": "start | center | end per screen",
     "icon?": "string:icon"
   },
   "text": { "text": { "shape": "plain", "required": true, "purpose": "The words of the heading." } }

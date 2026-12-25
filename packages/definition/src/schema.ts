@@ -16,7 +16,10 @@ export function validate(value: unknown, schema: Schema, path = ''): string[] {
   if (schema.enum !== undefined && schema.responsive === true && typeof value === 'string' && /\s/.test(value.trim())) {
     // A step per screen, such as "5 lg:6": every part is a step of the scale (0040).
     const read = parseScreenSteps(value, schema.enum);
-    if ('problem' in read) problems.push(`${at} must be a step, or a step and then a step at each screen size such as "5 lg:6", but ${read.problem}`);
+    // A scale's steps, or the values of a fixed list such as where things sit (0102).
+    const example = schema.scale === undefined ? `such as "${String(schema.enum[1])} lg:${String(schema.enum[0])}"` : 'such as "5 lg:6"';
+    const one = schema.scale === undefined ? `one of ${schema.enum.map(v => JSON.stringify(v)).join(', ')}, or one and then one` : 'a step, or a step and then a step';
+    if ('problem' in read) problems.push(`${at} must be ${one} at each screen size ${example}, but ${read.problem}`);
     return problems;
   }
   if (schema.enum !== undefined) {

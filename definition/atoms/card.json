@@ -32,6 +32,8 @@
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space",
+    "paddingstart?": "scale:space",
+    "paddingend?": "scale:space",
     "maxwidth?": "scale:maxwidth",
     "shadow?": "scale:shadow"
   },

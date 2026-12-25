@@ -1,6 +1,7 @@
 import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 import { FILLED_SWAPS } from './filled.ts';
+import { placeByScreen } from './place.ts';
 
 /** The old names of a gap, until the check refuses them (0024). They mean steps 2, 3 and 5 of the space scale. */
 const OLD_GAPS: Readonly<Record<string, string>> = { small: '2', regular: '3', large: '5' };
@@ -13,6 +14,9 @@ const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   start: '',
   center: 'ir:items-center ir:text-center ir:*:max-w-full',
 };
+
+/** What each value means at a later screen size (0102): start is how a stack is with no align, its blocks its whole width. */
+const PLACE_VALUES = { items: { start: 'normal', center: 'center' }, text: { start: 'start', center: 'center' } } as const;
 
 const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   none: '',
@@ -81,9 +85,9 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   sections: SECTIONS,
 };
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `height`, `padding`, `paddinginline`, `paddingblock`, `wash`. Slot: `items` (its children). */
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `wash`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'height', 'padding', 'paddinginline', 'paddingblock', 'wash'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash'] as const;
 
   declare gap: string;
   declare push: string;
@@ -97,8 +101,12 @@ export class IrStack extends IrBlock {
     const push = this.choice('push', PUSHES, 'none');
     const look = this.choice('look', LOOKS, 'none');
     const filled = this.scaleStep('wash', '') === 'action';
+    const align = placeByScreen(this, 'align', ALIGNS, PLACE_VALUES);
+    // Blocks that sit in the middle at any screen size are held to the stack's width. Start at the smallest says so when a later size differs.
+    const centred = align.first === 'center' || (this.getAttribute('align') ?? '').includes('center');
+    const aligned = `${ALIGN_CLASSES[align.first ?? 'start']} ${align.stepped ? `${align.first === 'start' ? 'ir:text-start' : ''} ${centred ? 'ir:*:max-w-full' : ''} ${align.classes}` : ''}`;
     // The sections look takes its room from the brand's rhythm, not a step.
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${this.looks(['wash'])} ${LOOK_CLASSES[look]} ${this.choice('height', HEIGHTS, 'auto') === 'screen' ? 'ir:min-h-dvh' : ''} ${filled ? 'ir:[print-color-adjust:exact]' : ''}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash'])} ${LOOK_CLASSES[look]} ${this.choice('height', HEIGHTS, 'auto') === 'screen' ? 'ir:min-h-dvh' : ''} ${filled ? 'ir:[print-color-adjust:exact]' : ''}`);
     // A wash of the action colour is dark or strong, so what is in it takes the colours that read on it (0090).
     // Taken away only where they were given: a long table draws thousands of stacks, and nearly none is filled.
     if (filled) for (const [name, value] of Object.entries(FILLED_SWAPS)) this.style.setProperty(name, value);
