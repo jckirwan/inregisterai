@@ -178,3 +178,11 @@ describe("a tool asks in a person's words, and the right thing comes first", () 
     expect(find(ATOMS, 'paged list').found[0]?.purpose).toContain('paged-list recipe');
   });
 });
+
+describe('a text field used to filter (issue 375)', () => {
+  test('find, asked for a search box, gives the text field and says how to filter as a person types', () => {
+    const found = find(LIST, 'search box').found.find(one => one.name === 'text-field');
+    expect(found?.purpose).toContain('live-value');
+    expect(found?.purpose).toContain('change');
+  });
+});

@@ -26,6 +26,11 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Fixed
 
 - A migration draft writes `"returns": {}` on each call, so the client no longer throws on the first answer.
+- A table gives a button and the panel it places beside it one cell, so a menu in a row no longer moves the cells that follow. A window over the page is no cell either; a table that had a header for such an empty column should drop it (#375).
+- A window opened from an item of a menu gives focus back to the menu's button when it closes, or to the nearest thing still there, and no longer leaves it on the page (WCAG 2.4.3, #375).
+- A text field with its label inside raises the label when the page gives it a value, on the first draw and on a server too, and no longer draws the label over the words (#375).
+- The refusal of an icon name from data (IR806) says what to do instead, and the definition format shows it under "An icon picked by data" (#375).
+- `find` and `get` say a text field raises change only on leaving it or on Enter, and that filtering as a person types needs `live-value`. `find` gives the text field for a search box (#375).
 
 ## 0.15.0 - 2026-12-25
 

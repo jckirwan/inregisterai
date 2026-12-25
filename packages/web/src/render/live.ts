@@ -17,6 +17,7 @@ import { ownValue } from '../own.ts';
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
 import { drawEarly } from '../blocks/early.ts';
 import { arrange } from './arrange.ts';
+import { AFLOAT } from '../blocks/floats.ts';
 import { noteMade } from './adopt.ts';
 import type { Adoption } from './adopt.ts';
 import { blockTag } from '../blocks/register.ts';
@@ -403,6 +404,8 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const sync = (): void => {
     const props = settingsOf(now.node, now.scope);
     withVariant(props, now.node.use, drawing.source.variants);
+    // A part placed beside another floats over the page, so a table gives it no cell of its own (issue 375).
+    if (now.node.behaviours?.some(one => one.use === 'anchor-position')) Reflect.set(element, AFLOAT, true);
     // An overlay with a handle is on the overlay stack, which alone says whether it is open (0053).
     const key = stackKey(now.node, now.scope, ownValue(drawing.source.entries, now.node.use ?? ''));
     if (key !== undefined && drawing.overlays !== undefined) {

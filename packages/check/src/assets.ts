@@ -182,7 +182,7 @@ function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string
           'IR806',
           `"${use.card}" gives an icon a value whose name cannot be known before the page is drawn.`,
           use.file,
-          'Type the icon name in, or bind a setting with a fixed list of icons, or one of format "icon". To choose between two icons by data, put each on its own node and show one with "when".',
+          'A name that comes from data cannot be promised in every brand, even when its type is "string:icon". Pick it by the data instead, with every name typed in: the helper "match" (nest it for more than two), or a helper of your own whose "returns" lists the icons, or one node for each icon shown with "when". A setting of this card with a fixed list of icons, or of type "string:icon", can be bound too.',
         ),
       );
       continue;

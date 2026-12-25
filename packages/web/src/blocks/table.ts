@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { AFLOAT } from './floats.ts';
 import { nextId } from './ids.ts';
 import { arrange } from '../render/arrange.ts';
 
@@ -83,6 +84,8 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * With `nowrap` the words in a cell stay on one line and the table scrolls sideways instead.
  * `numeric` lists the columns (counted from 1, such as `2 3`) whose numbers sit at the end of the cell. Their digits are drawn as the brand's `--table-numbers` says: all one width, so they line up, unless it sets another.
  * The number of headers is the number of columns. A row that is short is filled out with empty cells.
+ * Each block is one cell. A composition that draws several blocks fills that many cells, so it can draw a row. A window over the
+ * page, and a panel placed beside a button by `anchor-position`, is no cell of its own: it stays with the block before it.
  * To make rows from data, repeat one block for every cell with `each`, or repeat a composite that draws one row's cells.
  *
  * The table scrolls sideways inside its own box when it is wider than the room, so the page never does.
@@ -244,8 +247,9 @@ export class IrTable extends IrBlock {
   #body: HTMLTableSectionElement | undefined;
   /** Each row drawn, by the first block in it. */
   #rows = new Map<Node, HTMLTableRowElement>();
-  #heads: HTMLElement[] = [];
-  #cells: HTMLElement[] = [];
+  /** What each head and cell holds: one block, and any part that floats beside it. */
+  #heads: HTMLElement[][] = [];
+  #cells: HTMLElement[][] = [];
   #own = '';
 
   protected override readonly takesHeld = true;
@@ -266,7 +270,7 @@ export class IrTable extends IrBlock {
    */
   #take(): void {
     const from = this.held ?? [...this.children];
-    const given = (slot: string): HTMLElement[] => from.filter((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irSlot === slot);
+    const given = (slot: string): HTMLElement[][] => inCells(from.filter((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irSlot === slot));
     const heads = given('headers');
     const cells = given('cells');
     // What the drawer holds is the whole truth, even when it is empty, so rows set to none leave no old row on screen.
@@ -408,7 +412,7 @@ export class IrTable extends IrBlock {
     const rows = new Map<Node, HTMLTableRowElement>();
     const order: HTMLTableRowElement[] = [];
     for (let start = 0; start < this.#cells.length; start += columns) {
-      const first = this.#cells[start] as HTMLElement;
+      const first = this.#cells[start]?.[0] as HTMLElement;
       const row = this.#rows.get(first) ?? document.createElement('tr');
       rows.set(first, row);
       order.push(row);
@@ -457,11 +461,30 @@ function write(element: Element, name: string, value: string): void {
   if (element.getAttribute(name) !== value) element.setAttribute(name, value);
 }
 
-/** Puts a block in its cell, only when it is not the one thing already there. */
-function hold(cell: Element, held: HTMLElement | undefined): void {
-  if (held === undefined) {
-    if (cell.firstChild !== null) cell.replaceChildren();
-  } else if (held.parentNode !== cell || cell.childNodes.length !== 1) cell.replaceChildren(held);
+/**
+ * The blocks of a slot, one group for each cell. A window over the page, or a panel placed beside a button, is never a cell of
+ * its own: it stays with the block before it, so a composition of a button and its panel is one cell, not two (issue 375).
+ */
+function inCells(blocks: readonly HTMLElement[]): HTMLElement[][] {
+  const cells: HTMLElement[][] = [];
+  let ahead: HTMLElement[] = [];
+  for (const block of blocks) {
+    const floats = block.localName === 'ir-overlay' || Reflect.get(block, AFLOAT) === true;
+    const before = cells[cells.length - 1];
+    if (!floats) {
+      cells.push([...ahead, block]);
+      ahead = [];
+    } else if (before !== undefined) before.push(block);
+    else ahead.push(block);
+  }
+  // With no other block there is nothing to stay with, and a window must not be lost.
+  if (ahead.length > 0) cells.push(ahead);
+  return cells;
+}
+
+/** Puts blocks in their cell, only when they are not what is already there. */
+function hold(cell: Element, held: readonly HTMLElement[] = []): void {
+  if (cell.childNodes.length !== held.length || held.some((block, index) => cell.childNodes[index] !== block)) cell.replaceChildren(...held);
 }
 
 reflect(IrTable);
