@@ -91,3 +91,28 @@ describe('a table whose first column stays', () => {
     await page.close();
   });
 });
+
+describe('a scroll box that follows its end', () => {
+  const left = (page: Page): Promise<number> => page.$eval('ir-scroll-box', box => box.scrollHeight - box.clientHeight - box.scrollTop);
+  const add = (page: Page): Promise<void> => page.evaluate(() => (Reflect.get(window, 'add') as () => void)());
+  const settle = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+
+  test('starts at its end, stays there, lets a person scroll up, and follows again', async () => {
+    const page = await open('follow');
+    expect(await left(page)).toBeLessThanOrEqual(1);
+    await add(page);
+    await settle(page);
+    expect(await left(page)).toBeLessThanOrEqual(1);
+    await page.$eval('ir-scroll-box', box => (box.scrollTop = 100));
+    await settle(page);
+    await add(page);
+    await settle(page);
+    expect(await page.$eval('ir-scroll-box', box => box.scrollTop)).toBe(100);
+    await page.$eval('ir-scroll-box', box => (box.scrollTop = box.scrollHeight));
+    await settle(page);
+    await add(page);
+    await settle(page);
+    expect(await left(page)).toBeLessThanOrEqual(1);
+    await page.close();
+  });
+});

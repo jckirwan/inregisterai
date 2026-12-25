@@ -18,14 +18,18 @@ const FADE =
  * A box that scrolls must be reachable from the keyboard, and something that can be reached must have a name.
  * So the label is required, and it is what a screen reader calls the area. How tall the box may grow is a setting.
  *
+ * With `follow`, it starts scrolled to its end and stays there as what it holds grows, as a chat does, unless the person has
+ * scrolled up; scrolling back to the end follows again.
+ *
  * With `fade`, the words fade out above the end of the box, to show there is more, in the colour of the surface named. The fade
  * goes once the box is scrolled to its end, and is not drawn when everything fits.
  */
 export class IrScrollBox extends IrBlock {
-  static readonly observedAttributes = ['fade', 'label'] as const;
+  static readonly observedAttributes = ['fade', 'follow', 'label'] as const;
 
   declare fade: string;
   declare label: string;
+  declare follow: string;
 
   #listening = false;
 
@@ -34,6 +38,48 @@ export class IrScrollBox extends IrBlock {
     const end = this.scrollHeight - this.clientHeight - this.scrollTop <= 1;
     this.toggleAttribute('data-ir-end', end);
   };
+
+  /** Whether it stays at its end: true until a person scrolls up, and again once they scroll back down. */
+  #pinned = true;
+  #following: (() => void) | undefined;
+
+  readonly #scrolled = (): void => {
+    this.#pinned = this.scrollHeight - this.clientHeight - this.scrollTop <= 2;
+  };
+
+  /** Goes to the end, unless the person has scrolled up. */
+  readonly #toEnd = (): void => {
+    if (this.#pinned) this.scrollTop = this.scrollHeight;
+  };
+
+  /** Starts, or stops, keeping the box at its end as what it holds grows: rows added, words that stream in, a picture that loads. */
+  #follow(on: boolean): void {
+    if (on === (this.#following !== undefined)) return;
+    if (!on) {
+      this.#following?.();
+      this.#following = undefined;
+      return;
+    }
+    this.#pinned = true;
+    this.addEventListener('scroll', this.#scrolled, { passive: true });
+    this.addEventListener('load', this.#toEnd, true);
+    const grown = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(this.#toEnd);
+    grown?.observe(this, { childList: true, subtree: true, characterData: true });
+    // The box itself, as when a keyboard opens or a window narrows, and the blocks in it once they have been drawn.
+    const sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => requestAnimationFrame(this.#toEnd));
+    sized?.observe(this);
+    for (const child of this.children) sized?.observe(child);
+    const added = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(() => {
+      for (const child of this.children) sized?.observe(child);
+    });
+    added?.observe(this, { childList: true });
+    this.#following = () => {
+      this.removeEventListener('scroll', this.#scrolled);
+      this.removeEventListener('load', this.#toEnd, true);
+      for (const watch of [grown, sized, added]) watch?.disconnect();
+    };
+    this.#toEnd();
+  }
 
   protected override update(): void {
     const fade = this.scaleStep('fade', '');
@@ -55,6 +101,7 @@ export class IrScrollBox extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
+    this.#follow(this.flag('follow'));
     this.setAttribute('role', 'region');
     this.setAttribute('aria-label', label);
     this.tabIndex = 0;

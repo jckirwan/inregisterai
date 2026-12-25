@@ -15,7 +15,18 @@ const words = (slot: string, text: string): HTMLElement => {
   return span;
 };
 
+const row = (number: number): HTMLElement => {
+  const line = make('p', { 'data-ir-slot': 'body', style: 'margin: 0; block-size: 40px' });
+  line.textContent = `Row ${number}`;
+  return line;
+};
+
 const cases: Record<string, () => void> = {
+  follow() {
+    const box = make('ir-scroll-box', { label: 'Messages', follow: 'true' }, ...Array.from({ length: 20 }, (_, index) => row(index)));
+    document.body.append(box);
+    Reflect.set(window, 'add', () => box.append(row(box.children.length)));
+  },
   table() {
     const columns = ['Name', 'Email address', 'Telephone number', 'Street address', 'Town', 'Country', 'Act'];
     const cells: HTMLElement[] = [];
