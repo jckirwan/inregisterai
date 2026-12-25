@@ -1,5 +1,5 @@
 import { ownValue } from '../own.ts';
-import { pictureAddressProblem } from '../address.ts';
+import { isSitePath, pictureAddressProblem } from '../address.ts';
 import { currentDefinition } from '../defaults.ts';
 import type { WebDefinition, WebImage } from '../definition.ts';
 
@@ -57,7 +57,7 @@ export function registeredPictures(name: string, language: string, shape: string
 
 /** A picture from content, as the image block's `picture` and a rich text picture take it (0031). */
 export interface ContentPicture {
-  /** A full `https:` address on a host listed in `pictureHosts`. */
+  /** A path on this site, or a full `https:` address on a host listed in `pictureHosts`. */
   readonly src: string;
   /** What the picture shows, in the page's language. Required. */
   readonly alt: string;
@@ -70,15 +70,16 @@ export interface ContentPicture {
 export type ContentPictures = { readonly pictures: HTMLImageElement[] } | { readonly missing: 'picture' | 'alt'; readonly why: string };
 
 /**
- * The picture for a content picture (0031), shared by `image` and `rich-text`. Its address must be `https:` on a host the
- * definition lists in `pictureHosts`, and its alt text must not be blank. Anything else gives no picture and says why.
+ * The picture for a content picture (0031), shared by `image` and `rich-text`. Its address must be a path on this site (0101)
+ * or `https:` on a host the definition lists in `pictureHosts`, and its alt text must not be blank. Anything else gives no picture and says why.
  */
 export function contentPicture(given: unknown, shape: string, raise?: (event: 'load' | 'error') => void): ContentPictures {
   const picture = typeof given === 'object' && given !== null && !Array.isArray(given) ? (given as Readonly<Record<string, unknown>>) : {};
   const src = typeof picture['src'] === 'string' ? picture['src'] : '';
   const alt = typeof picture['alt'] === 'string' ? picture['alt'].trim() : '';
-  const problem = src === '' ? 'has no address' : pictureAddressProblem(src, currentDefinition()?.manifest.pictureHosts ?? []);
-  if (problem !== undefined) return { missing: 'picture', why: `whose address ${problem}. Only https: addresses on the hosts in pictureHosts are drawn` };
+  // A path on this site needs no listed host (0101).
+  const problem = src === '' ? 'has no address' : isSitePath(src.trim()) ? undefined : pictureAddressProblem(src, currentDefinition()?.manifest.pictureHosts ?? []);
+  if (problem !== undefined) return { missing: 'picture', why: `whose address ${problem}. Only a path on this site, or an https: address on the hosts in pictureHosts, is drawn` };
   if (alt === '') return { missing: 'alt', why: 'with no alt text. A picture from content always needs alt text' };
   const element = document.createElement('img');
   element.className = `ir:block ${shape} ir:max-w-full`;

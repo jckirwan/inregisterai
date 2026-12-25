@@ -1,5 +1,6 @@
 import { childLists, isBind, isPage, isShaped, ownValue } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
+import { isSitePath } from '@inregister/definition/address';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards } from './walk.ts';
@@ -8,7 +9,8 @@ import type { Card } from './walk.ts';
 /**
  * Pictures from content (0031) or from a call's answer (0048). The `image` block, and the `lightbox` built on it, draw a
  * registered image by `name`, or a `picture` whose address and alt text come from content or from the answer of a call the
- * page names in its `data`. The address must be `https:` on a host listed in `pictureHosts` in inregister.json.
+ * page names in its `data`. The address must be a path on this site (0101), or `https:` on a host listed in `pictureHosts`
+ * in inregister.json.
  *
  * The check reads every picture in content files. An answer arrives only while the site runs, so the check holds what it
  * can see (the answer's shape has `src` and `alt`, through IR105, and some host is listed) and the block holds the rest at
@@ -19,7 +21,7 @@ import type { Card } from './walk.ts';
  * IR827 a picture in a content file has an address that is not `https:` on a listed host
  * IR828 a picture in a content file has no alt text
  * IR829 `pictureHosts` in inregister.json holds something that is not a plain host name
- * IR832 a `picture` is bound to a call's answer, and inregister.json lists no picture hosts, so it could never be drawn
+ * (IR832, a picture from an answer with no hosts listed, is retired: an answer may hold a path on this site, 0101.)
  */
 
 /** The blocks that draw a picture by `name` or `picture`: the image, and the lightbox, which draws an image that opens full size. */
@@ -154,10 +156,6 @@ function checkUse(definition: Definition, use: Use, hosts: readonly string[], ou
     out.push(error('IR826', `"${use.card.name}" gives "${block}" a picture ${how}. A picture's address may come only from content (0031) or from the answer of a call the page names (0048).`, `${at}.picture`, 'Bind "picture" straight to content or to a call\'s answer, such as { "$bind": "content.photo" } or { "$bind": "data.member.photo" }, with no helper. In a composite, take it in a setting and let the page bind that setting.'));
     return;
   }
-  if (from.head === 'data' && hosts.length === 0) {
-    out.push(error('IR832', `"${use.card.name}" binds the picture of "${block}" to "${picture.$bind}", a call's answer, but inregister.json lists no picture hosts. The block draws only pictures on a listed host, so it would never draw this one.`, `${at}.picture`, 'Add the host the answer\'s pictures are on to "pictureHosts" in inregister.json, such as "pictures.example.com".'));
-    return;
-  }
   if (from.path === undefined || !isPage(use.card) || use.card.content === undefined || use.card.content.handedIn === true) return;
   const key = use.card.content.key;
   for (const language of definition.manifest.languages) {
@@ -165,9 +163,9 @@ function checkUse(definition: Definition, use: Use, hosts: readonly string[], ou
     for (const found of valuesAt(ownValue(ownValue(definition.content, key), language), from.path)) {
       if (typeof found.value !== 'object' || found.value === null) continue;
       const { src, alt } = found.value as { src?: unknown; alt?: unknown };
-      const why = typeof src === 'string' ? pictureAddressProblem(src, hosts) : 'is missing';
+      const why = typeof src !== 'string' ? 'is missing' : isSitePath(src.trim()) ? undefined : pictureAddressProblem(src, hosts);
       if (why !== undefined) {
-        out.push(error('IR827', `The picture at "${found.at}" in the "${language}" content of "${use.card.name}" has an address that ${why}.`, `${file}: ${found.at}.src`, hosts.length === 0 ? 'Add the picture\'s host to "pictureHosts" in inregister.json, or register the image and draw it by name.' : `Use an https: address on ${quoteList(hosts)}, or add the host to "pictureHosts" in inregister.json.`));
+        out.push(error('IR827', `The picture at "${found.at}" in the "${language}" content of "${use.card.name}" has an address that ${why}.`, `${file}: ${found.at}.src`, hosts.length === 0 ? 'Use a path on this site that starts with one "/", add the picture\'s host to "pictureHosts" in inregister.json, or register the image and draw it by name.' : `Use a path on this site that starts with one "/", or an https: address on ${quoteList(hosts)}, or add the host to "pictureHosts" in inregister.json.`));
       }
       if (typeof alt !== 'string' || alt.trim() === '') {
         out.push(error('IR828', `The picture at "${found.at}" in the "${language}" content of "${use.card.name}" has no alt text.`, `${file}: ${found.at}.alt`, `Add "alt" beside "src": plain words in ${language} that say what the picture shows. A picture from content always has alt text.`));

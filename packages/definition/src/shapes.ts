@@ -8,7 +8,7 @@
  */
 import type { Schema } from './types.ts';
 
-/** A picture from content (0031): a full `https:` address on a listed host, its alt text, and its size when known. */
+/** A picture from content (0031): a path on this site or a full `https:` address on a listed host, its alt text, and its size when known. */
 const PICTURE: Schema = {
   type: 'object',
   properties: { src: { type: 'string' }, alt: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' } },
