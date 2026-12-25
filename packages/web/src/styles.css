@@ -1365,10 +1365,6 @@ input[type='range'][data-ir-disabled] {
 }
 
 /*
- * A choice of one among a few, drawn as joined segments. The radios inside keep their real inputs, hidden to the eye and
- * not to a screen reader or the Tab key. The chosen segment has a thick inside edge and heavier words, so it does not rest on colour.
- */
-/*
  * The current item of a navigation down a side: a fill, the colour of its words and a mark down its start edge. Each is the
  * brand's own setting, and left unset it is the highlight, the words' colour and the action colour.
  */
@@ -1395,6 +1391,10 @@ input[type='range'][data-ir-disabled] {
   overscroll-behavior: contain;
 }
 
+/*
+ * A choice of one among a few, drawn as joined segments. The radios inside keep their real inputs, hidden to the eye and
+ * not to a screen reader or the Tab key. The chosen segment has a thick inside edge and heavier words, so it does not rest on colour.
+ */
 @utility ir-segments {
   display: inline-flex;
   overflow: hidden;
