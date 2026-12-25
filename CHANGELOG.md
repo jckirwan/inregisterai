@@ -87,6 +87,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The check refuses two fields of one page or composition with the same `field`, when both are always drawn (IR186, #375). The page had two controls with one id, so a label or a radio reached the wrong one.
 - IR105 on a composition says when the setting belongs to one of its parts, and how to write it (`trigger.icon`, or `reach` in the long form). IR401 to IR403 say a part's look is set on the use, so no copy is needed. The `menu` and `popover` recipes say so too (#375).
 - **`returns` is required on every call** in `contract/calls.json` (IR674). A call without it was accepted, and then failed in the browser. Write `"returns": {}` where the shape is not known.
+- The `avatar` and `button` cards and the blocks guide say how a picture is a button, and `find avatar-button` leads there (#375).
 
 ### Fixed
 

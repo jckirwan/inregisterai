@@ -109,3 +109,16 @@ describe('an avatar', () => {
     await page.close();
   });
 });
+
+describe('a picture that is a button', () => {
+  test('is a card holding the avatar and a button that covers it: a press on the picture presses the button', async () => {
+    const page = await open('<ir-card emphasis="bare" padding="1"><ir-row gap="1" align="center"><ir-avatar id="av" name="Ann" initials="A"></ir-avatar><ir-button id="b" label="Account" cover="true" emphasis="text" icon="down" iconalone="true"></ir-button></ir-row></ir-card>');
+    await page.evaluate(() => document.querySelector('#b button')!.addEventListener('click', () => (document.body.dataset.pressed = 'true')));
+    const picture = await box(page, '#av');
+    await page.mouse.click(picture.x + picture.width / 2, picture.y + picture.height / 2);
+    expect(await page.evaluate(() => document.body.dataset.pressed)).toBe('true');
+    // The button's own symbol stands beside the picture, not under it.
+    expect((await box(page, '#b svg')).x).toBeGreaterThanOrEqual(picture.x + picture.width);
+    await page.close();
+  });
+});
