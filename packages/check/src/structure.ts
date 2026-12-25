@@ -1,4 +1,4 @@
-import { childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith, BREAKPOINT_NAMES } from '@inregister/definition';
+import { childLists, isActionRef, isBind, isWordRef, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith, BREAKPOINT_NAMES } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import { partsOf } from './reach.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
@@ -718,7 +718,31 @@ export function checkSettingValue(visit: Visit, used: Card, name: string, value:
   else checkLiteralProp(visit, used, name, value, wanted, out);
 }
 
+/** Where a bind or a word sits inside a value that is written out, such as "picture.src". The drawer reads neither there. */
+function filledInside(value: unknown, at: string): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  for (const [key, inner] of Object.entries(value)) {
+    const here = Array.isArray(value) ? `${at}[${key}]` : `${at}.${key}`;
+    const found = isBind(inner) || isWordRef(inner) ? here : filledInside(inner, here);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
 function checkLiteralProp(visit: Visit, used: Card, name: string, value: unknown, wanted: Schema, out: Problem[]): void {
+  // Only a whole setting is filled in when the page is drawn, so a bind deeper in would be accepted and draw nothing.
+  const inside = filledInside(value, name);
+  if (inside !== undefined) {
+    out.push(
+      error(
+        'IR105',
+        `"${visit.card.name}" gives "${used.name}" a "${name}" with "@" or "#" inside it, at "${inside}". Only a whole setting is filled in, so nothing there would be drawn.`,
+        `${visit.where}.props.${name}`,
+        `Hand "${name}" one whole value: "${name}": "@props.${name}" in a composition that takes it as one setting, or "${name}": "@content.${name}" in a page, with the fields inside it in the content or the call's answer.`,
+      ),
+    );
+    return;
+  }
   const step = stepProblem(visit.definition, used.name, name, value, wanted, `${visit.where}.props.${name}`, visit.card.name);
   if (step !== undefined) {
     out.push(step);

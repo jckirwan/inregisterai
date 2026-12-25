@@ -1,4 +1,4 @@
-import { choicesOf, partAt, setAttr, type Behaviour, type Item } from './behaviour.ts';
+import { choicesOf, partAt, setAttr, truth, type Behaviour, type Item } from './behaviour.ts';
 
 /** The menu item a control is, by what it is (0053, answer 2: the behaviour tells each atom what it is, from its card's control). */
 function kindOf(control: HTMLElement): string {
@@ -18,10 +18,11 @@ const opensMenu = (control: Element): boolean => control.getAttribute('aria-hasp
  * placed among the items opens that menu as a submenu. Words, rules and boxes that only hold others are not items: words take `role="none"`, a divider stays a
  * separator, and a named `option-group` stays a group whose own blocks are items.
  *
- * Pressing a menu item raises `done` with the reason `press`, after the item's own action has been asked for. Ticking a box or
- * picking a radio keeps the menu open, so more than one can be ticked; Enter on one ticks it, as Space does. Pressing the button of
- * a submenu opens that submenu and keeps this one open. Tab raises `done` with the reason `tab`, and goes on to wherever it was
- * going. The composition puts the menu away.
+ * Pressing a menu item raises `done` with the reason `press`, after the item's own action has been asked for. Picking a radio is a
+ * plain choice and raises it too, the one already picked as well, unless `keepopen` is true. Ticking a box keeps the menu open, so
+ * more than one can be ticked. Enter on either takes it, as Space does. Pressing the button of a submenu opens that submenu and
+ * keeps this one open. Tab raises `done` with the reason `tab`, and goes on to wherever it was going. The composition puts the menu
+ * away.
  */
 export const behaviour: Behaviour = {
   name: 'menu-role',
@@ -36,7 +37,19 @@ export const behaviour: Behaviour = {
       if (item === undefined && event.target instanceof Element && event.target.closest('[role=menu]') !== context.control()) return;
       context.raise('done', { reason: 'press' });
     };
+    let keepopen = false;
+    // The browser's own arrows move between radios and click the one they reach, which is not a choice made.
+    let arrowed = false;
+    const notArrowed = (): void => void (arrowed = false);
+    const onClick = (event: Event): void => {
+      if (keepopen || arrowed) return;
+      const item = choicesOf(context).find(one => one.control === event.target);
+      if (item === undefined || kindOf(item.control) !== 'menuitemradio') return;
+      // After the radio's own change is raised, which the browser does after its click.
+      setTimeout(() => context.raise('done', { reason: 'press' }));
+    };
     const onKey = (event: KeyboardEvent): void => {
+      arrowed = event.key.startsWith('Arrow');
       if (event.key === 'Tab') {
         context.raise('done', { reason: 'tab' });
         return;
@@ -51,6 +64,9 @@ export const behaviour: Behaviour = {
     };
     element.addEventListener('press', onPress);
     element.addEventListener('keydown', onKey);
+    element.addEventListener('click', onClick);
+    element.addEventListener('keyup', notArrowed);
+    element.addEventListener('pointerdown', notArrowed);
     const dress = (by: unknown): void => {
       const control = context.control();
       setAttr(control, 'role', 'menu');
@@ -68,11 +84,15 @@ export const behaviour: Behaviour = {
       },
       update(reads) {
         by = reads['by'];
+        keepopen = truth(reads['keepopen']);
         dress(by);
       },
       detach() {
         element.removeEventListener('press', onPress);
         element.removeEventListener('keydown', onKey);
+        element.removeEventListener('click', onClick);
+        element.removeEventListener('keyup', notArrowed);
+        element.removeEventListener('pointerdown', notArrowed);
       },
     };
   },
