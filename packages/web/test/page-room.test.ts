@@ -109,3 +109,27 @@ describe('a page filled to its foot', () => {
     await page.close();
   });
 });
+
+describe('a row in a box as wide as what it holds', () => {
+  const inside = (props: Record<string, unknown> = {}) => card([{ use: 'stack', props: { padding: '4' }, slots: { items: [row([words('Get started by editing'), words('src/app')], props)] } }], { padding: '0' });
+
+  for (const [name, props] of [['wrapping', {}], ['kept', { narrow: 'keep' }], ['stacking', { narrow: 'stack' }]] as const) {
+    test(`a ${name} row keeps its words whole in a card in a row`, async () => {
+      const page = await open([row([inside(props), words('By someone')], { spread: 'apart' })]);
+      expect((await box(page, 'ir-text', 0)).width).toBeGreaterThan(100);
+      await page.close();
+    });
+  }
+
+  test('and in a card in a centred stack', async () => {
+    const page = await open([{ use: 'stack', props: { align: 'center' }, slots: { items: [inside()] } }]);
+    expect((await box(page, 'ir-text', 0)).width).toBeGreaterThan(100);
+    await page.close();
+  });
+
+  test('a row whose width its parent gives is still a size container', async () => {
+    const page = await open([card([row([words('One')])])]);
+    expect(await page.$eval('ir-row', element => getComputedStyle(element).containerType)).toBe('inline-size');
+    await page.close();
+  });
+});

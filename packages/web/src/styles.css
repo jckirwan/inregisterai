@@ -1711,6 +1711,15 @@ html {
 }
 
 /*
+ * A row is a size container, so what is in it can follow its width. A size container asks for no width of its own, so in
+ * a box as wide as what it holds (a card in a row, or in a centred stack) its words would wrap a letter at a time
+ * (issue 375). There a row is not a size container, and what follows a width follows the box around that one.
+ */
+:is(ir-row > :not(ir-row), ir-stack[align='center'] > *) .ir\:\@container {
+  container-type: normal;
+}
+
+/*
  * A card is the group its parts react to. A link in it may cover the whole card (ir-cover), so a press anywhere follows it.
  * Every other control in the card is lifted above the cover, so it can still be pressed on its own.
  */

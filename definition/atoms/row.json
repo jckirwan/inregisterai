@@ -30,7 +30,7 @@
     "gap?": "scale:space per screen",
     "fit?": {
       "type": "boolean",
-      "description": "Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container."
+      "description": "Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container, except in a box as wide as what it holds, such as a card in a row or in a centred stack, where it is not one, so its words are not squeezed."
     },
     "look?": {
       "enum": ["none", "brand", "segments", "tabs", "pills", "track", "bar"],
