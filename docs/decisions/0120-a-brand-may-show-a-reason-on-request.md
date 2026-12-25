@@ -1,6 +1,6 @@
 # 0120. A brand may show a disabled control's reason on request
 
-**Status:** Proposed. Built, 2026-12-26, in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
+**Status:** Accepted, 2026-12-26. Built, in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
 **Box:** UI config and brand: the UI config registry. Components: atoms.
 
 ## Context

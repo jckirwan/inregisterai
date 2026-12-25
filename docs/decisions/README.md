@@ -119,7 +119,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0118](0118-a-cut-cell-shows-its-words-when-reached.md) | Accepted, #375: `table` takes `cut`, columns whose words end in an ellipsis and show in full in a note on hover, focus or a touch, with no row moving; `widths` takes `fit` and `rest` | Components: atoms |
 | [0116](0116-an-underlined-row-of-tabs-and-a-solid-fill-have-settings-of-their-own.md) | Accepted, #375: an underlined row of tabs may have a fill and words of its own, and the wash scale has a flat `solid` step | UI config and brand: base UI config; Components: atoms |
 | [0117](0117-looks-of-a-field-with-less-drawn.md) | Accepted, #375: a field may be `bare` when its words or its arrow show it, held by the check; a one-time code in boxes is one `text-field` with `boxes`; `fullwidth`, `size` by screen and `--small-leading`. IR535. Replaces 0104 | Components: atoms; UI config and brand: base UI config |
-| [0120](0120-a-brand-may-show-a-reason-on-request.md) | Proposed, #375: `--reason-place: request`, a disabled control's reason heard with it and shown in a box on focus, hover or a touch press, with nothing moving. A radio keeps its line. The line stays the default | UI config and brand: the UI config registry; Components: atoms |
+| [0120](0120-a-brand-may-show-a-reason-on-request.md) | Accepted, #375: `--reason-place: request`, a disabled control's reason heard with it and shown in a box on focus, hover or a touch press, with nothing moving. A radio keeps its line. The line stays the default | UI config and brand: the UI config registry; Components: atoms |
 
 ## Adding one
 
