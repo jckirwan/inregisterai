@@ -80,7 +80,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
-| [text-field](#text-field) | atom | One line of typed input. Its label is read aloud by screen readers. |
+| [text-field](#text-field) | atom | One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. |
 | [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. |
 | [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. It is also a star, favourite or bookmark that stays on. |
 | [video](#video) | atom | A video, with captions. |
@@ -2367,11 +2367,11 @@ Several lines of typed input. It grows with what is typed.
 
 ### text-field
 
-One line of typed input. Its label is read aloud by screen readers.
+One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event.
 
 - **Level:** atom
 - **Web element:** `<ir-text-field>`, exported as `IrTextField`
-- **Other names:** `input`, `text-input`, `textbox`
+- **Other names:** `input`, `text-input`, `textbox`, `search-box`, `search-field`, `filter-field`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`

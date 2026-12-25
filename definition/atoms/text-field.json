@@ -2,8 +2,8 @@
   "name": "text-field",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One line of typed input. Its label is read aloud by screen readers.",
-  "aliases": ["input", "text-input", "textbox"],
+  "purpose": "One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event.",
+  "aliases": ["input", "text-input", "textbox", "search-box", "search-field", "filter-field"],
   "targets": { "web": "../../packages/web/src/blocks/text-field.ts" },
   "control": "input",
   "alsoMakes": {
