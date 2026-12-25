@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `find` and the brands guide say how a grey button, or one in any colour but the action colour, is drawn (#375).
 - `find` and the blocks guide lead to a `popover` opened by an avatar, and to the icon size of its button (#375).
 - The blocks guide says how to draw a main part inset beside a side bar, with blocks as they are, and `find` leads to it (#375).
 - Fixed: the current item of a `stack` with `look: rail` is filled and marked as in the open side bar, in place of only muted, which on an icon alone read as faded (#375).
