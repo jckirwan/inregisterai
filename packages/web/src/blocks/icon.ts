@@ -16,7 +16,7 @@ const TONE_LOOK: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, { read
 };
 
 /**
- * `ir-icon`: a small symbol. Props: `name`, `tone`, `iconsize`, `icontone`, `framed`, `cardhover`. Text slot: `label`, for an icon that carries meaning.
+ * `ir-icon`: a small symbol. Props: `name`, `tone`, `iconsize`, `icontone`, `framed`, `wash`, `cardhover`. Text slot: `label`, for an icon that carries meaning.
  *
  * With a label, a screen reader says the label. Without one the icon is decoration and is hidden from screen readers.
  * The symbol is drawn in the colour of the text around it. With `framed`, it sits in a soft square or circle.
@@ -24,7 +24,7 @@ const TONE_LOOK: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, { read
  * `iconsize` and `icontone` are steps of the icon and tone scales for this one use: a smaller symbol, or one in a quieter colour such as the muted tone. A step of the tone scale is held readable on the brand's surfaces.
  */
 export class IrIcon extends IrBlock {
-  static readonly observedAttributes = ['label', 'name', 'tone', 'iconsize', 'icontone', 'framed', 'cardhover'] as const;
+  static readonly observedAttributes = ['label', 'name', 'tone', 'iconsize', 'icontone', 'framed', 'wash', 'cardhover'] as const;
 
   declare label: string;
   declare name: string;
@@ -41,7 +41,8 @@ export class IrIcon extends IrBlock {
     this.paint(`ir:inline-block ir:shrink-0 ir:leading-none ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]} ${look?.colour ?? ''}`);
     const box = this.inner('span');
     // A framed icon sits in a soft square or circle (the brand's avatar shape), the way a feature or an empty page shows its symbol.
-    box.className = this.getAttribute('framed') === 'true' ? 'ir:inline-flex ir:size-12 ir:items-center ir:justify-center ir:rounded-ir-avatar ir:bg-ir-highlight ir:align-middle ir:text-ir-ink' : 'ir:inline-flex ir:align-middle';
+    const wash = this.scaleStep('wash', '');
+    box.className = this.getAttribute('framed') === 'true' ? `ir:inline-flex ir:size-12 ir:items-center ir:justify-center ir:rounded-ir-avatar ir:align-middle ${wash === '' ? 'ir:bg-ir-highlight ir:text-ir-ink' : `ir-wash-${wash} ir:[print-color-adjust:exact]`}` : 'ir:inline-flex ir:align-middle';
     const label = this.getAttribute('label') ?? '';
     this.pass(box, 'role', label === '' ? null : 'img');
     this.pass(box, 'aria-label', label);
