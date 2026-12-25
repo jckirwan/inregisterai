@@ -84,7 +84,7 @@ function reasonPlace(definition: Definition, brand: string): Tokens {
 }
 
 /** The typed fields whose box can stand beside the reason it is off. */
-const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):has(>[data-ir-reason]):not([hidden])';
+const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):has(>[data-ir-reason]):not([hidden])';
 
 /** The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. */
 function requiredMark(definition: Definition, brand: string): Tokens {

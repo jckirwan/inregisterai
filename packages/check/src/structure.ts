@@ -331,9 +331,10 @@ function checkChildren(card: Card, out: Problem[]): void {
   );
 }
 
-function describe(definition: Definition, name: string): string {
+/** A block by its name and the first sentence of its purpose. A purpose may go on to say how it is used, which `find` shows whole. */
+export function describe(definition: Definition, name: string): string {
   const purpose = ownValue(definition.entries, name)?.purpose;
-  return typeof purpose !== 'string' ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
+  return typeof purpose !== 'string' ? `"${name}"` : `"${name}" (${purpose.split(/\.(?:\s|$)/, 1)[0] ?? ''})`;
 }
 
 /** What is asked of the whole list for each name that is not on it, worked out once: a change may ask for many. */

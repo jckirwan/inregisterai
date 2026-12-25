@@ -376,6 +376,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--nav-current-text` | `initial` | The words of the current item of a navigation down a side. Left unset, the words' colour. | `initial` | `initial` | `initial` |
 | `--nav-current-weight` | `600` | The weight of the words of the current item of a navigation down a side. The default is 600, semibold. A brand that sets 400 marks it by its fill and its bar alone. | `600` | `600` | `600` |
 | `--nav-current-mark` | `initial` | The mark down the start edge of the current item of a navigation down a side. Left unset, the action colour. | `initial` | `initial` | `initial` |
+| `--inverse-muted` | `initial` | Muted words on the inverse surface, such as a quiet link in a dark side bar (tone muted). Left unset, the words' colour there, the page's surface colour. At least 4.5 on the panel and on a card inside it. | `initial` | `initial` | `initial` |
 | `--inverse-nav-current-surface` | `initial` | The fill of the current item of a navigation on the inverse surface. Left unset, the panel, so the mark and the weight say it. | `initial` | `initial` | `initial` |
 | `--inverse-line` | `var(--color-muted)` | The colour of edges and rules between parts inside an inverse panel, such as a card's edge. The default is the page's muted colour. | `#3B4A75` | `#1C1C1C` | `#B9B4A6` |
 | `--wash-muted` | `color-mix(in srgb, var(--color-text) 6%, var(--color-surface))` | The fill of the muted wash (a quiet fill for a secondary label). Words on it use --wash-muted-text, at least 4.5 against it. | `color-mix(in srgb, #111A33 6%, #FFFFFF)` | `color-mix(in srgb, #000000 6%, #FFE600)` | `color-mix(in srgb, #F3EBDD 6%, #10261E)` |
@@ -755,6 +756,8 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--inverse-button-text` | `--inverse-button-surface` | 4.5 | text | The words of a primary button on an inverse panel must be readable on its fill. | 17.22 | 16.57 | 13.46 |
 | `--nav-current-text` | `--nav-current-surface` | 4.5 | text | The words of the current item of a navigation must be readable on its fill. | not measurable | not measurable | not measurable |
 | `--color-surface` | `--inverse-nav-current-surface` | 4.5 | text | The words of the current item of a navigation on an inverse panel must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--inverse-muted` | `--inverse-panel` | 4.5 | text | Muted words on an inverse panel must be readable on it. | not measurable | not measurable | not measurable |
+| `--inverse-muted` | `--inverse-raised` | 4.5 | text | Muted words on a card inside an inverse panel must be readable on the card. | not measurable | not measurable | not measurable |
 | `--color-surface` | `--inverse-raised` | 4.5 | text | Words on a card inside an inverse panel must be readable on the card. | 13.85 | 16.57 | 13.46 |
 | `--wash-muted-text` | `--wash-muted` | 4.5 | text | The words on the muted wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-danger-text` | `--wash-danger` | 4.5 | text | The words on the danger wash must be readable on it. | not measurable | not measurable | not measurable |

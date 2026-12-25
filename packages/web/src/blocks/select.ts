@@ -12,6 +12,7 @@ import { OPTION_CHANGED, nativeOptions } from './options.ts';
  * `maxwidth`, a step of the brand's maxwidth scale, stops the select short of its row (issue 228).
  * With `labelplace: inside` and a `label`, it draws its own label in its box, as a text field does: resting while the
  * placeholder is picked, and lifted onto the border once there is a choice.
+ * With `labelplace: raised` it stays lifted, whatever is picked.
  *
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
@@ -59,14 +60,15 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     if (label === undefined) return;
     // With nothing chosen at all, as `value: ""` with no placeholder draws it, the label rests too.
     const picked = select.selectedOptions[0];
-    const lifted = (picked !== undefined && !picked.disabled) || document.activeElement === select;
+    const lifted = this.getAttribute('labelplace') === 'raised' || (picked !== undefined && !picked.disabled) || document.activeElement === select;
     label.className = floatingLabel(lifted);
   }
 
   /** Draws the label inside the box, or takes it away. */
   #name(select: HTMLSelectElement): void {
     const text = this.getAttribute('label') ?? '';
-    if (text === '' || this.getAttribute('labelplace') !== 'inside') {
+    const place = this.getAttribute('labelplace');
+    if (text === '' || (place !== 'inside' && place !== 'raised')) {
       this.#label?.remove();
       this.#label = undefined;
       return;

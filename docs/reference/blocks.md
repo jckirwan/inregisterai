@@ -75,7 +75,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [status-dot](#status-dot) | atom | A small mark for online, away or offline. The marks differ in shape, never in colour alone. |
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
 | [switch](#switch) | atom | Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing. With tone its track is that colour while on. |
-| [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block. |
+| [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words. |
 | [tag](#tag) | atom | A label. Without anything inside it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. What the page puts in its end slot is drawn inside it after the words, such as the remove button of the removable-tag recipe. |
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
@@ -327,7 +327,7 @@ Starts an action when pressed. A search button with a key hint is a card with ma
 
 - **Level:** atom
 - **Web element:** `<ir-button>`, exported as `IrButton`
-- **Other names:** `btn`, `set-width-button`, `fixed-width-search-button`, `search-button-with-key-hint`, `grey-button`, `secondary-button`
+- **Other names:** `btn`, `large-button`, `call-to-action-button`, `cta-button`, `set-width-button`, `fixed-width-search-button`, `search-button-with-key-hint`, `grey-button`, `secondary-button`
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -617,7 +617,7 @@ Lays blocks out in columns: equal ones, a set number at each of Tailwind's break
 |---|---|---|---|---|
 | `min` | any | `regular`, `wide`, `full` | no | How wide a column must be before another fits beside it. With full, every block takes the whole width. |
 | `columns` | string (columns) |  | no | How many columns, written the Tailwind way. Follows the screen ("1 md:2 xl:3"), the nearest container ("1 @md:2"), or a container named in the page or a composite ("1 @3xl/page:2"). Without it, as many as fit. |
-| `proportions` | any | `1:1`, `1:2`, `1:3`, `2:1`, `3:1`, `3:9`, `4:8`, `5:7`, `6:6`, `7:5`, `8:4`, `9:3`, `3:4`, `4:3`, `side:rest` | no | Two columns side by side in this proportion, from the screen size split names (md when it is left out), and one column below it. 1:3 is a quarter beside three quarters. 2:1 is a wide part beside a narrow one, and with split it says from which width. 3:9, 4:8, 5:7, 6:6, 7:5, 8:4 and 9:3 are the splits of a twelve column grid, and 3:4 and 4:3 of seven. side:rest is a side column of a set width, the brand's --sidebar-width, such as 20rem, beside one that takes the rest, such as a settings menu beside a form. With proportions, min and columns are not used. |
+| `proportions` | any | `1:1`, `1:2`, `1:3`, `2:1`, `3:1`, `3:9`, `4:8`, `5:7`, `6:6`, `7:5`, `8:4`, `9:3`, `3:4`, `4:3`, `side:rest` | no | Two columns side by side in this proportion, from the screen size split names (md when it is left out), and one column below it. 1:3 is a quarter beside three quarters. 2:1 is a wide part beside a narrow one, and with split it says from which width. 3:9, 4:8, 5:7, 6:6, 7:5, 8:4 and 9:3 are true spans of a twelve column grid: a span holds the gaps inside it, so 8:4 is 8 and 4 of 12 columns at any gap. Its wide part is a third of the gap wider than in 2:1, which shares the room less the one gap. 3:4 and 4:3 are of seven. side:rest is a side column of a set width, the brand's --sidebar-width, such as 20rem, beside one that takes the rest, such as a settings menu beside a form. With proportions, min and columns are not used. |
 | `split` | any | `sm`, `md`, `lg`, `xl`, `2xl` | no | With proportions, the screen size from which the two columns sit side by side, one of Tailwind's breakpoints. Below it they are one column. The default is md. |
 | `frame` | any | `narrow`, `regular`, `wide`, `wider` | no |  |
 | `stick` | any | `none`, `first`, `last` | no | With proportions, the column that stays in view while the other scrolls past it, below any sticky bar at the top. Only while the columns sit side by side. The default is none. |
@@ -2027,7 +2027,7 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `look` | any | `outlined`, `filled`, `underlined` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. |
-| `labelplace` | any | `inside` | no | Draws the label word in the select's own box, as a text field with labelplace inside does: it rests while the placeholder is picked and lifts onto the border once there is a choice. It is then the select's name, so use no field-label for it. Left out, name the select with a field-label above it. |
+| `labelplace` | any | `inside`, `raised` | no | Draws the label word in the select's own box, as a text field with labelplace inside does: it rests while the placeholder is picked and lifts onto the border once there is a choice. Raised keeps it on the border whatever is picked, so a select whose value is empty shows its label lifted, and its placeholder. It is then the select's name, so use no field-label for it. Left out, name the select with a field-label above it. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2160,11 +2160,14 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 | `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
+| `washwords` | boolean |  | no | With wash, words and everything else inside take the wash's words colour (--wash-warning-text for warning, and so on), as they do in a stack filled with the action wash, and what has a surface of its own, such as a field, a card or a main button, takes the fill and the words. A tone written inside is not drawn. Without it they keep the page's colours. The action and scrim washes always do this. |
 | `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `washwords` needs `wash`. It takes its colour from the wash, so it does nothing without one.
+- `washwords` cannot go with `wash: clear`. A clear wash has no fill, so nothing inside has a fill of its own to be read on.
 - `edge` needs `look: side` or `look: rail`. Only a side or a rail has a line at its end, so it does nothing without one.
 - `look: sections` cannot go with `gap`. The sections look takes its room from the brand's section rhythm, so a gap on the use would fight it.
 
@@ -2266,11 +2269,11 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 
 ### table
 
-Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block.
+Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words.
 
 - **Level:** atom
 - **Web element:** `<ir-table>`, exported as `IrTable`
-- **Other names:** `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`
+- **Other names:** `table-density`, `compact-table`, `cell-padding`, `select-all-rows`, `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`
 - **Drawn by:** web
 - **Control:** `<table>`, made once and kept
 - **Defined in:** `definition/atoms/table.json`
@@ -2294,6 +2297,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `stickycolumns` | any | `1`, `2` | no | Keeps the first column, or the first two such as a tick box and a name, in view while the table scrolls sideways. The row's tint stays on them, the column heads stay with them, and a focused control is scrolled clear of them. On a screen too narrow for them, only as many stay as leave a third of the table to scroll in. |
 | `stickyheads` | boolean |  | no | Keeps the column heads in view while the rows scroll. While the table fits its room they stop at the top of the page, below a sticky bar. While it is wider than its room, the table scrolls both ways in its own box, no taller than the screen, and the heads stop at the top of that box. |
 | `headlook` | any | `plain`, `muted` | no | How the column heads are drawn. Plain, the default, is the head weight in the text colour. Muted draws them small, muted and in the regular weight, and text or rich text in a head takes that look, so bold words and links still show. |
+| `headfit` | boolean |  | no | A checkbox with labelunseen in a column head, such as the box that picks every row, takes no more height than a line of words, so the head is as tall as one of words. The box keeps its tap size, which reaches into the room above and below. |
 | `rowheader` | boolean |  | no | Makes the first cell of every row its header, so a screen reader names the row. For a column other than the first, give rowheadercolumn, the column's number, in its place; the check refuses both. |
 | `look` | any | `plain`, `grid` | no | How the table is drawn. Plain is the default. Grid draws a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, a thin mark at the end of each header cell, and a rule under every row. |
 | `minheight` | any | `short`, `regular`, `tall` | no |  |
@@ -2512,7 +2516,7 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
-| `labelplace` | any | `above`, `inside` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. |
+| `labelplace` | any | `above`, `inside`, `raised` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. Raised is inside with the label kept on the border, over an empty field too, so its placeholder shows. |
 | `variant` | any | `shadcn.tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -2520,7 +2524,7 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 - `minlength` needs `invalid`. A rule needs words that say it.
 - `digits` needs `invalid`. A rule needs words that say it.
 - `digits` cannot go with `kind: email` or `kind: url` or `kind: password`. An address or a password is not digits alone.
-- `labelunseen` cannot go with `labelplace: inside`. A floating label is a drawn label, so one that is not drawn has no place to sit.
+- `labelunseen` cannot go with `labelplace: inside` or `labelplace: raised`. A floating label is a drawn label, so one that is not drawn has no place to sit.
 - `labelunseen` cannot go with `labelsize`. A label that is not drawn has no size.
 - `labelunseen` cannot go with `labelweight`. A label that is not drawn has no weight.
 - `labelunseen` cannot go with `labelleading`. A label that is not drawn has no line height.

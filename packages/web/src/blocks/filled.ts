@@ -21,6 +21,9 @@ const swaps = (fill: string, words: string): Readonly<Record<string, string>> =>
   '--ir-under': 'initial',
 });
 
+/** The same for a stack that asks for its wash's words inside it (`washwords`). Every wash's pair is floored at 4.5. */
+export const washSwaps = (step: string): Readonly<Record<string, string>> => swaps(`var(--wash-${step})`, `var(--wash-${step}-text)`);
+
 export const FILLED_SWAPS = swaps('var(--wash-action)', 'var(--wash-action-text)');
 
 /**

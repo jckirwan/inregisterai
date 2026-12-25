@@ -393,6 +393,8 @@ describe('the command', () => {
     expect(stdout).toContain('IR101  error  "welcome-page" uses a block called "primary-button", which is not in the shared list.');
     expect(stdout).toContain('where: examples/mistakes/hand-rolled-button.json: composition[0].slots.main[1]');
     expect(stdout).toContain('fix:   Use a block that already exists. The closest are "button" (Starts an action when pressed)');
+    // Only the first sentence of each purpose: the rest is how to use it, which find shows.
+    expect(stdout).not.toContain('A search button with a key hint');
     expect(stdout.trim().endsWith('Check failed: 1 error, 0 warnings. The definition is refused until the errors are fixed.')).toBe(true);
   });
 

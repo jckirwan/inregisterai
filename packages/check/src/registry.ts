@@ -4,6 +4,7 @@ import { drawableTargets, inAtomsFolder, elementExport, isPage, usedNames, ownVa
 import type { Definition } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { describe } from './structure.ts';
 import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
 
@@ -375,11 +376,6 @@ const COVERED: Readonly<Record<string, readonly string[]>> = {
 /** The atoms in this definition that cover a browser element. */
 function coveredBy(definition: Definition, tag: string): string[] {
   return (ownValue(COVERED, tag) ?? []).filter(name => ownValue(definition.entries, name)?.kind === 'coded');
-}
-
-function describe(definition: Definition, name: string): string {
-  const purpose = ownValue(definition.entries, name)?.purpose;
-  return typeof purpose !== 'string' ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
 }
 
 /** Files in the code's own folder that share its name without the extension, such as the card `tooltip.json` beside `tooltip.ts`. */

@@ -1545,6 +1545,29 @@ input[type='range'][data-ir-disabled] {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/*
+ * The two blocks of each pair of a twelve column grid each take their part of it, by the lines `columns` names (issue 375).
+ * Below the split the one column carries both names, so these rules need no screen size.
+ */
+@utility ir-spans {
+  grid-template-columns: [ir-a-start ir-b-start] minmax(0, 1fr) [ir-a-end ir-b-end];
+  & > * {
+    grid-column: ir-a;
+  }
+  & > :nth-child(2n) {
+    grid-column: ir-b;
+  }
+}
+
+/* A tick box with no drawn words in a column head takes one line of the head, and keeps its tap size around that (issue 375). */
+@utility ir-head-fit {
+  & > ir-checkbox[labelunseen='true'] {
+    display: flex;
+    height: 1lh;
+    align-items: center;
+  }
+}
+
 @utility ir-push-last {
   & > :last-child {
     margin-block-start: auto;

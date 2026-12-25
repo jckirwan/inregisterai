@@ -64,6 +64,12 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - An icon in a site's own set may have faint parts: `opacity` from 0.2 to 1, with at least one part at full strength ([0109](docs/decisions/0109-an-icon-may-have-a-faint-part.md), proposed, #375).
 - Words over a picture: `wash: scrim` on a `stack` placed over a picture in a `layer`, with `--wash-scrim-color`, `--wash-scrim-strength` and `--wash-scrim-text`, held readable over a pure white and a pure black picture ([0107](docs/decisions/0107-words-over-a-picture-go-on-a-scrim.md), proposed). `find` answers "scrim", "overlay on image", "text over image" and "hero image" (#375).
 - `stack` takes `surface`, so a side bar can have a surface of its own, such as a dark one with `inverse`. An inverse panel may set its own primary and quiet button (`--inverse-button-*`, `--inverse-quiet-*`) and current item (`--inverse-nav-current-surface`) ([0110](docs/decisions/0110-a-side-bar-has-a-surface-of-its-own.md), proposed, #375).
+- `labelplace: "raised"` on `select` and `text-field` keeps a label inside the field lifted onto its border, over an empty value too (#375).
+- `find call to action button` and `find large button` lead to `button`, whose `density: roomy` draws one larger button at `--control-height-roomy` (#375).
+- `find page buttons` leads to `pagination-buttons`, and the blocks guide says how to draw them small and round with the `--pages-*` settings (#375).
+- `table` takes `headfit`: a tick box with an unseen label in a column head is no taller than the head's words. `find table density` leads to `table`, whose `padding`, `paddinginline` and `paddingblock` give one table its own room (#375).
+- `stack` takes `washwords`: what is inside a washed stack takes the wash's words colour, such as `--wash-warning-text`, as it does under the action wash (#375).
+- A link in a side navigation keeps its own `tone`, and `--inverse-muted` says what muted words are on the inverse surface, such as the quiet links of a dark side bar. Unset, they are the words' colour, as before (#375).
 - The current item of a side navigation takes `--nav-current-surface`, `--nav-current-text` and `--nav-current-mark` (#375).
 - `stack` takes `height: stays`: a side bar as tall as the screen that stays as the page scrolls and scrolls its own list (#375).
 - `bar` takes `edge: none` and `surface` (#375).
@@ -121,7 +127,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The brand setting `--icon-frame-size`: how large the frame of a framed `icon` is, 3rem until a brand says (#375).
 - `link` takes `iconalone` for the icon alone with its words as its name, and `badgecount` with `badgelabel` for a count at its end, as `button` has (#375).
 - `link` takes `currenticon`: the icon it draws while it is the current one, such as the filled form of its symbol (#375).
-- `columns` `proportions` takes the splits of a twelve column grid (`3:9` to `9:3`) and of seven (`3:4`, `4:3`). The block writes the split, so none has a rule of its own and the atoms stylesheet is smaller (#375).
+- `columns` `proportions` takes the splits of a twelve column grid (`3:9` to `9:3`) and of seven (`3:4`, `4:3`). The seven of twelve are true spans, which hold the gaps inside them at any gap; `2:1` and the others share the room less the one gap, as before (#375).
 - `disclosure` takes `icon`, drawn before its words. Which way its arrow points, closed and open, is the brand's `--disclosure-arrow-turn` and `--disclosure-arrow-open-turn`, such as `-90deg` and `0deg` for right and then down (#375).
 - A stack with the `side` or `rail` look takes `edge: none`, for no line down its end (#375).
 - `link` takes `badgeplace: words`, to set its `badgecount` right after the words instead of at the end of the line (#375).

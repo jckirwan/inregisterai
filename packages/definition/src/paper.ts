@@ -39,6 +39,7 @@ const INVERSE_ON_PAPER: Readonly<Record<string, string>> = {
   '--inverse-accent': PAPER,
   '--inverse-raised': 'var(--print-ink)',
   '--inverse-line': 'var(--print-line)',
+  '--inverse-muted': 'initial',
   '--inverse-button-surface': PAPER,
   '--inverse-button-text': 'var(--print-ink)',
   '--inverse-quiet-surface': 'var(--print-ink)',

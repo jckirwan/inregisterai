@@ -48,7 +48,7 @@ const SIDE = [
   'ir:[ir-row>&]:shrink-0',
   'ir:[&_ir-link]:block',
   'ir:[&_a]:relative ir:[&_a]:flex ir:[&_:not([tap])>a]:min-h-(--row-height) ir:[&_a]:w-full ir:[&_a]:items-center ir:[&_a]:rounded-ir-control ir:[&_a]:px-(--side-item-room)',
-  'ir:[&_:not([size])>a]:text-ir-size-small ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight',
+  'ir:[&_:not([size])>a]:text-ir-size-small ir:[&_:where(:not([tone]))>a]:text-ir-ink ir:[&_a:where(:hover,:focus-visible):where(:not([aria-current=page]))]:text-ir-ink ir:[&_a]:no-underline ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight',
   'ir:[&_a[aria-current=page]]:font-(weight:--nav-current-weight) ir:[&_a[aria-current=page]]:ir-nav-current',
 ].join(' ');
 

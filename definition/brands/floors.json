@@ -730,6 +730,20 @@
     "why": "The words of the current item of a navigation on an inverse panel must be readable on its fill."
   },
   {
+    "text": "--inverse-muted",
+    "on": "--inverse-panel",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Muted words on an inverse panel must be readable on it."
+  },
+  {
+    "text": "--inverse-muted",
+    "on": "--inverse-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Muted words on a card inside an inverse panel must be readable on the card."
+  },
+  {
     "text": "--color-surface",
     "on": "--inverse-raised",
     "min": 4.5,

@@ -109,7 +109,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       const sets: Drawn[] = [{ block: node.use ?? '', props: own, at: `${visit.where}.props` }, ...reached(node).map(one => ({ block: one.block, props: one.props, at: `${visit.where}.reach.${one.handle}` }))];
       const keys = new Set<Area>();
       // Only a wash written in: one from a value may draw no fill at all.
-      const washes = sets.flatMap(({ block, props }) => (block === 'stack' && (props['wash'] === 'action' || props['wash'] === 'scrim') ? [String(props['wash'])] : []));
+      const washes = sets.flatMap(({ block, props }) => (block === 'stack' && (props['wash'] === 'action' || props['wash'] === 'scrim' || (props['washwords'] === true && typeof props['wash'] === 'string')) ? [String(props['wash'])] : []));
       for (const { block, props, at } of sets) {
         if (Object.values(props).includes('inverse')) keys.add('inverse');
         // A wash taken from a value may be the action one, or the scrim.

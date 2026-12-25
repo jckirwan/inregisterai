@@ -1,6 +1,6 @@
 import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FILLED_SWAPS, SCRIM_SWAPS } from './filled.ts';
+import { FILLED_SWAPS, SCRIM_SWAPS, washSwaps } from './filled.ts';
 import { placeByScreen } from './place.ts';
 import { paintSurface } from './panel.ts';
 
@@ -106,14 +106,15 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   'label-raised': RAISED,
 };
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `wash`, `round`, `surface`. Slot: `items` (its children). */
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `wash`, `washwords`, `round`, `surface`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'round', 'surface'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'surface'] as const;
 
   declare gap: string;
   declare push: string;
   declare align: string;
   declare look: string;
+  declare washwords: string;
   declare padding: string;
 
   protected override update(): void {
@@ -122,7 +123,9 @@ export class IrStack extends IrBlock {
     const push = this.choice('push', PUSHES, 'none');
     const look = this.choice('look', LOOKS, 'none');
     const wash = this.scaleStep('wash', '');
-    const swapped = wash === 'action' ? FILLED_SWAPS : wash === 'scrim' ? SCRIM_SWAPS : undefined;
+    // A clear wash has no fill for words or a field to be drawn on, so it has nothing to hand them.
+    const asked = this.flag('washwords') && wash !== '' && wash !== 'clear';
+    const swapped = wash === 'action' ? FILLED_SWAPS : wash === 'scrim' ? SCRIM_SWAPS : asked ? washSwaps(wash) : undefined;
     const surface = this.scaleStep('surface', '');
     // The side looks are as tall as their column, which would win over the height of a column that stays.
     const height = this.choice('height', HEIGHTS, 'auto');

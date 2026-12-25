@@ -286,6 +286,7 @@
       "--nav-current-surface": "initial",
       "--nav-current-text": "initial",
       "--nav-current-mark": "initial",
+      "--inverse-muted": "initial",
       "--inverse-nav-current-surface": "initial",
       "--inverse-line": "#3B4A75",
       "--palette-blue": "#1d4ed8",

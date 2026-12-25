@@ -57,12 +57,22 @@
     "paddingstart?": "scale:space",
     "paddingend?": "scale:space",
     "wash?": "scale:wash",
+    "washwords?": {
+      "type": "boolean",
+      "description": "With wash, words and everything else inside take the wash's words colour (--wash-warning-text for warning, and so on), as they do in a stack filled with the action wash, and what has a surface of its own, such as a field, a card or a main button, takes the fill and the words. A tone written inside is not drawn. Without it they keep the page's colours. The action and scrim washes always do this."
+    },
     "surface?": "scale:surface",
     "round?": "scale:radius"
   },
   "slots": ["items"],
   "children": "free",
   "together": [
+    { "if": "washwords", "needs": "wash", "why": "It takes its colour from the wash, so it does nothing without one." },
+    {
+      "if": "washwords",
+      "refuses": { "wash": "clear" },
+      "why": "A clear wash has no fill, so nothing inside has a fill of its own to be read on."
+    },
     {
       "if": "edge",
       "needs": { "look": ["side", "rail"] },
