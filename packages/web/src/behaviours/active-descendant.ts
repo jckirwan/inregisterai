@@ -24,6 +24,9 @@ const wordsOf = (item: Item): string => (item.control.textContent ?? '').trim();
  * With `stays` the list is a standing part of the window, as in a command menu: the first choice shown is ready while the
  * field has focus, so Enter takes it at once, and Escape inside a dialog is left to the dialog, which closes at once.
  *
+ * With `autoselect`, the combobox pattern's automatic selection: while the person types, the first choice shown is the active
+ * one, so Enter takes it at once. The arrow keys, Home, End and Escape end that until they type again (#375).
+ *
  * Taking a choice puts its words in the field and raises the field's own `change`, as a person finishing typing does. It
  * also raises `take` with the choice's `value`, or its words when it has none, and its `words`. Asking to
  * open or close raises `open`; the composition sets `open`. The list is shown only while `open` and some choice is shown.
@@ -37,6 +40,9 @@ export const behaviour: Behaviour = {
     let field: Typed | null = null;
     let open = false;
     let stays = false;
+    let autoselect = false;
+    /** The person is typing, and has not moved the active choice or put the list away since. */
+    let typing = false;
     let active: HTMLElement | null = null;
 
     const shownItems = (): Item[] => listedIn(context).filter(item => !item.element.hidden);
@@ -51,11 +57,15 @@ export const behaviour: Behaviour = {
       mark();
       active?.scrollIntoView?.({ block: 'nearest' });
     };
-    /** Makes the first choice shown the active one, when the list stays and the field has focus with none active. */
+    /**
+     * Makes the first choice shown the active one, when the field has focus and either the list stays with none active, or the
+     * person is typing words and `autoselect` is on. Then it follows the first one, as choices given later may go above it.
+     */
     const ready = (): void => {
-      if (!stays || field === null || field.ownerDocument.activeElement !== field) return;
+      const first = autoselect && typing && shown();
+      if ((!stays && !first) || field === null || field.ownerDocument.activeElement !== field) return;
       const list = shownItems();
-      if (!list.some(item => item.control === active)) activate(list[0]);
+      if (first ? active !== (list[0]?.control ?? null) : !list.some(item => item.control === active)) activate(list[0]);
     };
     const ask = (wanted: boolean): void => void context.raise('open', { open: wanted });
     const settle = (words: string): void => {
@@ -65,6 +75,7 @@ export const behaviour: Behaviour = {
       field.dispatchEvent(new Event('change', { bubbles: true }));
     };
     const take = (item: Item): void => {
+      typing = false;
       activate(undefined);
       ask(false);
       const words = wordsOf(item);
@@ -77,6 +88,7 @@ export const behaviour: Behaviour = {
       if (field === null) return;
       const list = shownItems();
       const at = list.findIndex(item => item.control === active);
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'Escape', 'Tab'].includes(event.key)) typing = false;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         const down = event.key === 'ArrowDown';
@@ -119,10 +131,12 @@ export const behaviour: Behaviour = {
       }
     };
     const onInput = (): void => {
+      // With the field emptied there are no words for a choice to match.
+      typing = field?.value !== '';
       activate(undefined);
       ask(true);
       // Once the list has been narrowed to what was typed.
-      if (stays) setTimeout(ready);
+      if (stays || autoselect) setTimeout(ready);
     };
     const onClick = (): void => {
       if (field?.value === '' && !shown()) ask(true);
@@ -130,6 +144,7 @@ export const behaviour: Behaviour = {
     const onLeave = (event: Event): void => {
       const to = (event as FocusEvent).relatedTarget;
       if (to instanceof Node && element.contains(to)) return;
+      typing = false;
       activate(undefined);
       // Asked even when the list is not shown, so words shown in its place, such as "nothing found", are put away too (#375).
       ask(false);
@@ -195,6 +210,7 @@ export const behaviour: Behaviour = {
         fieldId = reads['field'];
         open = truth(reads['open']);
         stays = truth(reads['stays']);
+        autoselect = truth(reads['autoselect']);
         dress();
         // A list drawn before it was on the page could not find its field then, so it looks again once it is.
         if (field === null) queueMicrotask(dress);

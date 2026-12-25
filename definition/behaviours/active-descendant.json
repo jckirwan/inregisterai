@@ -1,7 +1,7 @@
 {
   "name": "active-descendant",
   "kind": "behaviour",
-  "purpose": "Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. With stays, for a command menu or a command palette, the list is a standing part of the window: the first choice shown is ready, so Enter takes it at once, and Escape inside a dialog closes the dialog at once. Taking a choice also raises take with its value and its words, so the page acts on the value. Choices held in an option-group are reached like any other.",
+  "purpose": "Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. With stays, for a command menu or a command palette, the list is a standing part of the window: the first choice shown is ready, so Enter takes it at once, and Escape inside a dialog closes the dialog at once. With autoselect, the first choice shown is active while the person types, so Enter takes it. Taking a choice also raises take with its value and its words, so the page acts on the value. Choices held in an option-group are reached like any other.",
   "aliases": ["combobox-pattern", "aria-activedescendant", "listbox-popup", "virtual-focus", "command-menu", "command-palette"],
   "targets": { "web": "../../packages/web/src/behaviours/active-descendant.ts" },
   "attachesTo": ["self"],
@@ -12,6 +12,10 @@
     "stays": {
       "type": "boolean",
       "description": "With true the list is a standing part of the window, as in a command menu: the first choice shown is ready, and Escape is left to a dialog round it."
+    },
+    "autoselect": {
+      "type": "boolean",
+      "description": "With true the first choice shown is active while the person types, so Enter takes it at once. The arrow keys, Home, End and Escape end that until they type again. With no choice shown, Enter still sends the form. Left out, nothing is active until an arrow key."
     }
   },
   "raises": { "open": { "open": "boolean" }, "take": { "value": "string", "words": "string" } },

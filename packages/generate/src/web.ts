@@ -499,6 +499,12 @@ function pageToneRules(tones: Scale | undefined): string[] {
 }
 
 /**
+ * A step read by what a block holds, not by the block: a layer's `inset` stands back the children it places. Said on the block
+ * itself, a layer inside a layer would move by its own inset and not the outer one's (#375).
+ */
+const ON_CHILDREN = new Set(['inset']);
+
+/**
  * One class for each step of each scale, reading the step's brand setting: `.ir-gap-4{gap:var(--space-4)}`.
  * A block names a step and gets the class, so it never holds a value. A step a customer adds gets its class here too.
  */
@@ -514,9 +520,12 @@ export function scaleRules(definition: Definition): string {
         const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', own))}`);
         // One direction of a gap names its class twice, so it beats \`gap\`, whichever rule comes later (#355).
         const named = setting === 'gapinline' || setting === 'gapblock' ? `ir-${setting}-${step}.ir-${setting}-${step}` : `ir-${setting}-${step}`;
-        rules.push(`.${named}{${declarations.join(';')}}`);
+        const held = ON_CHILDREN.has(setting) ? '>*' : '';
+        // Nothing a layer places takes the inset of a layer further out. No weight, so the step classes win.
+        if (held !== '' && step === scale.steps[0]) rules.push(`:where(ir-layer>*){--ir-${setting}:0}`);
+        rules.push(`.${named}${held}{${declarations.join(';')}}`);
         // A setting some card takes per screen (0040) gets a class for each screen size too: `ir:md:ir-padding-6`, from md up.
-        if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.ir\\:${size}\\:ir-${setting}-${step}${named.slice(`ir-${setting}-${step}`.length).replace('.ir-', `.ir\\:${size}\\:ir-`)}{${declarations.join(';')}}`);
+        if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.ir\\:${size}\\:ir-${setting}-${step}${named.slice(`ir-${setting}-${step}`.length).replace('.ir-', `.ir\\:${size}\\:ir-`)}${held}{${declarations.join(';')}}`);
       }
     }
   }

@@ -318,6 +318,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 | `field` | string |  | no | The name of the field on the page. A field-hint or field-error with the same "for" is tied to it. |
 | `value` | string |  | no | The words in the field to start with. New words given later go in the field when they change. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `autoselect` | boolean |  | no | With true the first choice that fits is active while the person types, so Enter takes it without an arrow key, and a screen reader says it. Left out, Enter takes only a choice the arrow keys reached. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |

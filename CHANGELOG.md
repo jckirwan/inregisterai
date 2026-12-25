@@ -18,6 +18,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `radio` with `look: card` takes `padding`, a step of the space scale for the room inside the card. Left out it is step 3, as before (#375).
+- `combobox` takes `autoselect`, and the `active-descendant` behaviour reads it: the first choice that fits is active while the person types, so Enter takes it. Off by default (#375).
 - `stack` takes `shadow`, a step of the brand's shadows. On `stack` and `card`, `shadow` and `round` may change with the screen, such as `none lg:low`, so an inset panel is flat on a phone ([0115](docs/decisions/0115-a-panel-has-a-shadow-and-a-side-column-a-named-width.md), proposed, #375).
 - `card` takes `round`, a step of the brand's corners, for one card (#375).
 - `columns` takes `sidewidth`, a step of the `maxwidth` scale, for its side column, and the proportions `rest:side`, `1:4` and `4:1` (#375).
@@ -25,6 +27,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A `layer` inside a `layer` keeps its own `inset`: the inner one's no longer moves it within the outer one, and left out it takes none from the outer one. The brand stylesheet's `ir-inset-<step>` class now sets what the layer holds (#375).
 - A change to the rows of a `table` no longer has the browser style the whole table again. A block writes its own class only when it says something new. Taking rows out of a table of 300 rows and 20 columns takes from a quarter to two fifths of the time it did (#375).
 - A `stack` that holds only an `avatar` keeps the picture's width in a tight row, so what follows starts after it (#375).
 - A `text` or `rich-text` in a `stack` with `look: quiet` keeps the `leading` and `tone` it names (#375).
