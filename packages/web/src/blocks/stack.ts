@@ -89,8 +89,9 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   quiet: 'ir:[&_p]:leading-normal ir:[&_p]:text-ir-muted',
   // A strip down the side of a page, as the sidebar draws it: the brand's sidebar width with a line down its end. While a part in
   // it is hidden, such as its folded navigation, it is only as wide as what still shows. Side then drops the line; rail keeps it.
+  // A rail is also that narrow while each of its links shows only its icon.
   side: `${SIDE} ir:[&:has(>[hidden])]:border-e-0`,
-  rail: SIDE,
+  rail: `${SIDE} ir:[&:has(ir-link[iconalone=true]):not(:has(ir-link:not([iconalone=true])))]:w-fit`,
   menu: MENU_ROWS,
   options: OPTION_ROWS,
   notices: NOTICES,

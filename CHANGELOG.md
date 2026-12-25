@@ -112,6 +112,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - IR105 on a composition says when the setting belongs to one of its parts, and how to write it (`trigger.icon`, or `reach` in the long form). IR401 to IR403 say a part's look is set on the use, so no copy is needed. The `menu` and `popover` recipes say so too (#375).
 - **`returns` is required on every call** in `contract/calls.json` (IR674). A call without it was accepted, and then failed in the browser. Write `"returns": {}` where the shape is not known.
 - The `avatar` and `button` cards and the blocks guide say how a picture is a button, and `find avatar-button` leads there (#375).
+- A stack with `"look": "rail"` is only as wide as what it holds while every link in it has `iconalone`, as a narrow bar of icons is. Before, only a hidden part narrowed it. A rail with words in a link, or with no link, is the sidebar width as before (#375).
 
 ### Fixed
 

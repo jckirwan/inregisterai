@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Browser, Page } from 'playwright';
 import { chromium } from '../../../tools/browser/playwright.ts';
-import { loadDefinition } from '@inregister/definition';
+import { expandCardComposition, loadDefinition } from '@inregister/definition';
 import { brandStylesheet } from '../../generate/src/web.ts';
 import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 
@@ -43,11 +43,11 @@ afterAll(async () => {
 }, 30_000);
 
 
-async function open(composition: readonly unknown[], extra: Record<string, unknown> = {}, width = 1000): Promise<Page> {
+async function open(composition: readonly unknown[], extra: Record<string, unknown> = {}, width = 1000, cards: readonly unknown[] = []): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 700 } });
   await page.goto(`http://localhost:${server.port}/`);
   await page.waitForFunction(() => Reflect.get(window, 'ready') === true);
-  await page.evaluate(card => (Reflect.get(window, 'mountPage') as (card: unknown) => void)(card), { name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition, ...extra });
+  await page.evaluate(([card, added]) => (Reflect.get(window, 'mountPage') as (card: unknown, added: unknown) => void)(card, added), [{ name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition, ...extra }, cards] as const);
   await page.waitForTimeout(100);
   return page;
 }
@@ -72,6 +72,54 @@ describe('columns in a proportion', () => {
   test('side:rest holds the first column at the sidebar width', async () => {
     const page = await open(columns({ proportions: 'side:rest' }), {}, 1000);
     expect((await box(page, 'ir-columns > ir-text')).width).toBe(256);
+    await page.close();
+  });
+});
+
+const link = (label: string, props: Record<string, unknown> = {}, text: Record<string, unknown> = {}) => use('link', { to: `/${label}`, ...props }, { label, ...text });
+/** A side bar beside the page's words, which is how it is narrow or wide. */
+const beside = (side: unknown) => [use('row', { narrow: 'keep', grow: 'last' }, {}, { items: [side, words('main')] })];
+
+describe('a rail', () => {
+  const stack = (look: string, items: unknown[]) => use('stack', { look }, {}, { items });
+  const alone = [link('a', { icon: 'menu', iconalone: true }), link('b', { icon: 'menu', iconalone: true })];
+  for (const [name, side, narrow] of [
+    ['a rail of links that show only icons', stack('rail', alone), true],
+    ['a rail of links with words', stack('rail', [link('a', { icon: 'menu' })]), false],
+    ['a rail with one link that shows its words', stack('rail', [...alone, link('c')]), false],
+    ['a side of links that show only icons', stack('side', alone), false],
+  ] as const) {
+    test(`${name} is ${narrow ? 'as wide as them' : 'the sidebar width'}`, async () => {
+      const page = await open(beside(side));
+      const width = (await box(page, 'ir-stack')).width;
+      if (narrow) expect(width).toBeLessThan(80);
+      else expect(width).toBe(256);
+      await page.close();
+    });
+  }
+
+  test('a look and an icon bound to state narrow it, and widen it again', async () => {
+    const bound = { '@local.folded': 'or', else: false };
+    const card = expandCardComposition({
+      name: 'folding', level: 'block', kind: 'composition', purpose: 't',
+      local: { folded: { shape: 'boolean', start: false, purpose: 't' } },
+      composition: [
+        { row: { narrow: 'keep', children: [
+          { stack: { look: { '@local.folded': 'match', to: true, then: 'rail', else: 'side' }, children: [{ link: { to: '/a', label: 'a', icon: 'menu', iconalone: bound } }] } },
+          { button: { label: 'Fold', 'on press': { set: { 'local.folded': { '@local.folded': 'not' } } } } },
+        ] } },
+      ],
+    } as never, definition.entries);
+    const page = await open([use('folding')], {}, 1000, [card]);
+    const widths: number[] = [];
+    for (let press = 0; press < 3; press += 1) {
+      widths.push((await box(page, 'ir-stack')).width);
+      await page.click('ir-button button');
+      await page.waitForTimeout(50);
+    }
+    expect(widths[0]).toBe(256);
+    expect(widths[1]).toBeLessThan(80);
+    expect(widths[2]).toBe(256);
     await page.close();
   });
 });
