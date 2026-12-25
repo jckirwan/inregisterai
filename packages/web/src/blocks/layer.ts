@@ -55,7 +55,9 @@ export class IrLayer extends IrBlock {
       const slot = child.dataset['irSlot'] ?? '';
       const across = this.flag('stretch') && (slot === 'top' || slot === 'bottom');
       const placed = PLACES[slot] ?? PLACES['fill'] ?? '';
-      const classes = `${across ? placed.replace('justify-self-center', 'justify-self-stretch') : placed} ${this.flag('overhang') ? (OVERHANG[slot] ?? '') : ''}`.trim().split(' ');
+      // A picture asked to cover, with no shape of its own, is as tall as the layer when something beside it is taller.
+      const covers = placed === PLACES['fill'] && child.matches('ir-image[fit=cover]:not([ratio],[maxheight])');
+      const classes = `${across ? placed.replace('justify-self-center', 'justify-self-stretch') : placed} ${covers ? 'ir:ir-fill-children' : ''} ${this.flag('overhang') ? (OVERHANG[slot] ?? '') : ''}`.replace(/\s+/g, ' ').trim().split(' ');
       const earlier = (child.dataset['irPlace'] ?? '').split(' ').filter(one => one !== '');
       if (earlier.join(' ') === classes.join(' ')) continue;
       child.classList.remove(...earlier);
