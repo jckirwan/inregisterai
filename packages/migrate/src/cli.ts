@@ -20,6 +20,7 @@ import { bundledRecipes } from './recipes-folder.ts';
 const USAGE = [
   'Usage:',
   '  migrate [--yes] [--allow-dirty] [--swap] [--no-install] [--release-package <tarball>] [--registry <address>] [--out <folder>] [--recipes <folder>]    after npx @inregisterai/scan src',
+  '      connects your settings to the brand. No library component is swapped unless you add --swap: then those with one right answer are, where the site can draw them and has no dark look',
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate swap <project folder> [--recipes <folder>] [--brand <css>] [--write]',
@@ -212,7 +213,7 @@ async function runAll(): Promise<void> {
     ...spread('out', one('--out')),
     yes: on.has('--yes'),
     allowDirty: on.has('--allow-dirty'),
-    swapAnyway: on.has('--swap'),
+    swap: on.has('--swap'),
     noInstall: on.has('--no-install'),
     ...spread('releasePackage', one('--release-package')),
     ...spread('registry', one('--registry')),

@@ -40,6 +40,8 @@ interface Declaration {
   readonly name: string;
   readonly from: number;
   readonly to: number;
+  /** In a rule of the dark look: `.dark`, `[data-theme=dark]`, `prefers-color-scheme: dark`. */
+  readonly dark: boolean;
   /** In `:root`, `html`, `:host` or `@theme`, with no condition around it. */
   readonly ordinary: boolean;
   readonly important: boolean;
@@ -80,7 +82,7 @@ function read(css: string): { declarations: Declaration[]; registered: string[];
   const declarations: Declaration[] = [];
   const registered: string[] = [];
   const order: Order = { statements: [], layeredImport: false, tailwind4: false, tailwind3: false };
-  const open: { state: State; layer: string | undefined; weight: number }[] = [];
+  const open: { state: State; layer: string | undefined; weight: number; dark: boolean }[] = [];
   /** A rule with no `;`: `@layer a, b`, `@tailwind base` or an `@import`. */
   const directive = (at: number): void => {
     const text = blank(css.slice(from, at)).trim();
@@ -121,7 +123,7 @@ function read(css: string): { declarations: Declaration[]; registered: string[];
     }
     const rule = open.at(-1);
     const important = /^\s*!\s*important/i.test(css.slice(last, at).replace(/\/\*[\s\S]*?\*\//g, ''));
-    if (last > first) declarations.push({ name: found, from: first, to: last, ordinary: rule?.state === 'root', important, layer: rule?.layer, weight: rule?.weight ?? 0 });
+    if (last > first) declarations.push({ name: found, from: first, to: last, ordinary: rule?.state === 'root', dark: rule?.dark ?? false, important, layer: rule?.layer, weight: rule?.weight ?? 0 });
   };
   for (let at = 0; at < css.length; at++) {
     const c = css[at]!;
@@ -151,7 +153,8 @@ function read(css: string): { declarations: Declaration[]; registered: string[];
         named !== undefined ? [outer?.layer, named === '' ? `?${at}` : named].filter(one => one !== undefined).join('.') : /^@theme\b/i.test(head) ? (outer?.layer ?? 'theme') : outer?.layer;
       const selectors = head.split(',').map(one => one.trim().toLowerCase());
       const weight = /^@theme\b/i.test(head) || selectors.includes(':root') ? 2 : selectors.includes('html') ? 1 : head.startsWith('@') ? (outer?.weight ?? 0) : 0;
-      open.push({ state: stateOf(prelude, outer?.state ?? 'top'), layer, weight });
+      const dark = (outer?.dark ?? false) || /(?<![a-z])(dark|night)(?![a-z])/i.test(head.replace(/:not\([^()]*\)/g, ''));
+      open.push({ state: stateOf(prelude, outer?.state ?? 'top'), layer, weight, dark });
       from = at + 1;
     } else if (c === ';' || c === '}') {
       end(at);
@@ -307,6 +310,20 @@ export function planConnect(sheets: readonly SheetText[], readers: readonly stri
     return { path: sheet.path, before: sheet.text, after };
   });
   return { edits, connected, added, left: [...left].map(([name, reason]) => ({ name, reason })), declared };
+}
+
+/** Whether the site has a dark look of its own: a setting of the ordinary look that a dark rule sets again. */
+export function hasDarkLook(sheets: readonly string[]): boolean {
+  const ordinary = new Set<string>();
+  const dark = new Set<string>();
+  for (const css of sheets) {
+    if (ours(css)) continue;
+    const found = read(css);
+    // A sheet that cannot be read through counts as dark when it says so, since a swap would be the thing at risk.
+    if (found === undefined && /\bdark\b/i.test(css)) return true;
+    for (const at of found?.declarations ?? []) if (!/^--(tw|site|ir)-/.test(at.name)) (at.dark ? dark : at.ordinary ? ordinary : undefined)?.add(at.name);
+  }
+  return [...dark].some(name => ordinary.has(name));
 }
 
 /** Files whose text may read a setting. */

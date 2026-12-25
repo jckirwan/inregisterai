@@ -1,6 +1,6 @@
 # 0099. Migration connects the brand first, then an AI tool moves the components
 
-**Status:** Proposed, 2026-12-25. Adds to [0097](0097-migration-may-change-a-site-after-one-yes.md), and replaces its part 7 where it says the bridge follows no registry. Issue [#375](https://github.com/jckirwan/inregisterai/issues/375)
+**Status:** Proposed, 2026-12-25. Adds to [0097](0097-migration-may-change-a-site-after-one-yes.md), and replaces its part 7 where it says the bridge follows no registry. Issue [#375](https://github.com/jckirwan/inregisterai/issues/375). Its part 9 changes parts 2 and 4 of 0097: swaps are off unless asked for.
 **Box:** UI config and brand: the registry and its subscription, through the migration tool.
 
 ## Context
@@ -19,6 +19,7 @@ The look is different. Most sites built on shadcn/ui or MUI keep their colours a
 6. **A MUI theme is followed, not rewritten.** One provider wraps the site's own theme and lays over it only the settings whose value has changed since the migration.
 7. **A site follows a registry when it is given one.** `--registry <address>` or one line in the mount folder. Until then it draws from the copied stylesheet.
 8. **Components are the AI tool's work.** `migrate` ends with a work list, screen by screen, with the recipe for each part. The tool works through it with the registry's `find`, `get` and `register`. The check and the scan hold it to the rules.
+9. **Swaps are asked for.** `migrate` connects the brand and swaps no component. `--swap` turns them on, only where the site can draw the element once mounted, and not on a site with a dark look, since a brand is one look. A trial on a running app showed why: in the dark, swapped labels vanished and a field turned white, buttons and switches changed size, and the CSS grew many times over, to move about 1 use in 100. A mount with no atom holds the brand settings and fonts only.
 
 ## Consequences
 

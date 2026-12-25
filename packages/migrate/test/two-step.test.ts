@@ -94,7 +94,7 @@ describe('migrate with no command', () => {
     const root = site(SHADCN);
     const later = new Date(Date.now() + 60_000);
     utimesSync(join(root, PAGE), later, later);
-    const stale = migrate(root);
+    const stale = migrate(root, '--swap');
     expect(stale.code).toBe(2);
     expect(stale.out).toContain('older than the source');
   });
@@ -102,7 +102,7 @@ describe('migrate with no command', () => {
   test('with no terminal it shows a short plan and the diff, and changes nothing', () => {
     const root = site({ ...SHADCN, ...MOUNTED });
     const before = read(root, PAGE);
-    const run = migrate(root);
+    const run = migrate(root, '--swap');
     expect(run.code).toBe(0);
     expect(run.out).toContain('Run again with --yes');
     expect(run.out).toContain('Library components that move to atoms: 1 (1 to ir-button)');
@@ -114,7 +114,7 @@ describe('migrate with no command', () => {
 
   test('with --yes it writes, drafts beside the site, scans again, and a second run has nothing to do', () => {
     const root = site({ ...SHADCN, ...MOUNTED });
-    const run = migrate(root, '--yes');
+    const run = migrate(root, '--swap', '--yes');
     expect(run.out).toContain('1 of 1 fixes confirmed');
     expect(run.code).toBe(0);
     const page = read(root, PAGE);
@@ -133,15 +133,38 @@ describe('migrate with no command', () => {
     expect(existsSync(`${root}-inregister/TODO.md`)).toBe(true);
 
     writeFileSync(`${root}-inregister/TODO.md`, 'mine\n');
-    const again = migrate(root, '--yes');
+    const again = migrate(root, '--swap', '--yes');
     expect(again.code).toBe(0);
     expect(again.out).toContain('Nothing to change.');
     expect(readFileSync(`${root}-inregister/TODO.md`, 'utf8')).toBe('mine\n');
   });
 
-  test('holds a swap back when the site cannot draw the element, unless told', () => {
+  test('swaps no component unless asked, and lists each use with its recipe', () => {
+    const root = site({ ...SHADCN, ...MOUNTED });
+    const run = migrate(root, '--yes');
+    expect(run.code).toBe(0);
+    expect(run.out).toContain('No library component is swapped. --swap moves the ones with one right answer.');
+    expect(read(root, PAGE)).toContain('<Button variant="outline">');
+    const todo = read(root, 'drift-scan/left-to-do.md');
+    expect(todo).toContain('`Button`: use');
+    expect(todo).not.toContain('Held back');
+    expect(todo).not.toContain('Not swapped');
+  });
+
+  test('refuses a swap on a site with a dark look, and says the look does not follow the brand', () => {
+    for (const dark of ['.dark { --primary: #93c5fd; }', "[data-theme='dark'] { --primary: #93c5fd; }", '@media (prefers-color-scheme: dark) { :root { --primary: #93c5fd; } }']) {
+      const root = site({ ...SHADCN, ...MOUNTED, 'src/index.css': `:root {\n  --primary: #1d4ed8;\n}\n${dark}\n` });
+      const run = migrate(root, '--swap', '--yes');
+      expect(run.out).toContain('No library component is swapped: the site has a dark look');
+      expect(run.out).toContain('It does not follow the brand yet');
+      expect(read(root, PAGE)).toContain('<Button variant="outline">');
+      expect(read(root, 'drift-scan/left-to-do.md')).toContain('The dark look');
+    }
+  });
+
+  test('holds a swap back when the site cannot draw the element', () => {
     const root = site(SHADCN);
-    const run = migrate(root, '--yes', '--no-install');
+    const run = migrate(root, '--swap', '--yes', '--no-install');
     expect(run.code).toBe(0);
     expect(run.out).toContain('Held back: 1 use (1 to ir-button)');
     expect(run.out).toContain('You asked for nothing to be installed.');
@@ -149,43 +172,40 @@ describe('migrate with no command', () => {
     expect(read(root, 'src/index.css')).toBe(SHADCN['src/index.css']);
     expect(read(root, PAGE)).toContain('<Button variant="outline">');
     expect(read(root, 'drift-scan/left-to-do.md')).toContain('Held back until then: 1 to `ir-button`');
-    git(root, 'commit', '-qam', 'colour');
-    expect(migrate(root, '--yes', '--swap', '--no-install').code).toBe(0);
-    expect(read(root, PAGE)).toContain('<ir-button emphasis="secondary"');
   });
 
-  test('a swap the site cannot draw yet is said on screen, and no line counts nothing', () => {
+  test('a swap the site cannot draw is said on screen, and no line counts nothing', () => {
     const root = site(SHADCN);
-    const run = migrate(root, '--yes', '--swap', '--no-install', '--allow-dirty');
-    expect(run.out).toContain('empty boxes until the site has the release');
+    const run = migrate(root, '--swap', '--yes', '--no-install', '--allow-dirty');
+    expect(run.out).toContain('Held back: 1 use');
+    expect(run.out).not.toContain('empty boxes until');
     expect(run.out).not.toContain('0 of 0');
     expect(read(root, 'drift-scan/left-to-do.md')).toContain('## Do this in order');
   });
 
-  test('a swap asked for is not called held back when the release cannot be added', () => {
+  test('a swap is held back when the release cannot be added', () => {
     const root = site(SHADCN);
-    const run = migrate(root, '--yes', '--swap', '--allow-dirty', '--release-package', 'file:/nowhere/at-all.tgz');
+    const run = migrate(root, '--swap', '--yes', '--allow-dirty', '--release-package', 'file:/nowhere/at-all.tgz');
     expect(run.out).toContain('The release could not be added');
-    expect(run.out).not.toContain('held back');
-    expect(run.out).toContain('an empty box until the site has the release');
-    expect(read(root, PAGE)).toContain('<ir-button');
+    expect(run.out).toContain('Swaps are held back.');
+    expect(read(root, PAGE)).toContain('<Button variant="outline">');
   });
 
   test('refuses to write over uncommitted work, unless told', () => {
     const root = site({ ...SHADCN, ...MOUNTED });
     writeFileSync(join(root, PAGE), `${read(root, PAGE)}// not committed\n`);
     scan(root);
-    const run = migrate(root, '--yes');
+    const run = migrate(root, '--swap', '--yes');
     expect(run.code).toBe(2);
     expect(run.out).toContain('not committed');
     expect(read(root, PAGE)).toContain('<Button variant="outline">');
-    expect(migrate(root, '--yes', '--allow-dirty').code).toBe(0);
+    expect(migrate(root, '--swap', '--yes', '--allow-dirty').code).toBe(0);
     expect(read(root, PAGE)).toContain('<ir-button emphasis="secondary"');
   });
 
   test('moves a MUI site, and leaves the colours its theme computes with', () => {
     const root = site({ ...MUI, ...MOUNTED });
-    const run = migrate(root, '--yes');
+    const run = migrate(root, '--swap', '--yes');
     expect(run.code).toBe(0);
     expect(read(root, 'src/Order.tsx')).toContain('<ir-button emphasis="primary"');
     expect(read(root, 'src/theme.ts')).toContain("'#7b1fa2'");
@@ -194,7 +214,7 @@ describe('migrate with no command', () => {
   test('asks once in a terminal, and no means no', async () => {
     const root = site({ ...SHADCN, ...MOUNTED });
     const asked: string[] = [];
-    const run = (answer: string) => runGuided({ root, recipes: join(ROOT, 'recipes'), say: () => {}, ask: async question => (asked.push(question), answer) });
+    const run = (answer: string) => runGuided({ root, swap: true, recipes: join(ROOT, 'recipes'), say: () => {}, ask: async question => (asked.push(question), answer) });
     expect(await run('n')).toBe(0);
     expect(read(root, PAGE)).toContain('<Button variant="outline">');
     expect(await run('yes')).toBe(0);
