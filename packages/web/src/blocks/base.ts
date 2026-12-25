@@ -440,7 +440,11 @@ export abstract class IrBlock extends ElementBase {
    * The brand stylesheet has a class for each step at each screen size. Anything that is not steps and screen sizes adds nothing.
    */
   protected perScreen(name: string): string {
-    const parts = (this.getAttribute(name) ?? '').trim().split(/\s+/);
+    const written = this.getAttribute(name);
+    // Nearly every setting of nearly every block is left out or one step, and neither is per screen: there is nothing to split
+    // or to match. A block asks for many settings and a long table has thousands of blocks (issue 362).
+    if (written === null || !/\s/.test(written)) return '';
+    const parts = written.trim().split(/\s+/);
     const [first = '', ...rest] = parts;
     const plain = /^(\d+(?:-\d+)?|[a-z][a-z0-9]*(-[a-z0-9]+)*)$/;
     if (rest.length === 0 || !plain.test(first)) return '';
