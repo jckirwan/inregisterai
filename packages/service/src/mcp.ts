@@ -113,7 +113,7 @@ const changeShape = {
     .describe('Things to take out'),
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
-  brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting'),
+  brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting. The brand "shared" is the shared file. A new name, such as "draft-dark", adds a brand when it is sent with every setting the default brand sets (its --palette- values may be its own)'),
   assets: closed({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
     .optional()
     .describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set". assets.fonts = font entries, each naming its faces by file hash. assets.images = images and logos, each with a variant per brand and alt text or decorative. Their files go in "files" first, in this call or an earlier one'),

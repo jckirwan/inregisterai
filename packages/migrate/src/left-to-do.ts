@@ -299,7 +299,7 @@ export function leftToDoFiles(input: LeftInput): { readonly top: string; readonl
           '',
           'This site has a dark look. It does not follow the brand yet, since a brand is one look. Before a screen moves:',
           '',
-          '1. Register a second brand, such as `draft-dark`, that sets every setting `draft` does, with the site\'s own dark values. The check holds it to the same floors.',
+          '1. Add a second brand with `register`: `{ "brands": { "draft-dark": { "--color-surface": "...", ... } } }`. Send every setting `brands/draft.css` sets, with the site\'s own dark values. Its `--palette-` values may be its own. The registry lists it in `inregister.json` and writes `brands/draft-dark.css`, so edit neither by hand. The check holds it to the same floors.',
           '2. Where the site turns its dark look on, also set `data-brand="draft-dark"` on the `<html>` element, and take it off with it.',
           '3. Look at each moved screen in both looks.',
         ]

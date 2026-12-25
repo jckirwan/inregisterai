@@ -21,6 +21,21 @@ The author never writes `[data-brand="a"]`. `generate` wraps each brand in the r
 
 ## Add a brand
 
+Hand the registry the whole brand in one change. It checks it, adds it to `inregister.json` and writes `brands/<name>.css`:
+
+```json
+{ "brands": { "draft-dark": { "--color-surface": "#111111", "--color-text": "#f5f5f5" } } }
+```
+
+The example is cut short. Send every setting the default brand's file sets, or the change is refused with the names that are missing. Its `--palette-` values may be its own.
+
+- Anyone who may register may add a brand, as with a language. The new brand is held to the same check, floors and all.
+- The name is lowercase letters, digits and hyphens, at most 64 of them. `shared` is the shared file.
+- The door adds up to 64 brands. It cannot take one out: remove its line from `inregister.json` and its file by hand.
+- Its name for people is the same as its id. Change `brandNames` in `inregister.json` to give it another.
+
+Or add it by hand:
+
 1. Copy an existing brand file: `cp definition/brands/a.css definition/brands/d.css`.
 2. Change the values. Keep every setting. Rename or replace the `--palette-` values as you like.
 3. Add the brand to `definition/inregister.json`, with a name people can read:
@@ -48,7 +63,9 @@ Edit the file and run the check. Or hand the registry a change, which checks it 
 { "brands": { "a": { "--palette-blue": "#c2185b" } } }
 ```
 
-A value of `null` removes a setting. The brand name `shared` stands for `brands/shared.css`. A change to a brand the definition does not have is refused.
+A value of `null` removes a setting. The brand name `shared` stands for `brands/shared.css`.
+
+A brand the definition does not have is added by the same call ([Add a brand](#add-a-brand)).
 
 ### Change a setting live, on a page
 
