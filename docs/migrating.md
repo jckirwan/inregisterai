@@ -69,11 +69,13 @@ flowchart LR
 - the commands that connect your tool to the registry of the draft, for Claude Code and for a `.mcp.json`. They are printed, never written into your site;
 - a short prompt to paste into any AI tool;
 - how to write a screen, and what each kind of finding wants;
-- one section for each file: its library parts, one line for each import, with the recipe or atom for each; its findings, one line for each kind; and what done means. Shared pieces, told by their folder, come before screens.
+- one section for each file: its library parts, one line for each import, with the recipe or atom for each; its findings, one line for each kind; and what done means. Shared pieces, the files that two or more others import, come first, with that count.
 
 With the MCP prompt `migrate-screen` the tool gets the steps for one file. `migrate-finding` still does one finding.
 
-A file is done when the scan reports nothing in it, the check has no errors, and it looks the same or better. One thing `register` cannot write is `contract/backend.json`, which says what your backend has. The draft's calls are refused (IR601) until that file lists them, so the tool or you edit it by hand.
+A file is done when the scan reports nothing in it, the check has no errors, and it looks the same or better. One thing `register` cannot write is `contract/backend.json`, which says what your backend has. The draft writes it from the calls it read in your site: each method and path, with `"returns": {}`, which is compared with nothing. It holds no address of a server and no key. Fill in what each call returns and takes, and add a path by hand for a new call (IR601). A call whose address cannot be read is left out, and is on the to-do list.
+
+The draft writes no stub composition for a window, key handling or values held by hand. Each such file is on the draft's to-do list, with the recipe or behaviour to build it from.
 
 ## Start from the rendered site
 

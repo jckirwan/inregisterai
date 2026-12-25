@@ -9,11 +9,10 @@ import { COMMON_NAMES, draftBrand, mapCommonNames, readTokenFiles, stillNeeded, 
 import { connectFiles, withSiteSettings } from './connect.ts';
 import { librarySharedList, matchCards, readLibrary } from './cards.ts';
 import type { CardDraft } from './cards.ts';
-import { composeTodo, draftCompositions } from './compose.ts';
-import type { CompositionDraft } from './compose.ts';
+import { composeTodo } from './compose.ts';
 import { libraryUsesIn, localValuesIn, matchUses, readMatches, stateTodo, swapTodo } from './libraries.ts';
 import { readApi } from './api.ts';
-import { callsJson, callsLeftOut, draftCalls } from './contract.ts';
+import { backendJson, callsJson, callsLeftOut, draftCalls } from './contract.ts';
 import type { CallDraft } from './contract.ts';
 import { draftWords } from './draft.ts';
 import type { FindingsFile } from './findings.ts';
@@ -22,7 +21,7 @@ import { raiseToFloors, readMuiThemes, readThemeSettings } from './mui-theme.ts'
 import { holdToTheCheck, readStarter, starterSettings } from './starter.ts';
 import type { Moved } from './starter.ts';
 import type { Raised, ThemeSetting } from './mui-theme.ts';
-import { callTodo, componentTodo, makeTodo, todoMarkdown } from './todo.ts';
+import { backendTodo, callTodo, componentTodo, makeTodo, todoMarkdown } from './todo.ts';
 import type { TodoItem } from './todo.ts';
 
 export interface DraftOptions {
@@ -78,8 +77,6 @@ export interface DraftResult {
   /** Values the check refused in the draft brand, and what each became. */
   readonly moved: readonly Moved[];
   readonly todo: readonly TodoItem[];
-  /** Compositions drafted from overlays, key handling and local state the scan found. */
-  readonly compositions: readonly CompositionDraft[];
   /** The site's names the brand holds as `--site-*`, those joined to a product setting, and why others were left. */
   readonly connect: { readonly names: readonly string[]; readonly joined: readonly string[]; readonly left: readonly { name: string; reason: string }[] };
 }
@@ -131,7 +128,8 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
 
   // Words. Words the scan cut short are read back in full from the project's source.
   const words = draftWords(file, path => projectLines(project, path));
-  write(join(out, 'words', 'en.json'), json(words.words));
+  // What a formatter shows for a missing value, which a recipe with a list needs (IR208).
+  write(join(out, 'words', 'en.json'), json({ 'format.missing': 'Not known', ...words.words }));
 
   // Blocks: the library's exports, matched against the shared list. No card is written: a card that points at a
   // React component can never pass the check. A match uses the shared block; anything else is a to-do item.
@@ -152,6 +150,8 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   const calls = draftCalls(api.calls, file, readLines);
   const callsNotDrafted = callsLeftOut(file, readLines);
   write(join(out, 'contract', 'calls.json'), json(callsJson(calls)));
+  // What the backend has, as far as the site's own calls say: each method and path, and no shape, which only a person knows.
+  write(join(out, 'contract', 'backend.json'), json(backendJson(calls)));
 
   write(
     join(out, 'inregister.json'),
@@ -168,10 +168,6 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
     }),
   );
   for (const folder of ['compositions', 'pages']) mkdirSync(join(out, folder), { recursive: true });
-  // Compositions and behaviours, never new coded blocks: what the scan saw done by hand, written as cards.
-  const compositions = draftCompositions(file);
-  for (const draft of compositions) write(join(out, 'compositions', `${draft.name}.json`), json(draft.card));
-
   // A whole brand is held to the floors: what the check refuses in it is moved, and said.
   const moved = starter === undefined ? [] : holdToTheCheck(out, starter, own);
 
@@ -184,7 +180,7 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   const problems = check(loadDefinition(out));
   // shadcn/ui and MUI components the site uses, and the recipe that stands in for each. The mapping is the recipes' own matches.
   const swaps = options.recipes === undefined ? [] : matchUses(filesUnder(project, isSource).flatMap(path => libraryUsesIn(relative(project, path), readFileSync(path, 'utf8'))), readMatches(resolve(options.recipes)));
-  const todo = [...makeTodo(problems, file), ...swapTodo(swaps), ...stateTodo(options.recipes === undefined ? [] : filesUnder(project, isSource).flatMap(path => localValuesIn(relative(project, path), readFileSync(path, 'utf8')))), ...composeTodo(compositions, file), ...callTodo(callsNotDrafted), ...api.items, ...componentTodo(cards, file, path => relative(project, path))].sort(
+  const todo = [...makeTodo(problems, file), ...swapTodo(swaps), ...stateTodo(options.recipes === undefined ? [] : filesUnder(project, isSource).flatMap(path => localValuesIn(relative(project, path), readFileSync(path, 'utf8')))), ...composeTodo(file), ...callTodo(callsNotDrafted), ...backendTodo(calls), ...api.items, ...componentTodo(cards, file, path => relative(project, path))].sort(
     (a, b) => b.clears - a.clears || b.where.length - a.where.length || a.code.localeCompare(b.code),
   );
   write(join(out, 'TODO.md'), todoMarkdown(todo));
@@ -208,7 +204,6 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
     callsLeftOut: callsNotDrafted.length,
     swaps: swaps.length,
     todo,
-    compositions,
     connect: { names: connect.connected.map(one => one.name), joined: sited.joined, left: connect.left },
   };
 }
