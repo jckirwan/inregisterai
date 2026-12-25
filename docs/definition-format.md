@@ -554,7 +554,7 @@ A structure never holds a formula. A computed value is a **named helper**: a sma
 The definition holds no code for a helper. Each platform writes its own version, and proves it by running every one of the `cases`: the helper passed `value` with `args` must give `gives`. A helper needs at least one case, and every case must fit `takes` and `returns`. The web's versions are in `packages/web/src/helpers.ts`, and `packages/web/test/helpers.test.ts` runs the cases.
 
 - `value` (optional) is the shape of what the helper is passed. A bind whose value does not fit is refused (IR317), so `count` cannot be passed a yes or no. A case whose `value` is `null` stands for a value left out, which every helper must take.
-- `keepsShape: true` says the helper gives back the shape of its value, such as a list of rows with some kept. The check then reads the bind's shape from its value, so the rows can be set into a local value that holds rows, and not into one that holds keys (IR309).
+- `keepsShape: true` says the helper gives back the shape of its value, such as a list of rows with some kept. The check then reads the bind's shape from its value, so the rows can be set into a local value that holds rows, and not into one that holds keys (IR309). `grid-rows` does the same by the part asked: with `rows` the check reads each row's own shape, so a card may read `@row.title`, and with `keys` it reads a list of words.
 
 #### Operations on lists, numbers and groups
 
