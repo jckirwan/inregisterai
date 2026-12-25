@@ -54,6 +54,15 @@ Step two is two things, in this order ([0099](decisions/0099-migration-connects-
 
 Until the second part is done, the site has a live brand and not yet a design system. An `ir-` tag swapped into an old file is a step, not the end.
 
+To connect the brand, serve the draft from a registry and run `npx @inregisterai/migrate --registry <address>`. See [following only the brand](using-in-a-site.md#following-only-the-brand).
+
+What does not follow the brand:
+
+- colours typed into a screen;
+- a CSS framework's own scales for type and space;
+- a dark look, which keeps its own values;
+- in a Tailwind 3 site that keeps colours as HSL parts, those colours follow their own `--site-*-hsl` setting. A change to `--color-action` does not move them: change that setting too.
+
 ```mermaid
 flowchart LR
   run[migrate] --> brand[Brand from the registry]
@@ -73,7 +82,7 @@ flowchart LR
 
 With the MCP prompt `migrate-screen` the tool gets the steps for one file. `migrate-finding` still does one finding.
 
-A file is done when the scan reports nothing in it, the check has no errors, and it looks the same or better. One thing `register` cannot write is `contract/backend.json`, which says what your backend has. The draft writes it from the calls it read in your site: each method and path, with `"returns": {}`, which is compared with nothing. It holds no address of a server and no key. Fill in what each call returns and takes, and add a path by hand for a new call (IR601). A call whose address cannot be read is left out, and is on the to-do list.
+A file is done when the scan reports nothing in it, the check has no errors, and it looks the same or better. One thing `register` cannot write is `contract/backend.json`, which says what your backend has. The draft writes it from the calls it read in your site: each method and path, with `"returns": {}`, which is compared with nothing and warned about (IR675). It holds no address of a server and no key. Fill in what each call returns and takes, and add a path by hand for a new call (IR601). A call whose address cannot be read is left out, and is on the to-do list.
 
 The draft writes no stub composition for a window, key handling or values held by hand. Each such file is on the draft's to-do list, with the recipe or behaviour to build it from.
 

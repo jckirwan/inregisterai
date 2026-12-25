@@ -214,6 +214,7 @@ const HOW_TO_WRITE = [
   '- A press runs an action, not a call. Register `"owners": { "orders": { "purpose": "...", "actions": { "orders.save": { "purpose": "...", "call": "orders.post" } } } }`, and name it in the page\'s `"activates"`.',
   '- A call needs what it `returns` and `takes`, and `contract/backend.json` in the draft needs the same method and path. The draft lists the calls it read, with no shapes. `register` cannot write that one file: for a new call or a shape, edit it by hand, then restart the server.',
   '- Swap the file over: import the generated `web/blocks.js` and `web/definition.json`, call `useDefinition(definition)` and `definePage()` once, and draw `createElement(\'ir-page\', { page: \'orders-page\', lang: \'en\' })` with its `contract` property set to `createContractLayer(definition.contract)`.',
+  '- The built `definition.json` is only the first view. Then follow the registry, once for the site: `followRegistry(address, { keys: [\'definition\', \'brands\'], onState })`, where `definition` goes to `useDefinition` and the page, and `brands` to a style element. docs/using-in-a-site.md, "Following a registry live", has the code.',
 ];
 
 /** The work list, as the top file and, for a big site, the rest of it. */
@@ -251,12 +252,11 @@ export function leftToDoFiles(input: LeftInput): { readonly top: string; readonl
     '',
     '1. Read what changed with `git diff`, and commit it.',
     '2. Set the site up to draw the `ir-` elements, as below. Until then a swapped element is an empty box.',
-    '3. Connect your AI tool to the registry of the draft, as below, and paste it the prompt.',
-    '4. Have it take one file at a time, from the top: shared pieces first, then screens.',
-    '5. Finish the draft definition: the check must have no errors. Its `TODO.md` lists them. A warning that a word is unused goes when its screen moves.',
-    '6. Serve it from a registry.',
-    '7. In the site, follow it live with `followRegistry`, taking the `brands` key. docs/using-in-a-site.md, "Following a registry live", in the InRegisterAi repository shows how.',
-    '8. Then take out `src/inregister/brands.css` (`inregister/brands.css` with no `src` folder) and the line that imports it. It is a copy, and a change to the definition never reaches it.',
+    '3. Serve the draft definition from a registry (docs/self-hosting.md in the InRegisterAi repository).',
+    '4. Connect the brand to it, before any screen moves: `npx @inregisterai/migrate --registry <address>`. Do not wire this by hand.',
+    '5. Connect your AI tool to the registry, as below, and paste it the prompt.',
+    '6. Have it take one file at a time, from the top: shared pieces first, then screens. The first screen it moves also has the site follow the registry, so later changes to a screen reach it.',
+    '7. Finish the draft definition: the check must have no errors. Its `TODO.md` lists them. A warning that a word is unused goes when its screen moves.',
     '',
     '## For your AI tool',
     '',

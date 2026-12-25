@@ -135,6 +135,8 @@ export function callsJson(calls: readonly CallDraft[]): Record<string, unknown> 
     out[c.name] = {
       purpose: `TODO: say what ${c.method} ${c.path} is for.`,
       backend: { method: c.method, path: c.path },
+      // Every call says what it returns (IR674). `{}` says it is not known yet.
+      returns: {},
       ...(c.takes === undefined ? {} : { takes: c.takes }),
     };
   }

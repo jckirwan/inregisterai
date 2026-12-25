@@ -1,6 +1,6 @@
 # 0099. Migration connects the brand first, then an AI tool moves the components
 
-**Status:** Proposed, 2026-12-25. Adds to [0097](0097-migration-may-change-a-site-after-one-yes.md), and replaces its part 7 where it says the bridge follows no registry. Issue [#375](https://github.com/jckirwan/inregisterai/issues/375)
+**Status:** Proposed, 2026-12-25. Adds to [0097](0097-migration-may-change-a-site-after-one-yes.md), extends its part 3, what may be written in a site, with the edit of the site's own settings file and the swap of its MUI provider, and replaces its part 7 where it says the bridge follows no registry. Issue [#375](https://github.com/jckirwan/inregisterai/issues/375)
 **Box:** UI config and brand: the registry and its subscription, through the migration tool.
 
 ## Context

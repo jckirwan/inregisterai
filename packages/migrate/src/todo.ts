@@ -101,22 +101,6 @@ export function callTodo(left: readonly { finding: FindingRow; reason: string }[
 /** How many places an `api` item shows before it says how many more there are. */
 const API_PLACES = 40;
 
-/** The one thing about the drafted calls only a person knows: what the backend answers and takes. */
-export function backendTodo(calls: readonly { readonly name: string }[]): TodoItem[] {
-  if (calls.length === 0) return [];
-  return [
-    {
-      code: 'backend',
-      severity: 'warning',
-      message: `${calls.length} drafted call${calls.length === 1 ? ' has' : 's have'} no shape yet: ${calls.slice(0, 12).map(call => call.name).join(', ')}${calls.length > 12 ? ` and ${calls.length - 12} more` : ''}.`,
-      fix: 'Before a screen reads one, fill in what it returns and takes, in contract/backend.json from your backend and in contract/calls.json (register can send "calls"). Say what each is for.',
-      where: ['contract/backend.json', 'contract/calls.json'],
-      clears: 0,
-      findings: [],
-    },
-  ];
-}
-
 /** The to-do list as a markdown page. */
 export function todoMarkdown(items: readonly TodoItem[]): string {
   if (items.length === 0) return '# Migration to-do list\n\nThe check has no refusals for this draft.\n';

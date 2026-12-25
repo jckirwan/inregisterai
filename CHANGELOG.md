@@ -10,10 +10,15 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - The MCP prompt `migrate-screen`: the steps to move one file of a migrated site into the definition ([0099](docs/decisions/0099-migration-connects-the-brand-first.md), proposed, #375). `migrate-finding` is as it was.
 - The `dialog` recipe says how to open it from a button.
+- `followBrand(url, { onBrand })` follows a registry's brand and nothing else ([guide](docs/using-in-a-site.md#following-only-the-brand), #375).
+- `register` takes `recipes` by name, each optionally under another name, at most 100 a change (#375).
+- The brand connection: `migrate` has a site's own design settings come from the brand, so its old screens follow it ([0099](docs/decisions/0099-migration-connects-the-brand-first.md), proposed, #375).
+- `migrate --registry <address>` has the site follow that registry's brand (#375).
+- The check refuses a call with no `returns` (IR674), and warns when `contract/backend.json` says `"returns": {}` for an operation a call uses (IR675).
 
 ### Fixed
 
-- A call with no `returns`, as a migration drafts it, no longer makes the check throw once `contract/backend.json` lists its path.
+- A migration draft writes `"returns": {}` on each call, so the client no longer throws on the first answer.
 
 ## 0.15.0 - 2026-12-25
 

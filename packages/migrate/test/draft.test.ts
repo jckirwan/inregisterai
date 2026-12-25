@@ -163,7 +163,7 @@ describe('draftDefinition on a small project', () => {
     expect(result.todo.length).toBeGreaterThan(0);
     const clears = result.todo.map(t => t.clears);
     expect(clears).toEqual([...clears].sort((a, b) => b - a));
-    expect(result.todo.every(t => /^IR\d{3}$/.test(t.code) || t.code === 'component' || t.code === 'api' || t.code === 'backend')).toBe(true);
+    expect(result.todo.every(t => /^IR\d{3}$/.test(t.code) || t.code === 'component' || t.code === 'api')).toBe(true);
     expect(result.todo.find(t => t.code === 'component')?.message).toMatch(/^Gizmo has no block/);
   });
   test('writes no card that cannot pass the check', () => {
@@ -368,7 +368,7 @@ describe('the draft of a site that calls its backend', () => {
     'src/App.tsx': "export const load = () => fetch('/api/orders');\nexport const save = () => fetch('/api/orders', { method: 'POST' });\n",
   });
   const out = join(temp(), 'draft');
-  draftDefinition(
+  const drafted = draftDefinition(
     parseFindings(make([row('hand-written-call', 'src/App.tsx', 'A backend call written by hand with fetch: GET /api/orders.', 1), row('hand-written-call', 'src/App.tsx', 'A backend call written by hand with fetch: POST /api/orders.', 2)])),
     { project, out },
   );
@@ -379,6 +379,14 @@ describe('the draft of a site that calls its backend', () => {
     expect(backend.paths).toEqual({ '/api/orders': { get: { returns: {} }, post: { returns: {} } } });
     expect(backend.todo).toStartWith('TODO');
     expect(errors()).toEqual([]);
+    const held = JSON.parse(readFileSync(join(out, 'contract', 'calls.json'), 'utf8')) as Record<string, { returns: unknown }>;
+    expect(Object.values(held).map(call => call.returns)).toEqual([{}, {}]);
+  });
+
+  test('and says, once for each operation and on the to-do list, what is not compared', () => {
+    const said = check(loadDefinition(out)).filter(p => p.code === 'IR675');
+    expect(said.map(p => p.message.match(/what (\w+ \S+) returns/)?.[1])).toEqual(['GET /api/orders', 'POST /api/orders']);
+    expect(drafted.todo.find(item => item.code === 'IR675')?.where).toHaveLength(2);
   });
 
   test('a call can then say what it returns, with backend.json still unfilled', () => {

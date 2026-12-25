@@ -42,6 +42,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'see-through-page-colour.json': Array(62).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
+  'backend-says-nothing.json': ['IR675'],
+  'call-with-no-returns.json': ['IR674'],
   'wrong-level.json': ['IR103'],
   // Three levels since 0066: an old level name is read as a block, with a warning; a block may not hold itself.
   'old-level-name.json': ['IR177'],

@@ -65,6 +65,13 @@ describe('the work list', () => {
     rmSync(project, { recursive: true, force: true });
   });
 
+  test('has the screens follow the registry, and the brand connected by the command, in that order', () => {
+    const list = leftToDo(input());
+    const order = ['--registry <address>', 'Have it take one file at a time', "keys: ['definition', 'brands']"].map(one => list.indexOf(one));
+    expect(order.every((one, n) => one > (order[n - 1] ?? 0))).toBe(true);
+    expect(list).not.toContain('brands.css` (`inregister/brands.css`');
+  });
+
   test('tells the tool to register a recipe by name', () => expect(leftToDo(input())).toContain('"recipes": ["dialog"'));
 
   test('a big site has a short top file and the rest in a second one', () => {

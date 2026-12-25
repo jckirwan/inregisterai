@@ -524,6 +524,25 @@ For a sample shop of about twenty atoms on two pages, gzipped:
 
 `packages/release/test/fixed-at-build.test.ts` holds both to a budget.
 
+## Following only the brand
+
+A site whose screens are still its own can follow just the brand. `npx @inregisterai/migrate --registry <address>` wires this for a migrated site, so do not write it by hand there.
+
+```js
+import { followBrand } from '@inregister/release/core';
+
+const stop = followBrand('https://registry.example.com', {
+  onBrand: read => console.log(read('--color-action')),
+});
+```
+
+- `onBrand` is the one option. It is called after each change, and at once when a change is already held. `read` gives the resolved value of a setting on the page.
+- Callers of one address share one connection. `stop()` stops, and takes the live look away when the last caller has stopped. On a server it does nothing.
+- The brand's settings sit in the `inregister` cascade layer. A custom property your own CSS declares under the same name wins.
+- A content security policy needs the registry in `connect-src`, as `wss://` (`ws://` for a local one).
+- It needs no inline style: the sheet is a constructed one the document adopts. Only a browser without constructed sheets gets one `<style>` element.
+- The first view is the brand the site was built with, so the site still draws with the registry down.
+
 ## Sign-in and the gateway on a server
 
 A site with sign-in, or with a secret key of its own, mounts the gateway on its own server. A release carries it: `import { createGateway } from '@inregister/release/gateway'` (`web/gateway.js`, or `web/gateway.cjs`, with types). It is Node only and sits in no browser entry, so a token or a visitor's session never reaches a page. The whole guide, and the options it asks for, are in [sign-in and the gateway](sign-in.md#mount-the-gateway-on-your-server).
