@@ -538,6 +538,7 @@ One yes or no.
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `controlplace` | any | `start`, `end` | no | Where the control sits. With end the label comes first and the control is at the end of the whole line, as in a list of settings. A field-hint with the same "for", placed after it, is the line of help under the label. The default is start. |
+| `icon` | string (icon) |  | no | An icon before the words of the label, by name from the brand's icon set, such as a phone beside "Text message". It is hidden from a screen reader, which reads the words. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the box shows, as the box that picks a row of a data grid. It still names the box for a screen reader, and the box keeps its tap size. |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
@@ -1763,6 +1764,7 @@ One choice out of a few. Radios with the same name work as a set. With look card
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `icon` | string (icon) |  | no | An icon before the words of the label, by name from the brand's icon set, such as a phone beside "Text message". It is hidden from a screen reader, which reads the words. |
 | `look` | any | `none`, `card` | no | With card the radio is a card: what is in content sits above the label, the dot is not drawn, and the chosen card has a thicker edge in the picking colour and heavier words, so it does not rest on colour. It is still a radio, read out and moved with the arrow keys. The default is none. |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
@@ -2212,6 +2214,7 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 | `tap` | any | `compact`, `roomy` | no |  |
 | `track` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `controlplace` | any | `start`, `end` | no | Where the control sits. With end the label comes first and the control is at the end of the whole line, as in a list of settings. A field-hint with the same "for", placed after it, is the line of help under the label. The default is start. |
+| `icon` | string (icon) |  | no | An icon before the words of the label, by name from the brand's icon set, such as a phone beside "Text message". It is hidden from a screen reader, which reads the words. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the switch shows, as the switch in a row of a table. It still names the switch for a screen reader, and the switch keeps its tap size. |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 

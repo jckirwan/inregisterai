@@ -38,6 +38,13 @@ const row = (number: number): HTMLElement => {
 };
 
 const cases: Record<string, () => void> = {
+  icons() {
+    document.body.append(
+      make('ir-checkbox', { name: 'a', label: 'Email me', icon: 'check' }),
+      make('ir-radio', { name: 'b', value: '1', label: 'By phone', icon: 'check' }),
+      make('ir-switch', { name: 'c', label: 'Alerts', icon: 'check', controlplace: 'end' }),
+    );
+  },
   listbox() {
     drawn([
       { use: 'listbox-select', props: { field: 'fruit' }, text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: ['apple', 'cherry'].map(option) } },

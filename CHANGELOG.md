@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `checkbox`, `radio` and `switch` take `icon`: a symbol before the words of the label (#375).
 - The `listbox-select` recipe takes `field`: a `field-hint` and a `field-error` for it are read with its button, and an error marks it as not valid (#375).
 - `scroll-box` takes `follow`: it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat does (#375).
 - `table` takes `stickycolumns`, 1 or 2: the first columns stay as it scrolls sideways, with the row's tint and the column heads, and a focused control is scrolled clear of them (#375).

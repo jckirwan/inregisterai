@@ -131,3 +131,19 @@ describe('a listbox-select with a field', () => {
     await page.close();
   });
 });
+
+describe('an icon in the label of a tick', () => {
+  test('stands before the words, is not said, and with the control at the end stays beside the words', async () => {
+    const page = await open('icons');
+    for (const [tag, name] of [['ir-checkbox', 'Email me'], ['ir-radio', 'By phone'], ['ir-switch', 'Alerts']] as const) {
+      const [icon, words] = await page.$eval(tag, element => [element.querySelector('[data-ir-lead]')!, element.querySelector('span:not([data-ir-lead])')!].map(part => part.getBoundingClientRect().toJSON() as DOMRect));
+      expect(icon!.width, tag).toBeGreaterThan(0);
+      expect(words!.left - icon!.right, tag).toBeGreaterThanOrEqual(0);
+      expect(words!.left - icon!.right, tag).toBeLessThan(24);
+      expect(await page.getByRole(tag === 'ir-switch' ? 'switch' : tag === 'ir-radio' ? 'radio' : 'checkbox', { name, exact: true }).count(), tag).toBe(1);
+    }
+    const [words, control] = await page.$eval('ir-switch', element => [element.querySelector('span:not([data-ir-lead])')!, element.querySelector('input')!].map(part => part.getBoundingClientRect().toJSON() as DOMRect));
+    expect(control!.left).toBeGreaterThan(words!.right + 100);
+    await page.close();
+  });
+});

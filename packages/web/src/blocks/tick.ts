@@ -1,5 +1,6 @@
 import { IrBlock } from './base.ts';
 import { markRequired, wireControl } from './field.ts';
+import { drawIcon } from './icons.ts';
 
 /** The room between a box and its words, from the brand's own setting for each kind. Written out whole for the stylesheet builder. */
 const KIND_GAP: Readonly<Record<string, string>> = {
@@ -20,6 +21,9 @@ export abstract class IrTick extends IrBlock {
 
   #input: HTMLInputElement | undefined;
   #words: HTMLSpanElement | undefined;
+  /** The symbol before the words, and the name it was drawn from. */
+  #icon: HTMLElement | undefined;
+  #drawnIcon = '';
   #applied: string | null = null;
   #label: HTMLElement | undefined;
   /** When it last went on, as a count, so a set of radios knows which was on before the one just chosen. */
@@ -31,7 +35,9 @@ export abstract class IrTick extends IrBlock {
   /** What the page put inside the block. A block drawn on a server already holds its own label: what is after its words there is the page's. */
   #given(): ChildNode[] {
     const drawn = [...this.children].find(child => child.localName === 'label' && child.querySelector('input') !== null);
-    return drawn === undefined ? [...this.childNodes] : [...drawn.childNodes].slice(2);
+    if (drawn === undefined) return [...this.childNodes];
+    // After the input, the symbol if it has one, and the words.
+    return [...drawn.childNodes].filter(node => !(node instanceof Element && node.hasAttribute('data-ir-lead'))).slice(2);
   }
 
   /** What the `change` event carries as `value`. */
@@ -120,7 +126,25 @@ export abstract class IrTick extends IrBlock {
     }
     this.#words.textContent = text;
     markRequired(this.#words, input.required);
+    this.#lead(card);
     // A box in a grid's row is named by its words for a screen reader, and shows only the box (issue 229).
-    this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : card ? 'ir:order-last' : '';
+    // With the control at the end, the words keep the symbol beside them and push the control away.
+    this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : card ? 'ir:order-last' : end && this.#icon !== undefined ? 'ir:me-auto' : '';
+  }
+
+  /** The symbol of `icon`, before the words. It is a picture, hidden from a screen reader, so the words alone name the control. */
+  #lead(card: boolean): void {
+    const name = this.getAttribute('icon') ?? '';
+    // A block a server drew already holds its symbol.
+    this.#icon ??= this.#label?.querySelector<HTMLElement>(':scope > [data-ir-lead]') ?? undefined;
+    if (name !== this.#drawnIcon || (name !== '' && this.#icon === undefined)) {
+      this.#icon?.remove();
+      this.#icon = name === '' ? undefined : drawIcon(name);
+      this.#icon?.setAttribute('data-ir-lead', '');
+      this.#drawnIcon = name;
+    }
+    if (this.#icon === undefined) return;
+    this.#icon.classList.toggle('ir:order-last', card);
+    if (this.#icon.nextSibling !== this.#words && this.#words !== undefined) this.#words.before(this.#icon);
   }
 }
