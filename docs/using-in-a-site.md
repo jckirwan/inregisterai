@@ -350,7 +350,7 @@ React keeps what it is good at here: the frame of the app, the store and fetchin
 
 React 19 passes properties to custom elements, so a block can be used as an element in JSX too. React does not draw the blocks.
 
-`generate` writes `web/jsx.d.ts`, worked out from the cards, so `<ir-button label="Save" onpress={...}>` type-checks, with each block's settings, words and events. Include it in the app's `tsconfig.json` (`"include": ["src", "src/inregister/web/jsx.d.ts"]`). A boolean setting is the string `"true"` or `"false"`, because that is what a block reads. An event is `on` plus its name in lower case, the way React 19 listens to a custom element. The file adds to `react`'s own `JSX.IntrinsicElements`, so `react` must be installed.
+`generate` writes `web/jsx.d.ts`, worked out from the cards, so `<ir-button label="Save" onpress={...}>` type-checks, with each block's settings, words and events. Include it in the app's `tsconfig.json` (`"include": ["src", "src/inregister/web/jsx.d.ts"]`). A boolean setting is the string `"true"` or `"false"`, because that is what a block reads. An event is `on` plus its name in lower case, the way React 19 listens to a custom element. The file adds to `react`'s own `JSX.IntrinsicElements`, so `react` must be installed. It works with `@types/react` 17, 18 (18.2.7 or later) and 19: 19 reads `React.JSX`, older types read the global `JSX`, and the file fills both without hiding one behind the other. One limit: on the types of React 17 with `"jsx": "preserve"` or `"react"`, a component's `defaultProps` no longer make its props optional. `"react-jsx"` has no such limit.
 
 ### Jest and other CommonJS tools
 
