@@ -484,7 +484,8 @@
       "--wash-success": "color-mix(in srgb, var(--color-success) 12%, var(--color-surface))",
       "--wash-success-text": "color-mix(in srgb, var(--color-success) 70%, var(--color-text))",
       "--wash-warning": "color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))",
-      "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))"
+      "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))",
+      "--table-head-padding-block": "var(--space-2)"
     },
     "pill": {
       "--wash-action": "var(--color-action)",
@@ -949,7 +950,8 @@
       "--wash-success": "color-mix(in srgb, var(--color-success) 12%, var(--color-surface))",
       "--wash-success-text": "color-mix(in srgb, var(--color-success) 70%, var(--color-text))",
       "--wash-warning": "color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))",
-      "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))"
+      "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))",
+      "--table-head-padding-block": "var(--space-2)"
     },
     "tab-strip": {
       "--wash-action": "var(--color-action)",
@@ -1414,7 +1416,8 @@
       "--wash-success": "color-mix(in srgb, var(--color-success) 12%, var(--color-surface))",
       "--wash-success-text": "color-mix(in srgb, var(--color-success) 70%, var(--color-text))",
       "--wash-warning": "color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))",
-      "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))"
+      "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))",
+      "--table-head-padding-block": "var(--space-2)"
     },
     "modal": {
       "--wash-action": "var(--color-action)",
@@ -1879,7 +1882,8 @@
       "--wash-success": "color-mix(in srgb, var(--color-success) 12%, var(--color-surface))",
       "--wash-success-text": "color-mix(in srgb, var(--color-success) 70%, var(--color-text))",
       "--wash-warning": "color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))",
-      "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))"
+      "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))",
+      "--table-head-padding-block": "var(--space-2)"
     }
   }
 }
