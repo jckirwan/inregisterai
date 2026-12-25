@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- A data colour refused as a shape (IR505) now says what to do instead: a darker step, or for a pale label a `wash` with an edge (#375).
 - Words over a picture: `wash: scrim` on a `stack` placed over a picture in a `layer`, with `--wash-scrim-color`, `--wash-scrim-strength` and `--wash-scrim-text`, held readable over a pure white and a pure black picture ([0107](docs/decisions/0107-words-over-a-picture-go-on-a-scrim.md), proposed). `find` answers "scrim", "overlay on image", "text over image" and "hero image" (#375).
 - `file-field` takes `drawn: button`, with the words in `button` and an `emphasis`: a button that opens the file chooser, the chosen file's name after it (#375).
 - `stack` takes `round`. A stack with `wash`, `round` and `padding`, in a row, is a chat bubble as wide as its words (#375).

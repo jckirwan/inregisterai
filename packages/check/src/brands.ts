@@ -356,6 +356,9 @@ function checkPointers(id: string, tokens: Tokens, shared: Tokens, out: Problem[
   }
 }
 
+/** A colour of the data palette, without its words colour. */
+const DATA_COLOUR = /^--data-\d+$/;
+
 /** The floor as this brand draws it: a setting left unset gives way to the one it follows, or the floor does not apply. */
 function drawnFloor(floor: Floor, tokens: Tokens, shared: Tokens): Floor | undefined {
   const name = (setting: string): string | undefined => (resolveToken(setting, tokens, shared) === 'initial' ? ownValue(floor.unset, setting) : setting);
@@ -402,7 +405,9 @@ function checkFloor(id: string, tokens: Tokens, shared: Tokens, asked: Floor, ou
     'IR505',
     `In brand "${id}", "${floor.text}" (${text}) on "${floor.on}" (${surface}) has a contrast of ${measured.toFixed(2)}. The least allowed is ${floor.min}. ${floor.why}`,
     where,
-    `Pick a darker or lighter colour for one of the two, until the contrast is at least ${floor.min}.`,
+    DATA_COLOUR.test(floor.text) && floor.on === '--color-surface'
+      ? `Make "${floor.text}" a darker step of the same colour (a lighter one on a dark page), until the contrast is at least ${floor.min}. An outline does not stand in: a chart may draw no other mark. Keep a pale colour for a label whose words carry it, as a "wash" (held only to its words) with "outline": "strong".`
+      : `Pick a darker or lighter colour for one of the two, until the contrast is at least ${floor.min}.`,
   );
   // Two floors may come to the same pair once a brand gives a part its own fill, and one pair is said once.
   if (!out.some(one => one.where === failed.where && one.message === failed.message)) out.push(failed);
