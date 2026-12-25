@@ -153,3 +153,9 @@ describe('a framed icon', () => {
     await page.close();
   });
 });
+
+test('a side column that stays is not pushed down by a bar in the next of its columns', async () => {
+  const page = await open(`<ir-columns proportions="side:rest" split="md">${SIDE}<ir-stack><ir-bar id="bar"><ir-text text="Title"></ir-text></ir-bar>${MAIN}</ir-stack></ir-columns>`);
+  expect(await box(page, '#side')).toMatchObject({ y: 0, height: 600 });
+  await page.close();
+});
