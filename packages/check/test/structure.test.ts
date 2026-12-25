@@ -339,6 +339,17 @@ describe('IR143 and IR304: a handle names a part, once in its composition, and a
     expect(problem?.fix).toBe('Use one of "handle.size", or put "handle": "sise" on the part it means.');
   });
 
+  test('IR304 a composition that closes a drawer it does not hold is told to raise an event, and that passes', () => {
+    const child = (ref: unknown) => ({ name: 'nav-list', level: 'block' as const, events: { chosen: {} }, text: { label: { required: true } }, composition: [raw({ use: 'button', text: { label: { $bind: 'text.label' } }, on: { press: ref } })] });
+    const refused = checkWith(d => addComposite(d, child({ close: 'menu' })));
+    expect(refused.find(found => found.code === 'IR304')?.fix).toContain('raise an event of "nav-list" instead');
+    const fine = checkWith(d => {
+      addComposite(d, child({ raise: 'chosen' }));
+      addPage(d, [raw({ use: 'drawer', handle: 'menu', text: { title: word, closelabel: word }, slots: { body: [raw({ use: 'nav-list', text: { label: word }, on: { chosen: { close: 'menu' } } })] } })]);
+    });
+    expect(codes(fine)).toEqual([]);
+  });
+
   test('IR304 a handle in another composition is not reached, and a pointer must name one handle', () => {
     const problems = checkWith(d => {
       addComposite(d, { name: 'size-picker', level: 'block', composition: [select('size', 'size')] });

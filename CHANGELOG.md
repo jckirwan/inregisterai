@@ -58,6 +58,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- The refusal for closing a parent's drawer from a child composition (IR304) says to raise an event and close it where the child is placed, and `find` and the docs say the same (#375).
 - A link inside a drawer or a dialog goes where it says. Closing the drawer no longer steps back over the link's move, a link closes the drawer or menu it is in, and Back then returns one page (#375).
 - A part shown by `when` or `each` that goes while it holds focus no longer stops the page with a `removeChild` error, and the rest of the press runs. Focus moves to what comes next, or else what came before, not to the top of the page (#375).
 - An alert, and an icon or card with a tone, draws success and warning in `--color-success` and `--color-warning`, where it drew the action and ink colours. An icon and an avatar keep their size in a narrow row, where they were squeezed (#375).
