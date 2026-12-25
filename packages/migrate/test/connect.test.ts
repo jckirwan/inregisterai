@@ -246,6 +246,21 @@ describe('the registry address', () => {
       expect(() => registryAddress(bad)).toThrow('--registry');
   });
 
+  test('the command takes every option its help names', () => {
+    const cli = join(ROOT, 'packages', 'migrate', 'src', 'cli.ts');
+    const root = join(folder, 'options');
+    mkdirSync(root, { recursive: true });
+    const run = (args: readonly string[]): string => {
+      const { stdout, stderr } = Bun.spawnSync([process.execPath, cli, ...args], { cwd: root });
+      return `${stdout}${stderr}`;
+    };
+    const usage = run(['--help']).split('\n').find(line => line.includes('[--yes]')) ?? '';
+    const options = [...usage.matchAll(/\[(--[a-z-]+)( <[a-z]+>)?\]/g)];
+    expect(options.length).toBeGreaterThan(6);
+    // Nothing was scanned here, so the run ends there, and not at the options.
+    expect(run(options.flatMap(([, name, value]) => [name!, ...(value === undefined ? [] : [name === '--registry' ? 'https://registry.example.com' : join(folder, 'elsewhere')])]))).not.toMatch(/Unknown option|Usage/);
+  });
+
   test('the mount follows it, in the browser only', async () => {
     const mount: Mount = { folder: 'src/inregister', framework: 'vite', typescript: true, byHand: [], atoms: [], again: false, registry: 'https://registry.example.com' };
     const text = mountFiles(mount).get('mount.ts')!;

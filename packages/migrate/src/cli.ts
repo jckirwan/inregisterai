@@ -193,7 +193,7 @@ async function runAll(): Promise<void> {
     console.log(USAGE);
     return;
   }
-  const unknown = [...positional, ...[...values.keys()].filter(name => name !== '--out' && name !== '--recipes' && name !== '--release-package')];
+  const unknown = [...positional, ...[...values.keys()].filter(name => name !== '--out' && name !== '--recipes' && name !== '--release-package' && name !== '--registry')];
   if (unknown.length > 0) fail(`Unknown option ${unknown[0]}.\n${USAGE}`);
   const recipes = one('--recipes') ?? bundledRecipes();
   if (recipes === undefined) fail('No recipes were found with this package. Give them with --recipes.');
