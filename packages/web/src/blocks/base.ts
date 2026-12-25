@@ -306,7 +306,8 @@ export abstract class IrBlock extends ElementBase {
         if (step !== '') control.classList.add(`ir-density-${step}`);
       }
     }
-    if (!own.disabled) return;
+    // Every button of a table has a density and none of them is disabled: with nothing to take off either, that is all.
+    if (!own.disabled || (!off && !this.#guarded && this.querySelector('[data-ir-disabled], :scope > [data-ir-reason]') === null)) return;
     // Listened for from the first time it is disabled: a long table has hundreds of buttons that never are.
     if (off && !this.#guarded) {
       this.#guarded = true;
