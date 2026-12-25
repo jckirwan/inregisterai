@@ -176,6 +176,37 @@ describe('followBrand', () => {
     await page.close();
   });
 
+  test('a MUI theme takes only what changed since the migration, in its light scheme', async () => {
+    // What the brand said at migration is what the registry says first: nothing to lay over.
+    first = sheet('#ff0000');
+    const { page, errors } = await open('?bare');
+    await page.evaluate(url => {
+      const w = window as any;
+      w.laid = [];
+      w.followMuiBrand(url, { '--site-mui-palette-primary-main': '#ff0000', '--site-mui-shape-borderRadius': '8px' }, (theme: any, over: any) => ({ ...theme, over }), (lay: unknown) => w.laid.push(lay));
+    }, `http://localhost:${fake.port}`);
+    const marked = (colour: string): string => sheet(colour).replace(/\n:where\(:root, :host\) \{/, `\n:root { --site-mui-palette-primary-main: ${colour}; --site-mui-shape-borderRadius: 8px; }$&`);
+    send(marked('#ff0000'));
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(() => (window as any).laid.length)).toBe(0);
+    send(marked('oklch(0.6 0.2 140)'));
+    await page.waitForFunction(() => (window as any).laid.length === 1);
+    const out = await page.evaluate(() => {
+      const [lay] = (window as any).laid;
+      const augmentColor = ({ color }: any) => ({ main: color.main, light: 'L', dark: 'D', contrastText: 'C' });
+      const palette = { mode: 'light', primary: { main: '#ff0000' }, augmentColor };
+      const plain = lay({ palette });
+      const schemes = lay({ palette, colorSchemes: { light: { palette }, dark: { palette: { primary: { main: '#00f' } } } } });
+      return [plain.over.palette.primary.dark, plain.over.palette.primary.main.startsWith('rgba('), schemes.colorSchemes.light.palette.primary.dark, schemes.colorSchemes.dark.palette.primary.main, lay({ palette: { ...palette, mode: 'dark' } }).over ?? null];
+    });
+    expect(out).toEqual(['D', true, 'D', '#00f', null]);
+    send(marked('#ff0000'));
+    await page.waitForFunction(() => (window as any).laid.length === 2);
+    expect(await page.evaluate(() => (window as any).laid[1])).toBeNull();
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
   test('a change accepted by a real registry reaches the page', async () => {
     // Inside the repository, so the cards' code still reaches the product.
     mkdirSync(join(ROOT, 'generated'), { recursive: true });

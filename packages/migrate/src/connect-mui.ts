@@ -3,7 +3,9 @@
  * site's theme and lays over it only what the brand has changed since the migration. Nothing here writes a file.
  */
 import { dirname, relative } from 'node:path';
-import { THEME_PATHS } from './mui-theme.ts';
+import { PLAIN_COLOUR, PLAIN_FONT, px, THEME_PATHS } from './mui-theme.ts';
+import type { MuiTheme } from './mui-theme.ts';
+import { parseColour } from '../../definition/src/measure.ts';
 import { codeOf, importsOf, lineAt } from './source.ts';
 
 export const PROVIDER = 'InRegisterAiThemeProvider';
@@ -114,9 +116,7 @@ export function planMuiConnect(files: readonly SourceFile[], options: ConnectOpt
     return found === undefined ? undefined : { why: `${found.file} ${why}` };
   };
   const early =
-    refused(/(?<![\w$])(Experimental_)?CssVarsProvider(?![\w$])/, 'uses CssVarsProvider. A CSS variables theme is not one this lays a brand over.') ??
-    refused(/(?<![\w$])(experimental_)?extendTheme(?![\w$])/, 'makes a CSS variables theme with extendTheme, which this does not lay a brand over.') ??
-    refused(/(?<![\w$.])(cssVariables|colorSchemes)\s*:/, 'gives its theme cssVariables or colorSchemes, which this does not lay a brand over.') ??
+    refused(/(?<![\w$])(Experimental_)?CssVarsProvider(?![\w$])/, 'uses CssVarsProvider, the older way to give a CSS variables theme, which this does not swap.') ??
     refused(/^[ \t]*export\s+(\*|\{[^}]*(?<![\w$])ThemeProvider(?![\w$])[^}]*\})\s*from\s*['"]@mui\/material/m, "passes MUI's ThemeProvider on under the site's own module, so where it is used is not certain.") ??
     refused(/<[A-Za-z_$][\w$]*\.ThemeProvider(?![\w$])/, 'names ThemeProvider through a namespace, not by a plain import.');
   if (early !== undefined) return early;
@@ -170,8 +170,46 @@ export function defaultSettings(brandCss: string): Map<string, string> {
   return new Map([...raw].flatMap(([name, value]) => (follow(value, 0) === undefined ? [] : [[name, follow(value, 0)!] as const])));
 }
 
+/** How the brand names a theme value it can follow: the theme path is in the name. */
+export const MUI_PREFIX = '--site-mui-';
+
+export interface MuiSiteSetting {
+  /** Such as `--site-mui-palette-primary-main`. */
+  readonly name: string;
+  /** What the site's theme says, as a brand may hold it. */
+  readonly value: string;
+  /** The product setting with the same meaning, to join to when its value is the same. */
+  readonly sameAs?: string;
+}
+
+/**
+ * The paths a brand can follow: each palette group's `main` (its shades are worked out from it), the text, background and
+ * divider colours, the corner, the font and the body size.
+ */
+const FOLLOWED = /^(palette\.(\w+\.main|(text|background)\.\w+|divider)|shape\.borderRadius|typography\.(fontFamily|fontSize))$/;
+
+/** One `--site-mui-*` setting for each value of the site's themes the brand can follow. A dark theme is left out. */
+export function muiSiteSettings(themes: readonly MuiTheme[]): MuiSiteSetting[] {
+  const out = new Map<string, MuiSiteSetting>();
+  for (const theme of themes) {
+    if (theme.values.get('palette.mode') === 'dark') continue;
+    for (const [path, value] of theme.values) {
+      if (!FOLLOWED.test(path) || /Channel$/.test(path)) continue;
+      let written: string | undefined;
+      if (path.startsWith('palette.')) written = typeof value === 'string' && PLAIN_COLOUR.test(value) && parseColour(value) !== undefined ? value.trim() : undefined;
+      else if (path === 'typography.fontFamily') written = typeof value === 'string' && PLAIN_FONT.test(value) ? value.trim() : undefined;
+      else if (typeof value === 'number' && (path === 'shape.borderRadius' ? value >= 0 : value > 0)) written = px(value);
+      if (written === undefined) continue;
+      const name = `${MUI_PREFIX}${path.replaceAll('.', '-')}`;
+      const sameAs = THEME_PATHS.find(([of]) => of === path)?.[1];
+      out.set(name, { name, value: written, ...(sameAs === undefined ? {} : { sameAs }) });
+    }
+  }
+  return [...out.values()];
+}
+
 export interface ProviderOptions {
-  /** The brand stylesheet as it is at migration, the one copied into the mount folder. */
+  /** The brand stylesheet as it is at migration, the one copied into the mount folder. It holds the `--site-mui-*` settings. */
   readonly brandCss: string;
   readonly typescript: boolean;
   readonly next?: boolean;
@@ -179,139 +217,30 @@ export interface ProviderOptions {
   readonly registry?: string;
 }
 
-/** The wrapper's file for the mount folder, by name. */
+/** The wrapper's file for the mount folder, by name. What it does with a brand is the release's `./mui` entry. */
 export function providerFiles(options: ProviderOptions): Map<string, string> {
-  const settings = defaultSettings(options.brandCss);
-  const rows = THEME_PATHS.flatMap(([path, setting, kind]) => {
-    const value = settings.get(setting.replace(/^--font-/, '--ir-font-'));
-    return value === undefined ? [] : [`  [${[path, setting, kind, value].map(one => JSON.stringify(one)).join(', ')}],`];
-  });
+  const rows = [...defaultSettings(options.brandCss)].filter(([name]) => name.startsWith(MUI_PREFIX)).map(([name, value]) => `  ${JSON.stringify(name)}: ${JSON.stringify(value)},`);
   const t = (type: string): string => (options.typescript ? type : '');
   const text = `// Written by @inregisterai/migrate. MUI's ThemeProvider, following your brand. Your theme stays as you wrote it: only a
 // setting that changed in the registry since the migration is laid over it.
-${options.typescript ? '/* eslint-disable @typescript-eslint/no-explicit-any */\n' : ''}${options.next === true ? "'use client';\n" : ''}
+${options.next === true ? "'use client';\n" : ''}
 import { createTheme, ThemeProvider } from '@mui/material/styles';
-import { createElement, useEffect, useMemo, useState } from 'react';
+import { followMuiBrand } from '@inregister/release/mui';
+${t("import type { LayTheme } from '@inregister/release/mui';\n")}import { createElement, useEffect, useMemo, useState } from 'react';
 ${t("import type { ComponentProps } from 'react';\n")}
 // The registry to follow. Empty: your theme as it is.
 const REGISTRY${t(': string')} = ${JSON.stringify(options.registry ?? '')};
 
-// Theme path, brand setting, kind, and what the brand said at migration.
-const AT_MIGRATION${t(': readonly (readonly [string, string, string, string])[]')} = [
+// What the brand said at migration, for each value of your theme it can follow.
+const AT_MIGRATION = {
 ${rows.join('\n')}
-];
-
-${t('type Changed = Record<string, any>;\n')}const NONE${t(': Changed')} = {};
-
-// A colour as MUI can read it: #rrggbb or rgba(). The browser works out the rest, such as color-mix or oklch.
-function colour(text${t(': string')})${t(': string | undefined')} {
-  const paint = document.createElement('canvas').getContext('2d');
-  if (!paint) return undefined;
-  // From two starting colours, a value the browser refuses gives two answers.
-  const [first, second] = ['#000000', '#ffffff'].map(start => {
-    paint.fillStyle = start;
-    paint.fillStyle = text;
-    return String(paint.fillStyle);
-  });
-  if (first !== second) return undefined;
-  if (/^(#|rgb)/.test(first${t('!')})) return first;
-  paint.fillRect(0, 0, 1, 1);
-  const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
-  return \`rgba(\${r}, \${g}, \${b}, \${Math.round((a${t('!')} / 255) * 1000) / 1000})\`;
-}
-
-function usable(kind${t(': string')}, value${t(': string | undefined')})${t(': string | number | undefined')} {
-  const text = value?.trim();
-  if (!text) return undefined;
-  if (kind === 'colour') return colour(text);
-  if (kind === 'font') return /^[\\w\\s,'"-]+$/.test(text) ? text : undefined;
-  const length = /^(\\d*\\.?\\d+)(px|rem)?$/.exec(text);
-  if (!length || (!length[2] && Number(length[1]) !== 0)) return undefined;
-  const size = Number(length[1]) * (length[2] === 'rem' ? 16 : 1);
-  return kind === 'size' && size === 0 ? undefined : size;
-}
-
-function changesIn(read${t(': (setting: string) => string | undefined')})${t(': Changed')} {
-  const changed${t(': Changed')} = {};
-  for (const [path, setting, kind, was] of AT_MIGRATION) {
-    const now = usable(kind, read(setting));
-    const before = usable(kind, was);
-    if (now !== undefined && before !== undefined && now !== before) changed[path] = now;
-  }
-  return changed;
-}
-
-// The text styles again, with the new font where they used the theme's, and sizes in step with the body size.
-function retype(type${t(': any')}, family${t(': string | undefined')}, size${t(': number | undefined')})${t(': any')} {
-  const ratio = size === undefined ? 1 : size / (type.fontSize || 14);
-  const walk = (node${t(': any')})${t(': any')} =>
-    Object.fromEntries(
-      Object.entries(node).map(([key, value]${t(': [string, any]')}) => {
-        if (key === 'fontFamily' && family !== undefined && value === type.fontFamily) return [key, family];
-        const rem = key === 'fontSize' && typeof value === 'string' ? /^([\\d.]+)rem$/.exec(value) : null;
-        if (rem) return [key, \`\${Number(rem[1]) * ratio}rem\`];
-        return [key, value && typeof value === 'object' && !Array.isArray(value) ? walk(value) : value];
-      }),
-    );
-  const out = walk(type);
-  if (size !== undefined) {
-    out.fontSize = size;
-    out.pxToRem = (px${t(': number')}) => type.pxToRem(px * ratio);
-  }
-  return out;
-}
-
-function lay(theme${t(': any')}, changed${t(': Changed')})${t(': any')} {
-  const paths = Object.keys(changed);
-  // A dark theme keeps its own look, since a brand is one look. So does a theme that is not a whole MUI theme.
-  if (!paths.length || !theme?.palette?.augmentColor || theme.palette.mode === 'dark' || theme.vars) return theme;
-  try {
-    const over${t(': any')} = { palette: {} };
-    for (const path of paths) {
-      const value = changed[path];
-      const [group, key = '', part] = path.split('.');
-      // light, dark and contrastText are worked out again from the new main colour.
-      if (part === 'main') over.palette[key] = theme.palette.augmentColor({ color: { main: value }, name: key });
-      else if (group === 'palette' && part) over.palette[key] = { ...over.palette[key], [part]: value };
-      else if (group === 'palette') over.palette[key] = value;
-      else if (group === 'shape') over.shape = { [key]: value };
-    }
-    const family = changed['typography.fontFamily'];
-    const size = changed['typography.fontSize'];
-    if (family !== undefined || size !== undefined) over.typography = retype(theme.typography, family, size);
-    return createTheme(theme, over);
-  } catch (problem) {
-    console.warn('InRegisterAi: the brand could not be laid over the theme.', problem);
-    return theme;
-  }
-}
+};
 
 export function ${PROVIDER}({ theme, ...props }${t(': ComponentProps<typeof ThemeProvider>')}) {
-  const [changed, setChanged] = useState(NONE);
-  useEffect(() => {
-    if (!REGISTRY) return undefined;
-    let stop${t(': (() => void) | undefined')};
-    let gone = false;
-    // The release's core needs a browser, so it is loaded here and never on a server.
-    void import('@inregister/release/core').then(({ followBrand }) => {
-      if (gone) return;
-      stop = followBrand(REGISTRY, {
-        onBrand: read => {
-          const next = changesIn(read);
-          setChanged(was => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
-        },
-      });
-    });
-    return () => {
-      gone = true;
-      stop?.();
-    };
-  }, []);
-  const laid${t(': any')} = useMemo(() => {
-    if (changed === NONE || !Object.keys(changed).length) return theme;
-    return typeof theme === 'function' ? (outer${t(': any')}) => lay((theme${t(' as any')})(outer), changed) : lay(theme, changed);
-  }, [theme, changed]);
-  return createElement(ThemeProvider, { ...props, theme: laid }${t(' as any')});
+  const [lay, setLay] = useState${t('<LayTheme | null>')}(null);
+  useEffect(() => (REGISTRY ? followMuiBrand(REGISTRY, AT_MIGRATION, createTheme, next => setLay(() => next)) : undefined), []);
+  const laid = useMemo(() => (lay ? lay(theme) : theme), [theme, lay]);
+  return createElement(ThemeProvider, { ...props, theme: laid }${t(' as ComponentProps<typeof ThemeProvider>')});
 }
 `;
   return new Map([[`${PROVIDER}.${options.typescript ? 'ts' : 'js'}`, text]]);

@@ -58,7 +58,7 @@ describe('a release as a site receives it', () => {
   test('names a CommonJS file, a module file and the types of each for the package', () => {
     type Condition = { types: string; default: string };
     const pack = JSON.parse(readFileSync(join(out, 'release', 'package.json'), 'utf8')) as { exports: Record<string, { import: Condition; require: Condition }> };
-    for (const entry of ['.', './core', './server', './react']) {
+    for (const entry of ['.', './core', './server', './react', './mui']) {
       for (const kind of ['import', 'require'] as const) {
         for (const field of ['types', 'default'] as const) expect(existsSync(join(out, 'release', pack.exports[entry]?.[kind][field] ?? 'missing'))).toBe(true);
       }
