@@ -123,3 +123,14 @@ describe('a rail', () => {
     await page.close();
   });
 });
+
+describe('a button of a set width in a bar', () => {
+  test('one that opens a box is as wide as its maxwidth step, which the brand sets', async () => {
+    const search = use('button', { expands: true, maxwidth: 'regular', align: 'start' }, { label: 'Search' });
+    const page = await open([use('bar', {}, {}, { body: [use('row', {}, {}, { items: [search] })] })]);
+    expect((await box(page, 'ir-button button')).width).toBe(320);
+    await page.addStyleTag({ content: '[data-brand]{--max-width-regular:16rem}' });
+    expect((await box(page, 'ir-button button')).width).toBe(256);
+    await page.close();
+  });
+});

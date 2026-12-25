@@ -113,6 +113,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **`returns` is required on every call** in `contract/calls.json` (IR674). A call without it was accepted, and then failed in the browser. Write `"returns": {}` where the shape is not known.
 - The `avatar` and `button` cards and the blocks guide say how a picture is a button, and `find avatar-button` leads there (#375).
 - A stack with `"look": "rail"` is only as wide as what it holds while every link in it has `iconalone`, as a narrow bar of icons is. Before, only a hidden part narrowed it. A rail with words in a link, or with no link, is the sidebar width as before (#375).
+- `find` leads a search button of a set width to `button`: one that opens a box, given `maxwidth`, is that wide, and the brand sets each step, such as `--max-width-regular: 16rem` for 256px. Nothing new was needed (#375).
 
 ### Fixed
 
