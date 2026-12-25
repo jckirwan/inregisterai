@@ -18,6 +18,17 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `card` takes `round`, a step of the brand's corners, for one card (#375).
 - `columns` takes `sidewidth`, a step of the `maxwidth` scale, for its side column, and the proportions `rest:side`, `1:4` and `4:1` (#375).
 - `paddingstart` and `paddingend` on `stack`, `row`, `card` and `region` may change with the screen, such as `1 lg:0` (#375).
+
+### Fixed
+
+- A change to the rows of a `table` no longer has the browser style the whole table again. A block writes its own class only when it says something new. Taking rows out of a table of 300 rows and 20 columns takes from a quarter to two fifths of the time it did (#375).
+- A `stack` that holds only an `avatar` keeps the picture's width in a tight row, so what follows starts after it (#375).
+- A `text` or `rich-text` in a `stack` with `look: quiet` keeps the `leading` and `tone` it names (#375).
+
+## Unreleased
+
+### Added
+
 - `--inverse-nav-current-mark`: the mark down the current item of a side navigation on the dark surface. Unset, it is the words' colour, as before. It must be seen (3) on the item's fill; with `transparent` the fill must be seen (3) on the panel (IR505) ([0114](docs/decisions/0114-the-current-item-of-a-dark-side-has-a-mark-of-its-own.md)) (#375).
 - `--side-item-gap`: the room between the icon and the words of a link in a side navigation (`region` with `look: side`). The default is step 2 of the space scale, as before (#375).
 - `--side-link-text` and `--inverse-side-link-text`: the colour of the links of a side navigation at rest, apart from the muted words, on a light and on a dark side. The check holds each at 4.5. Unset, a link takes the words' colour, as before (#375).

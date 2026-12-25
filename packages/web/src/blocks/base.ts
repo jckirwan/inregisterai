@@ -558,9 +558,12 @@ export abstract class IrBlock extends ElementBase {
 
   /** Sets the block's own utility classes, leaving any class the page author added. */
   protected paint(classes: string): void {
-    this.classList.remove(...this.#painted);
-    this.#painted = classes.split(' ').filter(name => name !== '');
-    this.classList.add(...this.#painted);
+    const next = classes.split(' ').filter(name => name !== '');
+    const gone = this.#painted.filter(name => !next.includes(name));
+    this.#painted = next;
+    // Only what changed is written. A class taken off and put back has the browser style everything inside the block anew.
+    if (gone.length > 0) this.classList.remove(...gone);
+    if (next.some(name => !this.classList.contains(name))) this.classList.add(...next);
   }
 
   /**
