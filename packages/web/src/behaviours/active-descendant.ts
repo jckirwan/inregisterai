@@ -1,5 +1,5 @@
 import { nextId } from '../blocks/ids.ts';
-import { partAt, setAttr, truth, type Behaviour, type Item } from './behaviour.ts';
+import { listedIn, partAt, setAttr, truth, type Behaviour, type Item } from './behaviour.ts';
 
 /** A control that holds typed words. */
 type Typed = HTMLInputElement | HTMLTextAreaElement;
@@ -21,7 +21,11 @@ const wordsOf = (item: Item): string => (item.control.textContent ?? '').trim();
  * a second Escape clears the field. Tab, and focus leaving for anything outside the list, close it and keep what was typed.
  * Typing, or a press on an empty field, asks to open it. A press on a choice takes it, and never takes focus from the field.
  *
- * Taking a choice puts its words in the field and raises the field's own `change`, as a person finishing typing does. Asking to
+ * With `stays` the list is a standing part of the window, as in a command menu: the first choice shown is ready while the
+ * field has focus, so Enter takes it at once, and Escape inside a dialog is left to the dialog, which closes at once.
+ *
+ * Taking a choice puts its words in the field and raises the field's own `change`, as a person finishing typing does. It
+ * also raises `take` with the choice's `value`, or its words when it has none, and its `words`. Asking to
  * open or close raises `open`; the composition sets `open`. The list is shown only while `open` and some choice is shown.
  * The field is found again at each update and at each key, so a list drawn before it was on the page finds it once it is (#199).
  */
@@ -32,19 +36,26 @@ export const behaviour: Behaviour = {
     let fieldId: unknown;
     let field: Typed | null = null;
     let open = false;
+    let stays = false;
     let active: HTMLElement | null = null;
 
-    const shownItems = (): Item[] => context.items().filter(item => !item.element.hidden);
+    const shownItems = (): Item[] => listedIn(context).filter(item => !item.element.hidden);
     const shown = (): boolean => !element.hidden;
 
     const mark = (): void => {
-      for (const item of context.items()) setAttr(item.control, 'aria-selected', String(item.control === active));
+      for (const item of listedIn(context)) setAttr(item.control, 'aria-selected', String(item.control === active));
       if (field !== null) setAttr(field, 'aria-activedescendant', active?.id || undefined);
     };
     const activate = (item: Item | undefined): void => {
       active = item?.control ?? null;
       mark();
       active?.scrollIntoView?.({ block: 'nearest' });
+    };
+    /** Makes the first choice shown the active one, when the list stays and the field has focus with none active. */
+    const ready = (): void => {
+      if (!stays || field === null || field.ownerDocument.activeElement !== field) return;
+      const list = shownItems();
+      if (!list.some(item => item.control === active)) activate(list[0]);
     };
     const ask = (wanted: boolean): void => void context.raise('open', { open: wanted });
     const settle = (words: string): void => {
@@ -56,7 +67,9 @@ export const behaviour: Behaviour = {
     const take = (item: Item): void => {
       activate(undefined);
       ask(false);
-      settle(wordsOf(item));
+      const words = wordsOf(item);
+      settle(words);
+      context.raise('take', { value: item.element.getAttribute('value') ?? words, words });
     };
 
     const onKey = (pressed: Event): void => {
@@ -73,15 +86,25 @@ export const behaviour: Behaviour = {
         else activate(list[(at + (down ? 1 : -1) + list.length) % list.length]);
       } else if (event.key === 'Home' || event.key === 'End') {
         // The caret moves in the field, as in any field, and no choice is active.
-        activate(undefined);
+        if (!stays) activate(undefined);
       } else if (event.key === 'Enter') {
-        const item = list[at];
+        const item = list[at] ?? (stays ? list[0] : undefined);
         if (shown() && item !== undefined) {
           event.preventDefault();
           take(item);
         }
       } else if (event.key === 'Escape') {
-        if (shown()) {
+        // A list that stays is part of the window round it, so Escape there is the window's.
+        const around = stays ? field.closest('dialog[open]') : null;
+        if (around !== null) {
+          // A search field spends Escape on clearing itself, so the dialog is asked to close as the browser would ask it.
+          if (field.type === 'search' && field.value !== '') {
+            event.preventDefault();
+            if (around.dispatchEvent(new Event('cancel', { cancelable: true }))) (around as HTMLDialogElement).close();
+          }
+          return;
+        }
+        if (shown() && !stays) {
           event.preventDefault();
           activate(undefined);
           ask(false);
@@ -98,6 +121,8 @@ export const behaviour: Behaviour = {
     const onInput = (): void => {
       activate(undefined);
       ask(true);
+      // Once the list has been narrowed to what was typed.
+      if (stays) setTimeout(ready);
     };
     const onClick = (): void => {
       if (field?.value === '' && !shown()) ask(true);
@@ -114,7 +139,7 @@ export const behaviour: Behaviour = {
       if (event.target !== element) event.preventDefault();
     };
     const onPress = (event: Event): void => {
-      const item = context.items().find(one => event.target instanceof Node && one.element.contains(event.target));
+      const item = listedIn(context).find(one => event.target instanceof Node && one.element.contains(event.target));
       if (item !== undefined && !item.element.hidden) take(item);
     };
     element.addEventListener('pointerdown', onDown);
@@ -130,6 +155,7 @@ export const behaviour: Behaviour = {
         field.removeEventListener('input', onInput);
         field.removeEventListener('click', onClick);
         field.removeEventListener('focusout', onLeave);
+        field.removeEventListener('focus', ready);
       }
       field = now;
       if (field === null) return;
@@ -137,13 +163,14 @@ export const behaviour: Behaviour = {
       field.addEventListener('input', onInput);
       field.addEventListener('click', onClick);
       field.addEventListener('focusout', onLeave);
+      field.addEventListener('focus', ready);
     };
 
     const dress = (): void => {
       follow();
       const control = context.control();
       setAttr(control, 'role', 'listbox');
-      for (const item of context.items()) {
+      for (const item of listedIn(context)) {
         setAttr(item.control, 'role', 'option');
         if (item.control.id === '') item.control.id = nextId('ir-choice');
       }
@@ -159,12 +186,14 @@ export const behaviour: Behaviour = {
         setAttr(field, 'autocomplete', 'off');
       }
       mark();
+      ready();
     };
 
     return {
       update(reads) {
         fieldId = reads['field'];
         open = truth(reads['open']);
+        stays = truth(reads['stays']);
         dress();
         // A list drawn before it was on the page could not find its field then, so it looks again once it is.
         if (field === null) queueMicrotask(dress);
@@ -178,6 +207,7 @@ export const behaviour: Behaviour = {
           field.removeEventListener('input', onInput);
           field.removeEventListener('click', onClick);
           field.removeEventListener('focusout', onLeave);
+          field.removeEventListener('focus', ready);
           for (const name of ['role', 'aria-autocomplete', 'aria-controls', 'aria-expanded', 'aria-activedescendant']) setAttr(field, name, undefined);
         }
         field = null;

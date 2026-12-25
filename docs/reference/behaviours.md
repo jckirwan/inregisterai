@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 33 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 34 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -10,7 +10,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 
 | Name | Purpose |
 |---|---|
-| [active-descendant](#active-descendant) | Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. |
+| [active-descendant](#active-descendant) | Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. With stays, for a command menu or a command palette, the list is a standing part of the window: the first choice shown is ready, so Enter takes it at once, and Escape inside a dialog closes the dialog at once. Taking a choice also raises take with its value and its words, so the page acts on the value. Choices held in an option-group are reached like any other. |
 | [anchor-position](#anchor-position) | Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It can be as wide as the part. It follows the part as the page scrolls or the screen changes size. While placed it sits in the browser's top layer, so nothing on the page clips it or draws over it. When it opens beside a button that opens it, such as a menu button, and any of that button is out of sight, the page scrolls by the least that brings it in, without animation; a button in view does not move. |
 | [dialog-role](#dialog-role) | Makes the atom a dialog that does not hold the page, such as the panel a popover opens, so a screen reader says what it is and what names it. It is named by the button that opens it, and focus may rest on it when it holds nothing to press. It moves no focus itself: put focus-restore with into beside it. |
 | [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. |
@@ -46,9 +46,9 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 
 ## active-descendant
 
-Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown.
+Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. With stays, for a command menu or a command palette, the list is a standing part of the window: the first choice shown is ready, so Enter takes it at once, and Escape inside a dialog closes the dialog at once. Taking a choice also raises take with its value and its words, so the page acts on the value. Choices held in an option-group are reached like any other.
 
-- **Other names:** `combobox-pattern`, `aria-activedescendant`, `listbox-popup`, `virtual-focus`
+- **Other names:** `combobox-pattern`, `aria-activedescendant`, `listbox-popup`, `virtual-focus`, `command-menu`, `command-palette`
 - **Defined in:** `definition/behaviours/active-descendant.json`
 - **Sits on:** an atom whose control is `self`
 - **Works over:** the blocks in its atom's slots, each known by its key
@@ -61,12 +61,14 @@ Makes the atom the list of choices of a field you type in, as the combobox patte
 |---|---|---|---|
 | `field` | handle | yes | The field you type in, as @handle.name. Its control keeps focus, and names the active choice. |
 | `open` | boolean | yes | Whether the list is asked to be shown. |
+| `stays` | boolean | no | With true the list is a standing part of the window, as in a command menu: the first choice shown is ready, and Escape is left to a dialog round it. |
 
 **Raises**
 
 | Event | Carries |
 |---|---|
 | `open` | { open: boolean } |
+| `take` | { value: string, words: string } |
 
 **ARIA it keeps true**
 

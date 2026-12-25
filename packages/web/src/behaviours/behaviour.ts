@@ -130,6 +130,23 @@ export function partAt(from: Element, id: unknown): HTMLElement | null {
   return found instanceof HTMLElement ? found : null;
 }
 
+/**
+ * The choices of a list: the atom's items, with a named group of options (`ir-option-group`) opened into the options inside
+ * it, so a list in groups is filtered and moved through like one that is not.
+ */
+export function listedIn(context: BehaviourContext): readonly Item[] {
+  const open = (item: Item): readonly Item[] =>
+    item.element.localName === 'ir-option-group'
+      ? [...item.element.children].flatMap((one, index) => (one instanceof HTMLElement ? open({ element: one, control: context.controlOf(one), key: `${item.key}.${index + 1}` }) : []))
+      : [item];
+  return context.items().flatMap(open);
+}
+
+/** The groups among a list's items, the outer ones after the ones inside them. */
+export function groupsOf(context: BehaviourContext): readonly HTMLElement[] {
+  return context.items().flatMap(item => (item.element.localName === 'ir-option-group' ? [...item.element.querySelectorAll<HTMLElement>('ir-option-group')].reverse().concat(item.element) : []));
+}
+
 /** Controls a person can move to by their tag, whatever role a behaviour gave them. */
 const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
 

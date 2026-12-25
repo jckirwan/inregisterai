@@ -1,16 +1,20 @@
 {
   "name": "active-descendant",
   "kind": "behaviour",
-  "purpose": "Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown.",
-  "aliases": ["combobox-pattern", "aria-activedescendant", "listbox-popup", "virtual-focus"],
+  "purpose": "Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. With stays, for a command menu or a command palette, the list is a standing part of the window: the first choice shown is ready, so Enter takes it at once, and Escape inside a dialog closes the dialog at once. Taking a choice also raises take with its value and its words, so the page acts on the value. Choices held in an option-group are reached like any other.",
+  "aliases": ["combobox-pattern", "aria-activedescendant", "listbox-popup", "virtual-focus", "command-menu", "command-palette"],
   "targets": { "web": "../../packages/web/src/behaviours/active-descendant.ts" },
   "attachesTo": ["self"],
   "items": true,
   "reads": {
     "field": { "type": "handle", "required": true, "description": "The field you type in, as @handle.name. Its control keeps focus, and names the active choice." },
-    "open": { "type": "boolean", "required": true, "description": "Whether the list is asked to be shown." }
+    "open": { "type": "boolean", "required": true, "description": "Whether the list is asked to be shown." },
+    "stays": {
+      "type": "boolean",
+      "description": "With true the list is a standing part of the window, as in a command menu: the first choice shown is ready, and Escape is left to a dialog round it."
+    }
   },
-  "raises": { "open": { "open": "boolean" } },
+  "raises": { "open": { "open": "boolean" }, "take": { "value": "string", "words": "string" } },
   "aria": {
     "control": ["role", "hidden"],
     "items": ["role", "id", "aria-selected"],

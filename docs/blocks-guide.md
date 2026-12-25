@@ -442,6 +442,21 @@ Give the `combobox` recipe `empty`, such as "No language found". It shows under 
                 "empty": "#prefs.noLanguage", "children": [{ "option": { "value": "en", "label": "#prefs.english" } }] } }
 ```
 
+### A command menu
+
+No new block: a `text-field`, and a `stack` of `option` blocks with `filter` and `active-descendant`, in a `dialog`. With `stays`, the first match is ready for Enter and Escape closes the dialog at once. `on take` gives the option's `value`, not only its words. Options may stand in `option-group` blocks.
+
+```json
+{ "stack": { "gap": 2, "children": [
+  { "text-field": { "name": "command", "label": "#search.label", "handle": "field",
+                    "behaviours": [{ "live-value": {} }], "on value": { "set": { "local.typed": "@event.value" } } } },
+  { "stack": { "look": "menu", "gap": 0, "handle": "list",
+    "behaviours": [{ "filter": { "typed": "@local.typed" } }, { "active-descendant": { "field": "@handle.field", "open": true, "stays": true } }],
+    "on take": { "raise": { "pick": { "value": "@event.value" } } },
+    "children": [{ "option-group": { "label": "#search.places", "options": [{ "option": { "value": "/tasks", "label": "#search.tasks" } }] } }] } }
+] } }
+```
+
 ### A side column of a set width
 
 `columns` with `proportions: "side:rest"` holds the first block at the brand's `--sidebar-width`, such as `20rem`, and gives the second the rest. Below the `split` screen size they are one column, the side one first.
