@@ -1,5 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { AFLOAT } from './floats.ts';
+import { CUT, CutWords } from './cut-words.ts';
 import { nextId } from './ids.ts';
 import { arrange } from '../render/arrange.ts';
 
@@ -69,11 +70,6 @@ const STAYS_HEAD = 'ir:z-11';
 /** A control past the columns that stay is scrolled clear of them when it takes focus (WCAG 2.4.11). */
 const CLEAR_SIDE = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-inline-start:var(--ir-table-cols,0px)]';
 
-/** A cell whose words are cut at the width of its column (0118). */
-const CUT = 'ir:ir-cut';
-/** What a press on a cut cell is for already, so it does not also show the cell's words. */
-const PRESSABLE = 'a, button, input, select, textarea, label, summary';
-
 /** While the table fits, the page scrolls it: the box clips nothing, so the heads stop under the page's bar. */
 const PAGE_BOX = 'ir:overflow-visible ir:w-full ir:[contain:inline-size]';
 /** The least width at which `pagescroll` lets the page scroll both ways: under it the box scrolls, so the page reflows (1.4.10). */
@@ -112,9 +108,9 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * the row's tint on them. Where they would take more than two thirds of the box, only as many stay as leave room to scroll.
  * In `widths`, `fit` is a column as narrow as what is in it, such as one of tick boxes, and `rest` one with no width of its own.
  * `cut` lists the columns, counted from 1, whose text and links are one line that ends in an ellipsis, so a long name does not
- * widen the column. The full words are a step away for everyone (0118): they show while the cell or anything in it has focus,
- * in every cut cell while the box that scrolls has the keyboard's focus, and in the one cell a person presses. A screen
- * reader always reads them in full, and paper shows them.
+ * widen the column. The full words show in a note over the page, so no row moves (0118, `cut-words.ts`): when a mouse rests on
+ * the cell, when the keyboard is on it or on a control in it, and when a finger touches the words. On a touch screen a link is
+ * not cut, since a touch follows it. A screen reader always reads the words in full, and paper shows them.
  * With `nowrap` the words in a cell stay on one line and the table scrolls sideways instead.
  * `numeric` lists the columns (counted from 1, such as `2 3`) whose numbers sit at the end of the cell. Their digits are drawn as the brand's `--table-numbers` says: all one width, so they line up, unless it sets another.
  * The number of headers is the number of columns. A row that is short is filled out with empty cells.
@@ -361,16 +357,6 @@ export class IrTable extends IrBlock {
     } else if (this.#marked.delete(cell)) cell.removeAttribute('aria-sort');
   }
 
-  /** Shows the words of a cut cell in full when it is pressed, and cuts them again at the next press (0118). */
-  #unfold(event: Event): void {
-    const pressed = event.target;
-    if (!(pressed instanceof Element) || pressed.closest(PRESSABLE) !== null) return;
-    // A press that ends a selection of words is not asking for more of them.
-    if (this.ownerDocument.getSelection()?.isCollapsed === false) return;
-    const cell = pressed.closest('td, th');
-    if (cell?.classList.contains(CUT)) cell.toggleAttribute('data-ir-whole');
-  }
-
   /** The box that scrolls is a Tab stop, unless what it holds is a grid, whose cells the arrows reach one by one. */
   #stop(box: HTMLElement, table: HTMLElement): void {
     if (table.getAttribute('role') === 'grid') box.removeAttribute('tabindex');
@@ -387,7 +373,6 @@ export class IrTable extends IrBlock {
     if (box === null || table === undefined || table === null) return;
     this.#box = box;
     this.#table = table;
-    table.addEventListener('click', event => this.#unfold(event));
     this.#title = table.caption ?? undefined;
     this.#own = (table.caption?.id ?? '').replace(/-caption$/, '') || nextId('ir-table');
     this.#header = table.tHead ?? undefined;
@@ -398,7 +383,15 @@ export class IrTable extends IrBlock {
     if (typeof MutationObserver !== 'undefined') new MutationObserver(() => this.#stop(box, table)).observe(table, { attributes: true, attributeFilter: ['role'] });
   }
 
+  /** What shows the full words of a cut cell, made at the first use of `cut`. */
+  #words: CutWords | undefined;
+
+  disconnectedCallback(): void {
+    this.#words?.show(undefined);
+  }
+
   protected override update(): void {
+    if (this.hasAttribute('cut')) this.#words ??= new CutWords(this);
     this.paint('ir:block ir:min-w-0');
     this.#take();
     const caption = this.getAttribute('caption') ?? '';
@@ -427,7 +420,6 @@ export class IrTable extends IrBlock {
     if (table === undefined) {
       table = document.createElement('table');
       this.#table = table;
-      table.addEventListener('click', event => this.#unfold(event));
       // A behaviour may make the table a grid (grid-cells). Then a person moves cell by cell with the arrows and the view follows
       // focus, so the box that scrolls is no Tab stop of its own: one stop for the grid, as the grid pattern asks (issue 229).
       const made = table;

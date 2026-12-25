@@ -2,7 +2,7 @@
   "name": "timeline",
   "level": "block",
   "kind": "composition",
-  "purpose": "What happened, in order, down a line: each item a marker with a line to the next, its words, and a time and a note where it has them. The line runs between two markers and never after the last. A marker is the brand's symbol for the item's tone and a screen reader skips it, so say in the words what the tone means, such as Failed. It is made of a bare list, a row for each item, and a divider that runs down. For a marker of your own, such as an avatar, or other parts, such as a card, copy its row into a list of your own.",
+  "purpose": "What happened, in order, down a line: each item a marker with a line to the next, its words, and a time and a note where it has them. The line runs between two markers and never after the last. A marker is the brand's symbol for the item's tone, and a screen reader hears the tone as a word before the item's own words, so it never rests on colour. It is made of a bare list, a row for each item, and a divider that runs down. For a marker of your own, such as an avatar, or other parts, such as a card, copy its row into a list of your own.",
   "aliases": ["activity-feed", "history", "event-list", "timeline-connector", "audit-trail", "vertical-steps"],
   "props": {
     "entries": {
@@ -12,13 +12,14 @@
         "properties": {
           "key": { "type": "string" },
           "tone": { "enum": ["info", "success", "warning", "danger"] },
+          "toneword": { "type": "string" },
           "title": { "type": "string" },
           "date": { "type": "string" },
           "note": { "type": "string" }
         },
-        "required": ["key", "tone", "title"]
+        "required": ["key", "tone", "toneword", "title"]
       },
-      "description": "What happened, in the order it is drawn, each with a key, a tone and its words. The tone picks the marker: the brand's symbol for it, in its colour. Date is the moment in the standard form, such as 2026-12-07T09:30:00Z, written as the page's language writes it. Note is a longer line under the words."
+      "description": "What happened, in the order it is drawn, each with a key, a tone, the tone in a word and its words. The tone picks the marker: the brand's symbol for it, in its colour. Toneword is what a screen reader hears for the marker, such as Failed, from content in the page's language. Date is the moment in the standard form, such as 2026-12-07T09:30:00Z, written as the page's language writes it. Note is a longer line under the words."
     },
     "show?": { "enum": ["date", "time", "both"], "description": "What is written of each date. The default is date." }
   },
@@ -42,7 +43,7 @@
                     "align": "center",
                     "gap": 1,
                     "children": [
-                      { "icon": { "tone": "@item.tone" } },
+                      { "icon": { "tone": "@item.tone", "label": "@item.toneword" } },
                       {
                         "divider": {
                           "direction": "down",

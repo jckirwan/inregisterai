@@ -16,7 +16,7 @@ test('nothing is said on the console', () => {
 
 describe('the timeline (#375)', () => {
   test('is a list whose items each have a marker, and a line to the next but not after the last', () => {
-    expect(seen.timeline).toEqual({ role: 'list', items: ['listitem', 'listitem', 'listitem'], lines: [1, 1, 0], symbols: [1, 1, 1], words: [3, 1, 1] });
+    expect(seen.timeline).toEqual({ role: 'list', items: ['listitem', 'listitem', 'listitem'], lines: [1, 1, 0], said: ['Done', 'Failed', 'Note'], symbols: [1, 1, 1], words: [3, 1, 1] });
   });
 });
 

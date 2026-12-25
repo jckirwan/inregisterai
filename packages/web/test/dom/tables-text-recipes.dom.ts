@@ -39,9 +39,9 @@ const line = await draw([
     use: 'timeline',
     props: {
       entries: [
-        { key: 'a', tone: 'success', title: 'Paid', date: '2026-12-07', note: 'By card.' },
-        { key: 'b', tone: 'danger', title: 'Refused' },
-        { key: 'c', tone: 'info', title: 'Sent' },
+        { key: 'a', tone: 'success', toneword: 'Done', title: 'Paid', date: '2026-12-07', note: 'By card.' },
+        { key: 'b', tone: 'danger', toneword: 'Failed', title: 'Refused' },
+        { key: 'c', tone: 'info', toneword: 'Note', title: 'Sent' },
       ],
     },
   },
@@ -51,6 +51,7 @@ const timeline = {
   role: list.getAttribute('role'),
   items: [...list.children].map(item => item.getAttribute('role')),
   lines: [...list.children].map(item => item.querySelectorAll('ir-divider hr[aria-hidden=true]').length),
+  said: [...list.children].map(item => item.querySelector('ir-icon [role=img]')?.getAttribute('aria-label')),
   symbols: [...list.children].map(item => item.querySelectorAll('ir-icon [data-ir-icon]').length),
   words: [...list.children].map(item => [...item.querySelectorAll('p, time')].map(one => one.textContent?.trim() ?? '').filter(one => one !== '').length),
 };
