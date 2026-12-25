@@ -1,6 +1,6 @@
 # 0122. Back to top is a behaviour and a recipe
 
-**Status:** Proposed, 2026-12-26. Built, in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
+**Status:** Accepted, 2026-12-26. Built, in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
 **Box:** Components: the behaviour registry; the block registry.
 
 ## Context
