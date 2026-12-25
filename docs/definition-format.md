@@ -110,6 +110,8 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `{ "[key]": "number" }` | A map: any names, each with this shape. Fields named beside it are allowed too. In the long form it is `{ "type": "object", "values": { "type": "number" } }`. A bare `"object"` still means an object with no fields |
 | `"rich-text"`, `"picture"` | A named shape: a tree the product fixes, read exactly as if it were spelled out. See [named shapes](#named-shapes) |
 
+A field may be called `type`, `items` or `required`: `{ "type": "string", "name": "string" }` is two fields, because `name` is no key of the long form. When every key is one the long form has, such as `type` alone or `type` beside `description`, it is read as the long form. Write `"type!"` to say it is a field.
+
 `generate` also writes `registry/card.schema.json`, a JSON Schema for a card in the shorthand, so an editor can check and complete a card as you type.
 
 ### Named shapes

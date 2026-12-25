@@ -26,6 +26,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A shape with a field called `type` beside other fields is read as fields, so a helper that takes `type` is no longer said to take nothing (#375).
 - A migration draft writes `"returns": {}` on each call, so the client no longer throws on the first answer.
 
 ## 0.15.0 - 2026-12-25
