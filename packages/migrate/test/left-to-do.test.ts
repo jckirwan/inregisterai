@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { join, resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import type { FindingRow } from '../src/findings.ts';
-import { leftToDo, leftToDoFiles, TOP_FILES } from '../src/left-to-do.ts';
+import { importCounts, leftToDo, leftToDoFiles, TOP_FILES } from '../src/left-to-do.ts';
 import type { LeftInput } from '../src/left-to-do.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
@@ -40,13 +42,30 @@ describe('the work list', () => {
     expect(list).not.toContain('`TableBody`');
   });
 
-  test('shared pieces come first, then the screens with the most to do', () => {
-    const findings = [words('src/pages/a.tsx', 1, 'A'), words('src/pages/b.tsx', 1, 'B'), words('src/pages/b.tsx', 2, 'C'), words('src/components/Header.tsx', 1, 'D')];
-    const list = leftToDo(input({ findings: { folder: 'src', findings } }));
-    const at = ['## src/components/Header.tsx', '## src/pages/b.tsx', '## src/pages/a.tsx'].map(head => list.indexOf(head));
+  test('a shared piece is one that files import, whatever its folder, and comes first with the count', () => {
+    const project = mkdtempSync(join(tmpdir(), 'migrate-imports-'));
+    const put = (file: string, text: string): void => {
+      mkdirSync(dirname(join(project, file)), { recursive: true });
+      writeFileSync(join(project, file), text);
+    };
+    put('tsconfig.json', JSON.stringify({ compilerOptions: { paths: { '@/*': ['./src/*'] } } }));
+    put('src/ui/Header.tsx', 'export const Header = () => null;\n');
+    put('src/components/Lonely.tsx', 'export const Lonely = () => null;\n');
+    put('src/pages/a.tsx', "import { Header } from '../ui/Header';\nimport { Lonely } from '../components/Lonely.js';\n");
+    put('src/pages/b.tsx', "const Header = lazy(() => import('@/ui/Header'));\n");
+    put('src/pages/b.test.tsx', "import { Lonely } from '../components/Lonely';\n");
+    expect(Object.fromEntries(importCounts(project))).toEqual({ 'src/ui/Header.tsx': 2, 'src/components/Lonely.tsx': 1 });
+
+    const findings = [words('src/components/Lonely.tsx', 1, 'A'), words('src/pages/b.tsx', 1, 'B'), words('src/pages/b.tsx', 2, 'C'), words('src/ui/Header.tsx', 1, 'D')];
+    const list = leftToDo(input({ project, findings: { folder: 'src', findings } }));
+    const at = ['## src/ui/Header.tsx', '## src/pages/b.tsx', '## src/components/Lonely.tsx'].map(head => list.indexOf(head));
     expect(at.every((one, n) => one > (at[n - 1] ?? 0))).toBe(true);
+    expect(list.match(/A shared piece: 2 files import it\./g)).toHaveLength(1);
     expect(list).toContain('- [ ] `typed-in-words` x2: 1 "B"; 2 "C"');
+    rmSync(project, { recursive: true, force: true });
   });
+
+  test('tells the tool to register a recipe by name', () => expect(leftToDo(input())).toContain('"recipes": ["dialog"'));
 
   test('a big site has a short top file and the rest in a second one', () => {
     const findings = Array.from({ length: 300 }, (_, n) => words(`src/pages/s${n}.tsx`, 1, 'Hello'));
