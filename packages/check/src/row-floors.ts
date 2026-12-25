@@ -81,6 +81,10 @@ export function toggleHoverFloors(definition: Definition, brand: Tokens): { read
     tints[on] = `color-mix(in srgb, var(${text}) var(--toggle-hover-tint), var(${fill}))`;
     floors.push({ text, on, min: 4.5, kind: 'text', why });
   }
+  // On a scrim the fill lies on a see-through layer, which lies on a picture (0107).
+  const on = 'a toggle button under a pointer on --wash-scrim';
+  tints[on] = 'color-mix(in srgb, var(--wash-scrim-text) var(--toggle-hover-tint), var(--wash-scrim))';
+  floors.push({ text: '--wash-scrim-text', on, min: 4.5, kind: 'text', behind: 'anything', why });
   return { tints, floors };
 }
 

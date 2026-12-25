@@ -7,6 +7,7 @@ import type { Problem } from './problem.ts';
 import { lineFloors } from './line-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
+import { worstOverAnything } from './behind.ts';
 
 /**
  * Brands.
@@ -355,6 +356,9 @@ function checkPointers(id: string, tokens: Tokens, shared: Tokens, out: Problem[
   }
 }
 
+/** A colour of the data palette, without its words colour. */
+const DATA_COLOUR = /^--data-\d+$/;
+
 /** The floor as this brand draws it: a setting left unset gives way to the one it follows, or the floor does not apply. */
 function drawnFloor(floor: Floor, tokens: Tokens, shared: Tokens): Floor | undefined {
   const name = (setting: string): string | undefined => (resolveToken(setting, tokens, shared) === 'initial' ? ownValue(floor.unset, setting) : setting);
@@ -372,6 +376,10 @@ function checkFloor(id: string, tokens: Tokens, shared: Tokens, asked: Floor, ou
   if (text === undefined || surface === undefined) {
     const missing = [floor.text, floor.on].filter((_name, index) => [text, surface][index] === undefined);
     out.push(error('IR507', `Brand "${id}" has no usable value for ${quoteList(missing)}, so a readability limit cannot be checked. ${floor.why}`, where, `Set ${quoteList(missing)} in brands/${id}.css.`));
+    return;
+  }
+  if (floor.behind === 'anything') {
+    checkOverAnything(id, floor, text, surface, out);
     return;
   }
   const page = floor.on === '--color-surface' ? undefined : resolveToken('--color-surface', tokens, shared);
@@ -397,10 +405,29 @@ function checkFloor(id: string, tokens: Tokens, shared: Tokens, asked: Floor, ou
     'IR505',
     `In brand "${id}", "${floor.text}" (${text}) on "${floor.on}" (${surface}) has a contrast of ${measured.toFixed(2)}. The least allowed is ${floor.min}. ${floor.why}`,
     where,
-    `Pick a darker or lighter colour for one of the two, until the contrast is at least ${floor.min}.`,
+    DATA_COLOUR.test(floor.text) && floor.on === '--color-surface'
+      ? `Make "${floor.text}" a darker step of the same colour (a lighter one on a dark page), until the contrast is at least ${floor.min}. An outline does not stand in: a chart may draw no other mark. Keep a pale colour for a label whose words carry it, as a "wash" (held only to its words) with "outline": "strong".`
+      : `Pick a darker or lighter colour for one of the two, until the contrast is at least ${floor.min}.`,
   );
   // Two floors may come to the same pair once a brand gives a part its own fill, and one pair is said once.
   if (!out.some(one => one.where === failed.where && one.message === failed.message)) out.push(failed);
+}
+
+/**
+ * IR505 for a layer over a picture (0107). Nothing is measured over the page: any colour may be behind. What cannot be
+ * proven readable is refused, not only warned about, since no other floor stands in for it.
+ */
+function checkOverAnything(id: string, floor: Floor, text: string, surface: string, out: Problem[]): void {
+  const where = `brands/${id}.css: ${floor.text} on ${floor.on}`;
+  const fix = `Make the layer more solid (a larger "--wash-scrim-strength"), or move "--wash-scrim-color" and "${floor.text}" further apart, until the words reach ${floor.min} over white and over black. Both colours are solid, such as #000000 and #ffffff.`;
+  const refuse = (what: string): void => {
+    out.push(error('IR505', `In brand "${id}", ${what} ${floor.why}`, where, fix));
+  };
+  const [words, layer] = [parseColour(text), parseColour(surface)];
+  if (words === undefined || layer === undefined) return refuse(`"${floor.text}" (${text}) on "${floor.on}" (${surface}) cannot be measured, so nothing shows it reads over a picture.`);
+  if (words.alpha < 1) return refuse(`"${floor.text}" (${text}) is see-through, so a picture shows through the words themselves.`);
+  const worst = worstOverAnything(words, [layer]);
+  if (worst.ratio < floor.min) refuse(`"${floor.text}" (${text}) on "${floor.on}" (${surface}) has a contrast of ${worst.ratio.toFixed(2)} over ${worst.behind}. The least allowed is ${floor.min}.`);
 }
 
 /** The least time a toast may stay, in ms, so a slow reader has time to read it before it goes (WCAG 2.2.1, #226). */

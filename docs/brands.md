@@ -225,7 +225,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 | `column` | `narrow`, `regular`, `wide` | `--column-narrow` to `--column-wide`, shared defaults in `shared.css` (6rem, 9rem, 14rem) | `widths` on table: a list of steps, one for each column from the first, the width that column is drawn at. The steps must not shrink as they go up (IR510) |
 | `stagger` | `short`, `regular`, `long` | `--stagger-short` to `--stagger-long`, shared defaults (40ms, 80ms, 140ms) | `stagger` on a node with `each` and `enter`: how long each item waits after the one before it to arrive. It is motion, so it stops for a person who asked for less |
 | `fill` | `data-1` to `data-8` | `--data-1` to `--data-8`, with `--data-1-text` to `--data-8-text` on each | `fill` on badge, tag, avatar, status-dot, meter and progress. A fill always brings its own text colour. A status dot's shape still says its state |
-| `wash` | `muted`, `danger`, `clear`, `action`, `success`, `warning` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, `--wash-success`, `--wash-warning`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. `success` and `warning`, like `danger`, are a pale tint of the status colour with readable words: a tinted status `tag` or `badge` is `wash`, not `tone`. A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)) |
+| `wash` | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, `--wash-success`, `--wash-warning`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. `success` and `warning`, like `danger`, are a pale tint of the status colour with readable words: a tinted status `tag` or `badge` is `wash`, not `tone`. A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)). `scrim` is a see-through layer for [words over a picture](#words-over-a-picture) |
 
 A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. Type takes one too: `"size": "small lg:body"` and `"leading": "normal lg:snug"` on text and headings. Each class reads the step's one brand setting, so a step's floor holds at every screen size. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
@@ -241,6 +241,7 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
   - **What the order check reads.** A step in px or rem, a `calc()` that multiplies one by a number (`--text-lede` is `calc(var(--text-body) * 1.35)` by default), one half way between two (`--space-2-5` is, by default), or the `min()` or `max()` of these, is put in order. A step it cannot read, such as a `clamp()`, is skipped, and the next step is held to the last one it could read.
 - **Old names.** The old lists (`gap: small | regular | large`) are steps now. `bun run format definition` rewrites them. They warn for one release (IR131), then the check refuses them.
 - **The data palette.** `data-1` to `data-8` are eight colours for charts, labels and per-user colour. As a fill (`fill: data-3`) each is always allowed, and its text colour (`--data-3-text`) must reach 4.5 on it, while the fill itself must reach 3.0 on the page. As words (`tone: data-3`) a data colour is allowed only where it reaches 4.5 on the page, on a field, on a raised surface and on an overlay in every brand (IR513). The sample brands keep two mid-tone data colours that are fill-only on purpose. `success` and `warning` reach 4.5 and `disabled` reaches 3.0, on the page, on a field, on a raised surface and on an overlay.
+- **A pale data colour.** A light yellow such as `#FFD666` is refused on a white page: a bar or a dot may be the only mark, so it needs 3.0 (IR505). Set `--data-2` to a darker step of the same hue. An outline does not lower the floor. Where the pale colour should stay, draw a label with a `wash` and `outline: strong` for its edge: give a wash setting that colour, such as `--wash-warning` (it then colours every warning wash of the brand), which is held only to its words. A chart still needs the darker step.
 - **A colour per person.** The helper `tone-for` turns a stable id (a person, a team) into a data step: `{ "@person.id": "tone-for" }` bound to `fill`. The same id gets the same step in every brand and on every platform. Bound to `tone` as words, all eight data colours must read as words (IR513). A plain bound string is not a step and is refused.
 - **What happens to words is not a look.** `align` (`start`, `center`, `end`), `clamp` (1 to 6 lines), `truncate` (one line) and `numbers` (`tabular` or `proportional`) are fixed lists on the card. They take no scale. A heading, field label, field hint, field error, alert, dialog or drawer never takes `clamp` or `truncate`, because its full words must be read (IR129). An amount lines its numbers up unless asked not to.
 - **Case is not a look either.** `case` (`none`, `upper`, `lower`, `title`) on text, heading, link and button is a fixed list. It changes only how the letters are drawn: the words in the content stay as written, and a screen reader reads them as written. Without it, a heading takes its rank's case and a button the brand's button case.
@@ -422,6 +423,7 @@ A brand that leaves it out draws from `lucide`, the base set of about 2,200 line
 - Pages ask for an icon by its shared name, which is Lucide's name (`x`, `chevron-right`), or by an older name (`close`, `next`). Each set maps the shared names onto its own with `aliases`.
 - `"material:close"` pins an icon to one set. It looks the same in every brand.
 - Line sets are drawn at the width of `--icon-line`; every set is drawn at `--icon-size`, in the colour of the text around it.
+- A two-tone icon gives a part `"opacity"` from `0.2` to `1`. At least one part is at full strength, so the symbol reads in the colour of the words ([0109](decisions/0109-an-icon-may-have-a-faint-part.md)). A symbol in several colours is a registered `image`.
 - The check refuses a page that asks for an icon some brand's set does not have (IR803), a brand that names a set nobody registered (IR802), and a set with anything but plain shapes in it (IR801). See [troubleshooting](troubleshooting.md).
 
 Register a set with MCP `register`, as `{ "assets": { "iconSets": [ ... ] } }`; see [the registry](registry.md). A site gets only the icons its pages use, in each set its brands pick.
@@ -546,6 +548,18 @@ The ring is a visible change on a site built before it. Its thickness is `--rule
 A block of your own that swaps colours this way also sets two things on the same element: `--ir-area-words`, its words colour, and `--ir-area-ring`, such as `var(--rule-width) solid var(--ir-my-words)`.
 
 The check refuses (IR528) a tone that cannot be read on the fill of the button that names it, and a see-through button fill whose words cannot be read on the inverse panel or on the action wash.
+
+## Words over a picture
+
+A hero image, a blog lead or a picture card puts words on a photo. Put the picture in a `layer`, and over it a `stack` with `"wash": "scrim"`. With `push: last-down` and one stack inside, the words sit at the bottom ([example](decisions/0107-words-over-a-picture-go-on-a-scrim.md)). Words, muted words, links and icons inside take the scrim's words colour.
+
+| Setting | What it is | Default |
+|---|---|---|
+| `--wash-scrim-color` | The colour of the layer. Solid | `#000000` |
+| `--wash-scrim-strength` | How much of it lies over the picture | `65%` |
+| `--wash-scrim-text` | The words. Solid | `#ffffff` |
+
+The check cannot see the photo. It measures the words over a pure white and a pure black pixel behind the layer, at 4.5, and refuses words whose lightness could match some picture between the two (IR505). For white words on black, 55% passes and 40% does not.
 
 ## The readability floors
 

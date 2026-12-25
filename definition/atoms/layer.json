@@ -2,7 +2,7 @@
   "name": "layer",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Draws blocks on top of each other in one place, such as a Sale badge on the corner of a product photo (the image in fill, a badge in top-start, with hug and inset), a status dot on an avatar (bottom-end) or an edit button on a cover photo. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale.",
+  "purpose": "Draws blocks on top of each other in one place, such as a Sale badge on the corner of a product photo (the image in fill, a badge in top-start, with hug and inset), a status dot on an avatar (bottom-end) or an edit button on a cover photo. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. For words over a picture, such as a hero image or a picture card, put the picture first and over it a stack with wash scrim, push last-down and padding, holding the words: the scrim keeps them readable over any picture.",
   "aliases": [
     "zstack",
     "stack-on-top",
@@ -11,7 +11,11 @@
     "sale-badge",
     "corner-badge",
     "status-dot-on-avatar",
-    "button-on-cover"
+    "button-on-cover",
+    "scrim",
+    "overlay-on-image",
+    "text-over-image",
+    "hero-image"
   ],
   "targets": { "web": "../../packages/web/src/blocks/layer.ts" },
   "control": "self",

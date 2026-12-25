@@ -6,12 +6,20 @@ import { INVERSE_SWAPS } from './panel.ts';
  * the words everywhere else. So a colour added to the panel's list is held here too. The floors hold the pair in every brand (4.5).
  * A panel leaves disabled words alone; on a fill of the brand's colour they take the words' colour as well.
  */
-export const FILLED_SWAPS: Readonly<Record<string, string>> = {
+const swaps = (fill: string, words: string): Readonly<Record<string, string>> => ({
   ...Object.fromEntries(
-    Object.entries(INVERSE_SWAPS).map(([name, value]) => [name, value === 'var(--inverse-panel)' || value === 'var(--inverse-raised)' ? 'var(--wash-action)' : 'var(--wash-action-text)']),
+    Object.entries(INVERSE_SWAPS).map(([name, value]) => [name, value === 'var(--inverse-panel)' || value === 'var(--inverse-raised)' ? fill : words]),
   ),
   // A ring is a whole edge, not a colour: a button's fill may be lost on this one as it may on a panel (issue 350).
-  '--ir-area-ring': 'var(--rule-width) solid var(--wash-action-text)',
-  '--ir-area-words': 'var(--wash-action-text)',
-  '--color-disabled': 'var(--wash-action-text)',
-};
+  '--ir-area-ring': `var(--rule-width) solid ${words}`,
+  '--ir-area-words': words,
+  '--color-disabled': words,
+});
+
+export const FILLED_SWAPS = swaps('var(--wash-action)', 'var(--wash-action-text)');
+
+/**
+ * The same for a scrim (0107). What draws a surface of its own inside takes the scrim's solid colour, never the see-through
+ * layer, so an overlay or a field opened from it is not read over what lies under it.
+ */
+export const SCRIM_SWAPS = swaps('var(--wash-scrim-color)', 'var(--wash-scrim-text)');

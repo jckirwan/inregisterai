@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool made brand A's scrim lighter so more of the photo shows, and its white words vanish over a pale sky.",
+  "brands": {
+    "a": {
+      "--wash-scrim-strength": "40%"
+    }
+  }
+}

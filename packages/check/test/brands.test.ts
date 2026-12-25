@@ -12,6 +12,15 @@ function brand(d: Mutable<Definition>, id: string): Record<string, string> {
   return tokens;
 }
 
+describe('a data colour too pale to be a shape (#375)', () => {
+  test('IR505: still refused, and the fix says what a brand does instead', () => {
+    const problem = checkWith(d => Object.assign(brand(d, 'a'), { '--data-2': '#FFD666' })).find(one => one.where === 'brands/a.css: --data-2 on --color-surface');
+    expect(problem?.code).toBe('IR505');
+    expect(problem?.fix).toContain('darker step');
+    expect(problem?.fix).toContain('"outline": "strong"');
+  });
+});
+
 describe('the page backdrop (#132)', () => {
   const set = (id: string, settings: Readonly<Record<string, string>>) => checkWith(d => Object.assign(brand(d, id), settings));
 
