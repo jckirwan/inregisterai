@@ -1404,4 +1404,12 @@ export const CASES: readonly Case[] = [
       return width >= 24 ? [] : [`a button in the bar is ${width}px wide`];
     },
   },
+  {
+    name: 'a part in the bottom slot of a stretched layer takes the whole width',
+    page: laid('k-layer-stretch', [{ use: 'layer', props: { stretch: true, width: 'regular' }, slots: { fill: [{ use: 'spacer', props: { size: '8' } }], bottom: [{ use: 'text', text: { text: 'Caption' } }] } }]),
+    run: async page => {
+      const [part, whole] = [await widthOf(page, 'ir-layer ir-text'), await widthOf(page, 'ir-layer')];
+      return part === whole ? [] : [`the caption is ${part}px wide in a layer of ${whole}px`];
+    },
+  },
 ];
