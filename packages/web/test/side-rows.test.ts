@@ -173,3 +173,16 @@ describe('a disclosure', () => {
     await page.close();
   });
 });
+
+describe('a side bar with no line', () => {
+  for (const look of ['side', 'rail']) {
+    test(`with ${look} has the line, and none with edge none`, async () => {
+      for (const [props, line] of [[{ look }, '1px'], [{ look, edge: 'none' }, '0px']] as const) {
+        const page = await open(beside(use('stack', props, {}, { items: [link('a')] })));
+        expect(await page.$eval('ir-stack', element => getComputedStyle(element).borderInlineEndWidth)).toBe(line);
+        expect((await box(page, 'ir-stack')).width).toBe(256);
+        await page.close();
+      }
+    });
+  }
+});
