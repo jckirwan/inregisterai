@@ -27,6 +27,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Fixed
 
 - The check keeps the shape of the rows through `grid-rows` with `"part": "rows"`, and reads `keys` as words (#375).
+- The generated `contract/client.ts` compiles for a site whose `lib` is ES2020 (#375).
 - A shape with a field called `type` beside other fields is read as fields, so a helper that takes `type` is no longer said to take nothing (#375).
 - A migration draft writes `"returns": {}` on each call, so the client no longer throws on the first answer.
 
