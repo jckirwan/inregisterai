@@ -2013,7 +2013,7 @@ Pick one from a list. To start with nothing chosen and no words, give value "" a
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
-| `labelplace` | any | `inside` | no | Draws the label word in the select's own box, as a text field with labelplace inside does: it rests while the placeholder is picked and lifts onto the border once there is a choice. It is then the select's name, so use no field-label for it. Left out, name the select with a field-label above it. |
+| `labelplace` | any | `inside`, `raised` | no | Draws the label word in the select's own box, as a text field with labelplace inside does: it rests while the placeholder is picked and lifts onto the border once there is a choice. Raised keeps it on the border whatever is picked, so a select whose value is empty shows its label lifted, and its placeholder. It is then the select's name, so use no field-label for it. Left out, name the select with a field-label above it. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2498,7 +2498,7 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
-| `labelplace` | any | `above`, `inside` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. |
+| `labelplace` | any | `above`, `inside`, `raised` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. Raised is inside with the label kept on the border, over an empty field too, so its placeholder shows. |
 | `variant` | any | `shadcn.tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -2506,7 +2506,7 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 - `minlength` needs `invalid`. A rule needs words that say it.
 - `digits` needs `invalid`. A rule needs words that say it.
 - `digits` cannot go with `kind: email` or `kind: url` or `kind: password`. An address or a password is not digits alone.
-- `labelunseen` cannot go with `labelplace: inside`. A floating label is a drawn label, so one that is not drawn has no place to sit.
+- `labelunseen` cannot go with `labelplace: inside` or `labelplace: raised`. A floating label is a drawn label, so one that is not drawn has no place to sit.
 - `labelunseen` cannot go with `labelsize`. A label that is not drawn has no size.
 - `labelunseen` cannot go with `labelweight`. A label that is not drawn has no weight.
 - `labelunseen` cannot go with `labelleading`. A label that is not drawn has no line height.

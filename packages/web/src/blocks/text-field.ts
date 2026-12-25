@@ -15,7 +15,7 @@ const IN_BOX = 'ir:min-w-0 ir:flex-1 ir:self-stretch ir:border-0 ir:bg-transpare
 const ENDS = ['start', 'end'] as const;
 
 /** Where the label sits: above the field, or inside it as a floating label that lifts onto the border once the field has focus or words. */
-const PLACES = ['above', 'inside'] as const;
+const PLACES = ['above', 'inside', 'raised'] as const;
 
 const KINDS = ['text', 'email', 'search', 'tel', 'url', 'password'] as const;
 
@@ -170,7 +170,7 @@ export class IrTextField extends IrBlock {
     const label = this.#label;
     const input = this.#input;
     if (label === undefined || input === undefined || !this.#floating) return;
-    const lifted = document.activeElement === input || input.value !== '' || this.#held('start').length > 0;
+    const lifted = this.getAttribute('labelplace') === 'raised' || document.activeElement === input || input.value !== '' || this.#held('start').length > 0;
     label.className = `${floatingLabel(lifted)} ${this.looks(['tracking'])}`;
   }
 
@@ -196,7 +196,7 @@ export class IrTextField extends IrBlock {
     const expands = this.flag('expands');
     // A field that opens a list lays its input and its arrow in one grid cell, so the arrow is in the middle of the input
     // whatever its height, with nothing measured.
-    const inside = this.choice('labelplace', PLACES, 'above') === 'inside';
+    const inside = this.choice('labelplace', PLACES, 'above') !== 'above';
     // With no label drawn, the grid's empty first row would still keep its gap, so a field that opens a list has none.
     const unseen = this.flag('labelunseen');
     const apart = unseen && expands ? '' : `${this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : ''} ${this.space(['gap'])}`;

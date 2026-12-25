@@ -160,3 +160,25 @@ describe('words in a washed stack', () => {
     });
   }
 });
+
+describe('a label inside a field, kept lifted', () => {
+  const at = async (page: Page, host: string, control: string): Promise<boolean> => {
+    const label = await box(page, `${host} > label`);
+    const field = await box(page, `${host} ${control}`);
+    return label.y + label.height / 2 < field.y + 4;
+  };
+  const fields = (labelplace: string) => [use('select', { field: 's', name: 's', value: '', labelplace }, { label: 'Kind' }, { items: [use('option', { value: 'a' }, { label: 'One' })] }), use('text-field', { name: 't', labelplace }, { label: 'Name', placeholder: 'Ann' })];
+  test('raised sits on the edge with nothing chosen or typed, and inside rests', async () => {
+    let page = await open(fields('raised'));
+    expect(await at(page, 'ir-select', 'select')).toBe(true);
+    expect(await at(page, 'ir-text-field', 'input')).toBe(true);
+    await page.locator('ir-text-field input').focus();
+    await page.locator('ir-text-field input').blur();
+    expect(await at(page, 'ir-text-field', 'input')).toBe(true);
+    await page.close();
+    page = await open(fields('inside'));
+    expect(await at(page, 'ir-select', 'select')).toBe(false);
+    expect(await at(page, 'ir-text-field', 'input')).toBe(false);
+    await page.close();
+  });
+});
