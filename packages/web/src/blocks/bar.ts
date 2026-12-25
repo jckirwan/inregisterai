@@ -39,8 +39,10 @@ export class IrBar extends IrBlock {
   #edge: (typeof STICKS)[number] = 'top';
 
   protected override update(): void {
-    this.#release();
-    this.#edge = this.choice('stick', STICKS, 'top');
+    const edge = this.choice('stick', STICKS, 'top');
+    if (edge !== this.#edge) this.#release();
+    this.#watch?.disconnect();
+    this.#edge = edge;
     const step = this.scaleStep('surface', '');
     const fill = paintSurface(this, this, step, 'ir:bg-ir-surface');
     const hug = this.flag('hug');
@@ -55,9 +57,10 @@ export class IrBar extends IrBlock {
     this.paint(`ir:sticky ir:ir-layer-sticky ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ${fill} ${step === '' ? '' : 'ir:text-ir-ink'} ir-gap-3 ${stick} ${corner} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
     if (typeof ResizeObserver === 'function') {
       this.#watch = new ResizeObserver(() => this.#tell());
+      // It calls once as it starts, when the page is laid out and before it is painted. Measuring here instead would have the
+      // browser style the whole page while the page is still being put together (issue 375).
       this.#watch.observe(this);
-    }
-    this.#tell();
+    } else this.#tell();
   }
 
   disconnectedCallback(): void {
@@ -67,7 +70,10 @@ export class IrBar extends IrBlock {
   /** Tells the page how much room the bar takes on its edge, with the room it stands off that edge. */
   #tell(): void {
     const off = this.flag('hug') && this.#edge === 'bottom' ? Number.parseFloat(getComputedStyle(this).bottom) || 0 : 0;
-    document.documentElement.style.setProperty(`--ir-bar-${this.#edge}`, `${Math.ceil(this.getBoundingClientRect().height + off)}px`);
+    const room = `${Math.ceil(this.getBoundingClientRect().height + off)}px`;
+    const page = document.documentElement.style;
+    // Every element inherits this, so it is written only when it changes.
+    if (page.getPropertyValue(`--ir-bar-${this.#edge}`) !== room) page.setProperty(`--ir-bar-${this.#edge}`, room);
   }
 
   /** Gives the room back when the bar leaves or moves to the other edge. */

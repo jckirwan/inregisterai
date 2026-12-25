@@ -415,17 +415,21 @@ const CANVAS = '[data-ir-canvas]';
  * The document canvas behind a framed page, in the page's surface (issue 146), so nothing of another colour shows past the page's
  * edge or when it is pulled past its end. A page in the brand of the document reads the brand's setting. A page in a brand set
  * on a section inside the document cannot pass its setting up, so each brand's surface is written out here, as the brand
- * resolves it. Not important: a site's own rule for its document still wins, and a page set to plain with no backdrop paints nothing.
+ * resolves it. The drawer writes the page's brand on the root (`data-ir-behind`). The stylesheet looks for the page itself only
+ * where scripts are off, since a root that asks what it holds is styled again, with all that inherits from it, at every small
+ * change (issue 375). Not important: a site's own rule for its document still wins, and a page set to plain with no backdrop paints nothing.
  */
 export function canvasRules(definition: Definition): string {
   const { manifest, brands, sharedTokens } = definition;
-  const rules = [`:root:has(${CANVAS}){background-color:var(--color-surface)}`];
+  const rules = [':root[data-ir-behind]{background-color:var(--color-surface)}'];
+  const still = [`:root:has(${CANVAS}){background-color:var(--color-surface)}`];
   for (const id of manifest.brands) {
     const surface = resolveToken('--color-surface', brands[id] ?? {}, sharedTokens);
     if (surface === undefined) continue;
-    rules.push(`:root:has(${CANVAS}:is([data-brand="${id}"],[data-brand="${id}"] *)){background-color:${webSettingValue(surface)}}`);
+    rules.push(`:root[data-ir-behind="${id}"]{background-color:${webSettingValue(surface)}}`);
+    still.push(`:root:has(${CANVAS}:is([data-brand="${id}"],[data-brand="${id}"] *)){background-color:${webSettingValue(surface)}}`);
   }
-  return `/* The document canvas behind a framed page, in the page's surface. */\n@layer ${BLOCKS_LAYER} {\n${rules.join('\n')}\n}\n`;
+  return `/* The document canvas behind a framed page, in the page's surface. */\n@layer ${BLOCKS_LAYER} {\n${rules.join('\n')}\n@media (scripting: none) {\n${still.join('\n')}\n}\n}\n`;
 }
 
 /** What a button's fill, words and edge read under a pointer and while pressed. */

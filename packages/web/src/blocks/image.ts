@@ -1,5 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { HELD_SRC, contentPicture, followBrand, holdOtherBrands, holdPictures, registeredPictures } from './pictures.ts';
+import { onceWhole } from './once-whole.ts';
 
 export type { ContentPicture } from './pictures.ts';
 
@@ -154,7 +155,7 @@ export class IrImage extends IrBlock {
   #holdOtherBrands(): void {
     const branded = this.#pictures.length > 1;
     const again = (): void => holdOtherBrands(this, this.hasAttribute('loads') && !this.flag('loads'));
-    if (branded && this.isConnected) again();
+    if (branded && this.isConnected) onceWhole(this, again);
     followBrand(this, branded ? again : undefined);
   }
 
