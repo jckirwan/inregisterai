@@ -28,6 +28,11 @@ describe('formats', () => {
     expect(problems[0]?.fix).toContain('"/demo/pricing"');
   });
 
+  test('IR114 says how to link to an address the site serves with no page here (#375)', () => {
+    expect(checkPage([link('/terms')])[0]?.fix).toContain('If the site serves "/terms" itself, use "outside-link" with "href": "/terms"');
+    expect(checkPage([link('nowhere')])[0]?.fix).not.toContain('outside-link');
+  });
+
   test('IR114 when nothing is close, the fix lists the routes that exist', () => {
     const problems = checkPage([link('nowhere')]);
     expect(codes(problems)).toEqual(['IR114']);
@@ -112,5 +117,15 @@ describe('the how-it-works content', () => {
     const english = samples('en');
     expect(english.filter(code => code !== undefined).length).toBe(3);
     for (const language of SAMPLE.manifest.languages) expect(samples(language)).toEqual(english);
+  });
+});
+
+describe('rules on a field need their words (0105)', () => {
+  const field = (props: Record<string, unknown>, invalid?: typeof label): CompositionNode => ({ use: 'text-field', props: { name: 'code', ...props }, text: { label, ...(invalid === undefined ? {} : { invalid }) } });
+
+  test('minlength or digits with no invalid words is refused', () => {
+    expect(checkPage([field({ minlength: 7 })])[0]?.message).toContain('invalid');
+    expect(checkPage([field({ digits: true })])[0]?.message).toContain('invalid');
+    expect(checkPage([field({ digits: true, minlength: 6, maxlength: 6 }, label)])).toEqual([]);
   });
 });

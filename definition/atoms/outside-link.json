@@ -2,8 +2,8 @@
   "name": "outside-link",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Goes to an address on another site, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file.",
-  "aliases": ["external-link", "download-link", "link-button"],
+  "purpose": "Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file.",
+  "aliases": ["external-link", "server-route-link", "download-link", "link-button"],
   "distinctFrom": [
     {
       "name": "link",

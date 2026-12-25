@@ -16,6 +16,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The blocks guide says a block writes what it is handed as text, and what to watch for round a chart library (#375).
 - `find` leads to `stack` for a chat bubble, to `row` for a divider with words, and to `rich-text` for a link among words (#375).
 
+- Rules on a field: `text-field` takes `minlength`, `maxlength` and `digits`, and the words `invalid` for what a person is told ([0105](docs/decisions/0105-rules-on-a-field-are-settings-the-browser-checks.md), proposed, [guide](docs/using-in-a-site.md#rules-on-a-field), #375).
 - A picture from content or a call's answer may be a path on this site, such as `/assets/product-1.webp`, with no host listed. IR832 is retired ([0101](docs/decisions/0101-small-display-parts.md), proposed, #375).
 - Short dates and times: a `date` kind of formatter, and the formatters `date` ("25 Dec 2026"), `day-month` ("Dec 25") and `time` ("3:40 PM"). "2 hours ago" is `relative-time`, as before (#375).
 - `inline-code` takes a `weight`, `divider` takes `line: dashed`, and the helper `page-range` gives the first and last record of a page, for a line such as "11-20 of 95" (#375).
@@ -59,6 +60,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - A part shown by `when` or `each` that goes while it holds focus no longer stops the page with a `removeChild` error, and the rest of the press runs. Focus moves to what comes next, or else what came before, not to the top of the page (#375).
 - An alert, and an icon or card with a tone, draws success and warning in `--color-success` and `--color-warning`, where it drew the action and ink colours. An icon and an avatar keep their size in a narrow row, where they were squeezed (#375).
+- IR114 says to use `outside-link` for an address the site serves with no page in the definition, and `find` leads there (#375).
+- An action never stops in silence. A failed, refused or unknown one is said on the console, and an `invalid` outcome names the `field`. A value the action's `args` give, such as an empty string, is sent even when a field of that name on the page is empty (#375).
+- `web/jsx.d.ts` no longer hides a site's own elements on the types of React 17 and 18 before 18.2.7, where `component="div"` on another library failed the type check (#375).
 - The check keeps the shape of the rows through `grid-rows` with `"part": "rows"`, and reads `keys` as words (#375).
 - The generated `contract/client.ts` compiles for a site whose `lib` is ES2020 (#375).
 - The MCP prompt `migrate-screen` no longer needs `parts`: the work list holds them (#375).

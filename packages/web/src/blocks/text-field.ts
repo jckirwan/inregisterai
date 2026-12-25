@@ -57,7 +57,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
 
 /**
  * `ir-text-field`: one line of typed input with a real `<label>` tied to the `<input>`.
- * Slots: `start` and `end`. Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `maxwidth`, `gap`, `size`, `tracking`, `face`, `labelunseen`. Text slots: `label` (required), `placeholder`.
+ * Slots: `start` and `end`. Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `minlength`, `maxlength`, `digits`, `maxwidth`, `gap`, `size`, `tracking`, `face`, `labelunseen`. Text slots: `label` (required), `placeholder`, `invalid`.
  * Event: `change` with `{ value }`.
  *
  * `value` is what the field holds to start with. It is handed to the input only when the page changes it, so what a person
@@ -69,6 +69,9 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * a password manager. It has no show button yet: that needs words of its own and a second control.
  *
  * `autocomplete` says what the field asks for, such as `name` or `organization`, so a browser or password manager can fill it in.
+ *
+ * `minlength`, `maxlength` and `digits` are rules the browser holds the field to (0105). `invalid` is what it says when
+ * what was typed does not fit them, or the kind.
  *
  * `field` gives the field a name on the page, so a `field-hint` or `field-error` can be tied to it.
  * `suggestions` is the name of a `suggestions` block whose choices the field offers as you type.
@@ -85,7 +88,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen'] as const;
 
   declare label: string;
   declare name: string;
@@ -103,6 +106,8 @@ export class IrTextField extends IrBlock {
   #own = '';
   #floating = false;
   #applied: string | null = null;
+  /** The browser's message on the field is this block's own, so it is this block's to take off again. */
+  #refused = false;
 
   /** What is typed in the field right now. */
   get value(): string {
@@ -169,6 +174,24 @@ export class IrTextField extends IrBlock {
     label.className = `${floatingLabel(lifted)} ${this.looks(['tracking'])}`;
   }
 
+  /**
+   * Puts the page's words on a field that does not fit its rules, in place of the browser's. The browser does the checking.
+   * An empty field keeps the browser's own words, and a message something else put on the input is left alone.
+   */
+  #judge(): void {
+    const input = this.#input;
+    if (input === undefined) return;
+    if (this.#refused) {
+      input.setCustomValidity('');
+      this.#refused = false;
+    }
+    const words = this.getAttribute('invalid');
+    const found = input.validity;
+    if (words === null || words === '' || !(found.tooShort || found.patternMismatch || found.typeMismatch)) return;
+    input.setCustomValidity(words);
+    this.#refused = true;
+  }
+
   protected override update(): void {
     const expands = this.flag('expands');
     // A field that opens a list lays its input and its arrow in one grid cell, so the arrow is in the middle of the input
@@ -202,6 +225,7 @@ export class IrTextField extends IrBlock {
       const input = document.createElement('input');
       input.className = FIELD_CLASSES;
       for (const name of ['focus', 'blur', 'input']) input.addEventListener(name, () => this.#lift());
+      input.addEventListener('input', () => this.#judge());
       input.addEventListener('change', event => {
         // The browser's own change event carries no value. Stop it here and raise the declared one.
         event.stopPropagation();
@@ -277,7 +301,11 @@ export class IrTextField extends IrBlock {
     const kind = this.choice('kind', KINDS, 'text');
     const hints = KIND_HINTS[kind];
     this.#input.type = kind;
-    this.pass(this.#input, 'inputmode', hints.mode);
+    const digits = this.flag('digits');
+    this.pass(this.#input, 'inputmode', digits ? 'numeric' : hints.mode);
+    this.pass(this.#input, 'pattern', digits ? '[0-9]*' : null);
+    this.pass(this.#input, 'minlength', this.count('minlength'));
+    this.pass(this.#input, 'maxlength', this.count('maxlength'));
     // A purpose the page names wins over the one the kind implies. Anything that is not a known purpose is ignored.
     const asked = this.getAttribute('autocomplete');
     const purpose = PURPOSES.find(option => option === asked);
@@ -285,6 +313,7 @@ export class IrTextField extends IrBlock {
     this.pass(this.#input, 'enterkeyhint', hints.enter);
     this.pass(this.#input, 'autocapitalize', hints.plain === true ? 'off' : null);
     this.pass(this.#input, 'spellcheck', hints.plain === true ? 'false' : null);
+    this.#judge();
   }
 }
 

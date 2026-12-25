@@ -350,7 +350,7 @@ React keeps what it is good at here: the frame of the app, the store and fetchin
 
 React 19 passes properties to custom elements, so a block can be used as an element in JSX too. React does not draw the blocks.
 
-`generate` writes `web/jsx.d.ts`, worked out from the cards, so `<ir-button label="Save" onpress={...}>` type-checks, with each block's settings, words and events. Include it in the app's `tsconfig.json` (`"include": ["src", "src/inregister/web/jsx.d.ts"]`). A boolean setting is the string `"true"` or `"false"`, because that is what a block reads. An event is `on` plus its name in lower case, the way React 19 listens to a custom element. The file adds to `react`'s own `JSX.IntrinsicElements`, so `react` must be installed.
+`generate` writes `web/jsx.d.ts`, worked out from the cards, so `<ir-button label="Save" onpress={...}>` type-checks, with each block's settings, words and events. Include it in the app's `tsconfig.json` (`"include": ["src", "src/inregister/web/jsx.d.ts"]`). A boolean setting is the string `"true"` or `"false"`, because that is what a block reads. An event is `on` plus its name in lower case, the way React 19 listens to a custom element. The file adds to `react`'s own `JSX.IntrinsicElements`, so `react` must be installed. It works with `@types/react` 17, 18 (18.2.7 or later) and 19: 19 reads `React.JSX`, older types read the global `JSX`, and the file fills both without hiding one behind the other. One limit: on the types of React 17 with `"jsx": "preserve"` or `"react"`, a component's `defaultProps` no longer make its props optional. `"react-jsx"` has no such limit.
 
 ### Jest and other CommonJS tools
 
@@ -387,7 +387,7 @@ const layer = createContractLayer({
 - Owners of state activate just in time. Give the layer `plan: definition.plan` and `modules` from `generated/web/owners.ts`, and `<ir-page>` calls `enter(page)` for you: the page's `activates` owners join the store, and its `warms` owners' code is downloaded at idle. Without a plan every owner is active from the start, with a warning. `layer.ask(name)` only reads and answers `ready`, `pending`, `absent` or `error`; `layer.need(name, why)` activates, and only from an event or an effect, never while drawing (the layer refuses it and reports it). `layer.onReport(listener)` hears each activation, and each one leaves a `performance` measure named `ir:activate:<owner>`. An owner that fails to activate answers `error`, and the next `need`, `enter` or `run` tries again, at most once every two seconds.
 - A cold call waits in one slot for each action. `layer.run({ action, args, signal })` on an action whose owner is not active yet starts the activation and waits. A newer run of the same action takes the slot, and the older answers `superseded` at once, so a double click sends one call. If the owner's `wait` passes first, the answer is `timeout` (with how long it waited): the activation carries on, but that call is never sent. If the activation fails, the answer is `error` with the reason. `signal.abort()` before the call is sent answers `withdrawn`; after it is sent the signal goes to the client's `fetch`. Listeners of `onOutcome` hear `pending` while the call waits. Each `superseded`, `timeout` and `withdrawn` also leaves a `call` report.
 - `createContractLayer` options: `client` (leave it out for an app with no backend calls), `state`, `actions`, `calls`, `plan`, `modules`, `chunks` and `keepAs`, the start of the names kept state is stored under, so two sites on one address do not mix. It defaults to `inregister`.
-- The layer has `state` (a store), `load(page)` to fetch the data a page lists, `run(request)` to carry out a named action, `onOutcome(listener)` to hear what became of each action, and `close()`.
+- The layer has `state` (a store), `load(page)` to fetch the data a page lists, `run(request)` to carry out a named action, `onOutcome(listener)` to hear what became of each action, and `close()`. An action that was not done is never silent: it is also said on the console, and an `invalid` outcome names the `field`. A field the call needs must be filled on the page unless the action's `args` give it, and an empty string given there is sent.
 - The client fills `{blanks}` in a call's path, sends the rest of a GET, HEAD or DELETE as a query string, and throws an `ApiError` with `.status` when the backend says no. With no calls at all, the generated client still type-checks.
 - A success with no body, such as a 204, is an empty answer, `{}`.
 - Settings and secrets are given to `createClient`, by the names the contract uses: `createClient({ baseUrl: '', settings: { 'cms.url': '...', 'cms.space': '...' }, secrets: { 'cms.token': process.env.CMS_TOKEN } })`. `SettingName` and `SecretName` in `client.ts` list them. A secret goes only in a header and is never written in the definition or sent to the registry. A missing one fails the call, naming it and never its value. A secret given to a client that runs in the browser is seen by every visitor, so give the browser only a token meant to be public (a read-only delivery token), and keep the others for drawing on the server.
@@ -463,6 +463,26 @@ createContractLayer({ client, ...contract, live: { 'orders.list': orders } });
 - The stream is open while a page shows the answer, one for each input. It ends when the last part of a page showing it goes.
 - It is for a call that reads. A call about the signed-in visitor, or one whose token the gateway adds, is refused: let the backend say its data changed, with `changes` on the call.
 - For GraphQL subscriptions, copy `live.ts` from the `api-graphql` or `api-apollo` [recipe](recipes.md#api-and-sign-in-recipes).
+
+## Rules on a field
+
+A rule on what is typed is a setting of the field, and the browser checks it. No site code is needed. The words for it are content.
+
+```json
+{ "use": "text-field", "props": { "name": "email", "kind": "email", "required": true }, "text": { "label": "@words.signup.email", "invalid": "@words.signup.bademail" } }
+{ "use": "text-field", "props": { "name": "password", "kind": "password", "required": true, "minlength": 7 }, "text": { "label": "@words.signup.password", "invalid": "@words.signup.shortpassword" } }
+{ "use": "text-field", "props": { "name": "code", "digits": true, "minlength": 6, "maxlength": 6, "required": true }, "text": { "label": "@words.signup.code", "invalid": "@words.signup.sixdigits" } }
+```
+
+| Rule | Setting |
+|---|---|
+| Must be filled in | `required` |
+| An email or web address | `kind`: `email` or `url` |
+| At least, or at most, so many characters | `minlength`, `maxlength` |
+| Digits only | `digits` |
+| A number in a range | `number-field` with `min`, `max` and `step` |
+
+A press that sends a field which does not fit makes no call: the browser shows the message on the field, and the outcome is `invalid`. What only the backend knows, such as an address already taken, is the call's answer, shown in a `field-error`.
 
 ## Following a registry live
 

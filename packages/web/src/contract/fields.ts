@@ -14,15 +14,17 @@ function sends(control: Control): boolean {
  * Reads what was typed into the fields around the element that asked for an action.
  *
  * Fields named in `required` must be filled. The browser's own validation does the checking and
- * shows its own message, so no words are needed here. Gives `undefined` when a field is not valid.
+ * shows its own message, so no words are needed here. Gives `undefined` when a field is not valid,
+ * and hands that field to `refused`, so the caller can say which it was: the browser shows nothing for a field it cannot focus.
  */
-export function collectFields(origin: Element, required: readonly string[] = []): Readonly<Record<string, string>> | undefined {
+export function collectFields(origin: Element, required: readonly string[] = [], refused?: (name: string, message: string) => void): Readonly<Record<string, string>> | undefined {
   const scope = origin.closest(FIELD_SCOPE) ?? origin.ownerDocument.body;
   const inputs = [...scope.querySelectorAll<Control>('input[name], select[name], textarea[name]')].filter(control => control.name !== '');
   // A field the call needs must be filled. A field the page itself marked as required stays required.
   for (const input of inputs) if (required.includes(input.name)) input.required = true;
   const invalid = inputs.find(input => !input.checkValidity());
   if (invalid !== undefined) {
+    refused?.(invalid.name, invalid.validationMessage);
     invalid.reportValidity();
     return undefined;
   }

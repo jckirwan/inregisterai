@@ -24,7 +24,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR111 | `each` does not point at a list, or has no `as` | Point `each` at a list and name each item with `as` |
 | IR112 | `when` is not a binding | Set `when` to a `@path` value |
 | IR113 | What is handed to an action does not fit what it takes | Make the args match the action's `takes` |
-| IR114 | A link points at a route no page has | Fix the route, or add the page. When a page's route changes, the check names every link that still uses the old one |
+| IR114 | A link points at a route no page has | Fix the route, or add the page. If the site serves that address itself, use `outside-link` with `"href": "/terms"`: never link to another page instead. When a page's route changes, the check names every link that still uses the old one |
 | IR115 | A setting with format `brand` names a brand that does not exist | Use a brand in `inregister.json` |
 | IR116 | A card gives a setting a format the check does not know, or on something that is not a string | Use `route`, `brand`, `field`, `columns`, `path`, `column-steps` or `changing`, on a string |
 | IR137 | A setting with format `path` (such as the address `pagination-pages` puts page numbers after) is not a path on this site: it holds a scheme such as `javascript:` or `data:`, starts `//`, or has a backslash, space or control character | Start it with one `/`, such as `/results?page=`. An address on another site belongs in an outside-link |
@@ -433,6 +433,16 @@ These go to standard error when a hosted service starts (`--public`).
 | `N problems to fix` in the first line | The definition has errors already. A change that adds none is still accepted |
 | `/health` says `ok: false` with a `reason` (`503`) | The definition the registry loaded fails the check, such as a composition or recipe file missing from the image. The deploy workflow stops before the site is deployed, and a host that checks `/health` keeps the previous version running. Fix what `reason` names (run `bun run check` on the same files), and deploy again |
 | `auth: a sign-in change was NOT saved: ...` or a save that failed | The database is not reachable. The change holds until restart |
+
+## A press does nothing
+
+An action that was asked for and not done is always said on the console, and `onOutcome` hears it.
+
+| You see | Cause | Fix |
+|---|---|---|
+| `the action "x" was not done: the field "email" is not valid` | A field around the press is empty though the call needs it, or does not fit its own rules. No call was made. The browser shows its message on the field | Fill the field. To send an empty value on purpose, give it in the action's `args` (`""` is a value and is sent), or make it optional in the call's `takes` (`"email?"`) so the backend can say what is wrong |
+| `the action "x" was not done:` and an error | The client or a connector threw | Read the error |
+| `the action "x" was not done: there is no action by that name` | A name that is not in `contract/actions.json`, or a call and no client | Fix the name, or give the layer its `client` |
 
 ## Signing in and writing
 

@@ -382,7 +382,11 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
     // A failed action already says so where it runs; the steps after it are simply not taken.
-    return whole(run.then(outcome => worked(outcome) && (rest.length === 0 || (drawing.gone !== true && (runSteps(rest, scope, origin, drawing, later) ?? true)))).catch(() => false));
+    return whole(run.then(outcome => worked(outcome) && (rest.length === 0 || (drawing.gone !== true && (runSteps(rest, scope, origin, drawing, later) ?? true)))).catch((error: unknown) => {
+      // The contract layer answers a failure as an outcome. What reaches here is a host's own `onAction`, or a later step.
+      console.warn(`InRegisterAi: the action "${ref.action}" failed:`, error);
+      return false;
+    }));
   }
   return whole();
 }
