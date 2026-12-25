@@ -24,6 +24,9 @@ function* fieldsUsed(definition: Definition): Generator<{ readonly node: Composi
   }
 }
 
+/** Everything a floor asks for, without the words of why. */
+const pairOf = ({ why: _why, ...asks }: Floor): string => JSON.stringify(Object.entries(asks).sort(([a], [b]) => a.localeCompare(b)));
+
 export function fieldLookFloors(definition: Definition): readonly Floor[] {
   const asked = new Set<string>();
   for (const { node } of fieldsUsed(definition)) {
@@ -35,7 +38,9 @@ export function fieldLookFloors(definition: Definition): readonly Floor[] {
     }
   }
   const fields = definition.floors.filter(floor => floor.on === '--field-surface');
-  return [...asked].flatMap(surface => fields.map(floor => ({ ...floor, on: surface })));
+  // A pair the brand is held to on that surface anyway is not said twice.
+  const held = new Set(definition.floors.map(pairOf));
+  return [...asked].flatMap(surface => fields.map(floor => ({ ...floor, on: surface })).filter(floor => !held.has(pairOf(floor))));
 }
 
 /** Under this an iPhone zooms the page in when a person enters the field, and does not zoom back. */

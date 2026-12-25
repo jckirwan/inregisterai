@@ -57,6 +57,7 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--color-secondary': 'var(--band-button-text)',
     '--color-accent': 'var(--band-button-text)',
     '--color-action-hover': 'var(--band-button-text)',
+    '--color-disabled': 'var(--band-button-text)',
     '--color-line-strong': 'var(--band-button-text)',
     '--highlight-surface': 'var(--band-button)',
     '--card-top-color': 'var(--band-button-text)',
