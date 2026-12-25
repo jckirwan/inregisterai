@@ -1085,6 +1085,7 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the heading takes its rank's case from the brand. The words stay as written for a screen reader. |
 | `align` | any | `start`, `center`, `end`, or one per screen such as `"center lg:start"` | no |  |
 | `icon` | string (icon) |  | no |  |
+| `unseen` | boolean |  | no | The heading is read aloud by a screen reader and not drawn, such as the title of a navigation drawer that a person knows by its look. It keeps its place in the outline, and its words are still required. |
 
 **Words**
 

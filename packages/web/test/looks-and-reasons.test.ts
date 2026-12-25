@@ -77,3 +77,12 @@ describe('a panel filled with a wash from one colour to another', () => {
     await page.close();
   });
 });
+
+describe('a title that is read and not seen', () => {
+  test('a heading with unseen is still a heading with its words, and takes no room', async () => {
+    const page = await open([{ use: 'heading', props: { rank: 1 }, text: { text: 'Home' } }, { use: 'heading', props: { unseen: true }, text: { text: 'Menu' } }]);
+    expect(await page.getByRole('heading', { name: 'Menu', level: 2 }).count()).toBe(1);
+    expect((await page.locator('ir-heading[unseen]').boundingBox())!.width).toBeLessThanOrEqual(1);
+    await page.close();
+  });
+});

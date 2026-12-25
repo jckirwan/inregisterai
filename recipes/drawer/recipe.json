@@ -9,6 +9,7 @@
       "props": {
         "side=right|left|top|bottom": "side: end|start|top|bottom",
         "SheetTitle": "word `title`",
+        "VisuallyHidden SheetTitle": "titleunseen: true",
         "SheetDescription": "text tone muted in body",
         "SheetFooter": "gap: drawer has no footer slot; buttons go at the end of body"
       },
