@@ -289,9 +289,9 @@ export function leftToDoFiles(input: LeftInput): { readonly top: string; readonl
     '`migrate` put only the brand\'s settings in the site. A screen drawn from the registry also needs, once for the site:',
     '',
     `1. The release: \`npm install --save-exact @inregister/release@npm:@inregisterai/release@${RELEASE_VERSION}\`, or your package manager\'s own add with the same spec, unless it is there already.`,
-    '2. The blocks, in the browser: `import "@inregister/release"`, then `defineBlocks()`. An `ir-` element with nothing registered is an empty box.',
+    '2. The blocks, in the browser only: `import { defineBlocks } from "@inregister/release"`, then `defineBlocks()`. An `ir-` element with nothing defined is an empty box.',
     '3. The styles: `@inregister/release/ir-atoms.css`, and after it the whole `web/brands.css` that the registry writes. It takes the place of the `brands.css` beside `mount`, which holds only the settings.',
-    '4. For TypeScript: `/// <reference types="@inregister/release/react" />`. The full steps are in docs/using-in-a-site.md.',
+    '4. For TypeScript, when the site writes `ir-` elements in JSX: add the generated `web/jsx.d.ts` to `include` in `tsconfig.json`. The full steps are in docs/using-in-a-site.md.',
     ...(input.dark === true
       ? [
           '',

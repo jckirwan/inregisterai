@@ -189,7 +189,7 @@ Load the stylesheets, then the runtime, then define the blocks you loaded. A bra
     import '/vendor/inregister/web/blocks/button.js';
 
     // Importing a block file registers the block. This defines each registered block as an element.
-    for (const [name, element] of ir.registeredBlocks()) customElements.define(ir.blockTag(name), element);
+    ir.defineBlocks();
   </script>
 </body>
 ```
@@ -234,7 +234,7 @@ Nothing inside that element gets the reset, so its own styles apply as they woul
 
 A site's own coded blocks do not mark themselves, so the release's stylesheet reaches one only where it sits inside an atom or a drawn page. Their classes come from the site's own build with the preset, below.
 
-Inside this repository the demos call `defineBlocks()` from `@inregister/web` instead, which defines everything `generate` registered.
+A bundled app does the same in two lines, with every block: `import { defineBlocks } from "@inregister/release"`, then `defineBlocks()`. Call it in the browser only, after the blocks are imported. A page drawn with `drawPage` or `ir-page` defines them itself. Inside this repository the demos call `defineBlocks()` from `@inregister/web`, which defines everything `generate` registered.
 
 ## Drawing pages
 
