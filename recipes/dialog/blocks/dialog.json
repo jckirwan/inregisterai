@@ -33,6 +33,10 @@
       "type": "boolean",
       "description": "With true, every set of tabs inside goes back to its first tab each time the dialog opens. Without it the dialog opens on the tab that was chosen last."
     },
+    "stacking?": {
+      "type": "boolean",
+      "description": "With true it may open on top of another overlay, such as a confirm asked for from an open drawer or phone menu. It closes first, and focus goes back to what opened it. Without it, it is refused while another overlay is open."
+    },
     "footerbar?": {
       "type": "boolean",
       "description": "With true the footer is a bar of its own: the brand's --footer-surface under a thin line, with the room all round it. Without it the footer has the surface of the window."
@@ -97,6 +101,7 @@
         "edge": "@props.edge",
         "scrolling": "@props.scrolling",
         "resettabs": "@props.resettabs",
+        "stacking": "@props.stacking",
         "labelledby": "@handle.title",
         "describedby": "@handle.description",
         "alert": "@props.alert",

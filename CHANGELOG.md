@@ -11,6 +11,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).
 - The `shortcut` behaviour: keys such as `Mod+K` press a button, told to assistive tools. The check refuses keys without Mod, Control, Alt or Meta (IR159) (#375).
 - `active-descendant` takes `stays`, for a command menu, and raises `take` with the choice's `value` (#375).
+- The `dialog` recipe takes `stacking`, to open over an open drawer (#375).
 - Fixed: a click on a label or a picture in a `drawer` lands, such as on a radio card (#375).
 - Fixed: `filter` and `active-descendant` reach options held in an `option-group` (#375).
 - Fixed: a move made as code closes an overlay is no longer undone (#375).

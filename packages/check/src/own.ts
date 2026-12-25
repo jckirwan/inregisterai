@@ -158,7 +158,11 @@ function checkOverlays(definition: Definition, card: Card, out: Problem[]): void
       for (const [event, written] of Object.entries(node.on ?? {})) stepsOf(written).forEach((ref, index) => {
         if (inside === undefined || typeof ref !== 'object' || ref === null || !('open' in ref)) return;
         const target = overlays.get(ref.open);
-        if (target === undefined || target.overlay.props?.['stacking'] === true || isBind(target.overlay.props?.['stacking'])) return;
+        if (target === undefined) return;
+        const own = target.overlay.props?.['stacking'];
+        // A composition that hands its own `stacking` setting to its overlay is as the use sets it.
+        const stacking = target.placed !== target.overlay && isBind(own) && own.$bind.startsWith('props.') ? target.placed.props?.[own.$bind.slice('props.'.length)] : own;
+        if (stacking === true || isBind(stacking)) return;
         out.push(
           error(
             'IR148',

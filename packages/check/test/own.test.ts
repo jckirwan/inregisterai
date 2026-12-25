@@ -122,6 +122,13 @@ describe('what a composition owns itself, and the overlay stack (0053, answer 4)
     expect(checkPage([overlay('edit', inside), overlay('other', undefined, { stacking: true })])).toEqual([]);
   });
 
+  test('IR148 a dialog is refused from inside an overlay unless its use is stacking', () => {
+    const dialog = (more: Record<string, unknown>) => ({ use: 'dialog', handle: 'other', props: more, text: { title: words, closelabel: words } });
+    const inside = [{ use: 'button', text: { label: words }, on: { press: { open: 'other' } } }] as const;
+    expect(codes(checkPage([overlay('edit', inside), dialog({})]))).toEqual(['IR148']);
+    expect(codes(checkPage([overlay('edit', inside), dialog({ stacking: true })]))).toEqual([]);
+  });
+
   test('IR149 an overlay with neither a label nor labelledby pointing at a handle', () => {
     const nameless: CompositionNode = { use: 'overlay', handle: 'edit', slots: { body: [{ use: 'button', text: { label: words }, on: { press: { close: 'edit' } } }] } };
     expect(codes(checkPage([nameless]))).toEqual(['IR149']);
