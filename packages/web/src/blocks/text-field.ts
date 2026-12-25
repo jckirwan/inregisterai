@@ -213,7 +213,11 @@ export class IrTextField extends IrBlock {
       box.setAttribute('aria-hidden', 'true');
       code.append(box);
     }
-    code.style.setProperty('--ir-cells', String(count));
+    // A box is as wide as the brand's fields are tall, or less where the row is narrower. A digit's room is its box and the gap after it.
+    code.style.setProperty('container-type', 'inline-size');
+    code.style.setProperty('width', `calc(${count} * (var(--field-height) + var(--space-2)) - var(--space-2))`);
+    input.style.setProperty('--ir-pitch', `calc((100cqi + var(--space-2)) / ${count})`);
+    input.style.setProperty('width', 'calc(100% + var(--ir-pitch))');
     // Off, each box has the dashed edge every disabled control has.
     const off = this.flag('disabled');
     for (const box of code.querySelectorAll('span')) box.className = off ? `${CODE_BOX} ir:border-dashed` : CODE_BOX;
@@ -306,7 +310,10 @@ export class IrTextField extends IrBlock {
       this.#box.replaceChildren();
     }
     if (cells > 0) this.#spread(this.#input, cells);
-    else this.#code?.remove();
+    else if (this.#code !== undefined) {
+      this.#code.remove();
+      for (const name of ['--ir-pitch', 'width']) this.#input.style.removeProperty(name);
+    }
     // The box carries the edge, so the input in it takes none of the field's own look. Its classes for a face, a size, room
     // and density are added below and by the base, so only the frame is swapped, and only when it changes.
     const frame = boxed ? 'box' : cells > 0 ? 'code' : 'field';
