@@ -244,6 +244,8 @@ A bundled app does the same in two lines, with every block: `import { defineBloc
 
 ## Drawing pages
 
+A page drawn inside your site's own layout says `"frame": "plain"` on its card: no page padding, no least height and no surface fill. Without it the page takes the whole window's height inside your layout. See [the definition format](definition-format.md) for `frame` and `backdrop`.
+
 A page is described as data. The runtime draws it. There are two ways.
 
 **The `ir-page` element.** Register it with `definePage()`, then place it in the document:

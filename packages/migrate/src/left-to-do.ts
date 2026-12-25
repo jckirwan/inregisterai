@@ -217,6 +217,7 @@ function connectLines(draft: string | undefined, scanned: string, project: strin
 const HOW_TO_WRITE = [
   '- A recipe is registered by its name: `register` with `{ "recipes": ["dialog", { "name": "data-grid", "as": "orders-grid" }] }`. Do not copy its card. The answer says what it takes.',
   '- A screen is a card sent with `register`, in `cards`: `{ "name": "orders-page", "level": "page", "kind": "composition", "route": "/orders", "purpose": "...", "data": { "orders": { "call": "orders.get" } }, "composition": [...] }`. A shared piece has `"level": "block"`.',
+  '- A page drawn inside the site\'s own layout (its bar, its sidebar) says `"frame": "plain"` on its card. Without it the page adds its own padding, a least height of the window and a surface fill inside the layout.',
   '- A placed block is `{ "button": { "label": "#key", ... } }`. Words are `#key`, and the draft holds the site\'s words already. Never type words, colours or sizes.',
   '- A list: `"each": "@data.orders as row"` with `"key": "@row.id"` on the block that repeats.',
   '- A dialog: `"on press": { "open": "new-order" }`, and `"handle": "new-order"` on the dialog, in the same card as the button.',

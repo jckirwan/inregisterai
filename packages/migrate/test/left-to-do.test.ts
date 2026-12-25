@@ -64,6 +64,10 @@ describe('the work list', () => {
     expect(list).toContain('`Box`: no recipe yet. Use `find` for the job it does.');
   });
 
+  test('says a page inside the site\'s own layout draws with no frame (#375)', () => {
+    expect(leftToDo(input())).toContain('`"frame": "plain"`');
+  });
+
   test('a shared piece is one that files import, whatever its folder, and comes first with the count', () => {
     const project = mkdtempSync(join(tmpdir(), 'migrate-imports-'));
     const put = (file: string, text: string): void => {
