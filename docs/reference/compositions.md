@@ -892,9 +892,11 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 | `align` | any | `start`, `center`, `end` | no | Where the list lines up along its button: with its start, its middle or its end. The default is start. |
 | `side` | any | `below`, `end` | no | Where the list opens. Below, under its button, as a menu does. End, beside its button, as a submenu placed among another menu's items does: the arrow toward the end opens it and the arrow toward the start puts it away. The default is below. |
 | `badgecount` | number |  | no | A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it. |
+| `badgetone` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `badgetone` needs `badgecount`. It colours a count, so there must be one.
 - `badgecount` needs `badgelabel`. A number alone does not say what it counts.
 - `badgelabel` needs `badgecount`. The words are heard after a count, so there must be one.
 
@@ -1179,9 +1181,11 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 | `align` | any | `start`, `center`, `end` | no | Where the panel lines up along its button: with its start, its middle or its end. The default is start. |
 | `arrow` | any | `show`, `none` | no | Whether the button draws the small arrow after its words. Show is the default. |
 | `badgecount` | number |  | no | A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it. |
+| `badgetone` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `badgetone` needs `badgecount`. It colours a count, so there must be one.
 - `badgecount` needs `badgelabel`. A number alone does not say what it counts.
 - `badgelabel` needs `badgecount`. The words are heard after a count, so there must be one.
 

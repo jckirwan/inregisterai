@@ -73,6 +73,14 @@ describe('one of two settings, and a fold within a container (0055)', () => {
     expect(codes(checkPage([{ use: 'outside-link', props: { href, icon: 'next', show: 'icon-only' }, text: { label: words }, slots: { picture: [picture] } }]))).toEqual(['IR219']);
   });
 
+  test('an icon in the picture slot is told how to write an icon as the whole link (#375)', () => {
+    const href = 'https://example.com';
+    const [problem] = checkPage([{ use: 'outside-link', props: { href }, text: { label: words }, slots: { picture: [{ use: 'icon', props: { name: 'next' } }] } }]);
+    expect(problem?.code).toBe('IR219');
+    expect(problem?.fix).toContain('"show": "icon-only"');
+    expect(checkPage([{ use: 'outside-link', props: { href, icon: 'next', show: 'icon-only' }, text: { label: words } }])).toEqual([]);
+  });
+
   test('the image old link settings are refused with a fix that names the linked-image recipe (#268)', () => {
     const old = checkPage([{ use: 'image', props: { name: 'landscape', fullsize: true, opens: 'new' }, text: { newwindowlabel: words } }]);
     expect(codes(old)).toEqual(['IR105', 'IR105', 'IR202']);

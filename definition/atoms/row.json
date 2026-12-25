@@ -5,6 +5,8 @@
   "purpose": "Places blocks side by side when there is room, and stacks them when there is not. A row on a wide screen that is a stack on a phone is narrow stack: below 24rem of its own width each item takes a full line. With overlap small pictures sit partly over each other, such as the people on a task.",
   "aliases": [
     "hstack",
+    "truncate-beside-icon",
+    "one-line-ellipsis-row",
     "inline",
     "avatar-group",
     "avatar-stack",
@@ -36,7 +38,7 @@
     },
     "narrow?": {
       "enum": ["stack", "wrap", "keep"],
-      "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps."
+      "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, so a text with truncate in it is cut on that line, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps."
     },
     "push?": {
       "enum": ["none", "last-end"],

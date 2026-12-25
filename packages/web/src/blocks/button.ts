@@ -38,7 +38,7 @@ const ICON_FRAMES = ['square', 'padded'] as const;
 const MOVES = ['up', 'down'] as const;
 
 /**
- * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `size`, `weight`, `tone`, `wash`, `outline`, `face`, `tracking`, `leading`, `case`, `icon`, `iconplace`, `iconsize`, `icontone`, `cardhover`, `reach`, `fieldheight`, `arrow`, `submits`, `disabled`. Text slots: `label`, `reason`, `badgelabel`. Event: `press`.
+ * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `size`, `weight`, `tone`, `wash`, `outline`, `face`, `tracking`, `leading`, `case`, `icon`, `iconplace`, `iconsize`, `icontone`, `badgetone`, `cardhover`, `reach`, `fieldheight`, `arrow`, `submits`, `disabled`. Text slots: `label`, `reason`, `badgelabel`. Event: `press`.
  * With `done` and `donelabel`, it is a done step or task: the brand's check is its icon and the words are said after the label.
  * With `badgecount` and `badgelabel`, a count stands after the words in a badge, and the button is heard as "Columns, 2 hidden".
  *
@@ -70,7 +70,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'done', 'donelabel', 'cover'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover'] as const;
 
   declare label: string;
   declare density: string;
@@ -100,6 +100,7 @@ export class IrButton extends IrBlock {
   declare submits: string;
   declare badgecount: string;
   declare badgelabel: string;
+  declare badgetone: string;
   declare done: string;
   declare donelabel: string;
 
@@ -246,7 +247,8 @@ export class IrButton extends IrBlock {
     if (count === undefined || count === 0 || said === '') return undefined;
     const shown = new Intl.NumberFormat(this.language()).format(count);
     const badge = document.createElement('span');
-    badge.className = `${BADGE_LOOK} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
+    const tone = this.scaleStep('badgetone', '');
+    badge.className = `${tone === '' ? BADGE_LOOK : `${BADGE_LOOK} ir-wash-${tone}`} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     badge.textContent = shown;
     control.setAttribute('aria-label', `${this.getAttribute('label') ?? ''}, ${shown} ${said}`);
     this.#badge = badge;

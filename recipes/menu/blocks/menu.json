@@ -35,7 +35,8 @@
     "badgecount?": {
       "type": "number",
       "description": "A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it."
-    }
+    },
+    "badgetone?": "scale:wash"
   },
   "text": {
     "label": {
@@ -50,6 +51,7 @@
     }
   },
   "together": [
+    { "if": "badgetone", "needs": "badgecount", "why": "It colours a count, so there must be one." },
     { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
     { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." }
   ],
@@ -63,6 +65,7 @@
         "tap": "@props.tap",
         "expands": true,
         "badgecount": "@props.badgecount",
+        "badgetone": "@props.badgetone",
         "badgelabel": "@text.badgelabel",
         "label": "@text.label",
         "handle": "trigger",

@@ -49,6 +49,10 @@ describe('IR136: settings that go together on one use', () => {
     expect(codes(checkPage([button({ icon: 'next', iconplace: 'end' })]))).toEqual([]);
   });
 
+  test('a wash for a count needs a count (issue 375)', () => {
+    expect(codes(checkPage([button({ badgetone: 'danger' })]))).toEqual(['IR136']);
+  });
+
   test('two settings that fight are refused', () => {
     const problems = checkPage([outside({ look: 'button', cardhover: 'action' })]);
     expect(codes(problems)).toEqual(['IR136']);
