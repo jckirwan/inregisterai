@@ -1,3 +1,4 @@
+import { decodeEntities } from './entities.ts';
 import type { FindingRow, FindingsFile } from './findings.ts';
 
 /** A draft of the words file, and what could not be drafted. */
@@ -49,14 +50,18 @@ export function fullWords(lines: readonly string[], line: number, text: string):
   if (!text.endsWith(CUT)) return text;
   const kept = text.slice(0, -CUT.length).trim();
   if (kept === '') return undefined;
-  const rest = lines.slice(line - 1, line + 40).join('\n');
-  const start = new RegExp(kept.split(' ').map(escape).join('\\s+')).exec(rest);
+  // The scan kept the words as the page shows them, so the source is read the same way. What markup writes by name is held
+  // aside while the end of the words is looked for, so `&lt;` or `&quot;` does not end them early.
+  const held = [...'<{"\'`'];
+  const rest = decodeEntities(lines.slice(line - 1, line + 40).join('\n').replace(/&(?:lt|quot|apos|#0*(?:60|123|34|39|96)|#[xX]0*(?:3[cC]|7[bB]|22|27|60));/g, written => String.fromCharCode(0xe000 + held.indexOf(decodeEntities(written)))));
+  const either = (word: string): string => [...word].map(one => (held.includes(one) ? `[${escape(one)}${String.fromCharCode(0xe000 + held.indexOf(one))}]` : escape(one))).join('');
+  const start = new RegExp(kept.split(' ').map(either).join('\\s+')).exec(rest);
   if (start === null) return undefined;
   const before = rest.charAt(start.index - 1);
   const after = rest.slice(start.index);
   const end = before === '"' || before === "'" || before === '`' ? after.indexOf(before) : after.search(/[<{]/);
   if (end < 0) return undefined;
-  const full = after.slice(0, end).replace(/\s+/g, ' ').trim();
+  const full = after.slice(0, end).replace(/[\ue000-\ue004]/g, one => held[one.charCodeAt(0) - 0xe000]!).replace(/\s+/g, ' ').trim();
   return full.length > KEPT + CUT.length && `${full.slice(0, KEPT)}${CUT}` === text ? full : undefined;
 }
 

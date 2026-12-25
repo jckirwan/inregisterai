@@ -4,6 +4,10 @@
 
 It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
 
+### Fixed
+
+- A word written with an entity, such as `&apos;`, is drafted as the page shows it (#375).
+
 ### Added
 
 - **The brand is connected first** ([0099](../../docs/decisions/0099-migration-connects-the-brand-first.md)): the site's own colours, corners, fonts and shadows, or its MUI theme, read from the brand, with today's value as the fallback. `--registry <address>` follows a registry live. No component is swapped unless `--swap` asks for it.
