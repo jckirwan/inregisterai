@@ -5,6 +5,7 @@ import type { Problem } from './problem.ts';
 import { traceValues } from './address-flow.ts';
 import type { Trace } from './address-flow.ts';
 import { checkAddress } from './address-state.ts';
+import { checkKeys } from './keys.ts';
 import { checkOwners } from './owners.ts';
 import { checkPaged } from './paged.ts';
 import { checkSession } from './session.ts';
@@ -41,6 +42,7 @@ import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
  * IR658 to IR663 fields kept in the page's address (address-state.ts, record 0073)
  * IR664 to IR669 a page's call that follows shared state (paged.ts, record 0088)
  * IR674 a call does not say what it returns
+ * IR676 a slice, an action or a call has a field it does not have (keys.ts)
  * IR675 a backend operation a call uses has "returns": {}, so it is not compared (a warning)
  * IR673 a call with no method and path names no API, or a call with them also says whether it reads (record 0096)
  * IR670 a visitor's value reaches a slice not marked as theirs (session.ts, record 0092)
@@ -54,6 +56,7 @@ export function checkContract(definition: Definition): Problem[] {
   checkNames(definition, out);
   checkSets(definition, out);
   checkSlices(definition, out);
+  checkKeys(definition, out);
   // The trace of where values go is worked out once, and both rules that need it read it.
   let traced: Trace | undefined;
   const trace = (): Trace => (traced ??= traceValues(definition));

@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { loadDefinition, resolveToken } from '@inregister/definition';
 import { RELEASE_VERSION } from '../../web/src/release.ts';
+import { leftToDo } from '../../migrate/src/left-to-do.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const SAMPLE = loadDefinition(join(ROOT, 'definition'));
@@ -179,5 +180,17 @@ describe("a site that registers one atom of its own (issue 351)", () => {
     const app = await runApp(at, APP_WITH_ATOM('../vendor/inregister/web/core.js'));
     expect(app.stderr).toBe('');
     expect(app.stdout).toBe('stamp');
+  }, 60_000);
+});
+
+describe('the lines the work list of a migration gives (#375)', () => {
+  test('build in a bundle and define the elements', async () => {
+    const list = leftToDo({ findings: { folder: 'src', findings: [] }, swapLeft: [], noRule: [], fixLeft: [], held: new Map(), draft: 'inregister', scanned: 'src' });
+    const [, load = '', define = ''] = /`(import \{ defineBlocks \} from "@inregister\/release")`, then `(defineBlocks\(\))`/.exec(list) ?? [];
+    expect(load).not.toBe('');
+    const at = site('work-list');
+    const ran = await runApp(at, [`${load};`, 'import "@inregister/release/ir-atoms.css";', `${define};`, "console.log(typeof customElements.get('ir-button'));", ''].join('\n'));
+    expect(ran.stderr).toBe('');
+    expect(ran.stdout).toBe('function');
   }, 60_000);
 });

@@ -4,6 +4,13 @@
 
 It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
 
+### Fixed
+
+- The work list gives the line that keeps a site's linter off the generated folder (#375).
+- The work list says a page inside the site's own layout needs `"frame": "plain"` (#375).
+- The work list names no recipe that `register` cannot take, such as `mui-atoms` or `mui-layout`. It names the atoms (#375).
+- A word written with an entity, such as `&apos;`, is drafted as the page shows it (#375).
+
 ### Added
 
 - **The brand is connected first** ([0099](../../docs/decisions/0099-migration-connects-the-brand-first.md)): the site's own colours, corners, fonts and shadows, or its MUI theme, read from the brand, with today's value as the fallback. `--registry <address>` follows a registry live. No component is swapped unless `--swap` asks for it.

@@ -11,6 +11,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `register` adds a brand: a new name in `brands`, sent with every setting the default brand sets. It is listed in `inregister.json`. The door adds up to 64 brands (#375).
 - Optional brand settings give one part a look of its own, each falling back to what drew it before: `--tab-selected-surface`, `--radius-button`, `--table-head-surface`, `--card-line` and `--card-hover-surface` ([guide](docs/brands.md#one-part-with-a-look-of-its-own), #375).
 - The `wash` scale has `success` and `warning`, for a tinted status label (`--wash-success`, `--wash-warning`, each with `-text`, #375).
+- `serve` takes `--files <folder>`, so fonts and pictures are written where the site serves them (#375).
+- The release exports `defineBlocks()`, which defines every loaded block as an element (#375).
 - The MCP prompt `migrate-screen`: the steps to move one file of a migrated site into the definition ([0099](docs/decisions/0099-migration-connects-the-brand-first.md), proposed, #375). `migrate-finding` is as it was.
 - The `dialog` recipe says how to open it from a button.
 - `followBrand(url, { onBrand })` follows a registry's brand and nothing else ([guide](docs/using-in-a-site.md#following-only-the-brand), #375).
@@ -29,6 +31,14 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- The check keeps the shape of the rows through `grid-rows` with `"part": "rows"`, and reads `keys` as words (#375).
+- The generated `contract/client.ts` compiles for a site whose `lib` is ES2020 (#375).
+- The MCP prompt `migrate-screen` no longer needs `parts`: the work list holds them (#375).
+- A refused icon name is answered with real names by what it meant, and `find` over MCP lists icon names for a word such as `trash` or `more` (#375).
+- The check refuses a field that a slice, an action or a call does not have, and names the right one, such as `initial` for `start` (IR676). Before, it was dropped without a word (#375).
+- The generated `contract/client.ts` trips fewer style rules of a site's linter (#375).
+- A search over MCP is at most 500 characters, and a very long search or icon name costs little (#375).
+- A shape with a field called `type` beside other fields is read as fields, so a helper that takes `type` is no longer said to take nothing (#375).
 - A migration draft writes `"returns": {}` on each call, so the client no longer throws on the first answer.
 - A table gives a button and the panel it places beside it one cell, so a menu in a row no longer moves the cells that follow. A window over the page is no cell either; a table that had a header for such an empty column should drop it (#375).
 - A window opened from an item of a menu gives focus back to the menu's button when it closes, or to the nearest thing still there, and no longer leaves it on the page (WCAG 2.4.3, #375).

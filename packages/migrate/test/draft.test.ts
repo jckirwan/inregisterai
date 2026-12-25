@@ -397,3 +397,17 @@ describe('the draft of a site that calls its backend', () => {
     expect(errors()).toEqual([]);
   });
 });
+
+describe('words written with entities, cut short by the scan (#375)', () => {
+  test('are read back as the page shows them', () => {
+    const shown = 'Here\'s a list of your "apps" for the integration, with <all> of them in it.';
+    const source = '<p>Here&apos;s a list of your &quot;apps&quot; for the integration, with &lt;all&gt; of them in it.</p>';
+    expect(fullWords([source], 1, `${shown.slice(0, 57)}...`)).toBe(shown);
+    expect(fullWords([`<p title="${shown.replaceAll('"', '&quot;')}">`], 1, `${shown.slice(0, 57)}...`)).toBe(shown);
+  });
+
+  test('the scanner and this package read them the same way', () => {
+    const file = (name: string): string => readFileSync(join(import.meta.dir, '..', '..', name, 'src', 'entities.ts'), 'utf8');
+    expect(file('migrate')).toBe(file('scan'));
+  });
+});

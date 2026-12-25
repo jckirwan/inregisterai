@@ -118,6 +118,8 @@ The long form (\`{ "use": "heading", "props": { ... }, "text": { ... } }\`, \`{ 
 | \`get\` | Reads one entry by name. An atom gives its card. A block or a page gives its outline, with an address for every placed atom and block, and then the card. With \`at\`, only the one at that address. |
 | \`register\` | Takes a change: small \`edits\` at an address (replace, before, after, append, remove), whole \`cards\`, \`words\`, \`brands\`, \`state\`, \`actions\`, \`calls\`. The change is checked first. One that would add a problem is refused, nothing is written, and the answer says what to do. One that passes is written to the definition and to the generated files. |
 
+With \`--files public\`, every font and picture file is also written to \`public/assets/files/\`, the folder a site serves as it stands.
+
 The files stay the source of truth. The check and a build work the same with no service running.
 
 ### Pages as HTML5, and changes as they land

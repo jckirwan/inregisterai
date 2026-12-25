@@ -127,3 +127,17 @@ describe('toggled and added hold the items they are handed to the list\'s items 
     expect(step('local.names', bind('local.names', 'added', { with: [1] }))).toEqual(['IR311']);
   });
 });
+
+describe('grid-rows with part rows gives rows of the shape it was handed (#375)', () => {
+  const page = (part: string): Record<string, unknown> => bind('local.rows', 'grid-rows', { columns: [{ key: 'key' }], page: 2, size: 1, part });
+
+  test('a page of rows is still rows', () => {
+    expect(step('local.rows', page('rows'))).toEqual([]);
+    expect(step('local.names', page('rows'))).toEqual(['IR309']);
+  });
+
+  test('the keys of a page are words', () => {
+    expect(step('local.names', page('keys'))).toEqual([]);
+    expect(step('local.rows', page('keys'))).toEqual(['IR309']);
+  });
+});

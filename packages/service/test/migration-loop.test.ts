@@ -80,6 +80,13 @@ describe('the migration loop over MCP', () => {
     expect(steps.length).toBeLessThan(5000);
   });
 
+  test('a screen prompt needs only the file: the work list holds the parts (#375)', async () => {
+    const prompt = await client.getPrompt({ name: 'migrate-screen', arguments: { file: 'src/pages/Orders.tsx' } });
+    const steps = prompt.messages.map(message => (message.content.type === 'text' ? message.content.text : '')).join('\n');
+    expect(steps).toContain('parts: the lines under this file in drift-scan/left-to-do.md');
+    expect(steps).not.toContain('undefined');
+  });
+
   test('a typed-in-words finding is cleared: prompt, find, register, edit, re-scan, check', async () => {
     const before = await scan();
     const finding = before.find(item => item.kind === 'typed-in-words' && item.file === 'src/App.tsx');

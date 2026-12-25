@@ -118,12 +118,20 @@ All 1 files are already in the shorthand.
 
 `generate` writes, among others, `web/brands.css` (every brand), `web/definition.json`, `web/blocks.js` (imports only the blocks your pages use) and `contract/client.ts`. Do not edit them. The full list is in [the definition format](definition-format.md#generated-files).
 
+They are not the site's code, so keep its linter off them, or a build that lints (`next build`) may fail on style rules. In a flat config (`eslint.config.js`) add `{ ignores: ["src/inregister/web/**", "src/inregister/contract/**"] },` to the list. In `.eslintrc.json` add `"ignorePatterns": ["src/inregister/web/", "src/inregister/contract/"]`.
+
 ### Where font and picture files land
 
 The stylesheet and the pages ask for each registered font and picture at `/assets/files/<sha256>.<type>`. `generate` writes the files to `web/assets/files/` in its output. A site whose server serves one folder as it stands, such as a Next.js site's `public/`, names that folder with `--files`, and each file is written there too, under `assets/files/`, with no copy step of its own:
 
 ```sh
 node vendor/inregister/cli.mjs generate definition src/inregister --files public
+```
+
+A registry run on your own machine takes the same option, so each accepted change writes them there too:
+
+```sh
+node vendor/inregister/cli.mjs serve definition --out src/inregister --files public
 ```
 
 A site that follows a registry (`INREGISTER_URL`) may skip this: the addresses then point at the registry, which serves the same files.
@@ -189,7 +197,7 @@ Load the stylesheets, then the runtime, then define the blocks you loaded. A bra
     import '/vendor/inregister/web/blocks/button.js';
 
     // Importing a block file registers the block. This defines each registered block as an element.
-    for (const [name, element] of ir.registeredBlocks()) customElements.define(ir.blockTag(name), element);
+    ir.defineBlocks();
   </script>
 </body>
 ```
@@ -234,9 +242,11 @@ Nothing inside that element gets the reset, so its own styles apply as they woul
 
 A site's own coded blocks do not mark themselves, so the release's stylesheet reaches one only where it sits inside an atom or a drawn page. Their classes come from the site's own build with the preset, below.
 
-Inside this repository the demos call `defineBlocks()` from `@inregister/web` instead, which defines everything `generate` registered.
+A bundled app does the same in two lines, with every block: `import { defineBlocks } from "@inregister/release"`, then `defineBlocks()`. Call it in the browser only, after the blocks are imported. A page drawn with `drawPage` or `ir-page` defines them itself. Inside this repository the demos call `defineBlocks()` from `@inregister/web`, which defines everything `generate` registered.
 
 ## Drawing pages
+
+A page drawn inside your site's own layout says `"frame": "plain"` on its card: no page padding, no least height and no surface fill. Without it the page takes the whole window's height inside your layout. See [the definition format](definition-format.md) for `frame` and `backdrop`.
 
 A page is described as data. The runtime draws it. There are two ways.
 

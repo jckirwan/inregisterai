@@ -110,6 +110,8 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `{ "[key]": "number" }` | A map: any names, each with this shape. Fields named beside it are allowed too. In the long form it is `{ "type": "object", "values": { "type": "number" } }`. A bare `"object"` still means an object with no fields |
 | `"rich-text"`, `"picture"` | A named shape: a tree the product fixes, read exactly as if it were spelled out. See [named shapes](#named-shapes) |
 
+A field may be called `type`, `items` or `required`: `{ "type": "string", "name": "string" }` is two fields, because `name` is no key of the long form. When every key is one the long form has, such as `type` alone or `type` beside `description`, it is read as the long form. Write `"type!"` to say it is a field.
+
 `generate` also writes `registry/card.schema.json`, a JSON Schema for a card in the shorthand, so an editor can check and complete a card as you type.
 
 ### Named shapes
@@ -553,7 +555,7 @@ A structure never holds a formula. A computed value is a **named helper**: a sma
 The definition holds no code for a helper. Each platform writes its own version, and proves it by running every one of the `cases`: the helper passed `value` with `args` must give `gives`. A helper needs at least one case, and every case must fit `takes` and `returns`. The web's versions are in `packages/web/src/helpers.ts`, and `packages/web/test/helpers.test.ts` runs the cases.
 
 - `value` (optional) is the shape of what the helper is passed. A bind whose value does not fit is refused (IR317), so `count` cannot be passed a yes or no. A case whose `value` is `null` stands for a value left out, which every helper must take.
-- `keepsShape: true` says the helper gives back the shape of its value, such as a list of rows with some kept. The check then reads the bind's shape from its value, so the rows can be set into a local value that holds rows, and not into one that holds keys (IR309).
+- `keepsShape: true` says the helper gives back the shape of its value, such as a list of rows with some kept. The check then reads the bind's shape from its value, so the rows can be set into a local value that holds rows, and not into one that holds keys (IR309). `grid-rows` does the same by the part asked: with `rows` the check reads each row's own shape, so a card may read `@row.title`, and with `keys` it reads a list of words.
 
 #### Operations on lists, numbers and groups
 

@@ -84,6 +84,8 @@ writeFileSync(
     `export * from '${from(entryDir, join(WEB_SOURCE, 'public.ts'))}';`,
     '// A site that registers its own coded blocks needs this: the file its generate writes calls it, and nothing else should.',
     `export { register } from '${from(entryDir, REGISTER)}';`,
+    '// Defines every block that has been loaded as an element, for a site that writes `ir-` elements itself (#375).',
+    `export { defineRegistered as defineBlocks } from '${from(entryDir, REGISTER)}';`,
     '',
   ].join('\n'),
 );

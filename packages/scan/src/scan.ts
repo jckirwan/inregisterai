@@ -1,4 +1,5 @@
 import { findHandMade } from './behaviours.ts';
+import { decodeEntities } from './entities.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, extname, join, relative, resolve, sep } from 'node:path';
 import { colourDistance, findColours, groupColours, parseColour } from './colour.ts';
@@ -240,7 +241,8 @@ function readText(raw: string, offset: number, jsx: boolean, translated: RegExp 
       plain += char;
     }
   }
-  const cleaned = plain.replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+  // Words arrive as the page shows them: `Here&apos;s` is "Here's".
+  const cleaned = decodeEntities(plain).replace(/\s+/g, ' ').trim();
   return { plain: cleaned, plainOffset, literals, hadCode };
 }
 
@@ -704,8 +706,10 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       const lower = name.toLowerCase();
       // Words in an attribute, and a colour picked with a palette class, are on screen whatever the element is.
       for (const candidate of tag.attrs) {
-        if (wordAttributes.has(candidate.name.toLowerCase()) && candidate.kind === 'text' && candidate.value !== null && (looksLikeWords(candidate.value) || looksLikeName(candidate.value))) {
-          add('typed-in-words', tag.start, `Words typed into the screen: "${shorten(candidate.value)}".`, say.words);
+        if (!wordAttributes.has(candidate.name.toLowerCase()) || candidate.kind !== 'text' || candidate.value === null) continue;
+        const said = decodeEntities(candidate.value);
+        if (looksLikeWords(said) || looksLikeName(said)) {
+          add('typed-in-words', tag.start, `Words typed into the screen: "${shorten(said)}".`, say.words);
         }
       }
       if (!colourSkipped) {

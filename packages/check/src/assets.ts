@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, deviceFont, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, childLists, findIcon, iconUses, ownValue, resolveToken, splitIconName } from '@inregister/definition';
+import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, deviceFont, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, childLists, findIcon, iconUses, iconsMeant, ownValue, resolveToken, splitIconName } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, PageCard } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
+
+/** The icons a refusal names: by what was meant first ("edit" is a pencil), then by spelling. */
+const nearIcons = (name: string, names: readonly string[]): string[] => [...new Set([...iconsMeant(name, names, 3), ...closestNames(name, names)])].slice(0, 4);
 
 /**
  * Assets: icon sets, and the icon names that pages ask for.
@@ -195,7 +198,7 @@ function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string
     for (const [brand, setName] of brandSets) {
       const set = ownValue(definition.iconSets, setName);
       if (set === undefined || findIcon(definition, setName, use.name) !== undefined) continue;
-      const near = closestNames(use.name, [...Object.keys(set.icons), ...Object.keys(set.aliases ?? {})]);
+      const near = nearIcons(use.name, [...Object.keys(set.icons), ...Object.keys(set.aliases ?? {})]);
       // A filled form is asked for by `mark: filled` (0083): the same symbol filled, so another symbol is no answer.
       const plain = use.name.endsWith('-filled') ? use.name.slice(0, -'-filled'.length) : undefined;
       out.push(
@@ -248,7 +251,7 @@ function checkPin(definition: Definition, card: string, file: string, pinned: st
   if (set === undefined) {
     out.push(error('IR804', `"${card}" pins the icon "${name}" to the set "${setName}", which is not registered.`, file, `Pin to a registered set: ${quoteList(Object.keys(definition.iconSets))}. Or register "${setName}" first.`));
   } else if (findIcon(definition, setName, pinned) === undefined) {
-    const near = closestNames(name, Object.keys(set.icons));
+    const near = nearIcons(name, Object.keys(set.icons));
     out.push(
       error(
         'IR804',

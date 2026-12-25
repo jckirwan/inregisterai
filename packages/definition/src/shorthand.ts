@@ -56,6 +56,8 @@ const TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array'] as c
 type TypeName = (typeof TYPES)[number];
 /** A bare key with one of these names marks an object as a long-form shape. */
 const STRUCTURAL = ['type', 'enum', 'properties', 'items', 'required'] as const;
+/** Every key a long-form shape may have. An object with any other key names fields, one of which may be called `type`. */
+const SCHEMA_KEYS: ReadonlySet<string> = new Set([...STRUCTURAL, 'values', 'description', 'format', 'scale', 'extra', 'responsive']);
 /** The end of a scale's short form for a setting that may change at each screen size: `scale:space per screen`. */
 const PER_SCREEN = ' per screen';
 /** In a short shape, the key that stands for every other field name: `{ "[key]": "number" }` is a map from names to numbers. */
@@ -170,7 +172,7 @@ export function shortenValue(value: Json): Json {
 /** True for a shape written the long way: an empty object (anything), or one with a bare structural key. */
 function isLongShape(value: JsonObject): boolean {
   const keys = Object.keys(value);
-  return keys.length === 0 || keys.some(isStructural);
+  return keys.length === 0 || (keys.some(isStructural) && keys.every(key => SCHEMA_KEYS.has(key)));
 }
 
 function enumValue(token: string): string | number | boolean {

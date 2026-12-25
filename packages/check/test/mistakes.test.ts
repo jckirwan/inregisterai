@@ -108,6 +108,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'state-name-in-two-owners.json': ['IR614', 'IR625'],
   'page-activates-unknown-name.json': ['IR615'],
   'owner-makes-itself-eager.json': ['IR616'],
+  'slice-says-start.json': ['IR676'],
   'tiers-names-no-owner.json': ['IR617'],
   'action-sets-other-owners-state.json': ['IR620'],
   'address-field-not-in-the-shape.json': ['IR658'],

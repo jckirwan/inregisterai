@@ -21,6 +21,9 @@ function problemLines(problems: readonly Problem[]): string {
   return problems.map(problem => `- ${problem.code} ${problem.where}: ${problem.message}${problem.fix === undefined ? '' : ` Fix: ${problem.fix}`}`).join('\n');
 }
 
+/** The most characters a search may be. */
+const MAX_QUERY = 500;
+
 const placed = z.unknown().describe('A placed block, such as { "outside-link": { "look": "button", "href": "@content.bio.link", "text": "#bio.link" } }');
 const items = z.record(z.string(), z.unknown());
 
@@ -140,8 +143,9 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
   server.registerTool(
     'find',
     {
-      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), the api and sign-in recipes (code a site adds to use its own tool or sign-in, such as "GraphQL", "Redux", "Laravel" or "sign in with Microsoft"), and the helpers, which work a value out, such as "tone" or "sort". Use this before building anything: the block may already exist, or a recipe may cover it.',
-      inputSchema: z.object({ query: z.string() }),
+      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), the api and sign-in recipes (code a site adds to use its own tool or sign-in, such as "GraphQL", "Redux", "Laravel" or "sign in with Microsoft"), and the helpers, which work a value out, such as "tone" or "sort", and icon names, for a word such as "trash" or "more". Use this before building anything: the block may already exist, or a recipe may cover it.',
+      // A search is a few words. A long one costs work for every name searched, so it is refused.
+      inputSchema: z.object({ query: z.string().max(MAX_QUERY, { error: `A search is at most ${MAX_QUERY} characters. Say what you need in a few words.` }) }),
       annotations: { readOnlyHint: true },
     },
     // The release comes first, so an agent that expects a block this registry lacks can see why.
@@ -152,8 +156,10 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       const setLines = sets.length === 0 ? '' : `\n\nVariant sets (read with get, register with kind "variants"):\n${sets.map(set => `- ${set.name}: for ${set.block}, gives ${set.variants.join(', ')}. ${set.purpose}`).join('\n')}`;
       const helpers = registry.findHelpers(query);
       const helperLines = helpers.length === 0 ? '' : `\n\nHelpers, which work a value out (use as { "@<value>": "<name>", ... }, read with get):\n${helpers.map(one => `- ${one.name}${one.own ? ' (this site\'s own)' : ''}: ${one.purpose}${one.takes.length === 0 ? '' : ` Takes ${one.takes.join(', ')}.`}`).join('\n')}`;
+      const icons = registry.findIcons(query);
+      const iconLines = icons.length === 0 ? '' : `\n\nIcons (write the name where an icon is asked for):\n${icons.join(', ')}`;
       const codeFound = formatCodeRecipes(registry.findCodeRecipes(query));
-      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}`);
+      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}${iconLines}`);
     },
   );
 
@@ -230,7 +236,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       description: 'Moves one file of a migration work list (left-to-do.md) into the definition: find, get the recipe, register, swap the file over, scan again.',
       argsSchema: z.object({
         file: z.string(),
-        parts: z.string().describe('The lines under the file in left-to-do.md'),
+        parts: z.string().optional().describe('The lines under the file in left-to-do.md. Left out, the steps say to read them there'),
       }),
     },
     async args => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: screenSteps(args) } }] }),

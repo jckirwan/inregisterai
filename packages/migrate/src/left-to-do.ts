@@ -5,7 +5,7 @@
  *
  * Everything from the site (file names, its words, its setting names) is data. It is cut short and kept on one line.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { RELEASE_VERSION } from '../../web/src/release.ts';
 import type { FindingRow, FindingsFile } from './findings.ts';
@@ -114,9 +114,12 @@ function partLines(file: string, input: LeftInput, matches: readonly RecipeMatch
     let found = groups.get(head);
     if (found === undefined) {
       const same = matches.filter(m => m.component === head);
-      const recipe = same.find(m => m.card === true)?.recipe ?? input.noRule.find(l => l.file === file && l.name === name)?.recipe;
-      const tag = same.find(m => m.swap !== undefined && m.swap.leave === undefined && m.swap.tag.startsWith('ir-'))?.swap?.tag;
-      const atom = atomFor(head) ?? (tag === undefined ? undefined : `the atom \`${tag.slice(3)}\``);
+      // Only a recipe with a card can be registered by name. One with none only says how `migrate swap` rewrites a use.
+      const named = input.noRule.find(l => l.file === file && l.name === name)?.recipe;
+      const recipe = same.find(m => m.card === true)?.recipe ?? (matches.some(m => m.recipe === named && m.card === true) ? named : undefined);
+      const rules = same.flatMap(m => (m.swap === undefined || m.swap.leave !== undefined ? [] : [m.swap, ...Object.values(m.swap.choose?.values ?? {})]));
+      const tags = [...new Set(rules.map(rule => rule.tag).filter(tag => tag.startsWith('ir-')))];
+      const atom = atomFor(head) ?? (tags.length === 0 ? undefined : `the atom ${tags.map(tag => `\`${tag.slice(3)}\``).join(' or ')}`);
       found = { names: new Set(), left: new Map(), ...(recipe === undefined || atomFor(head) !== undefined ? {} : { recipe }), ...(atom === undefined ? {} : { atom }) };
       groups.set(head, found);
     }
@@ -186,10 +189,15 @@ function connectedLines(connected: Connected | undefined): string[] {
 /** A word a shell reads as one. */
 export const shell = (text: string): string => (/^[\w./-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`);
 
-function connectLines(draft: string | undefined, scanned: string): string[] {
+/** Where the registry writes, by where the site keeps its source. */
+const written = (scanned: string): string => (scanned === 'src' || scanned.startsWith('src/') ? 'src/inregister' : 'inregister');
+
+function connectLines(draft: string | undefined, scanned: string, project: string | undefined): string[] {
   if (draft === undefined) return ['There is no draft definition yet. Run `npx @inregisterai/migrate` and say yes, which writes one.'];
-  const out = scanned === 'src' || scanned.startsWith('src/') ? 'src/inregister' : 'inregister';
-  const args = ['--no-install', 'inregister', 'serve', draft, '--out', out];
+  const out = written(scanned);
+  // A font or a picture is asked for at /assets/files/, so it must be in the folder the site serves as it stands.
+  const served = project !== undefined && existsSync(join(project, 'public'));
+  const args = ['--no-install', 'inregister', 'serve', draft, '--out', out, ...(served ? ['--files', 'public'] : [])];
   return [
     'Run these in the site\'s folder, once the release is in the site. They are not written into the site for you.',
     '',
@@ -202,6 +210,9 @@ function connectLines(draft: string | undefined, scanned: string): string[] {
     `    { "mcpServers": { "inregister": { "command": "npx", "args": ${JSON.stringify(args)} } } }`,
     '',
     `\`--out\` writes what the site draws from into \`${out}/web/\` after each accepted change.`,
+    served
+      ? '`--files` writes each font and picture file to `public/assets/files/`, where the site serves it. Without it a picture in a moved screen is a 404.'
+      : 'Add `--files <folder>` with the folder the site serves as it stands, such as `public`. Each font and picture file is written under it, at `assets/files/`. Without it a picture in a moved screen is a 404.',
   ];
 }
 
@@ -209,6 +220,7 @@ function connectLines(draft: string | undefined, scanned: string): string[] {
 const HOW_TO_WRITE = [
   '- A recipe is registered by its name: `register` with `{ "recipes": ["dialog", { "name": "data-grid", "as": "orders-grid" }] }`. Do not copy its card. The answer says what it takes.',
   '- A screen is a card sent with `register`, in `cards`: `{ "name": "orders-page", "level": "page", "kind": "composition", "route": "/orders", "purpose": "...", "data": { "orders": { "call": "orders.get" } }, "composition": [...] }`. A shared piece has `"level": "block"`.',
+  '- A page drawn inside the site\'s own layout (its bar, its sidebar) says `"frame": "plain"` on its card. Without it the page adds its own padding, a least height of the window and a surface fill inside the layout.',
   '- A placed block is `{ "button": { "label": "#key", ... } }`. Words are `#key`, and the draft holds the site\'s words already. Never type words, colours or sizes.',
   '- A list: `"each": "@data.orders as row"` with `"key": "@row.id"` on the block that repeats.',
   '- A dialog: `"on press": { "open": "new-order" }`, and `"handle": "new-order"` on the dialog, in the same card as the button.',
@@ -265,7 +277,7 @@ export function leftToDoFiles(input: LeftInput): { readonly top: string; readonl
     '',
     '### Connect it',
     '',
-    ...connectLines(input.draft, input.scanned),
+    ...connectLines(input.draft, input.scanned, input.project),
     '',
     '### Paste this to start',
     '',
@@ -289,9 +301,10 @@ export function leftToDoFiles(input: LeftInput): { readonly top: string; readonl
     '`migrate` put only the brand\'s settings in the site. A screen drawn from the registry also needs, once for the site:',
     '',
     `1. The release: \`npm install --save-exact @inregister/release@npm:@inregisterai/release@${RELEASE_VERSION}\`, or your package manager\'s own add with the same spec, unless it is there already.`,
-    '2. The blocks, in the browser: `import "@inregister/release"`, then `defineBlocks()`. An `ir-` element with nothing registered is an empty box.',
+    '2. The blocks, in the browser only: `import { defineBlocks } from "@inregister/release"`, then `defineBlocks()`. An `ir-` element with nothing defined is an empty box.',
     '3. The styles: `@inregister/release/ir-atoms.css`, and after it the whole `web/brands.css` that the registry writes. It takes the place of the `brands.css` beside `mount`, which holds only the settings.',
-    '4. For TypeScript: `/// <reference types="@inregister/release/react" />`. The full steps are in docs/using-in-a-site.md.',
+    '4. For TypeScript, when the site writes `ir-` elements in JSX: add the generated `web/jsx.d.ts` to `include` in `tsconfig.json`. The full steps are in docs/using-in-a-site.md.',
+    `5. Keep the site's linter off what is generated, or \`next build\` may fail on its style rules. In \`eslint.config.*\`, add \`{ ignores: ["${written(input.scanned)}/web/**", "${written(input.scanned)}/contract/**"] },\` to the list. In \`.eslintrc*\`, add \`"ignorePatterns": ["${written(input.scanned)}/web/", "${written(input.scanned)}/contract/"]\`.`,
     ...(input.dark === true
       ? [
           '',

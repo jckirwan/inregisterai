@@ -400,3 +400,13 @@ describe('native fields and delegating containers', () => {
     expect(new Set(lines)).toEqual(new Set([2]));
   });
 });
+
+describe('words written with entities (#375)', () => {
+  test('arrive as the page shows them', () => {
+    const result = scanFiles({ 'a.tsx': 'export const A = () => <div title="Tom &amp; Jerry"><p>\n  Here&apos;s a list &#38; more\n</p></div>;\n' });
+    expect(ofKind(result, 'typed-in-words').map(finding => finding.what).sort()).toEqual([
+      'Words typed into the screen: "Here\'s a list & more".',
+      'Words typed into the screen: "Tom & Jerry".',
+    ]);
+  });
+});

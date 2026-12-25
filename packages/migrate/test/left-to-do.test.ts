@@ -30,6 +30,16 @@ describe('the work list', () => {
     expect(list).toContain('migrate-screen');
   });
 
+  test('has the registry put fonts and pictures where the site serves them', () => {
+    const project = mkdtempSync(join(tmpdir(), 'migrate-public-'));
+    expect(leftToDo(input({ project }))).toContain('Add `--files <folder>`');
+    mkdirSync(join(project, 'public'));
+    const list = leftToDo(input({ project }));
+    expect(list).toContain('--out src/inregister --files public');
+    expect(list).toContain('"--out","src/inregister","--files","public"');
+    rmSync(project, { recursive: true, force: true });
+  });
+
   test('an import with many parts is one line, with its recipe or atom', () => {
     const file = 'src/pages/Orders.tsx';
     const names = ['Table', 'TableBody', 'TableCell', 'Dialog', 'DialogContent', 'DialogTitle'];
@@ -40,6 +50,29 @@ describe('the work list', () => {
     expect(list).toContain('Not swapped, lines 6, 21: It has a handler.');
     expect(list).toContain('### Settings with no equal');
     expect(list).not.toContain('`TableBody`');
+  });
+
+  test('never offers a recipe with nothing to register, and names the atoms instead (#375)', () => {
+    const file = 'src/A.tsx';
+    const recipes = join(ROOT, 'recipes');
+    const names = ['Typography', 'Stack', 'Box', 'Textarea', 'Input'];
+    const list = leftToDo(input({ noRule: names.map(name => ({ file, name, recipe: name === 'Textarea' || name === 'Input' ? 'shadcn-atoms' : name === 'Typography' ? 'mui-atoms' : 'mui-layout' })), recipes }));
+    expect(list).not.toMatch(/(mui|shadcn)-(atoms|layout)/);
+    expect(list).toContain('`Typography`: use the atom `text` or `heading`.');
+    expect(list).toContain('`Stack`: use the atom `stack` or `row`.');
+    expect(list).toContain('`Input`: use the atom `text-field`');
+    expect(list).toContain('`Box`: no recipe yet. Use `find` for the job it does.');
+  });
+
+  test('says a page inside the site\'s own layout draws with no frame (#375)', () => {
+    expect(leftToDo(input())).toContain('`"frame": "plain"`');
+  });
+
+  test('gives the line that keeps a linter off the generated folder (#375)', () => {
+    const list = leftToDo(input());
+    expect(list).toContain('{ ignores: ["src/inregister/web/**", "src/inregister/contract/**"] },');
+    expect(list).toContain('"ignorePatterns": ["src/inregister/web/", "src/inregister/contract/"]');
+    expect(list).not.toContain('eslint-disable');
   });
 
   test('a shared piece is one that files import, whatever its folder, and comes first with the count', () => {
