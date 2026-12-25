@@ -145,7 +145,7 @@ The registry offers two prompts, which are not tools, so the tool list stays at 
 
 | Prompt | Give it | It returns the steps to |
 |---|---|---|
-| `migrate-screen` | `file`, and `parts`: the lines under that file in the work list | Move one file into the definition and swap it over |
+| `migrate-screen` | `file`, and if you like `parts`: the lines under that file in the work list. Left out, the steps say to read them there | Move one file into the definition and swap it over |
 | `migrate-finding` | `kind`, `file`, `line`, `what`, `instead` | Clear one scanner finding |
 
 What you give a prompt is shown to the agent as quoted data, cut to a cap, since it comes from your site's own files.

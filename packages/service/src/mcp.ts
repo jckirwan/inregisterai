@@ -230,7 +230,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       description: 'Moves one file of a migration work list (left-to-do.md) into the definition: find, get the recipe, register, swap the file over, scan again.',
       argsSchema: z.object({
         file: z.string(),
-        parts: z.string().describe('The lines under the file in left-to-do.md'),
+        parts: z.string().optional().describe('The lines under the file in left-to-do.md. Left out, the steps say to read them there'),
       }),
     },
     async args => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: screenSteps(args) } }] }),
