@@ -392,7 +392,6 @@ function connectedFor(result: Plan, applied: boolean): Connected {
     });
   const left = result.connect.left.map(one => ({ name: one.name, why: one.reason }));
   const theme = result.mui.why ?? (result.mui.edit !== undefined && result.mount === undefined ? 'The release is not added.' : undefined);
-  if (result.dark) left.push({ name: 'The dark look', why: 'It does not follow the brand yet. Add a dark brand before a screen moves there.' });
   return { joined, own, left: [...left, ...(theme === undefined ? [] : [{ name: 'MUI theme', why: theme }])] };
 }
 

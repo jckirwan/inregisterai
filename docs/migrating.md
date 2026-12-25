@@ -17,23 +17,23 @@ The second command finds `drift-scan/findings.json`. It says what to run if it i
 
 1. **Draft.** A definition made from your scan and your token files, written beside your site as `<site>-inregister`. It is never written over.
 2. **Fix.** Findings with one right answer, such as a typed colour that one of your settings holds. A colour in a file that calls `createTheme` is left alone, since MUI computes with it.
-3. **Swap.** shadcn/ui and MUI components whose every prop maps to a recipe's atom.
+3. **Connect.** Your own design settings read from the brand, and so does your MUI theme. Each keeps today's value as its fallback, so the site looks the same.
 
-The run makes only the changes it is sure of. On a real site most library uses are still left for you or an AI tool.
+The run makes only the changes it is sure of. It moves no component: that is [your AI tool's part](#then-your-ai-tool). `--swap` also moves the few shadcn/ui and MUI components whose every prop maps to an atom.
 
 It prints a plan of under 40 lines and writes the whole diff to `drift-scan/plan.diff`. In a terminal it asks once. With no terminal it changes nothing unless you add `--yes`. It will not write over uncommitted work, or in a folder that is not in git, unless you add `--allow-dirty`. After writing, it scans again, checks that the fixed findings are gone, and writes `drift-scan/left-to-do.md`: what is left, as a work list for your AI tool.
 
-**Drawing the new elements.** An `ir-` element with nothing registered is an empty box. When your site has no runtime, the plan says what it will add, and the same yes does it:
+**What it adds to your site.** The same yes does it:
 
 1. It adds `@inregister/release` (on npm, `@inregisterai/release`, at one exact version) with your own package manager, found by your lockfile. It does not run a shell. In a workspace the lockfile above your site changes, and the plan names it. Yarn is asked its version after your yes, since Yarn 1 and later ones take other flags. If it does not answer with a version that can be told to run no install scripts, nothing is installed, and the run prints the command for you.
-2. It writes `src/inregister/`: a `mount` file that loads `ir-atoms.css` and the brand, and imports and defines only the atoms your screens now use; `brands.css`, written by the release from the draft brand; and, for TypeScript, the element types.
-3. It adds the import to your app's entry when the entry is certain: a Vite app with one module script in `index.html`, or Create React App's `src/index`. Otherwise it shows the line, and the elements stay empty until you add it.
+2. It writes `src/inregister/`: a `mount` file, and `brands.css` with the brand's settings, written by the release from the draft brand. For a MUI site it also writes the theme provider. With `--swap`, the mount loads the atoms too, and defines the ones your screens now use.
+3. It adds the import to your app's entry when the entry is certain: a Vite app with one module script in `index.html`, Create React App's `src/index`, or Next.js's root layout. Otherwise it shows the line, and nothing follows the brand until you add it.
 
 The brand's settings sit in the `inregister` cascade layer, so a custom property your own CSS declares under the same name stays yours.
 
-If the install fails, or you pass `--no-install`, the swaps are held back, the run names `package.json` and the lockfile if they were changed, the other fixes are still made, and `left-to-do.md` lists the steps. A site that already imports the release itself is left as it is. `--swap` makes the change before the site is ready. `--release-package <tarball>` installs a release you packed yourself, such as a build that is not on npm.
+If the install fails, or you pass `--no-install`, the run names `package.json` and the lockfile if they were changed, the other fixes are still made, and `left-to-do.md` lists the steps. A site that already imports the release itself is left as it is. `--release-package <tarball>` installs a release you packed yourself, such as a build that is not on npm.
 
-Two limits. A site that draws on a server, such as one on Next.js, keeps its components, and the release is not added to it. An atom draws its own elements when it wakes, and React throws away a part of the page that changed before it took over. Waiting for the page is not enough, since React takes over what is inside a `Suspense` boundary later. The other fixes are still made, and `--swap` does not change this. And the mounted brand is one look: it does not follow your own dark mode.
+Two limits of `--swap`. A site that draws on a server, such as one on Next.js, keeps its components: an atom draws its own elements when it wakes, and React throws away a part of the page that changed before it took over. And a site with a dark look keeps them too: a brand is one look, so a swapped component would lose the dark one.
 
 **What the run trusts.** Nothing of your site's is run before you say yes. It writes only inside your site, never through a link, and finds `git` and your package manager outside your site's folders. After the yes, your package manager runs with your site's own settings for it, and runs no install scripts. The second scan uses the scanner installed in your site, or fetches the one version this release of migrate names into a folder of its own, where your site's npm settings are not read. If it cannot be fetched, your changes stay, and the run says how to make the scan.
 
@@ -52,7 +52,16 @@ Step two is two things, in this order ([0099](decisions/0099-migration-connects-
 1. **The brand first.** Your own design settings come from the registry, and your old screens follow them. No screen is rewritten.
 2. **Then the components.** Your AI tool moves your screens into the definition, one file at a time, where they are drawn from the registry's blocks and compositions.
 
-Until the second part is done, the site has a live brand and not yet a design system. An `ir-` tag swapped into an old file is a step, not the end.
+Until the second part is done, the site has a live brand and not yet a design system.
+
+To connect the brand, serve the draft from a registry and run `npx @inregisterai/migrate --registry <address>`. See [following only the brand](using-in-a-site.md#following-only-the-brand).
+
+What does not follow the brand:
+
+- colours typed into a screen;
+- a CSS framework's own scales for type and space;
+- a dark look, which keeps its own values;
+- in a Tailwind 3 site that keeps colours as HSL parts, those colours follow their own `--site-*-hsl` setting. A change to `--color-action` does not move them: change that setting too.
 
 ```mermaid
 flowchart LR
@@ -73,7 +82,7 @@ flowchart LR
 
 With the MCP prompt `migrate-screen` the tool gets the steps for one file. `migrate-finding` still does one finding.
 
-A file is done when the scan reports nothing in it, the check has no errors, and it looks the same or better. One thing `register` cannot write is `contract/backend.json`, which says what your backend has. The draft writes it from the calls it read in your site: each method and path, with `"returns": {}`, which is compared with nothing. It holds no address of a server and no key. Fill in what each call returns and takes, and add a path by hand for a new call (IR601). A call whose address cannot be read is left out, and is on the to-do list.
+A file is done when the scan reports nothing in it, the check has no errors, and it looks the same or better. One thing `register` cannot write is `contract/backend.json`, which says what your backend has. The draft writes it from the calls it read in your site: each method and path, with `"returns": {}`, which is compared with nothing and warned about (IR675). It holds no address of a server and no key. Fill in what each call returns and takes, and add a path by hand for a new call (IR601). A call whose address cannot be read is left out, and is on the to-do list.
 
 The draft writes no stub composition for a window, key handling or values held by hand. Each such file is on the draft's to-do list, with the recipe or behaviour to build it from.
 

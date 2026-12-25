@@ -35,6 +35,8 @@ export interface LeftInput {
   readonly scanned: string;
   /** The site's folder, to count which files import which. Left out, no file is called a shared piece. */
   readonly project?: string;
+  /** The site has a dark look, which the draft brand does not hold. */
+  readonly dark?: boolean;
   readonly connected?: Connected;
   /** The recipes folder. Default: the one that ships with this tool. */
   readonly recipes?: string;
@@ -214,6 +216,7 @@ const HOW_TO_WRITE = [
   '- A press runs an action, not a call. Register `"owners": { "orders": { "purpose": "...", "actions": { "orders.save": { "purpose": "...", "call": "orders.post" } } } }`, and name it in the page\'s `"activates"`.',
   '- A call needs what it `returns` and `takes`, and `contract/backend.json` in the draft needs the same method and path. The draft lists the calls it read, with no shapes. `register` cannot write that one file: for a new call or a shape, edit it by hand, then restart the server.',
   '- Swap the file over: import the generated `web/blocks.js` and `web/definition.json`, call `useDefinition(definition)` and `definePage()` once, and draw `createElement(\'ir-page\', { page: \'orders-page\', lang: \'en\' })` with its `contract` property set to `createContractLayer(definition.contract)`.',
+  '- The built `definition.json` is only the first view. Then follow the registry, once for the site: `followRegistry(address, { keys: [\'definition\', \'brands\'], onState })`, where `definition` goes to `useDefinition` and the page, and `brands` to a style element. docs/using-in-a-site.md, "Following a registry live", has the code.',
 ];
 
 /** The work list, as the top file and, for a big site, the rest of it. */
@@ -245,18 +248,17 @@ export function leftToDoFiles(input: LeftInput): { readonly top: string; readonl
     '',
     '## Where the site is now',
     '',
-    `${input.findings.findings.length} findings and ${parts} library parts left, in ${sections.length} files. Until those screens are held in the definition and drawn from the registry, the site has a live brand and not yet a design system. A tag swapped into an old file is a step, not the end.`,
+    `${input.findings.findings.length} findings and ${parts} library parts left, in ${sections.length} files. Until those screens are held in the definition and drawn from the registry, the site has a live brand and not yet a design system.`,
     '',
     '## Do this in order',
     '',
     '1. Read what changed with `git diff`, and commit it.',
-    '2. Set the site up to draw the `ir-` elements, as below. Until then a swapped element is an empty box.',
-    '3. Connect your AI tool to the registry of the draft, as below, and paste it the prompt.',
-    '4. Have it take one file at a time, from the top: shared pieces first, then screens.',
-    '5. Finish the draft definition: the check must have no errors. Its `TODO.md` lists them. A warning that a word is unused goes when its screen moves.',
-    '6. Serve it from a registry.',
-    '7. In the site, follow it live with `followRegistry`, taking the `brands` key. docs/using-in-a-site.md, "Following a registry live", in the InRegisterAi repository shows how.',
-    '8. Then take out `src/inregister/brands.css` (`inregister/brands.css` with no `src` folder) and the line that imports it. It is a copy, and a change to the definition never reaches it.',
+    '2. Serve the draft definition from a registry (docs/self-hosting.md in the InRegisterAi repository).',
+    '3. Connect the brand to it, before any screen moves: `npx @inregisterai/migrate --registry <address>`. Do not wire this by hand.',
+    '4. Connect your AI tool to the registry, as below, and paste it the prompt.',
+    ...(input.dark === true ? ['5. Add the dark brand first, as "The dark look" below says. Until then a moved screen has only its light look.'] : []),
+    `${input.dark === true ? 6 : 5}. Have it take one file at a time, from the top: shared pieces first, then screens. The first screen it moves also has the site follow the registry, so later changes to a screen reach it.`,
+    `${input.dark === true ? 7 : 6}. Finish the draft definition: the check must have no errors. Its \`TODO.md\` lists them. A warning that a word is unused goes when its screen moves.`,
     '',
     '## For your AI tool',
     '',
@@ -281,14 +283,26 @@ export function leftToDoFiles(input: LeftInput): { readonly top: string; readonl
     ...(kinds.size === 0 ? [] : ['', '### What each kind of finding wants', '', ...[...kinds].map(([kind, instead]) => `- \`${kind}\`: ${instead}`)]),
     ...(gaps.length === 0 ? [] : ['', '### Settings with no equal', '', 'A recipe below cannot do these. Leave each out, or raise it with a person:', '', ...gaps]),
     '',
-    '## Before an `ir-` element can draw',
+    '## Before the first screen can draw',
     '',
-    'An `ir-` element with nothing registered is an empty box. Run `npx @inregisterai/migrate` in the site\'s folder and say yes: it adds the release and writes `src/inregister/`. To do it by hand:',
+    '`migrate` put only the brand\'s settings in the site. A screen drawn from the registry also needs, once for the site:',
     '',
-    `1. \`npm install --save-exact @inregister/release@npm:@inregisterai/release@${RELEASE_VERSION}\`, or your package manager\'s own add with the same spec.`,
-    '2. In the browser, once: `import "@inregister/release"`, then `defineBlocks()`.',
-    '3. Load `@inregister/release/ir-atoms.css`, and after it a `brands.css` written by `npx inregister generate <definition> <folder>`. The check must pass first.',
+    `1. The release: \`npm install --save-exact @inregister/release@npm:@inregisterai/release@${RELEASE_VERSION}\`, or your package manager\'s own add with the same spec, unless it is there already.`,
+    '2. The blocks, in the browser: `import "@inregister/release"`, then `defineBlocks()`. An `ir-` element with nothing registered is an empty box.',
+    '3. The styles: `@inregister/release/ir-atoms.css`, and after it the whole `web/brands.css` that the registry writes. It takes the place of the `brands.css` beside `mount`, which holds only the settings.',
     '4. For TypeScript: `/// <reference types="@inregister/release/react" />`. The full steps are in docs/using-in-a-site.md.',
+    ...(input.dark === true
+      ? [
+          '',
+          '## The dark look',
+          '',
+          'This site has a dark look. It does not follow the brand yet, since a brand is one look. Before a screen moves:',
+          '',
+          '1. Register a second brand, such as `draft-dark`, that sets every setting `draft` does, with the site\'s own dark values. The check holds it to the same floors.',
+          '2. Where the site turns its dark look on, also set `data-brand="draft-dark"` on the `<html>` element, and take it off with it.',
+          '3. Look at each moved screen in both looks.',
+        ]
+      : []),
   ];
   if (input.held.size > 0) {
     head.push('', `Held back until then: ${[...input.held].map(([tag, n]) => `${n} to \`${tag}\``).join(', ')}. Run \`npx @inregisterai/scan\` and \`npx @inregisterai/migrate\` again after. If you will mount them later, \`--swap\` makes the change now.`);

@@ -1,0 +1,4 @@
+{
+  "story": "Someone added a call and did not say what it returns, so an answer of it could not be checked.",
+  "contract": { "calls": { "plans.again": { "purpose": "The plans, asked again.", "backend": { "method": "GET", "path": "/v2/pricing/plans" } } } }
+}

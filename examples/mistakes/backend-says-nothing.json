@@ -1,0 +1,4 @@
+{
+  "story": "The backend description was drafted from the site's own calls, so it does not say what the plans call returns.",
+  "contract": { "backend": { "/v2/pricing/plans": { "get": { "returns": {} } } } }
+}
