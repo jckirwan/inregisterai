@@ -150,6 +150,8 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 
 Two looks of a field are settings, not a new block. A filled field is `--field-surface` set to a tint. A field with only a line under it is `--field-border-width: 0 0 1px 0`, and a label inside still starts where the words do. The line is `--field-line`, which the check holds at 3 to 1 against the field (IR505). How tall a progress bar or a meter is comes from `--meter-height`.
 
+One field may differ from the rest with its own `look`: `outlined`, `filled` or `underlined`, on `text-field`, `text-area`, `number-field`, `date-field`, `time-field` and `select`. Filled takes `--field-filled-surface`, a light tint by default, with a line under it. Every floor a field is held to holds on each look a page draws (IR505). Unset, the brand draws the field.
+
 `--tap-min` is the least size of anything pressed. Each brand picks its own, at 24px or more: 24 by 24 CSS px is the WCAG 2.2 AA floor (2.5.8). The sample keeps 44px, the AAA size, in every brand. The check refuses a brand under 24px (IR512), and the WCAG gate measures every target at the brand's own size and again at 24px, where a smaller target passes only by the spacing exception ([0029](decisions/0029-tap-targets-the-aa-floor-and-a-brand-choice.md)).
 
 **Two button looks for one use.** `dashed: true` draws a second button's edge dashed, at least `--rule-width` thick, for an action such as adding another item. `padded: true` gives a `text` button the room the brand's buttons have (`--button-padding-inline` and `--button-padding-block`, and the button height), so a button drawn as a link lines up with the buttons beside it. A variant may name either.

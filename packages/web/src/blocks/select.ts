@@ -1,6 +1,6 @@
 import { reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
-import { FIELD_CLASSES, IrField, floatingLabel, markRequired } from './field.ts';
+import { FIELD_CLASSES, IrField, fieldLook, floatingLabel, markRequired } from './field.ts';
 import { OPTION_CHANGED, nativeOptions } from './options.ts';
 
 /**
@@ -16,7 +16,7 @@ import { OPTION_CHANGED, nativeOptions } from './options.ts';
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look'] as const;
 
   declare field: string;
   declare name: string;
@@ -84,6 +84,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
   }
 
   protected override update(): void {
+    fieldLook(this);
     this.paint(`ir:relative ir:block ir:min-w-0 ${this.space(['maxwidth'])}`);
     const select = this.control();
     select.className = `${FIELD_CLASSES} ir:appearance-none ir:cursor-pointer ${this.getAttribute('labelplace') === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;

@@ -99,3 +99,20 @@ describe('a link in a side navigation', () => {
     await page.close();
   });
 });
+
+describe('a field with a look of its own', () => {
+  const field = (look: string | undefined, name: string) => [{ use: 'text-field', props: { name, ...(look === undefined ? {} : { look }) }, text: { label: name } }];
+  const fields = [...field(undefined, 'own'), ...field('filled', 'filled'), ...field('underlined', 'underlined'), ...field('outlined', 'outlined')];
+
+  test('is filled, underlined or outlined, and the brand draws one with none', async () => {
+    const page = await open(fields);
+    const of = (name: string, property: string) => page.getByRole('textbox', { name }).evaluate((element, one) => getComputedStyle(element).getPropertyValue(one), property);
+    expect(await of('filled', 'background-color')).not.toBe(await of('own', 'background-color'));
+    expect(await of('filled', 'border-top-width')).toBe('0px');
+    expect(await of('filled', 'border-bottom-width')).toBe('1px');
+    expect(await of('underlined', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+    expect(await of('underlined', 'border-top-width')).toBe('0px');
+    expect(await of('outlined', 'border-top-width')).toBe('1px');
+    await page.close();
+  });
+});

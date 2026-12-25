@@ -8,6 +8,26 @@ export const FIELD_BASE =
 /** A one-line field: the shared look with room above and below the words. */
 export const FIELD_CLASSES = `${FIELD_BASE} ir:py-ir-2`;
 
+/**
+ * A field's own look, as the settings it points at for itself, so it takes no rules of its own. Unset, the brand's field
+ * settings draw it. The check holds a field's floors on each fill a page asks for.
+ */
+const LINE_UNDER = '0 0 var(--rule-width) 0';
+const FIELD_LOOKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  outlined: { '--field-surface': 'var(--color-surface)', '--field-border-width': 'var(--rule-width)' },
+  filled: { '--field-surface': 'var(--ir-chosen-fill, var(--field-filled-surface))', '--field-border-width': LINE_UNDER },
+  underlined: { '--field-surface': 'transparent', '--field-border-width': LINE_UNDER, '--radius-control': '0px' },
+};
+
+export function fieldLook(holder: HTMLElement): void {
+  const settings = FIELD_LOOKS[holder.getAttribute('look') ?? ''] ?? {};
+  for (const name of ['--field-surface', '--field-border-width', '--radius-control']) {
+    const value = Object.hasOwn(settings, name) ? settings[name] : undefined;
+    if (value !== undefined) holder.style.setProperty(name, value);
+    else if (holder.style.getPropertyValue(name) !== '') holder.style.removeProperty(name);
+  }
+}
+
 /** The id a `field-label` takes, so a button it names can point at it. */
 export function labelId(field: string): string {
   return `${field}-label`;
@@ -189,6 +209,7 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
   protected override update(): void {
     // A maxwidth step stops the field short of its row, at the brand's step (issue 228). With none it takes the whole width.
     this.paint(`ir:block ir:min-w-0 ${this.space(['maxwidth'])}`);
+    fieldLook(this);
     const input = this.control();
     input.className = this.drawnAs;
     for (const name of this.passed) this.pass(input, name, this.getAttribute(name));

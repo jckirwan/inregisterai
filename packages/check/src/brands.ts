@@ -5,6 +5,7 @@ import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { lineFloors } from './line-floors.ts';
+import { fieldLookFloors } from './field-look-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
 import { worstOverAnything } from './behind.ts';
@@ -52,6 +53,7 @@ export function checkBrands(definition: Definition): Problem[] {
   checkRequiredMark('shared', definition.sharedTokens, out);
   checkParts('shared', definition.sharedTokens, {}, out);
   const rows = rowFloors(definition);
+  const fields = fieldLookFloors(definition);
   for (const [id, tokens] of Object.entries(definition.brands)) {
     // A value filled in from the shared file is said once, at the shared file, so these read only the rest.
     const taken = new Set((ownValue(definition.filled, id) ?? []).filter(name => Object.hasOwn(definition.sharedTokens, name)));
@@ -64,7 +66,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkParts(id, tokens, definition.sharedTokens, out);
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out, taken);
-    for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
+    for (const floor of [...definition.floors, ...fields]) checkFloor(id, tokens, definition.sharedTokens, floor, out);
     // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
     for (const floor of lineFloors(definition, tokens)) if (resolveToken(floor.on, tokens, definition.sharedTokens) !== undefined) checkFloor(id, tokens, definition.sharedTokens, floor, out);
     // A tint is made of colours the floors above already read, so only a failed floor is news here: a colour that cannot be

@@ -58,6 +58,7 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
   '--button-text': 'var(--inverse-panel)',
   '--button-border-color': 'var(--ir-page-surface)',
   '--field-surface': 'var(--inverse-panel)',
+  '--field-filled-surface': 'var(--inverse-panel)',
   '--field-line': 'var(--ir-page-surface)',
   '--pick-surface': 'var(--inverse-panel)',
   '--pick-line': 'var(--ir-page-surface)',

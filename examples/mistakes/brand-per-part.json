@@ -18,6 +18,7 @@
     "chip": {
       "--wash-action": "var(--color-action)",
       "--wash-action-text": "var(--color-surface)",
+      "--field-filled-surface": "color-mix(in srgb, var(--color-text) 3%, var(--color-surface))",
       "--wash-action-end": "initial",
       "--wash-action-direction": "to bottom",
       "--wash-scrim-color": "#000000",
