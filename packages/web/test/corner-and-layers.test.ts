@@ -81,3 +81,30 @@ describe('a picture in a layer beside something taller', () => {
     await page.close();
   });
 });
+
+describe('a long truncated line in the growing item of a row', () => {
+  const long = 'A very long line of words that cannot fit on a phone screen at all, not even nearly, so it has to be cut';
+  const items = [{ use: 'icon', props: { name: 'arrow-right' } }, { use: 'stack', slots: { items: [{ use: 'text', props: { truncate: true }, text: { text: long } }] } }, { use: 'button', text: { label: 'Open' } }];
+  const at = async (props: Record<string, unknown>) => {
+    const page = await open([{ use: 'row', props, slots: { items } }], 'ltr', 'full', 390);
+    // truncate is a clamp of one line: cut words are taller than the box that shows them.
+    const line = await page.locator('ir-stack p').evaluate(one => ({ height: one.getBoundingClientRect().height, cut: one.scrollHeight > one.clientHeight }));
+    const tops = await page.evaluate(() => [...document.querySelectorAll('ir-row > *')].map(one => one.getBoundingClientRect()).map(one => one.y + one.height / 2));
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    await page.close();
+    return { line, spread: Math.max(...tops) - Math.min(...tops), wide };
+  };
+
+  test('is one cut line, and never widens the page', async () => {
+    const { line, wide } = await at({ grow: 'second' });
+    expect(line.height).toBeLessThan(30);
+    expect(line.cut).toBe(true);
+    expect(wide).toBe(390);
+  });
+
+  test('stays beside its neighbours with narrow keep', async () => {
+    const { line, spread } = await at({ grow: 'second', narrow: 'keep' });
+    expect(line.cut).toBe(true);
+    expect(spread).toBeLessThan(2);
+  });
+});

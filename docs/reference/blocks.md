@@ -1908,7 +1908,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 - **Level:** atom
 - **Web element:** `<ir-row>`, exported as `IrRow`
-- **Other names:** `hstack`, `inline`, `avatar-group`, `avatar-stack`, `overlapping-pictures`, `facepile`, `divider-with-words`, `labelled-divider`, `or-divider`, `or-continue-with`
+- **Other names:** `hstack`, `truncate-beside-icon`, `one-line-ellipsis-row`, `inline`, `avatar-group`, `avatar-stack`, `overlapping-pictures`, `facepile`, `divider-with-words`, `labelled-divider`, `or-divider`, `or-continue-with`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/row.json`
@@ -1920,7 +1920,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `spread` | any | `start`, `center`, `end`, `apart`, `around`, `evenly`, or one per screen such as `"center lg:start"` | no | Where the items sit along the row and how the room left over is shared: at the start, in the centre or at the end, or spread apart (the first and last at the edges), around (equal room round each item) or evenly (equal room between each item and the edges). The default is start. It fights grow, because a growing item takes the room spread would share out. |
 | `align` | any | `start`, `center`, `end`, `baseline`, `stretch`, or one per screen such as `"center lg:start"` | no | How the items line up across the row: by their tops, their middles, their bottoms, the first line of their words, or stretched to the tallest. Left out, a row with grow set to first lines up by the bottoms (a field beside its button) and any other row by the middles. |
 | `grow` | any | `none`, `first`, `second`, `third`, `last`, `ends` | no | Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). With ends the first and the last item share it, so a few words sit between two dividers, as "or continue with" does; give that row narrow keep. The default is none. |
-| `narrow` | any | `stack`, `wrap`, `keep` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps. |
+| `narrow` | any | `stack`, `wrap`, `keep` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, so a text with truncate in it is cut on that line, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps. |
 | `push` | any | `none`, `last-end` | no | With last-end the last item sits at the end of the line it is on, such as a close button after a few words. No empty block is needed to push it, so nothing takes a line of its own when the row wraps. The default is none. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `overlap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
