@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- Rules on a field: `text-field` takes `minlength`, `maxlength` and `digits`, and the words `invalid` for what a person is told ([0104](docs/decisions/0104-rules-on-a-field-are-settings-the-browser-checks.md), proposed, [guide](docs/using-in-a-site.md#rules-on-a-field), #375).
 - A picture from content or a call's answer may be a path on this site, such as `/assets/product-1.webp`, with no host listed. IR832 is retired ([0101](docs/decisions/0101-small-display-parts.md), proposed, #375).
 - Short dates and times: a `date` kind of formatter, and the formatters `date` ("25 Dec 2026"), `day-month` ("Dec 25") and `time` ("3:40 PM"). "2 hours ago" is `relative-time`, as before (#375).
 - `inline-code` takes a `weight`, `divider` takes `line: dashed`, and the helper `page-range` gives the first and last record of a page, for a line such as "11-20 of 95" (#375).

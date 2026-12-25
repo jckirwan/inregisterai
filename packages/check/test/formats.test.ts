@@ -119,3 +119,13 @@ describe('the how-it-works content', () => {
     for (const language of SAMPLE.manifest.languages) expect(samples(language)).toEqual(english);
   });
 });
+
+describe('rules on a field need their words (0104)', () => {
+  const field = (props: Record<string, unknown>, invalid?: typeof label): CompositionNode => ({ use: 'text-field', props: { name: 'code', ...props }, text: { label, ...(invalid === undefined ? {} : { invalid }) } });
+
+  test('minlength or digits with no invalid words is refused', () => {
+    expect(checkPage([field({ minlength: 7 })])[0]?.message).toContain('invalid');
+    expect(checkPage([field({ digits: true })])[0]?.message).toContain('invalid');
+    expect(checkPage([field({ digits: true, minlength: 6, maxlength: 6 }, label)])).toEqual([]);
+  });
+});

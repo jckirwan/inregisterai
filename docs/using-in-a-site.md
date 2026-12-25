@@ -464,6 +464,26 @@ createContractLayer({ client, ...contract, live: { 'orders.list': orders } });
 - It is for a call that reads. A call about the signed-in visitor, or one whose token the gateway adds, is refused: let the backend say its data changed, with `changes` on the call.
 - For GraphQL subscriptions, copy `live.ts` from the `api-graphql` or `api-apollo` [recipe](recipes.md#api-and-sign-in-recipes).
 
+## Rules on a field
+
+A rule on what is typed is a setting of the field, and the browser checks it. No site code is needed. The words for it are content.
+
+```json
+{ "use": "text-field", "props": { "name": "email", "kind": "email", "required": true }, "text": { "label": "@words.signup.email", "invalid": "@words.signup.bademail" } }
+{ "use": "text-field", "props": { "name": "password", "kind": "password", "required": true, "minlength": 7 }, "text": { "label": "@words.signup.password", "invalid": "@words.signup.shortpassword" } }
+{ "use": "text-field", "props": { "name": "code", "digits": true, "minlength": 6, "maxlength": 6, "required": true }, "text": { "label": "@words.signup.code", "invalid": "@words.signup.sixdigits" } }
+```
+
+| Rule | Setting |
+|---|---|
+| Must be filled in | `required` |
+| An email or web address | `kind`: `email` or `url` |
+| At least, or at most, so many characters | `minlength`, `maxlength` |
+| Digits only | `digits` |
+| A number in a range | `number-field` with `min`, `max` and `step` |
+
+A press that sends a field which does not fit makes no call: the browser shows the message on the field, and the outcome is `invalid`. What only the backend knows, such as an address already taken, is the call's answer, shown in a `field-error`.
+
 ## Following a registry live
 
 A site draws first from what it was built with. Then it can follow its registry and take each accepted change as it lands.

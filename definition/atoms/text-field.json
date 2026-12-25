@@ -2,7 +2,7 @@
   "name": "text-field",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it.",
+  "purpose": "One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it.",
   "aliases": [
     "input",
     "text-input",
@@ -12,7 +12,8 @@
     "filter-field",
     "input-group",
     "input-adornment",
-    "password-field"
+    "password-field",
+    "field-validation"
   ],
   "targets": { "web": "../../packages/web/src/blocks/text-field.ts" },
   "control": "input",
@@ -49,6 +50,18 @@
     "field?": {
       "type": "string",
       "description": "The name of the field on the page. A field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "minlength?": {
+      "type": "number",
+      "description": "The fewest characters that may be typed, such as 7 for a password. The browser refuses fewer when the form is sent, and says the invalid words. It needs them."
+    },
+    "maxlength?": {
+      "type": "number",
+      "description": "The most characters that may be typed. The browser stops typing there."
+    },
+    "digits?": {
+      "type": "boolean",
+      "description": "Only the digits 0 to 9 may be typed, and a phone shows its number keys. For a code or a number that is not counted with, such as six digits with minlength and maxlength both 6. It needs the invalid words."
     },
     "suggestions?": {
       "type": "string",
@@ -87,6 +100,13 @@
     }
   },
   "together": [
+    { "if": "minlength", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "digits", "needs": "invalid", "why": "A rule needs words that say it." },
+    {
+      "if": "digits",
+      "refuses": { "kind": ["email", "url", "password"] },
+      "why": "An address or a password is not digits alone."
+    },
     {
       "if": "labelunseen",
       "refuses": { "labelplace": "inside" },
@@ -111,6 +131,11 @@
       "shape": "plain",
       "required": false,
       "purpose": "A short example of what to type, shown in the empty field in a quieter colour. It is never the field's name: the label is."
+    },
+    "invalid": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the person is told when what they typed does not fit the field: too short, not digits, or not an email or web address. The browser shows it on the field. Left out, the browser uses its own words."
     },
     "reason": {
       "shape": "plain",
