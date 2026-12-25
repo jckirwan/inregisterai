@@ -27,6 +27,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Changed
 
+- IR105 on a composition says when the setting belongs to one of its parts, and how to write it (`trigger.icon`, or `reach` in the long form). IR401 to IR403 say a part's look is set on the use, so no copy is needed. The `menu` and `popover` recipes say so too (#375).
 - **`returns` is required on every call** in `contract/calls.json` (IR674). A call without it was accepted, and then failed in the browser. Write `"returns": {}` where the shape is not known.
 
 ### Fixed

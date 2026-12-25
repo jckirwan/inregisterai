@@ -1,5 +1,6 @@
 import { childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
+import { partsOf } from './reach.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkChanging, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, problemList, quoteList, quoteNames, warning, IMAGE_LINK_FIX } from './problem.ts';
@@ -601,6 +602,22 @@ function optionalSettings(card: Card): ReadonlySet<string> {
   return found;
 }
 
+/**
+ * A setting that belongs to one part of a composition, written as the composition's own: as `"icon"` for its button, or as
+ * `"trigger.icon"` among the long form's `props`, where it goes under `reach`.
+ */
+function partSettingFix(definition: Definition, used: Card, name: string): string | undefined {
+  if (used.kind === 'coded') return undefined;
+  const takes = (handle: string, setting: string): boolean => {
+    const use = partsOf(used).get(handle)?.use;
+    return use !== undefined && ownValue(ownValue(definition.entries, use)?.props?.properties ?? {}, setting) !== undefined;
+  };
+  const [first = '', second] = name.split('.');
+  if (second !== undefined) return takes(first, second) ? `It is a setting of the part "${first}". In the long form it goes under "reach", as "reach": { "${first}": { "${second}": ... } }, not under "props".` : undefined;
+  const handle = [...partsOf(used).keys()].find(one => takes(one, name));
+  return handle === undefined ? undefined : `To set "${name}" on its part "${handle}", write "${handle}.${name}" beside the other settings (in the long form, "reach": { "${handle}": { "${name}": ... } }).`;
+}
+
 function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   const { card, node, where } = visit;
   const known = used.props?.properties ?? {};
@@ -617,6 +634,11 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
       const moved = movedSettingProblem(visit.definition, used.name, name, value, at, card.name);
       if (moved !== undefined) {
         out.push(moved);
+        continue;
+      }
+      const onPart = partSettingFix(visit.definition, used, name);
+      if (onPart !== undefined) {
+        out.push(error('IR105', `"${card.name}" gives "${used.name}" a setting called "${name}", which it does not accept.`, at, onPart));
         continue;
       }
       const names = quoteNames(known);
