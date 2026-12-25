@@ -1,6 +1,6 @@
 # 0121. A long page is drawn in steps, its first screen first
 
-**Status:** Proposed, 2026-12-26. Built, in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
+**Status:** Accepted, 2026-12-26. Built, in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
 **Box:** Components: the page registry.
 
 ## Context
