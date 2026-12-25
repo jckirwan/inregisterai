@@ -139,7 +139,8 @@ describe('the overlay stack (0053, answer 4)', () => {
     expect(stack.opened()).toEqual(['edit']);
     expect(win.entries.length).toBe(2);
     stack.close('edit');
-    // Its entry went, and that popstate closed nothing else.
+    // Its entry goes a moment later, so a move made as it closed is not undone. That popstate closed nothing else.
+    await settle();
     expect(win.entries.length).toBe(1);
     expect(stack.opened()).toEqual([]);
     await settle();

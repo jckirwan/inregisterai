@@ -8,6 +8,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).
+- The `shortcut` behaviour: keys such as `Mod+K` press a button, told to assistive tools. The check refuses keys without Mod, Control, Alt or Meta (IR159) (#375).
+- `active-descendant` takes `stays`, for a command menu, and raises `take` with the choice's `value` (#375).
+- The `dialog` recipe takes `stacking`, to open over an open drawer (#375).
+- Fixed: a click on a label or a picture in a `drawer` lands, such as on a radio card (#375).
+- Fixed: `filter` and `active-descendant` reach options held in an `option-group` (#375).
+- Fixed: a move made as code closes an overlay is no longer undone (#375).
 - The check warns (IR533) about a tone on something in a stack with `"wash": "action"` or `"scrim"`, which takes the fill's words colour instead ([0090](docs/decisions/0090-a-section-filled-with-the-action-colour.md), #375).
 - In a dark area (an inverse panel, a section filled with the action colour, a scrim) the chosen tab, the current page number and the line under a table's heads take the area's colours (#375).
 - An avatar or a flag that opens a menu is a `card` holding it and a `menu` whose button covers the card, tried by pointer and keyboard. The blocks guide has the card and `find` leads to it (#375).

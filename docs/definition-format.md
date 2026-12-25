@@ -525,6 +525,9 @@ Dialogs, drawers and sheets are `overlay` atoms, and one overlay stack, in UI-on
 - A second overlay is refused while one is open unless it has `"stacking": true`, such as a confirm on top of an edit dialog (IR148 where the check can see it).
 - Escape closes only the top overlay. Focus returns to what opened each one, in order. The page behind does not scroll while any is open, counted once. Back closes the top overlay: each open overlay adds one history entry.
 - `@open.<handle>` says whether one is open, and `@overlays.open` whether any is. Code reads the same with `overlayStack()`.
+- A site's code opens and closes by the same handle: `overlayStack().open('search')`, `.close('search')` and `.isOpen('search')`. It never needs to press a button by its words. Two overlays with one handle open neither.
+- Code may close an overlay and move to another page at once. The move stays: the stack takes its history entry back a moment later, and only while the browser is still on it.
+- A `dialog` with `"stacking": true` opens over an open drawer, such as a sign-out question asked from a phone menu. It closes first, and focus goes back in order.
 - An overlay is named by a `label`, or by `"labelledby": "@handle.title"` pointing at a heading inside it (IR149).
 - Popovers and menus are not on the stack: the browser's own light-dismiss holds them.
 
