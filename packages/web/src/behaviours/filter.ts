@@ -1,4 +1,4 @@
-import { listedIn, groupsOf, setAttr, text, type Behaviour, type Item } from './behaviour.ts';
+import { listedIn, groupsOf, setAttr, text, watchGroups, type Behaviour, type Item } from './behaviour.ts';
 
 /** The words of an item, as a person reads them. */
 const wordsOf = (item: Item): string => (item.control.getAttribute('aria-label') ?? item.control.textContent ?? '').trim();
@@ -47,12 +47,14 @@ export const behaviour: Behaviour = {
       count = shown;
       context.raise('filtered', { count: shown });
     };
+    const unwatch = watchGroups(context.element, draw);
     return {
       update(reads) {
         typed = text(reads['typed']);
         draw();
       },
       detach() {
+        unwatch();
         for (const one of told) for (const mark of ['data-ir-listed-by', 'data-ir-typed', 'data-ir-chosen']) setAttr(one, mark, undefined);
         told = [];
       },

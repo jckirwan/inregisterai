@@ -19,7 +19,7 @@ const commands = {
   level: 'block',
   kind: 'composition',
   purpose: 'A command menu.',
-  local: { typed: { shape: 'string', start: '' } },
+  local: { typed: { shape: 'string', start: '' }, more: { shape: 'boolean', start: false } },
   events: { pick: { value: 'string' } },
   composition: [
     {
@@ -36,6 +36,7 @@ const commands = {
               behaviours: [{ 'live-value': {} }],
             },
           },
+          { button: { label: 'More', 'on press': { set: { 'local.more': true } } } },
           {
             stack: {
               look: 'menu',
@@ -44,7 +45,7 @@ const commands = {
               behaviours: [{ filter: { typed: '@local.typed' } }, { 'active-descendant': { field: '@handle.field', open: true, stays: true } }],
               'on take': { raise: { pick: { value: '@event.value' } } },
               children: [
-                { 'option-group': { label: 'Places', options: [option('/tasks', 'Tasks'), option('/apps', 'Apps')] } },
+                { 'option-group': { label: 'Places', options: [{ option: { value: 'theme:darker', label: 'Darker', when: '@local.more' } }, option('/tasks', 'Tasks'), option('/apps', 'Apps')] } },
                 { 'option-group': { label: 'Look', options: [option('theme:dark', 'Dark')] } },
               ],
             },

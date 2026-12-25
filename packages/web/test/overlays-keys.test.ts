@@ -184,6 +184,21 @@ describe('the shortcut behaviour', () => {
 });
 
 describe('a command menu', () => {
+  test('filters an option added to a group after the first draw', async () => {
+    const page = await open();
+    await press(page, 'Open search');
+    await page.fill(FIELD, 'dar');
+    await rest(page);
+    await press(page, 'More');
+    const shown = (): Promise<string[]> => run(page, `[...document.querySelectorAll('ir-option')].filter(one => one.getClientRects().length).map(one => one.textContent)`);
+    await page.focus(FIELD);
+    expect(await shown()).toEqual(['Darker', 'Dark']);
+    await page.fill(FIELD, 'apps');
+    await rest(page);
+    expect(await shown()).toEqual(['Apps']);
+    await page.close();
+  }, 30_000);
+
   test('has the first match ready, gives its value, reaches options in groups, and Escape closes it at once', async () => {
     const page = await open();
     await press(page, 'Open search');

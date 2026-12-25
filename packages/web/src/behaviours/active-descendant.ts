@@ -1,5 +1,5 @@
 import { nextId } from '../blocks/ids.ts';
-import { listedIn, partAt, setAttr, truth, type Behaviour, type Item } from './behaviour.ts';
+import { listedIn, partAt, setAttr, truth, watchGroups, type Behaviour, type Item } from './behaviour.ts';
 
 /** A control that holds typed words. */
 type Typed = HTMLInputElement | HTMLTextAreaElement;
@@ -188,6 +188,7 @@ export const behaviour: Behaviour = {
       mark();
       ready();
     };
+    const unwatch = watchGroups(element, dress);
 
     return {
       update(reads) {
@@ -199,6 +200,7 @@ export const behaviour: Behaviour = {
         if (field === null) queueMicrotask(dress);
       },
       detach() {
+        unwatch();
         element.removeEventListener('pointerdown', onDown);
         element.removeEventListener('mousedown', onDown);
         element.removeEventListener('click', onPress);

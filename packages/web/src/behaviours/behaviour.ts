@@ -147,6 +147,19 @@ export function groupsOf(context: BehaviourContext): readonly HTMLElement[] {
   return context.items().flatMap(item => (item.element.localName === 'ir-option-group' ? [...item.element.querySelectorAll<HTMLElement>('ir-option-group')].reverse().concat(item.element) : []));
 }
 
+/**
+ * Calls `changed` when something comes or goes inside a group of the atom's choices. A behaviour is told when the atom's own
+ * items change, but not when a group's do. Returns the way to stop.
+ */
+export function watchGroups(element: HTMLElement, changed: () => void): () => void {
+  if (typeof MutationObserver !== 'function') return () => {};
+  const watch = new MutationObserver(records => {
+    if (records.some(record => record.target !== element && (record.target as Element).closest?.('ir-option-group') != null)) changed();
+  });
+  watch.observe(element, { childList: true, subtree: true });
+  return () => watch.disconnect();
+}
+
 /** Controls a person can move to by their tag, whatever role a behaviour gave them. */
 const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
 
