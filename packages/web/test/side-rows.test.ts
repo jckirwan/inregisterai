@@ -328,3 +328,18 @@ describe('a field with an icon at its start', () => {
     await page.close();
   });
 });
+
+describe('a link drawn as a button beside a button', () => {
+  test('is as tall and has the same room, at every emphasis and density, when the brand sets its own', async () => {
+    const kinds = ['primary', 'secondary', 'quiet', 'text'].flatMap(emphasis => ['', 'regular', 'compact'].map(density => ({ emphasis, ...(density === '' ? {} : { density }) })));
+    const page = await open(kinds.flatMap(props => [use('button', props, { label: 'Go' }), use('outside-link', { look: 'button', href: 'https://example.com/', ...props }, { label: 'Go' })]));
+    for (const own of [false, true]) {
+      if (own) await page.addStyleTag({ content: '[data-brand]{--button-height:53px!important;--button-padding-inline:30px!important;--button-padding-block:3px!important;--button-secondary-padding-inline:26px!important;--button-quiet-padding-inline:9px!important}' });
+      const read = (selector: string) => page.$$eval(selector, all => all.map(one => { const s = getComputedStyle(one); return [one.getBoundingClientRect().height, s.paddingInlineStart, s.paddingBlockStart]; }));
+      const [buttons, links] = [await read('ir-button > button'), await read('ir-outside-link > a')];
+      for (const [at, kind] of kinds.entries()) expect(links[at], `${JSON.stringify(kind)}, own: ${own}`).toEqual(buttons[at]!);
+      if (own) expect(links[0]).toEqual([53, '30px', '3px']);
+    }
+    await page.close();
+  });
+});
