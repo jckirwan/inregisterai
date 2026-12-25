@@ -1851,9 +1851,10 @@ html {
 /*
  * A spacer that fills, placed straight in the list of a page with the full frame, takes the room left of the screen's
  * height (issue 375). The page is then one column, only when it holds such a spacer, so every other page is laid out as
- * before. Each block stays as wide as the page: the width has no weight, so a block's own width wins.
+ * before. Each block stays as wide as the page: the width has no weight, so a block's own width wins. A stack is a column
+ * already, and this would show one its `screens` hide.
  */
-.ir\:min-h-dvh:has(> ir-spacer:not([size]), > [size='fill']) {
+.ir\:min-h-dvh:not(ir-stack):has(> ir-spacer:not([size]), > [size='fill']) {
   display: flex;
   flex-direction: column;
 }

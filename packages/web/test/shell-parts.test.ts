@@ -159,3 +159,9 @@ test('a side column that stays is not pushed down by a bar in the next of its co
   expect(await box(page, '#side')).toMatchObject({ y: 0, height: 600 });
   await page.close();
 });
+
+test('a stack as tall as the screen with a spacer is hidden at the widths its screens leave out', async () => {
+  const page = await open('<ir-stack id="s" height="screen" class="ir:max-lg:hidden"><ir-text text="x"></ir-text><ir-spacer></ir-spacer></ir-stack>', 500);
+  expect(await page.$eval('#s', one => getComputedStyle(one).display)).toBe('none');
+  await page.close();
+});
