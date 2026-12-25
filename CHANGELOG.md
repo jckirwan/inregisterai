@@ -18,6 +18,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `migrate --registry <address>` has the site follow that registry's brand (#375).
 - The check refuses a call with no `returns` (IR674), and warns when `contract/backend.json` says `"returns": {}` for an operation a call uses (IR675).
 - `stack` takes `height: screen`: it is at least as tall as the screen, for a column on a plain page or each of two halves side by side. A spacer that fills then centres what it holds (#375).
+- A node may say `screens`, such as `lg` or `max-lg`, and is shown at those widths only. At others it is out of reach of the keyboard and screen readers too ([0100](docs/decisions/0100-a-node-may-be-shown-at-some-screen-widths.md), proposed, #375). The check refuses anything else (IR185).
 
 ### Changed
 

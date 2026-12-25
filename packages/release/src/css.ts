@@ -397,8 +397,9 @@ export function tailwindPreset(webSource: string): string {
  * Raise it on purpose, in review. It went from 200 to 216 KiB when each class rule began to name the atoms' mark (issue 364):
  * about 42 KB of one repeated phrase, which is about 1 KB more to download once compressed.
  * To 217 KiB for the room on a page (issue 375): under 1 KB of rules, where 337 bytes were left.
+ * To 218 KiB for showing a node at some screen widths only (0100): ten rules, about 1.2 KB.
  */
-export const STYLESHEET_BUDGET = 217 * 1024;
+export const STYLESHEET_BUDGET = 218 * 1024;
 
 /**
  * What stops a atoms stylesheet from shipping (record 0051): an `@import` (the sheet is one file, parsed once per page, and a

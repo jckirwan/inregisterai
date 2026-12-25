@@ -161,3 +161,25 @@ describe('a column that takes the screen\'s height', () => {
     await page.close();
   });
 });
+
+describe('a block shown at some screen widths only', () => {
+  const link = (to: string, screens: string) => ({ use: 'link', screens, props: { to }, text: { label: to } });
+  const composition = [link('/wide', 'lg'), link('/narrow', 'max-lg')];
+
+  for (const [name, width, shown, gone] of [['a wide screen', 1200, '/wide', '/narrow'], ['a phone', 390, '/narrow', '/wide']] as const) {
+    test(`on ${name}, what is left out is out of reach of the keyboard and a screen reader`, async () => {
+      const page = await open(composition, 'ltr', 'full', width);
+      expect(await page.getByRole('link', { name: shown }).count()).toBe(1);
+      expect(await page.getByRole('link', { name: gone }).count()).toBe(0);
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => document.activeElement?.textContent)).toBe(shown);
+      await page.close();
+    });
+  }
+
+  test('a composition is left out whole', async () => {
+    const page = await open([{ use: 'alert', screens: 'lg', props: { tone: 'info' }, text: { headline: 'Note', toneword: 'Note' } }], 'ltr', 'full', 390);
+    expect(await page.locator('ir-card').isVisible()).toBe(false);
+    await page.close();
+  });
+});

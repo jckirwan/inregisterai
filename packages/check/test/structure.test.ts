@@ -37,6 +37,11 @@ describe('shared list and structure', () => {
     expect(codes(checkPage([raw({ use: 'heading', outlet: 'main' })]))).toEqual(['IR102']);
   });
 
+  test('IR185 a node says screens with a screen size the product has, or nothing (0100)', () => {
+    expect(codes(checkPage([raw({ use: 'divider', screens: 'lg' }), raw({ use: 'divider', screens: 'max-md' })]))).toEqual([]);
+    expect(codes(checkPage([raw({ use: 'divider', screens: 'phone' })]))).toEqual(['IR185']);
+  });
+
   test('IR103 a block may hold atoms and blocks, never a page (0066)', () => {
     expect(codes(checkWith(d => addComposite(d, { name: 'row-of-people', level: 'block', composition: [{ use: 'person-row', props: { name: 'Ana' } }] })))).not.toContain('IR103');
     const problems = checkWith(d => addComposite(d, { name: 'holds-a-page', level: 'block', composition: [{ use: 'home-page' }] }));

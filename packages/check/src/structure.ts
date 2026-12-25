@@ -1,4 +1,4 @@
-import { childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith } from '@inregister/definition';
+import { childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkChanging, checkLiteralFormat } from './formats.ts';
@@ -58,6 +58,7 @@ export function nestsTooDeep(where: string): Problem {
  *       `blocks/` folder. Both are read as they are today for this release (a warning); a later release refuses them
  * IR179 two spacers in a row, in one list of a composition (a warning): the room between sections is the brand's rhythm (#296)
  * IR178 a block holds itself, straight or through other blocks, so it could never finish drawing (0066)
+ * IR185 a node's `screens` is not a screen size of the product (0100)
  * IR183 a list with the steps look holds something that is not a button (0087)
  * IR144 a node repeated by `each` has no `key`, or its `key` is not a binding, or a node has a `key` and no `each` (0053). The
  *       page drawer keeps each item by its key, so a list that changes keeps the elements, focus and typing of the items that stay
@@ -398,6 +399,7 @@ function checkNode(visit: Visit, out: Problem[]): void {
   checkWhen(visit, out);
   checkContainer(visit, out);
   checkPrint(visit, out);
+  checkScreens(visit, out);
 }
 
 /** IR140: a card says its block `prints` or is `hidden` in print, or says nothing (0032). */
@@ -411,6 +413,21 @@ function checkCardPrint(card: Card, out: Problem[]): void {
       `"${card.name}" says ${JSON.stringify(given)} about print, which is not one of ${quoteList([...PRINT_DEFAULTS])}.`,
       `${card.file}: print`,
       'Write "print": "hidden" for a control, navigation or an overlay that means nothing on paper, "prints" for content, or leave it out to print (or to follow the blocks it is made from).',
+    ),
+  );
+}
+
+/** IR185: a use names a screen width the product has for `screens`, or says nothing (0100). */
+function checkScreens(visit: Visit, out: Problem[]): void {
+  const { card, node, where } = visit;
+  const given: unknown = node.screens;
+  if (given === undefined || (SCREENS_USES as readonly unknown[]).includes(given)) return;
+  out.push(
+    error(
+      'IR185',
+      `A use of "${node.use ?? ''}" in "${card.name}" says ${JSON.stringify(given)} about screens, which is not one of ${quoteList([...SCREENS_USES])}.`,
+      `${where}.screens`,
+      'Write "screens": "lg" to show it from that width up, "max-lg" to show it only below it, or leave it out to show it at every width.',
     ),
   );
 }

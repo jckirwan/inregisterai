@@ -395,6 +395,12 @@ export interface CompositionNode {
    */
   readonly print?: PrintUse;
   /**
+   * The screen widths what this node draws is shown at (0100), by Tailwind's breakpoints: `lg` shows it from that width up,
+   * `max-lg` only below it. At any other width it is not drawn on screen at all, so neither the keyboard nor a screen reader
+   * reaches it. Left out, it is shown at every width. Fixed by the product.
+   */
+  readonly screens?: ScreensUse;
+  /**
    * Draws what this node draws as a part of its own (0051): inside a shadow root on an element of its own, apart from the
    * page's CSS, with the page's one shared blocks stylesheet adopted there. Only at the root of a whole part: never inside a
    * block that owns what it holds (a list, a form, a field group, a table, tabs), and no field reference may cross its edge
@@ -545,6 +551,10 @@ export type Locks = Readonly<Record<string, Readonly<Record<string, string>>>>;
 /** What one use of any block may say about paper (0032). Fixed by the product. */
 export const PRINT_USES = ['show', 'hide', 'only'] as const;
 export type PrintUse = (typeof PRINT_USES)[number];
+
+/** What a use may say about the screen widths it is shown at (0100): from a breakpoint up, or only below it. Fixed by the product. */
+export const SCREENS_USES = ['sm', 'md', 'lg', 'xl', '2xl', 'max-sm', 'max-md', 'max-lg', 'max-xl', 'max-2xl'] as const;
+export type ScreensUse = (typeof SCREENS_USES)[number];
 
 /** What a card says about paper when a use says nothing (0032): its block `prints`, or is `hidden` in print. Fixed by the product. */
 export const PRINT_DEFAULTS = ['prints', 'hidden'] as const;

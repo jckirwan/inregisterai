@@ -65,7 +65,7 @@ const REACH = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 /** A value shown by a named formatter (0067): `@order.total as money`. */
 const SHOWN_AS = /^@(\S+) as (\S+)$/;
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'part', 'handle', 'behaviours', 'children'] as const;
+const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'screens', 'part', 'handle', 'behaviours', 'children'] as const;
 
 const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTypeName = (value: string): value is TypeName => (TYPES as readonly string[]).includes(value);
@@ -390,7 +390,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, OnSteps> = {};
   const reach: Record<string, Record<string, Json>> = {};
-  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
+  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; screens?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
       const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
@@ -414,6 +414,8 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     else if (key === 'container') rest.container = value;
     // Kept as written: the check says when it is not show, hide or only (IR140), with a fix, as for any other setting.
     else if (key === 'print') rest.print = value;
+    // Kept as written: the check says when it is not a screen size (IR185).
+    else if (key === 'screens') rest.screens = value;
     // Kept as written: the check says when it is not true, or sits where a part may not (IR141).
     else if (key === 'part') rest.part = value;
     // Kept as written: the check says when it is not a name, or is used twice in one composition (IR143).
@@ -518,6 +520,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.stagger !== undefined) body['stagger'] = node.stagger;
   if (node.leave !== undefined) body['leave'] = node.leave;
   if (node.print !== undefined) body['print'] = node.print;
+  if (node.screens !== undefined) body['screens'] = node.screens;
   if (node.part !== undefined) body['part'] = node.part;
   if (node.handle !== undefined) body['handle'] = node.handle;
   for (const [handle, settings] of Object.entries(node.reach ?? {})) {
