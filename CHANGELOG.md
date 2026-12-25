@@ -15,6 +15,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - Fixed: a click on a label or a picture in a `drawer` lands, such as on a radio card (#375).
 - Fixed: `filter` and `active-descendant` reach options held in an `option-group` (#375).
 - Fixed: a move made as code closes an overlay is no longer undone (#375).
+- `find` for a filled icon says which filled drawings there are and how to register another. The guide no longer calls the Material sample set filled (#375).
 - A `stack` takes its `gap` by screen, such as `"2 lg:6"`, as `row` and `columns` already did (#375).
 - `--side-item-room` says where the words start inside a link of a side navigation (`region` with `look: side`). The default is step 2 of the space scale, as before (#375).
 - `--table-head-line-width` says how thick the line under a table's heads is. The default is the tier edge width, as before (#375).

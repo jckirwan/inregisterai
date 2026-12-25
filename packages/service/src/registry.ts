@@ -560,6 +560,12 @@ export class Registry {
     return [...found];
   }
 
+  /** What a search for a filled drawing of a symbol needs to know: there are few, and a site registers the rest (#375). Empty for any other search. */
+  iconNote(words: string): string {
+    if (!/\b(filled|solid)\b/i.test(words) || this.findIcons(words).length === 0) return '';
+    return 'A filled drawing is an icon of its own, named with -filled. The base set has star-filled and thumbs-down-filled, and no filled set has twins for the rest. Register a small icon set of your own with "style": "fill" and name its icon "<set>:<name>", such as in currenticon on a link.';
+  }
+
   /** The variant sets (0063) whose name, block, purpose or variant names have every word of the search, for `find`. */
   findVariants(words: string): { readonly name: string; readonly block: string; readonly purpose: string; readonly variants: readonly string[] }[] {
     this.#catchUp();

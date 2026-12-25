@@ -422,7 +422,9 @@ Every icon is drawn from the brand's icon set. A brand picks one with `--icon-se
 --icon-set: material;
 ```
 
-A brand that leaves it out draws from `lucide`, the base set of about 2,200 line icons. The sample's Brand B picks `material`, a selection of Material Symbols registered in `definition/assets/material.json`, so switching from Brand A to Brand B changes every icon from line to filled with no page changed.
+A brand that leaves it out draws from `lucide`, the base set of about 2,200 line icons. The sample's Brand B picks `material`, a selection of Material Symbols registered in `definition/assets/material.json`, so switching from Brand A to Brand B changes every icon from Lucide's lines to Material's shapes with no page changed. The Material drawings are its outlined style, so this is not a filled set.
+
+A filled twin of a symbol, such as for the current page in a side bar (`currenticon` on a link), is an icon of its own. The base set has `star-filled` and `thumbs-down-filled` only. For others, such as users, a chart or a gear, register a small set with `"style": "fill"` and ask for its icons as `"<set>:<name>"`.
 
 - Pages ask for an icon by its shared name, which is Lucide's name (`x`, `chevron-right`), or by an older name (`close`, `next`). Each set maps the shared names onto its own with `aliases`.
 - `"material:close"` pins an icon to one set. It looks the same in every brand.

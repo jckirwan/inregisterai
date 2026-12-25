@@ -158,8 +158,10 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       const helperLines = helpers.length === 0 ? '' : `\n\nHelpers, which work a value out (use as { "@<value>": "<name>", ... }, read with get):\n${helpers.map(one => `- ${one.name}${one.own ? ' (this site\'s own)' : ''}: ${one.purpose}${one.takes.length === 0 ? '' : ` Takes ${one.takes.join(', ')}.`}`).join('\n')}`;
       const icons = registry.findIcons(query);
       const iconLines = icons.length === 0 ? '' : `\n\nIcons (write the name where an icon is asked for):\n${icons.join(', ')}`;
+      const note = registry.iconNote(query);
+      const noteLine = note === '' ? '' : `\n${note}`;
       const codeFound = formatCodeRecipes(registry.findCodeRecipes(query));
-      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}${iconLines}`);
+      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}${iconLines}${noteLine}`);
     },
   );
 
