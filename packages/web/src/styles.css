@@ -1732,8 +1732,12 @@ html {
  * A row is a size container, so what is in it can follow its width. A size container asks for no width of its own, so in
  * a box as wide as what it holds (a card in a row, or in a centred stack) its words would wrap a letter at a time
  * (issue 375). There a row is not a size container, and what follows a width follows the box around that one.
+ * A box given its width keeps its rows as size containers (0102): the one that takes the room left in a row, and a container.
  */
-:is(ir-row > :not(ir-row), ir-stack[align='center'] > *) .ir\:\@container {
+:is(
+  ir-row > :not(ir-row, ir-container, ir-row[grow='first']:not([narrow='keep'], [narrow='wrap']) > :first-child, ir-row[grow='second'] > :nth-child(2), ir-row[grow='third'] > :nth-child(3), ir-row[grow='last'] > :last-child),
+  ir-stack[align*='center'] > :not(ir-row, ir-container)
+) .ir\:\@container {
   container-type: normal;
 }
 
