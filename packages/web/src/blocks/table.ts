@@ -157,6 +157,8 @@ export class IrTable extends IrBlock {
   /** The tones already said to be unknown, so each is said once. */
   #said = new Set<string>();
   #watch: ResizeObserver | undefined;
+  /** The settings the box was last fitted for: what is watched is only sizes, and these change none. */
+  #fitted = '';
   /** Whether the table was last seen wider than its box. */
   #wide = false;
   /** How many of the columns asked to stay have room to: none where they would cover most of the box. */
@@ -259,7 +261,13 @@ export class IrTable extends IrBlock {
       this.#held = 1;
       return;
     }
-    if (this.#watch !== undefined) return;
+    const settings = `${stuck} ${this.flag('pagescroll')} ${this.#asked()}`;
+    const changed = settings !== this.#fitted;
+    this.#fitted = settings;
+    if (this.#watch !== undefined) {
+      if (changed) requestAnimationFrame(() => this.#fit(box, table));
+      return;
+    }
     // On the next frame, since changing the box inside the watch would change what is being watched.
     this.#watch = new ResizeObserver(() => requestAnimationFrame(() => this.#fit(box, table)));
     this.#watch.observe(box);

@@ -1377,6 +1377,29 @@ export const CASES: readonly Case[] = [
       await settle(page);
       if (!(await page.getByText('The job asked for').isVisible())) said.push('a press did not show the explanation');
       await page.keyboard.press('Escape');
+      // The setting may change while the page is open, as when the registry does: the box follows at once, with nothing resized.
+      for (const [on, want] of [[false, 'auto'], [true, 'visible']] as const) {
+        await page.evaluate(paged => (paged ? document.querySelector('ir-table')?.setAttribute('pagescroll', 'true') : document.querySelector('ir-table')?.removeAttribute('pagescroll')), on);
+        await settle(page);
+        await page.waitForTimeout(100);
+        const now = (await see()).box;
+        if (now !== want) said.push(`with pagescroll turned ${on ? 'on' : 'off'} the box is ${now}, not ${want}`);
+      }
+      // So do the columns that stay, one more or one fewer.
+      for (const count of [1, 2, 1]) {
+        await page.evaluate(columns => document.querySelector('ir-table')?.setAttribute('stickycolumns', String(columns)), count);
+        await settle(page);
+        await page.waitForTimeout(100);
+        const seen = await page.evaluate(() => {
+          const cells = [...document.querySelectorAll('tbody tr:first-child > *')] as HTMLElement[];
+          const box = (document.querySelector('table') as HTMLTableElement).parentElement as HTMLElement;
+          return { stay: cells.filter(cell => getComputedStyle(cell).position === 'sticky').length, room: Math.round(parseFloat(box.style.getPropertyValue('--ir-table-cols'))), widths: cells.map(cell => cell.offsetWidth) };
+        });
+        const room = seen.widths.slice(0, count).reduce((sum, width) => sum + width, 0);
+        if (seen.stay !== count) said.push(`with stickycolumns at ${count}, ${seen.stay} columns stay`);
+        if (Math.abs(seen.room - room) > 1) said.push(`with stickycolumns at ${count}, focus is kept ${seen.room}px clear, not ${room}px`);
+      }
+      await page.evaluate(() => document.querySelector('ir-table')?.removeAttribute('stickycolumns'));
       // At 320px, as at 400% zoom, the page does not scroll sideways: the box does.
       await page.setViewportSize({ width: 320, height: 500 });
       await page.evaluate(() => window.scrollTo(0, 0));

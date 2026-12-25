@@ -23,6 +23,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A page no longer has all its styles worked out again at each small change, such as a menu opening. Two rules asked the document what it holds (`:root:has(...)` in the brand stylesheet and `html:has(ir-bar)` in the blocks'), and the document holds every brand setting. The page drawer now writes the page's brand on the document (`data-ir-behind`). A rule for the blocks of a page that holds a spacer did the same to the page, and is now a value the page sets. On the sample's longest page, drawing goes from about 1.3 to 0.55 seconds, going there from another page from about 1.2 to 0.4, and a press that opens something from about 90 to 16 milliseconds (#375).
 - Images with a picture for each brand, a sticky bar and a disabled control's reason ask the browser for sizes and styles once the page is whole, not each as it goes on the page (#375).
 - The deploy's live-site check no longer passes when the host's bot protection refused it on every page. With `--registry` it builds the same commit's site and watches that follow the live registry; without it, it fails (#375).
+- A `table` whose `pagescroll`, `stickyheads` or `stickycolumns` changes while the page is open, as when a registry sends a new definition, fits its box at once, and keeps a focused control clear of the columns that stay. It kept the old fit until something changed size (#375).
 
 ## 0.17.0 - 2026-12-26
 

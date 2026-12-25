@@ -46,6 +46,11 @@ async function open(at = '/'): Promise<Page> {
   return page;
 }
 const whole = (page: Page) => page.waitForFunction(() => document.querySelector('#page [data-ir-drawing], #page[data-ir-drawing]') === null);
+/** A table whose heads stay learns whether it fits a frame after it is drawn, so a page is compared once those frames have passed. */
+const settled = (page: Page) =>
+  page.evaluate(async () => {
+    for (let frame = 0; frame < 5; frame += 1) await new Promise(done => requestAnimationFrame(done));
+  });
 /** What the page holds, with ids made up as it is drawn left out. */
 const drawn = (page: Page) => page.evaluate(() => (Reflect.get(window, 'shape') as () => string)());
 
@@ -57,10 +62,12 @@ describe('a long page is drawn in steps (0121)', () => {
     // More than the screen is there at once, so nothing on it is seen to arrive.
     expect(first.height).toBeGreaterThan(900);
     await whole(page);
+    await settled(page);
     const stepped = await drawn(page);
     const all = await page.evaluate(() => (Reflect.get(window, 'draw') as (steps: boolean) => { blocks: number; drawing: boolean })(false));
     expect(all.drawing).toBe(false);
     expect(first.blocks).toBeLessThan(all.blocks / 3);
+    await settled(page);
     expect(stepped).toBe(await drawn(page));
     await page.close();
   });
