@@ -6,33 +6,23 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## Unreleased
 
+### Changed
+
+- The atoms' stylesheet is about 9 KB smaller, and matches the same elements with the same weight. The reset's selectors and the spaces are written shorter, and its budget comes down from 233 to 226 KiB (#375).
+- Changed: a disabled `button` or `toggle-button` drawn as its icon alone no longer shows its reason beside it. The reason is heard with it, and shown in a box on focus, hover or a touch press ([0103](docs/decisions/0103-where-a-disabled-buttons-reason-shows.md)) (#375).
+- `select`, `text-area` and `number-field` take `size`, by screen, as `text-field` does, and the `combobox` recipe's `size` may differ by screen. The check warns (IR535) about a field whose own size is under 16px on a phone, where an iPhone zooms in. A `text-field`, `date-field` or `time-field` that already has such a size now has the warning too (#375).
+
 ### Added
 
 - `stack` takes `shadow`, a step of the brand's shadows. On `stack` and `card`, `shadow` and `round` may change with the screen, such as `none lg:low`, so an inset panel is flat on a phone ([0115](docs/decisions/0115-a-panel-has-a-shadow-and-a-side-column-a-named-width.md), proposed, #375).
 - `card` takes `round`, a step of the brand's corners, for one card (#375).
 - `columns` takes `sidewidth`, a step of the `maxwidth` scale, for its side column, and the proportions `rest:side`, `1:4` and `4:1` (#375).
 - `paddingstart` and `paddingend` on `stack`, `row`, `card` and `region` may change with the screen, such as `1 lg:0` (#375).
-
-### Fixed
-
-- A `stack` that holds only an `avatar` keeps the picture's width in a tight row, so what follows starts after it (#375).
-- A `text` or `rich-text` in a `stack` with `look: quiet` keeps the `leading` and `tone` it names (#375).
-
-## Unreleased
-
-### Added
-
 - `--inverse-nav-current-mark`: the mark down the current item of a side navigation on the dark surface. Unset, it is the words' colour, as before. It must be seen (3) on the item's fill; with `transparent` the fill must be seen (3) on the panel (IR505) ([0114](docs/decisions/0114-the-current-item-of-a-dark-side-has-a-mark-of-its-own.md)) (#375).
 - `--side-item-gap`: the room between the icon and the words of a link in a side navigation (`region` with `look: side`). The default is step 2 of the space scale, as before (#375).
 - `--side-link-text` and `--inverse-side-link-text`: the colour of the links of a side navigation at rest, apart from the muted words, on a light and on a dark side. The check holds each at 4.5. Unset, a link takes the words' colour, as before (#375).
 - `--side-column-width`: the width of the side column of `columns {proportions: side:rest}`, such as a list beside the shell's side bar. The default is `--sidebar-width`, as before (#375).
-- Fixed: a `link` with `cover` and a `tone` keeps its tone when it goes to the page being shown. Before, its words turned muted (#375).
 - `find` leads to a `region` with `look: bar` for header links with a line under the current page (#375).
-
-## Unreleased
-
-### Added
-
 - `--table-cell-padding-inline` says how much room is at the sides of a table's cells and heads. The default is the third space step, as before (#375).
 - `table`: `widths` takes `fit`, a column no wider than what is in it, such as one of tick boxes, and `rest`, one with no width of its own. `cut` lists columns whose words end in an ellipsis and show in full in a note on hover, focus or a touch, with no row moving ([0118](docs/decisions/0118-a-cut-cell-shows-its-words-when-reached.md), proposed, #375).
 - The `pagination-range` recipe: which records are shown, such as "1-5 of 10", with previous and next (#375).
@@ -41,30 +31,22 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `divider` takes `direction: down`, a line from top to bottom, and the `timeline` recipe uses it between its markers (#375).
 - `scroll-box` takes `contentwidth`, the least width of what is in it, and `height: all`, so a group of rows in a card scrolls sideways on a phone (#375).
 - `--table-head-size` says how big the words of a table's heads are, and `--display-wrap: wrap` stops a heading at display size balancing its lines. The defaults draw as before (#375).
-- Fixed: a value the check knows is a whole number is taken where a behaviour reads a number (IR151) (#375).
-
-## Unreleased
-
-- The atoms' stylesheet is about 9 KB smaller, and matches the same elements with the same weight. The reset's selectors and the spaces are written shorter, and its budget comes down from 233 to 226 KiB (#375).
-
-## Unreleased
-
 - `button` takes `badgecount` with `iconframe`: the count sits over the corner of the icon, such as a bell with a number, on a `menu` and a `popover` too (`trigger.icon`, `trigger.iconframe`) (#375).
-- Fixed: `trigger.badgetone` on a `popover` or `menu` that has a `badgecount` of its own is no longer refused (IR136). The check reads what a use gives a part through the composition's own settings (#375).
 - `--tab-underline-surface` and `--tab-underline-text`: the chosen tab of an underlined row may differ from filled pills in the same brand ([0116](docs/decisions/0116-an-underlined-row-of-tabs-and-a-solid-fill-have-settings-of-their-own.md)) (#375).
-- Changed: a disabled `button` or `toggle-button` drawn as its icon alone no longer shows its reason beside it. The reason is heard with it, and shown in a box on focus, hover or a touch press ([0103](docs/decisions/0103-where-a-disabled-buttons-reason-shows.md)) (#375).
 - `outside-link` takes `iconframe`, and `button` and `outside-link` take `round` for that frame, so an icon alone may be a circle (#375).
 - The wash scale has `solid`, a flat fill of the action colour beside an action wash that is a gradient, and a framed `icon` takes `fill`, a data colour (#375).
-
-## Unreleased
-
-### Added
-
 - A field takes `fullwidth`: in a row it is as wide as its `maxwidth` step, such as a 250px filter, in place of only as wide as what it holds ([0117](docs/decisions/0117-looks-of-a-field-with-less-drawn.md), proposed, #375).
 - `text-field`, `text-area` and `select` take `look: bare`, with no edge and no fill at rest, for a composer in a panel or a small list of choices. The first two need a `placeholder` with it (IR136) (#375).
 - `text-field` takes `boxes`: a one-time code drawn in one box for each digit. It is still one field, so a paste, a code the phone offers and a screen reader work as before (#375).
-- `select`, `text-area` and `number-field` take `size`, by screen, as `text-field` does, and the `combobox` recipe's `size` may differ by screen. The check warns (IR535) about a field whose own size is under 16px on a phone, where an iPhone zooms in. A `text-field`, `date-field` or `time-field` that already has such a size now has the warning too (#375).
 - `--small-leading` is the line height of field labels, hints, errors, reasons and button words, a plain number such as 1.43. Unset, nothing changes (#375).
+
+### Fixed
+
+- A `stack` that holds only an `avatar` keeps the picture's width in a tight row, so what follows starts after it (#375).
+- A `text` or `rich-text` in a `stack` with `look: quiet` keeps the `leading` and `tone` it names (#375).
+- Fixed: a `link` with `cover` and a `tone` keeps its tone when it goes to the page being shown. Before, its words turned muted (#375).
+- Fixed: a value the check knows is a whole number is taken where a behaviour reads a number (IR151) (#375).
+- Fixed: `trigger.badgetone` on a `popover` or `menu` that has a `badgecount` of its own is no longer refused (IR136). The check reads what a use gives a part through the composition's own settings (#375).
 
 ## 0.16.0 - 2026-12-25
 
