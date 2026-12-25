@@ -66,7 +66,7 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  *
  * With `opens: new` the address opens in a new window, as on `link` (see `opens.ts`): `rel="noopener noreferrer"`, the words
  * of `newwindowlabel` after the label for a screen reader, and the brand's new window symbol after the words when the use
- * names no icon of its own. With no `newwindowlabel` the link opens here (IR136).
+ * names no icon of its own and does not say `newwindowmark: none` (0112). With no `newwindowlabel` the link opens here (IR136).
  *
  * With an `image` in its `picture` slot the picture is the link (issue 268). The anchor holds the picture, so the link is named by
  * the picture's alt text, and `label`, if given, after it. It takes no look of words: no line, no colour of its own, only the
@@ -79,7 +79,7 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  * tone scales for the icon alone.
  */
 export class IrOutsideLink extends IrBlock {
-  static readonly observedAttributes = ['label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading'] as const;
+  static readonly observedAttributes = ['label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark'] as const;
 
   declare label: string;
   declare href: string;
@@ -167,7 +167,7 @@ export class IrOutsideLink extends IrBlock {
     if (iconOnly) for (const part of words) if (part instanceof HTMLElement && !part.hasAttribute('data-ir-icon')) part.className = 'ir:sr-only';
     // A new window is told in words for a screen reader, and shown by the brand's symbol where the use has no icon of its own.
     if (fresh) {
-      const symbol = icon === '' ? newWindowIcon() : undefined;
+      const symbol = icon === '' && this.getAttribute('newwindowmark') !== 'none' ? newWindowIcon() : undefined;
       if (start) symbol?.classList.add('ir:self-start', FIRST_LINE);
       words.push(...(symbol === undefined ? [] : [symbol]), newWindowWords(this));
     }

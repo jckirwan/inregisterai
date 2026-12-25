@@ -1568,6 +1568,7 @@ Goes to an address on another site, or to one this site serves that has no page 
 | `align` | any | `center`, `start` | no | Where words that wrap sit. Start sets them at the start, with the icon beside their first line. Center is the default and draws the link as it always was. |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `download` | boolean |  | no | Asks the browser to save the file rather than show it. Browsers only do this for files on the same site. |
+| `newwindowmark` | any | `show`, `none` | no | Whether a link that opens a new window draws the brand's new window symbol after its words. A screen reader hears the newwindowlabel words either way. With none, a person who can see is not told, so say it in the words or around the link where that matters. The default is show. |
 | `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
@@ -1596,6 +1597,7 @@ Goes to an address on another site, or to one this site serves that has no page 
 - `tone` cannot go with `underline: none`. A toned link keeps its line, so colour alone never marks it (WCAG 1.4.1).
 - `show: icon-only` needs `icon`. With the words hidden and no icon, nothing would be seen.
 - `cardhover: action` cannot go with `look: button`. The action colour would paint over the button's own colours.
+- `newwindowmark` needs `opens`. Only a link that opens a new window has the mark.
 - `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
 - `underline: none` needs `weight: bold` or `weight: heavy`. With no line under it, a link must still be marked by more than colour, so its words are drawn bold or heavier (WCAG 1.4.1).
 - `underline: none` cannot go with `look: button`. The button look has no line to take off.

@@ -176,3 +176,14 @@ describe('a tick or a switch in a tone', () => {
     await page.close();
   });
 });
+
+describe('an outside link to a new window without the mark', () => {
+  const link = (extra: Record<string, unknown>, label: string) => ({ use: 'outside-link', props: { href: 'https://example.com', opens: 'new', ...extra }, text: { label, newwindowlabel: 'opens in a new window' } });
+
+  test('draws no symbol, and still says so to a screen reader', async () => {
+    const page = await open([link({ newwindowmark: 'none' }, 'Terms'), link({}, 'Privacy')]);
+    expect(await page.getByRole('link', { name: 'Terms opens in a new window' }).locator('svg').count()).toBe(0);
+    expect(await page.getByRole('link', { name: 'Privacy opens in a new window' }).locator('svg').count()).toBeGreaterThan(0);
+    await page.close();
+  });
+});
