@@ -22,7 +22,7 @@
     "name?": "string:image",
     "picture?": {
       "type": "object",
-      "description": "A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048). Its address is a path on this site that starts with one /, or https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both.",
+      "description": "A picture from content or from a call's answer, bound whole with $bind and never typed in (0031, 0048): a composition takes it as one setting, \"photo\": \"picture\", and writes \"@props.photo\", never its src and alt one by one. Its address is a path on this site that starts with one /, or https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both.",
       "properties": {
         "src": { "type": "string", "format": "address" },
         "alt": { "type": "string" },

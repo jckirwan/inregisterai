@@ -2,7 +2,7 @@ import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { applyOverlay, check } from '../src/index.ts';
 import type { Overlay } from '../src/index.ts';
 import { pictureAddressProblem } from '../src/pictures.ts';
-import { SAMPLE, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import { SAMPLE, addPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
@@ -176,5 +176,31 @@ describe("pictures from a call's answer (0048)", () => {
 
   test("with no hosts listed, a picture from a call's answer may still be this site's own (0101)", () => {
     expect(teamPage({ picture: { $bind: 'person.photo' } }, undefined, { pictureHosts: null })).toEqual([]);
+  });
+});
+
+describe('nothing inside a setting is filled in (issue 375)', () => {
+  test('a picture whose fields are bound one by one is refused, saying how to hand it on', () => {
+    const problems = checkWith(definition => addPage(definition, [{ use: 'image', props: { picture: { src: { $bind: 'content.a' }, alt: { $bind: 'content.b' } } } }]));
+    const inside = problems.find(problem => problem.code === 'IR105');
+    expect(inside?.message).toContain('"picture.src"');
+    expect(inside?.fix).toContain('@props.');
+  });
+
+  test('the same in a setting whose shape takes anything, which would otherwise pass and draw nothing', () => {
+    const problems = checkWith(definition => {
+      definition.entries['holds-anything'] = {
+        name: 'holds-anything',
+        level: 'block',
+        kind: 'composition',
+        purpose: 'A block made by a test.',
+        props: { type: 'object', properties: { photo: {} }, required: ['photo'] },
+        composition: [{ use: 'divider' }],
+        file: 'compositions/holds-anything.json',
+      } as never;
+      addPage(definition, [{ use: 'holds-anything', props: { photo: { list: [{ $word: 'a.b' }] } } }]);
+    });
+    expect(codes(problems)).toEqual(['IR105']);
+    expect(problems[0]?.message).toContain('"photo.list[0]"');
   });
 });
