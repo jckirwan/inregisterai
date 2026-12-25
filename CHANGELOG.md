@@ -13,6 +13,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `row` takes `grow: ends`: the first and last items share the room, as two dividers round "or continue with" (#375).
 - `slider` and `disclosure` take `disabled` with a `reason`, and `text-field` takes `readonly` (#375).
 - `text-field` takes `autocomplete: one-time-code`. Separate boxes for a code are proposed in [0104](docs/decisions/0104-a-one-time-code-in-separate-boxes.md), not built (#375).
+- The blocks guide says a block writes what it is handed as text, and what to watch for round a chart library (#375).
 - `find` leads to `stack` for a chat bubble, to `row` for a divider with words, and to `rich-text` for a link among words (#375).
 
 - A picture from content or a call's answer may be a path on this site, such as `/assets/product-1.webp`, with no host listed. IR832 is retired ([0101](docs/decisions/0101-small-display-parts.md), proposed, #375).
