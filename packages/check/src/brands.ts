@@ -8,6 +8,7 @@ import { lineFloors } from './line-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
 import { worstOverAnything } from './behind.ts';
+import { WASH_DIRECTIONS, washPoints } from './wash-gradient.ts';
 
 /**
  * Brands.
@@ -34,6 +35,7 @@ import { worstOverAnything } from './behind.ts';
  * IR525 a setting that holds the page (`--menu-hold-page`, `--select-hold-page`) is not hold or free (#280)
  * IR529 `--reason-place` is not below or beside
  * IR532 `--required-mark` is not none, asterisk or asterisk-danger
+ * IR534 the action wash's gradient cannot be drawn or measured: its direction is not listed, or a colour is not solid (0111)
  * IR531 a `--site-*-hsl` setting is not three HSL numbers, which the site wraps in `hsl()` (0099)
  * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  * IR533 (warning) a tone in a filled stack, which is not drawn there (0090); it is raised in button-floors.ts
@@ -72,12 +74,49 @@ export function checkBrands(definition: Definition): Problem[] {
     const hover = toggleHoverFloors(definition, tokens);
     for (const floor of hover.floors) checkFloor(id, { ...tokens, ...hover.tints }, definition.sharedTokens, floor, tinted);
     out.push(...tinted.filter(problem => problem.code === 'IR505'));
+    checkWashGradient(id, tokens, definition, hover, out);
     checkBackdrop(id, tokens, definition, out);
     checkPaper(id, tokens, definition, out);
     checkTimes(id, tokens, out);
   }
   out.push(...checkButtonFills(definition));
   return out;
+}
+
+/**
+ * IR534 and IR505: the action wash drawn from one colour to another (0111). The direction is one the product draws and both
+ * colours are solid. Then every floor on the wash holds at both ends and between them. A floor its first colour already
+ * fails is said by the floor itself.
+ */
+function checkWashGradient(id: string, tokens: Tokens, definition: Definition, hover: { readonly tints: Tokens; readonly floors: readonly Floor[] }, out: Problem[]): void {
+  const file = `brands/${id}.css`;
+  const shared = definition.sharedTokens;
+  const way = resolveToken('--wash-action-direction', tokens, shared);
+  if (way !== undefined && !WASH_DIRECTIONS.includes(way.trim())) {
+    out.push(error('IR534', `In brand "${id}", "--wash-action-direction" is "${way}", which is not a direction the wash is drawn in.`, `${file}: --wash-action-direction`, `Write one of ${quoteList(WASH_DIRECTIONS)}, or leave it out.`));
+  }
+  const end = resolveToken('--wash-action-end', tokens, shared);
+  if (end === undefined || end === 'initial') return;
+  const points = washPoints(tokens, shared);
+  if (points === undefined) {
+    out.push(error('IR534', `In brand "${id}", the wash from "--wash-action" (${resolveToken('--wash-action', tokens, shared)}) to "--wash-action-end" (${end}) cannot be measured, since both must be solid colours the check can read.`, `${file}: --wash-action-end`, 'Write both as solid colours, such as #123a63, or leave "--wash-action-end" out for a wash of one colour.'));
+    return;
+  }
+  const tinted = hover.floors.filter(floor => hover.tints[floor.on]?.includes('var(--wash-action))') === true);
+  for (const asked of [...definition.floors.filter(floor => floor.on === '--wash-action'), ...tinted]) {
+    const floor = drawnFloor(asked, tokens, shared);
+    if (floor === undefined) continue;
+    const text = resolveToken(floor.text, tokens, shared);
+    if (text === undefined) continue;
+    const measured = points.flatMap(point => {
+      const under = floor.on === '--wash-action' ? point.colour : resolveToken(floor.on, { ...tokens, ...hover.tints, '--wash-action': point.colour }, shared);
+      const got = under === undefined ? undefined : measureContrast(text, under);
+      return got?.kind === 'ratio' ? [{ point, ratio: got.ratio }] : [];
+    });
+    const worst = measured.reduce<(typeof measured)[number] | undefined>((least, one) => (least === undefined || one.ratio < least.ratio ? one : least), undefined);
+    if (worst === undefined || worst.ratio >= floor.min || (measured[0]?.ratio ?? 0) < floor.min) continue;
+    out.push(error('IR505', `In brand "${id}", "${floor.text}" (${text}) on "${floor.on}" has a contrast of ${worst.ratio.toFixed(2)} at ${worst.point.at}% of the way to "--wash-action-end", where the wash is ${worst.point.colour}. The least allowed is ${floor.min}. ${floor.why}`, `${file}: ${floor.text} on ${floor.on}`, `Move "--wash-action-end" nearer "--wash-action", or both further from "${floor.text}", until the contrast is at least ${floor.min} all the way.`));
+  }
 }
 
 /** The layers of the page backdrop: soft glows the page frame draws behind everything, each from a brand colour (#132). */

@@ -5,6 +5,7 @@ import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
 import type { Card } from './walk.ts';
 import { worstOverAnything } from './behind.ts';
+import { washPoints } from './wash-gradient.ts';
 
 /**
  * IR528: a button that keeps its own fill has words that cannot be read on it (issue 350).
@@ -219,6 +220,16 @@ export function checkButtonFills(definition: Definition): Problem[] {
       const [text, surface, layer] = [words, fill, scrim].map(name => parseColour(read(name) ?? ''));
       return text === undefined || surface === undefined || layer === undefined || text.alpha < 1 ? undefined : worstOverAnything(text, [layer, surface]).ratio;
     };
+    // A wash from one colour to another is read through at every point of it (0111).
+    const along = washPoints(tokens, definition.sharedTokens) ?? [];
+    const onWash = (words: string, fill: string, under: string): number | undefined => {
+      const [text, surface] = [read(words), read(fill)];
+      const got = [read(under), ...along.map(point => point.colour)].flatMap(page => {
+        const measured = text === undefined || surface === undefined ? undefined : measureContrast(text, surface, page);
+        return measured?.kind === 'ratio' ? [measured.ratio] : [];
+      });
+      return got.length === 0 ? undefined : Math.min(...got);
+    };
     // One problem for each setting of each button: a tone chosen by a value can fail as several steps at once.
     const failed = new Map<string, { use: Use; fill: string; steps: string[]; worst: number }>();
     for (const use of tones) {
@@ -253,7 +264,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
           // but for a pair the brand sets for the inverse panel alone.
           const solid = measureContrast(value, value).kind !== 'see-through';
           if (solid && words.every(name => read(inside(area.key, name)) === read(name) && value === read(fill))) return [];
-          const measure = 'behind' in area ? overAnything : ratio;
+          const measure = 'behind' in area ? overAnything : area.key === 'filled' ? onWash : ratio;
           const one = words.map(name => ({ name: inside(area.key, name), got: measure(inside(area.key, name), under, area.under) })).find(word => word.got !== undefined && word.got < 4.5);
           return one?.got === undefined ? [] : [{ fill: under, said: `${area.where}, "${one.name}" has a contrast of ${one.got.toFixed(2)}` }];
         });

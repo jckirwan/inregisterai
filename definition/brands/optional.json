@@ -895,6 +895,14 @@
     "purpose": "The words on the action wash, and every other colour a stack filled with it draws with. At least 4.5 against --wash-action. The default is the surface colour.",
     "default": "var(--color-surface)"
   },
+  "--wash-action-end": {
+    "purpose": "A second colour for the action wash, which then runs from --wash-action to it. The product writes the gradient. Both colours are solid, and every floor on the wash holds at both ends and between them. Left unset, the wash is one colour.",
+    "default": "initial"
+  },
+  "--wash-action-direction": {
+    "purpose": "Which way the action wash runs to --wash-action-end: to bottom (the default), to right, to bottom right or to bottom left.",
+    "default": "to bottom"
+  },
   "--wash-scrim-color": {
     "purpose": "The colour of the scrim, the layer between a picture and the words over it. Solid. What a scrim holds that has a surface of its own, such as a field or a filled button's words, takes it. The default is black.",
     "default": "#000000"

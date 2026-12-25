@@ -102,6 +102,7 @@ document.querySelector('[data-brand]').style.setProperty('--color-action', '#c21
 | IR515 | A step of a scale has a name that is not lowercase letters, digits and hyphens |
 | IR517 | `--font-synthesis` is not `auto`, `none`, or a list of `weight`, `style`, `small-caps` and `position` |
 | IR518 | A page backdrop glow that is not one colour the check can read, or whose place or size the frame cannot draw. See [Page backdrop](#page-backdrop) |
+| IR534 | `--wash-action-direction` is not one of the four directions, or a colour of the wash's gradient is not a solid colour the check can read |
 | IR526 | Warning. Words are under 12px, which the site allows with `smallWords`. See [words under 12px](#words-under-12px) |
 | IR527 | `smallWords` in `inregister.json` has no reason, or no size under 12px, so it allows nothing |
 | IR530 | Warning. A step a site added in its own `brands/scales.json` that no page, composition or block uses, so changing its setting changes nothing. The product's own steps are never warned about |
@@ -229,7 +230,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 | `column` | `narrow`, `regular`, `wide` | `--column-narrow` to `--column-wide`, shared defaults in `shared.css` (6rem, 9rem, 14rem) | `widths` on table: a list of steps, one for each column from the first, the width that column is drawn at. The steps must not shrink as they go up (IR510) |
 | `stagger` | `short`, `regular`, `long` | `--stagger-short` to `--stagger-long`, shared defaults (40ms, 80ms, 140ms) | `stagger` on a node with `each` and `enter`: how long each item waits after the one before it to arrive. It is motion, so it stops for a person who asked for less |
 | `fill` | `data-1` to `data-8` | `--data-1` to `--data-8`, with `--data-1-text` to `--data-8-text` on each | `fill` on badge, tag, avatar, status-dot, meter and progress. A fill always brings its own text colour. A status dot's shape still says its state |
-| `wash` | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, `--wash-success`, `--wash-warning`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. `success` and `warning`, like `danger`, are a pale tint of the status colour with readable words: a tinted status `tag` or `badge` is `wash`, not `tone`. A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)), so a `tone` written there is not drawn and the check says so (IR533). `scrim` is a see-through layer for [words over a picture](#words-over-a-picture) |
+| `wash` | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, `--wash-success`, `--wash-warning`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. `success` and `warning`, like `danger`, are a pale tint of the status colour with readable words: a tinted status `tag` or `badge` is `wash`, not `tone`. The brand may run `action` from one colour to another ([a gradient](#a-panel-filled-with-a-gradient)). A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)), so a `tone` written there is not drawn and the check says so (IR533). `scrim` is a see-through layer for [words over a picture](#words-over-a-picture) |
 
 A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. Type takes one too: `"size": "small lg:body"` and `"leading": "normal lg:snug"` on text and headings. Each class reads the step's one brand setting, so a step's floor holds at every screen size. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
@@ -310,7 +311,25 @@ A transparent edge keeps its width, so nothing moves.
 
 **Footer links and menu rows** keep `--highlight-surface`. A footer drawn as a bar has `--footer-surface`, and a link in a navigation has `--nav-link-hover-surface`.
 
-A gradient is not a surface: a brand value may not write one (IR514), and the check could not hold words readable on it. The [page backdrop](#page-backdrop) glows are the gradient the product draws.
+A brand value may not write a gradient (IR514). The product draws two from a brand's parts: the [page backdrop](#page-backdrop) glows, and the action wash from one colour to another.
+
+### A panel filled with a gradient
+
+A stack with `"wash": "action"` is one flat colour. Give the brand a second colour and it runs from one to the other ([0111](decisions/0111-the-action-wash-may-run-to-a-second-colour.md), proposed). This is the hero panel, the summary tile and the side of a sign-in page.
+
+| Setting | What it decides | Default |
+|---|---|---|
+| `--wash-action-end` | The colour the wash runs to. Solid | unset, so the wash is flat |
+| `--wash-action-direction` | `to bottom`, `to right`, `to bottom right` or `to bottom left` (IR534) | `to bottom` |
+
+```css
+--wash-action: #123a63;
+--wash-action-text: #ffffff;
+--wash-action-end: #1a1a2e;
+--wash-action-direction: to bottom right;
+```
+
+The words must reach 4.5 at both ends and everywhere between, so the check measures the whole way and names the worst point (IR505). A field or a menu inside takes the first colour, solid. Forced colours and paper draw the wash flat. Everything else with `"wash": "action"`, such as a badge or a button, is drawn the same way.
 
 ### Chosen controls
 

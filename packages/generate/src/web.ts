@@ -403,6 +403,9 @@ export function buttonStateRules(tones?: Scale): string {
     }),
     ...pageToneRules(tones),
     ...areaToggleRules(tones),
+    // The action wash from one colour to another (0111). The product writes the gradient, in sRGB so it is the mix the check
+    // measured. With no second colour set the whole value is nothing, so the wash stays flat. Forced colours draw no fill.
+    '@media (forced-colors:none){.ir-wash-action{background-image:linear-gradient(var(--wash-action-direction) in srgb,var(--wash-action),var(--wash-action-end))}}',
     // A disabled button says why below it, or beside it where the line has room (`--reason-place`). Unlayered, so it wins over
     // the classes the atom wrote.
     ':is(ir-button,ir-toggle-button)>[data-ir-reason]{display:var(--ir-reason-display,block)}',

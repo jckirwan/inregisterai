@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- A panel filled with a gradient: `--wash-action-end` and `--wash-action-direction` run the action wash to a second colour. The check measures it all the way and refuses a direction or a colour it cannot draw (IR534) ([0111](docs/decisions/0111-the-action-wash-may-run-to-a-second-colour.md)) (#375).
 - `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).
 - The `shortcut` behaviour: keys such as `Mod+K` press a button, told to assistive tools. The check refuses keys without Mod, Control, Alt or Meta (IR159) (#375).
 - `active-descendant` takes `stays`, for a command menu, and raises `take` with the choice's `value` (#375).

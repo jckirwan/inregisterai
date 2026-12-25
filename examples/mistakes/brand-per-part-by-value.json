@@ -24,6 +24,8 @@
     "chip": {
       "--wash-action": "var(--color-action)",
       "--wash-action-text": "var(--color-surface)",
+      "--wash-action-end": "initial",
+      "--wash-action-direction": "to bottom",
       "--wash-scrim-color": "#000000",
       "--wash-scrim-strength": "65%",
       "--wash-scrim": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)",
@@ -513,6 +515,8 @@
     "pill": {
       "--wash-action": "var(--color-action)",
       "--wash-action-text": "var(--color-surface)",
+      "--wash-action-end": "initial",
+      "--wash-action-direction": "to bottom",
       "--wash-scrim-color": "#000000",
       "--wash-scrim-strength": "65%",
       "--wash-scrim": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)",
@@ -1002,6 +1006,8 @@
     "tab-strip": {
       "--wash-action": "var(--color-action)",
       "--wash-action-text": "var(--color-surface)",
+      "--wash-action-end": "initial",
+      "--wash-action-direction": "to bottom",
       "--wash-scrim-color": "#000000",
       "--wash-scrim-strength": "65%",
       "--wash-scrim": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)",
@@ -1491,6 +1497,8 @@
     "modal": {
       "--wash-action": "var(--color-action)",
       "--wash-action-text": "var(--color-surface)",
+      "--wash-action-end": "initial",
+      "--wash-action-direction": "to bottom",
       "--wash-scrim-color": "#000000",
       "--wash-scrim-strength": "65%",
       "--wash-scrim": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)",

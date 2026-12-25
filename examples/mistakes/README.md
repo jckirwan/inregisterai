@@ -159,6 +159,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `tabs-without-a-panel-each.json` | Tabs with one panel for all of them instead of one per tab | IR156 |
 | `days-with-no-way-on.json` | A page uses the bare grid of days with its month typed in, so no one can reach the next month | IR181 |
 | `days-bound-to-a-month-nothing-sets.json` | A page binds the days to a month in shared state that nothing on it sets | IR181 |
+| `wash-gradient-end-unreadable.json` | A wash that runs to a colour the words fade out on | IR505 |
 | `pressed-mark-none-with-a-wash.json` | A toggle button with no tick and no fill, so only the colour would change | IR136 |
 | `filled-mark-without-an-icon.json` | A toggle button asks for a filled symbol and names no symbol | IR136 |
 | `filled-mark-with-no-filled-symbol.json` | A toggle button asks for a filled form no brand's set has | IR803 |
