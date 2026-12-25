@@ -13,7 +13,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [amount](#amount) | atom | A number or a sum of money, written the way the page's language writes it. |
 | [announce](#announce) | atom | Tells a screen reader about a change it cannot see. |
 | [audio](#audio) | atom | A sound recording. |
-| [avatar](#avatar) | atom | A person's picture, or their initials. |
+| [avatar](#avatar) | atom | A person's picture, or their initials. To open a menu from it, such as an account menu, put it in a card with a menu whose button covers the card (trigger.cover); it takes no press of its own. |
 | [badge](#badge) | atom | A short label that marks a status or a role. |
 | [band](#band) | atom | The sample company's own block, not in a release (use a stack with wash or surface there). A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
 | [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It is on the page's surface with a line, unless surface names another and edge is none. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. |
@@ -59,15 +59,15 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [outside-link](#outside-link) | atom | Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. |
 | [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. |
 | [placeholder](#placeholder) | atom | A grey shape that stands in for content still loading. |
-| [progress](#progress) | atom | How far along a task is. |
+| [progress](#progress) | atom | How far along a task is. How tall its bar is comes from the brand setting --meter-height. |
 | [quote](#quote) | atom | A quotation, with its source. |
 | [radio](#radio) | atom | One choice out of a few. Radios with the same name work as a set. With look card it is a card to pick, such as a theme with a small picture of it above its name. |
 | [ratio-box](#ratio-box) | atom | Keeps a fixed shape, such as 16 by 9. |
 | [region](#region) | atom | A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark). A side bar or a drawer of links uses it. |
 | [rich-text](#rich-text) | atom | Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. With overlap small pictures sit partly over each other, such as the people on a task. |
-| [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. |
-| [select](#select) | atom | Pick one from a list. |
+| [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. |
+| [select](#select) | atom | Pick one from a list. To start with nothing chosen and no words, give value "" and no placeholder. |
 | [skip-link](#skip-link) | atom | Lets a keyboard user jump past the navigation. |
 | [slider](#slider) | atom | A value picked along a line. |
 | [spacer](#spacer) | atom | Pushes blocks apart. With size fill, or no size, it takes the room left over in a row or a stack. Placed straight in the list of a page with the full frame, it takes the room left of the screen's height: one puts what follows at the foot, two put what is between them in the middle. The size may change by screen, such as "8 lg:0" for room on a phone only. |
@@ -80,7 +80,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
-| [text-field](#text-field) | atom | One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it. |
+| [text-field](#text-field) | atom | One line of typed input, such as a name or a search box. It is drawn filled, or with only a line under it, by brand settings: --field-surface is its fill, --field-border-width "0 0 1px 0" leaves only the line below, and --field-line is that line, which the check holds at 3 to 1. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it. |
 | [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. |
 | [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. It is also a star, favourite or bookmark that stays on. |
 | [video](#video) | atom | A video, with captions. |
@@ -162,7 +162,7 @@ A sound recording.
 
 ### avatar
 
-A person's picture, or their initials.
+A person's picture, or their initials. To open a menu from it, such as an account menu, put it in a card with a menu whose button covers the card (trigger.cover); it takes no press of its own.
 
 - **Level:** atom
 - **Web element:** `<ir-avatar>`, exported as `IrAvatar`
@@ -265,9 +265,9 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 | `stick` | any | `top`, `bottom` | no |  |
 | `edge` | any | `line`, `none` | no | Whether a rule divides the bar from the page. The default is line. |
 | `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
-| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 
 **Slots:** `body`
 
@@ -455,9 +455,9 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `labelledby` | string |  | no | A part inside the card that names it, as @handle.name, such as its headline. The card is then a named group, which a screen reader finds as one thing. |
 | `kind` | any | `article`, `status` | no | What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as "Loading books"; it needs a name. Left out, a named card is a group. |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
@@ -538,6 +538,7 @@ One yes or no.
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `controlplace` | any | `start`, `end` | no | Where the control sits. With end the label comes first and the control is at the end of the whole line, as in a list of settings. A field-hint with the same "for", placed after it, is the line of help under the label. The default is start. |
+| `icon` | string (icon) |  | no | An icon before the words of the label, by name from the brand's icon set, such as a phone beside "Text message". It is hidden from a screen reader, which reads the words. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the box shows, as the box that picks a row of a data grid. It still names the box for a screen reader, and the box keeps its tap size. |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
@@ -996,7 +997,7 @@ Choose a file to send. It uses the browser's own file control. With drawn set to
 
 - **Level:** atom
 - **Web element:** `<ir-file-field>`, exported as `IrFileField`
-- **Other names:** `file-upload`, `upload`, `file-button`, `upload-button`, `choose-file`, `file-chooser`
+- **Other names:** `file-upload`, `upload`, `file-button`, `upload-button`, `choose-file`, `file-chooser`, `attach-file`, `attachment-button`, `upload-icon-button`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -1012,6 +1013,8 @@ Choose a file to send. It uses the browser's own file control. With drawn set to
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `drawn` | any | `field`, `button` | no | How it is drawn. Field, the default, is the browser's own file control. Button draws a button with the button words in its place. It still is the file control, so a press, Enter and Space open the chooser. |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | no |  |
+| `icon` | string (icon) |  | no | An icon on the button, before its words, by name from the brand's icon set. It is hidden from a screen reader. Only with drawn set to button. |
+| `iconalone` | boolean |  | no | With an icon, only the icon shows, such as a paperclip to attach a file. The button words stay required: they are the control's name. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 
@@ -1019,6 +1022,8 @@ Choose a file to send. It uses the browser's own file control. With drawn set to
 
 - `drawn: button` needs `button`. A button with no words says nothing, to the eye or to a screen reader.
 - `emphasis` needs `drawn: button`. Only the button look has an emphasis.
+- `icon` needs `drawn: button`. Only the button look has a place for an icon.
+- `iconalone` needs `icon`. With only the icon shown, there must be an icon to show.
 
 **Words**
 
@@ -1683,11 +1688,11 @@ A grey shape that stands in for content still loading.
 
 ### progress
 
-How far along a task is.
+How far along a task is. How tall its bar is comes from the brand setting --meter-height.
 
 - **Level:** atom
 - **Web element:** `<ir-progress>`, exported as `IrProgress`
-- **Other names:** `progress-bar`
+- **Other names:** `progress-bar`, `progress-height`, `thin-progress-bar`, `linear-progress`
 - **Drawn by:** web
 - **Control:** `<progress>`, made once and kept
 - **Defined in:** `definition/atoms/progress.json`
@@ -1763,6 +1768,7 @@ One choice out of a few. Radios with the same name work as a set. With look card
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `icon` | string (icon) |  | no | An icon before the words of the label, by name from the brand's icon set, such as a phone beside "Text message". It is hidden from a screen reader, which reads the words. |
 | `look` | any | `none`, `card` | no | With card the radio is a card: what is in content sits above the label, the dot is not drawn, and the chosen card has a thicker edge in the picking colour and heavier words, so it does not rest on colour. It is still a radio, read out and moved with the arrow keys. The default is none. |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
@@ -1829,9 +1835,9 @@ A named part of a page: header, navigation, main, side, footer, search, or a sec
 | `kind` | any | `header`, `navigation`, `main`, `side`, `footer`, `search`, `section` | yes |  |
 | `anchor` | string |  | no | A name a skip-link can jump to. |
 | `look` | any | `none`, `bar`, `side` | no | A look for the blocks placed in it, from a closed list (0055). With bar, links are quiet pills in one line that grows to fill the line, the page being shown marked by a bar under it, and a divider among them splits them into groups. Narrower than the 2xl container size, the region takes a line of its own and its links are full rows, the page being shown marked down the start edge. With side, as a navigation down the side of a page draws them: headings small and quiet, links full rows, the page being shown filled with the highlight surface, semibold and marked down its start edge. Every value is a brand setting. The default is none. |
-| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 
@@ -1917,9 +1923,9 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `gapinline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `gapblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 
@@ -1945,11 +1951,11 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 ### scroll-box
 
-An area that scrolls inside itself. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end.
+An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end.
 
 - **Level:** atom
 - **Web element:** `<ir-scroll-box>`, exported as `IrScrollBox`
-- **Other names:** `scroll-area`
+- **Other names:** `scroll-area`, `chat-scroll`, `stick-to-bottom`, `scroll-to-bottom`, `message-list`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/scroll-box.json`
@@ -1959,6 +1965,7 @@ An area that scrolls inside itself. It may fade its words out above its end, in 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `fade` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
+| `follow` | boolean |  | no | Starts scrolled to its end and stays there as rows are added or words grow, unless the person has scrolled up; scrolling back to the end follows again. For a chat or a log. To have new rows read out too, add the live-region behaviour. |
 
 **Words**
 
@@ -1972,11 +1979,11 @@ An area that scrolls inside itself. It may fade its words out above its end, in 
 
 ### select
 
-Pick one from a list.
+Pick one from a list. To start with nothing chosen and no words, give value "" and no placeholder.
 
 - **Level:** atom
 - **Web element:** `<ir-select>`, exported as `IrSelect`
-- **Other names:** `dropdown`, `picker`
+- **Other names:** `dropdown`, `picker`, `empty-select`, `blank-select`, `nothing-selected`
 - **Drawn by:** web
 - **Control:** `<select>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -1988,7 +1995,7 @@ Pick one from a list.
 |---|---|---|---|---|
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
-| `value` | string |  | no | The value of the option picked to start with. |
+| `value` | string |  | no | The value of the option picked to start with. With "", or any value no option has, and no placeholder, nothing is chosen and no words show, while the field-label still names it for a screen reader. Do not write a blank placeholder. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
@@ -2120,9 +2127,9 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 | `align` | any | `start`, `center`, or one per screen such as `"center lg:start"` | no |  |
 | `look` | any | `none`, `quiet`, `side`, `rail`, `menu`, `options`, `notices`, `sections`, `label-resting`, `label-raised` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden. Every value is a brand setting. With menu, each button in it is drawn as a row of a list, as a menu's items are: full width, words at the start, a soft fill when hovered or focused, and the stack scrolls when the list is long. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. With notices, it holds short notes such as a toast's, fixed in the bottom corner at the reading end of the screen, above the page and its bars, the newest last, each as wide as the brand's overlay width and never wider than the screen less room on each side; it takes no presses of its own, so the page under it stays reachable. With sections, it is a run of the sections of a page: the room between them is the brand's section gap, and the room after a heading placed in it is the brand's section heading gap, so pages keep one rhythm and need no spacers. It takes no gap of its own. With label-resting and label-raised, the first thing in it is a name drawn on the box of the control after it, as a text field's label inside is: resting where the control's words would be, which are then not drawn, or raised onto its edge. Choose between the two by whether the control has a value. The default is none. |
 | `height` | any | `auto`, `screen`, `stays` | no | With screen, the stack is at least as tall as the screen, for a column on a plain page or one of two halves side by side. A spacer that fills then shares the room left: one above and one below put what is between them in the middle. A full page already takes the screen's height, so there a spacer is enough. The default is auto, as tall as what it holds. With stays it is a side bar: as tall as the screen, it stays at the top while the page scrolls and scrolls its own list; where the columns stack on a narrow screen, give it "screens": "lg" and put a drawer there. |
-| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
-| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
+| `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddingstart` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `paddingend` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | no |  |
@@ -2211,6 +2218,7 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 | `tap` | any | `compact`, `roomy` | no |  |
 | `track` | any | `none`, `faint`, `strong`, `tone` | no |  |
 | `controlplace` | any | `start`, `end` | no | Where the control sits. With end the label comes first and the control is at the end of the whole line, as in a list of settings. A field-hint with the same "for", placed after it, is the line of help under the label. The default is start. |
+| `icon` | string (icon) |  | no | An icon before the words of the label, by name from the brand's icon set, such as a phone beside "Text message". It is hidden from a screen reader, which reads the words. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the switch shows, as the switch in a row of a table. It still names the switch for a screen reader, and the switch keeps its tap size. |
 | `variant` | any | `shadcn.labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
@@ -2233,7 +2241,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 
 - **Level:** atom
 - **Web element:** `<ir-table>`, exported as `IrTable`
-- **Other names:** `data-table`, `grid-table`
+- **Other names:** `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`
 - **Drawn by:** web
 - **Control:** `<table>`, made once and kept
 - **Defined in:** `definition/atoms/table.json`
@@ -2254,6 +2262,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `direction` | any | `ascending`, `descending`, `none` | no | Which way the sorted column runs. None, and left out, say nothing. |
 | `pagescroll` | boolean |  | no | With stickyheads, the page scrolls both ways for a table wider than its room, and the heads stop at the top of the window, below a sticky bar, moving sideways with their columns. For a page that is mainly its table. Under 48rem of width the table scrolls in its own box instead, so the page still reflows (WCAG 1.4.10). Nothing round the table may clip or scroll, such as a box with its own overflow. |
 | `rowhover` | boolean |  | no | Tints the row under a pointer, to follow it across a wide table. A tinted row keeps its own tint. |
+| `stickycolumns` | any | `1`, `2` | no | Keeps the first column, or the first two such as a tick box and a name, in view while the table scrolls sideways. The row's tint stays on them, the column heads stay with them, and a focused control is scrolled clear of them. On a screen too narrow for them, only as many stay as leave a third of the table to scroll in. |
 | `stickyheads` | boolean |  | no | Keeps the column heads in view while the rows scroll. While the table fits its room they stop at the top of the page, below a sticky bar. While it is wider than its room, the table scrolls both ways in its own box, no taller than the screen, and the heads stop at the top of that box. |
 | `headlook` | any | `plain`, `muted` | no | How the column heads are drawn. Plain, the default, is the head weight in the text colour. Muted draws them small, muted and in the regular weight, and text or rich text in a head takes that look, so bold words and links still show. |
 | `rowheader` | boolean |  | no | Makes the first cell of every row its header, so a screen reader names the row. For a column other than the first, give rowheadercolumn, the column's number, in its place; the check refuses both. |
@@ -2269,6 +2278,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 - `pagescroll` needs `stickyheads`. It says where the heads that stay stop, so the heads must stay.
 - `direction` needs `sortcolumn`. A direction is a column's, so say which column.
 - `rowheadercolumn` cannot go with `rowheader`. Both say which column heads each row, so give one.
+- `stickycolumns` cannot go with `look: grid`. The grid look draws its rules on the rows, which do not travel with a column that stays.
 - `stickyheads` cannot go with `look: grid`. The grid look draws its rules on the rows and under the whole header, which do not travel with a head that stays.
 - `paddinginline` cannot go with `look: grid`. The grid look takes its room from the brand's grid settings.
 - `paddingblock` cannot go with `look: grid`. The grid look takes its row height from the brand's grid settings.
@@ -2430,11 +2440,11 @@ Several lines of typed input. It grows with what is typed.
 
 ### text-field
 
-One line of typed input, such as a name or a search box. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it.
+One line of typed input, such as a name or a search box. It is drawn filled, or with only a line under it, by brand settings: --field-surface is its fill, --field-border-width "0 0 1px 0" leaves only the line below, and --field-line is that line, which the check holds at 3 to 1. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it.
 
 - **Level:** atom
 - **Web element:** `<ir-text-field>`, exported as `IrTextField`
-- **Other names:** `input`, `text-input`, `textbox`, `search-box`, `search-field`, `filter-field`, `input-group`, `input-adornment`, `password-field`, `field-validation`, `read-only-field`, `one-time-code`, `otp`, `verification-code`
+- **Other names:** `input`, `text-input`, `textbox`, `search-box`, `search-field`, `filter-field`, `input-group`, `input-adornment`, `password-field`, `field-validation`, `read-only-field`, `one-time-code`, `otp`, `verification-code`, `filled-field`, `underline-input`, `underlined-field`, `standard-field`
 - **Drawn by:** web
 - **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`

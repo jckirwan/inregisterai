@@ -64,6 +64,13 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
   '--badge-surface': 'var(--inverse-panel)',
   '--badge-text': 'var(--ir-page-surface)',
   '--badge-border-color': 'var(--ir-page-surface)',
+  // The chosen tab and the current page number take their words' and edge's colour from the page, where the brand is set. In a
+  // dark area each follows the area, and gives up a fill the brand held against the page's words only.
+  '--tab-selected-text': 'var(--ir-page-surface)',
+  '--tab-selected-surface': 'initial',
+  '--pages-current-edge': 'var(--ir-page-surface)',
+  '--pages-current-surface': 'initial',
+  '--table-head-line': 'var(--ir-page-surface)',
   // A brand's line colour is held on the page's surfaces only, so in a dark area the line follows the words.
   '--link-line-colour': 'currentColor',
   '--ir-area-ring': 'var(--rule-width) solid var(--ir-page-surface)',

@@ -8,7 +8,7 @@ import { INVERSE_SWAPS } from './panel.ts';
  */
 const swaps = (fill: string, words: string): Readonly<Record<string, string>> => ({
   ...Object.fromEntries(
-    Object.entries(INVERSE_SWAPS).map(([name, value]) => [name, value === 'var(--inverse-panel)' || value === 'var(--inverse-raised)' ? fill : words]),
+    Object.entries(INVERSE_SWAPS).map(([name, value]) => [name, value === 'initial' ? value : value === 'var(--inverse-panel)' || value === 'var(--inverse-raised)' ? fill : words]),
   ),
   // A ring is a whole edge, not a colour: a button's fill may be lost on this one as it may on a panel (issue 350).
   '--ir-area-ring': `var(--rule-width) solid ${words}`,

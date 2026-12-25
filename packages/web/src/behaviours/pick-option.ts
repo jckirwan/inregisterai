@@ -1,3 +1,4 @@
+import { wireControl } from '../blocks/field.ts';
 import { partAt, setAttr, text, type Behaviour, type Item } from './behaviour.ts';
 
 /** The marks the option atom reads to draw itself as a row it can see, and the chosen one with a tick (0053, answer 2). */
@@ -35,6 +36,7 @@ export const behaviour: Behaviour = {
     let failed: number | undefined;
     let gone = false;
     let told: readonly HTMLElement[] = [];
+    let wired = false;
     const itemOf = (target: EventTarget | null): Item | undefined => context.items().find(item => target instanceof Node && item.element.contains(target));
     const choose = (item: Item): void => {
       if (out === 0) good = value;
@@ -89,6 +91,10 @@ export const behaviour: Behaviour = {
       const button = partAt(element, reads['by']);
       if (button !== null) {
         const field = context.controlOf(button);
+        // With a name on the page, a hint and an error for it are read with the button, and it is marked as not valid.
+        const fieldName = text(reads['field']);
+        if (fieldName !== '' || wired) wireControl(field, fieldName);
+        wired = fieldName !== '';
         setAttr(field, 'role', 'combobox');
         setAttr(field, 'aria-controls', element.id || undefined);
         setAttr(field, 'aria-labelledby', name);

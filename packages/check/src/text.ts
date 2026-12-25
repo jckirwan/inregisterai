@@ -310,7 +310,7 @@ function checkBlank(language: string, words: Words, out: Problem[]): void {
         'IR218',
         `The word "${key}" in "${language}" is only spaces, so a translator sees nothing to translate and a screen reader may read a blank.`,
         `words/${language}.json: ${key}`,
-        `Take "${key}" out and leave the text empty when there is nothing to say. To keep the line's height while it is empty, give the text reserve: true.`,
+        `Take "${key}" out and leave the text empty when there is nothing to say. To keep the line's height while it is empty, give the text reserve: true. For a select that starts with nothing chosen and shows no words, give it value "" and no placeholder.`,
       ),
     );
   }

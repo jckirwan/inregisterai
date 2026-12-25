@@ -2,8 +2,8 @@
   "name": "progress",
   "level": "atom",
   "kind": "coded",
-  "purpose": "How far along a task is.",
-  "aliases": ["progress-bar"],
+  "purpose": "How far along a task is. How tall its bar is comes from the brand setting --meter-height.",
+  "aliases": ["progress-bar", "progress-height", "thin-progress-bar", "linear-progress"],
   "targets": { "web": "../../packages/web/src/blocks/progress.ts" },
   "control": "progress",
   "props": {

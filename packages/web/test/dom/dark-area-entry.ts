@@ -51,8 +51,16 @@ function marks(area: string): HTMLElement[] {
     make(`text-${tone}`, 'text', { text: 'Go', tone }, { words: 'p color' }),
     make(`icontone-${tone}`, 'icon', { name: 'check', icontone: tone, label: 'Go' }, { graphic: 'svg color' }),
   ]);
+  // The chosen tab, in each look of tabs: its words follow the area, whatever the page's own are (#375).
+  const chosen = (): HTMLElement => {
+    const tab = document.createElement('button');
+    tab.setAttribute('aria-selected', 'true');
+    tab.textContent = 'Go';
+    return tab;
+  };
   return [
     ...toned,
+    ...['tabs', 'pills', 'track'].map(look => make(`tab-${look}`, 'row', { look }, { words: 'button color' }, [chosen()])),
     ...['info', 'success', 'warning', 'danger'].map(tone => make(`icon-${tone}`, 'icon', { tone, label: 'Go' }, { graphic: 'svg color' })),
     ...['success', 'warning', 'danger'].flatMap(tone => [
       make(`tag-${tone}`, 'tag', { label: 'Go', tone }, { words: 'span color' }),

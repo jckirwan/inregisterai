@@ -340,7 +340,7 @@ export const HELPERS = {
     }
     spend(8 * base.length);
     // The label is the number itself: the page shows it through a formatter, so a language with its own digits writes them (0067).
-    const link = (page: number): { key: string; label: number; to: string } => ({ key: String(page), label: page, to: `${base}${page}` });
+    const link = (page: number): { key: string; label: number; page: number; to: string } => ({ key: String(page), label: page, page, to: `${base}${page}` });
     const runs = pageRuns(current, count, asNumber(args['run']) === 4 ? 4 : 5);
     switch (args['part']) {
       case 'first':
@@ -354,9 +354,9 @@ export const HELPERS = {
       case 'gap-end':
         return runs.gapEnd ? [{ key: 'gap-end' }] : [];
       case 'previous':
-        return current > 1 ? [{ key: 'previous', to: `${base}${current - 1}` }] : [];
+        return current > 1 ? [{ key: 'previous', page: current - 1, to: `${base}${current - 1}` }] : [];
       case 'next':
-        return current > 0 && current < count ? [{ key: 'next', to: `${base}${current + 1}` }] : [];
+        return current > 0 && current < count ? [{ key: 'next', page: current + 1, to: `${base}${current + 1}` }] : [];
       // At an end the way on is not there, but its place can be: the previous before page 1 and the next after the last page.
       case 'previous-off':
         return current === 1 ? [{ key: 'previous-off' }] : [];

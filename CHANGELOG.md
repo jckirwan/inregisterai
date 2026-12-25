@@ -9,6 +9,18 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Added
 
 - The check warns (IR533) about a tone on something in a stack with `"wash": "action"` or `"scrim"`, which takes the fill's words colour instead ([0090](docs/decisions/0090-a-section-filled-with-the-action-colour.md), #375).
+- In a dark area (an inverse panel, a section filled with the action colour, a scrim) the chosen tab, the current page number and the line under a table's heads take the area's colours (#375).
+- An avatar or a flag that opens a menu is a `card` holding it and a `menu` whose button covers the card, tried by pointer and keyboard. The blocks guide has the card and `find` leads to it (#375).
+- `file-field` with `drawn: button` takes `icon`, and `iconalone` for the icon alone with the button words as its name (#375).
+- A field drawn filled, or with only a line under it, is the brand's `--field-surface` and `--field-border-width`, which `find` and the brands guide now lead to. A label inside a field with only a line under it starts where the words do, in place of at its very edge (#375).
+- How tall a `progress` bar is comes from the brand's `--meter-height`, which `find` now leads to (#375).
+- `stack`, `row`, `card`, `region` and `bar` take `padding`, `paddinginline` and `paddingblock` by screen, such as `"3 sm:4"` (#375).
+- A `select` with `value: ""` and no placeholder starts with nothing chosen and no words, and its `field-label` still names it: the card, `find` and IR218 now say so, and a label inside such a select rests (#375).
+- The `pagination` recipe has `pagination-buttons`: pages turned by buttons where a page has no address, with the current page said and drawn as the links are. The `page-window` helper gives each item its `page` number. The list's `pages` look is one rule in the stylesheet, which made it smaller (#375).
+- `checkbox`, `radio` and `switch` take `icon`: a symbol before the words of the label (#375).
+- The `listbox-select` recipe takes `field`: a `field-hint` and a `field-error` for it are read with its button, and an error marks it as not valid (#375).
+- `scroll-box` takes `follow`: it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat does (#375).
+- `table` takes `stickycolumns`, 1 or 2: the first columns stay as it scrolls sideways, with the row's tint and the column heads, and a focused control is scrolled clear of them (#375).
 - A shell is drawn once: a page may write an outlet itself, a named place the site fills with its own content or another `ir-page`, with `page.place(name)` or `pagePlace` ([0106](docs/decisions/0106-a-page-keeps-a-place-for-the-sites-own-content.md), proposed, IR187, #375).
 - A site's own atom: the docs' example imports from `@inregister/release/core`, says to call `registerOwnBlocks()`, takes a list of rows and is built against a real release by a test. An atom may set `drawsOnBrand` to be drawn again when the brand changes (#375).
 - `radio` takes `look: card`: a card to pick, with its content above the label and no dot drawn (#375).

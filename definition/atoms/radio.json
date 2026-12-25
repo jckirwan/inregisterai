@@ -24,6 +24,11 @@
     "leading?": "scale:leading",
     "tracking?": "scale:tracking",
     "gap?": "scale:space",
+    "icon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "An icon before the words of the label, by name from the brand's icon set, such as a phone beside \"Text message\". It is hidden from a screen reader, which reads the words."
+    },
     "look?": {
       "enum": ["none", "card"],
       "description": "With card the radio is a card: what is in content sits above the label, the dot is not drawn, and the chosen card has a thicker edge in the picking colour and heavier words, so it does not rest on colour. It is still a radio, read out and moved with the arrow keys. The default is none."

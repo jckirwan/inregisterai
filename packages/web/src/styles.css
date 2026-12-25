@@ -1889,6 +1889,76 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   border-radius: var(--radius-control);
 }
 
+/*
+ * The pages of a long list (the list's `pages` look), turned by a link, or by a button where a page has no address. Written once
+ * here, not as a utility for each line, so the stylesheet carries the selector's long name once. A button is drawn as a link is.
+ */
+@utility ir-pages {
+  & > * {
+    list-style-type: none !important;
+  }
+  & > :is(ir-text, ir-icon) {
+    display: inline-flex;
+    min-height: var(--pages-size);
+    min-width: var(--pages-size);
+    align-items: center;
+    justify-content: center;
+  }
+  & > ir-icon [data-ir-icon] {
+    width: var(--pages-icon-size);
+    height: var(--pages-icon-size);
+  }
+  & :is(a, button) {
+    display: flex;
+    min-height: var(--pages-size);
+    min-width: var(--pages-size);
+    align-items: center;
+    justify-content: center;
+    gap: var(--pages-icon-padding);
+    border-radius: var(--pages-radius);
+    border-style: solid;
+    border-width: var(--rule-width);
+    border-color: transparent;
+    padding-inline: var(--pages-padding-inline);
+    padding-block: 0;
+    font-weight: var(--pages-weight);
+    color: var(--color-text);
+    text-decoration-line: none;
+    @apply ir:ir-motion-colour;
+    &:has(> [data-ir-chevron="back"]) {
+      padding-inline-start: var(--pages-icon-padding);
+    }
+    &:has(> [data-ir-chevron="next"]) {
+      padding-inline-end: var(--pages-icon-padding);
+    }
+    & > [data-ir-chevron] {
+      width: var(--pages-icon-size);
+      height: var(--pages-icon-size);
+    }
+  }
+  & button {
+    background-color: transparent;
+    box-shadow: none;
+    text-transform: none;
+    letter-spacing: inherit;
+    font-family: var(--ir-font-body);
+  }
+  @media (hover: hover) {
+    & :is(a, button):hover {
+      background-color: var(--highlight-surface);
+    }
+  }
+  & :is(a, button):focus-visible {
+    background-color: var(--highlight-surface);
+  }
+  & :is(a, button)[aria-current="page"] {
+    border-color: var(--pages-current-edge);
+    background-color: var(--pages-current-surface);
+    font-weight: var(--pages-current-weight);
+    color: var(--color-text);
+  }
+}
+
 @utility ir-cover {
   position: static;
   &::after {

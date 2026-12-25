@@ -32,8 +32,9 @@ const TRAIL =
  * of the same width, so nothing moves when the page changes. A first link that is not a number is "previous", and gets the
  * brand's `back` symbol before its words; a last one that is not a number is "next", and gets the `next` symbol after them.
  */
-const PAGES =
-  "ir:flex-row ir:flex-wrap ir:items-center ir:gap-(--pages-gap) ir:[&>*]:list-none! ir:[&>:is(ir-text,ir-icon)]:inline-flex ir:[&>:is(ir-text,ir-icon)]:min-h-(--pages-size) ir:[&>:is(ir-text,ir-icon)]:min-w-(--pages-size) ir:[&>:is(ir-text,ir-icon)]:items-center ir:[&>:is(ir-text,ir-icon)]:justify-center ir:[&>ir-text_p]:text-ir-size-small ir:[&_a]:flex ir:[&_a]:min-h-(--pages-size) ir:[&_a]:min-w-(--pages-size) ir:[&_a]:items-center ir:[&_a]:justify-center ir:[&_a]:gap-(--pages-icon-padding) ir:[&_a]:rounded-(--pages-radius) ir:[&_a]:border-(length:--rule-width) ir:[&_a]:border-solid ir:[&_a]:border-transparent ir:[&_a]:px-(--pages-padding-inline) ir:[&_a:has(>[data-ir-chevron=back])]:ps-(--pages-icon-padding) ir:[&_a:has(>[data-ir-chevron=next])]:pe-(--pages-icon-padding) ir:[&_a>[data-ir-chevron]]:size-(--pages-icon-size) ir:[&>ir-icon_[data-ir-icon]]:size-(--pages-icon-size) ir:[&_a]:text-ir-size-small ir:[&_a]:font-(weight:--pages-weight) ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight ir:[&_a[aria-current=page]]:border-(--pages-current-edge) ir:[&_a[aria-current=page]]:bg-(--pages-current-surface) ir:[&_a[aria-current=page]]:font-(weight:--pages-current-weight) ir:[&_a[aria-current=page]]:text-ir-ink";
+/** What a page is turned by, in the pages look: a link to it, or a button where it has no address. */
+const PRESSED = 'a, button';
+const PAGES = 'ir:flex-row ir:flex-wrap ir:items-center ir:gap-(--pages-gap) ir:ir-pages ir:[&>ir-text_p]:text-ir-size-small ir:[&_:is(a,button)]:text-ir-size-small';
 
 /**
  * The `steps` look (0087): the steps of a task as markers, as a stepper draws them. One line that wraps, with a short line in
@@ -127,7 +128,7 @@ export class IrList extends IrBlock {
    */
   #chevrons(): void {
     const pages = this.choice('look', LOOKS, 'none') === 'pages';
-    const anchors = this.#items().map(item => item.querySelector('a'));
+    const anchors = this.#items().map(item => item.querySelector<HTMLElement>(PRESSED));
     anchors.forEach((anchor, index) => {
       if (anchor === null) return;
       const edge = !pages ? undefined : index === 0 ? 'back' : index === anchors.length - 1 ? 'next' : undefined;
@@ -152,7 +153,7 @@ export class IrList extends IrBlock {
     const edges = this.choice('look', LOOKS, 'none') === 'pages' ? this.choice('edges', EDGES, 'words') : 'words';
     const only = edges !== 'words';
     for (const item of this.#items()) {
-      const anchor = item.querySelector('a');
+      const anchor = item.querySelector<HTMLElement>(PRESSED);
       const icon = anchor?.querySelector<HTMLElement>(':scope > [data-ir-chevron]');
       if (anchor === null || anchor === undefined) continue;
       const wrapped = anchor.querySelector<HTMLElement>(':scope > [data-ir-words]');

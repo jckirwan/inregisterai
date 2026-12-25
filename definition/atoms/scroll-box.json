@@ -2,11 +2,17 @@
   "name": "scroll-box",
   "level": "atom",
   "kind": "coded",
-  "purpose": "An area that scrolls inside itself. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end.",
-  "aliases": ["scroll-area"],
+  "purpose": "An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end.",
+  "aliases": ["scroll-area", "chat-scroll", "stick-to-bottom", "scroll-to-bottom", "message-list"],
   "targets": { "web": "../../packages/web/src/blocks/scroll-box.ts" },
   "control": "self",
-  "props": { "fade?": "scale:surface" },
+  "props": {
+    "fade?": "scale:surface",
+    "follow?": {
+      "type": "boolean",
+      "description": "Starts scrolled to its end and stays there as rows are added or words grow, unless the person has scrolled up; scrolling back to the end follows again. For a chat or a log. To have new rows read out too, add the live-region behaviour."
+    }
+  },
   "text": {
     "label": {
       "shape": "plain",
