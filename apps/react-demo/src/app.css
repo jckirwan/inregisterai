@@ -13,3 +13,21 @@ html {
 body {
   margin: 0;
 }
+
+/*
+ * A release puts every block's rules in one layer and makes them important, so a tab's own colours win over its button's
+ * emphasis. This app builds from the source, where only the emphasis is important. So the same colours are said again here.
+ */
+@layer utilities {
+  [class*='ir-tab-chosen'] button {
+    background-color: transparent !important;
+    color: var(--color-muted) !important;
+    &:is(:hover, :focus-visible) {
+      color: var(--color-text) !important;
+    }
+    &[aria-selected='true'] {
+      background-color: var(--tab-selected-surface, var(--ir-tab-fill, transparent)) !important;
+      color: var(--tab-selected-text) !important;
+    }
+  }
+}

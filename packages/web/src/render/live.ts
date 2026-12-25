@@ -480,11 +480,12 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   // An adopted block arrived with the page: it does not arrive again.
   mark([element], now.node, adopted === undefined);
   markPrint([element], now.node.print);
-  markScreens([element], now.node.screens);
+  if (now.node.screens !== undefined) markScreens([element], now.node.screens);
   behave();
   return {
     nodes: () => [element],
     update(next, at) {
+      const screened = now.node.screens !== undefined || next.screens !== undefined;
       now = { node: next, scope: at };
       sync();
       // A block that places what it holds, such as a table, takes a whole row away at once. So what went is taken out after
@@ -502,7 +503,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       hear([element]);
       mark([element], next, false);
       markPrint([element], next.print);
-      markScreens([element], next.screens);
+      if (screened) markScreens([element], next.screens);
       behave();
     },
   };
@@ -564,16 +565,18 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
   hear(inside.nodes());
   mark(inside.nodes(), now.node, true);
   markPrint(inside.nodes(), print());
-  markScreens(inside.nodes(), now.node.screens);
+  if (now.node.screens !== undefined) markScreens(inside.nodes(), now.node.screens);
   return {
     nodes: () => inside.nodes(),
     update(next, at) {
+      const screened = now.node.screens !== undefined || next.screens !== undefined;
       now = { node: next, scope: at };
       inside.update(card().composition ?? [], inner());
       hear(inside.nodes());
       mark(inside.nodes(), next, false);
       markPrint(inside.nodes(), print());
-      markScreens(inside.nodes(), next.screens);
+      // A part inside may have been drawn anew, so a node with `screens` is marked each time. One without costs nothing.
+      if (screened) markScreens(inside.nodes(), next.screens);
     },
   };
 }
