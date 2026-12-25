@@ -28,6 +28,11 @@ describe('formats', () => {
     expect(problems[0]?.fix).toContain('"/demo/pricing"');
   });
 
+  test('IR114 says how to link to an address the site serves with no page here (#375)', () => {
+    expect(checkPage([link('/terms')])[0]?.fix).toContain('If the site serves "/terms" itself, use "outside-link" with "href": "/terms"');
+    expect(checkPage([link('nowhere')])[0]?.fix).not.toContain('outside-link');
+  });
+
   test('IR114 when nothing is close, the fix lists the routes that exist', () => {
     const problems = checkPage([link('nowhere')]);
     expect(codes(problems)).toEqual(['IR114']);

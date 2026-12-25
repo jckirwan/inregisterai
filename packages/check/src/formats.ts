@@ -41,13 +41,15 @@ function routeProblem(visit: Visit, used: Card, name: string, value: string, at:
   const { list: routes, set } = routesOf(visit.definition);
   if (set.has(value)) return undefined;
   const close = closestIn(visit.definition, value, routes);
-  const fix =
+  // An address the site answers itself has no page to name, and a link to another page would take a person to the wrong place.
+  const served = isSitePath(value) && Object.hasOwn(visit.definition.entries, 'outside-link') ? ` If the site serves "${value}" itself, use "outside-link" with "href": "${value}": it takes any address on this site, and the check does not look for a page.` : '';
+  const page =
     close.length > 0
       ? `Use the route of a page that exists. The closest ${close.length === 1 ? 'is' : 'are'} ${quoteList(close)}.`
       : routes.length > 0
         ? `Use the route of a page that exists. The routes are ${quoteList(routes)}.`
         : 'Add the page first, then link to its route.';
-  return error('IR114', `"${visit.card.name}" gives "${used.name}" the route "${value}" as "${name}", but no page has that route.`, at, fix);
+  return error('IR114', `"${visit.card.name}" gives "${used.name}" the route "${value}" as "${name}", but no page has that route.`, at, `${page}${served}`);
 }
 
 function pathProblem(visit: Visit, used: Card, name: string, value: string, at: string): Problem | undefined {

@@ -45,6 +45,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- IR114 says to use `outside-link` for an address the site serves with no page in the definition, and `find` leads there (#375).
 - An action never stops in silence. A failed, refused or unknown one is said on the console, and an `invalid` outcome names the `field`. A value the action's `args` give, such as an empty string, is sent even when a field of that name on the page is empty (#375).
 - `web/jsx.d.ts` no longer hides a site's own elements on the types of React 17 and 18 before 18.2.7, where `component="div"` on another library failed the type check (#375).
 - The check keeps the shape of the rows through `grid-rows` with `"part": "rows"`, and reads `keys` as words (#375).

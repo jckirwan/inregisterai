@@ -24,7 +24,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR111 | `each` does not point at a list, or has no `as` | Point `each` at a list and name each item with `as` |
 | IR112 | `when` is not a binding | Set `when` to a `@path` value |
 | IR113 | What is handed to an action does not fit what it takes | Make the args match the action's `takes` |
-| IR114 | A link points at a route no page has | Fix the route, or add the page. When a page's route changes, the check names every link that still uses the old one |
+| IR114 | A link points at a route no page has | Fix the route, or add the page. If the site serves that address itself, use `outside-link` with `"href": "/terms"`: never link to another page instead. When a page's route changes, the check names every link that still uses the old one |
 | IR115 | A setting with format `brand` names a brand that does not exist | Use a brand in `inregister.json` |
 | IR116 | A card gives a setting a format the check does not know, or on something that is not a string | Use `route`, `brand`, `field`, `columns`, `path`, `column-steps` or `changing`, on a string |
 | IR137 | A setting with format `path` (such as the address `pagination-pages` puts page numbers after) is not a path on this site: it holds a scheme such as `javascript:` or `data:`, starts `//`, or has a backslash, space or control character | Start it with one `/`, such as `/results?page=`. An address on another site belongs in an outside-link |
