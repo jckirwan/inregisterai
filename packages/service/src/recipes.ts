@@ -50,6 +50,81 @@ export interface Recipe extends RecipeFile {
   readonly parts: readonly Record<string, unknown>[];
 }
 
+/** A recipe to register by its name, under `as` when the site calls it something else. */
+export interface RecipeByName {
+  readonly name: string;
+  readonly as?: string;
+}
+
+interface Refused {
+  readonly message: string;
+  readonly where: string;
+  readonly fix: string;
+}
+
+interface Held {
+  readonly recipes: readonly Recipe[];
+  /** An api or sign-in recipe: code, which the registry never registers. */
+  readonly isCode: (name: string) => boolean;
+  /** The registry has a card or a variant set of this name. */
+  readonly has: (name: string) => boolean;
+  readonly near: (name: string) => readonly string[];
+}
+
+const CARD_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/**
+ * Turns `recipes` in a change into cards. A name is only looked up in the loaded recipes, never read as a path. A card
+ * the change sends itself wins over a recipe's, and one the registry has is never written over: a part is kept, and the
+ * recipe's own name is refused.
+ */
+export function unpackRecipes<C extends { readonly recipes?: unknown; readonly cards?: readonly Readonly<Record<string, unknown>>[] }>(change: C, held: Held): { readonly change: C; readonly problems: readonly Refused[]; readonly kept: readonly string[] } {
+  if (change.recipes === undefined) return { change, problems: [], kept: [] };
+  const problems: Refused[] = [];
+  const refuse = (message: string, where: string, fix: string): void => void problems.push({ message, where, fix });
+  const own = new Set((change.cards ?? []).map(card => String(card['name'])));
+  const mains = new Map<string, Record<string, unknown>>();
+  const parts = new Map<string, Record<string, unknown>>();
+  const kept = new Set<string>();
+  const wanted: readonly unknown[] = Array.isArray(change.recipes) ? change.recipes : [change.recipes];
+  for (const one of wanted) {
+    const item = typeof one === 'string' ? { name: one } : typeof one === 'object' && one !== null ? (one as Record<string, unknown>) : {};
+    const { name, as = name } = item as { name?: unknown; as?: unknown };
+    if (typeof name !== 'string' || typeof as !== 'string') {
+      refuse('A recipe is asked for by its name.', 'recipes', 'Send "recipes": ["dialog"], or [{ "name": "dialog", "as": "invite-dialog" }].');
+      continue;
+    }
+    const said = name.slice(0, 80);
+    const where = `recipes: ${said}`;
+    const recipe = held.recipes.find(other => other.name === name);
+    if (held.isCode(name)) {
+      refuse(`"${said}" is code for the site to add, not a card. The registry does not keep or run it.`, where, `Use get with the name "${said}" for its README and files, and put them in the site's own code.`);
+    } else if (recipe === undefined) {
+      const near = held.near(said);
+      refuse(`There is no recipe called "${said}".`, where, near.length === 0 ? 'Use find to look for one.' : `The nearest are ${near.map(other => `"${other}"`).join(', ')}.`);
+    } else if (!CARD_NAME.test(as)) {
+      refuse(`"${as.slice(0, 80)}" cannot be a name here.`, where, 'Use lowercase letters, digits and single hyphens, such as "invite-dialog".');
+    } else if (held.has(as)) {
+      refuse(`"${as}" is already registered here, so the recipe would write over it.`, where, `Use it as it is, or give the recipe another name with "as". To replace it, send the card in "cards": get "${said}" gives it.`);
+    } else if (own.has(as) || mains.has(as)) {
+      refuse(`"${as}" is sent twice in this change.`, where, 'Send it once, or give one of them another name with "as".');
+    } else {
+      // Its other names stay with the recipe's own name: two cards may not share one (IR119).
+      const { aliases, ...card } = recipe.card;
+      mains.set(as, { ...card, name: as, ...(as === name && aliases !== undefined ? { aliases } : {}) });
+      for (const part of recipe.parts) {
+        const called = String(part['name']);
+        if (held.has(called)) kept.add(called);
+        else if (!own.has(called)) parts.set(called, part);
+      }
+    }
+  }
+  // A recipe asked for by name and also needed by another is sent once, as asked.
+  for (const called of mains.keys()) parts.delete(called);
+  const { recipes: _recipes, ...rest } = change;
+  return { change: { ...rest, cards: [...(change.cards ?? []), ...parts.values(), ...mains.values()] } as unknown as C, problems, kept: [...kept] };
+}
+
 /** Reads every recipe under `dir`. A folder without a card or a `recipe.json` is skipped. */
 export function loadRecipes(dir: string): Recipe[] {
   if (!existsSync(dir)) return [];
@@ -157,10 +232,12 @@ export function formatRecipe(recipe: Recipe, registered: boolean): string {
     recipe.matches.length === 0 ? 'It matches no shadcn/ui or MUI component.' : 'It matches:',
     ...matches,
     recipe.notes,
-    registered ? 'To bring it up to date, send the card below again with register.' : 'To use it, send the card below with register, as one of "cards". It needs no code of its own.',
+    registered
+      ? 'To bring it up to date, send the cards below again with register, in "cards".'
+      : `To use it, call register with { "recipes": ["${recipe.name}"] }, or [{ "name": "${recipe.name}", "as": "<your name>" }]. It needs no code of its own. Do not copy the card: send it in "cards" only to change it.`,
     'Card:',
     JSON.stringify(recipe.card, null, 2),
-    ...(recipe.parts.length === 0 ? [] : ['It is made with these cards too. Send them in "cards" with it:', ...recipe.parts.map(part => JSON.stringify(part, null, 2))]),
+    ...(recipe.parts.length === 0 ? [] : ['It is made with these cards too, which register adds with it:', ...recipe.parts.map(part => JSON.stringify(part, null, 2))]),
     ...(recipe.wiring === undefined ? [] : ['Wiring: write these with your own names, in the same register call. The check refuses a piece left out and says how to add it.', JSON.stringify(recipe.wiring, null, 2)]),
   ].join('\n');
 }

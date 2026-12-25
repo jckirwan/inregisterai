@@ -107,12 +107,12 @@ Keys of one entry in `attributes`:
 A site registers a recipe in one of three ways:
 
 - **From a folder.** Name the recipe's `blocks` folder in `registerFrom` in `inregister.json`, such as `"../recipes/dialog/blocks"`. A release carries the same folders under `recipes/`, without pictures or tests.
-- **Through MCP.** `find` lists recipes beside blocks, saying whether this registry has each. `get` on a recipe's name gives what it matches, how close it is and its card. Send that card with `register`, as one of `cards`.
+- **Through MCP.** `find` lists recipes beside blocks, saying whether this registry has each. `get` on a recipe's name gives what it matches, how close it is and its card. To register it, give `register` the name, not the card: `{ "recipes": ["dialog", { "name": "segmented", "as": "view-switch" }] }`. The registry adds the card and the cards it is made with, holds them to the same check as any card, and answers with what each one takes. A card the registry already has under a needed name is left as it is, and the answer says so. It never writes over a card: a taken name is refused, so send the card in `cards` to replace it.
 - **By hand.** Copy the card into `compositions/`.
 
 A recipe is the site's once registered. The product does not lock it, so a site may change it, and the check holds it to the same rules as any of its own compositions. A recipe is made only of atoms and behaviours the product ships, and of other recipes, so it needs no code.
 
-Some recipes are made with another recipe: `date-range` holds the `calendar`. `get` gives every card, so send them all in one `register`. A card that uses a recipe this registry does not hold is refused (IR101), and the fix names the recipe to `get`. Some recipes need more than cards, and `get` then gives the wiring around them too: state, calls, words and a page. `paged-list` is one ([guide](paged-lists.md)).
+Some recipes are made with another recipe: `date-range` holds the `calendar`. Registering it by name adds them. Sending cards by hand, send them all in one `register`. A card that uses a recipe this registry does not hold is refused (IR101), and the fix names the recipe to `get`. Some recipes need more than cards, and `get` then gives the wiring around them too: state, calls, words and a page. `paged-list` is one ([guide](paged-lists.md)).
 
 ## Adding or changing one
 
