@@ -419,11 +419,16 @@ export function buttonStateRules(tones?: Scale): string {
     // The action wash from one colour to another (0111). The product writes the gradient, in sRGB so it is the mix the check
     // measured. With no second colour set the whole value is nothing, so the wash stays flat. Forced colours draw no fill.
     '@media (forced-colors:none){.ir-wash-action{background-image:linear-gradient(var(--wash-action-direction) in srgb,var(--wash-action),var(--wash-action-end))}}',
-    // A disabled button says why below it, or beside it where the line has room (`--reason-place`). Unlayered, so it wins over
+    // An underlined row of tabs may have a chosen fill and words of its own (0116). In a dark area and in a picked card it gives
+    // them up for the shared pair, which those point at their own colours.
+    'ir-row[look="tabs"]{--ir-tab-line-fill:var(--tab-underline-surface);--ir-tab-words:var(--tab-underline-text)}',
+    ':is([style*="--pick-surface:"],.ir\\:ir-chosen-card) ir-row[look="tabs"]{--ir-tab-line-fill:initial;--ir-tab-words:initial}',
+    // A disabled button says why below it, or beside it where the line has room (`--reason-place`). One drawn as its icon alone
+    // says it in a box on request (0103), so its reason, a popover, is left out. Unlayered, so it wins over
     // the classes the atom wrote.
-    ':is(ir-button,ir-toggle-button)>[data-ir-reason]{display:var(--ir-reason-display,block)}',
-    ':is(ir-button,ir-toggle-button)>button:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',
-    'ir-button>button.ir\\:w-full:has(+[data-ir-reason]){width:var(--ir-reason-width,100%)}',
+    ':is(ir-button,ir-toggle-button)>[data-ir-reason]:not([popover]){display:var(--ir-reason-display,block)}',
+    ':is(ir-button,ir-toggle-button)>button:has(+[data-ir-reason]:not([popover])){margin-inline-end:var(--ir-reason-gap,0px)}',
+    'ir-button>button.ir\\:w-full:has(+[data-ir-reason]:not([popover])){width:var(--ir-reason-width,100%)}',
     // The same for a tick or a switch, after its words.
     ':is(ir-checkbox,ir-radio,ir-switch)>[data-ir-reason]{display:var(--ir-reason-display,block)}',
     ':is(ir-checkbox,ir-radio,ir-switch)>label:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',

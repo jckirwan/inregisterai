@@ -2,14 +2,16 @@
   "name": "outside-link",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. For an icon as the whole link, such as a source code mark, write icon and show icon-only, with no picture: the label still names it.",
+  "purpose": "Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. For an icon as the whole link, such as a source code mark, write icon and show icon-only, with no picture: the label still names it. A round one is look button with iconframe square, and round set to round where the brand's buttons are not.",
   "aliases": [
     "external-link",
     "server-route-link",
     "download-link",
     "link-button",
     "iconalone",
-    "icon-only-outside-link"
+    "icon-only-outside-link",
+    "round-icon-link",
+    "social-link"
   ],
   "distinctFrom": [
     {
@@ -78,6 +80,11 @@
       "enum": ["words", "icon-only"],
       "description": "With icon-only only the icon is seen. The words are still required, and a screen reader still reads them, so the link keeps its name. The link stays the brand's tap size. Words is the default."
     },
+    "iconframe?": {
+      "enum": ["square", "padded"],
+      "description": "With the button look, shows only the icon, in the frame a button's iconframe draws; the label stays as the name a screen reader says. square is at least the tap size each way, so it is a circle where its corners are round. padded is the tap height with room to the sides."
+    },
+    "round?": "scale:radius",
     "cover?": {
       "type": "boolean",
       "description": "The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most."
@@ -131,6 +138,15 @@
       "refuses": { "look": "button" },
       "why": "The action colour would paint over the button's own colours."
     },
+    { "if": "iconframe", "needs": "icon", "why": "It frames an icon, so it needs one." },
+    {
+      "if": "iconframe",
+      "needs": { "look": "button" },
+      "why": "The frame is a button's, so only the button look has it."
+    },
+    { "if": "iconframe", "refuses": "show", "why": "The frame already shows the icon alone." },
+    { "if": "iconframe", "refuses": "density", "why": "The frame has a height of its own." },
+    { "if": "round", "needs": "iconframe", "why": "It shapes the frame of an icon alone." },
     { "if": "newwindowmark", "needs": "opens", "why": "Only a link that opens a new window has the mark." },
     {
       "if": { "opens": "new" },

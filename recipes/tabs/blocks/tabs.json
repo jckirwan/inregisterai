@@ -21,7 +21,7 @@
     "density?": "scale:density",
     "look?": {
       "enum": ["underline", "pill", "track"],
-      "description": "How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. Track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline."
+      "description": "How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour; a brand that fills its chosen tab keeps this look unfilled with --tab-underline-surface and --tab-underline-text. Pill fills the chosen one with the brand's highlight surface. Track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline."
     },
     "labels?": {
       "enum": ["plain", "numbered"],

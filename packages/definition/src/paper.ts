@@ -51,6 +51,8 @@ const INVERSE_ON_PAPER: Readonly<Record<string, string>> = {
 /** A brand's own fills for a chosen control, a tab, a table head and a card under a pointer are for the screen: on paper it is drawn in the paper and ink a tick box takes. */
 const CHOSEN_ON_PAPER: Readonly<Record<string, string>> = {
   '--tab-selected-surface': 'initial',
+  '--tab-underline-surface': 'initial',
+  '--tab-underline-text': 'initial',
   '--table-head-surface': 'initial',
   '--card-hover-surface': 'initial',
   // A wash from one colour to another is a flat wash on paper (0111): its first colour is pointed at the paper.

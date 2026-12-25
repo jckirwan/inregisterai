@@ -24,7 +24,7 @@
     "density?": "scale:density",
     "disabled?": {
       "type": "boolean",
-      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself."
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason: beside it, or with iconalone in a box shown on focus, under a pointer or on a touch press. Not for a save under way: while the action a press runs is running, the button waits by itself."
     },
     "tap?": "scale:tap",
     "wash?": "scale:wash",
@@ -83,7 +83,7 @@
     "reason": {
       "shape": "plain",
       "required": false,
-      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+      "purpose": "Why the control is disabled. Read out with it, and shown beside it, or on focus, hover or a touch press when only its icon is drawn."
     }
   },
   "slots": ["content"],

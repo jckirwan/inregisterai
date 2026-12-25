@@ -3,7 +3,16 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "A small symbol, drawn in one colour. For a symbol in several colours, such as a flag or a logo in its own colours, use the image atom at width icon.",
-  "aliases": ["glyph", "svg", "icon-circle", "icon-in-a-circle", "filled-icon", "stat-icon"],
+  "aliases": [
+    "glyph",
+    "svg",
+    "icon-circle",
+    "icon-in-a-circle",
+    "filled-icon",
+    "stat-icon",
+    "solid-icon-tile",
+    "icon-tile"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/icon.ts" },
   "control": "span",
   "props": {
@@ -16,9 +25,10 @@
     "icontone?": "scale:tone",
     "framed?": {
       "type": "boolean",
-      "description": "Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message, a figure or an empty page. wash fills it with a brand colour, and the frame's size is the brand's --icon-frame-size."
+      "description": "Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message, a figure or an empty page. wash fills it with a tint or, with solid, one flat fill of the action colour (action follows the brand's action wash, which may run to a second colour), fill with a full data colour, and the frame's size is the brand's --icon-frame-size."
     },
     "wash?": "scale:wash",
+    "fill?": "scale:fill",
     "cardhover?": {
       "enum": ["none", "nudge", "action"],
       "description": "What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none."
@@ -26,6 +36,13 @@
   },
   "together": [
     { "if": "wash", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },
+    { "if": "fill", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },
+    { "if": "fill", "refuses": "wash", "why": "Both fill the frame." },
+    {
+      "if": "fill",
+      "refuses": "icontone",
+      "why": "A data fill brings its own colour for the symbol, held readable on it."
+    },
     {
       "if": "icontone",
       "refuses": "tone",

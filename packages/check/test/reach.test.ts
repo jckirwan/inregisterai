@@ -228,3 +228,18 @@ describe('a menu opened by an icon alone (issue 375)', () => {
     expect(codes(checkPage([menu]))).toEqual([]);
   });
 });
+
+describe('a count on the button of a popover (issue 375)', () => {
+  const popover = (props: Readonly<Record<string, unknown>>, trigger: Readonly<Record<string, unknown>>) =>
+    codes(checkPage([raw({ use: 'popover', props, text: { label: word, badgelabel: word }, ...(Object.keys(trigger).length > 0 ? { reach: { trigger } } : {}), slots: { body: [{ use: 'divider' }] } })]));
+
+  test('takes a tone from the popover or on its trigger, and sits on an icon', () => {
+    expect(popover({ badgecount: 1, badgetone: 'danger' }, {})).toEqual([]);
+    expect(popover({ badgecount: 1 }, { badgetone: 'danger' })).toEqual([]);
+    expect(popover({ badgecount: 1 }, { badgetone: 'danger', icon: 'menu', iconframe: 'square' })).toEqual([]);
+  });
+
+  test('IR136 a tone with no count at all is still refused', () => {
+    expect(codes(checkPage([raw({ use: 'popover', text: { label: word }, reach: { trigger: { badgetone: 'danger' } }, slots: { body: [{ use: 'divider' }] } })]))).toEqual(['IR136']);
+  });
+});

@@ -47,6 +47,20 @@ describe('a chosen tab with a fill of its own', () => {
   });
 });
 
+describe('an underlined row with a fill and words of its own (0116)', () => {
+  const pills = { '--tab-selected-surface': '#101418', '--tab-selected-text': '#ffffff' };
+
+  test('no fill and dark words beside dark pills with light words passes', () => {
+    expect(codes(set({ ...pills, '--tab-underline-surface': 'transparent', '--tab-underline-text': '#101418' }))).toEqual([]);
+  });
+
+  test('IR505 the words of the pills on no fill, and its own words on the fill of the pills or on the page', () => {
+    expect(wheres({ ...pills, '--tab-underline-surface': 'transparent' })).toEqual(['brands/a.css: --tab-selected-text on --tab-underline-surface']);
+    expect(wheres({ ...pills, '--tab-underline-text': '#101418' })).toEqual(['brands/a.css: --tab-underline-text on --tab-selected-surface']);
+    expect(wheres({ '--tab-underline-text': '#ffffff' })).toContain('brands/a.css: --tab-underline-text on --color-surface');
+  });
+});
+
 describe('a quiet button that takes the surface it is on', () => {
   test('a see-through quiet fill passes the floors, and is refused only where a page draws it in a dark area (IR528)', () => {
     const found = set({ '--button-quiet-surface': 'transparent', '--button-quiet-border-color': 'transparent' });

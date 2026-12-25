@@ -4,6 +4,15 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+- `button` takes `badgecount` with `iconframe`: the count sits over the corner of the icon, such as a bell with a number, on a `menu` and a `popover` too (`trigger.icon`, `trigger.iconframe`) (#375).
+- Fixed: `trigger.badgetone` on a `popover` or `menu` that has a `badgecount` of its own is no longer refused (IR136). The check reads what a use gives a part through the composition's own settings (#375).
+- `--tab-underline-surface` and `--tab-underline-text`: the chosen tab of an underlined row may differ from filled pills in the same brand ([0116](docs/decisions/0116-an-underlined-row-of-tabs-and-a-solid-fill-have-settings-of-their-own.md)) (#375).
+- Changed: a disabled `button` or `toggle-button` drawn as its icon alone no longer shows its reason beside it. The reason is heard with it, and shown in a box on focus, hover or a touch press ([0103](docs/decisions/0103-where-a-disabled-buttons-reason-shows.md)) (#375).
+- `outside-link` takes `iconframe`, and `button` and `outside-link` take `round` for that frame, so an icon alone may be a circle (#375).
+- The wash scale has `solid`, a flat fill of the action colour beside an action wash that is a gradient, and a framed `icon` takes `fill`, a data colour (#375).
+
 ## 0.16.0 - 2026-12-25
 
 ### Added

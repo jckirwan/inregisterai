@@ -18,7 +18,7 @@ import { washPoints } from './wash-gradient.ts';
  * - a see-through fill under a button inside a dark area (an inverse panel, or a stack filled with the action wash or the
  *   scrim), where the area shows through, so the words are read on it.
  *
- * IR533 (warning): a tone on something in a stack with the action or scrim wash, which takes the fill's words colour instead
+ * IR533 (warning): a tone on something in a stack with the action, solid or scrim wash, which takes the fill's words colour instead
  * (0090, 0107). It is told rather than left to be ignored.
  *
  * Only what a page or composition asks for is held, so a brand is not held to a look no page draws: a see-through fill is
@@ -36,6 +36,7 @@ type Use = { readonly emphasis: string; readonly tone: string; readonly min: num
 const AREAS = [
   { key: 'inverse', under: '--inverse-panel', where: 'inside an inverse panel' },
   { key: 'filled', under: '--wash-action', where: 'inside a stack with "wash": "action"' },
+  { key: 'solid', under: '--wash-solid', where: 'inside a stack with "wash": "solid"' },
   // The scrim lets its picture through too, so a fill on it is measured with anything behind (0107).
   { key: 'scrim', under: '--wash-scrim', where: 'inside a stack with "wash": "scrim"', behind: true },
 ] as const;
@@ -109,11 +110,12 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       const sets: Drawn[] = [{ block: node.use ?? '', props: own, at: `${visit.where}.props` }, ...reached(node).map(one => ({ block: one.block, props: one.props, at: `${visit.where}.reach.${one.handle}` }))];
       const keys = new Set<Area>();
       // Only a wash written in: one from a value may draw no fill at all.
-      const washes = sets.flatMap(({ block, props }) => (block === 'stack' && (props['wash'] === 'action' || props['wash'] === 'scrim' || (props['washwords'] === true && typeof props['wash'] === 'string')) ? [String(props['wash'])] : []));
+      const washes = sets.flatMap(({ block, props }) => (block === 'stack' && (['action', 'solid', 'scrim'].includes(String(props['wash'])) || (props['washwords'] === true && typeof props['wash'] === 'string')) ? [String(props['wash'])] : []));
       for (const { block, props, at } of sets) {
         if (Object.values(props).includes('inverse')) keys.add('inverse');
         // A wash taken from a value may be the action one, or the scrim.
         if (block === 'stack' && (props['wash'] === 'action' || isBind(props['wash']))) keys.add('filled');
+        if (block === 'stack' && (props['wash'] === 'solid' || isBind(props['wash']))) keys.add('solid');
         if (block === 'stack' && (props['wash'] === 'scrim' || isBind(props['wash']))) keys.add('scrim');
         if (block !== 'button') continue;
         for (const one of emphasesOf(props)) emphases.add(one);
