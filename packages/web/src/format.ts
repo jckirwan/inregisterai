@@ -131,6 +131,19 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
     const type = settings.join === 'or' ? 'disjunction' : settings.join === 'unit' ? 'unit' : 'conjunction';
     return new Intl.ListFormat(locale, { type, style: settings.display ?? 'long' }).format(items);
   },
+  // A day or a moment, written short: "25 Dec 2026", "Dec 25", "3:40 PM". The parts are asked for by name, since a language's
+  // own medium style may be all figures. A day with no time is the same day everywhere.
+  date: (value, settings, _args, { locale }) => {
+    const time = timeOf(value);
+    if (time === undefined) return undefined;
+    const day = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    const month = settings.display === 'long' ? 'long' : 'short';
+    const shows = settings.shows ?? 'date';
+    // A day has no time to write.
+    if (shows === 'time' && day) return undefined;
+    const parts: Intl.DateTimeFormatOptions = shows === 'time' ? { hour: 'numeric', minute: '2-digit' } : { day: 'numeric', month, ...(shows === 'date' ? { year: 'numeric' } : {}) };
+    return new Intl.DateTimeFormat(locale, { ...parts, ...(day ? { timeZone: 'UTC' } : {}) }).format(time);
+  },
   // How long ago or how soon, from now or from the time handed in as `now`: "3 days ago", "tomorrow".
   'relative-time': (value, settings, args, { locale }) => {
     const time = timeOf(value);

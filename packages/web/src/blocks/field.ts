@@ -8,9 +8,55 @@ export const FIELD_BASE =
 /** A one-line field: the shared look with room above and below the words. */
 export const FIELD_CLASSES = `${FIELD_BASE} ir:py-ir-2`;
 
+/**
+ * A field's own look, as the settings it points at for itself, so it takes no rules of its own. Unset, the brand's field
+ * settings draw it. The check holds a field's floors on each fill a page asks for.
+ */
+const LINE_UNDER = '0 0 var(--rule-width) 0';
+const FIELD_LOOKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  outlined: { '--field-surface': 'var(--color-surface)', '--field-border-width': 'var(--rule-width)' },
+  filled: { '--field-surface': 'var(--ir-chosen-fill, var(--field-filled-surface))', '--field-border-width': LINE_UNDER },
+  underlined: { '--field-surface': 'transparent', '--field-border-width': LINE_UNDER, '--radius-control': '0px' },
+};
+
+export function fieldLook(holder: HTMLElement): void {
+  const settings = FIELD_LOOKS[holder.getAttribute('look') ?? ''] ?? {};
+  for (const name of ['--field-surface', '--field-border-width', '--radius-control']) {
+    const value = Object.hasOwn(settings, name) ? settings[name] : undefined;
+    if (value !== undefined) holder.style.setProperty(name, value);
+    else if (holder.style.getPropertyValue(name) !== '') holder.style.removeProperty(name);
+  }
+}
+
 /** The id a `field-label` takes, so a button it names can point at it. */
 export function labelId(field: string): string {
   return `${field}-label`;
+}
+
+/**
+ * A label inside its field's own box (0063): it rests in the field, and lifts onto the border once the field has words.
+ * The same look for a typed field and a select, so the two stand beside each other.
+ */
+export function floatingLabel(lifted: boolean): string {
+  return `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-(--field-padding-inline) ir:ms-(--field-border-width) ir:-translate-y-1/2 ir:text-ir-size-body ${lifted ? 'ir:top-0 ir:scale-75 ir-label-on-edge ir:px-ir-1 ir:text-ir-ink' : 'ir:top-[calc(var(--field-height)/2)] ir:text-ir-muted'}`;
+}
+
+/**
+ * Puts the brand's required mark at the end of a label's words, or takes it away. The span holds no text and is hidden from a
+ * screen reader, so the label's name stays its words; the control itself says it is required. The stylesheet draws the mark.
+ */
+export function markRequired(label: HTMLElement, required: boolean): void {
+  let mark = label.querySelector(':scope > [data-ir-required]');
+  if (!required) {
+    mark?.remove();
+    return;
+  }
+  if (mark === null) {
+    mark = document.createElement('span');
+    mark.setAttribute('data-ir-required', '');
+    mark.setAttribute('aria-hidden', 'true');
+  }
+  if (label.lastChild !== mark) label.append(mark);
 }
 
 /** Draws what is typed in a step of the brand's face scale (issue 355), in place of the body face. */
@@ -45,7 +91,9 @@ export function wireControl(control: HTMLElement, field: string): void {
   control.id = field;
   // The tree the field is drawn in: a part in a shadow root keeps its notes there (0051).
   const page = rootOf(control);
-  const notes = (['hint', 'error'] as const).map(kind => noteId(field, kind)).filter(id => page.getElementById(id) !== null);
+  const notes: string[] = (['hint', 'error'] as const).map(kind => noteId(field, kind)).filter(id => page.getElementById(id) !== null);
+  // What stands in the field's box with it, such as a unit, is read with it.
+  for (const held of control.parentElement?.querySelectorAll(':scope > [data-ir-affix] > [data-ir-said]') ?? []) notes.push(held.id);
   if (notes.length > 0) control.setAttribute('aria-describedby', notes.join(' '));
   else control.removeAttribute('aria-describedby');
   if ((page.getElementById(noteId(field, 'error'))?.textContent ?? '') !== '') control.setAttribute('aria-invalid', 'true');
@@ -149,7 +197,7 @@ export abstract class IrField<C extends Control> extends IrBlock {
  */
 export abstract class IrInputField extends IrField<HTMLInputElement> {
   protected abstract readonly type: string;
-  protected readonly look: string = FIELD_CLASSES;
+  protected readonly drawnAs: string = FIELD_CLASSES;
   protected readonly passed: readonly string[] = [];
 
   protected override make(): HTMLInputElement {
@@ -161,8 +209,20 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
   protected override update(): void {
     // A maxwidth step stops the field short of its row, at the brand's step (issue 228). With none it takes the whole width.
     this.paint(`ir:block ir:min-w-0 ${this.space(['maxwidth'])}`);
+    fieldLook(this);
     const input = this.control();
-    input.className = this.look;
+    input.className = this.drawnAs;
+    // The room above and below and the size of the typed words are steps, as a text field's are. A field with no such setting keeps its look.
+    const room = this.scaleStep('paddingblock', '');
+    if (room !== '') {
+      input.classList.remove('ir:py-ir-2');
+      input.classList.add(`ir-paddingblock-${room}`);
+    }
+    const sized = this.looks(['size']).split(' ').filter(name => name !== '');
+    if (sized.length > 0) {
+      input.classList.remove('ir:text-ir-size-body');
+      input.classList.add(...sized);
+    }
     for (const name of this.passed) this.pass(input, name, this.getAttribute(name));
     this.applyValue(input);
   }
@@ -175,8 +235,8 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
 export abstract class IrNote extends IrBlock {
   // It ties itself to its field by the field's id, which it can find only on the page, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  protected abstract readonly kind: NoteKind;
-  protected abstract readonly look: string;
+  protected abstract readonly noteKind: NoteKind;
+  protected abstract readonly drawnAs: string;
   #field = '';
 
   /** Lets a note add a symbol to its words. */
@@ -192,8 +252,8 @@ export abstract class IrNote extends IrBlock {
     const note = this.inner('p');
     const field = this.getAttribute('for') ?? '';
     if (field === '') note.removeAttribute('id');
-    else note.id = noteId(field, this.kind);
-    note.className = this.look;
+    else note.id = noteId(field, this.noteKind);
+    note.className = this.drawnAs;
     // The words are written again only when they changed, so drawing the note again on the page takes nothing out (issue 184).
     const text = this.getAttribute('text') ?? '';
     if (note.textContent !== text || !this.decorated(note)) {

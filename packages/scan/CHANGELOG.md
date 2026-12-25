@@ -2,6 +2,10 @@
 
 ## 0.5.0 - Unreleased
 
+### Fixed
+
+- Words arrive as the page shows them: `Here&apos;s` is "Here's", not "Here s", and `&amp;` is `&`.
+
 ### Added
 
 - The summary, the report and `findings.json` (`apiTools`) name the ways the code reaches its backend and signs people in, such as axios, TanStack Query or MSAL. It adds no finding and changes no count.

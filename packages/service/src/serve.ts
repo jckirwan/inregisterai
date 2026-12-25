@@ -40,6 +40,8 @@ export interface LiveParts {
 export interface ServeOptions {
   readonly definitionDir: string;
   readonly outDir?: string;
+  /** The folder the site serves as it stands. With `outDir`, font and picture files are written there too. */
+  readonly filesDir?: string;
   /** With a port, pages are served as HTML5 and the web socket is opened. 0 takes any free port. */
   readonly port?: number;
   /** A hosted service: it answers on every address, over HTTP only, and changes need the write key. */
@@ -51,6 +53,7 @@ export interface ServeOptions {
 export function parseServeArgs(args: readonly string[]): ServeOptions {
   let definitionDir: string | undefined;
   let outDir: string | undefined;
+  let filesDir: string | undefined;
   let port: number | undefined;
   let open = false;
   let runPost = false;
@@ -60,6 +63,10 @@ export function parseServeArgs(args: readonly string[]): ServeOptions {
       index += 1;
       outDir = args[index];
       if (outDir === undefined) throw new Error('--out needs a folder.');
+    } else if (arg === '--files') {
+      index += 1;
+      filesDir = args[index];
+      if (filesDir === undefined || filesDir.startsWith('--')) throw new Error('--files needs a folder.');
     } else if (arg === '--port') {
       index += 1;
       port = Number(args[index]);
@@ -69,7 +76,7 @@ export function parseServeArgs(args: readonly string[]): ServeOptions {
     else if (arg.startsWith('--')) throw new Error(`Unknown option ${arg}.`);
     else definitionDir ??= arg;
   }
-  return { definitionDir: definitionDir ?? 'definition', ...(outDir === undefined ? {} : { outDir }), ...(port === undefined ? {} : { port }), ...(open ? { public: true } : {}), ...(runPost ? { runPostGenerate: true } : {}) };
+  return { definitionDir: definitionDir ?? 'definition', ...(outDir === undefined ? {} : { outDir }), ...(filesDir === undefined ? {} : { filesDir }), ...(port === undefined ? {} : { port }), ...(open ? { public: true } : {}), ...(runPost ? { runPostGenerate: true } : {}) };
 }
 
 /**
@@ -257,7 +264,9 @@ export async function runServe(args: readonly string[], version: string, parts?:
   const { store, openAuth } = await openDatabase(database);
   const databaseName = describeDatabase(database);
   const kept = store === undefined ? undefined : await restore(options.definitionDir, withoutPrefix(store, PROJECT_PREFIX), log);
-  const registry = new Registry(options.definitionDir, { ...(options.outDir === undefined ? {} : { outDir: options.outDir }), runPostGenerate: options.runPostGenerate === true, log });
+  const registry = new Registry(options.definitionDir, { ...(options.outDir === undefined ? {} : { outDir: options.outDir }), ...(options.filesDir === undefined ? {} : { filesDir: options.filesDir }), runPostGenerate: options.runPostGenerate === true, log });
+  // The `--out` folder says what the definition says from the start, not only after the first change through the door.
+  registry.writeOut();
   const failing = registry.problems.filter(problem => problem.severity === 'error').length;
   log(`InRegisterAi registry for ${registry.definition.manifest.name}: ${Object.keys(registry.definition.entries).length} entries${failing === 0 ? '' : `, ${failing} problems to fix`}.`);
 

@@ -90,7 +90,7 @@ describe('a scroll box that fades above its end (#130)', () => {
   test('the fade is in the colour of the surface named, and left out nothing is added', () => {
     const boxes = seen['scrollBoxes'] as unknown as { fade: Classes; plain: Classes; plainEnd: boolean };
     has(boxes.fade, 'ir-fade-raised', 'ir:after:sticky', 'ir:after:from-(--ir-fade)', 'ir:data-ir-end:after:invisible');
-    expect(boxes.plain).toEqual(['ir:ir-focus', 'ir:ir-frame-rule', 'ir:block', 'ir:max-h-ir-scroll', 'ir:min-w-0', 'ir:overflow-auto', 'ir:rounded-ir-card', 'ir:p-ir-3', 'ir:[scrollbar-color:var(--color-muted)_transparent]', 'ir:[scrollbar-width:thin]']);
+    expect(boxes.plain).toEqual(['ir:block', 'ir:max-h-ir-scroll', 'ir:min-w-0', 'ir:overflow-auto', 'ir:[scrollbar-color:var(--color-muted)_transparent]', 'ir:[scrollbar-width:thin]', 'ir:ir-focus', 'ir:ir-frame-rule', 'ir:rounded-ir-card', 'ir:p-ir-3']);
     expect(boxes.plainEnd).toBe(false);
   });
 });

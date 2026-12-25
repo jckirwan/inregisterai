@@ -2,11 +2,11 @@ import { reflect } from './base.ts';
 import { FIELD_CLASSES, IrInputField } from './field.ts';
 
 /**
- * `ir-time-field`: a field for a time. Props: `field`, `name`, `value`, `min`, `max`, `required`. Event: `change` with `{ value }`.
+ * `ir-time-field`: a field for a time. Props: `field`, `name`, `value`, `min`, `max`, `required`, `tap`, `maxwidth`, `paddingblock`, `size`. Event: `change` with `{ value }`.
  * It is the browser's own time control, as it comes.
  */
 export class IrTimeField extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'required', 'disabled', 'reason', 'tap', 'maxwidth'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'look', 'paddingblock', 'size'] as const;
 
   declare field: string;
   declare name: string;
@@ -16,7 +16,7 @@ export class IrTimeField extends IrInputField {
   declare required: string;
 
   protected override readonly type = 'time';
-  protected override readonly look = `${FIELD_CLASSES} ir:ir-picker-icon`;
+  protected override readonly drawnAs = `${FIELD_CLASSES} ir:ir-picker-icon`;
   protected override readonly passed = ['min', 'max'] as const;
 }
 

@@ -1,0 +1,13 @@
+{
+  "story": "An AI tool wanted a line left out on a phone. It wrote screens: \"phone\", which the product does not know.",
+  "entries": [
+    {
+      "name": "screens-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/screens",
+      "purpose": "A page with a line meant only for wide screens.",
+      "composition": [{ "use": "page-shell", "slots": { "main": [{ "use": "divider", "screens": "phone" }] } }]
+    }
+  ]
+}

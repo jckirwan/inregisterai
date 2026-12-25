@@ -246,7 +246,7 @@ describe('register: whole cards', () => {
 
   test('a card without a name, a block card, and an unknown removal are refused', () => {
     expectRefused({ cards: [{ kind: 'composition' } as never] }, /needs a name/);
-    expectRefused({ cards: [{ name: 'x', kind: 'coded', level: 'atom' } as never] }, /not a page, a composite, a behaviour or a sign-in provider/);
+    expectRefused({ cards: [{ name: 'x', kind: 'coded', level: 'atom' } as never] }, /is a coded atom/);
     expectRefused({ removeCards: ['no-such-card'] }, /no entry called/);
   });
 });
@@ -454,8 +454,8 @@ describe('register: brands', () => {
     expect(after).toContain('/* Brand A: calm and corporate. */');
   });
 
-  test('an unknown brand is refused', () => {
-    expectRefused({ brands: { zzz: { '--color-action': '#000' } } }, /"zzz" is not one of this definition's brands/);
+  test('a new brand with only some settings is refused', () => {
+    expectRefused({ brands: { zzz: { '--color-action': '#000' } } }, /"zzz" is not one of this definition's brands\. To add it, send every setting/);
   });
 
   test('a setting no brand has is refused', () => {
@@ -853,5 +853,41 @@ describe('postGenerate', () => {
     await onDone;
     delete process.env['IR_TEST_SECRET'];
     expect(readFileSync(join(root, 'env.txt'), 'utf8').trim()).toBe('[]');
+  });
+});
+
+describe("a site's own coded atom (#375)", () => {
+  const card = { name: 'stamp', level: 'atom', kind: 'coded', purpose: 'A stamp the site draws itself.', targets: { web: 'stamp/web.ts' }, control: 'self' };
+  const addByHand = (): void => {
+    mkdirSync(join(root, 'mine', 'stamp'), { recursive: true });
+    writeFileSync(join(root, 'mine', 'stamp.json'), JSON.stringify(card));
+    writeFileSync(join(root, 'mine', 'stamp', 'web.ts'), "import { IrBlock, reflect } from '@inregister/release/core';\nexport class IrStamp extends IrBlock {\n  static readonly observedAttributes = [] as const;\n  protected override update(): void {}\n}\nreflect(IrStamp);\n");
+    const manifest = readJson('inregister.json') as { registerFrom?: string[] };
+    writeFileSync(join(root, 'inregister.json'), JSON.stringify({ ...manifest, registerFrom: [...(manifest.registerFrom ?? []), 'mine'] }));
+  };
+
+  test('the door refuses it and says the steps that work', () => {
+    const answer = registry.register({ cards: [card] });
+    expect(answer.accepted).toBe(false);
+    const fix = answer.problems[0]?.fix ?? '';
+    for (const said of ['"registerFrom"', 'inregister.json', 'own/stamp.json', 'own/stamp/web.ts', 'no restart', 'registerOwnBlocks()']) expect(fix).toContain(said);
+  });
+
+  test('a folder added by hand is taken up at the next read, with no restart, and the --out folder is written', () => {
+    const out = join(tmp, 'out');
+    const served = new Registry(root, { outDir: out });
+    const registered = (): string => readFileSync(join(out, 'web', 'registered.ts'), 'utf8');
+    served.writeOut();
+    expect(registered()).not.toContain('IrStamp');
+    addByHand();
+    expect(served.get('stamp')?.name).toBe('stamp');
+    expect(registered()).toContain('IrStamp');
+  });
+
+  test('the --out folder is written whole when the service starts', () => {
+    addByHand();
+    const out = join(tmp, 'out-start');
+    new Registry(root, { outDir: out }).writeOut();
+    expect(readFileSync(join(out, 'web', 'registered.ts'), 'utf8')).toContain('IrStamp');
   });
 });

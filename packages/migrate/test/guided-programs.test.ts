@@ -47,6 +47,8 @@ function program(name: string, body = ''): void {
 }
 const started = (): string[] => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
 
+/** What a site that has the release mounted holds, so a swapped element draws. */
+const MOUNTED = { 'vendor/inregister/library/library.json': '{}\n', 'src/main.tsx': "import '@inregister/release/web/ir-atoms.css';\nimport './inregister/web/brands.css';\nimport { registeredBlocks, blockTag } from '@inregister/release';\nfor (const [name, element] of registeredBlocks()) customElements.define(blockTag(name), element);\n" };
 const BUTTON = "import { Button } from '@/components/ui/button';\n";
 const SITE = {
   '.gitignore': 'node_modules\ndrift-scan\n',
@@ -74,7 +76,7 @@ const run = async (root: string, extra: Partial<Parameters<typeof runGuided>[0]>
   const said: string[] = [];
   const out = { code: undefined as number | undefined, error: undefined as Error | undefined, said };
   try {
-    out.code = await runGuided({ root, recipes: join(ROOT, 'recipes'), yes: true, say: line => said.push(line), ...extra });
+    out.code = await runGuided({ root, swap: true, recipes: join(ROOT, 'recipes'), yes: true, say: line => said.push(line), ...extra });
   } catch (error) {
     out.error = error as Error;
   }
@@ -138,9 +140,9 @@ describe('the scan after the changes', () => {
   });
 
   test('it is fetched outside the site, so no npm setting of the site is read, and node runs it', async () => {
-    const root = site({ '.npmrc': 'script-shell=./sh.sh\n' });
+    const root = site({ ...MOUNTED, '.npmrc': 'script-shell=./sh.sh\n' });
     npm();
-    const done = await run(root, { swapAnyway: true, noInstall: true });
+    const done = await run(root, { noInstall: true });
     expect(done.text).toContain('Scan now: 0 findings');
     expect(done.code).toBe(0);
     expect(started()).toHaveLength(1);
@@ -152,9 +154,9 @@ describe('the scan after the changes', () => {
   });
 
   test('when it cannot be fetched the run finishes, and says that and how to scan', async () => {
-    const root = site();
+    const root = site(MOUNTED);
     npm('', 'echo "npm error notarget No matching version found" >&2; exit 1');
-    const done = await run(root, { swapAnyway: true, noInstall: true });
+    const done = await run(root, { noInstall: true });
     expect(done.error).toBeUndefined();
     expect(read(root, 'src/App.tsx')).toContain('<ir-button');
     expect(existsSync(`${root}-inregister`)).toBe(true);
@@ -183,7 +185,7 @@ describe('the entry', () => {
 
   test('an entry with only the import is in the diff too', async () => {
     const root = site();
-    expect((await run(root, { yes: false })).text).toContain('Would change 2 files:');
+    expect((await run(root, { yes: false })).text).toContain('Would change 3 files:');
     expect(read(root, 'drift-scan/plan.diff')).toContain("+++ b/src/main.tsx\n@@ -1,2 +1,3 @@\n+import './inregister/mount';\n");
   });
 
@@ -239,6 +241,14 @@ describe('in a workspace', () => {
   });
 });
 
+test('a site with a linter is told how to put the new imports in its own order', async () => {
+  npm(INSTALLS.replace('"changed": true', '"eslint": "9.0.0"'));
+  const root = site({ 'package.json': '{ "devDependencies": { "vite": "7.0.0", "eslint": "9.0.0" } }\n' });
+  expect((await run(root, { swap: false })).text).toContain('npx eslint --fix src/main.tsx src/inregister');
+  npm();
+  expect((await run(site(), { swap: false })).text).not.toContain('eslint');
+}, 60_000);
+
 test('a control character in a file name is not printed', async () => {
   const name = 'src/App\u001b[2K\u001b[1A\rHIDDEN\u202e.tsx';
   const root = site({ [name]: SITE['src/App.tsx'] });
@@ -254,4 +264,4 @@ test('a control character in a file name is not printed', async () => {
   const stale = (await run(root)).error?.message ?? '';
   expect(stale).toContain('HIDDEN.tsx changed after it');
   expect(control.test(stale.replaceAll('\n', ''))).toBe(false);
-});
+}, 60_000);

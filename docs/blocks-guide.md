@@ -44,6 +44,19 @@ Remember:
 
 An AI tool can do all of this through the registry's `register` tool with `cards` and `edits`: see [AI tools](ai-tools.md). Nothing else needs to change. The page is on the list, drawn by every demo, and served at `/pages/<name>`.
 
+## Pictures and small parts
+
+Compose these from atoms. None needs a block of its own.
+
+| What | How |
+|---|---|
+| A badge on the corner of a photo | `layer` with `hug` and `inset`: the `image` in `fill`, a `badge` in `top-start` |
+| A title and small words on a photo: a hero image, a blog lead, a picture card | `layer`: the `image` in `fill`, and over it a `stack` with `wash: scrim`, `push: last-down` and `padding`, holding a stack of the words. See [words over a picture](brands.md#words-over-a-picture) |
+| A status dot on an avatar, an edit button on a cover photo | `layer` again: `bottom-end`, with `overhang` to sit on the corner itself |
+| Avatars or small pictures partly over each other | `row` with `overlap`, a space step. Give each an `outline` or `ring`, and put nothing a person presses in it |
+| A swatch of a colour that comes from data | An `image` with `picture` bound to the data (`src` a small picture of the colour on your site, `alt` its name), `round: full`, `width: icon`. To pick colours to filter by, put it in a `row` beside a `checkbox` or `toggle-button` whose label is the colour's name. A setting never takes a colour ([0024](decisions/0024-per-use-looks-are-named-steps.md)); a step of the data palette is a `fill` |
+| A flag, or a logo in its own colours, where an icon would go | A registered `image` at `width: icon` |
+
 ## A coded block
 
 A coded block is a card plus the code that draws it on a target. Keep the code in a folder of its own, named for the block, so it never sits beside a file with the same name (the card), which a bundler could pick instead of the code:
@@ -61,7 +74,7 @@ Both are read from a folder. The product's own atoms sit in `definition/atoms/` 
 { "targets": ["web"], "registerFrom": ["../registered"] }
 ```
 
-Each folder is read like `atoms/`: every `.json` file in it is a card. The sample's `registered/` folder holds `wordmark`, `band`, `mosaic` and others, written the way a company would write its own.
+Each folder is read like `atoms/`: every `.json` file in it is a card. The sample's `registered/` folder holds `wordmark`, `band`, `mosaic` and others, written the way a company would write its own. They are the sample company's, not the product's: a release and your registry do not have them. For a filled section use `stack` with `wash` or `surface`.
 
 ### The card
 
@@ -104,7 +117,7 @@ On a coded block, each setting and word is an attribute of its element, so each 
 The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `toggle-button` is `IrToggleButton` (IR702 if it is missing). It extends `IrBlock` and calls `reflect` so each watched attribute is also a property:
 
 ```ts
-import { IrBlock, reflect } from '@inregister/web/block';
+import { IrBlock, reflect } from '@inregister/release/core';
 
 export class IrNote extends IrBlock {
   static readonly observedAttributes = ['text'] as const;
@@ -121,7 +134,7 @@ reflect(IrNote);
 
 Each utility has `ir:` in front, as in the product's own blocks: the registry builds a registered block's classes with the product's stylesheet ([0045](decisions/0045-block-utilities-carry-the-ir-prefix.md)).
 
-Inside this repository, import from the file by path (the sample's `registered/wordmark/web.ts` does: `../../packages/web/src/blocks/base.ts`). A company outside it imports from the package.
+A site built on a release imports `IrBlock` and `reflect` from `@inregister/release/core`, the same copy its blocks register with. Where the package is not installed (the release is only a folder), import from the generated `web/release` file instead. Inside this repository, import from the file by path (the sample's `registered/wordmark/web.ts` does: `../../packages/web/src/blocks/base.ts`).
 
 What `IrBlock` gives a block:
 
@@ -137,6 +150,121 @@ What `IrBlock` gives a block:
 | `language()` | The language of the page around the block, for `Intl` formatting |
 
 The registration needs no code: `generate` writes `generated/web/registered.ts`, which exports `registerOwnBlocks()`, one `register` call for each coded card. The web target calls it and nothing else. There is no second way in. It is a call, not an import for its side effect, so a bundler cannot drop it as unused, even in a package marked `"sideEffects": false`. Imports in the file have no extension, so keep the code out of a folder that holds a file of the same name (IR713).
+
+## A site's own atom, from card to page
+
+An atom that draws rows of data, such as a chart. Three things to write, and one call to make.
+
+**The card**, at `definition/own/sales-bars.json`, with `"registerFrom": ["own"]` in `inregister.json`:
+
+<!-- own-atom:card -->
+```json
+{
+  "name": "sales-bars",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Sales by place as bars, each with its name and number.",
+  "targets": { "web": "sales-bars/web.ts" },
+  "control": "self",
+  "props": { "rows": [{ "label": "string", "value": "number" }] },
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "Names the chart for a screen reader." } }
+}
+```
+
+**The code**, at `definition/own/sales-bars/web.ts`:
+
+<!-- own-atom:code -->
+```ts
+import { IrBlock, reflect } from '@inregister/release/core';
+
+export interface Row {
+  readonly label: string;
+  readonly value: number;
+}
+
+export class IrSalesBars extends IrBlock {
+  static readonly observedAttributes = ['rows', 'label'] as const;
+  declare rows: readonly Row[];
+
+  protected override update(): void {
+    // Until the page hands the rows over, `rows` is empty text.
+    const rows = Array.isArray(this.rows) ? this.rows : [];
+    const most = Math.max(1, ...rows.map(row => row.value));
+    const numbers = new Intl.NumberFormat(this.language());
+    this.setAttribute('role', 'group');
+    this.setAttribute('aria-label', this.getAttribute('label') ?? '');
+    this.fillWith(this, rows.map(row => {
+      const line = document.createElement('div');
+      const name = document.createElement('span');
+      const amount = document.createElement('span');
+      const bar = document.createElement('div');
+      name.textContent = `${row.label} `;
+      amount.textContent = numbers.format(row.value);
+      // Every look is a brand setting, so a change of brand redraws it with no script.
+      bar.style.width = `${(row.value / most) * 100}%`;
+      bar.style.height = 'var(--space-2)';
+      bar.style.background = 'var(--color-action)';
+      line.append(name, amount, bar);
+      return line;
+    }));
+  }
+}
+
+reflect(IrSalesBars);
+```
+
+**The page** hands the rows over as a bind: `{ "sales-bars": { "rows": "@data.sales", "label": "#sales.title" } }`.
+
+**The site** registers its own atoms once, before the page is defined. `generate` writes `web/registered.ts` for this. Nothing else calls it, so leave it out and the element stays an empty box:
+
+<!-- own-atom:app -->
+```js
+import { definePage, useDefinition } from '@inregister/release/core';
+import './src/inregister/web/blocks.js'; // the product's atoms the pages use
+import { registerOwnBlocks } from './src/inregister/web/registered'; // the site's own atoms
+import definition from './src/inregister/web/definition.json';
+
+registerOwnBlocks();
+useDefinition(definition);
+definePage();
+```
+
+A site that writes `ir-` elements by hand calls `defineBlocks()` after `registerOwnBlocks()`.
+
+### Lists and objects
+
+A setting whose shape is a list or an object, such as `rows` above, arrives as a property, never as an attribute. There is one way to take it:
+
+- List the setting in `observedAttributes`, `declare` it, and call `reflect`. Do not give it a class field with a value, or a setter of your own.
+- Read `this.rows` in `update()`. A new value draws the atom again. So does a value set before the element was defined.
+- Set a new list, not the same one changed in place: `chart.rows = [...chart.rows, row]`.
+- When the page takes the value away, such as when a visitor signs out, the property is cleared and the atom is drawn again. `this.rows` is empty text then, as before the first value, so keep the `Array.isArray` test and keep no copy of your own.
+- A server's HTML does not hold it. The atom is drawn when the browser hands it over.
+
+### On a server
+
+`web/registered.ts` is safe to import on a server, as Next does for a client component. Nothing is drawn there by it. `web/server.js` draws your own atom's element with its words and plain settings, and the browser fills it in.
+
+### Its look on a site built on a release
+
+A release's stylesheet has rules only for the classes the product's atoms write. A new `ir:` class of your own, such as `ir:gap-ir-3` if no product atom writes it, draws with no CSS, and `generate` names each one. A registry run from this repository (`bun run serve`) does build them for the pages it draws; a release and `generate` do not. So set the look on the element's style from a brand setting, as the chart above does, or write the rule in your site's own CSS. A site with Tailwind v4 may use the preset and write the class without `ir:` ([using in a site](using-in-a-site.md)); the check then warns IR717, which speaks for the registry's build.
+
+### When the brand changes
+
+A look written as CSS, such as `var(--color-action)` or an `ir:` utility, follows a change of brand by itself. An atom that reads a brand setting in script, such as a chart on a canvas, says so, and is drawn again when a registry's brand arrives over `/live` (`followBrand` or `followRegistry`) or `data-brand` changes:
+
+```ts
+export class IrTrend extends IrBlock {
+  protected override readonly drawsOnBrand = true;
+
+  protected override update(): void {
+    const colour = getComputedStyle(this).getPropertyValue('--color-action').trim();
+    // draw with it
+  }
+}
+```
+
+A site that changes brand settings another way says so with `document.dispatchEvent(new CustomEvent('ir-brand'))`.
 
 ### What the check reads
 
@@ -229,11 +357,169 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 10. **Two settings that fight are said on the card.** When one setting undoes another, or does nothing without it, write a rule in the card's `together`, with a `why`, so the check refuses the use (IR136) instead of the block quietly picking one. It is the only place such a rule goes. The block still draws something sensible if both arrive at run time.
 11. **A setting name is not one the element already has.** A setting is also a property of the element, so `blur`, `focus`, `click`, `remove` or `hidden` would hide what the browser gives every element. Name it for what it does, such as `backdropblur`.
 
+12. **What a block is handed is text.** Words, names and labels can come from data or from the registry. Write them with `textContent`, never `innerHTML`. A block of your own that wraps another library, such as a chart, must watch for this most: several chart libraries write the names they are given into their tooltips and legends as HTML. Escape each name, label, unit and category first, or turn that part off, and test with a name such as `<img src=x onerror=alert(1)>`: it must be drawn as those letters.
 ## A button with nothing to do
 
-"Clear filters" has nothing to clear until a filter is set. Leave it enabled. A press with nothing set changes nothing, the count of results beside it already says so, and the button stays where it is, with focus on it after a press. A disabled button needs a `reason` (IR215), and words such as "No filters are set" only say what the empty fields already show. A button that comes and goes with `when` moves what is beside it, and focus is lost when the button pressed is taken away.
+"Clear filters" has nothing to clear until a filter is set. Leave it enabled. A press with nothing set changes nothing, the count of results beside it already says so, and the button stays where it is, with focus on it after a press. A disabled button needs a `reason` (IR215), and words such as "No filters are set" only say what the empty fields already show. A button that comes and goes with `when` moves what is beside it. When the button pressed is taken away, focus moves to what comes next, so a person using the keyboard lands somewhere else than where they were.
 
 Disable a button, with its reason, when a person can do something to make it work, such as "Pick a row first".
+
+## One Save button that waits for a valid form
+
+The product's way: the button stays on, and the form says what is missing. Do not disable it until the form is valid, and do not write your own rule that turns it on. A disabled button has to show its reason (IR215), and one reason cannot say which field is wrong. A button left on can be pressed, and the press puts focus on the first field that does not fit and says why.
+
+Do not draw two Save buttons and swap them with `when`. Put the fields and one button with `submits` in a `form`. The browser checks the fields first: `required` on a field, `kind` (an email, a web address), `minlength`, `maxlength` and `digits`, with your own words in `invalid`. `on submit` runs only when they pass, so it can save and then close the window.
+
+```json
+{ "form": {
+    "on submit": [{ "set": { "local.note": "saved" } }, { "close": "edit" }],
+    "children": [
+      { "text-field": { "name": "email", "kind": "email", "required": true, "label": "#team.email" } },
+      { "button": { "submits": true, "label": "#team.save" } }
+    ] } }
+```
+
+What the browser does not check, today:
+
+- **Its messages are the browser's own.** Words of your own go in a `field-error`, shown with `when` on a value the page or its action holds. A `field-error` marks the field and is read out, and it does not hold the send.
+- **A rule across fields, such as a second password that must match the first.** Show it with a `field-error`, as `"when": { "@local.again": "match", "to": "@local.password", "then": false, "else": true }` with `live-value` on both fields, and have the action refuse it. A check that holds the send is a constraint of record [0054](decisions/0054-a-fourth-layer-content-language-and-region.md), which is not built.
+
+## Choices and settings
+
+### A choice between picture cards
+
+A `radio` with `look: "card"` is a card: what is in `content` sits above the label, the dot is not drawn, and the chosen card has a thicker edge and heavier words. It is still a radio, so a screen reader reads it and the arrow keys move between cards. A picture that says no more than the label takes no words of its own.
+
+```json
+{ "field-group": { "legend": "#prefs.theme", "look": "bare", "children": [
+    { "row": { "narrow": "wrap", "children": [
+        { "radio": { "name": "theme", "value": "light", "checked": true, "look": "card", "label": "#prefs.light",
+                     "children": [{ "image": { "name": "logo" } }] } },
+        { "radio": { "name": "theme", "value": "dark", "look": "card", "label": "#prefs.dark",
+                     "children": [{ "image": { "name": "logo" } }] } }
+    ] } }
+] } }
+```
+
+### A list of settings, the control at the end of each line
+
+`switch` and `checkbox` take `controlplace: "end"`: the label comes first and the control is at the end of the whole line. A `field-hint` with the same `for`, placed after it, is the line of help under the label, and is read out with the control.
+
+```json
+{ "stack": { "gap": 0, "children": [
+    { "switch": { "name": "digest", "field": "digest", "controlplace": "end", "label": "#prefs.digest" } },
+    { "field-hint": { "for": "digest", "text": "#prefs.digestHelp" } }
+] } }
+```
+
+### A menu or a button from a picture
+
+An avatar that opens an account menu, or a flag that opens a language menu, is a `card` holding the picture and a `menu`, with the menu's button set to cover the card (`trigger.cover`). A press anywhere on the card, the picture too, opens the menu. By keyboard the button is one Tab stop, and the menu works as any menu does. Do not make a new block, and do not put a press on the picture.
+
+```json
+{ "card": { "emphasis": "bare", "padding": 1, "children": [
+  { "row": { "gap": 1, "align": "center", "children": [
+    { "avatar": { "name": "#account.name", "initials": "#account.initials" } },
+    { "menu": {
+      "label": "#account.menu",
+      "trigger.cover": true, "trigger.emphasis": "text", "trigger.icon": "down", "trigger.iconalone": true, "trigger.arrow": "none",
+      "items": [
+        { "button": { "label": "#account.settings" } },
+        { "button": { "label": "#account.signout" } }
+      ] } }
+  ] } }
+] } }
+```
+
+The button needs words, which are its name. To show only the picture and a small arrow, give it `trigger.icon` with `trigger.iconalone`; to show a name beside the picture, leave those two out. For a language menu, put an `image` of the flag where the `avatar` is, and give the items the languages.
+
+The `popover` recipe is opened by an avatar the same way: put it where the `menu` is, with `trigger.cover`, and `"arrow": "none"` in place of `trigger.arrow`. Its button takes any button setting as `trigger.<setting>`, such as `trigger.iconsize` for a smaller or larger icon.
+
+A picture that is a plain button, with no menu, is the same card with a `button` where the `menu` is: `cover`, `emphasis: text`, its `label`, and an `icon` with `iconalone` for the symbol beside the picture. Put the two in a row with a `gap`, not `overlap`, which draws the picture over the button. A button cannot be the picture alone, with no symbol.
+
+### A search that finds nothing
+
+Give the `combobox` recipe `empty`, such as "No language found". It shows under the field and is read out when nothing in the list fits.
+
+```json
+{ "combobox": { "name": "language", "label": "#prefs.language", "result": "#prefs.language1", "results": "#prefs.languages",
+                "empty": "#prefs.noLanguage", "children": [{ "option": { "value": "en", "label": "#prefs.english" } }] } }
+```
+
+### A command menu
+
+No new block: a `text-field`, and a `stack` of `option` blocks with `filter` and `active-descendant`, in a `dialog`. With `stays`, the first match is ready for Enter and Escape closes the dialog at once. `on take` gives the option's `value`, not only its words. Options may stand in `option-group` blocks.
+
+```json
+{ "stack": { "gap": 2, "children": [
+  { "text-field": { "name": "command", "label": "#search.label", "handle": "field",
+                    "behaviours": [{ "live-value": {} }], "on value": { "set": { "local.typed": "@event.value" } } } },
+  { "stack": { "look": "menu", "gap": 0, "handle": "list",
+    "behaviours": [{ "filter": { "typed": "@local.typed" } }, { "active-descendant": { "field": "@handle.field", "open": true, "stays": true } }],
+    "on take": { "raise": { "pick": { "value": "@event.value" } } },
+    "children": [{ "option-group": { "label": "#search.places", "options": [{ "option": { "value": "/tasks", "label": "#search.tasks" } }] } }] } }
+] } }
+```
+
+### A keyboard shortcut
+
+Put `shortcut` on the button that does the thing. The keys press that button, so there is one action and two ways to it.
+
+```json
+{ "button": { "label": "#search.open", "behaviours": [{ "shortcut": { "keys": "Mod+K" } }], "on press": { "open": "search" } } }
+```
+
+`Mod` is Control, or Command on a Mac. One of Mod, Control, Alt or Meta is needed (IR159, WCAG 2.1.4). With Mod, Control or Meta the keys also work while a person types in a field, but for the keys a field uses itself (A, C, V, X, Y, Z, B, I, U, the arrows, Backspace, Delete and Enter) and a key the field has taken. With Alt alone they leave a field be. Pressed again, they close the dialog or drawer the button opened; behind any other one they do nothing. The button says them in `aria-keyshortcuts`; show them to people who can see with the `key` atom or in the button's words.
+
+### A side column of a set width
+
+`columns` with `proportions: "side:rest"` holds the first block at the brand's `--sidebar-width`, such as `20rem`, and gives the second the rest. Below the `split` screen size they are one column, the side one first.
+
+```json
+{ "columns": { "proportions": "side:rest", "split": "lg", "gap": 6, "children": [
+    { "region": { "kind": "navigation", "look": "side", "label": "#prefs.menu", "children": [{ "link": { "to": "/how-it-works", "label": "#prefs.profile" } }] } },
+    { "stack": { "children": [{ "field-label": { "for": "bio", "text": "#prefs.bio" } }, { "text-area": { "field": "bio", "name": "bio", "placeholder": "#prefs.bioExample" } }] } }
+] } }
+```
+
+### A main part inset beside a side bar
+
+A page ground, and on it one rounded panel that fills what is left beside the side bar, with room round it. It is stacks and a row, with no new setting. The outer stack is the ground (`surface: raised`, so set the brand's `--color-raised` apart from `--color-surface`). The row holds the side bar and a column with `height: screen` and `padding`, which is the room round the panel. The panel is a `stack` with `surface`, `round`, `padding` and `push: last-down`, which makes it fill the column. Put what it shows in one stack and a `spacer` after it: the push moves the last thing to the bottom, and the spacer takes that place. Give the page `"frame": "plain"`, or the frame's padding is added round all of it.
+
+```json
+{ "stack": { "surface": "raised", "height": "screen", "gap": 0, "children": [
+  { "row": { "narrow": "keep", "grow": "second", "align": "stretch", "gap": 0, "children": [
+    { "stack": { "look": "side", "edge": "none", "height": "stays", "screens": "lg", "children": [{ "link": { "to": "/how-it-works", "label": "#prefs.profile" } }] } },
+    { "stack": { "height": "screen", "padding": 2, "children": [
+      { "stack": { "surface": "page", "round": "card", "padding": 4, "push": "last-down", "children": [
+        { "stack": { "children": [{ "heading": { "rank": 1, "text": "#prefs.profile" } }] } },
+        { "spacer": {} }
+      ] } }
+    ] } }
+  ] } }
+] } }
+```
+
+Below the `lg` screen size the side bar is not shown, and the panel takes the whole width. Put a `drawer` with the same links in the panel for those screens.
+
+## A large button beside normal ones
+
+A call to action that is taller than the other buttons is `"density": "roomy"` on that one `button` or `outside-link`. The brand says how tall it is, `--control-height-roomy` (56px unless it says), and no second brand or `brand-section` is needed. `size` sets its words and `paddinginline` its sides.
+
+```json
+{ "button": { "label": "#hero.start", "density": "roomy", "size": "lede", "paddinginline": "6" } }
+```
+
+## Small round page buttons
+
+Pages turned by buttons are the `pagination-buttons` recipe, and links with addresses are `pagination-pages`. The brand sizes them for page buttons alone, so no second brand and no `brand-section` is needed: `--pages-size` (24px or more), `--pages-radius`, `--pages-icon-size` and `--pages-padding-inline`. The arrows take the same size as the numbers. With `"arrows": "icon-only"` a small `--pages-padding-inline`, such as space step 1, keeps them square.
+
+```css
+--pages-size: 26px;
+--pages-radius: 999px;
+--pages-icon-size: 0.875rem;
+--pages-padding-inline: var(--space-1);
+```
 
 ## A button named by a label above it
 
@@ -281,6 +567,7 @@ Two buttons that share one save, such as a star and a pass on one row, cannot bo
 | Need | Use |
 |---|---|
 | One date in a form | `date-field`. The browser's own control: a day, a month and a year typed in their own parts, and the picker the device shows |
+| A date far from today, such as a birthday | `date-field`: the year is typed. A calendar with a month and a year to jump to is proposed in [0108](decisions/0108-a-calendar-jumps-to-a-month-and-a-year.md) and not built |
 | A start and an end in a form | The `date-range` recipe, with the `calendar` recipe registered beside it |
 | One day from days where some are closed | The `calendar` recipe |
 
@@ -301,7 +588,22 @@ Two buttons that share one save, such as a star and a pass on one row, cannot bo
 
 - A group with a small title and no frame: `field-group` with `look: bare`. The title is the brand's small text size, so a brand with 12px small text draws it at 12px.
 - Two short boxes side by side with only their example words: a `row` of `number-field`s with `maxwidth: tiny` (6rem) and a `placeholder`, each named by a `field-label` with `unseen`. A `text-field` takes `labelunseen`. For 32px boxes the brand sets `--field-height: 32px`; give `paddingblock: 1`, and with 14px words a `--field-border-width` of 1px.
-- A button for a chosen value of a set width: a button that opens a box, given `maxwidth`, is that wide. `short` is 11rem (176px); a brand that sets `--max-width-narrow: 13rem` has 208px as `narrow`. On a `popover`, set it as `trigger.maxwidth`.
+- A button of a set width, such as a search button in a bar or a button for a chosen value: a button that opens a box, given `maxwidth`, is that wide. On a `popover` or a `dialog`, set it as `trigger.maxwidth`. The brand sets each step: `short` is 11rem (176px), `narrow` 12rem and `regular` 20rem, and a brand that sets `--max-width-regular: 16rem` has 256px. There is no width in pixels on a use. With `arrow: none` it draws no arrow and keeps the width. On a button that opens nothing, `maxwidth` is only the widest it grows: in a row it is as wide as its words.
+- A search button with an icon, words and a key hint, of a set width: a `card` with `maxwidth` that holds a `row` (`narrow: keep`, `grow: second`) of an `icon`, a `button` with `cover` and `emphasis: text`, and a `key`. A press anywhere on the card, the key too, presses the button. In a `bar`, put the card in a `row` with `grow: first`, or it is only as wide as its words.
+
+```json
+{ "row": { "grow": "first", "narrow": "keep", "children": [
+  { "card": { "maxwidth": "regular", "padding": 0, "paddinginline": 3, "children": [
+    { "row": { "narrow": "keep", "grow": "second", "children": [
+      { "icon": { "name": "search" } },
+      { "button": { "label": "#search.open", "cover": true, "emphasis": "text", "align": "start" } },
+      { "key": { "label": "#search.keys" } }
+    ] } }
+  ] } }
+] } }
+```
+
+- A drawer or dialog whose title is not shown, such as a navigation drawer: `titleunseen: true`. A screen reader still says it, and it still names the window.
 - One item at the end of a line, such as a close button after a few words: `row` with `push: last-end`. It takes no empty block, so nothing drops to a line of its own when the row wraps.
 - A raised bar with no frame across the top of a page: `card` with `emphasis: raised`, inside a `bar` with `padding: 0` when it stays put.
 - Content flush to a card's edges, such as a picture or a band of colour: `card` with `padding: 0`, which clips it to the card's corners. A `bare` card draws nothing, so it clips nothing (#373), unless it has a `shadow` step or a `react`. Round the picture itself there, with `round`.

@@ -1,0 +1,30 @@
+{
+  "story": "An AI tool made a shell page and marked the place for the site's content twice, but the site can fill only one.",
+  "entries": [
+    {
+      "name": "shell-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/shell",
+      "purpose": "The frame round the site's own pages.",
+      "slots": [
+        "content"
+      ],
+      "composition": [
+        {
+          "use": "stack",
+          "slots": {
+            "items": [
+              {
+                "outlet": "content"
+              },
+              {
+                "outlet": "content"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

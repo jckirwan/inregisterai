@@ -15,13 +15,16 @@ The second command reads `drift-scan/findings.json`, finds your token files and 
 |---|---|
 | `--yes` | Makes the changes without asking |
 | `--allow-dirty` | Writes over files with uncommitted work, or in a folder that is not in git |
-| `--swap` | Swaps library components even when the site cannot draw the new elements yet |
+| `--swap` | Also swaps the library components that have one right answer, where the site can draw them once mounted. Refused on a site with a dark look |
 | `--out <folder>` | Where the draft definition goes. Default: `<site>-inregister`, beside the site |
 | `--recipes <folder>` | Uses these recipes, not the ones in the package |
 | `--no-install` | Never adds the release to the site. Uses the site cannot draw are held back |
 | `--release-package <tarball>` | Installs this release, not the one on npm |
+| `--registry <address>` | Writes the registry the brand is followed from into the mount folder: an `https` address, or `http` on this machine |
 
-A library component is swapped only when your site can draw the element that replaces it. When your site has no runtime, the plan says so and the same yes adds it: the release (`@inregisterai/release`, installed as `@inregister/release` with your own package manager), a `src/inregister/` folder that loads the stylesheets and defines the atoms used, and the import in your app's entry when it is certain. A site that draws on a server, such as one on Next.js, keeps its components. `--no-install` leaves it out, and those uses are held back. `--release-package <tarball>` installs a release you packed yourself. See [migrating](../../docs/migrating.md).
+Your own colours, corners, fonts and shadows are connected to the brand: `--primary: #1d4ed8` becomes `--primary: var(--site-primary, #1d4ed8)`, and the draft brand holds `--site-primary`. Only the ordinary look is touched, and the screen looks the same. A name set twice is connected where the cascade picks it. Three numbers that the site wraps in `hsl()` are held as `--site-*-hsl`. A MUI site's one `ThemeProvider` is swapped for one that lays the brand's changes over the site's theme, when that is certain. See [record 0099](../../docs/decisions/0099-migration-connects-the-brand-first.md).
+
+By default no component is swapped: your AI tool moves them, from the work list. With `--swap`, a library component is swapped only when your site can draw the element that replaces it. When your site has no runtime, the plan says so and the same yes adds it: the release (`@inregisterai/release`, installed as `@inregister/release` with your own package manager), a `src/inregister/` folder that loads the stylesheets and defines the atoms used, and the import in your app's entry when it is certain. A site that draws on a server, such as one on Next.js, keeps its components. `--no-install` leaves it out, and those uses are held back. `--release-package <tarball>` installs a release you packed yourself. See [migrating](../../docs/migrating.md).
 
 ## The commands one at a time
 

@@ -1,7 +1,7 @@
 {
   "name": "menu-role",
   "kind": "behaviour",
-  "purpose": "Makes the atom a menu of actions and each control in it a menu item, so a screen reader says what they are: a checkbox is an item that ticks, a radio an item picked from several, and the button of a menu placed among the items opens it as a submenu. Words, a divider and a named group are not items: the divider stays a separator and the group stays a group whose blocks are items. The atom is named by the button that opens it. Pressing an action, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; ticking a box or picking a radio keeps it open, and Enter ticks one as Space does. Tab then goes on to wherever it was going.",
+  "purpose": "Makes the atom a menu of actions and each control in it a menu item, so a screen reader says what they are: a checkbox is an item that ticks, a radio an item picked from several, and the button of a menu placed among the items opens it as a submenu. Words, a divider and a named group are not items: the divider stays a separator and the group stays a group whose blocks are items. The atom is named by the button that opens it. Pressing an action, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; picking a radio raises done too, the one already picked as well, unless keepopen is true; ticking a box keeps it open. Enter takes either, as Space does. Tab then goes on to wherever it was going.",
   "aliases": [
     "menu-semantics",
     "action-list-role",
@@ -17,6 +17,10 @@
     "by": {
       "type": "handle", "press": true,
       "description": "The part that names the menu, as @handle.name: the button that opens it."
+    },
+    "keepopen": {
+      "type": "boolean",
+      "description": "With true picking a radio keeps the menu open, so several choices can be made in a row. Left out, a pick closes it. A box always keeps it open."
     }
   },
   "raises": {

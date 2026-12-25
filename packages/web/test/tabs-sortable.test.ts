@@ -26,7 +26,7 @@ describe('the tabs, a composition of a row, buttons, select-one and roving-focus
 
   test('the looks are on the row, as steps: pill, numbers and their tone and gap, scroll, room per screen; the words on the buttons', () => {
     expect(seen['tabsLooks']).toEqual({
-      row: ['ir:[&_button[aria-selected=true]]:bg-ir-highlight', 'ir:flex-nowrap', 'ir:overflow-x-auto', 'ir:ir-tabs-numbered', 'ir-gap-0', 'ir:sm:ir-gap-1', 'ir-tabpadding-2', 'ir:sm:ir-tabpadding-3', 'ir-numbergap-1', 'ir:sm:ir-numbergap-2', 'ir-numbertone-accent'],
+      row: ['ir:flex-nowrap', 'ir:overflow-x-auto', 'ir:ir-tabs-numbered', 'ir-gap-0', 'ir:sm:ir-gap-1', 'ir-tabpadding-2', 'ir:sm:ir-tabpadding-3', 'ir-numbergap-1', 'ir:sm:ir-numbergap-2', 'ir-numbertone-accent'],
       buttons: ['upper:wider:code:small', 'upper:wider:code:small', 'upper:wider:code:small'],
       faces: ['ir-face-code', 'ir-face-code', 'ir-face-code'],
       scroll: ['ir:[&>*]:shrink-0', 'ir:[&_button]:whitespace-nowrap'],

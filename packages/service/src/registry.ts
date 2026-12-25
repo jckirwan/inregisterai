@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast } from '@inregister/definition';
+import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, check, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
@@ -23,8 +23,10 @@ import { writeGenerated } from '../../generate/src/index.ts';
 import { sharedList } from '../../generate/src/web.ts';
 import { findCodeRecipes, loadCodeRecipes } from './code-recipes.ts';
 import type { CodeRecipe } from './code-recipes.ts';
-import { findRecipes, loadRecipes, recipeFolders } from './recipes.ts';
-import type { Recipe } from './recipes.ts';
+import { findRecipes, loadRecipes, recipeFolders, unpackRecipes } from './recipes.ts';
+import type { Recipe, RecipeByName } from './recipes.ts';
+import { closestIn } from '../../check/src/lookup.ts';
+import { parseTokens } from '../../definition/src/index.ts';
 
 type Json = unknown;
 type Card = BlockCard | PageCard;
@@ -51,6 +53,8 @@ export interface Edit {
 
 /** What is handed to the registry. Every part may be left out. Shapes and placed blocks may be in the shorthand. */
 export interface Change {
+  /** Recipes (0062) to register by name, optionally under another name. The door reads each card itself. */
+  readonly recipes?: readonly (string | RecipeByName)[];
   /** Whole pages and composites. A card with the name of an existing one replaces it. */
   readonly cards?: readonly WrittenCard[];
   /** Small changes inside existing pages and composites. They are applied in order. */
@@ -69,7 +73,10 @@ export interface Change {
   readonly remove?: { readonly words?: readonly string[]; readonly assets?: readonly string[]; readonly files?: readonly string[] };
   /** content[page's content key][language]: what a page says, for a page whose content is kept in the definition. */
   readonly content?: Readonly<Record<string, Readonly<Record<string, Json>>>>;
-  /** brands[brand][setting]. `null` removes a setting. The brand "shared" is the shared file. */
+  /**
+   * brands[brand][setting]. `null` removes a setting. The brand "shared" is the shared file. A brand the definition
+   * does not have is added, when it is sent with every setting the default brand sets.
+   */
   readonly brands?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /**
    * Brand assets. An icon set or a font with the name of an existing one replaces it. Each is written to assets/<name>.json.
@@ -107,6 +114,13 @@ export interface Answer {
   readonly problems: readonly Problem[];
   /** The definition's files that were written or removed, relative to the definition folder. */
   readonly written: readonly string[];
+  /** Cards a recipe in this change is made with that the registry already had. They were left as they are. */
+  readonly kept?: readonly string[];
+  /**
+   * Errors in the cards this accepted change wrote that were in the definition before it, such as from a file changed by hand.
+   * A change is refused only for errors it adds, so these are said here, or "accepted" would read as "nothing is wrong".
+   */
+  readonly standing?: readonly Problem[];
 }
 
 export interface Got {
@@ -134,6 +148,8 @@ export interface RegistryEvent {
 export interface RegistryOptions {
   /** A folder to write the generated files to after every accepted change, so a running site picks the change up. */
   readonly outDir?: string;
+  /** The folder the site serves as it stands. Font and picture files are written there too, under `assets/files/`. */
+  readonly filesDir?: string;
   /**
    * Run the manifest's `postGenerate` command after each accepted change. Off unless asked: only a registry on your own
    * machine asks, because the command is a shell command and a hosted registry must never run one.
@@ -159,6 +175,8 @@ const POST_GENERATE_MS = 120_000;
  * process, so what is over this is refused before anything reads it.
  */
 export const MAX_CHANGE_CARDS = 2_000;
+/** The most recipes one change may name. A name is a few bytes and becomes whole cards, so it is counted before any is read. */
+export const MAX_CHANGE_RECIPES = 100;
 export const MAX_CHANGE_BYTES = 8 * 1024 * 1024;
 /** How many errors a change may add, and how many letters all its problems may hold, before the check stops. */
 const MOST_FOUND = 10_000;
@@ -188,6 +206,7 @@ const EDIT_PARTS = { card: true, at: true, replace: true, before: true, after: t
 const REMOVE_PARTS = { words: true, assets: true, files: true } as const satisfies Record<keyof Required<NonNullable<Change['remove']>>, true>;
 const ASSET_PARTS = { iconSets: true, fonts: true, images: true } as const satisfies Record<keyof Required<NonNullable<Change['assets']>>, true>;
 const CHANGE_PARTS = {
+  recipes: { name: true, as: true },
   cards: true,
   edits: EDIT_PARTS,
   removeCards: true,
@@ -262,6 +281,9 @@ const variantFile = (name: string): string => join('variants', `${name}.json`);
 /** The most a variant set may hold: the card as written, its variants, and the settings of each. */
 export const MAX_VARIANT_SET_BYTES = 64 * 1024;
 export const MAX_SETS = 128;
+/** The most brands the door grows a definition to. The door cannot take a brand out, so it must not add without end. */
+export const MAX_BRANDS = 64;
+const MAX_BRAND_NAME = 64;
 const MAX_VARIANTS_PER_BLOCK = 128;
 const MAX_VARIANTS_IN_SET = 64;
 const MAX_SETTINGS_IN_VARIANT = 32;
@@ -371,8 +393,10 @@ export class Registry {
   #version = 1;
   #recipes: readonly Recipe[] | undefined;
   #codeRecipes: readonly CodeRecipe[] | undefined;
+  #names: string[] | undefined;
   #stamp = 0;
   readonly #outDir: string | undefined;
+  readonly #filesDir: string | undefined;
   readonly #runPostGenerate: boolean;
   readonly #options: RegistryOptions;
   #postRunning = false;
@@ -383,6 +407,7 @@ export class Registry {
     this.root = resolve(root);
     if (!existsSync(join(this.root, 'inregister.json'))) throw new Error(`${root} is not a definition folder. It has no inregister.json.`);
     this.#outDir = options.outDir === undefined ? undefined : resolve(options.outDir);
+    this.#filesDir = options.filesDir === undefined ? undefined : resolve(options.filesDir);
     this.#runPostGenerate = options.runPostGenerate === true;
     this.#options = options;
     this.#definition = loadDefinition(this.root);
@@ -395,11 +420,29 @@ export class Registry {
     return [this.root, ...(this.#definition.manifest.registerFrom ?? []).map(folder => resolve(this.root, folder))].reduce((sum, folder) => sum + stamp(folder), 0);
   }
 
+  /**
+   * Writes what the site draws from into the `--out` folder, when there is one. So the folder says what `generate` would,
+   * whoever changed the files: the door, an editor, or a person before the service started. Like `generate`, it does not
+   * wait for the check to pass.
+   */
+  writeOut(): void {
+    if (this.#outDir === undefined || this.#definition.tooDeep !== undefined) return;
+    try {
+      writeGenerated(this.#definition, this.#outDir, this.#filesDir === undefined ? {} : { files: this.#filesDir });
+      // An `--out` folder inside the definition is not a change to it.
+      this.#stamp = this.#stampNow();
+    } catch (problem) {
+      this.#options.log?.(`The generated files could not be written: ${problem instanceof Error ? problem.message : String(problem)}`);
+    }
+  }
+
   /** Reads the files again when something outside the service has changed them, such as an editor or a person. */
   #catchUp(): void {
-    // Something outside changed the files. That is a change too: the version goes up and listeners hear of it, with no
-    // files written by the service.
-    if (this.#stampNow() !== this.#stamp) this.#adopt([]);
+    // Something outside changed the files. That is a change too: the version goes up and listeners hear of it. The
+    // definition's own files are left as they are; only the `--out` folder is brought up to date.
+    if (this.#stampNow() === this.#stamp) return;
+    this.#adopt([]);
+    this.writeOut();
   }
 
   get version(): number {
@@ -507,6 +550,27 @@ export class Registry {
       .map(({ item }) => item);
   }
 
+  /** The icons a search asks for, by meaning or by name, in the set pages draw with by default. Only a short search names one. */
+  findIcons(words: string): string[] {
+    this.#catchUp();
+    const asked = words.toLowerCase().split(/[^a-z0-9-]+/).filter(word => word !== '' && word !== 'icon' && word !== 'icons');
+    if (asked.length === 0 || (asked.length > 2 && !/\bicons?\b/i.test(words))) return [];
+    const set = ownValue(this.#definition.iconSets, this.#definition.baseIconSet);
+    const names = Object.keys(set?.icons ?? {});
+    const found = new Set<string>();
+    for (const word of [...new Set(asked)].slice(0, 8)) {
+      for (const name of iconsMeant(word, names)) if (found.size < 12) found.add(name);
+      if (found.size >= 12) break;
+    }
+    return [...found];
+  }
+
+  /** What a search for a filled drawing of a symbol needs to know: there are few, and a site registers the rest (#375). Empty for any other search. */
+  iconNote(words: string): string {
+    if (!/\b(filled|solid)\b/i.test(words) || this.findIcons(words).length === 0) return '';
+    return 'A filled drawing is an icon of its own, named with -filled. The base set has star-filled and thumbs-down-filled, and no filled set has twins for the rest. Register a small icon set of your own with "style": "fill" and name its icon "<set>:<name>", such as in currenticon on a link.';
+  }
+
   /** The variant sets (0063) whose name, block, purpose or variant names have every word of the search, for `find`. */
   findVariants(words: string): { readonly name: string; readonly block: string; readonly purpose: string; readonly variants: readonly string[] }[] {
     this.#catchUp();
@@ -591,9 +655,25 @@ export class Registry {
    * Checks a change, and writes it when it adds no problem. With `dryRun` nothing is written either way.
    * A change is all or nothing: one part that is refused refuses the whole change.
    */
-  register(given: Change, options: { dryRun?: boolean; who?: string; maintainer?: boolean } = {}): Answer {
+  register(sent_: Change, options: { dryRun?: boolean; who?: string; maintainer?: boolean } = {}): Answer {
     this.#catchUp();
     const before = this.#definition;
+    if (Array.isArray(sent_.recipes) && sent_.recipes.length > MAX_CHANGE_RECIPES) {
+      return { accepted: false, version: this.#version, problems: [refusal(`This change names ${sent_.recipes.length} recipes. The most in one change is ${MAX_CHANGE_RECIPES}.`, '(the change)', 'Send them in parts, one after another.')], written: [] };
+    }
+    // Recipes named in the change become cards first, so every check below is the one a hand-written card gets.
+    const unpacked = unpackRecipes(sent_, {
+      recipes: this.recipes,
+      isCode: name => this.codeRecipe(name) !== undefined,
+      has: name => Object.hasOwn(before.entries, name) || Object.hasOwn(before.variants ?? {}, name),
+      near: name => closestIn(before, name, (this.#names ??= this.recipes.map(recipe => recipe.name))),
+    });
+    if (unpacked.problems.length > 0) return { accepted: false, version: this.#version, problems: unpacked.problems.map(one => refusal(one.message, one.where, one.fix)), written: [] };
+    const answer = this.#write(unpacked.change, before, options);
+    return unpacked.kept.length === 0 ? answer : { ...answer, kept: unpacked.kept };
+  }
+
+  #write(given: Change, before: Definition, options: { dryRun?: boolean; who?: string; maintainer?: boolean }): Answer {
     // First of all, before anything walks the change: one that nests too deep would end the service, or hold it for minutes (IR182).
     const deep = [
       ...(given.cards ?? []).filter(card => nestsPast(card, MOST_NESTED)).map(card => String(card['name'])),
@@ -715,6 +795,7 @@ export class Registry {
         if (problems.length > 0) refused.push(...problems);
         else variantCards.set(name, given);
       }
+      else if (given['kind'] === 'coded') refused.push(refusal(`"${name}" is a coded atom, and code is not sent through the door.`, name, `Write the card to a folder of the definition, such as own/${name}.json with its code in own/${name}/web.ts, and name that folder in "registerFrom" in inregister.json ("registerFrom": ["own"]). This registry reads both at its next call, with no restart; a hosted one reads them when it is deployed. The site then runs generate and calls registerOwnBlocks().`));
       else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page, a composite, a behaviour or a sign-in provider. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
       else cards.set(name, given);
     }
@@ -762,9 +843,10 @@ export class Registry {
     for (const language of change.languages ?? []) {
       if (!/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(language)) refused.push(refusal(`"${language}" is not a language code.`, 'inregister.json', 'Use a code such as "es" or "pt-BR".'));
     }
-    for (const brand of Object.keys(change.brands ?? {})) {
-      if (brand !== 'shared' && !before.manifest.brands.includes(brand)) refused.push(refusal(`"${brand}" is not one of this definition's brands.`, 'inregister.json', `The brands are ${before.manifest.brands.join(', ')}.`));
-    }
+    // A brand the definition does not have is a new one (0007). It is data held to the same check as any brand, so any
+    // writer may add one, as with a language.
+    const newBrands = Object.keys(change.brands ?? {}).filter(brand => brand !== 'shared' && !before.manifest.brands.includes(brand));
+    if (newBrands.length > 0) refused.push(...this.#newBrandProblems(newBrands, change.brands ?? {}, before));
     for (const [brand, settings] of Object.entries(change.brands ?? {})) {
       for (const [setting, value] of Object.entries(settings)) {
         const why = value === null ? undefined : unsafeBrandText(setting, String(value));
@@ -842,6 +924,16 @@ export class Registry {
     if (goneSets.size > 0) candidate = withoutSets(candidate, before, goneSets);
     if (variantCards.size > 0) candidate = { ...candidate, variants: Object.fromEntries(Object.entries(candidate.variants ?? {}).map(([name, set]) => [name, variantCards.has(name) ? { ...set, file: variantFile(name) } : set])) };
     if (languages.length !== before.manifest.languages.length) candidate = { ...candidate, manifest: { ...candidate.manifest, languages } };
+    if (newBrands.length > 0) {
+      // Held as the loader will read it: listed, named, and each optional setting it leaves out filled in.
+      const full = newBrands.map(brand => [brand, fillOptional(candidate.brands[brand] ?? {}, candidate.sharedTokens, before.optionalSettings)] as const);
+      candidate = {
+        ...candidate,
+        manifest: { ...candidate.manifest, brands: [...candidate.manifest.brands, ...newBrands], brandNames: { ...candidate.manifest.brandNames, ...Object.fromEntries(newBrands.map(brand => [brand, brand])) } },
+        brands: { ...candidate.brands, ...Object.fromEntries(full.map(([brand, one]) => [brand, one.tokens])) },
+        filled: { ...candidate.filled, ...Object.fromEntries(full.map(([brand, one]) => [brand, one.filled])) },
+      };
+    }
     if (goneFiles.length > 0) candidate = { ...candidate, assetFiles: Object.fromEntries(Object.entries(candidate.assetFiles).filter(([hash]) => !goneHashes.has(hash))) };
     // A font a brand still draws in would only bring a warning (IR816), so the door refuses its removal itself.
     const drawn = new Set(Object.values([candidate.sharedTokens, ...Object.values(candidate.brands)]).flatMap(tokens => Object.entries(tokens).flatMap(([setting, value]) => (setting.startsWith('--font-') ? [firstFamily(value)] : []))));
@@ -889,6 +981,9 @@ export class Registry {
     ];
     if (added.length > 0) return { accepted: false, version: this.#version, problems: added, written: [] };
     const warnings = after.filter(problem => problem.severity === 'warning' && !old.has(problemKey(problem)));
+    const wrote = [...cards].map(([name, card]) => fileOf(name, card));
+    const left = after.filter(problem => problem.severity === 'error' && wrote.some(file => problem.where.startsWith(file)));
+    const standing = left.length === 0 ? {} : { standing: left };
     // The door cannot see which release a site runs, so it says it once, with the first helper.
     const hasOwn = (definition: Definition): boolean => Object.keys(definition.helpers).some(name => !SHIPPED_HELPERS.includes(name));
     if (hasOwn(candidate) && !hasOwn(before)) warnings.push({ ...refusal('This is the first helper of your own here. A site that follows this registry must run release 0.12.0 or later, or a page that uses one will not draw.', 'helpers.json', 'Move each site to 0.12.0 before a page uses it.'), severity: 'warning' });
@@ -908,9 +1003,10 @@ export class Registry {
       if (file !== undefined) removals.push(file);
     }
     for (const name of goneSets) removals.push(variantFile(name));
-    if (languages.length !== before.manifest.languages.length) {
+    if (languages.length !== before.manifest.languages.length || newBrands.length > 0) {
       const manifest = JSON.parse(readFileSync(join(this.root, 'inregister.json'), 'utf8')) as Record<string, Json>;
-      writes.set('inregister.json', print({ ...manifest, languages }));
+      const { brands, brandNames } = candidate.manifest;
+      writes.set('inregister.json', print({ ...manifest, ...(languages.length === before.manifest.languages.length ? {} : { languages }), ...(newBrands.length === 0 ? {} : { brands, brandNames }) }));
     }
     const split = existsSync(join(this.root, 'words', before.manifest.defaultLanguage)) && !existsSync(join(this.root, 'words', `${before.manifest.defaultLanguage}.json`));
     for (const [language, changed] of Object.entries(change.words ?? {})) {
@@ -971,7 +1067,7 @@ export class Registry {
     }
 
     if (writes.size + removals.length === 0) return { accepted: false, version: this.#version, problems: [refusal('There is nothing in this change to register, so nothing was written.', '(the change)', `Send at least one thing to add, change or take out. A change takes ${Object.keys(CHANGE_PARTS).join(', ')}.`)], written: [] };
-    if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [] };
+    if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [], ...standing };
 
     const adding = { bytes: [...writes.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0), files: [...writes.keys()].filter(path => !existsSync(join(this.root, path))).length };
     const full = this.#options.room?.(adding);
@@ -984,13 +1080,36 @@ export class Registry {
     this.#adopt(written, options.who, true);
     if (this.#outDir !== undefined) {
       try {
-        writeGenerated(this.#definition, this.#outDir);
+        writeGenerated(this.#definition, this.#outDir, this.#filesDir === undefined ? {} : { files: this.#filesDir });
       } catch (problem) {
         warnings.push({ code: 'IR900', severity: 'warning', message: `The change was accepted and written, but the generated files could not be written: ${problem instanceof Error ? problem.message : String(problem)}`, where: this.#outDir });
       }
     }
     this.#postGenerate();
-    return { accepted: true, version: this.#version, problems: warnings, written };
+    return { accepted: true, version: this.#version, problems: warnings, written, ...standing };
+  }
+
+  /** What stops each brand the definition does not have from being added. */
+  #newBrandProblems(names: readonly string[], sent: NonNullable<Change['brands']>, before: Definition): Problem[] {
+    const out: Problem[] = [];
+    const listed = before.manifest.brands;
+    if (listed.length + names.length > MAX_BRANDS) out.push(refusal(`This would make ${listed.length + names.length} brands. The most the door adds up to is ${MAX_BRANDS}.`, 'inregister.json', `Change a brand that is there. The brands are ${listed.join(', ')}.`));
+    const main = before.manifest.defaultBrand;
+    // What the default brand's own file sets. A brand's `--palette-` values are its own, so they are not asked for.
+    const file = join(this.root, 'brands', `${main}.css`);
+    const needed = Object.keys(existsSync(file) ? parseTokens(readFileSync(file, 'utf8')).tokens : {}).filter(setting => !setting.startsWith('--palette-'));
+    for (const name of names) {
+      // "constructor" reads as a name, and every object already has one.
+      if (!SET_NAME.test(name) || name.length > MAX_BRAND_NAME || name in {}) {
+        out.push(refusal(`"${name}" cannot be the name of a brand.`, '(the change): brands', `Use lowercase letters, digits and hyphens, at most ${MAX_BRAND_NAME} of them, such as "draft-dark".`));
+        continue;
+      }
+      const given = ownValue(sent, name) ?? {};
+      const missing = needed.filter(setting => typeof ownValue(given, setting) !== 'string');
+      if (missing.length > 0) out.push(refusal(`"${name}" is not one of this definition's brands. To add it, send every setting the default brand "${main}" sets. Missing: ${missing.join(', ')}.`, `brands.${name}`, `The brands are ${listed.join(', ')}. To add "${name}", send all of them with its own values, in one change.`));
+      else if (existsSync(join(this.root, 'brands', `${name}.css`))) out.push(refusal(`brands/${name}.css is there already, and inregister.json does not list it, so it is not written over.`, `brands/${name}.css`, 'List it in inregister.json, or give the new brand another name.'));
+    }
+    return out;
   }
 
   /**

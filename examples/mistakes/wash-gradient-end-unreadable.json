@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool drew a sign-in panel as a wash from the brand's blue to a pale blue by eye, so the white words fade out towards the far end.",
+  "brands": {
+    "a": {
+      "--wash-action-end": "#C5CEE6"
+    }
+  }
+}

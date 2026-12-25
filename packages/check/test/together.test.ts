@@ -49,6 +49,10 @@ describe('IR136: settings that go together on one use', () => {
     expect(codes(checkPage([button({ icon: 'next', iconplace: 'end' })]))).toEqual([]);
   });
 
+  test('a wash for a count needs a count (issue 375)', () => {
+    expect(codes(checkPage([button({ badgetone: 'danger' })]))).toEqual(['IR136']);
+  });
+
   test('two settings that fight are refused', () => {
     const problems = checkPage([outside({ look: 'button', cardhover: 'action' })]);
     expect(codes(problems)).toEqual(['IR136']);
@@ -205,6 +209,10 @@ describe('a step per screen (0040)', () => {
   });
 
   test('a setting a card does not take per screen still takes one step only', () => {
-    expect(on([{ use: 'stack', props: { gap: '2 lg:4' }, slots: { items: [DIV] } }])).toEqual(['IR125']);
+    expect(on([{ use: 'card', props: { gap: '2 lg:4' }, slots: { body: [DIV] } }])).toEqual(['IR125']);
+  });
+
+  test('the gap of a stack, a row and columns takes a step per screen', () => {
+    for (const use of ['stack', 'row', 'columns']) expect(on([{ use, props: { gap: '2 lg:4' }, slots: { items: [DIV] } }])).toEqual([]);
   });
 });

@@ -748,6 +748,14 @@
       "centre": "Centre",
       "end": "End"
     },
+    "sideBar": {
+      "code": "stack, region",
+      "body": "A dark side bar of links on a light page. The current page has a fill, a mark and heavier words, each a brand setting of its own. A quieter link has the muted tone.",
+      "nav": "Sections, on a dark side bar",
+      "first": "Blocks",
+      "second": "How it works",
+      "third": "Starting from a scan"
+    },
     "navDisclosure": {
       "code": "nav-disclosure",
       "body": "A button in a navigation that shows a panel of links. The links stay links in a list, with no menu roles. Escape or a press outside closes it and puts focus back on the button. It is made from the button, card and list atoms.",

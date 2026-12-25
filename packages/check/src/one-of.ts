@@ -112,7 +112,7 @@ function pictureLink(definition: Definition, card: Card, node: CompositionNode, 
   const held = childLists(node).flatMap(([, children]) => children);
   const image = held.length === 1 && held[0]?.use === 'image' ? held[0] : undefined;
   if (held.length > 0 && image === undefined) {
-    out.push(error('IR219', `An "outside-link" in "${card.name}" holds ${held.length === 1 ? `a "${held[0]?.use ?? 'node'}"` : `${held.length} nodes`} in its picture slot, which takes one "image".`, where, 'Put one "image" in the outside-link, the picture that is the link. Words go in its label.'));
+    out.push(error('IR219', `An "outside-link" in "${card.name}" holds ${held.length === 1 ? `a "${held[0]?.use ?? 'node'}"` : `${held.length} nodes`} in its picture slot, which takes one "image".`, where, held[0]?.use === 'icon' ? 'For an icon as the whole link, write "icon" and "show": "icon-only" on the outside-link, and take the picture out.' : 'Put one "image" in the outside-link, the picture that is the link. Words go in its label.'));
   }
   if (held.length > 0 && node.props?.['show'] === 'icon-only') {
     out.push(error('IR219', `An "outside-link" in "${card.name}" holds a picture and is set to show only its icon.`, `${where}.props.show`, 'Take "show" off: the picture is what is seen, so there are no words to hide.'));

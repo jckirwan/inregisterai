@@ -6,7 +6,7 @@ import { IrInputField } from './field.ts';
  * Event: `change` with `{ value }` as a number. It is a real range input, so the arrow keys move it.
  */
 export class IrSlider extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'tap', 'maxwidth'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'disabled', 'reason', 'tap', 'maxwidth'] as const;
 
   declare field: string;
   declare name: string;
@@ -16,7 +16,7 @@ export class IrSlider extends IrInputField {
   declare step: string;
 
   protected override readonly type = 'range';
-  protected override readonly look = 'ir:ir-slider ir:min-h-ir-tap ir:w-full ir:min-w-0';
+  protected override readonly drawnAs = 'ir:ir-slider ir:min-h-ir-tap ir:w-full ir:min-w-0';
   protected override readonly passed = ['min', 'max', 'step'] as const;
 
   #bound: HTMLInputElement | undefined;

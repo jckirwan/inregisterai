@@ -2,8 +2,8 @@
   "name": "checkbox",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One yes or no.",
-  "aliases": ["tickbox"],
+  "purpose": "One yes or no. With tone its ticked box is filled in that colour.",
+  "aliases": ["tickbox", "settings-row-tick"],
   "targets": { "web": "../../packages/web/src/blocks/checkbox.ts" },
   "control": "input",
   "props": {
@@ -24,6 +24,7 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
+    "tone?": "scale:tone",
     "size?": "scale:size",
     "weight?": "scale:weight",
     "leading?": "scale:leading",
@@ -32,6 +33,15 @@
     "drawn?": {
       "type": "boolean",
       "description": "Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's."
+    },
+    "controlplace?": {
+      "enum": ["start", "end"],
+      "description": "Where the control sits. With end the label comes first and the control is at the end of the whole line, as in a list of settings. A field-hint with the same \"for\", placed after it, is the line of help under the label. The default is start."
+    },
+    "icon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "An icon before the words of the label, by name from the brand's icon set, such as a phone beside \"Text message\". It is hidden from a screen reader, which reads the words."
     },
     "labelunseen?": {
       "type": "boolean",

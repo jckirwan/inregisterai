@@ -331,5 +331,75 @@
         "gives": "Sin dato"
       }
     ]
+  },
+  "date": {
+    "purpose": "A day or a moment written short, with its year: \"25 Dec 2026\". For a time of day use time, and for \"2 hours ago\" use relative-time.",
+    "kind": "date",
+    "cases": [
+      {
+        "value": "2026-12-25",
+        "language": "en-GB",
+        "gives": "25 Dec 2026"
+      },
+      {
+        "value": "2026-12-25",
+        "language": "en",
+        "gives": "Dec 25, 2026"
+      },
+      {
+        "value": "2026-12-25T15:40:00",
+        "language": "fr",
+        "gives": "25 déc. 2026"
+      },
+      {
+        "value": null,
+        "language": "es",
+        "gives": "Sin dato"
+      }
+    ]
+  },
+  "day-month": {
+    "purpose": "A day and its month, short, with no year: \"Dec 25\".",
+    "kind": "date",
+    "shows": "day-month",
+    "cases": [
+      {
+        "value": "2026-12-25",
+        "language": "en",
+        "gives": "Dec 25"
+      },
+      {
+        "value": "2026-12-25",
+        "language": "en-NZ",
+        "gives": "25 Dec"
+      },
+      {
+        "value": "not a date",
+        "language": "en",
+        "gives": "Not known"
+      }
+    ]
+  },
+  "time": {
+    "purpose": "The time of day of a moment: \"3:40 PM\". A day with no time has none.",
+    "kind": "date",
+    "shows": "time",
+    "cases": [
+      {
+        "value": "2026-12-25T15:40:00",
+        "language": "en",
+        "gives": "3:40 PM"
+      },
+      {
+        "value": "2026-12-25T15:40:00",
+        "language": "fr",
+        "gives": "15:40"
+      },
+      {
+        "value": "2026-12-25",
+        "language": "en",
+        "gives": "Not known"
+      }
+    ]
   }
 }

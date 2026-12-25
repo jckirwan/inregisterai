@@ -24,6 +24,8 @@ It needs the Playwright browser installed once: `bunx playwright install chromiu
 
 With no section, it builds once and then runs the sections in groups side by side (`tools/a11y/groups.ts`), each group with its own server and browser. At most about half the CPU cores run at once; set `SHARD_JOBS` or `--jobs N` to change that, lower on a busy machine, since a starved browser makes the gate flaky. Each group's output goes to `tools/a11y/out/a11y-<group>.log` and its reports to `tools/a11y/out/<group>/`, and the summary names any group that failed. `--group name` runs one group (CI runs each on a machine of its own), and `--serial` runs every section in one browser, one after another.
 
+While you add a brand setting, `A11Y_LIVE_ONLY=--one,--two bun run a11y --group live-a` tries those settings alone, in seconds. The `live` section fails a setting the atoms page reads but does not show, so a new setting may need an example there. CI tries them all.
+
 `--skip-build` reuses the last build in `apps/react-demo/dist`. Reports are written as JSON to `tools/a11y/out/`, which git ignores.
 
 The sections:

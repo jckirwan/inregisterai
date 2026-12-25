@@ -44,11 +44,11 @@ describe('a row centres and spreads its items, and lines them up (#127)', () => 
 
 describe('columns split at the screen size they name, and take a frame and space per screen (#127)', () => {
   test('left alone, proportions still split at md', () => {
-    expect(seen.layout['columnsDefaultSplit']).toContain('ir:md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]');
+    expect(seen.layout['columnsDefaultSplit']).toContain('ir:md:grid-cols-(--ir-split)');
   });
 
   test('split lg moves the split and the sticky column to lg', () => {
-    expect(seen.layout['columnsLg']).toContain('ir:lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]');
+    expect(seen.layout['columnsLg']).toContain('ir:lg:grid-cols-(--ir-split)');
     expect(seen.layout['columnsLg']).toContain('ir:lg:*:first:sticky');
     expect((seen.layout['columnsLg'] ?? []).filter(one => one.startsWith('md:'))).toEqual([]);
   });

@@ -99,6 +99,10 @@
     "purpose": "How long a toast stays before it goes by itself, while no pointer is over it and no focus is in it. A time such as 6s. It may not be under 5s, the product's least (IR524), so a person has time to read it.",
     "default": "6s"
   },
+  "--icon-frame-size": {
+    "purpose": "How wide and tall the frame of a framed icon is (icon with framed). The default is 3rem.",
+    "default": "3rem"
+  },
   "--icon-set": {
     "purpose": "The icon set the brand draws every icon from, by the set's registered name, such as material. lucide, the base set, is used when a brand does not pick one.",
     "default": "lucide"
@@ -484,8 +488,12 @@
     "default": "initial"
   },
   "--reason-place": {
-    "purpose": "Where a disabled button or toggle button says why: below it (below, the default), or beside it where the line has room, and below it otherwise (beside). A button with its reason beside it is as wide as its words.",
+    "purpose": "Where a disabled button, tick, switch or typed field says why: below it (below, the default), or beside it where the line has room, and below it otherwise (beside). A button with its reason beside it is as wide as its words.",
     "default": "below"
+  },
+  "--required-mark": {
+    "purpose": "What marks the label of a required field: nothing (none, the default), an asterisk in the label's own colour (asterisk) or in the danger colour (asterisk-danger). A screen reader does not read it: the field itself is heard as required.",
+    "default": "none"
   },
   "--term-width": {
     "purpose": "How wide the names column of a list of terms is on a wide container, such as 12rem. The definitions take the rest.",
@@ -516,8 +524,12 @@
     "default": "18rem"
   },
   "--sidebar-width": {
-    "purpose": "The widest a sidebar of links is when it is open, such as 16rem.",
+    "purpose": "The widest a sidebar of links is when it is open, such as 16rem. It is also the width of the side column of columns with proportions side:rest.",
     "default": "16rem"
+  },
+  "--side-item-room": {
+    "purpose": "The room at the start and end inside a link and a group heading of a navigation down the side of a page (a region with look side), where its icon and words start. The default is step 2 of the space scale.",
+    "default": "var(--space-2)"
   },
   "--button-hover-surface": {
     "purpose": "The fill of a primary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
@@ -803,6 +815,54 @@
     "purpose": "The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are the page's surface colour, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour.",
     "default": "var(--inverse-panel)"
   },
+  "--inverse-button-surface": {
+    "purpose": "The fill of a primary button on the inverse surface, such as a dark side bar that keeps the action colour. The default is the page's surface colour.",
+    "default": "var(--color-surface)"
+  },
+  "--inverse-button-text": {
+    "purpose": "The words of a primary button on the inverse surface. They must reach 4.5 on --inverse-button-surface. The default is --inverse-panel.",
+    "default": "var(--inverse-panel)"
+  },
+  "--inverse-quiet-surface": {
+    "purpose": "The fill of a quiet button on the inverse surface, such as transparent. The default is the quiet button's own fill.",
+    "default": "var(--button-quiet-surface)"
+  },
+  "--inverse-quiet-text": {
+    "purpose": "The words of a quiet button on the inverse surface. With a transparent fill they are read on the panel. The default is the quiet button's own words.",
+    "default": "var(--button-quiet-text)"
+  },
+  "--inverse-quiet-hover-surface": {
+    "purpose": "The fill of a quiet button on the inverse surface under a pointer and while pressed. The default is the quiet button's own.",
+    "default": "var(--button-quiet-hover-surface)"
+  },
+  "--inverse-quiet-hover-text": {
+    "purpose": "The words of a quiet button on the inverse surface under a pointer and while pressed. The default is the quiet button's own.",
+    "default": "var(--button-quiet-hover-text)"
+  },
+  "--nav-current-surface": {
+    "purpose": "The fill of the current item of a navigation down a side. Left unset, the highlight surface.",
+    "default": "initial"
+  },
+  "--nav-current-text": {
+    "purpose": "The words of the current item of a navigation down a side. Left unset, the words' colour.",
+    "default": "initial"
+  },
+  "--nav-current-weight": {
+    "purpose": "The weight of the words of the current item of a navigation down a side. The default is 600, semibold. A brand that sets 400 marks it by its fill and its bar alone.",
+    "default": "600"
+  },
+  "--nav-current-mark": {
+    "purpose": "The mark down the start edge of the current item of a navigation down a side. Left unset, the action colour.",
+    "default": "initial"
+  },
+  "--inverse-muted": {
+    "purpose": "Muted words on the inverse surface, such as a quiet link in a dark side bar (tone muted). Left unset, the words' colour there, the page's surface colour. At least 4.5 on the panel and on a card inside it.",
+    "default": "initial"
+  },
+  "--inverse-nav-current-surface": {
+    "purpose": "The fill of the current item of a navigation on the inverse surface. Left unset, the panel, so the mark and the weight say it.",
+    "default": "initial"
+  },
   "--inverse-line": {
     "purpose": "The colour of edges and rules between parts inside an inverse panel, such as a card's edge. The default is the page's muted colour.",
     "default": "var(--color-muted)"
@@ -838,6 +898,34 @@
   "--wash-action-text": {
     "purpose": "The words on the action wash, and every other colour a stack filled with it draws with. At least 4.5 against --wash-action. The default is the surface colour.",
     "default": "var(--color-surface)"
+  },
+  "--field-filled-surface": {
+    "purpose": "The fill of a field with the filled look (its look setting). A field's floors hold on it where a page draws one. The default is a light tint of the words colour over the page.",
+    "default": "color-mix(in srgb, var(--color-text) 3%, var(--color-surface))"
+  },
+  "--wash-action-end": {
+    "purpose": "A second colour for the action wash, which then runs from --wash-action to it. The product writes the gradient. Both colours are solid, and every floor on the wash holds at both ends and between them. Left unset, the wash is one colour.",
+    "default": "initial"
+  },
+  "--wash-action-direction": {
+    "purpose": "Which way the action wash runs to --wash-action-end: to bottom (the default), to right, to bottom right or to bottom left.",
+    "default": "to bottom"
+  },
+  "--wash-scrim-color": {
+    "purpose": "The colour of the scrim, the layer between a picture and the words over it. Solid. What a scrim holds that has a surface of its own, such as a field or a filled button's words, takes it. The default is black.",
+    "default": "#000000"
+  },
+  "--wash-scrim-strength": {
+    "purpose": "How much of --wash-scrim-color the scrim lays over its picture, from 0% to 100%. The check measures the words over a pure white and a pure black picture, so too little is refused. The default is 65%.",
+    "default": "65%"
+  },
+  "--wash-scrim": {
+    "purpose": "The fill of the scrim wash, over a picture. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strength. Words on it use --wash-scrim-text, at least 4.5 over any picture.",
+    "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)"
+  },
+  "--wash-scrim-text": {
+    "purpose": "The words on the scrim, and every other colour a stack filled with it draws with. Solid. At least 4.5 over any picture. The default is white.",
+    "default": "#ffffff"
   },
   "--edge-none": {
     "purpose": "The edge colour for the none step of the edge scale. No edge.",
@@ -902,6 +990,10 @@
   "--slider-thumb-hover": {
     "purpose": "The fill of a slider's thumb under a pointer. The default is the highlight surface.",
     "default": "var(--highlight-surface)"
+  },
+  "--tip-width-max": {
+    "purpose": "How wide a tooltip's note may grow before its words wrap, such as 32rem. It always keeps a margin from the screen edges. The default is --overlay-width-max.",
+    "default": "var(--overlay-width-max)"
   },
   "--tip-size": {
     "purpose": "The size of the words in a tooltip's note. It may not be under 12px (record 0030) unless the site allows small words (0082). The default is the body size.",
@@ -1015,9 +1107,21 @@
     "purpose": "How thick the edge of an avatar is, drawn in the edge colour a use picks (outline). The default is 0px, no edge. A faint edge is a mark, not the only cue: the initials or the picture say what it is.",
     "default": "0px"
   },
+  "--table-cell-padding-block": {
+    "purpose": "The room above and below the words in a table's cell. The default is the second space step. Set it here, not with paddingblock on the table, when the column headers should keep the room of --table-head-padding-block. A table given padding or paddingblock takes that instead.",
+    "default": "var(--space-2)"
+  },
+  "--table-head-line-width": {
+    "purpose": "How thick the line under a table's column heads is, in a plain table and in a grid. The default is the brand's tier edge width. Its colour is --table-head-line.",
+    "default": "var(--tier-border-width)"
+  },
   "--table-head-height": {
     "purpose": "The least height of a table's column headers, with their rule. The default is 0px, as tall as the words and the room round them. The words sit in the middle of it.",
     "default": "0px"
+  },
+  "--table-head-padding-block": {
+    "purpose": "The room above and below the words or the control in a table's column header. The default is the second space step, as a cell has. A brand whose head holds a button and is still short sets 0px here and its height in --table-head-height. A table given padding or paddingblock takes that instead, and a grid takes --grid-head-height.",
+    "default": "var(--space-2)"
   },
   "--table-leading": {
     "purpose": "The line height of the words in a table's cells, a plain number such as 1.43 (IR516). The default is the brand's normal line height.",
@@ -1090,6 +1194,14 @@
   "--disclosure-icon-tone": {
     "purpose": "The colour of a disclosure's arrow. The default is currentColor, so the arrow follows the words, in a band of its own colours too. A brand that sets a colour keeps it visible (3) on the page and on its section's surface, as the arrow is a shape; the check cannot measure currentColor, so it holds no floor for the default.",
     "default": "currentColor"
+  },
+  "--disclosure-arrow-turn": {
+    "purpose": "How far a disclosure's arrow, drawn pointing down, is turned while it is closed. -90deg points it to the reading end, and it is mirrored right to left. The default is 0deg.",
+    "default": "0deg"
+  },
+  "--disclosure-arrow-open-turn": {
+    "purpose": "How far a disclosure's arrow is turned while it is open. 0deg points it down. The default is 180deg, up.",
+    "default": "180deg"
   },
   "--disclosure-arrow-align": {
     "purpose": "Where the arrow sits across the summary: center for the middle, or flex-start for level with the first line. The default is center.",
@@ -1390,5 +1502,41 @@
   "--slider-thumb-ring-width": {
     "purpose": "How thick the ring round a slider's thumb is, inside the thumb, so the thumb keeps its size. It is never drawn under 1px. The default is the brand's tier edge width.",
     "default": "var(--tier-border-width)"
+  },
+  "--radius-button": {
+    "purpose": "The corner radius of a button and a toggle button, apart from fields and cards, such as 9999px for pill buttons beside square fields. Left unset, a button takes --radius-control.",
+    "default": "initial"
+  },
+  "--tab-selected-surface": {
+    "purpose": "The fill behind the chosen tab, in every look of tabs, such as a near-black one with --tab-selected-text set light. The highlight surface keeps the menu rows and the links. Left unset, a pill is filled with --highlight-surface, a tab in a track with the page's surface, and an underlined tab has no fill. The words of the chosen tab must reach 4.5 on it, and its focus ring is drawn in their colour.",
+    "default": "initial"
+  },
+  "--table-head-surface": {
+    "purpose": "The fill of a table's column headers. Words, quieter words and links must reach 4.5 on it. Left unset, the headers have no fill of their own.",
+    "default": "initial"
+  },
+  "--card-line": {
+    "purpose": "The colour of a card's edge at rest, apart from the other lines. transparent draws none and keeps the card's size, so a card that reacts can show its edge only under a pointer (--card-hover-line). Left unset, it is the line colour of the place the card is in. The top edge has --card-top-color.",
+    "default": "initial"
+  },
+  "--card-hover-surface": {
+    "purpose": "The fill of a card that reacts (react: lift), such as a card that is a link, while it is hovered or something in it has focus. Words, quieter words and links must reach 4.5 on it. Left unset, the card keeps its fill.",
+    "default": "initial"
+  },
+  "--wash-success": {
+    "purpose": "The fill of the success wash, a pale tint of the success colour for a status label. Words on it use --wash-success-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-success) 12%, var(--color-surface))"
+  },
+  "--wash-success-text": {
+    "purpose": "The words on the success wash. At least 4.5 against --wash-success.",
+    "default": "color-mix(in srgb, var(--color-success) 70%, var(--color-text))"
+  },
+  "--wash-warning": {
+    "purpose": "The fill of the warning wash, a pale tint of the warning colour for a status label. Words on it use --wash-warning-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))"
+  },
+  "--wash-warning-text": {
+    "purpose": "The words on the warning wash. At least 4.5 against --wash-warning.",
+    "default": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))"
   }
 }

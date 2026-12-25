@@ -28,12 +28,13 @@ const OVERHANG: Readonly<Record<string, string>> = {
  * spot their slot names. Blocks drawn later are on top. Reading order is the order the blocks were given. With `hug` it is as wide as what it holds, and with `width` as wide as a step of the media scale, never wider than its place; with `inset`, every block but the fill stands back from the edge by that step.
  */
 export class IrLayer extends IrBlock {
-  static readonly observedAttributes = ['hug', 'width', 'inset', 'overhang'] as const;
+  static readonly observedAttributes = ['hug', 'width', 'inset', 'overhang', 'stretch'] as const;
 
   declare hug: string;
   declare inset: string;
   declare width: string;
   declare overhang: string;
+  declare stretch: string;
 
   #watch: MutationObserver | undefined;
 
@@ -52,7 +53,11 @@ export class IrLayer extends IrBlock {
     for (const child of [...this.children]) {
       if (!(child instanceof HTMLElement)) continue;
       const slot = child.dataset['irSlot'] ?? '';
-      const classes = `${PLACES[slot] ?? PLACES['fill'] ?? ''} ${this.flag('overhang') ? (OVERHANG[slot] ?? '') : ''}`.trim().split(' ');
+      const across = this.flag('stretch') && (slot === 'top' || slot === 'bottom');
+      const placed = PLACES[slot] ?? PLACES['fill'] ?? '';
+      // A picture asked to cover, with no shape of its own, is as tall as the layer when something beside it is taller.
+      const covers = placed === PLACES['fill'] && child.matches('ir-image[fit=cover]:not([ratio],[maxheight])');
+      const classes = `${across ? placed.replace('justify-self-center', 'justify-self-stretch') : placed} ${covers ? 'ir:ir-fill-children' : ''} ${this.flag('overhang') ? (OVERHANG[slot] ?? '') : ''}`.replace(/\s+/g, ' ').trim().split(' ');
       const earlier = (child.dataset['irPlace'] ?? '').split(' ').filter(one => one !== '');
       if (earlier.join(' ') === classes.join(' ')) continue;
       child.classList.remove(...earlier);

@@ -396,8 +396,17 @@ export function tailwindPreset(webSource: string): string {
  * a page made of parts loads it once, so it is held to a budget rather than left to grow. It is measured as shipped, minified.
  * Raise it on purpose, in review. It went from 200 to 216 KiB when each class rule began to name the atoms' mark (issue 364):
  * about 42 KB of one repeated phrase, which is about 1 KB more to download once compressed.
+ * To 217 KiB for the room on a page (issue 375): under 1 KB of rules, where 337 bytes were left.
+ * To 218 KiB for showing a node at some screen widths only (0100): ten rules, about 1.2 KB.
+ * To 229 KiB for what five rebuilt apps could not say (issue 375): a look of its own for the chosen tab, a table's head, a link
+ * card and a button's corner, places by screen width (0102), things inside a field's box, labels inside a select, and dashes.
+ * About 10 KB of rules, each with the same repeated phrase, which is about 1 KB more to download once compressed.
+ * To 231 KiB for choices an app could not draw (issue 375): a radio drawn as a card, a control at the end of its line, and a
+ * side column of the sidebar width. About 2 KB of rules, where about 1 KB was left.
+ * To 233 KiB for a label on the edge of a see-through field, which needs to know what is behind it (issue 375): about 0.8 KB of
+ * rules, where 301 bytes were left.
  */
-export const STYLESHEET_BUDGET = 216 * 1024;
+export const STYLESHEET_BUDGET = 233 * 1024;
 
 /**
  * What stops a atoms stylesheet from shipping (record 0051): an `@import` (the sheet is one file, parsed once per page, and a

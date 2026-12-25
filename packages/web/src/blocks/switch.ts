@@ -2,7 +2,7 @@ import { reflect } from './base.ts';
 import { IrTick } from './tick.ts';
 
 /**
- * `ir-switch`: something that is on or off, and takes effect at once. Props: `name`, `checked`, `field`. Text slot: `label` (required).
+ * `ir-switch`: something that is on or off, and takes effect at once. Props: `name`, `checked`, `field`, `labelunseen`. Text slot: `label` (required).
  * Event: `change` with `{ value }`, which is true when it is now on.
  *
  * It is a real checkbox with the role of a switch, so a screen reader says on or off. On is shown by where the knob sits as well as by colour.
@@ -10,7 +10,7 @@ import { IrTick } from './tick.ts';
  * Enter never submits a form from a switch (a switch drawn as a button does not either), and a held or composing Enter does nothing.
  */
 export class IrSwitch extends IrTick {
-  static readonly observedAttributes = ['label', 'name', 'checked', 'field', 'disabled', 'reason', 'tap', 'size', 'weight', 'leading', 'tracking', 'gap', 'track'] as const;
+  static readonly observedAttributes = ['label', 'name', 'checked', 'field', 'disabled', 'reason', 'tap', 'size', 'weight', 'leading', 'tracking', 'gap', 'track', 'labelunseen', 'controlplace', 'icon', 'tone'] as const;
 
   declare label: string;
   declare name: string;
@@ -18,7 +18,7 @@ export class IrSwitch extends IrTick {
   declare field: string;
 
   protected override readonly type = 'checkbox';
-  protected override readonly look = 'ir:ir-focus ir:ir-switch';
+  protected override readonly drawnAs = 'ir:ir-focus ir:ir-switch';
 
   readonly #keyed = new WeakSet<HTMLInputElement>();
 

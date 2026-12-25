@@ -2,14 +2,23 @@
   "name": "card",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A framed surface that holds other blocks, named as a group when it has a label. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus.",
-  "aliases": ["panel", "surface", "tile"],
+  "purpose": "A framed surface that holds other blocks, named as a group when it has a label. A row of a list pressed as a whole, such as a chat with an avatar, two lines and a time, is a card holding those blocks and a link or a button set to cover. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.",
+  "aliases": [
+    "panel",
+    "surface",
+    "tile",
+    "clickable-row",
+    "pressable-row",
+    "list-item",
+    "chat-list-item",
+    "clickable-card"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/card.ts" },
   "control": "self",
   "props": {
     "emphasis?": {
       "enum": ["normal", "picked", "plain", "dashed", "overlay", "menu", "tip", "bare", "raised"],
-      "description": "How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as the brand's --popover-width and no wider than its --overlay-width-max, for a panel that opens over the page. Menu is the same edge and surface for a menu's list: as wide as its longest row, never under the brand's --menu-width-min. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. Bare has no frame, surface or room of its own, for a card that only names what it holds, such as rows that are loading. Raised is the raised surface with no edge, shadow or corners, such as a bar across the top of a page. With padding 0 a card clips what it holds to its corners, except a bare one with no shadow and no react. The default is normal."
+      "description": "How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as the brand's --popover-width and no wider than its --overlay-width-max, for a panel that opens over the page. Menu is the same edge and surface for a menu's list: as wide as its longest row, never under the brand's --menu-width-min. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. A tip wraps at the brand's --tip-width-max. Bare has no frame, surface or room of its own, for a card that only names what it holds, such as rows that are loading. Raised is the raised surface with no edge, shadow or corners, such as a bar across the top of a page. With padding 0 a card clips what it holds to its corners, except a bare one with no shadow and no react. The default is normal."
     },
     "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." },
     "react?": {
@@ -29,9 +38,11 @@
       "description": "What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as \"Loading books\"; it needs a name. Left out, a named card is a group."
     },
     "gap?": "scale:space",
-    "padding?": "scale:space",
-    "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space",
+    "padding?": "scale:space per screen",
+    "paddinginline?": "scale:space per screen",
+    "paddingblock?": "scale:space per screen",
+    "paddingstart?": "scale:space",
+    "paddingend?": "scale:space",
     "maxwidth?": "scale:maxwidth",
     "shadow?": "scale:shadow"
   },

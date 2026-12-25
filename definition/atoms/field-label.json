@@ -8,6 +8,10 @@
   "control": "label",
   "props": {
     "for": { "type": "string", "format": "field", "description": "The \"field\" setting of the field this belongs to." },
+    "required?": {
+      "type": "boolean",
+      "description": "The field it names must be filled in, so the brand's required mark is drawn after the words (--required-mark). Set it with required on the field: the field is what a screen reader hears it from."
+    },
     "size?": "scale:size",
     "weight?": "scale:weight",
     "face?": "scale:face",

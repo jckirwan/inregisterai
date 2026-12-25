@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, deviceFont, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, childLists, findIcon, iconUses, ownValue, resolveToken, splitIconName } from '@inregister/definition';
-import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, PageCard } from '@inregister/definition';
+import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, deviceFont, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, childLists, findIcon, iconUses, iconsMeant, ownValue, resolveToken, splitIconName } from '@inregister/definition';
+import type { IconNode, BlockCard, CompositionNode, Definition, FontAsset, IconSet, PageCard } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
+
+/** The icons a refusal names: by what was meant first ("edit" is a pencil), then by spelling. */
+const nearIcons = (name: string, names: readonly string[]): string[] => [...new Set([...iconsMeant(name, names, 3), ...closestNames(name, names)])].slice(0, 4);
 
 /**
  * Assets: icon sets, and the icon names that pages ask for.
@@ -32,7 +35,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 export const ICON_ELEMENTS: readonly string[] = ['path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse', 'g'];
 
 /** The only attributes an icon may use. `fill` is allowed too, but only as `currentColor`. */
-export const ICON_ATTRIBUTES: readonly string[] = ['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points', 'width', 'height', 'transform', 'fill'];
+export const ICON_ATTRIBUTES: readonly string[] = ['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points', 'width', 'height', 'transform', 'fill', 'opacity'];
+
+/**
+ * The faintest a part of a two-tone icon may be (0109). At least one part is drawn at full strength, in the colour of the words,
+ * so the symbol keeps their contrast.
+ */
+const FAINTEST_PART = 0.2;
+const STRENGTH = /^(0?\.\d+|1(\.0+)?)$/;
 
 const VALUE = /^[0-9a-zA-Z.,\s\-+()]*$/;
 
@@ -43,6 +53,8 @@ export function checkAssets(definition: Definition): Problem[] {
   const readable: Record<string, IconSet> = {};
   for (const [key, set] of Object.entries(definition.iconSets)) if (checkSetHeader(definition, key, set, out)) readable[key] = set;
   const setNames = Object.keys(definition.iconSets);
+  // Registered, and already refused by name: nothing below says it is missing or lacks an icon.
+  const unreadable = new Set(setNames.filter(name => !Object.hasOwn(readable, name)));
   for (const set of Object.values(readable)) {
     checkSet(set, out);
     checkAliases(set, out);
@@ -51,10 +63,11 @@ export function checkAssets(definition: Definition): Problem[] {
   const brandSets = new Map<string, string>();
   for (const id of Object.keys(definition.brands)) {
     const name = brandIconSet(definition, id);
+    if (unreadable.has(name)) continue;
     brandSets.set(id, name);
-    checkBrand(definition, id, name, setNames, out);
+    checkBrand(definition, id, name, setNames.filter(one => !unreadable.has(one)), out);
   }
-  checkUses(definition, brandSets, out);
+  checkUses(definition, brandSets, unreadable, out);
   checkPressed(definition, brandSets, out);
   return out;
 }
@@ -73,7 +86,28 @@ function elementProblem(node: unknown): string | undefined {
   for (const [name, value] of Object.entries(attrs)) {
     if (!ICON_ATTRIBUTES.includes(name)) return `uses the attribute "${name}"`;
     if (typeof value !== 'string') return `gives "${name}" a value that is not text`;
+    if (name === 'opacity') {
+      if (!STRENGTH.test(value) || Number(value) < FAINTEST_PART) return `gives "opacity" the value "${value}", which is not a number from ${FAINTEST_PART} to 1,`;
+      continue;
+    }
     if (name === 'fill' ? value !== 'currentColor' : !VALUE.test(value) || /url/i.test(value)) return `gives "${name}" the value "${value}"`;
+  }
+  return undefined;
+}
+
+/** Whether an icon has faint parts and none at full strength. Each part was read by `elementProblem` first. */
+function allFaint(nodes: readonly unknown[]): boolean {
+  const parts = (nodes as readonly IconNode[]).filter(([tag]) => tag !== 'g');
+  return parts.some(([, attrs]) => 'opacity' in attrs) && !parts.some(([, attrs]) => Number(attrs['opacity'] ?? 1) === 1);
+}
+
+/** What keeps one icon from being read as drawing elements, or undefined when it can be. */
+function iconShapeFault(nodes: unknown): string | undefined {
+  if (!Array.isArray(nodes)) return 'is not a list of drawing elements';
+  for (const node of nodes as readonly unknown[]) {
+    if (!Array.isArray(node) || node.length !== 2 || typeof node[0] !== 'string' || !isRecord(node[1])) return 'has a drawing element that is not a tag and its attributes';
+    const other = Object.entries(node[1]).find(([, value]) => typeof value !== 'string');
+    if (other !== undefined) return `gives "${other[0]}" a value that is not text`;
   }
   return undefined;
 }
@@ -91,8 +125,8 @@ function shapeProblems(set: unknown): string[] {
   if (!isRecord(icons)) found.push('has "icons" that is not an object of icons');
   else {
     for (const [name, nodes] of Object.entries(icons)) {
-      const ok = Array.isArray(nodes) && nodes.every(node => Array.isArray(node) && node.length === 2 && typeof node[0] === 'string' && isRecord(node[1]) && Object.values(node[1]).every(value => typeof value === 'string'));
-      if (!ok) found.push(`has an icon "${name}" that is not a list of [tag, attributes] with text values`);
+      const fault = iconShapeFault(nodes);
+      if (fault !== undefined) found.push(`has an icon "${name}" that ${fault}`);
     }
   }
   const aliases = set['aliases'];
@@ -119,7 +153,8 @@ function checkSetHeader(definition: Definition, key: string, set: IconSet, out: 
   const shape = shapeProblems(set);
   if (shape.length > 0) {
     const more = shape.length > 1 ? ` It has ${shape.length - 1} more shape problem${shape.length > 2 ? 's' : ''}.` : '';
-    out.push(error('IR809', `The icon set "${name}" ${shape[0]}.${more}`, file, 'An icon set has "kind": "icon-set", a "style" of "line" or "fill", a "viewBox" of four numbers, a "licence", "icons" as lists of [tag, attributes], and optional "aliases" and "flip".'));
+    const icon = /^has an icon "(.*?)" that /.exec(shape[0]!)?.[1];
+    out.push(error('IR809', `The icon set "${name}" ${shape[0]}.${more}`, icon === undefined ? file : `${file}: icons.${icon}`, 'An icon set has "kind": "icon-set", a "style" of "line" or "fill", a "viewBox" of four numbers, a "licence", "icons" as lists of [tag, attributes], and optional "aliases" and "flip".'));
   }
   return shape.length === 0;
 }
@@ -127,14 +162,14 @@ function checkSetHeader(definition: Definition, key: string, set: IconSet, out: 
 function checkSet(set: IconSet, out: Problem[]): void {
   for (const [name, nodes] of Object.entries(set.icons)) {
     const list: readonly unknown[] = Array.isArray(nodes) ? nodes : [];
-    const found = list.map(elementProblem).find(text => text !== undefined) ?? (Array.isArray(nodes) ? undefined : 'is not a list of drawing elements');
+    const found = list.map(elementProblem).find(text => text !== undefined) ?? (Array.isArray(nodes) ? (allFaint(list) ? 'draws no part at full strength,' : undefined) : 'is not a list of drawing elements');
     if (found === undefined) continue;
     out.push(
       error(
         'IR801',
         `The icon "${name}" in the set "${set.name}" ${found}, which an icon may not do.`,
         `${fileOf(set)}: icons.${name}`,
-        `Draw it with only ${quoteList(ICON_ELEMENTS)}, the attributes ${quoteList(ICON_ATTRIBUTES)}, and values of plain numbers and letters. "fill" may only be "currentColor". Remove scripts, event attributes and outside references.`,
+        `Draw it with only ${quoteList(ICON_ELEMENTS)}, the attributes ${quoteList(ICON_ATTRIBUTES)}, and values of plain numbers and letters. "fill" may only be "currentColor", "opacity" a number from ${FAINTEST_PART} to 1 with at least one part at full strength. Remove scripts, event attributes and outside references.`,
       ),
     );
   }
@@ -174,7 +209,7 @@ function checkBrand(definition: Definition, id: string, name: string, setNames: 
   }
 }
 
-function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string>, out: Problem[]): void {
+function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string>, unreadable: ReadonlySet<string>, out: Problem[]): void {
   for (const use of iconUses(definition)) {
     if (use.name === undefined) {
       out.push(
@@ -182,20 +217,20 @@ function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string
           'IR806',
           `"${use.card}" gives an icon a value whose name cannot be known before the page is drawn.`,
           use.file,
-          'Type the icon name in, or bind a setting with a fixed list of icons, or one of format "icon". To choose between two icons by data, put each on its own node and show one with "when".',
+          'A name that comes from data cannot be promised in every brand, even when its type is "string:icon". Pick it by the data instead, with every name typed in: the helper "match" (nest it for more than two), or a helper of your own whose "returns" lists the icons, or one node for each icon shown with "when". A setting of this card with a fixed list of icons, or of type "string:icon", can be bound too.',
         ),
       );
       continue;
     }
     const split = splitIconName(use.name);
     if (split.set !== undefined) {
-      checkPin(definition, use.card, use.file, use.name, split.set, split.name, out);
+      if (!unreadable.has(split.set)) checkPin(definition, use.card, use.file, use.name, split.set, split.name, out);
       continue;
     }
     for (const [brand, setName] of brandSets) {
       const set = ownValue(definition.iconSets, setName);
       if (set === undefined || findIcon(definition, setName, use.name) !== undefined) continue;
-      const near = closestNames(use.name, [...Object.keys(set.icons), ...Object.keys(set.aliases ?? {})]);
+      const near = nearIcons(use.name, [...Object.keys(set.icons), ...Object.keys(set.aliases ?? {})]);
       // A filled form is asked for by `mark: filled` (0083): the same symbol filled, so another symbol is no answer.
       const plain = use.name.endsWith('-filled') ? use.name.slice(0, -'-filled'.length) : undefined;
       out.push(
@@ -248,7 +283,7 @@ function checkPin(definition: Definition, card: string, file: string, pinned: st
   if (set === undefined) {
     out.push(error('IR804', `"${card}" pins the icon "${name}" to the set "${setName}", which is not registered.`, file, `Pin to a registered set: ${quoteList(Object.keys(definition.iconSets))}. Or register "${setName}" first.`));
   } else if (findIcon(definition, setName, pinned) === undefined) {
-    const near = closestNames(name, Object.keys(set.icons));
+    const near = nearIcons(name, Object.keys(set.icons));
     out.push(
       error(
         'IR804',

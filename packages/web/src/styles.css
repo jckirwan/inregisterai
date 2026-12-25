@@ -18,6 +18,9 @@
 /* Blocks registered from outside the product write theirs the same way. The generator lists their folders. */
 @import "../../../generated/web/sources.css";
 
+/* The links a navigation look draws as its own. One drawn as a button (an outside-link with look button) stays a button (issue 375). */
+@custom-variant nav-links (& :where(:not([look='button'])) > a);
+
 @theme inline {
   --color-ir-surface: var(--color-surface);
   --color-ir-ink: var(--color-text);
@@ -162,7 +165,7 @@
 }
 
 @utility ir-frame-card {
-  border: var(--card-border-width) solid var(--color-line);
+  border: var(--card-border-width) solid var(--card-line, var(--color-line));
   border-block-start: var(--card-top-width) solid var(--card-top-color);
   /* A picture drawn in the border, when the brand gives one. `none` keeps the plain border. */
   border-image: var(--card-border-image);
@@ -256,6 +259,7 @@
  */
 @utility ir-chosen-card {
   color: var(--chosen-text);
+  --ir-chosen-words: var(--chosen-text);
   --ir-chosen-fill: color-mix(in srgb, var(--chosen-text) 0%, var(--chosen-surface, var(--pick-surface)));
   --ir-was-color-text: var(--color-text);
   --ir-was-color-muted: var(--color-muted);
@@ -279,6 +283,11 @@
   --ir-was-badge-surface: var(--badge-surface);
   --ir-was-link-line-colour: var(--link-line-colour, currentColor);
   --ir-was-toggle-surface: var(--toggle-surface);
+  --ir-was-tab-selected-text: var(--tab-selected-text);
+  --ir-was-pages-current-edge: var(--pages-current-edge);
+  --ir-was-table-head-line: var(--table-head-line);
+  --ir-was-tab-selected-surface: var(--tab-selected-surface);
+  --ir-was-pages-current-surface: var(--pages-current-surface);
   & > * {
     --color-text: var(--chosen-text, var(--ir-was-color-text));
     --color-muted: var(--chosen-text, var(--ir-was-color-muted));
@@ -302,6 +311,11 @@
     --badge-surface: var(--ir-chosen-fill, var(--ir-was-badge-surface));
     --link-line-colour: var(--chosen-text, var(--ir-was-link-line-colour));
     --toggle-surface: var(--ir-chosen-fill, var(--ir-was-toggle-surface));
+    --tab-selected-text: var(--chosen-text, var(--ir-was-tab-selected-text));
+    --pages-current-edge: var(--chosen-text, var(--ir-was-pages-current-edge));
+    --table-head-line: var(--chosen-text, var(--ir-was-table-head-line));
+    --tab-selected-surface: var(--ir-chosen-fill, var(--ir-was-tab-selected-surface));
+    --pages-current-surface: var(--ir-chosen-fill, var(--ir-was-pages-current-surface));
   }
 }
 
@@ -315,6 +329,9 @@
   --chosen-text: initial;
   --chosen-line: initial;
   --toggle-surface: initial;
+  --tab-selected-surface: initial;
+  --table-head-surface: initial;
+  --card-hover-surface: initial;
 }
 
 /* The words of a pressed toggle button on its own. It keeps the button's weight unless the brand gives a chosen control one. */
@@ -573,6 +590,22 @@
   }
 }
 
+/*
+ * The chosen tab's words keep their colour under a pointer and the keyboard. On a fill of its own (`--tab-selected-surface`)
+ * its ring takes the words' colour too: the mix is of none of the fill, so it is nothing while the fill is unset.
+ */
+@utility ir-tab-chosen {
+  background-color: var(--tab-selected-surface, var(--ir-tab-fill, transparent));
+  --ir-tab-ring: color-mix(in srgb, var(--tab-selected-surface) 0%, var(--tab-selected-text));
+  &:hover,
+  &:focus-visible {
+    color: var(--tab-selected-text);
+  }
+  &:focus-visible {
+    outline-color: var(--ir-tab-ring, var(--color-text));
+  }
+}
+
 /* Keyboard focus stays visible in every brand. It is drawn in the brand's own text colour. */
 @utility ir-focus {
   &:focus-visible {
@@ -665,6 +698,17 @@
 @utility ir-rule-tone {
   border: 0;
   border-block-start: var(--rule-width) solid currentColor;
+}
+
+/* The same two lines cut into dashes (0101). */
+@utility ir-rule-dashed {
+  border: 0;
+  border-block-start: var(--rule-width) dashed var(--color-line);
+}
+
+@utility ir-rule-tone-dashed {
+  border: 0;
+  border-block-start: var(--rule-width) dashed currentColor;
 }
 
 /*
@@ -822,6 +866,23 @@
   }
 }
 
+/* A radio drawn as a card to pick (#375). Chosen is a thicker edge and heavier words, so it never rests on colour, and the card does not change size. */
+@utility ir-pick-card {
+  border: var(--tier-border-width) solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+  &:has(input:checked) {
+    border-width: calc(var(--tier-border-width) * 2 + 1px);
+    border-color: var(--chosen-line, var(--pick-line));
+    padding: calc(var(--space-3) - var(--tier-border-width) - 1px);
+    font-weight: var(--chosen-weight, 700);
+  }
+  &:has(input:focus-visible) {
+    outline: var(--tier-border-width) solid var(--color-text);
+    outline-offset: 2px;
+  }
+}
+
 @utility ir-switch {
   appearance: none;
   position: relative;
@@ -908,7 +969,7 @@
 @utility ir-slider {
   appearance: none;
   /* Where a browser draws its own slider after all, it is in the brand's action colour, not the browser's blue. */
-  accent-color: var(--color-action);
+  accent-color: var(--ir-range, var(--color-action));
   background: transparent;
   cursor: pointer;
   &:focus-visible {
@@ -917,10 +978,10 @@
   &::-webkit-slider-runnable-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: linear-gradient(to right, var(--color-action) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
+    background: linear-gradient(to right, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
   }
   &:dir(rtl)::-webkit-slider-runnable-track {
-    background: linear-gradient(to left, var(--color-action) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
+    background: linear-gradient(to left, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
   }
   &::-moz-range-track {
     block-size: var(--slider-track);
@@ -930,7 +991,7 @@
   &::-moz-range-progress {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--color-action);
+    background: var(--ir-range, var(--color-action));
   }
   &::-webkit-slider-thumb {
     appearance: none;
@@ -1239,6 +1300,33 @@
   border-width: var(--button-secondary-border-width);
 }
 
+/* The colour behind what a card holds, for a label resting on the edge of a see-through field. */
+ir-card.ir\:bg-ir-raised {
+  --ir-under: var(--color-raised);
+}
+ir-card.ir\:bg-ir-surface {
+  --ir-under: var(--color-surface);
+}
+ir-card.ir\:bg-ir-overlay {
+  --ir-under: var(--color-overlay);
+}
+ir-card.ir\:bg-ir-chosen-surface {
+  --ir-under: var(--chosen-surface, var(--pick-surface));
+}
+
+/*
+ * A label resting on a field's edge hides the line behind its words and nothing more: above the edge what is behind the field
+ * shows, and below it the field's surface, over the card's where the field's own is see-through (`--ir-under`).
+ */
+:is(.ir-label-on-edge, .ir-labels-on-edge > ir-text:first-child) {
+  background-image: linear-gradient(transparent calc(50% - 1px), var(--field-surface) 0), linear-gradient(transparent calc(50% - 1px), var(--ir-under, var(--color-surface)) 0);
+}
+@media (forced-colors: active) {
+  :is(.ir-label-on-edge, .ir-labels-on-edge > ir-text:first-child) {
+    background: Canvas;
+  }
+}
+
 /* A dashed second button, as a dashed card: at least the rule width, so a brand with no button edge still shows the dashes. */
 .ir-secondary-edge.ir-edge-dashed {
   border-style: dashed;
@@ -1285,6 +1373,48 @@
   cursor: not-allowed;
 }
 
+/* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */
+input[type='range'][data-ir-disabled] {
+  --ir-range: var(--color-disabled);
+  pointer-events: none;
+}
+
+/*
+ * A text field with things in its box (`start` and `end`): the box does what the input's own edge does elsewhere, by the
+ * input's state. The ring is the box's while the field itself has keyboard focus; a button in the box keeps its own.
+ */
+/* The box has the height, at any density, so the input in it fills it and asks for none of its own. */
+[data-ir-field-box] > input {
+  min-block-size: 0 !important;
+}
+[data-ir-field-box]:has(> input:focus-visible) {
+  border-color: var(--color-line-strong);
+  outline: var(--tier-border-width) solid var(--color-text);
+  outline-offset: var(--space-1);
+}
+
+[data-ir-field-box]:has(> input[aria-invalid='true']) {
+  border-color: var(--color-danger);
+}
+
+[data-ir-field-box]:has(> input[data-ir-disabled]) {
+  border-style: dashed;
+  border-color: var(--color-disabled);
+  background-color: var(--color-surface);
+}
+
+[data-ir-field-box] > input[data-ir-disabled][aria-disabled='true'] {
+  border: 0;
+  background-color: transparent;
+}
+
+/* The mark on a required field's label, when the brand has one (`--required-mark`). Its span is hidden from a screen reader. */
+[data-ir-required]::after {
+  content: var(--ir-required-mark, none);
+  margin-inline-start: 0.125em;
+  color: var(--ir-required-mark-color, currentColor);
+}
+
 /*
  * A card the `skip-offscreen` behaviour has measured is not drawn while it is off screen, and keeps the height it had, then
  * the height the browser last drew it at (0083). On screen only, so print draws every card.
@@ -1294,6 +1424,55 @@
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--ir-skip-height);
   }
+}
+
+/*
+ * The current item of a navigation down a side: a fill, the colour of its words and a mark down its start edge. Each is the
+ * brand's own setting, and left unset it is the highlight, the words' colour and the action colour.
+ */
+@utility ir-nav-current {
+  background-color: var(--nav-current-surface, var(--highlight-surface));
+  color: var(--nav-current-text, var(--color-text));
+  box-shadow: inset 3px 0 0 var(--nav-current-mark, var(--color-action));
+  &:dir(rtl) {
+    box-shadow: inset -3px 0 0 var(--nav-current-mark, var(--color-action));
+  }
+  &:hover,
+  &:focus-visible {
+    background-color: var(--nav-current-surface, var(--highlight-surface));
+  }
+}
+
+/* A column that stays at the top of the screen as the page scrolls, as tall as the screen less a bar there, and scrolls its own list. */
+@utility ir-stays {
+  position: sticky;
+  inset-block-start: var(--ir-bar-top, 0px);
+  align-self: flex-start;
+  block-size: calc(100dvh - var(--ir-bar-top, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* A bar in the column beside it, however deep, is not over this one, so it leaves no room for that bar. */
+  &:has(~ * ir-bar:not([stick="bottom"])) {
+    --ir-bar-top: 0px;
+  }
+}
+
+/*
+ * A box that takes what the others in its stack leave. Only a stack as tall as the screen has a height to share, so anywhere
+ * else the box keeps its usual height, up to the brand's --scroll-max, and what is in it is never squeezed away.
+ */
+@utility ir-rest {
+  ir-stack:is([height='stays'], [height='screen']) > & {
+    flex: 1 1 0px;
+    min-block-size: 0;
+    max-block-size: none;
+  }
+}
+
+/* A link's two icons: the usual one, and the one it draws while it is the current one (`currenticon`). */
+[aria-current] > [data-ir-when='usual'],
+:not([aria-current]) > [data-ir-when='current'] {
+  display: none;
 }
 
 /*
@@ -1329,7 +1508,7 @@
     outline-color: var(--chosen-text, var(--color-text));
   }
   /* Toggle buttons joined the same way (#227): the row's edge is theirs, and the pressed one is marked as a picked segment. */
-  & > ir-toggle-button > button {
+  & > :is(ir-toggle-button, ir-button) > button {
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -1337,17 +1516,17 @@
   }
   /* One rule for both kinds of chosen segment, so the sheet carries its words' colours once. */
   & label:has(input:checked),
-  & > ir-toggle-button > button[aria-pressed='true'] {
+  & > :is(ir-toggle-button, ir-button) > button[aria-pressed='true'] {
     background-color: var(--chosen-surface, var(--pick-surface));
     box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--chosen-line, var(--pick-line));
     font-weight: var(--chosen-weight, 700);
     @apply ir:ir-chosen-words;
   }
-  & > ir-toggle-button > button:focus-visible {
+  & > :is(ir-toggle-button, ir-button) > button:focus-visible {
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: -4px;
   }
-  & > ir-toggle-button > button[aria-pressed='true']:focus-visible {
+  & > :is(ir-toggle-button, ir-button) > button[aria-pressed='true']:focus-visible {
     outline-color: var(--chosen-text, var(--color-text));
   }
 }
@@ -1383,6 +1562,64 @@
 
 @utility ir-grid-columns-full {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* The links of a horizontal bar: quiet pills. One rule holds them all, so what they are is said once (issue 375). */
+@utility ir-pill-links {
+  & :where(:not([look='button'])) > a {
+    @apply ir:relative ir:inline-flex ir:min-h-(--row-height) ir:items-center ir:justify-center ir:rounded-ir-control ir:px-ir-3 ir:text-ir-size-small ir:font-medium ir:text-ir-muted ir:no-underline ir:ir-motion-colour;
+    &:hover,
+    &:focus-visible {
+      @apply ir:bg-ir-highlight ir:text-ir-ink;
+    }
+    &[aria-current='page'] {
+      @apply ir:font-semibold ir:text-ir-ink;
+    }
+    &[aria-current='page']::after {
+      content: '';
+      @apply ir:pointer-events-none ir:absolute ir:inset-x-ir-3 ir:bottom-0 ir:h-[max(2px,var(--rule-width))] ir:bg-ir-action;
+    }
+  }
+}
+
+/* The links down the side of a page: full rows. Their height, size and colour are theirs to set, so `region` gives those. */
+@utility ir-side-links {
+  & :where(:not([look='button'])) > a {
+    @apply ir:relative ir:flex ir:w-full ir:items-center ir:rounded-ir-control ir:px-(--side-item-room) ir:no-underline;
+    &:hover,
+    &:focus-visible {
+      @apply ir:bg-ir-highlight;
+    }
+    &:where(:hover, :focus-visible):where(:not([aria-current='page'])) {
+      @apply ir:text-ir-ink;
+    }
+    &[aria-current='page'] {
+      @apply ir:font-(weight:--nav-current-weight) ir:ir-nav-current;
+    }
+  }
+}
+
+/*
+ * The two blocks of each pair of a twelve column grid each take their part of it, by the lines `columns` names (issue 375).
+ * Below the split the one column carries both names, so these rules need no screen size.
+ */
+@utility ir-spans {
+  grid-template-columns: [ir-a-start ir-b-start] minmax(0, 1fr) [ir-a-end ir-b-end];
+  & > * {
+    grid-column: ir-a;
+  }
+  & > :nth-child(2n) {
+    grid-column: ir-b;
+  }
+}
+
+/* A tick box with no drawn words in a column head takes one line of the head, and keeps its tap size around that (issue 375). */
+@utility ir-head-fit {
+  & > ir-checkbox[labelunseen='true'] {
+    display: flex;
+    height: 1lh;
+    align-items: center;
+  }
 }
 
 @utility ir-push-last {
@@ -1696,6 +1933,36 @@ html {
 }
 
 /*
+ * A spacer that fills, placed straight in the list of a page with the full frame, takes the room left of the screen's
+ * height (issue 375). The page is then one column, only when it holds such a spacer, so every other page is laid out as
+ * before. Each block stays as wide as the page: the width has no weight, so a block's own width wins. A stack is a column
+ * already, and this would show one its `screens` hide.
+ */
+.ir\:min-h-dvh:not(ir-stack):has(> ir-spacer:not([size]), > [size='fill']) {
+  display: flex;
+  flex-direction: column;
+}
+@layer base {
+  :where(.ir\:min-h-dvh:has(> ir-spacer)) > * {
+    width: 100%;
+  }
+}
+
+/*
+ * A row is a size container, so what is in it can follow its width. A size container asks for no width of its own, so in
+ * a box as wide as what it holds (a card in a row or a bar, or a box in a centred stack) its words would wrap a letter at a time
+ * (issue 375). There a row is not a size container, and what follows a width follows the box around that one.
+ * A box given its width keeps its rows as size containers (0102): the one that takes the room left in a row, and a container.
+ */
+:is(
+  ir-row > :not(ir-row, ir-container, ir-row[grow='first']:not([narrow='keep'], [narrow='wrap']) > :first-child, ir-row[grow='second'] > :nth-child(2), ir-row[grow='third'] > :nth-child(3), ir-row[grow='last'] > :last-child),
+  ir-stack[align*='center'] > :not(ir-row, ir-container),
+  ir-bar > ir-card
+) .ir\:\@container {
+  container-type: normal;
+}
+
+/*
  * A card is the group its parts react to. A link in it may cover the whole card (ir-cover), so a press anywhere follows it.
  * Every other control in the card is lifted above the cover, so it can still be pressed on its own.
  */
@@ -1720,6 +1987,76 @@ nav > ir-row > * > .ir-nav-item {
 nav > ir-row > ir-link > .ir-nav-item:hover {
   background-color: var(--nav-link-hover-surface);
   border-radius: var(--radius-control);
+}
+
+/*
+ * The pages of a long list (the list's `pages` look), turned by a link, or by a button where a page has no address. Written once
+ * here, not as a utility for each line, so the stylesheet carries the selector's long name once. A button is drawn as a link is.
+ */
+@utility ir-pages {
+  & > * {
+    list-style-type: none !important;
+  }
+  & > :is(ir-text, ir-icon) {
+    display: inline-flex;
+    min-height: var(--pages-size);
+    min-width: var(--pages-size);
+    align-items: center;
+    justify-content: center;
+  }
+  & > ir-icon [data-ir-icon] {
+    width: var(--pages-icon-size);
+    height: var(--pages-icon-size);
+  }
+  & :is(a, button) {
+    display: flex;
+    min-height: var(--pages-size);
+    min-width: var(--pages-size);
+    align-items: center;
+    justify-content: center;
+    gap: var(--pages-icon-padding);
+    border-radius: var(--pages-radius);
+    border-style: solid;
+    border-width: var(--rule-width);
+    border-color: transparent;
+    padding-inline: var(--pages-padding-inline);
+    padding-block: 0;
+    font-weight: var(--pages-weight);
+    color: var(--color-text);
+    text-decoration-line: none;
+    @apply ir:ir-motion-colour;
+    &:has(> [data-ir-chevron="back"]) {
+      padding-inline-start: var(--pages-icon-padding);
+    }
+    &:has(> [data-ir-chevron="next"]) {
+      padding-inline-end: var(--pages-icon-padding);
+    }
+    & > [data-ir-chevron] {
+      width: var(--pages-icon-size);
+      height: var(--pages-icon-size);
+    }
+  }
+  & button {
+    background-color: transparent;
+    box-shadow: none;
+    text-transform: none;
+    letter-spacing: inherit;
+    font-family: var(--ir-font-body);
+  }
+  @media (hover: hover) {
+    & :is(a, button):hover {
+      background-color: var(--highlight-surface);
+    }
+  }
+  & :is(a, button):focus-visible {
+    background-color: var(--highlight-surface);
+  }
+  & :is(a, button)[aria-current="page"] {
+    border-color: var(--pages-current-edge);
+    background-color: var(--pages-current-surface);
+    font-weight: var(--pages-current-weight);
+    color: var(--color-text);
+  }
 }
 
 @utility ir-cover {
@@ -1747,6 +2084,7 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
     &:hover {
       border-color: var(--card-hover-line);
       box-shadow: var(--card-hover-shadow);
+      background-image: linear-gradient(var(--card-hover-surface), var(--card-hover-surface));
       @media (prefers-reduced-motion: no-preference) {
         translate: 0 calc(var(--card-hover-lift) * -1);
       }
@@ -1755,6 +2093,8 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   &:has(:focus-visible) {
     border-color: var(--card-hover-line);
     box-shadow: var(--card-hover-shadow);
+    /* A layer of one colour over the card's own fill. Unset, the line is not valid and nothing is drawn. */
+    background-image: linear-gradient(var(--card-hover-surface), var(--card-hover-surface));
     @media (prefers-reduced-motion: no-preference) {
       translate: 0 calc(var(--card-hover-lift) * -1);
     }
@@ -1774,10 +2114,21 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   @media (prefers-reduced-motion: no-preference) {
     transition: translate var(--motion-quick) var(--motion-ease);
     :where(:is(.ir-group, .ir\:ir-group):hover, :is(.ir-group, .ir\:ir-group):has(:focus-visible)) & {
+      --ir-by: var(--motion-nudge);
       translate: var(--motion-nudge) 0;
     }
     :where(:is(.ir-group, .ir\:ir-group):hover, :is(.ir-group, .ir\:ir-group):has(:focus-visible)) &:dir(rtl) {
       translate: calc(var(--motion-nudge) * -1) 0;
+    }
+    /*
+     * A link that covers its card cannot move by translate: a moved box is what its own cover is measured against, so the
+     * cover would shrink to the link and the card would stop answering (issue 375). Two equal and opposite margins move
+     * it the same way, toward the reading end, and take no room from anything beside it.
+     */
+    &:is(.ir-cover, .ir\:ir-cover) {
+      translate: none !important;
+      margin-inline: var(--ir-by, 0px) calc(var(--ir-by, 0px) * -1);
+      transition: margin var(--motion-quick) var(--motion-ease);
     }
   }
 }

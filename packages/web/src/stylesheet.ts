@@ -20,6 +20,7 @@
  *   own, while any shadow-root part lives. Inside a shadow root they are ignored, and Tailwind's transforms, rings, shadows
  *   and gradients read registered properties.
  */
+import { BRAND_COPIES, LIVE_SHEET } from './brand-layer.ts';
 import { runtimeMode } from './mode.ts';
 import type { RuntimeMode } from './mode.ts';
 import { RELEASE_VERSION } from './release.ts';
@@ -232,13 +233,16 @@ function constructed(text: string): CSSStyleSheet | undefined {
   return sheet;
 }
 
+/** The registry's newer brand, adopted by `followBrand`. */
+const isLive = (sheet: CSSStyleSheet): boolean => LIVE_SHEET in sheet;
+
 /** The sheets of a kind on the page that are not the installed one, and not switched off by the site. */
 function strays(kind: Kind): { sheet: CSSStyleSheet; mark: string }[] {
   const installed = shared().installed[kind];
   const ours = new Set([installed?.sheet, installed?.source, shared().pageWide].filter(one => one !== undefined));
   const out: { sheet: CSSStyleSheet; mark: string }[] = [];
   for (const sheet of pageSheets()) {
-    if (ours.has(sheet) || sheet.disabled) continue;
+    if (ours.has(sheet) || sheet.disabled || isLive(sheet)) continue;
     const owner = sheet.ownerNode as Element | null;
     // Put there by this runtime, or by a page following its registry live (0006): the registry's own newer copy of the same
     // sheet, laid over the one the page was built with until the next build. Neither is a part's copy.
@@ -342,7 +346,9 @@ function adopt(root: StylesheetRoot, use: RootUse): void {
     // The document already has the page's own linked sheet.
     if (!isShadow(root) && installed.source !== undefined) continue;
     if (installed.sheet !== undefined) {
-      if (!root.adoptedStyleSheets.includes(installed.sheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, installed.sheet];
+      // Before a live brand, which stays last so it keeps winning.
+      const adopted = root.adoptedStyleSheets;
+      if (!adopted.includes(installed.sheet)) root.adoptedStyleSheets = [...adopted.filter(one => !isLive(one)), installed.sheet, ...adopted.filter(isLive)];
       continue;
     }
     const style = Object.assign(document.createElement('style'), { textContent: installed.text });
@@ -375,6 +381,8 @@ export function installBlocksStylesheet(options: StylesheetOptions = {}): () => 
   sweep('brands', mode);
   const use = state.roots.get(root) ?? { count: 0, styles: [] };
   if (use.count === 0) adopt(root, use);
+  // A brand followed live gives a sheet put in by script its values too.
+  for (const renew of (globalThis as { [BRAND_COPIES]?: Set<() => void> })[BRAND_COPIES] ?? []) renew();
   use.count += 1;
   state.roots.set(root, use);
   if (isShadow(root)) {

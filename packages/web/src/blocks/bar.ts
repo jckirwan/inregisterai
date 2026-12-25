@@ -1,6 +1,9 @@
 import { IrBlock, reflect } from './base.ts';
+import { paintSurface } from './panel.ts';
 
 const STICKS = ['top', 'bottom'] as const;
+
+const EDGES = ['line', 'none'] as const;
 
 /** The edge the bar holds to, with a rule on the side facing the page. */
 const STICK_CLASSES: Readonly<Record<(typeof STICKS)[number], string>> = {
@@ -8,18 +11,27 @@ const STICK_CLASSES: Readonly<Record<(typeof STICKS)[number], string>> = {
   bottom: 'ir:[inset-block-end:0] ir:[border-block-start-width:var(--rule-width)]',
 };
 
+/** The room a phone keeps for itself, which a bar at a corner stays clear of. */
+const SAFE = {
+  'inset-block-end': 'env(safe-area-inset-bottom, 0px)',
+  'margin-inline-end': 'max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))',
+} as const;
+
 /**
- * `ir-bar`: a bar fixed to the top or the bottom of the page while the rest scrolls. Props: `stick`, `padding`, `paddinginline`,
+ * `ir-bar`: a bar fixed to the top or the bottom of the page while the rest scrolls. Props: `stick`, `hug`, `edge`, `surface`, `padding`, `paddinginline`,
  * `paddingblock`. Slot: `body` (its children).
  *
  * It sits in the product's fixed stacking order: above the page, below badges, drawers, dialogs and toasts. It tells the page how much
  * room it takes (`--ir-bar-top` or `--ir-bar-bottom`, which the page's scroll padding reads), so a control that gets focus is
  * never hidden under it. A page may have one bar on each edge, and the check refuses two on the same edge.
+ *
+ * With `hug` it is only as wide as what it holds, at the reading end, with no line unless `edge` says one: a button or link
+ * that stays at a corner of the screen (0113). It still takes its own room at the end of the page, so it covers nothing there.
  */
 export class IrBar extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['stick', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['stick', 'hug', 'edge', 'surface', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare stick: string;
 
@@ -29,7 +41,18 @@ export class IrBar extends IrBlock {
   protected override update(): void {
     this.#release();
     this.#edge = this.choice('stick', STICKS, 'top');
-    this.paint(`ir:sticky ir:ir-layer-sticky ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ir:bg-ir-surface ir-gap-3 ${STICK_CLASSES[this.#edge]} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
+    const step = this.scaleStep('surface', '');
+    const fill = paintSurface(this, this, step, 'ir:bg-ir-surface');
+    const hug = this.flag('hug');
+    const corner = hug ? 'ir:ms-auto ir:w-fit ir:max-w-full' : '';
+    // Off a phone's own strips: the one at the bottom, and, held sideways, the one at the side. Elsewhere both are 0. Important,
+    // as a release's utilities are.
+    for (const [name, room] of Object.entries(SAFE)) {
+      if (hug && (name !== 'inset-block-end' || this.#edge === 'bottom')) this.style.setProperty(name, room, 'important');
+      else this.style.removeProperty(name);
+    }
+    const stick = this.choice('edge', EDGES, hug ? 'none' : 'line') === 'none' ? STICK_CLASSES[this.#edge].split(' ')[0] : STICK_CLASSES[this.#edge];
+    this.paint(`ir:sticky ir:ir-layer-sticky ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ${fill} ${step === '' ? '' : 'ir:text-ir-ink'} ir-gap-3 ${stick} ${corner} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
     if (typeof ResizeObserver === 'function') {
       this.#watch = new ResizeObserver(() => this.#tell());
       this.#watch.observe(this);
@@ -41,9 +64,10 @@ export class IrBar extends IrBlock {
     this.#release();
   }
 
-  /** Tells the page how much room the bar takes on its edge. */
+  /** Tells the page how much room the bar takes on its edge, with the room it stands off that edge. */
   #tell(): void {
-    document.documentElement.style.setProperty(`--ir-bar-${this.#edge}`, `${Math.ceil(this.getBoundingClientRect().height)}px`);
+    const off = this.flag('hug') && this.#edge === 'bottom' ? Number.parseFloat(getComputedStyle(this).bottom) || 0 : 0;
+    document.documentElement.style.setProperty(`--ir-bar-${this.#edge}`, `${Math.ceil(this.getBoundingClientRect().height + off)}px`);
   }
 
   /** Gives the room back when the bar leaves or moves to the other edge. */

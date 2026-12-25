@@ -2,8 +2,27 @@
   "name": "text-field",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One line of typed input. Its label is read aloud by screen readers.",
-  "aliases": ["input", "text-input", "textbox"],
+  "purpose": "One line of typed input, such as a name or a search box. It is drawn filled, or with only a line under it, by brand settings: --field-surface is its fill, --field-border-width \"0 0 1px 0\" leaves only the line below, and --field-line is that line, which the check holds at 3 to 1. Its label is read aloud by screen readers. It validates what is typed with no code: required, an email or web address by its kind, at least or at most so many characters (minlength, maxlength) and digits only, and it says the invalid words. It raises change only when a person leaves the field or presses Enter. To filter or search as a person types, add the live-value behaviour and answer its value event. What goes in start and end stands inside the field's box: an icon, a unit such as a currency symbol as a text, or a button. For a password a person can show, keep the choice in local state, set kind with the match helper, and put a button in end that changes it.",
+  "aliases": [
+    "input",
+    "text-input",
+    "textbox",
+    "search-box",
+    "search-field",
+    "filter-field",
+    "input-group",
+    "input-adornment",
+    "password-field",
+    "field-validation",
+    "read-only-field",
+    "one-time-code",
+    "otp",
+    "verification-code",
+    "filled-field",
+    "underline-input",
+    "underlined-field",
+    "standard-field"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/text-field.ts" },
   "control": "input",
   "alsoMakes": {
@@ -29,22 +48,38 @@
         "username",
         "new-password",
         "current-password",
+        "one-time-code",
         "street-address",
         "postal-code",
         "country-name",
         "off"
       ],
-      "description": "What the field asks for, so the browser can fill it in (WCAG 1.3.5). Use it for any field that asks about the person: their name, company, email or phone. A kind of email, tel, url or password already sets one."
+      "description": "What the field asks for, so the browser can fill it in (WCAG 1.3.5). Use it for any field that asks about the person: their name, company, email or phone. Use one-time-code for a code sent to them: a phone then offers it from the message. A kind of email, tel, url or password already sets one."
     },
     "field?": {
       "type": "string",
       "description": "The name of the field on the page. A field-hint or field-error with the same \"for\" is tied to it."
     },
+    "minlength?": {
+      "type": "number",
+      "description": "The fewest characters that may be typed, such as 7 for a password. The browser refuses fewer when the form is sent, and says the invalid words. It needs them."
+    },
+    "maxlength?": {
+      "type": "number",
+      "description": "The most characters that may be typed. The browser stops typing there."
+    },
+    "digits?": {
+      "type": "boolean",
+      "description": "Only the digits 0 to 9 may be typed, and a phone shows its number keys. For a code or a number that is not counted with, such as six digits with minlength and maxlength both 6. It needs the invalid words."
+    },
     "suggestions?": {
       "type": "string",
       "description": "The \"name\" setting of a suggestions block whose choices the field offers as you type."
     },
-    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
+    "required?": {
+      "type": "boolean",
+      "description": "The field must be filled in before the form is sent. A brand may mark its label (--required-mark)."
+    },
     "expands?": {
       "type": "boolean",
       "description": "The field opens a list of choices, as a combobox's does: the brand's down symbol is drawn at its end, hidden from a screen reader, with room so typed words never run under it."
@@ -54,9 +89,17 @@
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
+    "readonly?": {
+      "type": "boolean",
+      "description": "The words can be read, selected and copied, and not changed. Use it for a value a person may not edit, such as a key to copy. Disabled is for a control that cannot be used at all."
+    },
     "tap?": "scale:tap",
     "face?": "scale:face",
     "maxwidth?": "scale:maxwidth",
+    "look?": {
+      "enum": ["outlined", "filled", "underlined"],
+      "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
+    },
     "labelunseen?": {
       "type": "boolean",
       "description": "The label is read aloud and not drawn, so only the field shows, such as the two ends of a range under one title. The label is still required, and still names the field. A placeholder shows what goes in it."
@@ -69,14 +112,21 @@
     "size?": "scale:size per screen",
     "tracking?": "scale:tracking",
     "labelplace?": {
-      "enum": ["above", "inside"],
-      "description": "Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it."
+      "enum": ["above", "inside", "raised"],
+      "description": "Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. Raised is inside with the label kept on the border, over an empty field too, so its placeholder shows."
     }
   },
   "together": [
+    { "if": "minlength", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "digits", "needs": "invalid", "why": "A rule needs words that say it." },
+    {
+      "if": "digits",
+      "refuses": { "kind": ["email", "url", "password"] },
+      "why": "An address or a password is not digits alone."
+    },
     {
       "if": "labelunseen",
-      "refuses": { "labelplace": "inside" },
+      "refuses": { "labelplace": ["inside", "raised"] },
       "why": "A floating label is a drawn label, so one that is not drawn has no place to sit."
     },
     { "if": "labelunseen", "refuses": "labelsize", "why": "A label that is not drawn has no size." },
@@ -99,12 +149,19 @@
       "required": false,
       "purpose": "A short example of what to type, shown in the empty field in a quieter colour. It is never the field's name: the label is."
     },
+    "invalid": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the person is told when what they typed does not fit the field: too short, not digits, or not an email or web address. The browser shows it on the field. Left out, the browser uses its own words."
+    },
     "reason": {
       "shape": "plain",
       "required": false,
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
+  "slots": ["start", "end"],
+  "children": "free",
   "events": { "change": { "value": "string" } },
   "print": "hidden"
 }

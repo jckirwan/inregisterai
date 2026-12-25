@@ -1,5 +1,6 @@
-import { childLists, isActionRef, isBind, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith } from '@inregister/definition';
+import { childLists, isActionRef, isBind, isWordRef, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith, BREAKPOINT_NAMES } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
+import { partsOf } from './reach.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkChanging, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, problemList, quoteList, quoteNames, warning, IMAGE_LINK_FIX } from './problem.ts';
@@ -50,6 +51,7 @@ export function nestsTooDeep(where: string): Problem {
  * IR139 a card takes `opens` (where a link opens, 0048) but is no link: its web code draws no `<a>`, or a composite hands the
  *       setting to nothing; or `opens` is not `here | new`, or the card has no `newwindowlabel` word to say a new window opens
  * IR140 a node's `print` is not show, hide or only, or a card's `print` is not prints or hidden (0032)
+ * IR187 a page marks a place for the site's content (0106) twice, or inside a list
  * IR143 a handle (0053) is not a name, sits on an outlet, or names two parts of one composition
  * IR141 a part boundary (`"part": true`, 0051) is not at the root of a whole part: it sits inside a block that owns what it
  *       holds (a `stable` or `keyed` block of 0022, a list, a term list or a table), or a field reference crosses its edge,
@@ -58,6 +60,7 @@ export function nestsTooDeep(where: string): Problem {
  *       `blocks/` folder. Both are read as they are today for this release (a warning); a later release refuses them
  * IR179 two spacers in a row, in one list of a composition (a warning): the room between sections is the brand's rhythm (#296)
  * IR178 a block holds itself, straight or through other blocks, so it could never finish drawing (0066)
+ * IR185 a node's `screens` is not a screen size of the product (0100)
  * IR183 a list with the steps look holds something that is not a button (0087)
  * IR144 a node repeated by `each` has no `key`, or its `key` is not a binding, or a node has a `key` and no `each` (0053). The
  *       page drawer keeps each item by its key, so a list that changes keeps the elements, focus and typing of the items that stay
@@ -73,6 +76,7 @@ export function checkStructure(definition: Definition): Problem[] {
   checkManifestKeys(definition, out);
   checkFixedAtBuild(definition, out);
   checkOldNames(definition, out);
+  checkPlaces(definition, out);
   checkHoldsItself(definition, out);
   const fieldSettings = settingsWith(setting => setting.format === 'field');
   for (const card of allCards(definition)) {
@@ -90,6 +94,20 @@ export function checkStructure(definition: Definition): Problem[] {
   return out;
 }
 
+/** Two nodes that no screen width shows at once, as `lg` and `max-lg` (0100). */
+function neverTogether(one: CompositionNode, two: CompositionNode): boolean {
+  const read = (node: CompositionNode): { max: boolean; at: number } | undefined => {
+    const given: unknown = node.screens;
+    if (typeof given !== 'string') return undefined;
+    const max = given.startsWith('max-');
+    const at = BREAKPOINT_NAMES.indexOf((max ? given.slice(4) : given) as (typeof BREAKPOINT_NAMES)[number]);
+    return at < 0 ? undefined : { max, at };
+  };
+  const [a, b] = [read(one), read(two)];
+  if (a === undefined || b === undefined || a.max === b.max) return false;
+  return a.max ? a.at <= b.at : b.at <= a.at;
+}
+
 /**
  * IR179 (a warning): two spacers side by side in one list. Each is a legal step, but a run of them copies the room of an old page
  * into structure, and breaks when the content moves (#296). The room between sections is the brand's rhythm: a stack with the
@@ -98,7 +116,7 @@ export function checkStructure(definition: Definition): Problem[] {
 function checkSpacerRuns(card: Card, out: Problem[]): void {
   const walk = (nodes: readonly CompositionNode[], where: string): void => {
     nodes.forEach((node, index) => {
-      if (node.use === 'spacer' && index > 0 && nodes[index - 1]?.use === 'spacer' && nodes[index - 2]?.use !== 'spacer') {
+      if (node.use === 'spacer' && index > 0 && nodes[index - 1]?.use === 'spacer' && nodes[index - 2]?.use !== 'spacer' && !neverTogether(node, nodes[index - 1] as CompositionNode)) {
         out.push(
           warning(
             'IR179',
@@ -313,9 +331,10 @@ function checkChildren(card: Card, out: Problem[]): void {
   );
 }
 
-function describe(definition: Definition, name: string): string {
+/** A block by its name and the first sentence of its purpose. A purpose may go on to say how it is used, which `find` shows whole. */
+export function describe(definition: Definition, name: string): string {
   const purpose = ownValue(definition.entries, name)?.purpose;
-  return typeof purpose !== 'string' ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
+  return typeof purpose !== 'string' ? `"${name}"` : `"${name}" (${purpose.split(/\.(?:\s|$)/, 1)[0] ?? ''})`;
 }
 
 /** What is asked of the whole list for each name that is not on it, worked out once: a change may ask for many. */
@@ -398,6 +417,7 @@ function checkNode(visit: Visit, out: Problem[]): void {
   checkWhen(visit, out);
   checkContainer(visit, out);
   checkPrint(visit, out);
+  checkScreens(visit, out);
 }
 
 /** IR140: a card says its block `prints` or is `hidden` in print, or says nothing (0032). */
@@ -411,6 +431,21 @@ function checkCardPrint(card: Card, out: Problem[]): void {
       `"${card.name}" says ${JSON.stringify(given)} about print, which is not one of ${quoteList([...PRINT_DEFAULTS])}.`,
       `${card.file}: print`,
       'Write "print": "hidden" for a control, navigation or an overlay that means nothing on paper, "prints" for content, or leave it out to print (or to follow the blocks it is made from).',
+    ),
+  );
+}
+
+/** IR185: a use names a screen width the product has for `screens`, or says nothing (0100). */
+function checkScreens(visit: Visit, out: Problem[]): void {
+  const { card, node, where } = visit;
+  const given: unknown = node.screens;
+  if (given === undefined || (SCREENS_USES as readonly unknown[]).includes(given)) return;
+  out.push(
+    error(
+      'IR185',
+      `A use of "${node.use ?? ''}" in "${card.name}" says ${JSON.stringify(given)} about screens, which is not one of ${quoteList([...SCREENS_USES])}.`,
+      `${where}.screens`,
+      'Write "screens": "lg" to show it from that width up, "max-lg" to show it only below it, or leave it out to show it at every width.',
     ),
   );
 }
@@ -475,6 +510,36 @@ function checkLevel(visit: Visit, used: Card, out: Problem[]): void {
       `${capital(article(card.level))} can use atoms and blocks. To share a frame between pages, make it a block with a slot, such as "main", and let each page fill it.`,
     ),
   );
+}
+
+/**
+ * IR187: an outlet a page writes itself is a place for the site's own content (0106), and there is one element for it. So
+ * the page marks each name once, and never inside a list.
+ */
+function checkPlaces(definition: Definition, out: Problem[]): void {
+  for (const card of allCards(definition)) {
+    if (card.level !== 'page') continue;
+    const marked = new Set<string>();
+    walkCard(definition, card, ({ node, where }) => {
+      const name = node.outlet;
+      // A walk says where a node is by the lists and nodes round it, so one inside a list is found by its path.
+      if (name === undefined) return;
+      const repeated = node.each !== undefined || insideList(card.composition, node);
+      if (marked.has(name) || repeated) {
+        out.push(error('IR187', `"${card.name}" marks the place "${name}" ${repeated ? 'inside a list' : 'twice'}. A place for the site's content is one element.`, where, `Mark "${name}" once, outside any "each". For a second place, give it another name in the page's "slots".`));
+      }
+      marked.add(name);
+    });
+  }
+}
+
+/** Whether a node sits in a repeated node, at any depth. */
+function insideList(nodes: readonly CompositionNode[] | undefined, wanted: CompositionNode, repeated = false): boolean {
+  return (nodes ?? []).some(node => {
+    const within = repeated || node.each !== undefined;
+    if (node === wanted) return within;
+    return [...Object.values(node.slots ?? {}), node.otherwise ?? []].some(children => insideList(children, wanted, within));
+  });
 }
 
 /**
@@ -584,6 +649,22 @@ function optionalSettings(card: Card): ReadonlySet<string> {
   return found;
 }
 
+/**
+ * A setting that belongs to one part of a composition, written as the composition's own: as `"icon"` for its button, or as
+ * `"trigger.icon"` among the long form's `props`, where it goes under `reach`.
+ */
+function partSettingFix(definition: Definition, used: Card, name: string): string | undefined {
+  if (used.kind === 'coded') return undefined;
+  const takes = (handle: string, setting: string): boolean => {
+    const use = partsOf(used).get(handle)?.use;
+    return use !== undefined && ownValue(ownValue(definition.entries, use)?.props?.properties ?? {}, setting) !== undefined;
+  };
+  const [first = '', second] = name.split('.');
+  if (second !== undefined) return takes(first, second) ? `It is a setting of the part "${first}". In the long form it goes under "reach", as "reach": { "${first}": { "${second}": ... } }, not under "props".` : undefined;
+  const handle = [...partsOf(used).keys()].find(one => takes(one, name));
+  return handle === undefined ? undefined : `To set "${name}" on its part "${handle}", write "${handle}.${name}" beside the other settings (in the long form, "reach": { "${handle}": { "${name}": ... } }).`;
+}
+
 function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   const { card, node, where } = visit;
   const known = used.props?.properties ?? {};
@@ -600,6 +681,11 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
       const moved = movedSettingProblem(visit.definition, used.name, name, value, at, card.name);
       if (moved !== undefined) {
         out.push(moved);
+        continue;
+      }
+      const onPart = partSettingFix(visit.definition, used, name);
+      if (onPart !== undefined) {
+        out.push(error('IR105', `"${card.name}" gives "${used.name}" a setting called "${name}", which it does not accept.`, at, onPart));
         continue;
       }
       const names = quoteNames(known);
@@ -633,7 +719,31 @@ export function checkSettingValue(visit: Visit, used: Card, name: string, value:
   else checkLiteralProp(visit, used, name, value, wanted, out);
 }
 
+/** Where a bind or a word sits inside a value that is written out, such as "picture.src". The drawer reads neither there. */
+function filledInside(value: unknown, at: string): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  for (const [key, inner] of Object.entries(value)) {
+    const here = Array.isArray(value) ? `${at}[${key}]` : `${at}.${key}`;
+    const found = isBind(inner) || isWordRef(inner) ? here : filledInside(inner, here);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
 function checkLiteralProp(visit: Visit, used: Card, name: string, value: unknown, wanted: Schema, out: Problem[]): void {
+  // Only a whole setting is filled in when the page is drawn, so a bind deeper in would be accepted and draw nothing.
+  const inside = filledInside(value, name);
+  if (inside !== undefined) {
+    out.push(
+      error(
+        'IR105',
+        `"${visit.card.name}" gives "${used.name}" a "${name}" with "@" or "#" inside it, at "${inside}". Only a whole setting is filled in, so nothing there would be drawn.`,
+        `${visit.where}.props.${name}`,
+        `Hand "${name}" one whole value: "${name}": "@props.${name}" in a composition that takes it as one setting, or "${name}": "@content.${name}" in a page, with the fields inside it in the content or the call's answer.`,
+      ),
+    );
+    return;
+  }
   const step = stepProblem(visit.definition, used.name, name, value, wanted, `${visit.where}.props.${name}`, visit.card.name);
   if (step !== undefined) {
     out.push(step);

@@ -146,13 +146,14 @@ function otherValue(value: string): string | undefined {
   if (/^-?\d*\.?\d+$/.test(text)) return String(Number(text) + 0.37);
   if (/^-?\d*\.?\d+%$/.test(text)) return text === '37%' ? '63%' : '37%';
   if (/^-?\d*\.?\d+m?s$/.test(text)) return text === '777ms' ? '333ms' : '777ms';
+  if (/^-?\d*\.?\d+(deg|turn|rad)$/.test(text)) return text === '45deg' ? '20deg' : '45deg';
   if (/^(cubic-bezier|steps|linear|ease)/.test(text)) return 'cubic-bezier(0.9, 0, 0.1, 1)';
   if (/^(-?\d*\.?\d+(px|rem|em|vw|vh|ch)|0|calc\(|clamp\(|min\(|max\()/.test(text) && !/\s/.test(text.replace(/\([^)]*\)/g, ''))) return `calc(${text === '0' ? '0px' : text} + 3px)`;
   return undefined;
 }
 
 /** Values of many kinds, tried in turn after the first two when a setting changes nothing: one of them is of its kind. */
-const ANY_KIND = ['#7a1fa2', 'linear-gradient(#7a1fa2, #1fa27a)', '37% 63%', '33px', '13pt', 'uppercase', 'serif', '0.37em', '2', '0 4px 12px #7a1fa2'];
+const ANY_KIND = ['#7a1fa2', 'linear-gradient(#7a1fa2, #1fa27a)', '37% 63%', '33px', '13pt', 'uppercase', 'serif', '0.37em', '2', '45deg', '0 4px 12px #7a1fa2'];
 
 /**
  * The list the `live` section reads (#151): for each brand, every setting it has (its own and the shared ones) that a page
@@ -162,11 +163,13 @@ const ANY_KIND = ['#7a1fa2', 'linear-gradient(#7a1fa2, #1fa27a)', '37% 63%', '33
 function liveList(out: string): void {
   const definition = loadDefinition(join(root, 'definition'));
   const resolved = resolvedTokens(definition);
+  // While you work on a setting: A11Y_LIVE_ONLY=--one,--two sweeps those alone, in seconds. CI sets none, so it sweeps them all.
+  const only = (process.env['A11Y_LIVE_ONLY'] ?? '').split(',').filter(name => name !== '');
   const brands: Record<string, { name: string; live: string; value: string; tries: string[] }[]> = {};
   for (const id of definition.manifest.brands) {
     const own = resolved[id] ?? {};
     brands[id] = Object.keys(own)
-      .filter(name => !BUILT_SETTINGS.includes(name))
+      .filter(name => !BUILT_SETTINGS.includes(name) && (only.length === 0 || only.includes(name)))
       .sort()
       .map(name => {
         const value = own[name] ?? '';

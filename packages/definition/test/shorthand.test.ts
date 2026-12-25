@@ -149,9 +149,21 @@ describe('shapes', () => {
     expect(problems).toEqual(['page: content.shape.title: "text" is not a shape. Use string, number, integer, boolean, object, array, a named shape (rich-text, picture), or a list of values such as "small | large"']);
   });
 
+  test('a field called type, among other fields, is a field (#375)', () => {
+    const problems: string[] = [];
+    expect(expandSchema({ search: 'string', type: 'string', items: ['string'] }, problems)).toEqual({
+      type: 'object',
+      properties: { search: { type: 'string' }, type: { type: 'string' }, items: { type: 'array', items: { type: 'string' } } },
+      required: ['search', 'type', 'items'],
+    });
+    expect(problems).toEqual([]);
+    // With only the long form's own keys it is the long form, as it always was.
+    expect(expandSchema({ type: 'string', description: 'The name.' })).toEqual({ type: 'string', description: 'The name.' });
+  });
+
   test('a bare field called type is caught', () => {
     const problems: string[] = [];
-    expandSchema({ type: 'submit | button', label: 'string' }, problems, 'button: props');
+    expandSchema({ type: 'submit | button', description: 'string' }, problems, 'button: props');
     expect(problems[0]).toContain('write "type!" or "type?"');
   });
 });
@@ -426,5 +438,18 @@ describe('an action written in the shorthand (#137)', () => {
     const long = expandItems(written, 'state/view.json');
     expect(shortenItems(long)).toEqual(written);
     expect(sameData(expandItems(shortenItems(long), 'x'), long)).toBe(true);
+  });
+});
+
+describe("a card's props are its settings, whatever they are called (#375)", () => {
+  test('a setting called items, enum, required or properties is a setting', () => {
+    for (const name of ['items', 'enum', 'required', 'properties']) {
+      expect(expandCardShapes({ name: 'x', props: { [name]: ['string'] } })['props']).toEqual({ type: 'object', properties: { [name]: { type: 'array', items: { type: 'string' } } }, required: [name] });
+    }
+  });
+
+  test('the long form stays as it is written', () => {
+    const long = { type: 'object', properties: { a: { type: 'string' } }, required: ['a'] };
+    expect(expandCardShapes({ name: 'x', props: long })['props']).toEqual(long);
   });
 });

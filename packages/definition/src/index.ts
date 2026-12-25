@@ -1,7 +1,9 @@
 export * from './types.ts';
 export { BASE_ICON_SET, loadDefinition, variantKey, variantKeys, withVariantSettings, wordArea } from './load.ts';
 export { BLOCK_ICONS, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, settingsWith, splitIconName } from './icons.ts';
+export { iconsMeant } from './icon-meanings.ts';
 export { ownValue } from './own.ts';
+export { fillOptional, writtenSettings } from './optional.ts';
 export { BIND_LIMITS, bindProblem, givesTypedWords, HELPER_LIMITS, isStepBind, runSteps, stepsProblem } from './steps.ts';
 export type { StepsProblem } from './steps.ts';
 export type { FoundIcon } from './icons.ts';

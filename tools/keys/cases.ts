@@ -42,6 +42,12 @@ const formWith = (name: string, props: Record<string, unknown>, text: Record<str
   composition: [{ use: 'form', slots: { body: [{ use: 'switch', props: { name: 's', ...props }, text: { label: 'Wifi', ...text } }, { use: 'checkbox', props: { name: 'c' }, text: { label: 'Agree' } }, { use: 'button', props: { submits: true }, text: { label: 'Send' } }] } }],
 });
 
+// Layout that only a real browser can show (issue 375).
+const laid = (name: string, composition: readonly unknown[]): Record<string, unknown> => ({ ...base, name, route: `/${name}`, composition });
+const iconButtons = { use: 'row', slots: { items: ['search', 'close', 'search'].map(icon => ({ use: 'button', props: { icon, iconalone: true }, text: { label: icon } })) } };
+const widthOf = (page: Page, selector: string): Promise<number> => page.locator(selector).first().evaluate(at => Math.round(at.getBoundingClientRect().width));
+const manyButtons = { use: 'row', slots: { items: Array.from({ length: 60 }, () => ({ use: 'button', text: { label: 'More' } })) } };
+
 /** One side of a transfer list: a heading, and under it a list, named by the heading, of one checkbox for each entry. */
 const TRANSFER_SIDE = {
   name: 'k-transfer-side',
@@ -1380,6 +1386,57 @@ export const CASES: readonly Case[] = [
       if (phone.page > 0) said.push(`the page scrolls ${phone.page}px sideways at 320px`);
       if (phone.box !== 'auto') said.push(`the box does not scroll at 320px: ${phone.box}`);
       return said;
+    },
+  },
+  {
+    name: 'a side column keeps its width beside wide content',
+    page: laid('k-side-width', [{ use: 'row', props: { narrow: 'keep' }, slots: { items: [{ use: 'stack', props: { look: 'side' }, slots: { items: [{ use: 'text', text: { text: 'Menu' } }] } }, { use: 'stack', slots: { items: [manyButtons] } }] } }]),
+    run: async page => {
+      const [got, want] = [await widthOf(page, 'ir-stack'), await page.evaluate(() => {
+        // The brand's own width for a side column, in pixels.
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;width:var(--sidebar-width)';
+        document.querySelector('ir-stack')?.append(probe);
+        const wide = probe.getBoundingClientRect().width;
+        probe.remove();
+        return wide;
+      })];
+      return got === want ? [] : [`the side column is ${got}px wide, wanted ${want}`];
+    },
+  },
+  {
+    name: 'icon buttons in columns in a bar have their own width',
+    page: laid('k-bar-columns', [{ use: 'bar', slots: { body: [{ use: 'columns', slots: { items: [iconButtons] } }] } }]),
+    run: async page => {
+      const width = await widthOf(page, 'ir-bar ir-button');
+      return width >= 24 ? [] : [`a button in the bar is ${width}px wide`];
+    },
+  },
+  {
+    name: 'a part in the bottom slot of a stretched layer takes the whole width',
+    page: laid('k-layer-stretch', [{ use: 'layer', props: { stretch: true, width: 'regular' }, slots: { fill: [{ use: 'spacer', props: { size: '8' } }], bottom: [{ use: 'text', text: { text: 'Caption' } }] } }]),
+    run: async page => {
+      const [part, whole] = [await widthOf(page, 'ir-layer ir-text'), await widthOf(page, 'ir-layer')];
+      return part === whole ? [] : [`the caption is ${part}px wide in a layer of ${whole}px`];
+    },
+  },
+  {
+    name: 'text with keeplines is as tall as its clamp when its words fill one line',
+    page: laid('k-keeplines', [{ use: 'stack', slots: { items: [{ use: 'text', props: { clamp: 2, keeplines: true }, text: { text: 'Short' } }, { use: 'text', props: { clamp: 2 }, text: { text: 'Short' } }] } }]),
+    run: async page => {
+      const [kept, plain] = await page.locator('ir-text p').evaluateAll(all => all.map(at => Math.round(at.getBoundingClientRect().height)));
+      return Math.abs((kept ?? 0) - 2 * (plain ?? 0)) <= 1 ? [] : [`it is ${kept}px tall, beside ${plain}px for one line`];
+    },
+  },
+  {
+    name: 'a bar takes its padding per screen',
+    page: laid('k-bar-padding', [{ use: 'bar', props: { paddingblock: '1 lg:6' }, slots: { body: [{ use: 'text', text: { text: 'Title' } }] } }]),
+    run: async page => {
+      const room = (): Promise<number> => page.locator('ir-bar').evaluate(at => parseFloat(getComputedStyle(at).paddingTop));
+      const wide = await room();
+      await page.setViewportSize({ width: 400, height: 700 });
+      const narrow = await room();
+      return narrow > 0 && wide > narrow ? [] : [`the padding is ${narrow}px narrow and ${wide}px wide`];
     },
   },
 ];

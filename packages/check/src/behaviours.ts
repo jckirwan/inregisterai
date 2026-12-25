@@ -22,6 +22,8 @@ import { closestIn } from './lookup.ts';
  * IR157 `skip-offscreen` is on anything but a framed card, which would cut what it draws outside itself
  * IR158 `hold-together` holds fewer than two buttons, holds the buttons of more than one row of a list, or has inside it a
  *       control that saves and cannot be held
+ * IR159 the keys of a `shortcut` hold none of Mod, Control, Alt or Meta, or are not keys, so a letter typed on its own
+ *       would press the button (WCAG 2.1.4)
  * IR156 a behaviour needs something beside it that is missing: another behaviour on the same atom, or one part per item, such
  *       as tabs without one panel per tab
  *
@@ -328,6 +330,15 @@ function* savesUnheld(definition: Definition, nodes: readonly CompositionNode[],
   }
 }
 
+const HELD = new Set(['Mod', 'Control', 'Alt', 'Meta', 'Shift']);
+
+/** The keys of a `shortcut`, as the web target reads them: held keys, one of them more than Shift, then one key. */
+function isShortcut(keys: string): boolean {
+  const parts = keys.split('+');
+  const key = parts.pop() ?? '';
+  return key !== '' && !HELD.has(key) && parts.every(part => HELD.has(part)) && parts.some(part => part !== 'Shift');
+}
+
 /** IR151 and IR155: what a use gives a behaviour, against what its card reads. */
 function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: BehaviourCard, here: string, out: Problem[]): void {
   const { card, node, scope } = visit;
@@ -374,6 +385,7 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
     }
     const kind = typeof value;
     const fits = read.type === 'string' ? kind === 'string' && (read.enum === undefined || read.enum.includes(value as string)) : kind === read.type;
+    if (fits && behaviour.name === 'shortcut' && name === 'keys' && !isShortcut(value as string)) out.push(error('IR159', `"${card.name}" gives "shortcut" the keys "${String(value)}", which do not hold Mod, Control, Alt or Meta with one other key. A key on its own would press the button while a person types or speaks.`, at, 'Write one of Mod, Control, Alt or Meta, then "+" and the key, such as "Mod+K". Mod is Control, or Command on a Mac.'));
     if (!fits) out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" ${JSON.stringify(value)} as "${name}", which does not fit.`, at, read.enum !== undefined ? `Use one of ${quoteList(read.enum)}.` : `Give a ${read.type}, or bind it.`));
   }
   void node;

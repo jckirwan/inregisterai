@@ -73,7 +73,7 @@ export interface Bind {
 }
 
 /** The kinds of formatter the product codes once on every platform (0067). A named formatter is one of these with its settings. */
-export const FORMATTER_KINDS = ['number', 'money', 'percent', 'duration', 'compact', 'ordinal', 'list', 'relative-time'] as const;
+export const FORMATTER_KINDS = ['number', 'money', 'percent', 'duration', 'compact', 'ordinal', 'list', 'relative-time', 'date'] as const;
 export type FormatterKind = (typeof FORMATTER_KINDS)[number];
 
 /** How long the words of a formatter are: `long` writes units out, `short` shortens them, `narrow` is the shortest. */
@@ -104,7 +104,12 @@ export const FORMATTER_SETTINGS: Readonly<Record<FormatterKind, readonly string[
   ordinal: ['word'],
   list: ['join', 'display'],
   'relative-time': ['display'],
+  date: ['shows', 'display'],
 };
+
+/** What a date formatter writes: the day with its year, the day and month alone, or the time. */
+export const DATE_SHOWS = ['date', 'day-month', 'time'] as const;
+export type DateShows = (typeof DATE_SHOWS)[number];
 
 /** What a bind may hand each kind of formatter in `args`, besides the value. */
 export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> = {
@@ -116,6 +121,7 @@ export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> 
   ordinal: [],
   list: [],
   'relative-time': ['now'],
+  date: [],
 };
 
 /**
@@ -144,6 +150,7 @@ const SHIPPED = [
   'not',
   'or',
   'ordered',
+  'page-range',
   'page-step',
   'page-window',
   'picture-file',
@@ -192,6 +199,8 @@ export interface Formatter {
   readonly display?: FormatterDisplay;
   /** How a list's items are joined. `and` when left out. */
   readonly join?: ListJoin;
+  /** What a date formatter writes. The default is `date`. */
+  readonly shows?: DateShows;
   /** For ordinal: the shared word whose forms, one for each ordinal rule of the language, place the number at `{count}`. */
   readonly word?: string;
   readonly cases: readonly FormatterCase[];
@@ -395,6 +404,12 @@ export interface CompositionNode {
    */
   readonly print?: PrintUse;
   /**
+   * The screen widths what this node draws is shown at (0100), by Tailwind's breakpoints: `lg` shows it from that width up,
+   * `max-lg` only below it. At any other width it is not drawn on screen at all, so neither the keyboard nor a screen reader
+   * reaches it. Left out, it is shown at every width. Fixed by the product.
+   */
+  readonly screens?: ScreensUse;
+  /**
    * Draws what this node draws as a part of its own (0051): inside a shadow root on an element of its own, apart from the
    * page's CSS, with the page's one shared blocks stylesheet adopted there. Only at the root of a whole part: never inside a
    * block that owns what it holds (a list, a form, a field group, a table, tabs), and no field reference may cross its edge
@@ -545,6 +560,10 @@ export type Locks = Readonly<Record<string, Readonly<Record<string, string>>>>;
 /** What one use of any block may say about paper (0032). Fixed by the product. */
 export const PRINT_USES = ['show', 'hide', 'only'] as const;
 export type PrintUse = (typeof PRINT_USES)[number];
+
+/** What a use may say about the screen widths it is shown at (0100): from a breakpoint up, or only below it. Fixed by the product. */
+export const SCREENS_USES = ['sm', 'md', 'lg', 'xl', '2xl', 'max-sm', 'max-md', 'max-lg', 'max-xl', 'max-2xl'] as const;
+export type ScreensUse = (typeof SCREENS_USES)[number];
 
 /** What a card says about paper when a use says nothing (0032): its block `prints`, or is `hidden` in print. Fixed by the product. */
 export const PRINT_DEFAULTS = ['prints', 'hidden'] as const;
@@ -860,6 +879,11 @@ export interface Floor {
    * with an unset setting that names nothing here is not measured: what it follows has floors of its own.
    */
   readonly unset?: Readonly<Record<string, string>>;
+  /**
+   * With `anything`, `on` is a see-through layer over something the check cannot see, such as a picture (0107). The pair is
+   * then measured at the worst of every colour that could be behind it, and the words must be solid.
+   */
+  readonly behind?: 'anything';
   readonly why: string;
 }
 
@@ -1193,7 +1217,9 @@ export interface Definition {
   readonly sources: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** The code of each owner of state: ownerSources[owner name][target] is the text of the file. A file that is missing, or whose path leaves the owner's folder, has no item. */
   readonly ownerSources?: Readonly<Record<string, Readonly<Record<string, string>>>>;
-  /** Brand settings a brand may leave out, from `brands/optional.json`. Every brand has already been given the default for each one it left out. */
+  /** By brand, the optional settings its file does not write, so `brands` holds the shared value or the default for them. */
+  readonly filled?: Readonly<Record<string, readonly string[]>>;
+  /** Brand settings a brand may leave out, from `brands/optional.json`. Every brand has already been given the shared value, or the default, for each one it left out. */
   readonly optionalSettings: Readonly<Record<string, OptionalSetting>>;
   /** Brand scales, from `brands/scales.json`: the library's, then the definition's own steps added to them. */
   readonly scales: Readonly<Record<string, Scale>>;

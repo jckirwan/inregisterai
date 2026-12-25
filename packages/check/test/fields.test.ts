@@ -22,6 +22,12 @@ describe('fields and their labels', () => {
     expect(problems[0]?.fix).toBe('Add a "field-label" to "test-page" with "for" set to "notes".');
   });
 
+  test('a select with its label inside needs no field-label, and without it does', () => {
+    const select = (props: Record<string, string>, text: Record<string, unknown> = {}): CompositionNode => ({ use: 'select', props: { field: 'size', name: 'size', ...props }, text } as CompositionNode);
+    expect(codes(checkPage([select({ labelplace: 'inside' }, { label: words })]))).toEqual([]);
+    expect(codes(checkPage([select({})]))).toEqual(['IR118']);
+  });
+
   test('IR118 a hint is not a label', () => {
     expect(codes(checkPage([area('notes'), hint('notes')]))).toEqual(['IR118']);
   });
@@ -60,5 +66,20 @@ describe('fields and their labels', () => {
       const props = { iconframe: 'padded', icon: 'add' };
       expect(codes(checkPage([{ use: block, props }]))).toEqual(['IR203']);
     }
+  });
+});
+
+describe('two fields with one field (issue 375)', () => {
+  const choice = (value: string, extra: object = {}): CompositionNode => ({ use: 'radio', props: { name: 'plan', field: 'plan', value }, text: { label: words }, ...extra }) as CompositionNode;
+
+  test('IR186 two radios always drawn with the same field', () => {
+    const problems = checkPage([choice('a'), choice('b')]);
+    expect(codes(problems)).toEqual(['IR186']);
+    expect(problems[0]?.where).toBe('pages/test.json: composition[0].slots.main[1].props.field');
+  });
+
+  test('two that take turns with when may share one', () => {
+    const shown = { $bind: 'state.session.signedIn' };
+    expect(codes(checkPage([choice('a', { when: shown }), choice('b', { when: shown, otherwise: [choice('c')] })]))).not.toContain('IR186');
   });
 });

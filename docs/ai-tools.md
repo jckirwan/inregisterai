@@ -40,7 +40,7 @@ With Claude Code you can add the same server from the command line:
 claude mcp add inregister -- node vendor/inregister/cli.mjs serve definition --out src/inregister
 ```
 
-`--out` makes the registry write the generated files again after every accepted change, so your build picks the change up. Add `--port 4320` to also serve pages and the live WebSocket on your machine while the tool works.
+`--out` makes the registry write the generated files when it starts and again after every change, so your build picks the change up. Add `--port 4320` to also serve pages and the live WebSocket on your machine while the tool works.
 
 This registry writes into `definition`. Point it at a copy if you want to try it first (see [getting started](getting-started.md#5-start-the-registry-on-a-copy)).
 
@@ -86,12 +86,13 @@ These are the rules to give an agent. They are short on purpose.
 
 1. **Find before building.** Call `find` with what you need, such as `download link`, before making anything. The block or composition may already exist. A name people use for it may be on the card as another name: `find modal` answers `dialog`.
 2. **Read before editing.** Call `get` on the page or composition. It returns an outline with an address on every placed block. Make edits at those addresses. Do not send a whole card when a small edit will do.
-3. **Register instead of editing files.** Call `register` with the change. It is checked before anything is written. Do not edit the definition files by hand, and there is no need to run the check afterwards: an accepted change has passed it.
-4. **Send words with their translations.** A new word needs its text in every language, in the same change. A page never holds words typed in: use `#key` for a shared word, or `@content.x` for page content.
-5. **Use brand settings, never values.** A colour, size or timing is a setting in a brand, never typed into a block or a page.
-6. **One call can carry several parts.** New words and the edit that uses them go together. A change is all or nothing.
-7. **Read a refusal and fix it.** Do not retry the same change. See below.
-8. **Know the limit.** `register` changes pages, compositions, words, brands, content and contract items. It does not write code for a new coded block. That is registered from a folder (see [the blocks guide](blocks-guide.md)).
+3. **Name a recipe, do not copy it.** `register` takes `{ "recipes": ["dialog", { "name": "data-grid", "as": "orders-grid" }] }`. The answer says what each one takes.
+4. **Register instead of editing files.** Call `register` with the change. It is checked before anything is written. Do not edit the definition files by hand, and there is no need to run the check afterwards: an accepted change has passed it.
+5. **Send words with their translations.** A new word needs its text in every language, in the same change. A page never holds words typed in: use `#key` for a shared word, or `@content.x` for page content.
+6. **Use brand settings, never values.** A colour, size or timing is a setting in a brand, never typed into a block or a page.
+7. **One call can carry several parts.** New words and the edit that uses them go together. A change is all or nothing.
+8. **Read a refusal and fix it.** Do not retry the same change. See below.
+9. **Know the limit.** `register` changes pages, compositions, words, brands, content and contract items. It does not write code for a new coded block. That is registered from a folder (see [the blocks guide](blocks-guide.md)).
 
 A short prompt that works well in a project's `CLAUDE.md` or rules file:
 
@@ -123,6 +124,33 @@ Problems that come before the check, such as an address in an edit that does not
 ```
 
 The codes and what fixes them are in [troubleshooting](troubleshooting.md). An agent can try a mistake safely against the local check first: `bun run check:mistake <file>`, with the examples in `examples/mistakes/`.
+
+## After a migration
+
+`migrate` leaves a work list in `drift-scan/left-to-do.md` ([migrating](migrating.md#then-your-ai-tool)). At its top are the commands that connect your tool to the registry of the draft. From a release installed in the site they are:
+
+```sh
+claude mcp add inregister -- npx --no-install inregister serve ../my-site-inregister --out src/inregister
+```
+
+```json
+{
+  "mcpServers": {
+    "inregister": { "command": "npx", "args": ["--no-install", "inregister", "serve", "../my-site-inregister", "--out", "src/inregister"] }
+  }
+}
+```
+
+The registry offers two prompts, which are not tools, so the tool list stays at three:
+
+| Prompt | Give it | It returns the steps to |
+|---|---|---|
+| `migrate-screen` | `file`, and if you like `parts`: the lines under that file in the work list. Left out, the steps say to read them there | Move one file into the definition and swap it over |
+| `migrate-finding` | `kind`, `file`, `line`, `what`, `instead` | Clear one scanner finding |
+
+What you give a prompt is shown to the agent as quoted data, cut to a cap, since it comes from your site's own files.
+
+**Not published yet.** The `migrate` on npm is 0.1.0, which writes an older list.
 
 ## The files stay the source of truth
 

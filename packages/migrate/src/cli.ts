@@ -19,7 +19,8 @@ import { bundledRecipes } from './recipes-folder.ts';
 
 const USAGE = [
   'Usage:',
-  '  migrate [--yes] [--allow-dirty] [--swap] [--no-install] [--release-package <tarball>] [--out <folder>] [--recipes <folder>]    after npx @inregisterai/scan src',
+  '  migrate [--yes] [--allow-dirty] [--swap] [--no-install] [--release-package <tarball>] [--registry <address>] [--out <folder>] [--recipes <folder>]    after npx @inregisterai/scan src',
+  '      connects your settings to the brand. No library component is swapped unless you add --swap: then those with one right answer are, where the site can draw them and has no dark look',
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--recipes <folder>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate swap <project folder> [--recipes <folder>] [--brand <css>] [--write]',
@@ -62,6 +63,9 @@ function flags(args: readonly string[], switches: readonly string[]): { position
   }
   return { positional, values, on };
 }
+
+// A pipe is written after the command ends on some systems, so an exit would cut the report short. Writes wait instead.
+for (const stream of [process.stdout, process.stderr]) (stream as { _handle?: { setBlocking?(on: boolean): void } })._handle?.setBlocking?.(true);
 
 const argv = process.argv.slice(2);
 // With no command, the whole migration: the first word is then an option or nothing.
@@ -193,7 +197,7 @@ async function runAll(): Promise<void> {
     console.log(USAGE);
     return;
   }
-  const unknown = [...positional, ...[...values.keys()].filter(name => name !== '--out' && name !== '--recipes' && name !== '--release-package')];
+  const unknown = [...positional, ...[...values.keys()].filter(name => name !== '--out' && name !== '--recipes' && name !== '--release-package' && name !== '--registry')];
   if (unknown.length > 0) fail(`Unknown option ${unknown[0]}.\n${USAGE}`);
   const recipes = one('--recipes') ?? bundledRecipes();
   if (recipes === undefined) fail('No recipes were found with this package. Give them with --recipes.');
@@ -212,9 +216,10 @@ async function runAll(): Promise<void> {
     ...spread('out', one('--out')),
     yes: on.has('--yes'),
     allowDirty: on.has('--allow-dirty'),
-    swapAnyway: on.has('--swap'),
+    swap: on.has('--swap'),
     noInstall: on.has('--no-install'),
     ...spread('releasePackage', one('--release-package')),
+    ...spread('registry', one('--registry')),
     ...(terminal ? { ask } : {}),
   });
 }

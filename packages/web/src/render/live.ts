@@ -17,6 +17,7 @@ import { ownValue } from '../own.ts';
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
 import { drawEarly } from '../blocks/early.ts';
 import { arrange } from './arrange.ts';
+import { AFLOAT } from '../blocks/floats.ts';
 import { noteMade } from './adopt.ts';
 import type { Adoption } from './adopt.ts';
 import { blockTag } from '../blocks/register.ts';
@@ -34,6 +35,8 @@ import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
 import { followPress, followSaid } from './put-back.ts';
 import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf, withVariant } from './resolve.ts';
+import { holdsHanded } from '../blocks/base.ts';
+import { pagePlace } from './places.ts';
 import type { Language, LocalFrame, Scope, SlotFill } from './resolve.ts';
 
 /** A block raised an event, and the page asks for a named action. */
@@ -50,6 +53,8 @@ export interface ActionRequest {
 export interface Drawing {
   /** The element the page is drawn into. */
   readonly root: HTMLElement;
+  /** The name of the page drawn. */
+  readonly page: string;
   /** The id each named part of this page holds (0053), with the element that holds it. */
   readonly claims: Map<string, Node>;
   source: WebDefinition;
@@ -255,6 +260,8 @@ function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     const copy = (where.repeat ?? []).map(step => `[${step}]`).join('');
     return copy === '' || handles === undefined ? given : { ...given, scope: { ...given.scope, handles: { ...handles, place: `${handles.place}@${where.place ?? ''}${copy}` } } };
   };
+  // An outlet the page itself writes, with nothing handed to it, is a place for the site's own content (0106).
+  if (scope.handles?.composition === drawing.page && ownValue(scope.slots, node.outlet ?? '') === undefined) return place(node.outlet ?? '', drawing);
   const first = fill(scope);
   const inside = group(first.nodes, first.scope, drawing);
   return {
@@ -264,6 +271,13 @@ function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       inside.update(now.nodes, now.scope);
     },
   };
+}
+
+/** The place a page keeps for the site's own content (0106). It is drawn once and left alone. */
+function place(name: string, drawing: Drawing): Body {
+  const element = pagePlace(drawing.root, name, drawing.adoption?.take('div'));
+  noteMade(drawing, element);
+  return { nodes: () => [element], update: () => undefined };
 }
 
 /**
@@ -381,7 +395,11 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
     // A failed action already says so where it runs; the steps after it are simply not taken.
-    return whole(run.then(outcome => worked(outcome) && (rest.length === 0 || (drawing.gone !== true && (runSteps(rest, scope, origin, drawing, later) ?? true)))).catch(() => false));
+    return whole(run.then(outcome => worked(outcome) && (rest.length === 0 || (drawing.gone !== true && (runSteps(rest, scope, origin, drawing, later) ?? true)))).catch((error: unknown) => {
+      // The contract layer answers a failure as an outcome. What reaches here is a host's own `onAction`, or a later step.
+      console.warn(`InRegisterAi: the action "${ref.action}" failed:`, error);
+      return false;
+    }));
   }
   return whole();
 }
@@ -403,6 +421,8 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const sync = (): void => {
     const props = settingsOf(now.node, now.scope);
     withVariant(props, now.node.use, drawing.source.variants);
+    // A part placed beside another floats over the page, so a table gives it no cell of its own (issue 375).
+    if (now.node.behaviours?.some(one => one.use === 'anchor-position')) Reflect.set(element, AFLOAT, true);
     // An overlay with a handle is on the overlay stack, which alone says whether it is open (0053).
     const key = stackKey(now.node, now.scope, ownValue(drawing.source.entries, now.node.use ?? ''));
     if (key !== undefined && drawing.overlays !== undefined) {
@@ -411,12 +431,12 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     }
     for (const [name, resolved] of Object.entries(props)) {
       if (settings.has(name) && same(settings.get(name), resolved)) continue;
-      setProp(element, name, resolved);
+      setProp(element, name, resolved, settings.get(name));
       settings.set(name, resolved);
     }
     for (const name of [...settings.keys()]) {
       if (Object.hasOwn(props, name)) continue;
-      setProp(element, name, undefined);
+      setProp(element, name, undefined, settings.get(name));
       settings.delete(name);
     }
     const text = now.node.text ?? {};
@@ -473,10 +493,12 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   // An adopted block arrived with the page: it does not arrive again.
   mark([element], now.node, adopted === undefined);
   markPrint([element], now.node.print);
+  if (now.node.screens !== undefined) markScreens([element], now.node.screens);
   behave();
   return {
     nodes: () => [element],
     update(next, at) {
+      const screened = now.node.screens !== undefined || next.screens !== undefined;
       now = { node: next, scope: at };
       sync();
       // A block that places what it holds, such as a table, takes a whole row away at once. So what went is taken out after
@@ -494,6 +516,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       hear([element]);
       mark([element], next, false);
       markPrint([element], next.print);
+      if (screened) markScreens([element], next.screens);
       behave();
     },
   };
@@ -555,14 +578,18 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
   hear(inside.nodes());
   mark(inside.nodes(), now.node, true);
   markPrint(inside.nodes(), print());
+  if (now.node.screens !== undefined) markScreens(inside.nodes(), now.node.screens);
   return {
     nodes: () => inside.nodes(),
     update(next, at) {
+      const screened = now.node.screens !== undefined || next.screens !== undefined;
       now = { node: next, scope: at };
       inside.update(card().composition ?? [], inner());
       hear(inside.nodes());
       mark(inside.nodes(), next, false);
       markPrint(inside.nodes(), print());
+      // A part inside may have been drawn anew, so a node with `screens` is marked each time. One without costs nothing.
+      if (screened) markScreens(inside.nodes(), next.screens);
     },
   };
 }
@@ -615,8 +642,14 @@ function same(one: unknown, two: unknown): boolean {
   }
 }
 
-/** Sets one setting on a coded block's element. An attribute is written only when it says something new (issue 184). */
-function setProp(element: Element, name: string, value: unknown): void {
+/**
+ * Sets one setting on a coded block's element. An attribute is written only when it says something new (issue 184). A list
+ * or object is a property, so when the value goes, or turns into text, the property is cleared too: taking the attribute off
+ * would leave the block showing what it had, such as the rows of a visitor who signed out.
+ */
+function setProp(element: Element, name: string, value: unknown, before?: unknown): void {
+  const wasHeld = (typeof before === 'object' && before !== null) || holdsHanded(element, name);
+  if (wasHeld && (typeof value !== 'object' || value === null)) Reflect.set(element, name, null);
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') setAttribute(element, name, String(value));
   else if (value === undefined || value === null) {
     if (element.hasAttribute(name)) element.removeAttribute(name);
@@ -650,6 +683,33 @@ function mark(drawn: readonly Node[], node: CompositionNode, first: boolean): vo
 
 /** What a use may say about paper (0032). The check refuses anything else (IR140); this holds if one slips by. */
 const PRINT_USES: readonly string[] = ['show', 'hide', 'only'];
+
+/**
+ * The class that takes a node off the screen at the widths its `screens` leaves out (0100). `display: none`, so the keyboard
+ * and a screen reader do not reach it there either. Each is written out in full, so Tailwind finds it.
+ */
+const SCREENS_CLASSES: Readonly<Record<string, string>> = {
+  sm: 'ir:max-sm:hidden',
+  md: 'ir:max-md:hidden',
+  lg: 'ir:max-lg:hidden',
+  xl: 'ir:max-xl:hidden',
+  '2xl': 'ir:max-2xl:hidden',
+  'max-sm': 'ir:sm:hidden',
+  'max-md': 'ir:md:hidden',
+  'max-lg': 'ir:lg:hidden',
+  'max-xl': 'ir:xl:hidden',
+  'max-2xl': 'ir:2xl:hidden',
+};
+
+/** Puts the class for a node's `screens` on what it drew, and takes off one it had before. The check refuses any other value (IR185). */
+function markScreens(drawn: readonly Node[], screens: string | undefined): void {
+  const wanted = screens === undefined ? undefined : ownValue(SCREENS_CLASSES, screens);
+  for (const one of drawn) {
+    if (!(one instanceof Element)) continue;
+    for (const name of Object.values(SCREENS_CLASSES)) if (name !== wanted && one.classList.contains(name)) one.classList.remove(name);
+    if (wanted !== undefined && !one.classList.contains(wanted)) one.classList.add(wanted);
+  }
+}
 
 /**
  * Marks what a node drew with its `print` (0032): `show`, `hide` or `only`. The brand stylesheet's print rules read the mark, so

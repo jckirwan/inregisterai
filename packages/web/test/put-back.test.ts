@@ -80,6 +80,7 @@ test('a run that is cancelled lets go of its group, and the star goes back', () 
   expect(seen['cancelled']).toEqual({ held: [true, true], after: [false, false], shows: false });
 });
 
-test('nothing is said on the console', () => {
-  expect(seen.errors.filter(said => !said.includes('given no plan'))).toEqual([]);
+test('nothing but the saves that failed is said on the console', () => {
+  // The saves that fail on purpose say so (#375).
+  expect(seen.errors.filter(said => !said.includes('given no plan') && !/the action "rows\.\w+" was not done: The API failed/.test(said))).toEqual([]);
 });

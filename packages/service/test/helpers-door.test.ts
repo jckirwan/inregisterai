@@ -91,6 +91,16 @@ describe("a site's own helper at the door", () => {
     expect(registry.findHelpers('tone')[0]?.name).toBe('stock.tone');
     expect(registry.findHelpers('sort a list').map(one => one.name)).toContain('sorted');
     expect(registry.findHelpers('download link')).toEqual([]);
+    expect(registry.findIcons('trash')).toContain('trash');
+    expect(registry.findIcons('more')).toContain('ellipsis');
+    expect(registry.findIcons('edit icon')).toContain('pencil');
+    // A filled twin is its own icon, and few are shipped, so a search for one says how to get another (#375).
+    expect(registry.iconNote('users filled icon')).toContain('"style": "fill"');
+    expect(registry.iconNote('solid gear')).toContain('star-filled');
+    expect(registry.iconNote('users')).toBe('');
+    expect(registry.iconNote('a button with a filled background colour')).toBe('');
+    expect(registry.findIcons('a dialog that confirms an order')).toEqual([]);
+    for (const asked of ['paginate', 'slice a list', 'page number and page size']) expect(registry.findHelpers(asked).map(one => one.name)).toContain('grid-rows');
     const got = await ask('get', { names: ['stock.tone'] });
     expect(got).toContain('"@steps.none": "match"');
     expect(await ask('get', { names: ['sorted'] })).toContain('from the released library: it can be used, not changed');

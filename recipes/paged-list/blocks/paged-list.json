@@ -2,7 +2,7 @@
   "name": "paged-list",
   "level": "block",
   "kind": "composition",
-  "purpose": "A long list that its API filters, sorts and pages, as a table with a search field, a page size, sortable headers and page links. It holds no rows of its own choosing: the page gives it the answer of a call and what that call was asked with, and it raises find, sort, pick, past (a page past the end) and retry for the page to carry out as actions. The rows stay while the next page loads, marked busy, and a failure keeps them and offers to try again. Give status as status.<name>, so it is drawn before there is an answer. Use data-grid for rows the page already holds all of.",
+  "purpose": "A long list that its API filters, sorts and pages, as a table with a search field, a page size, sortable headers and page links. It holds no rows of its own choosing: the page gives it the answer of a call and what that call was asked with, and it raises find, sort, pick, past (a page past the end) and retry for the page to carry out as actions. The rows stay while the next page loads, marked busy, and a failure keeps them and offers to try again. Give status as status.<name>, so it is drawn before there is an answer. Its search field raises find on change, when a person leaves it or presses Enter; to search as a person types, put the live-value behaviour on a text field and answer its value event. Use data-grid for rows the page already holds all of.",
   "aliases": [
     "server-side-table",
     "paginated-table",

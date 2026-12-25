@@ -33,7 +33,7 @@
       "importFrom": "@mui/material",
       "page": "mui-select",
       "props": {
-        "InputLabel / label": "the label above the button (gap: not floating on the edge)",
+        "InputLabel / label": "the label above the button, or labelplace: inside, which rests it on the button and raises it onto the edge",
         "value": "value",
         "MenuItem value": "option value + word `label`",
         "multiple": "gap: one value only",

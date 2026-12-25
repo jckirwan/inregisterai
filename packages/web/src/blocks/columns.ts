@@ -9,53 +9,36 @@ const MIN_CLASSES: Readonly<Record<(typeof MINS)[number], string>> = {
   full: 'ir:ir-grid-columns-full',
 };
 
-const PROPORTIONS = ['1:1', '1:2', '1:3', '2:1', '3:1'] as const;
+/** The splits of one of seven, the quarters, thirds and halves, the splits of a twelve column grid, and a side column of a set width. */
+const PROPORTIONS = ['1:1', '1:2', '1:3', '2:1', '3:1', '3:9', '4:8', '5:7', '6:6', '7:5', '8:4', '9:3', '3:4', '4:3', 'side:rest'] as const;
 type Proportion = (typeof PROPORTIONS)[number];
+
+/** How many of twelve columns the first block spans in each split of a twelve column grid. The second spans the rest. */
+const SPANS: Partial<Record<Proportion, number>> = { '3:9': 3, '4:8': 4, '5:7': 5, '6:6': 6, '7:5': 7, '8:4': 8, '9:3': 9 };
+
+/**
+ * What the two columns of a proportion take. The block writes it in `--ir-split`, so no proportion needs a rule of its own.
+ * A split of a twelve column grid draws all twelve and names each block's part, so a part holds the gaps inside it whatever
+ * the gap is, by screen too.
+ */
+function tracks(proportion: Proportion): string {
+  const span = SPANS[proportion];
+  if (span !== undefined) return `[ir-a-start] repeat(${span},minmax(0,1fr)) [ir-a-end ir-b-start] repeat(${12 - span},minmax(0,1fr)) [ir-b-end]`;
+  const [first, second] = proportion === 'side:rest' ? ['var(--sidebar-width)', '1fr'] : proportion.split(':').map(share => `${share}fr`);
+  return `minmax(0,${first}) minmax(0,${second})`;
+}
 
 /** The screen sizes two columns in a proportion may start to sit side by side at: Tailwind's breakpoints. */
 const SPLITS = ['sm', 'md', 'lg', 'xl', '2xl'] as const;
 type Split = (typeof SPLITS)[number];
 
-/**
- * Two columns in a fixed proportion, side by side from the screen size `split` names, one column below it.
- * Every class is written out in full so Tailwind finds it when it reads this file.
- */
-const PROPORTION_CLASSES: Readonly<Record<Split, Readonly<Record<Proportion, string>>>> = {
-  sm: {
-    '1:1': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-    '1:2': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
-    '1:3': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
-    '2:1': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
-    '3:1': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
-  },
-  md: {
-    '1:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-    '1:2': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
-    '1:3': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
-    '2:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
-    '3:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
-  },
-  lg: {
-    '1:1': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-    '1:2': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
-    '1:3': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
-    '2:1': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
-    '3:1': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
-  },
-  xl: {
-    '1:1': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-    '1:2': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
-    '1:3': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
-    '2:1': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
-    '3:1': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
-  },
-  '2xl': {
-    '1:1': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-    '1:2': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
-    '1:3': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
-    '2:1': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
-    '3:1': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
-  },
+/** Side by side from the screen size `split` names, one column below it. Each class is written out so Tailwind finds it. */
+const SPLIT_CLASSES: Readonly<Record<Split, string>> = {
+  sm: 'ir:grid-cols-1 ir:sm:grid-cols-(--ir-split)',
+  md: 'ir:grid-cols-1 ir:md:grid-cols-(--ir-split)',
+  lg: 'ir:grid-cols-1 ir:lg:grid-cols-(--ir-split)',
+  xl: 'ir:grid-cols-1 ir:xl:grid-cols-(--ir-split)',
+  '2xl': 'ir:grid-cols-1 ir:2xl:grid-cols-(--ir-split)',
 };
 
 const STICKS = ['none', 'first', 'last'] as const;
@@ -137,15 +120,19 @@ export class IrColumns extends IrBlock {
 
   protected override update(): void {
     const proportions = PROPORTIONS.find(one => one === this.getAttribute('proportions'));
-    const own = `${this.space(['gap']) || 'ir:gap-ir-4'} ${this.space(['gapinline', 'gapblock'])} ir:*:min-w-0`;
+    // In a bar it takes the line, as a row does: rows inside measure nothing of their own, so it would have no width to give them.
+    const own = `${this.space(['gap']) || 'ir:gap-ir-4'} ${this.space(['gapinline', 'gapblock'])} ir:*:min-w-0 ir:[ir-bar>&]:w-full`;
     const around = `${this.#frame()} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`;
     if (proportions !== undefined) {
       this.#size.stop();
       this.#following = false;
       this.style.gridTemplateColumns = '';
       this.style.setProperty('--ir-stick-top', 'var(--ir-bar-top, 0px)');
+      this.style.setProperty('--ir-split', tracks(proportions));
       const split = this.choice('split', SPLITS, 'md');
-      this.paint(`ir:grid ir:min-w-0 ${own} ${PROPORTION_CLASSES[split][proportions]} ${STICK_CLASSES[split][this.choice('stick', STICKS, 'none')]} ${around}`);
+      // A twelve column split has its own one column, with the names its blocks are placed by.
+      const sides = SPANS[proportions] === undefined ? SPLIT_CLASSES[split] : SPLIT_CLASSES[split].replace('ir:grid-cols-1', 'ir:ir-spans');
+      this.paint(`ir:grid ir:min-w-0 ${own} ${sides} ${STICK_CLASSES[split][this.choice('stick', STICKS, 'none')]} ${around}`);
       return;
     }
     const text = this.getAttribute('columns');
@@ -161,6 +148,9 @@ export class IrColumns extends IrBlock {
       this.#size.follow(columns);
       this.#follow();
     }
+    // Left from proportions, which a change of setting took off.
+    this.style.removeProperty('--ir-stick-top');
+    this.style.removeProperty('--ir-split');
     const layout = screen ?? (this.#following ? '' : MIN_CLASSES[this.choice('min', MINS, 'regular')]);
     this.paint(`ir:grid ir:min-w-0 ${own} ${layout} ${around}`);
   }

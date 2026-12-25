@@ -141,7 +141,7 @@
     ]
   },
   "page-window": {
-    "purpose": "The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.",
+    "purpose": "The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. With run 4, an end shows four pages and not five (1 2 3 4, a gap, the last), every page is shown up to five, and the row is one place shorter at the ends than in the middle. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as page, the same number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.",
     "takes": {
       "type": "object",
       "properties": {
@@ -149,6 +149,7 @@
         "part": {
           "description": "Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off."
         },
+        "run": { "description": "How many pages an end shows: 4 or 5. Left out, 5." },
         "to": { "description": "The address of a page, with its number put after it, such as /list?page=." }
       },
       "required": ["count", "part", "to"]
@@ -156,14 +157,43 @@
     "returns": {},
     "cases": [
       {
+        "value": 3,
+        "args": { "count": 10, "part": "first", "run": 4, "to": "/p?page=" },
+        "gives": [
+          { "key": "1", "label": 1, "page": 1, "to": "/p?page=1" },
+          { "key": "2", "label": 2, "page": 2, "to": "/p?page=2" },
+          { "key": "3", "label": 3, "page": 3, "to": "/p?page=3" },
+          { "key": "4", "label": 4, "page": 4, "to": "/p?page=4" }
+        ]
+      },
+      {
+        "value": 9,
+        "args": { "count": 10, "part": "last", "run": 4, "to": "/p?page=" },
+        "gives": [
+          { "key": "7", "label": 7, "page": 7, "to": "/p?page=7" },
+          { "key": "8", "label": 8, "page": 8, "to": "/p?page=8" },
+          { "key": "9", "label": 9, "page": 9, "to": "/p?page=9" },
+          { "key": "10", "label": 10, "page": 10, "to": "/p?page=10" }
+        ]
+      },
+      {
+        "value": 4,
+        "args": { "count": 10, "part": "middle", "run": 4, "to": "/p?page=" },
+        "gives": [
+          { "key": "3", "label": 3, "page": 3, "to": "/p?page=3" },
+          { "key": "4", "label": 4, "page": 4, "to": "/p?page=4" },
+          { "key": "5", "label": 5, "page": 5, "to": "/p?page=5" }
+        ]
+      },
+      {
         "value": 1,
         "args": { "count": 5, "part": "first", "to": "/p?page=" },
         "gives": [
-          { "key": "1", "label": 1, "to": "/p?page=1" },
-          { "key": "2", "label": 2, "to": "/p?page=2" },
-          { "key": "3", "label": 3, "to": "/p?page=3" },
-          { "key": "4", "label": 4, "to": "/p?page=4" },
-          { "key": "5", "label": 5, "to": "/p?page=5" }
+          { "key": "1", "label": 1, "page": 1, "to": "/p?page=1" },
+          { "key": "2", "label": 2, "page": 2, "to": "/p?page=2" },
+          { "key": "3", "label": 3, "page": 3, "to": "/p?page=3" },
+          { "key": "4", "label": 4, "page": 4, "to": "/p?page=4" },
+          { "key": "5", "label": 5, "page": 5, "to": "/p?page=5" }
         ]
       },
       { "value": 1, "args": { "count": 5, "part": "last", "to": "/p?page=" }, "gives": [] },
@@ -172,7 +202,7 @@
       {
         "value": 1,
         "args": { "count": 5, "part": "next", "to": "/p?page=" },
-        "gives": [{ "key": "next", "to": "/p?page=2" }]
+        "gives": [{ "key": "next", "page": 2, "to": "/p?page=2" }]
       },
       { "value": 5, "args": { "count": 5, "part": "next", "to": "/p?page=" }, "gives": [] },
       {
@@ -186,17 +216,17 @@
       {
         "value": 5,
         "args": { "count": 5, "part": "previous", "to": "/p?page=" },
-        "gives": [{ "key": "previous", "to": "/p?page=4" }]
+        "gives": [{ "key": "previous", "page": 4, "to": "/p?page=4" }]
       },
       {
         "value": 1,
         "args": { "count": 10, "part": "first", "to": "/p?page=" },
         "gives": [
-          { "key": "1", "label": 1, "to": "/p?page=1" },
-          { "key": "2", "label": 2, "to": "/p?page=2" },
-          { "key": "3", "label": 3, "to": "/p?page=3" },
-          { "key": "4", "label": 4, "to": "/p?page=4" },
-          { "key": "5", "label": 5, "to": "/p?page=5" }
+          { "key": "1", "label": 1, "page": 1, "to": "/p?page=1" },
+          { "key": "2", "label": 2, "page": 2, "to": "/p?page=2" },
+          { "key": "3", "label": 3, "page": 3, "to": "/p?page=3" },
+          { "key": "4", "label": 4, "page": 4, "to": "/p?page=4" },
+          { "key": "5", "label": 5, "page": 5, "to": "/p?page=5" }
         ]
       },
       { "value": 1, "args": { "count": 10, "part": "gap-end", "to": "/p?page=" }, "gives": [{ "key": "gap-end" }] },
@@ -204,33 +234,33 @@
       {
         "value": 1,
         "args": { "count": 10, "part": "last", "to": "/p?page=" },
-        "gives": [{ "key": "10", "label": 10, "to": "/p?page=10" }]
+        "gives": [{ "key": "10", "label": 10, "page": 10, "to": "/p?page=10" }]
       },
       {
         "value": 5,
         "args": { "count": 10, "part": "first", "to": "/p?page=" },
-        "gives": [{ "key": "1", "label": 1, "to": "/p?page=1" }]
+        "gives": [{ "key": "1", "label": 1, "page": 1, "to": "/p?page=1" }]
       },
       { "value": 5, "args": { "count": 10, "part": "gap-start", "to": "/p?page=" }, "gives": [{ "key": "gap-start" }] },
       {
         "value": 5,
         "args": { "count": 10, "part": "middle", "to": "/p?page=" },
         "gives": [
-          { "key": "4", "label": 4, "to": "/p?page=4" },
-          { "key": "5", "label": 5, "to": "/p?page=5" },
-          { "key": "6", "label": 6, "to": "/p?page=6" }
+          { "key": "4", "label": 4, "page": 4, "to": "/p?page=4" },
+          { "key": "5", "label": 5, "page": 5, "to": "/p?page=5" },
+          { "key": "6", "label": 6, "page": 6, "to": "/p?page=6" }
         ]
       },
       { "value": 5, "args": { "count": 10, "part": "gap-end", "to": "/p?page=" }, "gives": [{ "key": "gap-end" }] },
       {
         "value": 5,
         "args": { "count": 10, "part": "last", "to": "/p?page=" },
-        "gives": [{ "key": "10", "label": 10, "to": "/p?page=10" }]
+        "gives": [{ "key": "10", "label": 10, "page": 10, "to": "/p?page=10" }]
       },
       {
         "value": 8,
         "args": { "count": 10, "part": "first", "to": "/p?page=" },
-        "gives": [{ "key": "1", "label": 1, "to": "/p?page=1" }]
+        "gives": [{ "key": "1", "label": 1, "page": 1, "to": "/p?page=1" }]
       },
       { "value": 8, "args": { "count": 10, "part": "gap-start", "to": "/p?page=" }, "gives": [{ "key": "gap-start" }] },
       { "value": 8, "args": { "count": 10, "part": "middle", "to": "/p?page=" }, "gives": [] },
@@ -239,37 +269,37 @@
         "value": 8,
         "args": { "count": 10, "part": "last", "to": "/p?page=" },
         "gives": [
-          { "key": "6", "label": 6, "to": "/p?page=6" },
-          { "key": "7", "label": 7, "to": "/p?page=7" },
-          { "key": "8", "label": 8, "to": "/p?page=8" },
-          { "key": "9", "label": 9, "to": "/p?page=9" },
-          { "key": "10", "label": 10, "to": "/p?page=10" }
+          { "key": "6", "label": 6, "page": 6, "to": "/p?page=6" },
+          { "key": "7", "label": 7, "page": 7, "to": "/p?page=7" },
+          { "key": "8", "label": 8, "page": 8, "to": "/p?page=8" },
+          { "key": "9", "label": 9, "page": 9, "to": "/p?page=9" },
+          { "key": "10", "label": 10, "page": 10, "to": "/p?page=10" }
         ]
       },
       {
         "value": 4,
         "args": { "count": 10, "part": "first", "to": "/p?page=" },
         "gives": [
-          { "key": "1", "label": 1, "to": "/p?page=1" },
-          { "key": "2", "label": 2, "to": "/p?page=2" },
-          { "key": "3", "label": 3, "to": "/p?page=3" },
-          { "key": "4", "label": 4, "to": "/p?page=4" },
-          { "key": "5", "label": 5, "to": "/p?page=5" }
+          { "key": "1", "label": 1, "page": 1, "to": "/p?page=1" },
+          { "key": "2", "label": 2, "page": 2, "to": "/p?page=2" },
+          { "key": "3", "label": 3, "page": 3, "to": "/p?page=3" },
+          { "key": "4", "label": 4, "page": 4, "to": "/p?page=4" },
+          { "key": "5", "label": 5, "page": 5, "to": "/p?page=5" }
         ]
       },
       {
         "value": null,
         "args": { "count": 3, "part": "first", "to": "/p?page=" },
         "gives": [
-          { "key": "1", "label": 1, "to": "/p?page=1" },
-          { "key": "2", "label": 2, "to": "/p?page=2" },
-          { "key": "3", "label": 3, "to": "/p?page=3" }
+          { "key": "1", "label": 1, "page": 1, "to": "/p?page=1" },
+          { "key": "2", "label": 2, "page": 2, "to": "/p?page=2" },
+          { "key": "3", "label": 3, "page": 3, "to": "/p?page=3" }
         ]
       },
       {
         "value": 99,
         "args": { "count": 3, "part": "previous", "to": "/p?page=" },
-        "gives": [{ "key": "previous", "to": "/p?page=2" }]
+        "gives": [{ "key": "previous", "page": 2, "to": "/p?page=2" }]
       },
       { "value": 2, "args": { "count": 0, "part": "first", "to": "/p?page=" }, "gives": [] },
       { "value": 2, "args": { "count": 5, "part": "first", "to": "javascript:alert(1)//" }, "gives": [] },
@@ -354,7 +384,7 @@
     ]
   },
   "grid-rows": {
-    "purpose": "What a data grid shows from its rows: put in order by one column, then cut to one page. Each row has a key and its cells in the order of the columns. Numbers are put in order as numbers and words by their letters, the same in every language. With direction descending the order is turned round; a column not in the list, or no direction, keeps the rows as they were, and rows that are the same in that column keep their own order. Pages count from 1; with no size every row is on page 1, and a page past the end is the last page. Ask for one part: rows, the rows on the page, or keys, their keys. grid-pages says how many pages there are.",
+    "purpose": "Slice or paginate a list: one page of its rows from a page number and a page size, put in order by one column first, as a data grid shows them. Each row has a key and its cells in the order of the columns. Numbers are put in order as numbers and words by their letters, the same in every language. With direction descending the order is turned round; a column not in the list, or no direction, keeps the rows as they were, and rows that are the same in that column keep their own order. Pages count from 1; with no size every row is on page 1, and a page past the end is the last page. Ask for one part: rows, the rows on the page, or keys, their keys. grid-pages says how many pages there are.",
     "takes": {
       "type": "object",
       "properties": {
@@ -546,6 +576,31 @@
       { "value": "2026-12-25", "args": { "in": null }, "gives": "" }
     ]
   },
+  "page-range": {
+    "purpose": "The first or the last record a page shows, for a range line in a pager such as \"11-20 of 95\". The value is the page, counted from 1. Put each end in a blank of one word, such as \"{from}-{to} of {count}\". With nothing to show both are 0, and a page past the end is the last page.",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "size": { "description": "How many records are on a page." },
+        "total": { "description": "How many records there are." },
+        "end": {
+          "type": "string",
+          "enum": ["first", "last"],
+          "description": "Which end of the range. The default is first."
+        }
+      },
+      "required": ["size", "total"]
+    },
+    "returns": "integer",
+    "cases": [
+      { "value": 1, "args": { "size": 10, "total": 100 }, "gives": 1 },
+      { "value": 1, "args": { "size": 10, "total": 100, "end": "last" }, "gives": 10 },
+      { "value": 10, "args": { "size": 10, "total": 95 }, "gives": 91 },
+      { "value": 12, "args": { "size": 10, "total": 95, "end": "last" }, "gives": 95 },
+      { "value": 1, "args": { "size": 10, "total": 0 }, "gives": 0 },
+      { "value": null, "args": { "size": "25", "total": 30, "end": "last" }, "gives": 25 }
+    ]
+  },
   "page-step": {
     "purpose": "The page before or after one, held between the first and the last, as the previous and next buttons of a grid move. Pages count from 1.",
     "takes": {
@@ -686,7 +741,7 @@
     ]
   },
   "taken": {
-    "purpose": "Part of a list: from one place, counted from 1, for a number of items. Left out, from is 1 and count is every item after it. A place past the end gives an empty list.",
+    "purpose": "Part of a list: from one place, counted from 1, for a number of items. For one page from a page number and a page size, use grid-rows, since no helper multiplies. Left out, from is 1 and count is every item after it. A place past the end gives an empty list.",
     "value": "array",
     "keepsShape": true,
     "takes": {

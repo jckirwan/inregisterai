@@ -2,8 +2,18 @@
   "name": "table",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen.",
-  "aliases": ["data-table", "grid-table"],
+  "purpose": "Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words.",
+  "aliases": [
+    "table-density",
+    "compact-table",
+    "cell-padding",
+    "select-all-rows",
+    "data-table",
+    "grid-table",
+    "sticky-column",
+    "frozen-column",
+    "pinned-column"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/table.ts" },
   "control": "table",
   "props": {
@@ -46,6 +56,10 @@
       "type": "boolean",
       "description": "Tints the row under a pointer, to follow it across a wide table. A tinted row keeps its own tint."
     },
+    "stickycolumns?": {
+      "enum": [1, 2],
+      "description": "Keeps the first column, or the first two such as a tick box and a name, in view while the table scrolls sideways. The row's tint stays on them, the column heads stay with them, and a focused control is scrolled clear of them. On a screen too narrow for them, only as many stay as leave a third of the table to scroll in."
+    },
     "stickyheads?": {
       "type": "boolean",
       "description": "Keeps the column heads in view while the rows scroll. While the table fits its room they stop at the top of the page, below a sticky bar. While it is wider than its room, the table scrolls both ways in its own box, no taller than the screen, and the heads stop at the top of that box."
@@ -53,6 +67,10 @@
     "headlook?": {
       "enum": ["plain", "muted"],
       "description": "How the column heads are drawn. Plain, the default, is the head weight in the text colour. Muted draws them small, muted and in the regular weight, and text or rich text in a head takes that look, so bold words and links still show."
+    },
+    "headfit?": {
+      "type": "boolean",
+      "description": "A checkbox with labelunseen in a column head, such as the box that picks every row, takes no more height than a line of words, so the head is as tall as one of words. The box keeps its tap size, which reaches into the room above and below."
     },
     "rowheader?": {
       "type": "boolean",
@@ -83,6 +101,11 @@
     },
     { "if": "direction", "needs": "sortcolumn", "why": "A direction is a column's, so say which column." },
     { "if": "rowheadercolumn", "refuses": "rowheader", "why": "Both say which column heads each row, so give one." },
+    {
+      "if": "stickycolumns",
+      "refuses": { "look": "grid" },
+      "why": "The grid look draws its rules on the rows, which do not travel with a column that stays."
+    },
     {
       "if": "stickyheads",
       "refuses": { "look": "grid" },

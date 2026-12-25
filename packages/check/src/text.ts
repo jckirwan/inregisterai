@@ -1,4 +1,4 @@
-import { givesTypedWords, PLURAL_CASES, isBind, isPage, isWordRef, validate, ownValue } from '@inregister/definition';
+import { givesTypedWords, PLURAL_CASES, isBind, isPage, isWordRef, validate, ownValue, MISSING_WORD } from '@inregister/definition';
 import type { Definition, PageCard, PluralForms, WordRef, Words } from '@inregister/definition';
 import { error, quoteList, warning, IMAGE_LINK_FIX, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -310,7 +310,7 @@ function checkBlank(language: string, words: Words, out: Problem[]): void {
         'IR218',
         `The word "${key}" in "${language}" is only spaces, so a translator sees nothing to translate and a screen reader may read a blank.`,
         `words/${language}.json: ${key}`,
-        `Take "${key}" out and leave the text empty when there is nothing to say. To keep the line's height while it is empty, give the text reserve: true.`,
+        `Take "${key}" out and leave the text empty when there is nothing to say. To keep the line's height while it is empty, give the text reserve: true. For a select that starts with nothing chosen and shows no words, give it value "" and no placeholder.`,
       ),
     );
   }
@@ -368,7 +368,8 @@ function checkUnusedWords(definition: Definition, out: Problem[]): void {
     if (open > 0) inFamily.add(key);
   });
   for (const key of known) {
-    if (keys.has(key) || inFamily.has(key)) continue;
+    // The product's own word for a missing value waits for the first formatter (IR208), so it is never unused.
+    if (keys.has(key) || inFamily.has(key) || key === MISSING_WORD) continue;
     out.push(
       warning(
         'IR214',

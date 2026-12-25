@@ -135,8 +135,20 @@ export function callsJson(calls: readonly CallDraft[]): Record<string, unknown> 
     out[c.name] = {
       purpose: `TODO: say what ${c.method} ${c.path} is for.`,
       backend: { method: c.method, path: c.path },
+      // Every call says what it returns (IR674). `{}` says it is not known yet.
+      returns: {},
       ...(c.takes === undefined ? {} : { takes: c.takes }),
     };
   }
   return out;
+}
+
+/**
+ * `contract/backend.json` from the calls read in the site: the check needs each method and path to be there (IR601). Only
+ * that is certain. What an address answers and takes is left open, and `todo` says so for whoever reads the file.
+ */
+export function backendJson(calls: readonly CallDraft[]): Record<string, unknown> {
+  const paths: Record<string, Record<string, unknown>> = {};
+  for (const c of calls) (paths[c.path] ??= {})[c.method.toLowerCase()] = { returns: {} };
+  return { ...(calls.length === 0 ? {} : { todo: 'TODO: read from the calls in the site. Say what each one returns and takes, from your backend.' }), paths };
 }

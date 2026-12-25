@@ -22,6 +22,21 @@ function backendPlan(d: Mutable<Definition>): Mutable<Schema> {
 }
 
 describe('contract', () => {
+  test('IR674 a call that does not say what it returns, live or not', () => {
+    const problems = checkWith(d => {
+      delete (call(d, 'team.invite') as { returns?: Schema }).returns;
+    });
+    expect(codes(problems)).toContain('IR674');
+  });
+
+  test('IR675 warns once for an operation the backend says nothing about, and compares nothing with it', () => {
+    const problems = checkWith(d => {
+      (d.contract.backend.paths['/v2/pricing/plans'] as Record<string, { returns: Schema }>)['get'] = { returns: {} };
+      d.contract.calls['plans.again'] = structuredClone(call(d, 'plans.list'));
+    });
+    expect(codes(problems)).toEqual(['IR675']);
+  });
+
   test('IR601 a call goes to a path the backend does not have', () => {
     const problems = checkWith(d => {
       call(d, 'team.invite').backend.path = '/v2/team/invites';
@@ -58,6 +73,14 @@ describe('contract', () => {
     expect(problems[0]?.message).toContain('"landing-page"');
     expect(problems[0]?.message).toContain('"pricing-page"');
     expect(problems.slice(1).map(problem => problem.where)).toContain('pages/pricing.json: composition[0].slots.main[0].props.plans');
+  });
+
+  test('a call that says nothing about what it returns, as a migration drafts it, does not stop the check', () => {
+    expect(() =>
+      checkWith(d => {
+        delete (call(d, 'team.invite') as { returns?: unknown }).returns;
+      }),
+    ).not.toThrow();
   });
 
   test('IR602 the backend returns a different type than the call promises', () => {

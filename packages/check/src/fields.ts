@@ -1,5 +1,5 @@
-import { isBind, ownValue, settingsWith } from '@inregister/definition';
-import type { Definition } from '@inregister/definition';
+import { childLists, isBind, ownValue, settingsWith } from '@inregister/definition';
+import type { CompositionNode, Definition } from '@inregister/definition';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
@@ -59,14 +59,44 @@ function namedByLabel(definition: Definition): ReadonlySet<string> {
  * IR117 a setting with the format "field" (the `for` of a label, hint or error) names no field in the same card
  * IR118 a field that has no label of its own has no `field-label` pointing at it in the same card, or a button given a
  *       `field`, which takes its name from a label, has none
+ * IR186 two fields that are always drawn together have the same `field`. It is the id of the control on the page, so a
+ *       label, or a press on words, reaches only the first one
  *
  * A block is a field when its card has a setting called `field`. Two bound values match when they bind to the same path.
  */
+/**
+ * The second and later fields of a card that have a `field` another has, among those always drawn: a field with a `when` of its
+ * own or around it, or drawn `otherwise`, may take the other's place, so it is left alone.
+ */
+function twice(definition: Definition, card: Card): { shown: string; block: string; where: string }[] {
+  const seen = new Set<string>();
+  const found: { shown: string; block: string; where: string }[] = [];
+  const visit = (nodes: readonly CompositionNode[], where: string): void => {
+    nodes.forEach((node, index) => {
+      if (node.when !== undefined) return;
+      const here = `${where}[${index}]`;
+      const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
+      const given = node.props?.['field'];
+      if (used !== undefined && given !== undefined && 'field' in (used.props?.properties ?? {})) {
+        const { key, shown } = keyOf(given);
+        if (seen.has(key)) found.push({ shown, block: used.name, where: `${here}.props.field` });
+        seen.add(key);
+      }
+      for (const [slot, children] of childLists(node)) if (children !== node.otherwise) visit(children, `${here}.slots.${slot}`);
+    });
+  };
+  visit(card.composition ?? [], `${card.file}: composition`);
+  return found;
+}
+
 export function checkFields(definition: Definition): Problem[] {
   const out = problemList();
   const fieldSettings = settingsWith(setting => setting.format === 'field');
   const named = namedByLabel(definition);
   for (const card of allCards(definition)) {
+    for (const { shown, block, where } of twice(definition, card)) {
+      out.push(error('IR186', `"${card.name}" has two fields called "${shown}" in their "field" setting. It is the id on the page, so a label reaches only the first.`, where, `Give this "${block}" a "field" of its own, and point its label at that. Radios of one set share "name", not "field".`));
+    }
     const fields: Placed[] = [];
     const pointers: Placed[] = [];
     walkCard(definition, card, ({ node, where }) => {
@@ -74,7 +104,11 @@ export function checkFields(definition: Definition): Problem[] {
       if (used === undefined) return;
       const settings = used.props?.properties ?? {};
       const given: Readonly<Record<string, unknown>> = node.props ?? {};
-      const labelled = used.text?.['label'] !== undefined || ('field' in settings && labelsItself(definition, used));
+      // A select's own label is drawn, and names it, only where the use asks for it inside the box.
+      const asked = settings['labelplace'] === undefined || used.text?.['label']?.required === true || given['labelplace'] === 'inside' || given['labelplace'] === 'raised';
+      // A field drawn as a button is named by the words on it.
+      const buttoned = used.text?.['button'] !== undefined && given['drawn'] === 'button';
+      const labelled = buttoned || (used.text?.['label'] !== undefined && asked) || ('field' in settings && labelsItself(definition, used));
       if ('field' in settings && given['field'] !== undefined) fields.push({ ...keyOf(given['field']), block: used.name, where, labelled });
       for (const name of fieldSettings(used)) {
         if (ownValue(given, name) === undefined) continue;

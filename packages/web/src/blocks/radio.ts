@@ -4,12 +4,13 @@ import { IrTick } from './tick.ts';
 
 /**
  * `ir-radio`: one choice out of a few. Props: `name`, `value`, `checked`, `field`. Text slot: `label` (required).
+ * With `look: card` the label is a card: the page's content sits above the words, and the input is read and not drawn.
  * Event: `change` with `{ value }`, the value of the radio now chosen.
  *
  * Radios with the same `name` work as a set: the browser lets one be chosen, and the arrow keys move between them.
  */
 export class IrRadio extends IrTick {
-  static readonly observedAttributes = ['label', 'name', 'value', 'checked', 'field', 'disabled', 'reason', 'tap', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn'] as const;
+  static readonly observedAttributes = ['label', 'name', 'value', 'checked', 'field', 'disabled', 'reason', 'tap', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn', 'look', 'icon', 'tone'] as const;
 
   declare label: string;
   declare name: string;
@@ -18,7 +19,7 @@ export class IrRadio extends IrTick {
   declare field: string;
 
   protected override readonly type = 'radio';
-  protected override readonly look = 'ir:ir-focus ir:size-ir-radio ir:shrink-0 ir:cursor-pointer ir:accent-ir-action';
+  protected override readonly drawnAs = 'ir:ir-focus ir:size-ir-radio ir:shrink-0 ir:cursor-pointer ir:accent-ir-action';
 
   /** The setting that says whether it is on, and the way the page drawer shows its set again after a save that did not work (0093). */
   readonly turns = 'checked';

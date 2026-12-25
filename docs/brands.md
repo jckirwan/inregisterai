@@ -14,12 +14,28 @@ A brand is one file of settings. This page shows how to add or change one, what 
 
 - A name that starts with `--palette-` is the brand's own raw value. Each brand may have its own palette, with different names.
 - Every other name is something a block asks for. Every brand must set exactly the same list of these.
+- An [optional setting](#optional-settings) may be left out. The brand then takes the shared file's value, or the product's default.
 - A value may point at another setting with `var(--name)`. It may only point at a setting in the same brand or in `brands/shared.css`.
 - A comment (`/* ... */` ) is allowed. A selector or a block (`{ }`) is not: the loader reports it.
 
 The author never writes `[data-brand="a"]`. `generate` wraps each brand in the right selectors and writes one stylesheet for all of them.
 
 ## Add a brand
+
+Hand the registry the whole brand in one change. It checks it, adds it to `inregister.json` and writes `brands/<name>.css`:
+
+```json
+{ "brands": { "draft-dark": { "--color-surface": "#111111", "--color-text": "#f5f5f5" } } }
+```
+
+The example is cut short. Send every setting the default brand's file sets, or the change is refused with the names that are missing. Its `--palette-` values may be its own.
+
+- Anyone who may register may add a brand, as with a language. The new brand is held to the same check, floors and all.
+- The name is lowercase letters, digits and hyphens, at most 64 of them. `shared` is the shared file.
+- The door adds up to 64 brands. It cannot take one out: remove its line from `inregister.json` and its file by hand.
+- Its name for people is the same as its id. Change `brandNames` in `inregister.json` to give it another.
+
+Or add it by hand:
 
 1. Copy an existing brand file: `cp definition/brands/a.css definition/brands/d.css`.
 2. Change the values. Keep every setting. Rename or replace the `--palette-` values as you like.
@@ -48,7 +64,9 @@ Edit the file and run the check. Or hand the registry a change, which checks it 
 { "brands": { "a": { "--palette-blue": "#c2185b" } } }
 ```
 
-A value of `null` removes a setting. The brand name `shared` stands for `brands/shared.css`. A change to a brand the definition does not have is refused.
+A value of `null` removes a setting. The brand name `shared` stands for `brands/shared.css`.
+
+A brand the definition does not have is added by the same call ([Add a brand](#add-a-brand)).
 
 ### Change a setting live, on a page
 
@@ -84,6 +102,7 @@ document.querySelector('[data-brand]').style.setProperty('--color-action', '#c21
 | IR515 | A step of a scale has a name that is not lowercase letters, digits and hyphens |
 | IR517 | `--font-synthesis` is not `auto`, `none`, or a list of `weight`, `style`, `small-caps` and `position` |
 | IR518 | A page backdrop glow that is not one colour the check can read, or whose place or size the frame cannot draw. See [Page backdrop](#page-backdrop) |
+| IR534 | `--wash-action-direction` is not one of the four directions, or a colour of the wash's gradient is not a solid colour the check can read |
 | IR526 | Warning. Words are under 12px, which the site allows with `smallWords`. See [words under 12px](#words-under-12px) |
 | IR527 | `smallWords` in `inregister.json` has no reason, or no size under 12px, so it allows nothing |
 | IR530 | Warning. A step a site added in its own `brands/scales.json` that no page, composition or block uses, so changing its setting changes nothing. The product's own steps are never warned about |
@@ -114,6 +133,7 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Tap size and type sizes | `--tap-min`, `--tap-compact`, `--tap-roomy`, `--text-small`, `--text-body` | The least size of anything pressed, the two steps of the tap scale for one use that needs another size, and the small and body steps of the size scale. Optional, with defaults (44px, 32px, 56px, 13px, 15px), and held by floors. See below |
 | Row, tab, symbol and tooltip sizes | `--row-height`, `--tab-height`, `--tab-weight`, `--tab-weight-selected`, `--tab-selected-text`, `--icon-size`, `--tip-size`, `--tip-radius`, `--tip-padding-inline`, `--tip-padding-block` | The least height of a row of links or choices (a menu item, a nav link, a crumb, a page number) and of a tab, the weight of a tab's words and of the chosen tab's and the colour of its words (held readable by a floor), the size of a symbol when its use names no step of the icon scale, and a tooltip's words, corners and the room round them. Optional: a brand may set its own. The defaults are 2.25rem, the row height, 500, 600, 20px, the body size, the control radius, space step 2 and space step 1. A row and a tab may not be under 24px, nor a tooltip's words under 12px (IR512, unless the site allows [small words](#words-under-12px)). One use names another size or colour of a symbol with `iconsize` and `icontone` on the icon, and a button's words take a `weight` and a `tone` step |
 | Shared | `--space-0`, `--font-code`, `--icon-line`, `--avatar-size`, `--dot-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
+| Framed icon | `--icon-frame-size` | How wide and tall the soft square or circle round a framed icon is. Optional: the default is 3rem |
 | Shared control sizes | `--group-label-height`, `--badge-height`, `--tag-height`, `--text-badge`, `--badge-icon-size`, `--meter-height` | A sidebar group label, a badge, a tag (its own height, so a 20px count and a 32px chip can sit in one brand), its words and its icon, and a progress bar or meter. The same in every brand. They live in `brands/shared.css` |
 | Button and field sizes | `--button-height`, `--button-padding-block`, `--button-padding-inline`, `--button-padding-inline-compact`, `--field-height` | How tall a button is and the room round its words, and how tall a field is, each apart from the tap size, so a brand can draw 32px buttons beside 56px fields (#228). Optional: the heights default to the tap size, and the padding to space steps 2, 4 and 3. The heights may not be under 24px (IR512). A use given a `tap` step takes that step's size, for a button or a field as for anything pressed |
 | Tick, switch and slider sizes | `--tick-size`, `--switch-width`, `--switch-height`, `--switch-thumb`, `--slider-track`, `--slider-thumb` | The box of a checkbox or radio, a switch's track and knob, and a slider's track and thumb. Optional, with the sizes they always had (20px, 2.75rem by 1.5rem, a knob 2px inside the track, 6px and 20px). A knob larger than the track hangs over it, and the switch grows to hold it (#244). Each sits in a row that keeps the tap height, so the target stays as large (#228) |
@@ -123,10 +143,14 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | An edge in the tone | `--edge-tone` | The `tone` step of the edge scale: `outline: tone` draws the edge in the colour of the block's own words, and a button that also names a `tone` draws it in that tone, under a pointer too. Optional: `currentColor`. Under a pointer the label still takes the brand's hover words |
 | Shadows | `--shadow-none`, `--shadow-low`, `--shadow-raised`, `--shadow-floating`, `--shadow-top` | The shadow scale ([0024](decisions/0024-per-use-looks-are-named-steps.md), #235): how high a surface sits. A card, a button or a window takes `"shadow": "<step>"` on one use. Left out, it draws its brand's per-part shadow (`--card-shadow`, `--button-shadow`, `--overlay-shadow`), and each of those may point at a step, such as `var(--shadow-low)`. A site may add steps in its own `brands/scales.json` |
 | Page backdrop | `--page-backdrop-1` to `--page-backdrop-3`, each with `-at` and `-size` | Up to three soft glows the page frame draws behind everything. Optional, off by default. See [Page backdrop](#page-backdrop) |
-| Panel widths | `--term-width`, `--menu-width-min`, `--menu-list-width-min`, `--drawer-width`, `--overlay-width-max`, `--list-height-max`, `--sidebar-width` | The names column of a list of terms, the least width of a menu, a drawer's width, the widest a popover grows, the tallest a list of choices grows before it scrolls, and an open sidebar's width. Optional: a brand may set its own, and the default is the size the blocks always had |
-| Table and grid | `--table-head-height`, `--table-head-align`, `--table-body-align`, `--table-numbers`, `--table-leading`, `--table-last-rule-width`, `--grid-head-mark-height`, `--grid-padding-inline`, `--grid-head-height`, `--grid-row-height` | The height of a table's header row, its line height, the rule under the last row, where the words sit across a header and a cell (bottom and top), whether the digits of number columns are one width (`tabular-nums`) or `normal`, the height of the mark between a grid's header cells, and the room, header height and row height of a table drawn as a grid (`look: grid`). Optional: the default is the size the table always had |
+| Panel widths | `--term-width`, `--menu-width-min`, `--menu-list-width-min`, `--drawer-width`, `--overlay-width-max`, `--tip-width-max`, `--list-height-max`, `--sidebar-width`, `--side-item-room` | The names column of a list of terms, the least width of a menu, a drawer's width, the widest a popover grows, the widest a tooltip's note grows before it wraps, the tallest a list of choices grows before it scrolls, and an open sidebar's width. `--side-item-room` is the room at the start and end inside a link and a group heading of a `region` with `look: side`, step 2 of the space scale unless a brand sets it. Optional: a brand may set its own, and the default is the size the blocks always had |
+| Table and grid | `--table-head-height`, `--table-head-padding-block`, `--table-cell-padding-block`, `--table-head-align`, `--table-body-align`, `--table-numbers`, `--table-leading`, `--table-last-rule-width`, `--table-head-line-width`, `--grid-head-mark-height`, `--grid-padding-inline`, `--grid-head-height`, `--grid-row-height` | The height of a table's header row and the room above and below what is in it (a head holding a 36px button is 53px tall until the brand sets `--table-head-padding-block: 0px` and `--table-head-height: 40px`), the room above and below a cell, its line height, the rule under the last row, how thick the line under the heads is, where the words sit across a header and a cell (bottom and top), whether the digits of number columns are one width (`tabular-nums`) or `normal`, the height of the mark between a grid's header cells, and the room, header height and row height of a table drawn as a grid (`look: grid`). Optional: the default is the size the table always had |
 | Disclosure | `--disclosure-size`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`, `--disclosure-padding-block`, `--disclosure-padding-inline`, `--disclosure-padding-end`, `--disclosure-body-start`, `--disclosure-body-inline`, `--disclosure-icon-tone`, `--disclosure-arrow-align`, `--disclosure-surface`, `--disclosure-shadow`, `--disclosure-radius`, `--disclosure-join-width`, `--disclosure-rule-width`, `--disclosure-last-rule-width` | How a disclosure and a stack of them look: the words, the room, the arrow, and a raised look (a surface, a shadow, round outer corners and a thin joining rule, with the rules set to 0px). A page varies only whether one is open and its group, as a tab's look is the brand's too (0059). Optional: the default is the look it always had. The arrow follows the words (currentColor) unless a brand sets a colour, and the words must read (4.5) on the surface |
 | Small parts | `--avatar-border-width`, `--disclosure-summary-height`, `--text-tag`, `--button-size-compact` | An avatar's edge, the least height of a disclosure's summary (not under 24px), the size of a tag's words (not under 12px) and of a compact button's words (not under 12px). Optional: the default is what the block always had |
+
+Two looks of a field are settings, not a new block. A filled field is `--field-surface` set to a tint. A field with only a line under it is `--field-border-width: 0 0 1px 0`, and a label inside still starts where the words do. The line is `--field-line`, which the check holds at 3 to 1 against the field (IR505). How tall a progress bar or a meter is comes from `--meter-height`.
+
+One field may differ from the rest with its own `look`: `outlined`, `filled` or `underlined`, on `text-field`, `text-area`, `number-field`, `date-field`, `time-field` and `select`. Filled takes `--field-filled-surface`, a light tint by default, with a line under it. Every floor a field is held to holds on each look a page draws (IR505). Unset, the brand draws the field.
 
 `--tap-min` is the least size of anything pressed. Each brand picks its own, at 24px or more: 24 by 24 CSS px is the WCAG 2.2 AA floor (2.5.8). The sample keeps 44px, the AAA size, in every brand. The check refuses a brand under 24px (IR512), and the WCAG gate measures every target at the brand's own size and again at 24px, where a smaller target passes only by the spacing exception ([0029](decisions/0029-tap-targets-the-aa-floor-and-a-brand-choice.md)).
 
@@ -196,7 +220,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 | `leading` | `tight`, `snug`, `normal`, `loose` | `--leading-tight`, `--leading-snug`, `--leading-normal`, `--leading-loose` | `leading` on text and heading: how far apart the lines are. Each is a plain number such as 1.5, so it follows the size of the words (IR516). Optional, with defaults; every sample brand sets them. A step set on one use wins over the block's own line height, for every rank of heading and for a lede, in every host: the release's `blocks.css` declares none of these names itself (#124) |
 | `tracking` | `tight`, `normal`, `wide`, `wider` | `--tracking-tight`, `--tracking-normal`, `--tracking-wide`, `--tracking-wider` | `tracking` on text, heading, link and button: how far apart the letters are. Each is in em such as 0.05em, or 0 (IR516). Optional, with defaults; every sample brand sets them |
 | `tone` | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1` to `data-8` | `--color-text`, `--color-muted`, `--color-secondary`, `--color-action`, `--color-accent`, `--color-danger`, `--color-success`, `--color-warning`, `--color-disabled`, `--data-1` to `--data-8` | `tone` on text, heading, amount, date-time, quote, link and field-label, on a divider (a solid line in the tone, such as a coloured rule under a title) and on a tag (its words and edge in the tone, with no fill, such as skill chips; a fill wins over a tone, since it brings its own words colour). Every tone must be readable on the page, on a field, on a raised surface and on an overlay (4.5), so a brand that breaks a floor is refused (IR505, IR511). A link keeps its underline whatever its tone (IR132). `outside-link` takes `tone` on its link look, never with `underline: none` or on the button look (IR136) |
-| `emphasis` | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | `--button-*`, `--button-secondary-*`, `--button-quiet-*`, `--button-danger-*`, `--button-success-*`, `--button-warning-*`, `--button-bare-*`, each with `-surface`, `-text` and `-border-color` | `emphasis` on button, icon-button, and outside-link drawn with `look: button` (the check refuses it on the link look, IR136). Each step's words must be readable on its fill (4.5), and the edge of the primary, secondary, danger, success and warning steps must show on the page (3). `success` is for an action that confirms or completes, `warning` for one that goes ahead despite a risk. Both are optional: they are filled with `--color-success` or `--color-warning`, with the page colour as their words. A quiet button has no edge or shadow, so its words mark it. A `text` button is drawn as words alone: no edge, no shadow, no padding to its sides, only as wide as its words, and the full tap height, or at `density: compact` the brand's compact height and no taller, with no padding above and below. Its settings are named `--button-bare-*`, because `--button-text` is already the words of the primary button. They are optional and follow the page colour and the action colour. **Under a pointer and pressed**, every step has its own fill, words and edge too: `-hover-surface`, `-hover-text`, `-hover-border-color`, `-press-surface`, `-press-text` and `-press-border-color` (`--button-hover-surface`, `--button-secondary-hover-border-color`, and so on). They are optional: hover follows the look at rest and press follows hover, so a brand sets only what changes, such as a coloured edge on a secondary pill under a pointer. They are held as the look at rest is: the words readable on the fill (4.5) and the edge of a primary, secondary, danger, success or warning button seen on the page (3), in every brand (IR505, IR511). Hover is drawn only where a pointer can hover, and neither is drawn on a disabled or working button. Inside a strong or inverse band a primary button keeps its look at rest. In a band or an inverse panel see [a dark area](#a-dark-area) |
+| `emphasis` | `primary`, `secondary`, `quiet`, `danger`, `success`, `warning`, `text` | `--button-*`, `--button-secondary-*`, `--button-quiet-*`, `--button-danger-*`, `--button-success-*`, `--button-warning-*`, `--button-bare-*`, each with `-surface`, `-text` and `-border-color` | `emphasis` on button, icon-button, and outside-link drawn with `look: button` (the check refuses it on the link look, IR136). Each step's words must be readable on its fill (4.5), and the edge of the primary, secondary, danger, success and warning steps must show on the page (3). `success` is for an action that confirms or completes, `warning` for one that goes ahead despite a risk. Both are optional: they are filled with `--color-success` or `--color-warning`, with the page colour as their words. A quiet button has no edge or shadow, so its words mark it. A grey button, or one filled in any colour but the action colour, is `secondary` with `--button-secondary-surface` and an edge seen at 3 to 1, or, with no edge, `quiet` with `--button-quiet-surface` and `--button-quiet-hover-surface`, such as `#f4f4f5` and `#e4e4e7`. A `text` button is drawn as words alone: no edge, no shadow, no padding to its sides, only as wide as its words, and the full tap height, or at `density: compact` the brand's compact height and no taller, with no padding above and below. Its settings are named `--button-bare-*`, because `--button-text` is already the words of the primary button. They are optional and follow the page colour and the action colour. **Under a pointer and pressed**, every step has its own fill, words and edge too: `-hover-surface`, `-hover-text`, `-hover-border-color`, `-press-surface`, `-press-text` and `-press-border-color` (`--button-hover-surface`, `--button-secondary-hover-border-color`, and so on). They are optional: hover follows the look at rest and press follows hover, so a brand sets only what changes, such as a coloured edge on a secondary pill under a pointer. They are held as the look at rest is: the words readable on the fill (4.5) and the edge of a primary, secondary, danger, success or warning button seen on the page (3), in every brand (IR505, IR511). Hover is drawn only where a pointer can hover, and neither is drawn on a disabled or working button. Inside a strong or inverse band a primary button keeps its look at rest. In a band or an inverse panel see [a dark area](#a-dark-area) |
 | `density` | `compact`, `regular`, `roomy` | `--control-height-compact`, `--control-height`, `--control-height-roomy` | `density` on button, toggle-button, text-field, select, row, tabs, segmented, and outside-link drawn with `look: button`, which then takes a button's height, room and size of words at that step. Compact may not be under 24px in any brand (IR512), and roomy (56px by default) is for a large button or field. A button at the compact step takes `--button-padding-inline-compact` to its sides. It took the place of the old `size: small` on a button, whose `size` is now the size of its words (0039) |
 | `tap` | `compact`, `roomy` | `--tap-compact`, `--tap-roomy` | `tap` on every block that is pressed: the least size of its target for this one use. Unset, a block reads `--tap-min`, and a button or a field reads `--button-height` or `--field-height`; a step sets all three. No step under 24px in any brand (IR512). See [A tap size for one use](#a-tap-size-for-one-use) |
 | `ratio` | `square`, `wide`, `classic`, `tall`, `portrait` | `--ratio-square` and the rest, width over height. Fixed by the product, in `shared.css` | `ratio` on image, video and ratio-box. A ratio box with `cap: screen` keeps the shape while it is held under `--ratio-cap` |
@@ -208,7 +232,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 | `column` | `narrow`, `regular`, `wide` | `--column-narrow` to `--column-wide`, shared defaults in `shared.css` (6rem, 9rem, 14rem) | `widths` on table: a list of steps, one for each column from the first, the width that column is drawn at. The steps must not shrink as they go up (IR510) |
 | `stagger` | `short`, `regular`, `long` | `--stagger-short` to `--stagger-long`, shared defaults (40ms, 80ms, 140ms) | `stagger` on a node with `each` and `enter`: how long each item waits after the one before it to arrive. It is motion, so it stops for a person who asked for less |
 | `fill` | `data-1` to `data-8` | `--data-1` to `--data-8`, with `--data-1-text` to `--data-8-text` on each | `fill` on badge, tag, avatar, status-dot, meter and progress. A fill always brings its own text colour. A status dot's shape still says its state |
-| `wash` | `muted`, `danger`, `clear`, `action` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)) |
+| `wash` | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, `--wash-success`, `--wash-warning`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. `success` and `warning`, like `danger`, are a pale tint of the status colour with readable words: a tinted status `tag` or `badge` is `wash`, not `tone`. The brand may run `action` from one colour to another ([a gradient](#a-panel-filled-with-a-gradient)). A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)), so a `tone` written there is not drawn and the check says so (IR533). On `stack`, words inside keep the page's colours under `danger`, `success`, `warning` and `muted`, unless it says `washwords`: then they take the wash's words colour, as under `action`. `scrim` is a see-through layer for [words over a picture](#words-over-a-picture) |
 
 A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. Type takes one too: `"size": "small lg:body"` and `"leading": "normal lg:snug"` on text and headings. Each class reads the step's one brand setting, so a step's floor holds at every screen size. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
@@ -224,6 +248,7 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
   - **What the order check reads.** A step in px or rem, a `calc()` that multiplies one by a number (`--text-lede` is `calc(var(--text-body) * 1.35)` by default), one half way between two (`--space-2-5` is, by default), or the `min()` or `max()` of these, is put in order. A step it cannot read, such as a `clamp()`, is skipped, and the next step is held to the last one it could read.
 - **Old names.** The old lists (`gap: small | regular | large`) are steps now. `bun run format definition` rewrites them. They warn for one release (IR131), then the check refuses them.
 - **The data palette.** `data-1` to `data-8` are eight colours for charts, labels and per-user colour. As a fill (`fill: data-3`) each is always allowed, and its text colour (`--data-3-text`) must reach 4.5 on it, while the fill itself must reach 3.0 on the page. As words (`tone: data-3`) a data colour is allowed only where it reaches 4.5 on the page, on a field, on a raised surface and on an overlay in every brand (IR513). The sample brands keep two mid-tone data colours that are fill-only on purpose. `success` and `warning` reach 4.5 and `disabled` reaches 3.0, on the page, on a field, on a raised surface and on an overlay.
+- **A pale data colour.** A light yellow such as `#FFD666` is refused on a white page: a bar or a dot may be the only mark, so it needs 3.0 (IR505). Set `--data-2` to a darker step of the same hue. An outline does not lower the floor. Where the pale colour should stay, draw a label with a `wash` and `outline: strong` for its edge: give a wash setting that colour, such as `--wash-warning` (it then colours every warning wash of the brand), which is held only to its words. A chart still needs the darker step.
 - **A colour per person.** The helper `tone-for` turns a stable id (a person, a team) into a data step: `{ "@person.id": "tone-for" }` bound to `fill`. The same id gets the same step in every brand and on every platform. Bound to `tone` as words, all eight data colours must read as words (IR513). A plain bound string is not a step and is refused.
 - **What happens to words is not a look.** `align` (`start`, `center`, `end`), `clamp` (1 to 6 lines), `truncate` (one line) and `numbers` (`tabular` or `proportional`) are fixed lists on the card. They take no scale. A heading, field label, field hint, field error, alert, dialog or drawer never takes `clamp` or `truncate`, because its full words must be read (IR129). An amount lines its numbers up unless asked not to.
 - **Case is not a look either.** `case` (`none`, `upper`, `lower`, `title`) on text, heading, link and button is a fixed list. It changes only how the letters are drawn: the words in the content stay as written, and a screen reader reads them as written. Without it, a heading takes its rank's case and a button the brand's button case.
@@ -234,12 +259,16 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 - **Old names.** Text `tone: body` is now `tone: text`, and a heading's `display: true` is now `size: display`. The formatter rewrites both.
 - **Stacking.** The order is fixed by the product, not by a brand: the page, then sticky bars, badges, drawers, dialogs and toasts (`ir-layer-*` in `styles.css`). It is never a setting or a number on a page, because a brand that could reorder it would put a dialog behind a bar. A `bar` tells the page how much room it takes, so a focused control is never hidden under it (WCAG 2.4.11).
 - **Sheets.** A drawer with `side: bottom` or `side: top` may grow only as tall as `--sheet-max` (optional, 80dvh by default).
-- **Disabled.** A control with `disabled` stays in the Tab order and says `aria-disabled`. It ignores presses and typing, and shows its `reason` beside it, tied to it for a screen reader. It takes `--color-disabled` with a dashed edge, so it does not rest on colour (IR215 asks for the reason). A button or toggle button says it below. With `--reason-place: beside` it says it beside itself where the line has room, and below otherwise; the button is then as wide as its words.
+- **Disabled.** A control with `disabled` stays in the Tab order and says `aria-disabled`. It ignores presses and typing, and shows its `reason` beside it, tied to it for a screen reader. It takes `--color-disabled` with a dashed edge, so it does not rest on colour (IR215 asks for the reason). A button or toggle button says it below. With `--reason-place: beside` it says it beside itself where the line has room, and below otherwise; the button is then as wide as its words. A `checkbox`, `radio` or `switch` then says it after its words, and a typed field after its box, which keeps at least the width of the brand's narrow step. A `select`, a `text-field` that opens a list or holds its label, and a card radio say it below.
 - **Output.** The web stylesheet has a class for each step (`.ir-gap-4{gap:var(--space-4)}`). The phone outputs get each scale as a typed list: `swift/Scales.swift`, `maui/Scales.cs` and `laravel/Scales.php`.
+
+### A mark on a required field
+
+`--required-mark: asterisk` draws an asterisk after the label of a required field. `asterisk-danger` draws it in the danger colour, and `none`, the default, draws nothing. It shows on a `text-field`, a `select` with its label inside, a `checkbox`, and a `field-label` with `required`. A screen reader does not read it: it hears the field as required. Anything else is IR532.
 
 ### Optional settings
 
-`brands/optional.json` lists settings a brand may leave out. Each has a purpose and a default, and a brand that leaves one out is given the default, so every brand still ends up with the same list. A setting that should leave the words as the page gives them (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) has the default `initial`: it is unset in every brand, so a brand section inside another does not take the outer brand's value, and the block that reads it carries its own fallback (`var(--body-leading, inherit)`).
+`brands/optional.json` lists settings a brand may leave out. Each has a purpose and a default, and a brand that leaves one out takes the value written in `brands/shared.css`, or the default when the shared file has none, so every brand still ends up with the same list. A brand's own value wins. The shared value is copied into each brand, so `var(--color-text)` there is each brand's own text colour. A change to it reaches every brand that does not write the setting, and `null` goes back to the default. A setting that should leave the words as the page gives them (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) has the default `initial`: it is unset in every brand, so a brand section inside another does not take the outer brand's value, and the block that reads it carries its own fallback (`var(--body-leading, inherit)`).
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -254,6 +283,61 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | see below | Motion |
 
 The three sample brands each set their own motion values. The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
+
+### One part with a look of its own
+
+Some settings drive several parts. Each of these gives one part its own, and is optional. Unset, the part is drawn from the setting that drove it, so no brand changes look.
+
+| To give | Set | Unset | Held readable |
+|---|---|---|---|
+| The chosen tab a fill, apart from menu rows and links (`--highlight-surface`) | `--tab-selected-surface`, with `--tab-selected-text` | The highlight in pills, the page's surface in a track, none when underlined | The tab's words (4.5) |
+| Buttons and toggle buttons a corner apart from fields (`--radius-control`) and cards (`--radius-card`) | `--radius-button` | `--radius-control` | |
+| A table's column headers a fill | `--table-head-surface` | No fill | Words, quieter words, links (4.5) |
+| A card an edge of its own at rest, apart from other lines (`--color-line`) | `--card-line` | `--color-line` | |
+| A card that reacts a fill under a pointer | `--card-hover-surface` | No change | Words, quieter, secondary, action and accent words (4.5) |
+
+A card that is a link, with no edge until a pointer is on it, is a card with `react: lift` and:
+
+```css
+--card-line: transparent;
+--card-top-color: transparent;
+--card-hover-line: var(--color-line);
+--card-hover-surface: #f4f5f7;
+--card-hover-shadow: none;
+--card-hover-lift: 0px;
+```
+
+A transparent edge keeps its width, so nothing moves.
+
+**A quiet button on a card and on the page.** One value serves both: set `--button-quiet-surface: transparent` (and `--button-quiet-border-color: transparent` if it draws an edge), and the button takes the surface it is on. It is refused only where a page draws a quiet button inside an inverse panel or an action-filled section and its words could not be read there (IR528).
+
+**Footer links and menu rows** keep `--highlight-surface`. A footer drawn as a bar has `--footer-surface`, and a link in a navigation has `--nav-link-hover-surface`.
+
+A brand value may not write a gradient (IR514). The product draws two from a brand's parts: the [page backdrop](#page-backdrop) glows, and the action wash from one colour to another.
+
+### A panel filled with a gradient
+
+A stack with `"wash": "action"` is one flat colour. Give the brand a second colour and it runs from one to the other ([0111](decisions/0111-the-action-wash-may-run-to-a-second-colour.md), proposed). This is the hero panel, the summary tile and the side of a sign-in page.
+
+| Setting | What it decides | Default |
+|---|---|---|
+| `--wash-action-end` | The colour the wash runs to. Solid | unset, so the wash is flat |
+| `--wash-action-direction` | `to bottom`, `to right`, `to bottom right` or `to bottom left` (IR534) | `to bottom` |
+
+```css
+--wash-action: #123a63;
+--wash-action-text: #ffffff;
+--wash-action-end: #1a1a2e;
+--wash-action-direction: to bottom right;
+```
+
+The words must reach 4.5 at both ends and everywhere between, so the check measures the whole way and names the worst point (IR505). A field or a menu inside takes the first colour, solid. Forced colours and paper draw the wash flat. Everything else with `"wash": "action"`, such as a badge or a button, is drawn the same way.
+
+### A tick in a tone
+
+`checkbox`, `radio` and `switch` take `tone` for the box or the track. The mark or knob in it is the page's colour, and the check holds the tone at 3 to 1 on everything the control can stand on: the page, field, raised and overlay surfaces, the pale washes of a stack, `--footer-surface`, `--disclosure-surface`, `--table-head-surface`, a table's tinted rows, `--card-hover-surface`, `--halo-tint`, a picked card's fill and the data fill of a tag that holds it (IR505). A data colour rarely reads on a data fill, so keep a tone off a tick in a filled tag.
+
+On an inverse panel, a filled stack or a band the tick takes the area's words, or the tone the area points at, so a data colour or the disabled grey is not drawn there (IR533 says so for a data colour in a filled stack). Off, a tick is drawn as it always is.
 
 ### Chosen controls
 
@@ -365,11 +449,14 @@ Every icon is drawn from the brand's icon set. A brand picks one with `--icon-se
 --icon-set: material;
 ```
 
-A brand that leaves it out draws from `lucide`, the base set of about 2,200 line icons. The sample's Brand B picks `material`, a selection of Material Symbols registered in `definition/assets/material.json`, so switching from Brand A to Brand B changes every icon from line to filled with no page changed.
+A brand that leaves it out draws from `lucide`, the base set of about 2,200 line icons. The sample's Brand B picks `material`, a selection of Material Symbols registered in `definition/assets/material.json`, so switching from Brand A to Brand B changes every icon from Lucide's lines to Material's shapes with no page changed. The Material drawings are its outlined style, so this is not a filled set.
+
+A filled twin of a symbol, such as for the current page in a side bar (`currenticon` on a link), is an icon of its own. The base set has `star-filled` and `thumbs-down-filled` only. For others, such as users, a chart or a gear, register a small set with `"style": "fill"` and ask for its icons as `"<set>:<name>"`.
 
 - Pages ask for an icon by its shared name, which is Lucide's name (`x`, `chevron-right`), or by an older name (`close`, `next`). Each set maps the shared names onto its own with `aliases`.
 - `"material:close"` pins an icon to one set. It looks the same in every brand.
 - Line sets are drawn at the width of `--icon-line`; every set is drawn at `--icon-size`, in the colour of the text around it.
+- A two-tone icon gives a part `"opacity"` from `0.2` to `1`. At least one part is at full strength, so the symbol reads in the colour of the words ([0109](decisions/0109-an-icon-may-have-a-faint-part.md)). A symbol in several colours is a registered `image`.
 - The check refuses a page that asks for an icon some brand's set does not have (IR803), a brand that names a set nobody registered (IR802), and a set with anything but plain shapes in it (IR801). See [troubleshooting](troubleshooting.md).
 
 Register a set with MCP `register`, as `{ "assets": { "iconSets": [ ... ] } }`; see [the registry](registry.md). A site gets only the icons its pages use, in each set its brands pick.
@@ -465,7 +552,7 @@ The check refuses an image that is the wrong shape (IR817), a file that is not s
 
 ### Pictures from content
 
-A picture that lives in a content system, such as a photo for an article, need not be registered ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)). The definition lists the hosts such pictures may come from, exactly, in `inregister.json`:
+A picture that lives in a content system, such as a photo for an article, need not be registered ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)). A photo your own site serves is a path on the site, such as `/assets/product-1.webp`, and needs nothing listed ([0101](decisions/0101-small-display-parts.md)). For pictures from anywhere else, the definition lists the hosts they may come from, exactly, in `inregister.json`:
 
 ```json
 { "pictureHosts": ["pictures.example.com"] }
@@ -473,7 +560,7 @@ A picture that lives in a content system, such as a photo for an article, need n
 
 The page binds the image block's `picture` to content, never types it in: `{ "use": "image", "props": { "picture": { "$bind": "content.photo" } } }`. In content a picture is `{ "src": "https://pictures.example.com/team.jpg", "alt": "The team at their desks", "width": 1200, "height": 800 }`. The alt text is required, in every language. `width` and `height` are optional, and keep the room while the picture loads.
 
-- The address must be `https:`, on a listed host exactly, with no port, name or password. Anything else is refused: by the check for content in files (IR826 to IR828), and by the block for content handed in while the app runs, which then draws nothing and says why on the console.
+- The address must be a path on this site (one `/` first, never `//`, no scheme), or `https:` on a listed host exactly, with no port, name or password. Anything else is refused: by the check for content in files (IR826 to IR828), and by the block for content handed in while the app runs, which then draws nothing and says why on the console.
 - A content picture has no picture per brand and no stored file, so the registry cannot vouch for what is at the address. Register a logo or anything a brand changes.
 - `fromContentfulAsset` turns a Contentful asset into this shape: the file's address made `https:`, the description (or title) as alt text, and the size.
 - List the same hosts in your site's Content Security Policy (`img-src`).
@@ -483,6 +570,8 @@ The page binds the image block's `picture` to content, never types it in: `{ "us
 `--color-scheme` is `light` or `dark`. It is passed to the CSS `color-scheme` property inside the blocks, so the parts the browser draws itself, such as date picker icons, player controls and scrollbars, match the brand. A dark brand must set it to `dark`. The sample's `c` brand does.
 
 ## A dark area
+
+**A side bar.** `stack` takes `surface`, as a drawer does, so a dark side bar beside a light page is `{ "stack": { "surface": "inverse", "height": "stays", "screens": "lg", "children": [...] } }`. A drawer for a phone takes `surface: inverse` too, and its surface runs to its foot. Its primary button is drawn light unless the brand sets `--inverse-button-surface` and `--inverse-button-text`. A quiet button keeps its fill unless the brand sets `--inverse-quiet-surface` (such as `transparent`) and `--inverse-quiet-text`. Its links are a `region` with `look: side`; the current one takes `--nav-current-surface`, `--nav-current-text`, `--nav-current-mark`, and on the dark surface `--inverse-nav-current-surface` ([0110](decisions/0110-a-side-bar-has-a-surface-of-its-own.md)). A link in it keeps its own `tone` at rest, such as `"tone": "muted"`; under a pointer it takes the words' colour, and current it takes the current item's. On the dark surface `muted` is the words' colour unless the brand sets `--inverse-muted`, at least 4.5 on the panel and on a card in it. A quiet link never needs a brand of its own.
 
 An inverse panel, a band and a stack filled with the action wash point the brand's colours at a pair of their own, so words on the dark fill stay readable. Success, warning and error words take the area's words colour. The track of a meter, a progress bar and a spinner is a faint share of it. Buttons need two things more (#350, [0091](decisions/0091-a-dark-area-keeps-what-is-drawn-in-it-readable.md)):
 
@@ -494,6 +583,18 @@ The ring is a visible change on a site built before it. Its thickness is `--rule
 A block of your own that swaps colours this way also sets two things on the same element: `--ir-area-words`, its words colour, and `--ir-area-ring`, such as `var(--rule-width) solid var(--ir-my-words)`.
 
 The check refuses (IR528) a tone that cannot be read on the fill of the button that names it, and a see-through button fill whose words cannot be read on the inverse panel or on the action wash.
+
+## Words over a picture
+
+A hero image, a blog lead or a picture card puts words on a photo. Put the picture in a `layer`, and over it a `stack` with `"wash": "scrim"`. With `push: last-down` and one stack inside, the words sit at the bottom ([example](decisions/0107-words-over-a-picture-go-on-a-scrim.md)). Words, muted words, links and icons inside take the scrim's words colour, so a `tone` there is not drawn (IR533).
+
+| Setting | What it is | Default |
+|---|---|---|
+| `--wash-scrim-color` | The colour of the layer. Solid | `#000000` |
+| `--wash-scrim-strength` | How much of it lies over the picture | `65%` |
+| `--wash-scrim-text` | The words. Solid | `#ffffff` |
+
+The check cannot see the photo. It measures the words over a pure white and a pure black pixel behind the layer, at 4.5, and refuses words whose lightness could match some picture between the two (IR505). For white words on black, 55% passes and 40% does not.
 
 ## The readability floors
 

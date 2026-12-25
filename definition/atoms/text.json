@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "A line or paragraph of text.",
-  "aliases": ["paragraph", "body-text"],
+  "aliases": ["paragraph", "body-text", "keep-two-lines", "equal-height-summaries"],
   "targets": { "web": "../../packages/web/src/blocks/text.ts" },
   "control": "p",
   "props": {
@@ -17,7 +17,7 @@
       "enum": ["none", "upper", "lower", "title"],
       "description": "How the letters are drawn: as written, in capitals, in small letters, or with a capital to start each word. The words stay as written for a screen reader."
     },
-    "align?": "start | center | end",
+    "align?": "start | center | end per screen",
     "clamp?": "1 | 2 | 3 | 4 | 5 | 6",
     "truncate?": {
       "type": "boolean",
@@ -33,12 +33,21 @@
       "type": "boolean",
       "description": "The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required."
     },
+    "keeplines?": {
+      "type": "boolean",
+      "description": "With clamp, keeps room for that many lines when the words fill fewer, so titles or summaries in a row of cards line up."
+    },
     "reserve?": {
       "type": "boolean",
       "description": "Keeps one line of the text's own line height when its words are empty, such as a change a card has not got, so a row of cards stays even. While it is empty it is hidden from a screen reader. Use it in place of a word of only spaces, which the check refuses (IR218)."
     }
   },
   "together": [
+    {
+      "if": "keeplines",
+      "needs": "clamp",
+      "why": "It keeps room for the lines of a clamp, so it does nothing without one."
+    },
     {
       "if": "struck",
       "needs": "strucklabel",

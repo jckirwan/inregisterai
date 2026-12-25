@@ -70,7 +70,7 @@ describe('asking the list a question', () => {
       kind: 'composition',
       targets: ['web'],
       aliases: ['modal', 'modal-dialog', 'popup'],
-      props: ['width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleweight', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'footerbar', 'closetap', 'closeemphasis', 'closebutton', 'alert', 'firstfocus'],
+      props: ['width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleweight', 'titleface', 'titleunseen', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'stacking', 'footerbar', 'closetap', 'closeemphasis', 'closebutton', 'alert', 'firstfocus'],
       text: ['title', 'description', 'closelabel'],
       slots: ['body', 'footer', 'head'],
       events: [],
@@ -176,5 +176,13 @@ describe("a tool asks in a person's words, and the right thing comes first", () 
   // `find` lists what the registry holds before the recipes, so the atom it puts first says which recipe to take instead.
   test('with atoms only, the first answer to "paged list" names the paged-list recipe', () => {
     expect(find(ATOMS, 'paged list').found[0]?.purpose).toContain('paged-list recipe');
+  });
+});
+
+describe('a text field used to filter (issue 375)', () => {
+  test('find, asked for a search box, gives the text field and says how to filter as a person types', () => {
+    const found = find(LIST, 'search box').found.find(one => one.name === 'text-field');
+    expect(found?.purpose).toContain('live-value');
+    expect(found?.purpose).toContain('change');
   });
 });

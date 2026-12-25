@@ -17,6 +17,12 @@ function tokensFile(css: string): string {
 }
 
 describe('the report drawn in the scanned codebase brand', () => {
+  test('a token connected to a brand is still the value it falls back to', () => {
+    const tokens = readTokenFiles([tokensFile(':root { --primary: var(--site-primary, #0f766e); --font-sans: var(--site-font-sans, Inter, serif); --other: var(--site-x, #000); }')]);
+    expect(tokens.settings).toEqual({ '--primary': '#0f766e' });
+    expect(tokens.fonts).toEqual({ '--font-sans': 'Inter, serif' });
+  });
+
   test('picks primary, ink, paper, accent and fonts by their names', () => {
     const file = tokensFile(`:root {
   --color-primary: #0f766e;

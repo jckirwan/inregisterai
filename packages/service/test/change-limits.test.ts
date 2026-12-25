@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAX_CHANGE_BYTES, MAX_CHANGE_CARDS, Registry } from '../src/registry.ts';
+import { MAX_CHANGE_BYTES, MAX_CHANGE_CARDS, MAX_CHANGE_RECIPES, Registry } from '../src/registry.ts';
 import type { Answer, Change } from '../src/registry.ts';
 
 /** One process answers for every project, so one change may hold only so much, and the check stops when it finds too much. */
@@ -53,6 +53,12 @@ describe('the most one change may hold', () => {
     });
     expect(answer.problems[0]).toMatchObject({ code: 'IR900', where: '(the change)', message: `This change holds ${MAX_CHANGE_CARDS + 1} cards, edits and removals. The most in one change is ${MAX_CHANGE_CARDS}.` });
     expect(answer.problems[0]?.fix).toStartWith('Send it in parts');
+  });
+
+  test('recipes asked for by name are counted before any becomes a card', () => {
+    const recipes = Array.from({ length: MAX_CHANGE_RECIPES + 1 }, (_, index) => ({ name: 'dialog', as: `made-${index}` }));
+    const answer = refusedWhole({ recipes });
+    expect(answer.problems[0]).toMatchObject({ code: 'IR900', where: '(the change)', message: `This change names ${MAX_CHANGE_RECIPES + 1} recipes. The most in one change is ${MAX_CHANGE_RECIPES}.` });
   });
 
   test('so are bytes, wherever they are in the change', () => {

@@ -44,7 +44,7 @@ card('cells-row', 'block', { props: expandSchema({ record, 'name?': 'string' }) 
   { overlay: { open: true, body: [{ text: { part: true, text: '@props.name', when: '@props.name' } }] } },
 ]);
 card('cells-table', 'block', { props: expandSchema({ rows: [record], 'name?': 'string' }) }, [
-  { table: { caption: '#t.caption', headers: Array.from({ length: 5 }, () => ({ text: { text: '#t.caption' } })), cells: [{ 'cells-row': { each: '@props.rows', as: 'record', key: '@record.key', record: '@record', name: '@props.name' } }] } },
+  { table: { caption: '#t.caption', headers: Array.from({ length: 4 }, () => ({ text: { text: '#t.caption' } })), cells: [{ 'cells-row': { each: '@props.rows', as: 'record', key: '@record.key', record: '@record', name: '@props.name' } }] } },
 ]);
 card('cells-page', 'page', { route: '/cells', frame: 'plain' }, [{ 'cells-table': { rows: '@state.list.rows', name: '@state.list.name' } }]);
 

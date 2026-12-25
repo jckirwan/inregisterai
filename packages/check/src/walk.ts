@@ -403,9 +403,15 @@ function shapeWord(schema: Schema): string {
 /**
  * The shape a helper gives. One that keeps the shape of its value (0069) gives the shape of what it was passed, so a list
  * of rows with some kept is still a list of rows; when that is not known, nothing is known. `plus` is the one that keeps it
- * only when its args cannot take the answer out of that shape.
+ * only when its args cannot take the answer out of that shape. `grid-rows` gives the rows it was handed, or their keys, by
+ * the part typed (#375).
  */
 function helperGives(scope: Scope, bind: Bind, helper: { readonly returns: Schema; readonly keepsShape?: boolean }, value: Schema | undefined): Schema | undefined {
+  if (bind.via === 'grid-rows') {
+    const part = bind.args?.['part'];
+    if (part === 'keys') return { type: 'array', items: { type: 'string' } };
+    if (part === 'rows' && value !== undefined) return value;
+  }
   if (helper.keepsShape !== true) return isOpen(helper.returns) ? undefined : helper.returns;
   return bind.via === 'plus' && value !== undefined ? plusGives(scope, bind.args ?? {}, value) : value;
 }

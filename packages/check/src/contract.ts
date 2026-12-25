@@ -5,6 +5,7 @@ import type { Problem } from './problem.ts';
 import { traceValues } from './address-flow.ts';
 import type { Trace } from './address-flow.ts';
 import { checkAddress } from './address-state.ts';
+import { checkKeys } from './keys.ts';
 import { checkOwners } from './owners.ts';
 import { checkPaged } from './paged.ts';
 import { checkSession } from './session.ts';
@@ -40,6 +41,9 @@ import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
  * IR640 to IR657 the signed-in visitor and the gateway (session.ts and here, record 0060)
  * IR658 to IR663 fields kept in the page's address (address-state.ts, record 0073)
  * IR664 to IR669 a page's call that follows shared state (paged.ts, record 0088)
+ * IR674 a call does not say what it returns
+ * IR676 a slice, an action or a call has a field it does not have (keys.ts)
+ * IR675 a backend operation a call uses has "returns": {}, so it is not compared (a warning)
  * IR673 a call with no method and path names no API, or a call with them also says whether it reads (record 0096)
  * IR670 a visitor's value reaches a slice not marked as theirs (session.ts, record 0092)
  */
@@ -52,6 +56,7 @@ export function checkContract(definition: Definition): Problem[] {
   checkNames(definition, out);
   checkSets(definition, out);
   checkSlices(definition, out);
+  checkKeys(definition, out);
   // The trace of where values go is worked out once, and both rules that need it read it.
   let traced: Trace | undefined;
   const trace = (): Trace => (traced ??= traceValues(definition));
@@ -153,6 +158,9 @@ function affected(definition: Definition, callName: string): string {
   return ` ${quoteList(pages)} ${pages.length === 1 ? 'depends' : 'depend'} on this call.`;
 }
 
+/** `"returns": {}` in backend.json says nothing yet, as in a draft made from a site's calls, so nothing is compared with it. */
+const unsaid = (schema: Schema | undefined): boolean => schema === undefined || Object.keys(schema).length === 0;
+
 /** A call says how it is made in one of two ways: a method and a path, or its API and whether it reads (0096). */
 function checkNamed(name: string, call: Call, where: string, out: Problem[]): void {
   // The file is plain JSON, so both can be there, whatever the type says.
@@ -166,10 +174,16 @@ function checkNamed(name: string, call: Call, where: string, out: Problem[]): vo
 }
 
 function checkCalls(definition: Definition, out: Problem[]): void {
+  // One warning for each operation the backend says nothing about, however many calls use it.
+  const unsaidSaid = new Set<string>();
   for (const [name, call] of Object.entries(definition.contract.calls)) {
     const where = `contract/calls.json: ${name}`;
     const backend = backendFor(definition, name);
     checkNamed(name, call, where, out);
+    // The client holds every answer to "returns", a REST call's and a connector's alike (0096), so none may leave it out.
+    if (call.returns === undefined) {
+      out.push(error('IR674', `The call "${name}" does not say what it returns, so no answer of it can be checked.`, `${where}.returns`, 'Add "returns" with the shape of the answer. Where it is not known yet, write "returns": {}, and say the shape before a page reads it.'));
+    }
     const { method, path } = sentAs(call);
     const address = `${method} ${path}`;
     for (const blank of path.matchAll(/\{([^}]*)\}/g)) {
@@ -204,7 +218,13 @@ function checkCalls(definition: Definition, out: Problem[]): void {
       out.push(error('IR601', `The call "${name}" goes to ${address}, which the backend does not have.${affected(definition, name)}`, where, 'Check the method and path against contract/backend.json.'));
       continue;
     }
-    const returned = provides(backend.returns, call.returns);
+    if (unsaid(backend.returns)) {
+      if (!unsaidSaid.has(address)) {
+        out.push(warning('IR675', `The backend description does not say what ${address} returns, so what the call "${name}" promises, and what pages read from it, is not compared with the backend.`, where, 'Write what it returns, from your backend.'));
+      }
+      unsaidSaid.add(address);
+    }
+    const returned = unsaid(backend.returns) || call.returns === undefined ? [] : provides(backend.returns, call.returns);
     if (returned.length > 0) {
       out.push(
         error(
@@ -443,7 +463,7 @@ function checkPageAgainstBackend(definition: Definition, page: PageCard, out: Pr
       const callName = ownValue(page.data, dataName)?.map === undefined ? ownValue(page.data, dataName)?.call : undefined;
       const backend = callName === undefined ? undefined : backendFor(definition, callName);
       const given = schemaAt(backend?.returns, rest);
-      if (callName === undefined || given === undefined) continue;
+      if (callName === undefined || given === undefined || unsaid(backend?.returns)) continue;
       const issues = provides(given, wanted);
       if (issues.length === 0) continue;
       out.push(

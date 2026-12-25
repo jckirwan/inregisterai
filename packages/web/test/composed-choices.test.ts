@@ -42,6 +42,13 @@ describe('menus and choices are compositions of atoms and behaviours (#227, 0053
     expect(seen['tick']).toEqual({ on: 'Status bar', checked: true, open: true });
   });
 
+  test('picking a radio closes the menu, the one already picked too; keepopen keeps it, and a box always does', () => {
+    expect(seen['pickRadio']).toEqual({ closed: true, checked: true, back: true });
+    expect(seen['pickAgain']).toEqual({ closed: true, checked: true, back: true });
+    expect(seen['pickKept']).toEqual({ closed: false, checked: true, back: false });
+    expect(seen['tickClick']).toEqual({ closed: false });
+  });
+
   test('Right on a submenu button opens it beside at its first item; Left puts it away and goes back, keeping the menu open', () => {
     expect(seen['submenu']).toEqual({ button: 'More tools', haspopup: 'menu', opened: 'true', at: 'Save page' });
     expect(seen['submenuBack']).toEqual({ closed: true, at: 'More tools', outerOpen: true });
@@ -57,6 +64,10 @@ describe('menus and choices are compositions of atoms and behaviours (#227, 0053
 
   test('the select the page draws: its button is a combobox named by the label, showing the chosen words, opening a listbox', () => {
     expect(seen['select']).toEqual({ role: 'combobox', haspopup: 'listbox', expanded: 'false', name: 'Fruit', listName: 'Fruit', shows: 'Banana', hidden: true });
+  });
+
+  test('with its label inside, the label rests until something is picked and then rises', () => {
+    expect(seen['inside']).toEqual({ resting: 'label-resting', raised: 'label-raised', above: 'none' });
   });
 
   test('it opens at the chosen option, marked and ticked', () => {

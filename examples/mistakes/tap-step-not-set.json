@@ -1,6 +1,0 @@
-{
-  "story": "An AI tool deleted the roomy tap step from brand c while tidying its settings, so a button given that step would have no size in that brand.",
-  "brands": {
-    "c": { "--tap-roomy": null }
-  }
-}

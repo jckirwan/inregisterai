@@ -1,0 +1,16 @@
+{
+  "story": "An AI tool gave a button the shortcut K on its own. A person who types, or who speaks to their computer, would press it without meaning to.",
+  "entries": [
+    {
+      "name": "search-button",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A button that opens the search.",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "The words on the button." } },
+      "events": { "search": {} },
+      "composition": [
+        { "button": { "label": "@text.label", "behaviours": [{ "shortcut": { "keys": "K" } }], "on press": { "raise": "search" } } }
+      ]
+    }
+  ]
+}

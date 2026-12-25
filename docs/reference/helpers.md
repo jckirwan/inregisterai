@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 34 helpers.
+A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 35 helpers.
 
 ```json
 { "set": { "local.right": { "@local.right": "added", "with": { "@local.left": "kept", "keys": "@local.ticked" } } } }
@@ -19,7 +19,7 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [dropped](#dropped) | list of any | the shape of its value | The items of a list whose key is none of the keys, in the list's own order. An item's key is its key field, as words, or the item itself when it has none. |
 | [equals](#equals) | any | boolean | True when two values are the same. |
 | [grid-pages](#grid-pages) | any | integer | How many pages a data grid's rows fill at a size, at least 1, so the grid can say "2 of 5" and knows its last page. With no size, or one that is not a whole number above 0, it is 1. |
-| [grid-rows](#grid-rows) | any | list of any | What a data grid shows from its rows: put in order by one column, then cut to one page. Each row has a key and its cells in the order of the columns. Numbers are put in order as numbers and words by their letters, the same in every language. With direction descending the order is turned round; a column not in the list, or no direction, keeps the rows as they were, and rows that are the same in that column keep their own order. Pages count from 1; with no size every row is on page 1, and a page past the end is the last page. Ask for one part: rows, the rows on the page, or keys, their keys. grid-pages says how many pages there are. |
+| [grid-rows](#grid-rows) | any | list of any | Slice or paginate a list: one page of its rows from a page number and a page size, put in order by one column first, as a data grid shows them. Each row has a key and its cells in the order of the columns. Numbers are put in order as numbers and words by their letters, the same in every language. With direction descending the order is turned round; a column not in the list, or no direction, keeps the rows as they were, and rows that are the same in that column keep their own order. Pages count from 1; with no size every row is on page 1, and a page past the end is the last page. Ask for one part: rows, the rows on the page, or keys, their keys. grid-pages says how many pages there are. |
 | [holds](#holds) | any | boolean | True when a list holds a value, such as whether a row's key is among the chosen ones. |
 | [holds-all](#holds-all) | any | boolean | True when a list holds every one of some values, and there is at least one, as the box that ticks every row of a grid is ticked when each row is. |
 | [holds-part](#holds-part) | any | boolean | True when a list holds some of a few values but not every one, as the box that ticks every row of a grid shows it is part ticked. |
@@ -31,14 +31,15 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [not](#not) | boolean | boolean | True when a value is not true: false, left out, or anything else. |
 | [or](#or) | any | any | The value, or another when the value is left out or empty, so a composition can give a setting a default the page may change. |
 | [ordered](#ordered) | list of any | the shape of its value | The items of a list put in the order of a list of their keys, as a list a person put in order shows. An item whose key is not in the order comes after, in its own place in the list. A key with no item is passed over. With no order, the list as it was. |
+| [page-range](#page-range) | any | integer | The first or the last record a page shows, for a range line in a pager such as "11-20 of 95". The value is the page, counted from 1. Put each end in a blank of one word, such as "{from}-{to} of {count}". With nothing to show both are 0, and a page past the end is the last page. |
 | [page-step](#page-step) | any | integer | The page before or after one, held between the first and the last, as the previous and next buttons of a grid move. Pages count from 1. |
-| [page-window](#page-window) | any | any | The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links. |
+| [page-window](#page-window) | any | any | The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. With run 4, an end shows four pages and not five (1 2 3 4, a gap, the last), every page is shown up to five, and the row is one place shorter at the ends than in the middle. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as page, the same number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links. |
 | [picture-file](#picture-file) | any | string | The address of a registered picture's own file, from its name, so a link can open the picture at full size. With brand it gives that brand's own picture where the image has one, and the picture every brand shows where it has not. A brand is chosen in the page's style, not known to the drawer, so a page that shows one brand's own picture names that brand here. It reads only the image registry, never the page, so it gives the same on every page of one definition. A name that is not registered gives nothing. |
 | [place-of](#place-of) | any | number | The place, counted from 1, of the item with a key in a list, or 0 when no item has it, such as which column a grid is sorted by. With after, that many places come first, such as a column of boxes before the grid's own columns. |
 | [plus](#plus) | number | the shape of its value | A number with another added, then held between a least and a most when they are given. A value that is not a number counts as 0. Use a negative number to take away, and by 0 with a most for the smaller of two. |
 | [read-number](#read-number) | any | any | The number a person typed. It reads digits, commas between groups of three, a full stop for the point, a minus, and k or m at the end for thousand or million, in every language. Words that do not read give nothing, and so does nothing typed. With part unreadable it gives true when something was typed that does not read, so a page can say so. A number given as a number is itself. |
 | [sorted](#sorted) | list of any | the shape of its value | The items of a list in order of one field, ascending or descending. Numbers go in order of size, and words in the order of the page's language, with digits inside words read as numbers. An item with no value in the field goes last, both ways, and items that are the same keep their own order. With by empty, or a direction that is neither, the list is as it was. |
-| [taken](#taken) | list of any | the shape of its value | Part of a list: from one place, counted from 1, for a number of items. Left out, from is 1 and count is every item after it. A place past the end gives an empty list. |
+| [taken](#taken) | list of any | the shape of its value | Part of a list: from one place, counted from 1, for a number of items. For one page from a page number and a page size, use grid-rows, since no helper multiplies. Left out, from is 1 and count is every item after it. A place past the end gives an empty list. |
 | [toggled](#toggled) | list of any | the shape of its value | A list with a value taken out when it holds it, and put at the end when it does not, as a person ticks and unticks a row. |
 | [tone-for](#tone-for) | any | any | Turns a stable id (a person, a team, a topic) into one of the eight data colours, so the same id always gets the same colour in every brand and on every platform. |
 | [total](#total) | list of any | number | The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0. |
@@ -176,7 +177,7 @@ How many pages a data grid's rows fill at a size, at least 1, so the grid can sa
 
 ## grid-rows
 
-What a data grid shows from its rows: put in order by one column, then cut to one page. Each row has a key and its cells in the order of the columns. Numbers are put in order as numbers and words by their letters, the same in every language. With direction descending the order is turned round; a column not in the list, or no direction, keeps the rows as they were, and rows that are the same in that column keep their own order. Pages count from 1; with no size every row is on page 1, and a page past the end is the last page. Ask for one part: rows, the rows on the page, or keys, their keys. grid-pages says how many pages there are.
+Slice or paginate a list: one page of its rows from a page number and a page size, put in order by one column first, as a data grid shows them. Each row has a key and its cells in the order of the columns. Numbers are put in order as numbers and words by their letters, the same in every language. With direction descending the order is turned round; a column not in the list, or no direction, keeps the rows as they were, and rows that are the same in that column keep their own order. Pages count from 1; with no size every row is on page 1, and a page past the end is the last page. Ask for one part: rows, the rows on the page, or keys, their keys. grid-pages says how many pages there are.
 
 - **Passed:** any value
 - **Gives:** list of any
@@ -365,6 +366,25 @@ The items of a list put in the order of a list of their keys, as a list a person
 | `[{"key":"a"},{"key":"b"}]` | `{"by":[]}` | `[{"key":"a"},{"key":"b"}]` |
 | `null` | `{"by":["a"]}` | `[]` |
 
+## page-range
+
+The first or the last record a page shows, for a range line in a pager such as "11-20 of 95". The value is the page, counted from 1. Put each end in a blank of one word, such as "{from}-{to} of {count}". With nothing to show both are 0, and a page past the end is the last page.
+
+- **Passed:** any value
+- **Gives:** integer
+- **`size`**: any. How many records are on a page.
+- **`total`**: any. How many records there are.
+- **`end`** (may be left out): `"first"`, `"last"`. Which end of the range. The default is first.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `1` | `{"size":10,"total":100}` | `1` |
+| `1` | `{"size":10,"total":100,"end":"last"}` | `10` |
+| `10` | `{"size":10,"total":95}` | `91` |
+| `12` | `{"size":10,"total":95,"end":"last"}` | `95` |
+| `1` | `{"size":10,"total":0}` | `0` |
+| `null` | `{"size":"25","total":30,"end":"last"}` | `25` |
+
 ## page-step
 
 The page before or after one, held between the first and the last, as the previous and next buttons of a grid move. Pages count from 1.
@@ -383,44 +403,48 @@ The page before or after one, held between the first and the last, as the previo
 
 ## page-window
 
-The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.
+The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. With run 4, an end shows four pages and not five (1 2 3 4, a gap, the last), every page is shown up to five, and the row is one place shorter at the ends than in the middle. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as page, the same number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.
 
 - **Passed:** any value
 - **Gives:** any
 - **`count`**: any. How many pages there are.
 - **`part`**: any. Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off.
+- **`run`** (may be left out): any. How many pages an end shows: 4 or 5. Left out, 5.
 - **`to`**: any. The address of a page, with its number put after it, such as /list?page=.
 
 | Value | Handed | Gives |
 |---|---|---|
-| `1` | `{"count":5,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"},{"key":"2","label":2,"to":"/p?page=2"},{"key":"3","label":3,"to":"/p?page=3"},{"key":"4","label":4,"to":"/p?page=4"},{"key":"5","label":5,"to":"/p?page=5"}]` |
+| `3` | `{"count":10,"part":"first","run":4,"to":"/p?page="}` | `[{"key":"1","label":1,"page":1,"to":"/p?page=1"},{"key":"2","label":2,"page":2,"to":"/p?page=2"},{"key":"3","label":3,"page":3,"to":"/p?page=3"},{"key":"4","label":4,"page":4,"to":"/p?page=4"}]` |
+| `9` | `{"count":10,"part":"last","run":4,"to":"/p?page="}` | `[{"key":"7","label":7,"page":7,"to":"/p?page=7"},{"key":"8","label":8,"page":8,"to":"/p?page=8"},{"key":"9","label":9,"page":9,"to":"/p?page=9"},{"key":"10","label":10,"page":10,"to":"/p?page=10"}]` |
+| `4` | `{"count":10,"part":"middle","run":4,"to":"/p?page="}` | `[{"key":"3","label":3,"page":3,"to":"/p?page=3"},{"key":"4","label":4,"page":4,"to":"/p?page=4"},{"key":"5","label":5,"page":5,"to":"/p?page=5"}]` |
+| `1` | `{"count":5,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"page":1,"to":"/p?page=1"},{"key":"2","label":2,"page":2,"to":"/p?page=2"},{"key":"3","label":3,"page":3,"to":"/p?page=3"},{"key":"4","label":4,"page":4,"to":"/p?page=4"},{"key":"5","label":5,"page":5,"to":"/p?page=5"}]` |
 | `1` | `{"count":5,"part":"last","to":"/p?page="}` | `[]` |
 | `1` | `{"count":5,"part":"gap-end","to":"/p?page="}` | `[]` |
 | `1` | `{"count":5,"part":"previous","to":"/p?page="}` | `[]` |
-| `1` | `{"count":5,"part":"next","to":"/p?page="}` | `[{"key":"next","to":"/p?page=2"}]` |
+| `1` | `{"count":5,"part":"next","to":"/p?page="}` | `[{"key":"next","page":2,"to":"/p?page=2"}]` |
 | `5` | `{"count":5,"part":"next","to":"/p?page="}` | `[]` |
 | `1` | `{"count":5,"part":"previous-off","to":"/p?page="}` | `[{"key":"previous-off"}]` |
 | `2` | `{"count":5,"part":"previous-off","to":"/p?page="}` | `[]` |
 | `5` | `{"count":5,"part":"next-off","to":"/p?page="}` | `[{"key":"next-off"}]` |
 | `4` | `{"count":5,"part":"next-off","to":"/p?page="}` | `[]` |
-| `5` | `{"count":5,"part":"previous","to":"/p?page="}` | `[{"key":"previous","to":"/p?page=4"}]` |
-| `1` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"},{"key":"2","label":2,"to":"/p?page=2"},{"key":"3","label":3,"to":"/p?page=3"},{"key":"4","label":4,"to":"/p?page=4"},{"key":"5","label":5,"to":"/p?page=5"}]` |
+| `5` | `{"count":5,"part":"previous","to":"/p?page="}` | `[{"key":"previous","page":4,"to":"/p?page=4"}]` |
+| `1` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"page":1,"to":"/p?page=1"},{"key":"2","label":2,"page":2,"to":"/p?page=2"},{"key":"3","label":3,"page":3,"to":"/p?page=3"},{"key":"4","label":4,"page":4,"to":"/p?page=4"},{"key":"5","label":5,"page":5,"to":"/p?page=5"}]` |
 | `1` | `{"count":10,"part":"gap-end","to":"/p?page="}` | `[{"key":"gap-end"}]` |
 | `1` | `{"count":10,"part":"gap-start","to":"/p?page="}` | `[]` |
-| `1` | `{"count":10,"part":"last","to":"/p?page="}` | `[{"key":"10","label":10,"to":"/p?page=10"}]` |
-| `5` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"}]` |
+| `1` | `{"count":10,"part":"last","to":"/p?page="}` | `[{"key":"10","label":10,"page":10,"to":"/p?page=10"}]` |
+| `5` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"page":1,"to":"/p?page=1"}]` |
 | `5` | `{"count":10,"part":"gap-start","to":"/p?page="}` | `[{"key":"gap-start"}]` |
-| `5` | `{"count":10,"part":"middle","to":"/p?page="}` | `[{"key":"4","label":4,"to":"/p?page=4"},{"key":"5","label":5,"to":"/p?page=5"},{"key":"6","label":6,"to":"/p?page=6"}]` |
+| `5` | `{"count":10,"part":"middle","to":"/p?page="}` | `[{"key":"4","label":4,"page":4,"to":"/p?page=4"},{"key":"5","label":5,"page":5,"to":"/p?page=5"},{"key":"6","label":6,"page":6,"to":"/p?page=6"}]` |
 | `5` | `{"count":10,"part":"gap-end","to":"/p?page="}` | `[{"key":"gap-end"}]` |
-| `5` | `{"count":10,"part":"last","to":"/p?page="}` | `[{"key":"10","label":10,"to":"/p?page=10"}]` |
-| `8` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"}]` |
+| `5` | `{"count":10,"part":"last","to":"/p?page="}` | `[{"key":"10","label":10,"page":10,"to":"/p?page=10"}]` |
+| `8` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"page":1,"to":"/p?page=1"}]` |
 | `8` | `{"count":10,"part":"gap-start","to":"/p?page="}` | `[{"key":"gap-start"}]` |
 | `8` | `{"count":10,"part":"middle","to":"/p?page="}` | `[]` |
 | `8` | `{"count":10,"part":"gap-end","to":"/p?page="}` | `[]` |
-| `8` | `{"count":10,"part":"last","to":"/p?page="}` | `[{"key":"6","label":6,"to":"/p?page=6"},{"key":"7","label":7,"to":"/p?page=7"},{"key":"8","label":8,"to":"/p?page=8"},{"key":"9","label":9,"to":"/p?page=9"},{"key":"10","label":10,"to":"/p?page=10"}]` |
-| `4` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"},{"key":"2","label":2,"to":"/p?page=2"},{"key":"3","label":3,"to":"/p?page=3"},{"key":"4","label":4,"to":"/p?page=4"},{"key":"5","label":5,"to":"/p?page=5"}]` |
-| `null` | `{"count":3,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"to":"/p?page=1"},{"key":"2","label":2,"to":"/p?page=2"},{"key":"3","label":3,"to":"/p?page=3"}]` |
-| `99` | `{"count":3,"part":"previous","to":"/p?page="}` | `[{"key":"previous","to":"/p?page=2"}]` |
+| `8` | `{"count":10,"part":"last","to":"/p?page="}` | `[{"key":"6","label":6,"page":6,"to":"/p?page=6"},{"key":"7","label":7,"page":7,"to":"/p?page=7"},{"key":"8","label":8,"page":8,"to":"/p?page=8"},{"key":"9","label":9,"page":9,"to":"/p?page=9"},{"key":"10","label":10,"page":10,"to":"/p?page=10"}]` |
+| `4` | `{"count":10,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"page":1,"to":"/p?page=1"},{"key":"2","label":2,"page":2,"to":"/p?page=2"},{"key":"3","label":3,"page":3,"to":"/p?page=3"},{"key":"4","label":4,"page":4,"to":"/p?page=4"},{"key":"5","label":5,"page":5,"to":"/p?page=5"}]` |
+| `null` | `{"count":3,"part":"first","to":"/p?page="}` | `[{"key":"1","label":1,"page":1,"to":"/p?page=1"},{"key":"2","label":2,"page":2,"to":"/p?page=2"},{"key":"3","label":3,"page":3,"to":"/p?page=3"}]` |
+| `99` | `{"count":3,"part":"previous","to":"/p?page="}` | `[{"key":"previous","page":2,"to":"/p?page=2"}]` |
 | `2` | `{"count":0,"part":"first","to":"/p?page="}` | `[]` |
 | `2` | `{"count":5,"part":"first","to":"javascript:alert(1)//"}` | `[]` |
 | `2` | `{"count":5,"part":"previous","to":"javascript:alert(1)//"}` | `[]` |
@@ -579,7 +603,7 @@ The items of a list in order of one field, ascending or descending. Numbers go i
 
 ## taken
 
-Part of a list: from one place, counted from 1, for a number of items. Left out, from is 1 and count is every item after it. A place past the end gives an empty list.
+Part of a list: from one place, counted from 1, for a number of items. For one page from a page number and a page size, use grid-rows, since no helper multiplies. Left out, from is 1 and count is every item after it. A place past the end gives an empty list.
 
 - **Passed:** list of any
 - **Gives:** the shape of its value

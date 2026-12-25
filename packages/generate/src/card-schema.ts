@@ -1,4 +1,4 @@
-import { PRINT_USES, handledParts, tiedToAnId } from '@inregister/definition';
+import { PRINT_USES, SCREENS_USES, handledParts, tiedToAnId } from '@inregister/definition';
 import type { BlockCard, Definition, PageCard, Schema } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 
@@ -73,6 +73,7 @@ function body(card: BlockCard | PageCard, definition: Definition, behaviours: re
       stagger: { type: 'string' },
       leave: { enum: ['none', 'fade', 'rise', 'slide'] },
       print: { enum: [...PRINT_USES] },
+      screens: { enum: [...SCREENS_USES] },
       part: { const: true },
       handle: { type: 'string', pattern: '^[a-z][a-z0-9-]*$' },
       ...(card.kind === 'coded' && behaviours.length > 0 ? { behaviours: behavioursList(behaviours) } : {}),

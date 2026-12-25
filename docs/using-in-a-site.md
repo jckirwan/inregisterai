@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.15.0 to dist/release/ with 69 atoms.
+Wrote InRegisterAi 0.16.0 to dist/release/ with 69 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -45,13 +45,13 @@ A site can keep the release in its own folder (say `vendor/inregister`) or insta
 The release's npm name is `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
 
 ```sh
-npm install --save-exact @inregister/release@npm:@inregisterai/release@0.15.0
+npm install --save-exact @inregister/release@npm:@inregisterai/release@0.16.0
 ```
 
 pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --exact`) take the same spec. It leaves this in `package.json`:
 
 ```json
-"@inregister/release": "npm:@inregisterai/release@0.15.0"
+"@inregister/release": "npm:@inregisterai/release@0.16.0"
 ```
 
 So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
@@ -118,12 +118,20 @@ All 1 files are already in the shorthand.
 
 `generate` writes, among others, `web/brands.css` (every brand), `web/definition.json`, `web/blocks.js` (imports only the blocks your pages use) and `contract/client.ts`. Do not edit them. The full list is in [the definition format](definition-format.md#generated-files).
 
+They are not the site's code, so keep its linter off them, or a build that lints (`next build`) may fail on style rules. In a flat config (`eslint.config.js`) add `{ ignores: ["src/inregister/web/**", "src/inregister/contract/**"] },` to the list. In `.eslintrc.json` add `"ignorePatterns": ["src/inregister/web/", "src/inregister/contract/"]`.
+
 ### Where font and picture files land
 
 The stylesheet and the pages ask for each registered font and picture at `/assets/files/<sha256>.<type>`. `generate` writes the files to `web/assets/files/` in its output. A site whose server serves one folder as it stands, such as a Next.js site's `public/`, names that folder with `--files`, and each file is written there too, under `assets/files/`, with no copy step of its own:
 
 ```sh
 node vendor/inregister/cli.mjs generate definition src/inregister --files public
+```
+
+A registry run on your own machine takes the same option, so each accepted change writes them there too:
+
+```sh
+node vendor/inregister/cli.mjs serve definition --out src/inregister --files public
 ```
 
 A site that follows a registry (`INREGISTER_URL`) may skip this: the addresses then point at the registry, which serves the same files.
@@ -155,7 +163,7 @@ Nothing was written.
 
 The simplest setup is one folder used both ways: keep the release in `vendor/inregister`, add `"@inregister/release": "file:./vendor/inregister"` to the site's `package.json`, set `"library": "../vendor/inregister/library"`, and import the core as `@inregister/release/core`.
 
-If two copies still end up on a page (a hand-written import, a bundler alias), the first block that registers with the second copy says so once in the browser console: `InRegisterAi: the block "heading" registered with a second copy of the InRegisterAi runtime.`, followed by the same fix.
+If two copies still end up on a page (a hand-written import, a bundler alias), the first block that registers with the second copy says so once in the browser console: `InRegisterAi: the block "heading" registered with a second copy of the InRegisterAi runtime.`, followed by the same fix. After an upgrade, a stale build cache is a common cause: delete `.next`, `node_modules/.cache` or `node_modules/.vite` and start again.
 
 ## The blocks in plain HTML
 
@@ -189,7 +197,7 @@ Load the stylesheets, then the runtime, then define the blocks you loaded. A bra
     import '/vendor/inregister/web/blocks/button.js';
 
     // Importing a block file registers the block. This defines each registered block as an element.
-    for (const [name, element] of ir.registeredBlocks()) customElements.define(ir.blockTag(name), element);
+    ir.defineBlocks();
   </script>
 </body>
 ```
@@ -234,9 +242,11 @@ Nothing inside that element gets the reset, so its own styles apply as they woul
 
 A site's own coded blocks do not mark themselves, so the release's stylesheet reaches one only where it sits inside an atom or a drawn page. Their classes come from the site's own build with the preset, below.
 
-Inside this repository the demos call `defineBlocks()` from `@inregister/web` instead, which defines everything `generate` registered.
+A bundled app does the same in two lines, with every block: `import { defineBlocks } from "@inregister/release"`, then `defineBlocks()`. Call it in the browser only, after the blocks are imported. A page drawn with `drawPage` or `ir-page` defines them itself. Inside this repository the demos call `defineBlocks()` from `@inregister/web`, which defines everything `generate` registered.
 
 ## Drawing pages
+
+A page drawn inside your site's own layout says `"frame": "plain"` on its card: no page padding, no least height and no surface fill. Without it the page takes the whole window's height inside your layout. See [the definition format](definition-format.md) for `frame` and `backdrop`.
 
 A page is described as data. The runtime draws it. There are two ways.
 
@@ -275,6 +285,8 @@ A host that loads its own data gives the handle each answer with the state from 
 
 Links between pages are real `<a href>` elements, so addresses, reloads and the back button work. `clickedRoute(definition, event)` tells you, for a click, which route to change to without a full reload.
 
+**A link in a drawer or a dialog** goes where it says and closes it, so a site writes a link in one place and needs no code to close anything. Back then returns to the page the drawer was opened from, one step. Your router only has to move as usual. A link in a `menu` or `popover` closes that too.
+
 ## Pages made of parts
 
 A page can be made of parts built apart: micro-frontends, islands, a widget dropped into a host page. Every copy of the atoms' stylesheet uses the same class names in the same layer, so a part that builds the atoms' CSS into its own bundle decides how every block on the page looks, by loading last. So a page has **one atoms stylesheet, of one release**, the way it has one runtime ([0051](decisions/0051-several-parts-on-one-page.md)).
@@ -301,7 +313,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.15.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.16.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
@@ -340,13 +352,15 @@ React keeps what it is good at here: the frame of the app, the store and fetchin
 
 React 19 passes properties to custom elements, so a block can be used as an element in JSX too. React does not draw the blocks.
 
-`generate` writes `web/jsx.d.ts`, worked out from the cards, so `<ir-button label="Save" onpress={...}>` type-checks, with each block's settings, words and events. Include it in the app's `tsconfig.json` (`"include": ["src", "src/inregister/web/jsx.d.ts"]`). A boolean setting is the string `"true"` or `"false"`, because that is what a block reads. An event is `on` plus its name in lower case, the way React 19 listens to a custom element. The file adds to `react`'s own `JSX.IntrinsicElements`, so `react` must be installed.
+`generate` writes `web/jsx.d.ts`, worked out from the cards, so `<ir-button label="Save" onpress={...}>` type-checks, with each block's settings, words and events. Include it in the app's `tsconfig.json` (`"include": ["src", "src/inregister/web/jsx.d.ts"]`). A boolean setting is the string `"true"` or `"false"`, because that is what a block reads. An event is `on` plus its name in lower case, the way React 19 listens to a custom element. The file adds to `react`'s own `JSX.IntrinsicElements`, so `react` must be installed. It works with `@types/react` 17, 18 (18.2.7 or later) and 19: 19 reads `React.JSX`, older types read the global `JSX`, and the file fills both without hiding one behind the other. One limit: on the types of React 17 with `"jsx": "preserve"` or `"react"`, a component's `defaultProps` no longer make its props optional. `"react-jsx"` has no such limit.
 
 ### Jest and other CommonJS tools
 
 The release has CommonJS files and types, so `import { drawPage } from '@inregister/release'` works in Jest with no transform. Jest's `jsdom` environment gives it the DOM the blocks need. Types resolve from the `types` field, and a TypeScript setup that reads `exports` conditions finds the same declarations for both `import` and `require`.
 
 ### Classes in a site's own coded blocks
+
+A site's own atom is written, registered and styled as [its example](blocks-guide.md#a-sites-own-atom-from-card-to-page) shows.
 
 `web/ir-atoms.css` holds only the classes the product's own blocks use, so it cannot know a class a site's own block writes. Put the preset in the site's Tailwind v4 stylesheet and Tailwind builds the rest:
 
@@ -355,6 +369,8 @@ The release has CommonJS files and types, so `import { drawPage } from '@inregis
 @import "@inregister/release/tailwind.css";
 @source "./src/blocks";   /* where the site's coded blocks are */
 ```
+
+On a site with no Tailwind, a class the release has no rule for draws nothing, and `generate` names each one: see [a site's own atom](blocks-guide.md#its-look-on-a-site-built-on-a-release).
 
 The preset is the product's own theme: `bg-ir-surface`, `gap-ir-4`, `rounded-ir-card` and the rest. A site's own block writes them as they are, with no `ir:` in front: the site's own Tailwind builds them, so there is no second Tailwind to meet. The product's blocks write the same names with `ir:` in front (`ir:gap-ir-4`), and the preset has no prefix, so the site's Tailwind makes no rule for those. Each one reads a brand setting, such as `var(--space-4)`, so a site's blocks still take every look from the brand and a colour or a size is never typed into a block. It is preferred over copying classes into the brand stylesheet, which would make `generate` carry a Tailwind compiler.
 
@@ -377,7 +393,7 @@ const layer = createContractLayer({
 - Owners of state activate just in time. Give the layer `plan: definition.plan` and `modules` from `generated/web/owners.ts`, and `<ir-page>` calls `enter(page)` for you: the page's `activates` owners join the store, and its `warms` owners' code is downloaded at idle. Without a plan every owner is active from the start, with a warning. `layer.ask(name)` only reads and answers `ready`, `pending`, `absent` or `error`; `layer.need(name, why)` activates, and only from an event or an effect, never while drawing (the layer refuses it and reports it). `layer.onReport(listener)` hears each activation, and each one leaves a `performance` measure named `ir:activate:<owner>`. An owner that fails to activate answers `error`, and the next `need`, `enter` or `run` tries again, at most once every two seconds.
 - A cold call waits in one slot for each action. `layer.run({ action, args, signal })` on an action whose owner is not active yet starts the activation and waits. A newer run of the same action takes the slot, and the older answers `superseded` at once, so a double click sends one call. If the owner's `wait` passes first, the answer is `timeout` (with how long it waited): the activation carries on, but that call is never sent. If the activation fails, the answer is `error` with the reason. `signal.abort()` before the call is sent answers `withdrawn`; after it is sent the signal goes to the client's `fetch`. Listeners of `onOutcome` hear `pending` while the call waits. Each `superseded`, `timeout` and `withdrawn` also leaves a `call` report.
 - `createContractLayer` options: `client` (leave it out for an app with no backend calls), `state`, `actions`, `calls`, `plan`, `modules`, `chunks` and `keepAs`, the start of the names kept state is stored under, so two sites on one address do not mix. It defaults to `inregister`.
-- The layer has `state` (a store), `load(page)` to fetch the data a page lists, `run(request)` to carry out a named action, `onOutcome(listener)` to hear what became of each action, and `close()`.
+- The layer has `state` (a store), `load(page)` to fetch the data a page lists, `run(request)` to carry out a named action, `onOutcome(listener)` to hear what became of each action, and `close()`. An action that was not done is never silent: it is also said on the console, and an `invalid` outcome names the `field`. A field the call needs must be filled on the page unless the action's `args` give it, and an empty string given there is sent.
 - The client fills `{blanks}` in a call's path, sends the rest of a GET, HEAD or DELETE as a query string, and throws an `ApiError` with `.status` when the backend says no. With no calls at all, the generated client still type-checks.
 - A success with no body, such as a 204, is an empty answer, `{}`.
 - Settings and secrets are given to `createClient`, by the names the contract uses: `createClient({ baseUrl: '', settings: { 'cms.url': '...', 'cms.space': '...' }, secrets: { 'cms.token': process.env.CMS_TOKEN } })`. `SettingName` and `SecretName` in `client.ts` list them. A secret goes only in a header and is never written in the definition or sent to the registry. A missing one fails the call, naming it and never its value. A secret given to a client that runs in the browser is seen by every visitor, so give the browser only a token meant to be public (a read-only delivery token), and keep the others for drawing on the server.
@@ -385,7 +401,7 @@ const layer = createContractLayer({
 - An owner's code is its own file. `generate` writes each owner's web code, as plain JavaScript with nothing bundled in, to `web/owners/<name>.js`, and `web/owners.ts` names that address in `chunks` (`/owners/<name>.js`) and imports the same address when the owner activates. A site serves the folder at `/owners/` (the demos copy it into their build), and the registry serves `GET /owners/<name>.js` for anyone, with CORS. An owner's code file must import nothing relative, because it stands alone at its address (the check refuses it, IR631). A page that lists an owner in `warms` gets a `<link rel="modulepreload">` for it from the server (`ownerHeadTags`, in `web/server.js`), and in the browser the layer adds the same link at idle if the server did not. A modulepreload downloads the file and runs nothing, so the owner is still not active. Activating it later imports the same address, which the browser already has.
 - The registry serves the plan as the live key `plan` (and `generate` writes `web/plan.json`, the same text). A site follows it with `followRegistry` and hands each new one to `layer.setPlan(plan)`, so a change to tiers or to what a page activates reaches open pages without a new build. Owners already active stay active, and an owner's code and slices still come from the build.
 - One cache holds every backend answer, in the core. `layer.query(call, input)` gives a handle, `layer.invalidate([calls])` marks answers old, and an action's `invalidates` does the same once it has worked. A call may set `fresh` (seconds an answer counts as new, default 30) and `wait` (milliseconds before it is given up, default 10000). A read is stopped when nobody can use its answer: past its `wait`, when the visitor changes, or when the cache lets it go. An answer is checked against what the call returns before it is kept. A failed call backs off: it is not asked again until its snapshot's `retryAt` (1 second after the first failure, doubling each time, at most 1 minute), however many components subscribe or call `refetch`. While someone listens it is tried again by itself then. `failures` says how many in a row have failed, so a page can say when it will try again.
-- React reads it through `@inregister/web/react` (in a release, `@inregister/release/react`, file `web/react.js`): `ContractProvider`, `useQuery`, `useQueries` and `useName`. It uses the site's own React. For a page from the definition drawn inside React, use `usePageData(page)`: it gives `data`, `status` and `state`, asks a call again when the state its input reads changes, and keeps what is shown until the newest answer is in, as `ir-page` does. `useQuery` is for your own components: it keeps one subscription per call and input, however often the component draws and however its input object is made. Upgrading from the Redux Toolkit client: `generate` no longer writes `contract/rtk.ts`, so take `"rtk": true` out of `inregister.json` (the check warns, IR629), swap `contractApi.useXQuery()` for `useQuery("x.call")`, and run actions with `layer.run`.
+- React reads it through `@inregister/release/react` (file `web/react.js`; inside this repository, `@inregister/web/react`): `ContractProvider`, `useQuery`, `useQueries` and `useName`. It uses the site's own React. For a page from the definition drawn inside React, use `usePageData(page)`: it gives `data`, `status` and `state`, asks a call again when the state its input reads changes, and keeps what is shown until the newest answer is in, as `ir-page` does. `useQuery` is for your own components: it keeps one subscription per call and input, however often the component draws and however its input object is made. Upgrading from the Redux Toolkit client: `generate` no longer writes `contract/rtk.ts`, so take `"rtk": true` out of `inregister.json` (the check warns, IR629), swap `contractApi.useXQuery()` for `useQuery("x.call")`, and run actions with `layer.run`.
 - The backend can say a call's data changed. Give the call `"changes": { "by": ["teamId"] }` (fields of what it takes that pick out an entry; `[]` means all of it), set `INREGISTER_BACKEND_KEY` on the registry, and have the backend send `POST /changed` with `Authorization: Bearer <key>` and `{ "changes": [ { "call": "team.list", "where": { "teamId": "t-42" } } ] }`. It never sends data. The key does this one thing: the write key and sign-ins are refused here, a request with an `Origin` (any page) is refused, and a message is at most 8 KB and 50 items, 120 messages a minute. The registry turns `where` into a hash (`entryHash`), and `/live` carries a count on `changed:<call>:<hash>` only to sites that already hold that entry, and on `changed:<call>` for "all of it". Pass `follow` to `createContractLayer` (the demo uses `followKey`, built on `followRegistry`'s `subscribe`) and call `layer.catchUp()` when the connection returns, because a signal may have been missed. A site holding more than 16 entries of one call follows `changed:<call>:any` instead, which every signal for that call also goes on. Hashes are not secrets: someone who can guess an input can subscribe to its hash and learn only that it changed, so `by` should name fields that are not private. Each registry salts its hashes with its own `salt`, which `/live` gives with the `plan` key, so a hash means nothing on another registry and cannot be worked out ahead of time. A registry makes a new salt each time it starts (unless given `signalSalt`); `layer.setPlan` takes the new one and follows each entry again. The registry keeps the signal count of at most 10000 keys: past that, the oldest count of a key no site follows is let go.
 - Shared state can be kept as long as the page (the default), the tab, or the browser, and can be shared across tabs. That is set per slice in `contract/state.json`.
 
@@ -454,6 +470,72 @@ createContractLayer({ client, ...contract, live: { 'orders.list': orders } });
 - It is for a call that reads. A call about the signed-in visitor, or one whose token the gateway adds, is refused: let the backend say its data changed, with `changes` on the call.
 - For GraphQL subscriptions, copy `live.ts` from the `api-graphql` or `api-apollo` [recipe](recipes.md#api-and-sign-in-recipes).
 
+## Rules on a field
+
+A rule on what is typed is a setting of the field, and the browser checks it. No site code is needed. The words for it are content.
+
+```json
+{ "use": "text-field", "props": { "name": "email", "kind": "email", "required": true }, "text": { "label": "@words.signup.email", "invalid": "@words.signup.bademail" } }
+{ "use": "text-field", "props": { "name": "password", "kind": "password", "required": true, "minlength": 7 }, "text": { "label": "@words.signup.password", "invalid": "@words.signup.shortpassword" } }
+{ "use": "text-field", "props": { "name": "code", "digits": true, "minlength": 6, "maxlength": 6, "required": true }, "text": { "label": "@words.signup.code", "invalid": "@words.signup.sixdigits" } }
+```
+
+| Rule | Setting |
+|---|---|
+| Must be filled in | `required` |
+| An email or web address | `kind`: `email` or `url` |
+| At least, or at most, so many characters | `minlength`, `maxlength` |
+| Digits only | `digits` |
+| A number in a range | `number-field` with `min`, `max` and `step` |
+
+A press that sends a field which does not fit makes no call: the browser shows the message on the field, and the outcome is `invalid`. What only the backend knows, such as an address already taken, is the call's answer, shown in a `field-error`.
+
+## A shell round your pages
+
+A bar or sidebar round every page is one page of its own, drawn once. It keeps a named place where your router's content goes ([0106](decisions/0106-a-page-keeps-a-place-for-the-sites-own-content.md)):
+
+```json
+{
+  "name": "app-shell-page",
+  "level": "page",
+  "kind": "composition",
+  "route": "/app-shell",
+  "purpose": "The bar and sidebar round every screen.",
+  "slots": ["content"],
+  "composition": [{ "app-shell": { "main": [{ "outlet": "content" }] } }]
+}
+```
+
+`app-shell` is your own block with a `main` slot. The place is one empty element. Ask for it by name and put anything in it: your own content, or another `ir-page`.
+
+```js
+const shell = document.querySelector('ir-page[page="app-shell-page"]');
+const inside = document.createElement('ir-page');
+shell.place('content').append(inside);
+const show = name => inside.setAttribute('page', name); // your router calls this
+```
+
+In React, portal into it, so React still owns what it draws:
+
+```jsx
+const shell = useRef(null);
+const [place, setPlace] = useState(null);
+useEffect(() => setPlace(shell.current.place('content')), []);
+return (
+  <>
+    <ir-page ref={shell} page="app-shell-page" />
+    {place && createPortal(<ir-page page={current} />, place)}
+  </>
+);
+```
+
+- Hand both `ir-page`s the same `contract`, so they share state.
+- A page drawn inside says `"frame": "plain"`, and has no `main` region of its own when the shell has one.
+- The shell is not drawn again as the page inside changes, so its open parts and focus stay.
+- With `drawPage`, the call is `pagePlace(element, 'content')`.
+- From a server the place is empty. Put content in it before sending if you want it on the first paint; taking the page over keeps it.
+- When a visitor signs out, what you put in the place yourself is yours to clear.
+
 ## Following a registry live
 
 A site draws first from what it was built with. Then it can follow its registry and take each accepted change as it lands.
@@ -479,6 +561,8 @@ const stop = ir.followRegistry('https://registry.example.com', {
 - `onState` is called with each key's value when it first arrives, and again every time it changes. A value that has not changed since the last time is not handed over again after a reconnect.
 - It reconnects by itself, waiting longer each time (500 ms up to 15 s) with some chance in the wait, so many pages do not return at once.
 
+- **A site trusts the registry it follows.** Its pages, words and styles come from there, so follow only a registry you run or trust, over `https`. Keep the contract, which says what your backend calls are, from the site's own build: the example above does not take it from the live feed. A page's own `connect-src` rule can hold it to one address.
+
 **In the React demo**, the address is set when the site is built, with `INREGISTER_URL`:
 
 ```sh
@@ -487,7 +571,7 @@ INREGISTER_URL=https://registry.example.com bun run demo:react
 
 `apps/react-demo/src/live.ts` reads it. When it is empty, the site shows what it was built with and never follows. When it is set, the site follows `definition` and `brands` and draws again on each change. On Vercel, set it as a project environment variable.
 
-**A site never goes blank because of its registry** (issue 247). Before it swaps to a definition from the registry, the React demo asks `whyNotDrawable(value)` from `@inregister/web`: the parts a drawing reads must be there, and every block or composition a card uses must have a card in the shared list. A definition that fails, or a message that is not JSON, is not drawn. The site keeps drawing the last good definition, which it keeps in `localStorage` per registry address and project (`keep`, `kept`, `keptKey` and `take` in `@inregister/web`; nothing over 3,000,000 characters is kept, and a copy that is corrupt or no longer drawable is ignored). If nothing was kept, the site draws the one built into it. The same happens when the registry is down at first load. Each bad definition is reported with one `console.error` that names the cause, such as `the shared list has no entry named "navbar"`. A later good definition is taken as normal. `bun run live-site` has a scenario for this: it hands the page a definition with a composition missing, then a message that is not JSON, and checks that the page stays drawn and each error is logged once.
+**A site never goes blank because of its registry** (issue 247). Before it swaps to a definition from the registry, the React demo asks `whyNotDrawable(value)` from `@inregister/release/core`: the parts a drawing reads must be there, and every block or composition a card uses must have a card in the shared list. A definition that fails, or a message that is not JSON, is not drawn. The site keeps drawing the last good definition, which it keeps in `localStorage` per registry address and project (`keep`, `kept`, `keptKey` and `take` in `@inregister/release/core`; nothing over 3,000,000 characters is kept, and a copy that is corrupt or no longer drawable is ignored). If nothing was kept, the site draws the one built into it. The same happens when the registry is down at first load. Each bad definition is reported with one `console.error` that names the cause, such as `the shared list has no entry named "navbar"`. A later good definition is taken as normal. `bun run live-site` has a scenario for this: it hands the page a definition with a composition missing, then a message that is not JSON, and checks that the page stays drawn and each error is logged once.
 
 A site that follows a registry still loads only the blocks it was built with. A change that needs a new block needs a new build. Set `INREGISTER_BUILD_HOOK` on the registry and each accepted change asks the host to build again. See [the registry service](registry.md#the-build-hook).
 
@@ -523,6 +607,27 @@ For a sample shop of about twenty atoms on two pages, gzipped:
 | The atoms stylesheet | 22.9 KB | 17.1 KB |
 
 `packages/release/test/fixed-at-build.test.ts` holds both to a budget.
+
+## Following only the brand
+
+A site whose screens are still its own can follow just the brand. `npx @inregisterai/migrate --registry <address>` wires this for a migrated site, so do not write it by hand there.
+
+```js
+import { followBrand } from '@inregister/release/core';
+
+const stop = followBrand('https://registry.example.com', {
+  onBrand: read => console.log(read('--color-action')),
+});
+```
+
+- `onBrand` is the one option. It is called after each change, and at once when a change is already held. `read` gives the resolved value of a setting on the page.
+- Callers of one address share one connection. `stop()` stops, and takes the live look away when the last caller has stopped. On a server it does nothing.
+- However the page loads `brands.css` (`migrate`'s own, `web/brands.css` in a `<link>`, a CSS `@import`, a bundler or Next.js), it follows. A copy in no layer takes the new values where it stands, so what your CSS beats, it still beats.
+- The live settings sit in the `inregister` cascade layer. A custom property your own CSS declares under the same name, in no layer, wins.
+- A `brands.css` from another origin needs `crossorigin="anonymous"` on its `<link>`, and CORS from that origin, so the page can read it.
+- A content security policy needs the registry in `connect-src`, as `wss://` (`ws://` for a local one).
+- It needs no inline style: the sheet is a constructed one the document adopts. Only a browser without constructed sheets gets one `<style>` element.
+- The first view is the brand the site was built with, so the site still draws with the registry down.
 
 ## Sign-in and the gateway on a server
 

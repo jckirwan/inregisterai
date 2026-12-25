@@ -2,8 +2,8 @@
   "name": "region",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters.",
-  "aliases": ["landmark", "section"],
+  "purpose": "A named part of a page: header, navigation, main, side, footer, search, or a section of its own, such as a panel of filters. With look side, its links are rows of a side navigation, the current one with a fill, its words and a mark down its start side, each a brand setting (--nav-current-surface, -text, -mark). The room inside a row is --side-item-room. A side bar or a drawer of links uses it. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.",
+  "aliases": ["sidebar-nav-links", "current-nav-item", "active-link", "landmark", "section"],
   "targets": { "web": "../../packages/web/src/blocks/region.ts" },
   "control": "main",
   "remakes": ["kind"],
@@ -14,9 +14,11 @@
       "enum": ["none", "bar", "side"],
       "description": "A look for the blocks placed in it, from a closed list (0055). With bar, links are quiet pills in one line that grows to fill the line, the page being shown marked by a bar under it, and a divider among them splits them into groups. Narrower than the 2xl container size, the region takes a line of its own and its links are full rows, the page being shown marked down the start edge. With side, as a navigation down the side of a page draws them: headings small and quiet, links full rows, the page being shown filled with the highlight surface, semibold and marked down its start edge. Every value is a brand setting. The default is none."
     },
-    "padding?": "scale:space",
-    "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "padding?": "scale:space per screen",
+    "paddinginline?": "scale:space per screen",
+    "paddingblock?": "scale:space per screen",
+    "paddingstart?": "scale:space",
+    "paddingend?": "scale:space"
   },
   "together": [
     {

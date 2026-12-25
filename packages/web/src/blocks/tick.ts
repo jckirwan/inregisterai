@@ -1,5 +1,6 @@
 import { IrBlock } from './base.ts';
-import { wireControl } from './field.ts';
+import { markRequired, wireControl } from './field.ts';
+import { drawIcon } from './icons.ts';
 
 /** The room between a box and its words, from the brand's own setting for each kind. Written out whole for the stylesheet builder. */
 const KIND_GAP: Readonly<Record<string, string>> = {
@@ -16,10 +17,13 @@ const KIND_GAP: Readonly<Record<string, string>> = {
  */
 export abstract class IrTick extends IrBlock {
   protected abstract readonly type: 'checkbox' | 'radio';
-  protected readonly look: string = 'ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action';
+  protected readonly drawnAs: string = 'ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action';
 
   #input: HTMLInputElement | undefined;
   #words: HTMLSpanElement | undefined;
+  /** The symbol before the words, and the name it was drawn from. */
+  #icon: HTMLElement | undefined;
+  #drawnIcon = '';
   #applied: string | null = null;
   #label: HTMLElement | undefined;
   /** When it last went on, as a count, so a set of radios knows which was on before the one just chosen. */
@@ -31,7 +35,9 @@ export abstract class IrTick extends IrBlock {
   /** What the page put inside the block. A block drawn on a server already holds its own label: what is after its words there is the page's. */
   #given(): ChildNode[] {
     const drawn = [...this.children].find(child => child.localName === 'label' && child.querySelector('input') !== null);
-    return drawn === undefined ? [...this.childNodes] : [...drawn.childNodes].slice(2);
+    if (drawn === undefined) return [...this.childNodes];
+    // After the input, the symbol if it has one, and the words.
+    return [...drawn.childNodes].filter(node => !(node instanceof Element && node.hasAttribute('data-ir-lead'))).slice(2);
   }
 
   /** What the `change` event carries as `value`. */
@@ -92,12 +98,20 @@ export abstract class IrTick extends IrBlock {
 
     // The words take a size, a weight and a leading when the page (or a variant) gives one: steps of the brand's scales (0063).
     const label = this.#label;
-    if (label !== undefined) label.className = `${this.hasAttribute('leading') ? 'ir:flex ir:w-fit' : 'ir:inline-flex'} ir:min-h-ir-tap ir:cursor-pointer ir:items-center ${this.scaleStep('gap', '') === '' ? KIND_GAP[this.localName] ?? 'ir:gap-ir-2' : ''} ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'tracking', 'gap'])}`.trim();
+    // A radio drawn as a card (issue 375), or a control at the end of its line: only the blocks that watch these settings have them.
+    const card = this.getAttribute('look') === 'card';
+    const end = this.getAttribute('controlplace') === 'end';
+    const shape = card ? 'ir:relative ir:flex ir:flex-col ir:ir-pick-card' : end ? 'ir:flex ir:w-full ir:justify-between' : this.hasAttribute('leading') ? 'ir:flex ir:w-fit' : 'ir:inline-flex';
+    if (label !== undefined) label.className = `${shape} ir:min-h-ir-tap ir:cursor-pointer ir:items-center ${this.scaleStep('gap', '') === '' ? KIND_GAP[this.localName] ?? 'ir:gap-ir-2' : ''} ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'tracking', 'gap'])}`.trim();
     const input = this.#input;
     // A checkbox or a radio the page asks to have drawn is drawn from the brand's settings, not the browser's (0063). A switch is always drawn.
-    input.className = this.flag('drawn') && this.type !== undefined && !this.look.includes('ir-switch') ? `${this.look} ir:ir-tick-drawn`.replace('ir:accent-ir-action', '') : this.look;
+    input.className = this.flag('drawn') && this.type !== undefined && !this.drawnAs.includes('ir-switch') ? `${this.drawnAs} ir:ir-tick-drawn`.replace('ir:accent-ir-action', '') : this.drawnAs;
     const track = this.looks(['track']);
     if (track !== '') input.className = `${input.className} ${track}`;
+    this.#fill(input);
+    if (end) input.classList.add('ir:order-last');
+    // The card shows which one is chosen, so the input is read and pressed through its label, and not drawn.
+    if (card) input.className = 'ir:sr-only';
     input.name = this.getAttribute('name') ?? '';
     const value = this.getAttribute('value');
     if (value !== null) input.value = value;
@@ -112,7 +126,43 @@ export abstract class IrTick extends IrBlock {
       this.marked(input.checked);
     }
     this.#words.textContent = text;
+    markRequired(this.#words, input.required);
+    this.#lead(card);
     // A box in a grid's row is named by its words for a screen reader, and shows only the box (issue 229).
-    this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : '';
+    // With the control at the end, the words keep the symbol beside them and push the control away.
+    this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : card ? 'ir:order-last' : end && this.#icon !== undefined ? 'ir:me-auto' : '';
+  }
+
+  /**
+   * Draws the filled part in a `tone`, by pointing what the control reads at it, so it takes no rules of its own. The mark in
+   * it, and a switch's knob, are the page's colour, so each is read on the fill as the tone is read on the page (3 to 1).
+   */
+  #fill(input: HTMLInputElement): void {
+    const tone = this.scaleStep('tone', '');
+    // A data colour and the disabled grey are not swapped in every dark area or in a picked card, so there they give way to the words.
+    const own = tone.startsWith('data-') ? `var(--${tone})` : `var(--color-${tone})`;
+    const colour = tone.startsWith('data-') || tone === 'disabled' ? `var(--ir-area-words, var(--ir-chosen-words, ${own}))` : own;
+    const settings = { '--color-action': colour, '--color-action-hover': colour, '--button-text': 'var(--color-surface)', '--switch-thumb-on': 'var(--color-surface)', '--switch-track-on-mix': '100%' };
+    if (tone === '' && input.style.getPropertyValue('--color-action') === '') return;
+    for (const [name, value] of Object.entries(settings)) {
+      if (tone === '') input.style.removeProperty(name);
+      else input.style.setProperty(name, value);
+    }
+  }
+
+  /** The symbol of `icon`, before the words. It is a picture, hidden from a screen reader, so the words alone name the control. */
+  #lead(card: boolean): void {
+    const name = this.getAttribute('icon') ?? '';
+    // A block a server drew already holds its symbol.
+    this.#icon ??= this.#label?.querySelector<HTMLElement>(':scope > [data-ir-lead]') ?? undefined;
+    if (name !== this.#drawnIcon || (name !== '' && this.#icon === undefined)) {
+      this.#icon?.remove();
+      this.#icon = name === '' ? undefined : drawIcon(name);
+      this.#icon?.setAttribute('data-ir-lead', '');
+      this.#drawnIcon = name;
+    }
+    if (this.#icon === undefined) return;
+    this.#icon.classList.toggle('ir:order-last', card);
+    if (this.#icon.nextSibling !== this.#words && this.#words !== undefined) this.#words.before(this.#icon);
   }
 }

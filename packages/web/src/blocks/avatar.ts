@@ -47,7 +47,7 @@ export class IrAvatar extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('ir:inline-block ir:align-middle');
+    this.paint('ir:inline-flex ir:shrink-0 ir:align-middle');
     const box = this.#box ?? document.createElement('span');
     this.#box = box;
     if (box.parentElement !== this) this.replaceChildren(box);

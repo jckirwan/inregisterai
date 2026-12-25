@@ -748,6 +748,14 @@
       "centre": "Centre",
       "end": "Fin"
     },
+    "sideBar": {
+      "code": "stack, region",
+      "body": "Une barre latérale sombre de liens sur une page claire. La page en cours porte un fond, une marque et des lettres plus grasses, chacun avec son propre réglage de marque. Un lien plus discret a le ton muted.",
+      "nav": "Sections, dans une barre latérale sombre",
+      "first": "Blocs",
+      "second": "Comment ça marche",
+      "third": "Partir d'un scan"
+    },
     "navDisclosure": {
       "code": "nav-disclosure",
       "body": "Un bouton dans une navigation qui montre un panneau de liens. Les liens restent des liens dans une liste, sans rôles de menu. Échap ou un appui à l'extérieur le ferme et rend le focus au bouton. Il est fait des atomes bouton, carte et liste.",

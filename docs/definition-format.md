@@ -100,8 +100,9 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `"on press": { "raise": "saved" }` | In a composition: raise one of its own `events`. With what it carries: `{ "raise": { "saved": { "marked": "@local.marked" } } }` |
 | `"on press": { "open": "edit" }`, `{ "close": "edit" }` | Ask the overlay stack to open or close the overlay with that handle. See [the overlay stack](#the-overlay-stack) |
 | `"on press": ["team.save", { "close": "edit" }]` | Several steps for one event, run in order. Each is written as it would be alone. See [several steps for one event](#several-steps-for-one-event) |
-| `{ "outlet": "body" }` | In a composition, where the parent's own slot content goes |
+| `{ "outlet": "body" }` | In a composition, where the parent's own slot content goes. Written by a page itself, a [place for the site's own content](using-in-a-site.md#a-shell-round-your-pages) |
 | `{ "outlet": "panels", "pick": "@tab.key" }` | Inside an `each`: only the blocks the page placed in that slot with `"key": "<the item's key>"` ([0057](decisions/0057-keyed-outlets-one-owner-for-a-choice-and-grouped-sidebars.md)) |
+| `"props": { "items": ["string"] }` | A card's `props` names its settings, so a setting may be called `items`, `enum`, `required` or `properties`. Elsewhere in a shape those are written `items!` or `items?` |
 | `"string"`, `"number"`, `"integer"`, `"boolean"`, `"object"`, `"array"`, `"string:route"` | A shape |
 | `"scale:space"` | One step of a brand scale. The loader fills in the steps. See [brands](brands.md#scales) |
 | `"small \| regular \| large"` | One of these values |
@@ -109,6 +110,8 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `{ "title": "string", "coverWidth?": "number" }` | An object. `?` marks a field that may be left out |
 | `{ "[key]": "number" }` | A map: any names, each with this shape. Fields named beside it are allowed too. In the long form it is `{ "type": "object", "values": { "type": "number" } }`. A bare `"object"` still means an object with no fields |
 | `"rich-text"`, `"picture"` | A named shape: a tree the product fixes, read exactly as if it were spelled out. See [named shapes](#named-shapes) |
+
+A field may be called `type`, `items` or `required`: `{ "type": "string", "name": "string" }` is two fields, because `name` is no key of the long form. When every key is one the long form has, such as `type` alone or `type` beside `description`, it is read as the long form. Write `"type!"` to say it is a field.
 
 `generate` also writes `registry/card.schema.json`, a JSON Schema for a card in the shorthand, so an editor can check and complete a card as you type.
 
@@ -317,15 +320,18 @@ A node places one entry inside a composite or a page.
 | `when` | Show the node only when the bound value is truthy |
 | `otherwise` | With `when`: a list of nodes drawn in the node's place while the value is not truthy, such as a placeholder icon for an entry with no logo. It sees the same loop names as the node. When `when` reads shared state, the two take turns as it changes. Without `when` it is refused (IR136, by the same rules as a card's `together`, written once for every node) |
 | `on` | For an event the entry raises, what it does: a named action to ask for, or a step a composition answers itself (`set`, `raise`, `open`, `close`). A list of them runs in order. See [several steps for one event](#several-steps-for-one-event) |
-| `outlet` | Used in place of `use`. Marks where the parent's own slot content goes. With `pick`, inside an `each`, only the blocks the page keyed to that item (IR351) |
+| `outlet` | Used in place of `use`. Marks where the parent's own slot content goes. With `pick`, inside an `each`, only the blocks the page keyed to that item (IR351). In a page's own composition, with the name in the page's `slots`, it is one empty place the site fills ([0106](decisions/0106-a-page-keeps-a-place-for-the-sites-own-content.md), IR187) |
 | `container` | Makes what the node draws a size container, like Tailwind's `@container`. `true` for one with no name, or a name such as `"page"`, like `@container/page`. Blocks inside can follow its width |
 | `enter`, `leave` | How what the node draws arrives and goes when `when` turns on and off: `none`, `fade`, `rise` or `slide`. Time and pace are the brand's motion settings, and nothing moves for a person who asked for less motion. A block that is going is out of reach (`inert`) until it is gone |
 | `enterOn` | When `enter` plays. `draw`, the default, plays it each time the node is drawn: on the page's first paint, and each time `when` turns it on. `view` waits, unseen, until the node first comes into view. Nothing waits for a person who asked for less motion, on a page drawn on a server, or in print. Only with `enter` (IR136) |
 | `stagger` | With `each` and `enter`: each item starts its `enter` one step of the brand's `stagger` scale (`short`, `regular`, `long`) after the one before, so cards arrive one after another. It counts no further than the eighth item. A step the scale does not have is IR105; without `each` or `enter` it is IR136 |
 | `print` | Whether what the node draws is on paper, on any block: `hide` keeps it off paper, `only` shows it on paper and never on screen (a phone number for the printed page), `show` prints a block its card hides in print, such as a closed drawer, which then prints its panel as page content. Left out, the card decides: controls, navigation and overlays are hidden, content prints (IR140, [0032](decisions/0032-print-looks-are-brand-settings.md)) |
+| `screens` | The screen widths what the node draws is shown at, on any block, by Tailwind's breakpoints: `lg` shows it from that width up, `max-lg` only below it, and so for `sm`, `md`, `xl` and `2xl`. At other widths it is not there for anyone: not seen, not reached by the keyboard, not read by a screen reader (IR185, [0100](decisions/0100-a-node-may-be-shown-at-some-screen-widths.md)). Leave out only what a narrow screen can do without, such as a side picture, or give the same thing another way there (WCAG 1.4.10). On paper the width of the page counts |
 | `part` | `true` draws what the node draws as a part of its own, inside a shadow root, apart from the page's CSS, with the page's one shared atoms stylesheet adopted there. Only at the root of a whole part: never inside a list, term list, table, form, field group, tabs or another block that owns what it holds, and no label, hint or error may point at a field across its edge (IR141, [0051](decisions/0051-several-parts-on-one-page.md)). With no shared sheet installed, as on a server, the part draws in the page |
 | `handle` | Names this part of the composition, such as `"title"`, so a bind in the same composition can point at it with `@handle.title`. The bind gives the part's id, for a field's label, hint or error and for ARIA links such as `aria-labelledby` and `aria-controls`. No one types an id: it is made from the part's address, so the same composition drawn twice on a page gets two ids, and a server and a browser make the same one. Lowercase letters, digits and hyphens, once per composition (IR143); a pointer at a handle the composition does not have is refused (IR304). See [handles](#handles-name-a-part) |
 | `reach` | On a use of a composition: settings for the parts it names with `handle`, by handle and setting, as `{ "choice": { "tap": "roomy" } }`. Written in the shorthand as `"choice.tap": "roomy"`. See [a use sets a setting on a handle](#a-use-sets-a-setting-on-a-handle) |
+
+A part shown by `when` or `each` may go while it holds focus, such as a bar that closes when its own button is pressed. Focus then moves to the first thing to press after where it was, or else the last one before it. A press that opens a window keeps its focus there. The rest of the press's steps still run.
 
 ### Looks on one use
 
@@ -467,6 +473,7 @@ Every value has one owner ([0053](decisions/0053-only-atoms-are-coded-behaviours
 - Setting one brings up to date only what reads it, so a focused field elsewhere keeps its focus and what was typed.
 - A name is a setting or local, never both (IR145). A read or a set of a value the card does not declare is refused (IR309).
 - `{ "raise": "<event>" }` raises an event the card lists (IR146). The page answers it with `on`, as it answers an atom's.
+- A composition cannot close an overlay it does not hold. When a `drawer` or `dialog` holds a composition, the composition raises an event, `{ "button": { "label": "@text.done", "on press": { "raise": "done" } } }`, and the one that opened the overlay closes it: `{ "filters": { "on done": { "close": "menu" } } }`. A link needs none of this: it goes where it says and closes the overlay it is in.
 
 ### Several steps for one event
 
@@ -518,6 +525,9 @@ Dialogs, drawers and sheets are `overlay` atoms, and one overlay stack, in UI-on
 - A second overlay is refused while one is open unless it has `"stacking": true`, such as a confirm on top of an edit dialog (IR148 where the check can see it).
 - Escape closes only the top overlay. Focus returns to what opened each one, in order. The page behind does not scroll while any is open, counted once. Back closes the top overlay: each open overlay adds one history entry.
 - `@open.<handle>` says whether one is open, and `@overlays.open` whether any is. Code reads the same with `overlayStack()`.
+- A site's code opens and closes by the same handle: `overlayStack().open('search')`, `.close('search')` and `.isOpen('search')`. It never needs to press a button by its words. Two overlays with one handle open neither.
+- Code may close an overlay and move to another page at once. The move stays: the stack takes its history entry back a moment later, and only while the browser is still on it.
+- A `dialog` with `"stacking": true` opens over an open drawer, such as a sign-out question asked from a phone menu. It closes first, and focus goes back in order.
 - An overlay is named by a `label`, or by `"labelledby": "@handle.title"` pointing at a heading inside it (IR149).
 - Popovers and menus are not on the stack: the browser's own light-dismiss holds them.
 
@@ -552,7 +562,7 @@ A structure never holds a formula. A computed value is a **named helper**: a sma
 The definition holds no code for a helper. Each platform writes its own version, and proves it by running every one of the `cases`: the helper passed `value` with `args` must give `gives`. A helper needs at least one case, and every case must fit `takes` and `returns`. The web's versions are in `packages/web/src/helpers.ts`, and `packages/web/test/helpers.test.ts` runs the cases.
 
 - `value` (optional) is the shape of what the helper is passed. A bind whose value does not fit is refused (IR317), so `count` cannot be passed a yes or no. A case whose `value` is `null` stands for a value left out, which every helper must take.
-- `keepsShape: true` says the helper gives back the shape of its value, such as a list of rows with some kept. The check then reads the bind's shape from its value, so the rows can be set into a local value that holds rows, and not into one that holds keys (IR309).
+- `keepsShape: true` says the helper gives back the shape of its value, such as a list of rows with some kept. The check then reads the bind's shape from its value, so the rows can be set into a local value that holds rows, and not into one that holds keys (IR309). `grid-rows` does the same by the part asked: with `rows` the check reads each row's own shape, so a card may read `@row.title`, and with `keys` it reads a list of words.
 
 #### Operations on lists, numbers and groups
 
@@ -621,6 +631,19 @@ A page uses it as it uses any other: `{ "@item.left": "stock.tone", "few": 5 }`.
 
 It is for small work on what a page already has. It cannot loop, multiply, or make a new value for each item. A real calculation belongs to a backend: make it a call.
 
+#### An icon picked by data
+
+An icon's name is never read from data. The registry checks that every brand has every icon a page can draw, and a release carries only those, so it must know each name first ([0015](decisions/0015-agnostic-icon-atom.md), IR806). A type of `string:icon` on a field of state or of a call does not change that: the value arrives later.
+
+Read the data, and type every name it can pick. For two or three, nest `match`:
+
+```json
+"icon": { "name": { "@task.status": "match", "to": "done", "then": "circle-check",
+  "else": { "@task.status": "match", "to": "todo", "then": "circle", "else": "timer" } } }
+```
+
+For more, or when several pages need it, write a helper of your own whose `returns` lists the names, such as `"returns": "circle | circle-check | timer"`, and bind through it: `{ "@task.status": "task.icon" }`. One node for each icon, each with `when`, works too.
+
 ## Words
 
 Words may be split by area so that changing one word means reading one small file: put `words/<language>/<area>.json` files in place of `words/<language>.json`, such as `words/en/nav.json` for every `nav.*` key. Both layouts read the same, and the registry writes the layout it finds, touching only the areas a change names. Use `get` with `words` to look a word up without opening any file.
@@ -672,9 +695,13 @@ Layout sizes are Tailwind's defaults, used by their Tailwind names, so they mean
 - On the web, a value that follows the screen is drawn with Tailwind's own classes. One that follows a container is measured against that container's width, the way a container query measures it. A named container also gets the CSS `container-name`, so any stylesheet can query it with `@container page (...)`.
 - `container` holds a page to a width, centred, stepping up at each breakpoint like Tailwind's `container`, up to its `max`. With `frame`, a step of the brand's frame scale, it takes the whole width it is given up to that step instead, so a page column can be the width a design measures. A `together` rule on the card says `frame` fights `max` and `widen: step` (IR136).
 - `columns` with `proportions` puts two columns side by side from the screen size `split` names (`md` when it is left out), and one below it. Its `together` rules say `split` and `stick` need `proportions`, and `proportions` fights `min` and `columns` (IR136). `frame` caps the columns at a step of the frame scale, centred.
-- A space setting written `scale:space per screen` on a card (the gap and padding of `columns` and the padding of `container`) takes a step, or a step for the smallest screen and then a step at each screen size where it changes: `"paddinginline": "5 lg:6"` is step 5, and step 6 from `lg` up. Every part is a step of the scale (IR105), never a length (IR125). On the web each part is a class from the brand stylesheet, such as `ir:lg:ir-paddinginline-6` (record 0045).
+- A space setting written `scale:space per screen` on a card (the gap of `stack`, `row` and `columns`, and the padding of most of the atoms that hold others) takes a step, or a step for the smallest screen and then a step at each screen size where it changes: `"paddinginline": "5 lg:6"` is step 5, and step 6 from `lg` up. Every part is a step of the scale (IR105), never a length (IR125). On the web each part is a class from the brand stylesheet, such as `ir:lg:ir-paddinginline-6` (record 0045).
 - `size` and `leading` on `text` and `heading`, and `titlesize` and `titleleading` on `dialog` and `drawer`, take a step per screen the same way: `"size": "small lg:body"` is the small step on a phone and the body step from `lg` up ([0049](decisions/0049-type-per-screen-and-a-backdrop-apart-from-the-frame.md), proposed). Each part reads the same brand setting at every screen size, so the readability floors on that setting (IR512) hold at every screen size too. A typed-in size per screen, such as `"18px lg:20px"`, is refused (IR125).
 - `row` takes `spread` (`start`, `center`, `end`, `apart`, `around`, `evenly`) for where its items sit along it, and `align` (`start`, `center`, `end`, `baseline`, `stretch`) for how they line up across it. A `together` rule says `spread` fights a growing item (`grow` set to anything but `none`), which takes the room spread would share out (IR136).
+- `spread` and `align` on `row`, and `align` on `stack`, `text` and `heading`, take a value per screen as a step is written per screen: `"align": "center lg:start"` is centred on a phone and at the start from `lg` up ([0102](decisions/0102-places-and-room-that-differ-by-width-and-side.md), proposed). Only the values of the setting's own list (IR105).
+- `card`, `stack`, `row` and `region` take `paddingstart` and `paddingend` for the room above only or below only, such as a card's head with more above than below: `"paddingstart": "5", "paddingend": "2"`.
+- A wide part beside a narrow one is `columns` with `proportions`, and `split` for the screen size it starts at. The splits of a twelve column grid are there (`3:9`, `4:8`, `5:7`, `6:6`, `7:5`, `8:4`, `9:3`), and `3:4`, `4:3`, the halves, thirds and quarters. Those seven are true spans: a span holds the gaps inside it, so the first block of `8:4` is 8 of 12 columns wide at any gap, and with a gap by screen. Every other proportion, `2:1` among them, shares the width less the one gap, so its wide part is a third of a gap narrower than in `8:4`: at 952px with a 24px gap, `8:4` gives 627px and 301px, and `2:1` gives 619px and 309px. As on any twelve column grid, the eleven gaps need room, so a very large gap wants a wide box.
+- There is no setting that changes the order of parts by screen, such as page numbers that come after "Page 2 of 5" on a phone. A screen reader and the Tab key follow the order written, so an order changed only to the eye would not meet WCAG 2.2 AA (1.3.2, 2.4.3). Write each order once and give each a `screens`, such as `"screens": "max-md"` and `"screens": "md"`: only one is there at any width, for everyone. A `row` with `narrow: "stack"` or `"wrap"` keeps the written order.
 - `columns` with no `columns` setting fits as many as there is room for, each at least the container size `3xs` (or `xs` with `min: "wide"`). `row` puts its items side by side once its own box is 24rem wide (`sm`). A dialog is at most 32rem wide (`lg`).
 - `masonry` packs blocks of different heights into columns. The blocks stay in the page's order for keyboard and screen reader users.
 
@@ -688,7 +715,7 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 { "plans.list": { "purpose": "...", "backend": { "method": "GET", "path": "/v2/pricing/plans" }, "returns": { "type": "array", "items": {} } } }
 ```
 
-- `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it.
+- `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it. A path with `"returns": {}` is known to exist and says nothing about its answer yet, so nothing is compared with it, and the check warns (IR675). A migration draft writes it so. Every call in `calls.json` says what it `returns`, or `{}` while that is not known (IR674).
 - A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest.
 - A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
 - A success with no body, such as a 204, is an empty answer, `{}`. It is held to `returns` like any other, so give such a call `"returns": { "type": "object" }`.

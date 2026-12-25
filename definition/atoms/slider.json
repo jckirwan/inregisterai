@@ -16,8 +16,19 @@
     "min?": "number",
     "max?": "number",
     "step?": "number",
+    "disabled?": {
+      "type": "boolean",
+      "description": "The slider cannot be moved. It stays in the Tab order and says why, in its reason."
+    },
     "tap?": "scale:tap",
     "maxwidth?": "scale:maxwidth"
+  },
+  "text": {
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
   },
   "events": { "change": { "value": "number" } },
   "print": "hidden"

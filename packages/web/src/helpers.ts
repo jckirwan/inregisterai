@@ -259,12 +259,13 @@ const pageSize = (size: unknown): number => {
 };
 
 /** The pages of a long list: the runs of page numbers that are drawn, and whether a gap sits before and after the middle run. */
-function pageRuns(current: number, count: number): { first: number[]; middle: number[]; last: number[]; gapStart: boolean; gapEnd: boolean } {
+function pageRuns(current: number, count: number, run: 4 | 5): { first: number[]; middle: number[]; last: number[]; gapStart: boolean; gapEnd: boolean } {
   const range = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from + 1) }, (_, index) => from + index);
-  // Seven places once there are more pages than that, so the row keeps its width as the person moves.
-  if (count <= 7) return { first: range(1, count), middle: [], last: [], gapStart: false, gapEnd: false };
-  if (current <= 4) return { first: range(1, 5), middle: [], last: [count], gapStart: false, gapEnd: true };
-  if (current >= count - 3) return { first: [1], middle: [], last: range(count - 4, count), gapStart: true, gapEnd: false };
+  // `run` is how many pages an end shows. With five there are seven places once there are more pages than that, so the row
+  // keeps its width as the person moves. With four every page is shown up to five.
+  if (count <= (run === 5 ? 7 : 5)) return { first: range(1, count), middle: [], last: [], gapStart: false, gapEnd: false };
+  if (current < run) return { first: range(1, run), middle: [], last: [count], gapStart: false, gapEnd: true };
+  if (current > count - run + 1) return { first: [1], middle: [], last: range(count - run + 1, count), gapStart: true, gapEnd: false };
   return { first: [1], middle: [current - 1, current, current + 1], last: [count], gapStart: true, gapEnd: true };
 }
 
@@ -339,8 +340,8 @@ export const HELPERS = {
     }
     spend(8 * base.length);
     // The label is the number itself: the page shows it through a formatter, so a language with its own digits writes them (0067).
-    const link = (page: number): { key: string; label: number; to: string } => ({ key: String(page), label: page, to: `${base}${page}` });
-    const runs = pageRuns(current, count);
+    const link = (page: number): { key: string; label: number; page: number; to: string } => ({ key: String(page), label: page, page, to: `${base}${page}` });
+    const runs = pageRuns(current, count, asNumber(args['run']) === 4 ? 4 : 5);
     switch (args['part']) {
       case 'first':
         return runs.first.map(link);
@@ -353,9 +354,9 @@ export const HELPERS = {
       case 'gap-end':
         return runs.gapEnd ? [{ key: 'gap-end' }] : [];
       case 'previous':
-        return current > 1 ? [{ key: 'previous', to: `${base}${current - 1}` }] : [];
+        return current > 1 ? [{ key: 'previous', page: current - 1, to: `${base}${current - 1}` }] : [];
       case 'next':
-        return current > 0 && current < count ? [{ key: 'next', to: `${base}${current + 1}` }] : [];
+        return current > 0 && current < count ? [{ key: 'next', page: current + 1, to: `${base}${current + 1}` }] : [];
       // At an end the way on is not there, but its place can be: the previous before page 1 and the next after the last page.
       case 'previous-off':
         return current === 1 ? [{ key: 'previous-off' }] : [];
@@ -423,6 +424,16 @@ export const HELPERS = {
     // Each is read as a day, twice.
     spend(40 * listOf(args['in']).length);
     return firstRefused(from === '' ? day : from, day, readUnavailable(args['in']))?.reason ?? '';
+  },
+  // The first or last record a page shows, for a line such as "11-20 of 95". Both are 0 when there is nothing to show.
+  'page-range': (value, args) => {
+    const size = pageSize(args['size']);
+    const total = Math.max(0, Math.trunc(asNumber(args['total'])) || 0);
+    const last = args['end'] === 'last';
+    if (total === 0) return 0;
+    if (size === 0) return last ? total : 1;
+    const page = Math.min(Math.max(1, Math.trunc(asNumber(value)) || 1), Math.ceil(total / size));
+    return last ? Math.min(total, page * size) : (page - 1) * size + 1;
   },
   // Held between page 1 and the last; a page that is not a number is page 1.
   'page-step': (value, args) => {

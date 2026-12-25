@@ -124,7 +124,7 @@ describe('dialog width, type size and sticky parts (#68)', () => {
 describe('tabs look and numbers (#69), on the row of the composed tabs (#174)', () => {
   test('the pills look has no rule, the underline look is the default, and numbers come from the stylesheet', () => {
     expect(seen.tabs.list).toContain('ir:ir-tabs-numbered');
-    expect(seen.tabs.list).toContain('ir:[&_button[aria-selected=true]]:bg-ir-highlight');
+    expect(seen.tabs.list).toContain('ir:[--ir-tab-fill:var(--highlight-surface)]');
     expect(seen.tabs.list).not.toContain('ir:border-ir-line');
     expect(seen.tabs.plain).toContain('ir:border-ir-line');
     expect(seen.tabs.plain).not.toContain('ir:ir-tabs-numbered');
@@ -165,7 +165,7 @@ describe('divider looks and a row that grows any item (#72)', () => {
 
 describe('columns proportions, sticky column and a container that fills (#75)', () => {
   test('a proportion sets two columns and a column may stick below a sticky bar', () => {
-    expect(seen.columns.split).toContain('ir:md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]');
+    expect(seen.columns.split).toContain('ir:md:grid-cols-(--ir-split)');
     expect(seen.columns.split).toContain('ir:md:*:first:sticky');
     // The class reads the bar's height through a name set on the columns element, so a site's own class of the same name does not.
     expect(seen.columns.split).toContain('ir:md:*:first:top-(--ir-stick-top)');

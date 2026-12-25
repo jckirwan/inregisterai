@@ -39,7 +39,8 @@ const isEmptyAnswer = (value: unknown): boolean => typeof value === 'object' && 
 /** What became of an action that was asked for. */
 export type ActionOutcome =
   | { readonly action: string; readonly status: 'done'; readonly result: unknown }
-  | { readonly action: string; readonly status: 'invalid' }
+  /** A field around the press is not valid, so nothing was sent. `field` is its name, and the browser shows its own message on it. */
+  | { readonly action: string; readonly status: 'invalid'; readonly field: string; readonly reason: string }
   | { readonly action: string; readonly status: 'failed'; readonly error: Error }
   | { readonly action: string; readonly status: 'unknown' }
   /** The action is waiting for its owner to activate. Told to listeners; the answer that follows is the outcome. */
@@ -290,7 +291,20 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   /** The number of the latest call of each action, so an answer that comes late can be told from the newest one. */
   const turns = new Map<string, number>();
 
+  /** An action that was asked for and not done is always said on the console: it never stops in silence. */
+  function say(outcome: ActionOutcome): void {
+    let why: string;
+    if (outcome.status === 'invalid') why = `the field "${outcome.field}" is not valid (${outcome.reason || 'no reason given'}), so no call was made. A value given in the action's args is sent as it is, even when empty`;
+    else if (outcome.status === 'failed') why = outcome.error.message;
+    else if (outcome.status === 'error') why = outcome.reason;
+    else if (outcome.status === 'timeout') why = `its owner did not activate within ${outcome.waited} ms`;
+    else if (outcome.status === 'unknown') why = 'there is no action by that name, or the layer has no client for its call';
+    else return;
+    if (typeof console !== 'undefined') console.warn(`InRegisterAi: the action "${outcome.action}" was not done: ${why.replace(/\.$/, '')}.`);
+  }
+
   function tell(outcome: ActionOutcome): ActionOutcome {
+    say(outcome);
     for (const listener of listeners) listener(outcome);
     return outcome;
   }
@@ -338,7 +352,16 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     return out;
   }
 
+  /** As `attempt`, and whatever it throws is an outcome too, so a caller and the console both hear of it. */
   async function run(request: RunRequest, since = visitor?.left() ?? 0): Promise<ActionOutcome> {
+    try {
+      return await attempt(request, since);
+    } catch (error) {
+      return tell({ action: request.action, status: 'failed', error: error instanceof Error ? error : new Error(String(error)) });
+    }
+  }
+
+  async function attempt(request: RunRequest, since = visitor?.left() ?? 0): Promise<ActionOutcome> {
     const { action, origin, signal } = request;
     let { args } = request;
     const known = ownValue(actions, action);
@@ -393,8 +416,11 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     }
 
     if (client === undefined || !isCallName(known.call)) return tell({ action, status: 'unknown' });
-    const fields = origin === undefined ? {} : collectFields(origin, ownValue(calls, known.call)?.takes?.required ?? []);
-    if (fields === undefined) return tell({ action, status: 'invalid' });
+    // A field the call needs must be filled on the page, unless the action's args give it: an empty string there is a value.
+    const needed = (ownValue(calls, known.call)?.takes?.required ?? []).filter(name => ownValue(args, name) === undefined);
+    let refused = { field: '', reason: '' };
+    const fields = origin === undefined ? {} : collectFields(origin, needed, (field, reason) => (refused = { field, reason }));
+    if (fields === undefined) return tell({ action, status: 'invalid', ...refused });
     // Calls of one action can finish in another order than they began. Only the latest call may set state.
     const turn = (turns.get(action) ?? 0) + 1;
     turns.set(action, turn);

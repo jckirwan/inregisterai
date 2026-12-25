@@ -2,15 +2,31 @@
   "name": "bar",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge.",
-  "aliases": ["sticky-header", "sticky-bar", "action-bar"],
+  "purpose": "A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It is on the page's surface with a line, unless surface names another and edge is none. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. With hug it is only as wide as what it holds, at the reading end, with no line: a help or source link, or one button, that stays at a corner of the screen while the page scrolls. Write stick bottom and hug, and put it last on the page, where it is also last to be read and tabbed to. On a page that may be shorter than the screen, put a spacer with size fill before it, so it is at the foot of the screen there too. It takes the bottom edge, so a page has one corner and no other bottom bar beside it. A window over the page covers it, and it is not printed.",
+  "aliases": [
+    "sticky-header",
+    "sticky-bar",
+    "action-bar",
+    "corner-button",
+    "floating-action-button",
+    "fab",
+    "floating-link",
+    "help-link-at-corner",
+    "fixed-corner"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/bar.ts" },
   "control": "self",
   "props": {
     "stick?": "top | bottom",
-    "padding?": "scale:space",
-    "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "hug?": "boolean",
+    "edge?": {
+      "enum": ["line", "none"],
+      "description": "Whether a rule divides the bar from the page. The default is line."
+    },
+    "surface?": "scale:surface",
+    "padding?": "scale:space per screen",
+    "paddinginline?": "scale:space per screen",
+    "paddingblock?": "scale:space per screen"
   },
   "children": "free",
   "slots": ["body"],

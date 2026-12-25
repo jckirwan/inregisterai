@@ -10,6 +10,8 @@
  * draws the page fresh, as it did before, keeping what a person typed.
  */
 
+import { inPlace } from './places.ts';
+
 /** The mark on each element the runtime made, in HTML a server drew: its place in the order the runtime made them. */
 export const MADE = 'data-ir-made';
 
@@ -46,6 +48,8 @@ export interface Adoption {
 /** Every marked element under `root`, by its place, inside parts' shadow roots too. */
 function marked(root: ParentNode, found: Map<number, HTMLElement>): Map<number, HTMLElement> {
   for (const element of root.querySelectorAll<HTMLElement>(`[${MADE}]`)) {
+    // What sits in a place for the site's content (0106) is not this page's, such as a page drawn inside it.
+    if (inPlace(element, root)) continue;
     const place = Number(element.getAttribute(MADE));
     if (Number.isInteger(place)) found.set(place, element);
   }

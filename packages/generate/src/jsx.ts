@@ -4,7 +4,11 @@ import { GENERATED_NOTE } from './index.ts';
 /** The TypeScript type of one setting, as the element's attribute takes it. */
 function settingType(schema: Schema | undefined): string {
   if (schema === undefined) return 'string';
-  if (schema.enum !== undefined && schema.enum.length > 0) return schema.enum.map(value => JSON.stringify(String(value))).join(' | ');
+  if (schema.enum !== undefined && schema.enum.length > 0) {
+    const one = schema.enum.map(value => JSON.stringify(String(value))).join(' | ');
+    // One per screen, such as "center lg:start" or "5 lg:6" (0040, 0102): the check says which are right.
+    return schema.responsive === true ? `${one} | \`\${string} \${string}\`` : one;
+  }
   switch (schema.type) {
     // Blocks read a boolean setting as the words "true" and "false". React hands a custom element `true` as an empty attribute.
     case 'boolean':
@@ -47,6 +51,47 @@ const key = (name: string): string => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : 
 const doc = (text: string | undefined, indent: string): string[] =>
   text === undefined || text === '' ? [] : [`${indent}/** ${text.replace(/\*\//g, '* /').replace(/\s+/g, ' ')} */`];
 
+/** The members of a `JSX` namespace that React 17's types keep only in the global one, by name and type parameters. */
+const JSX_MEMBERS: ReadonlyArray<readonly [name: string, parameters: string]> = [
+  ['IntrinsicElements', ''],
+  ['Element', ''],
+  ['ElementClass', ''],
+  ['ElementAttributesProperty', ''],
+  ['ElementChildrenAttribute', ''],
+  ['IntrinsicAttributes', ''],
+  ['IntrinsicClassAttributes', '<T>'],
+];
+
+/**
+ * Adds the block elements to JSX for the types of React 17, 18 and 19.
+ *
+ * React 19 reads `React.JSX` only. React 17's types have no `React.JSX`: they read the global `JSX`, from inside the `react`
+ * module too. So the `React.JSX` added for 19 hides the global one there, and `ElementType` and `ComponentProps<'div'>` then
+ * know no element but these. On 17 each member of ours therefore extends the global one. 18 already makes its global extend
+ * `React.JSX`, so there the same line would be circular and is left empty. `useId` tells them apart: 18 added it.
+ */
+const REACT_VERSIONS = [
+  '// React 17 types read the global `JSX`. React 18 and 19 types read `React.JSX`, which is added to below.',
+  'declare global {',
+  '  namespace JSX {',
+  ...JSX_MEMBERS.map(([name, parameters]) => `    interface ${name}${parameters} ${name === 'IntrinsicElements' ? 'extends BlockElements ' : ''}{}`),
+  '  }',
+  '}',
+  '',
+  "/** True on React 17 types, where the `React.JSX` below would hide the global `JSX` unless it holds all of it. */",
+  "type Older = 'useId' extends keyof typeof import('react') ? false : true;",
+  ...JSX_MEMBERS.map(([name, parameters]) => `type Global${name}${parameters} = Older extends true ? globalThis.JSX.${name}${parameters} : {};`),
+  '',
+  "declare module 'react' {",
+  '  namespace JSX {',
+  ...JSX_MEMBERS.map(([name, parameters]) => `    interface ${name}${parameters} extends ${name === 'IntrinsicElements' ? 'BlockElements, ' : ''}Global${name}${parameters} {}`),
+  '  }',
+  '}',
+  '',
+  'export {};',
+  '',
+].join('\n');
+
 /**
  * `web/jsx.d.ts`: types so every coded block's element, `<ir-button>` and the rest, type-checks in a React app.
  * It is worked out from the cards, so a block a company adds, or a setting a card gains, is typed with no more work.
@@ -80,6 +125,6 @@ export function jsxTypes(definition: Definition): string {
     }
     lines.push(...doc(card.purpose, '  '), `  ${JSON.stringify(`ir-${card.name}`)}: BlockElement<{`, ...own, '  }>;');
   }
-  lines.push('}', '', "declare module 'react' {", '  namespace JSX {', '    interface IntrinsicElements extends BlockElements {}', '  }', '}', '', 'export {};', '');
+  lines.push('}', '', REACT_VERSIONS);
   return lines.join('\n');
 }

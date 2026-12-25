@@ -2,39 +2,57 @@
   "name": "row",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Places blocks side by side when there is room, and stacks them when there is not.",
-  "aliases": ["hstack", "inline"],
+  "purpose": "Places blocks side by side when there is room, and stacks them when there is not. A row on a wide screen that is a stack on a phone is narrow stack: below 24rem of its own width each item takes a full line. With overlap small pictures sit partly over each other, such as the people on a task. paddingstart is room above what is inside and paddingend room below it; the sides are paddinginline.",
+  "aliases": [
+    "hstack",
+    "truncate-beside-icon",
+    "one-line-ellipsis-row",
+    "inline",
+    "avatar-group",
+    "avatar-stack",
+    "overlapping-pictures",
+    "facepile",
+    "divider-with-words",
+    "labelled-divider",
+    "or-divider",
+    "or-continue-with",
+    "stack-on-phone",
+    "stack-when-narrow"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/row.ts" },
   "control": "self",
   "props": {
     "spread?": {
       "enum": ["start", "center", "end", "apart", "around", "evenly"],
+      "responsive": true,
       "description": "Where the items sit along the row and how the room left over is shared: at the start, in the centre or at the end, or spread apart (the first and last at the edges), around (equal room round each item) or evenly (equal room between each item and the edges). The default is start. It fights grow, because a growing item takes the room spread would share out."
     },
     "align?": {
       "enum": ["start", "center", "end", "baseline", "stretch"],
+      "responsive": true,
       "description": "How the items line up across the row: by their tops, their middles, their bottoms, the first line of their words, or stretched to the tallest. Left out, a row with grow set to first lines up by the bottoms (a field beside its button) and any other row by the middles."
     },
     "grow?": {
-      "enum": ["none", "first", "second", "third", "last"],
-      "description": "Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). The default is none."
+      "enum": ["none", "first", "second", "third", "last", "ends"],
+      "description": "Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). With ends the first and the last item share it, so a few words sit between two dividers, as \"or continue with\" does; give that row narrow keep. The default is none."
     },
     "narrow?": {
       "enum": ["stack", "wrap", "keep"],
-      "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps."
+      "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, so a text with truncate in it is cut on that line, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps."
     },
     "push?": {
       "enum": ["none", "last-end"],
       "description": "With last-end the last item sits at the end of the line it is on, such as a close button after a few words. No empty block is needed to push it, so nothing takes a line of its own when the row wraps. The default is none."
     },
     "gap?": "scale:space per screen",
+    "overlap?": "scale:space",
     "fit?": {
       "type": "boolean",
-      "description": "Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container."
+      "description": "Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container, except in a box as wide as what it holds, such as a card in a row or a bar, or a box in a centred stack, where it is not one, so its words are not squeezed."
     },
     "look?": {
       "enum": ["none", "brand", "segments", "tabs", "pills", "track", "bar"],
-      "description": "A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none."
+      "description": "A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; a button placed in it is joined as a toggle button is, anything else is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none."
     },
     "overflow?": {
       "enum": ["wrap", "scroll"],
@@ -51,11 +69,25 @@
     "density?": "scale:density",
     "gapinline?": "scale:space per screen",
     "gapblock?": "scale:space per screen",
-    "padding?": "scale:space",
-    "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "padding?": "scale:space per screen",
+    "paddinginline?": "scale:space per screen",
+    "paddingblock?": "scale:space per screen",
+    "paddingstart?": "scale:space",
+    "paddingend?": "scale:space"
   },
   "together": [
+    {
+      "if": "overlap",
+      "refuses": "gap",
+      "why": "Each item sits over the one before, so there is no room between them to set."
+    },
+    { "if": "overlap", "refuses": "grow", "why": "Overlapping items keep their own width." },
+    { "if": "overlap", "refuses": "narrow", "why": "Overlapping items always stay on one line." },
+    {
+      "if": "overlap",
+      "refuses": "look",
+      "why": "A look lays the row out its own way, and would not overlap anything."
+    },
     {
       "if": "density",
       "refuses": "tap",
@@ -63,7 +95,7 @@
     },
     {
       "if": "spread",
-      "refuses": { "grow": ["first", "second", "third", "last"] },
+      "refuses": { "grow": ["first", "second", "third", "last", "ends"] },
       "why": "A growing item takes the room that spread would share out, so only one of them can say where the items sit."
     },
     {
@@ -73,7 +105,7 @@
     },
     {
       "if": { "push": "last-end" },
-      "refuses": { "grow": ["first", "second", "third", "last"] },
+      "refuses": { "grow": ["first", "second", "third", "last", "ends"] },
       "why": "A growing item takes all the room left, so there is none to push the last item with."
     },
     {

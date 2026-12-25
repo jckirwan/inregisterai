@@ -1,11 +1,15 @@
 import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FILLED_SWAPS } from './filled.ts';
+import { FILLED_SWAPS, SCRIM_SWAPS, washSwaps } from './filled.ts';
+import { placeByScreen } from './place.ts';
+import { paintSurface } from './panel.ts';
 
 /** The old names of a gap, until the check refuses them (0024). They mean steps 2, 3 and 5 of the space scale. */
 const OLD_GAPS: Readonly<Record<string, string>> = { small: '2', regular: '3', large: '5' };
 const PUSHES = ['none', 'last-down'] as const;
 const ALIGNS = ['start', 'center'] as const;
+const HEIGHTS = ['auto', 'screen', 'stays'] as const;
+const HEIGHT_CLASSES: Readonly<Record<(typeof HEIGHTS)[number], string>> = { auto: '', screen: 'ir:min-h-dvh', stays: 'ir:ir-stays' };
 
 // Centre puts each block in the middle and centres its words.
 const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
@@ -13,12 +17,15 @@ const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   center: 'ir:items-center ir:text-center ir:*:max-w-full',
 };
 
+/** What each value means at a later screen size (0102): start is how a stack is with no align, its blocks its whole width. */
+const PLACE_VALUES = { items: { start: 'normal', center: 'center' }, text: { start: 'start', center: 'center' } } as const;
+
 const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   none: '',
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options', 'notices', 'sections'] as const;
+const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options', 'notices', 'sections', 'label-resting', 'label-raised'] as const;
 
 /**
  * The notices look (0055): the stack holds short notes, such as a toast's, fixed in the bottom corner at the reading end of the
@@ -64,7 +71,23 @@ const OPTION_ROWS = [
  */
 const SECTIONS = 'ir:gap-(--section-gap) ir:[&>ir-heading+*]:mt-[calc(var(--section-heading-gap)-var(--section-gap))]';
 
-const SIDE = 'ir:h-full ir:w-full ir:max-w-(--sidebar-width) ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
+/**
+ * The two label looks (0055): the first thing placed is a name drawn over the box of the control after it, as a label inside
+ * a text field is. Resting, it stands where the control's words are and they are not seen, though they are still read; raised,
+ * it sits on the control's edge. The name takes no press. Every value is a brand setting.
+ */
+const NAMED = 'ir:relative ir:[&>ir-text:first-child]:absolute ir:[&>ir-text:first-child]:z-10 ir:[&>ir-text:first-child]:pointer-events-none ir:[&>ir-text:first-child]:start-(--field-padding-inline) ir:[&>ir-text:first-child]:ms-(--field-border-width) ir:[&>ir-text:first-child]:-translate-y-1/2 ir:[&>ir-text:first-child]:origin-left ir:[&>ir-text:first-child>*]:text-ir-size-body!';
+const RESTING = `${NAMED} ir:[&>ir-text:first-child]:top-[calc(var(--field-height)/2)] ir:[&>ir-text:first-child>*]:text-ir-muted! ir:[&>ir-button>button>span:first-child]:opacity-0`;
+const RAISED = `${NAMED} ir:[&>ir-text:first-child]:top-0 ir:[&>ir-text:first-child]:scale-75 ir-labels-on-edge ir:[&>ir-text:first-child]:px-ir-1`;
+
+/**
+ * The page being shown in a rail, as the open side bar draws it (a `region` with look side): the brand's current fill, words and
+ * mark. A link's own current look is muted words, which on an icon alone reads as faded.
+ */
+const RAIL_CURRENT = 'ir:[&_a]:rounded-ir-control ir:[&_a[aria-current=page]]:ir-nav-current';
+
+// Its width is the sidebar's, not a share of its place, so a column or a row that holds it is that wide too.
+const SIDE = 'ir:h-full ir:w-(--sidebar-width) ir:max-w-full ir:[ir-row>&]:shrink-0 ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
 
 /** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
@@ -72,22 +95,26 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   quiet: 'ir:[&_p]:leading-normal ir:[&_p]:text-ir-muted',
   // A strip down the side of a page, as the sidebar draws it: the brand's sidebar width with a line down its end. While a part in
   // it is hidden, such as its folded navigation, it is only as wide as what still shows. Side then drops the line; rail keeps it.
+  // A rail is also that narrow while each of its links shows only its icon.
   side: `${SIDE} ir:[&:has(>[hidden])]:border-e-0`,
-  rail: SIDE,
+  rail: `${SIDE} ${RAIL_CURRENT} ir:[&:has(ir-link[iconalone=true]):not(:has(ir-link:not([iconalone=true])))]:w-fit`,
   menu: MENU_ROWS,
   options: OPTION_ROWS,
   notices: NOTICES,
   sections: SECTIONS,
+  'label-resting': RESTING,
+  'label-raised': RAISED,
 };
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `padding`, `paddinginline`, `paddingblock`, `wash`. Slot: `items` (its children). */
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `wash`, `washwords`, `round`, `surface`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'padding', 'paddinginline', 'paddingblock', 'wash'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'surface'] as const;
 
   declare gap: string;
   declare push: string;
   declare align: string;
   declare look: string;
+  declare washwords: string;
   declare padding: string;
 
   protected override update(): void {
@@ -95,13 +122,25 @@ export class IrStack extends IrBlock {
     const gap = ownValue(OLD_GAPS, named) ?? named;
     const push = this.choice('push', PUSHES, 'none');
     const look = this.choice('look', LOOKS, 'none');
-    const filled = this.scaleStep('wash', '') === 'action';
+    const wash = this.scaleStep('wash', '');
+    // A clear wash has no fill for words or a field to be drawn on, so it has nothing to hand them.
+    const asked = this.flag('washwords') && wash !== '' && wash !== 'clear';
+    const swapped = wash === 'action' ? FILLED_SWAPS : wash === 'scrim' ? SCRIM_SWAPS : asked ? washSwaps(wash) : undefined;
+    const surface = this.scaleStep('surface', '');
+    // The side looks are as tall as their column, which would win over the height of a column that stays.
+    const height = this.choice('height', HEIGHTS, 'auto');
+    const align = placeByScreen(this, 'align', ALIGNS, PLACE_VALUES);
+    // Blocks that sit in the middle at any screen size are held to the stack's width. Start at the smallest says so when a later size differs.
+    const centred = align.first === 'center' || (this.getAttribute('align') ?? '').includes('center');
+    const aligned = `${ALIGN_CLASSES[align.first ?? 'start']} ${align.stepped ? `${align.first === 'start' ? 'ir:text-start' : ''} ${centred ? 'ir:*:max-w-full' : ''} ${align.classes}` : ''}`;
     // The sections look takes its room from the brand's rhythm, not a step.
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${this.looks(['wash'])} ${LOOK_CLASSES[look]} ${filled ? 'ir:[print-color-adjust:exact]' : ''}`);
-    // A wash of the action colour is dark or strong, so what is in it takes the colours that read on it (0090).
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${this.choice('edge', ['line', 'none'] as const, 'line') === 'none' ? 'ir:border-e-0' : ''} ${swapped !== undefined || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? '' : `ir:text-ir-ink ${surface === 'inverse' ? 'ir:bg-ir-surface' : `ir-surface-${surface}`}`}`);
+    // A wash of the action colour or a scrim is dark or strong, so what is in it takes the colours that read on it (0090, 0107).
     // Taken away only where they were given: a long table draws thousands of stacks, and nearly none is filled.
-    if (filled) for (const [name, value] of Object.entries(FILLED_SWAPS)) this.style.setProperty(name, value);
+    if (swapped !== undefined) for (const [name, value] of Object.entries(swapped)) this.style.setProperty(name, value);
     else if (this.style.getPropertyValue('--ir-area-ring') !== '') for (const name of Object.keys(FILLED_SWAPS)) this.style.removeProperty(name);
+    // A surface of its own swaps after the wash, which takes its colours off. Taken away only where one was given.
+    if (surface !== '' || this.style.getPropertyValue('--ir-page-surface') !== '') paintSurface(this, this, surface, '');
   }
 }
 

@@ -5,6 +5,11 @@
   "purpose": "Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, pick-option, roving-focus and type-ahead behaviours. While it is open the page behind does not scroll, as a shadcn/ui or MUI select does, unless the brand sets --select-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. Give it option blocks.",
   "aliases": ["custom-select", "styled-select", "select-menu", "dropdown-select", "listbox"],
   "props": {
+    "field?": {
+      "type": "string",
+      "format": "field",
+      "description": "The name of the field on the page. A field-hint or a field-error with the same \"for\" is tied to it: read with the button, and an error marks it as not valid. It draws its own label, so it takes no field-label."
+    },
     "emphasis?": "scale:emphasis",
     "weight?": "scale:weight",
     "tone?": "scale:tone",
@@ -25,12 +30,23 @@
       "description": "The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does."
     },
     "maxwidth?": "scale:maxwidth",
+    "labelplace?": {
+      "enum": ["above", "inside", "raised"],
+      "description": "Where the label sits. Above is the default. Inside draws it on the button, as a text field's labelplace inside does: resting while nothing is chosen, in place of the placeholder, and raised onto the edge once there is a choice. Raised keeps it on the edge with nothing chosen too, beside the placeholder."
+    },
     "arrowicon?": {
       "type": "string",
       "format": "icon",
       "description": "The icon drawn as the arrow on the button, by name from the brand's icon set, in place of the brand's down symbol."
     }
   },
+  "together": [
+    {
+      "if": "labelunseen",
+      "refuses": { "labelplace": ["inside", "raised"] },
+      "why": "A label inside is a drawn label, so one that is not drawn has no place to sit."
+    }
+  ],
   "text": {
     "label": {
       "shape": "plain",
@@ -54,6 +70,12 @@
     {
       "stack": {
         "gap": 1,
+        "look": {
+          "@props.labelplace": "match",
+          "to": "inside",
+          "then": { "@local.words": "match", "to": "", "then": "label-resting", "else": "label-raised" },
+          "else": { "@props.labelplace": "match", "to": "raised", "then": "label-raised", "else": "none" }
+        },
         "children": [
           {
             "text": {
@@ -110,7 +132,8 @@
                         "pick-option": {
                           "value": "@props.value",
                           "by": "@handle.trigger",
-                          "labelledby": "@handle.name"
+                          "labelledby": "@handle.name",
+                          "field": "@props.field"
                         }
                       },
                       { "roving-focus": { "orientation": "vertical" } },

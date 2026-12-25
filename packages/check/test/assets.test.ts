@@ -1,6 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode, IconSet } from '@inregister/definition';
-import { SAMPLE, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import { SAMPLE, addComposite, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
@@ -44,6 +44,30 @@ describe('assets', () => {
     });
     expect(codes(problems)).toContain('IR809');
     expect(codes(problems)).toContain('IR801');
+  });
+
+  test('a two-tone icon passes: a faint part beside a part at full strength (0109)', () => {
+    const problems = withSet('duo', set => {
+      set.icons.close = [['path', { d: 'M3 3h18v18H3z', opacity: '0.2' }], ['path', { d: 'M6 6l12 12' }]];
+      set.icons.check = [['circle', { cx: '12', cy: '12', r: '9', opacity: '.4' }], ['path', { d: 'M6 12l4 4', opacity: '1' }]];
+    });
+    expect(problems).toEqual([]);
+  });
+
+  test('IR801: a part fainter than 0.2, a strength that is not a number, and an icon with no part at full strength', () => {
+    for (const [nodes, said] of [
+      [[['path', { d: 'M3 3h18', opacity: '0.1' }], ['path', { d: 'M3 6h18' }]], '"0.1"'],
+      [[['path', { d: 'M3 3h18', opacity: '50%' }], ['path', { d: 'M3 6h18' }]], '"50%"'],
+      [[['path', { d: 'M3 3h18', opacity: '0.5' }]], 'full strength'],
+      // A group holds nothing here, so it cannot be the part at full strength.
+      [[['g', {}], ['path', { d: 'M3 3h18', opacity: '0.9' }]], 'full strength'],
+    ] as const) {
+      const problems = withSet('duo', set => {
+        set.icons.close = nodes as unknown as Mutable<IconSet>['icons'][string];
+      });
+      expect(codes(problems), said).toEqual(['IR801']);
+      expect(problems[0]?.message).toContain(said);
+    }
   });
 
   test('IR801 refuses a script element', () => {
@@ -149,6 +173,23 @@ describe('assets', () => {
     expect(codes(problems)).toEqual(['IR807']);
   });
 
+  test('a set a brand uses with one broken icon is refused by that icon and its fault, and not as unregistered', () => {
+    for (const [nodes, said] of [
+      [[['circle', { cx: 12 }]], 'gives "cx" a value that is not text'],
+      [[['path', { d: 'M3 3h18' }, []]], 'has a drawing element that is not a tag and its attributes'],
+      ['M3 3h18', 'is not a list of drawing elements'],
+    ] as const) {
+      const problems = checkWith(d => {
+        const set = structuredClone(d.iconSets['material']!) as { name: string; icons: Record<string, unknown> };
+        set.icons.close = nodes;
+        d.iconSets['material'] = set as never;
+      });
+      expect(codes(problems)).toEqual(['IR809']);
+      expect(problems[0]?.message).toBe(`The icon set "material" has an icon "close" that ${said}.`);
+      expect(problems[0]?.where).toBe('assets/material.json: icons.close');
+    }
+  });
+
   test('IR802 a brand names a set that is not registered', () => {
     const problems = checkWith(d => {
       (d.brands.b as Record<string, string>)['--icon-set'] = 'nowhere';
@@ -236,6 +277,40 @@ describe('assets', () => {
     expect(problems.find(problem => problem.code === 'IR806')?.fix).toContain('when');
   });
 
+  const byStatus = (done: string): unknown => ({
+    $bind: 'state.task.status',
+    via: 'match',
+    args: { to: 'done', then: done, else: { $bind: 'state.task.status', via: 'match', args: { to: 'todo', then: 'info', else: 'close' } } },
+  });
+
+  test('an icon picked from data by match, each answer typed in, needs no fixed list', () => {
+    expect(codes(checkPage([iconNode(byStatus('check'))]))).not.toContain('IR806');
+    const unknown = checkPage([iconNode(byStatus('no-such-symbol'))]).find(problem => problem.code === 'IR803');
+    expect(unknown?.message).toContain('"no-such-symbol"');
+  });
+
+  test('an icon picked by a helper of your own, whose "returns" lists the names, needs no fixed list', () => {
+    const problems = checkWith(d => {
+      d.helpers['task.icon'] = {
+        purpose: 'The symbol of a status.',
+        value: { type: 'string' },
+        returns: { type: 'string', enum: ['check', 'info'] },
+        steps: { icon: { $bind: 'value', via: 'match', args: { to: 'done', then: 'check', else: 'info' } } },
+        gives: { $bind: 'steps.icon' },
+        cases: [{ value: 'done', gives: 'check' }],
+      } as never;
+      d.entries['icon-helper-page'] = { name: 'icon-helper-page', level: 'page', kind: 'composition', route: '/icon-helper', purpose: 'Test page.', file: 'pages/icon-helper-page.json', composition: [iconNode({ $bind: 'state.task.status', via: 'task.icon' })] } as never;
+    });
+    expect(codes(problems)).not.toContain('IR806');
+  });
+
+  test('the IR806 fix says how to pick an icon from data', () => {
+    const fix = checkPage([iconNode({ $bind: 'props.icon' })]).find(problem => problem.code === 'IR806')?.fix;
+    expect(fix).toContain('"match"');
+    expect(fix).toContain('helper of your own');
+    expect(fix).toContain('string:icon');
+  });
+
   test('IR807 an alias points at an icon the set does not have', () => {
     const problems = checkWith(d => {
       const set = d.iconSets.material as Mutable<IconSet>;
@@ -244,4 +319,27 @@ describe('assets', () => {
     expect(codes(problems)).toEqual(['IR807']);
     expect(problems[0]?.where).toBe('assets/material.json: aliases.sparkle');
   });
+});
+
+test('a refused icon name is answered with real names by what it meant (#375)', () => {
+  const asked = (name: string): string =>
+    checkWith(d => addComposite(d, { name: 'one-icon', level: 'block', composition: [iconNode(name)] } as never))
+      .filter(problem => problem.code === 'IR803')
+      .map(problem => problem.fix)
+      .join(' ');
+  expect(asked('edit')).toContain('"pencil"');
+  expect(asked('trash-2')).toContain('"trash"');
+  expect(asked('more')).toContain('"ellipsis"');
+});
+
+test('a hostile icon name in a card costs little (#375)', () => {
+  const run = (name: string): { took: number; refused: boolean } => {
+    const started = performance.now();
+    const found = checkWith(d => addComposite(d, { name: 'one-icon', level: 'block', composition: [iconNode(name)] } as never));
+    return { took: performance.now() - started, refused: found.some(problem => problem.code === 'IR803') };
+  };
+  const plain = run('no-such-icon');
+  const hostile = run(Array.from({ length: 20_000 }, (_, at) => `w${at}`).join('-').slice(0, 100_000));
+  expect(hostile.refused).toBe(true);
+  expect(hostile.took - plain.took).toBeLessThan(500);
 });

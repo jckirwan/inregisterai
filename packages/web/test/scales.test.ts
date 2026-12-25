@@ -34,6 +34,17 @@ describe('a divider and a tag take a tone', () => {
     lacks('dividerTyped', /^ir-tone-|#/);
   });
 
+  test('a dashed line is cut into dashes, in the line colour or a tone, and code takes a weight', () => {
+    has('dividerDashed', 'ir:ir-rule-dashed');
+    has('dividerDashedTone', 'ir:ir-rule-tone-dashed', 'ir-tone-accent');
+    has('codeWeight', 'ir-weight-bold');
+  });
+
+  test('an overlapping row keeps one line with no room between, each item pulled over the one before (0101)', () => {
+    has('rowOverlap', 'ir-overlap-3', 'ir:flex-nowrap', 'ir:gap-0', 'ir:[&>*+*]:-ms-(--ir-overlap)');
+    lacks('rowOverlap', /^ir:(gap-ir-\d|flex-wrap)$/);
+  });
+
   test('a tag in a tone draws its words and edge in the tone, with no fill', () => {
     has('tagTone', 'ir:ir-frame-badge-tone', 'ir-tone-accent');
     lacks('tagTone', /^ir:(bg-ir-badge-surface|text-ir-badge-ink|ir-frame-badge)$/);

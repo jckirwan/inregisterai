@@ -57,7 +57,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `toast-too-quick.json` | A brand sets a toast's time under the 5s least | IR524 |
 | `tap-step-too-small.json` | A brand's compact tap step is under 24px | IR512 |
 | `brand-per-part.json` | A brand made for one part: a copy of brand a with two settings changed, put round a badge with `brand-section` (a warning) | IR240 |
-| `tap-step-not-set.json` | A brand leaves out the roomy tap step | IR501 |
+| `shadow-step-not-set.json` | A brand leaves out the raised shadow step | IR501 |
 | `handle-setting-reaches-nothing.json` | A use sets `chioce.tap` on select-field, misspelling the handle `choice` | IR305 |
 | `handle-and-setting-reach-one-part.json` | A use sets a composition's own `size` and `choice.tap`, which reach the same setting of one select | IR306 |
 | `lock-names-nothing.json` | `locks.json` locks a setting the part does not take | IR307 |
@@ -81,6 +81,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `state-name-in-two-owners.json` | A name is provided by the session owner and by the old central file | IR614 (and IR625) |
 | `page-activates-unknown-name.json` | A page activates a name no owner declares | IR615 |
 | `owner-makes-itself-eager.json` | An owner's file names its own tier | IR616 |
+| `slice-says-start.json` | A slice says `start` where it says `initial` | IR676 |
 | `tiers-names-no-owner.json` | The tiers file lists an owner that does not exist | IR617 |
 | `action-sets-other-owners-state.json` | An action changes another owner's state | IR620 |
 | `owner-wait-too-short.json` | An owner waits 10 milliseconds | IR623 |
@@ -158,6 +159,8 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `tabs-without-a-panel-each.json` | Tabs with one panel for all of them instead of one per tab | IR156 |
 | `days-with-no-way-on.json` | A page uses the bare grid of days with its month typed in, so no one can reach the next month | IR181 |
 | `days-bound-to-a-month-nothing-sets.json` | A page binds the days to a month in shared state that nothing on it sets | IR181 |
+| `toned-tick-lost-on-a-card.json` | A tick in a tone on a picked card filled with nearly that colour | IR505 |
+| `wash-gradient-end-unreadable.json` | A wash that runs to a colour the words fade out on | IR505 |
 | `pressed-mark-none-with-a-wash.json` | A toggle button with no tick and no fill, so only the colour would change | IR136 |
 | `filled-mark-without-an-icon.json` | A toggle button asks for a filled symbol and names no symbol | IR136 |
 | `filled-mark-with-no-filled-symbol.json` | A toggle button asks for a filled form no brand's set has | IR803 |

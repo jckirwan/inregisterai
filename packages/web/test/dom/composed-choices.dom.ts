@@ -45,6 +45,8 @@ const page = {
         ],
       },
     },
+    { use: 'menu', handle: 'languages', text: { label: 'Language' }, slots: { items: ['en', 'fr'].map(value => ({ use: 'radio', props: { name: 'lang', value, checked: value === 'en' ? 'true' : 'false' }, text: { label: value } })) } },
+    { use: 'menu', handle: 'views', props: { keepopen: true }, text: { label: 'Sort' }, slots: { items: ['new', 'old'].map(value => ({ use: 'radio', props: { name: 'sort', value }, text: { label: value } })) } },
     {
       use: 'menubar',
       text: { label: 'Editor' },
@@ -63,6 +65,12 @@ const page = {
       slots: {
         options: ['apple', 'banana', 'blueberry'].map(value => ({ use: 'option', props: { value }, text: { label: value[0]?.toUpperCase() + value.slice(1) } })),
       },
+    },
+    {
+      use: 'listbox-select',
+      props: { labelplace: 'inside' },
+      text: { label: 'Vegetable', placeholder: 'Pick one' },
+      slots: { options: ['leek', 'kale'].map(value => ({ use: 'option', props: { value }, text: { label: value } })) },
     },
     {
       use: 'toggle-group',
@@ -201,6 +209,14 @@ const plain = [...target.querySelectorAll<HTMLButtonElement>('ir-toggle-button >
 const ticked = [...target.querySelectorAll<HTMLButtonElement>('ir-toggle-button > button')].find(one => one.textContent?.trim() === 'Left');
 seen['ticks'] = { plain: plain?.querySelectorAll('[data-ir-icon]').length, left: ticked?.querySelectorAll('[data-ir-icon]').length, plainPressed: plain?.getAttribute('aria-pressed') };
 
+// With its label inside: resting until something is picked, then raised.
+const selectNamed = (words: string): HTMLElement => [...target.querySelectorAll<HTMLElement>('ir-stack')].find(one => one.firstElementChild?.textContent?.trim() === words) as HTMLElement;
+const inside = selectNamed('Vegetable');
+const resting = inside.getAttribute('look');
+(inside.querySelector('[role=option]') as HTMLElement).click();
+await tick();
+seen['inside'] = { resting, raised: inside.getAttribute('look'), above: selectNamed('Fruit').getAttribute('look') };
+
 // The toggle group.
 const group = target.querySelector('ir-toggle-group [role=group], [role=group][aria-label=Alignment]') as HTMLElement;
 const toggles = (): HTMLButtonElement[] => [...group.querySelectorAll<HTMLButtonElement>('ir-toggle-button > button')];
@@ -233,6 +249,36 @@ seen['navEscape'] = { hidden: navPanel.hidden, back: document.activeElement === 
 
 // A behaviour read given a shared word: said in the page's language.
 seen['worded'] = attr(target.querySelector('[role=radiogroup]'), 'aria-label');
+
+// A plain choice closes the menu, the one already picked too; with keepopen it stays; a box keeps it open.
+const menuOf = async (label: string): Promise<{ button: HTMLButtonElement; card: HTMLElement; radios: HTMLInputElement[] }> => {
+  const found = [...target.querySelectorAll<HTMLButtonElement>('ir-button > button')].find(one => one.textContent?.trim() === label) as HTMLButtonElement;
+  const card = document.getElementById(found.getAttribute('aria-controls') ?? '') as HTMLElement;
+  found.focus();
+  found.click();
+  await tick();
+  return { button: found, card, radios: [...card.querySelectorAll<HTMLInputElement>('input')] };
+};
+const choose = async (label: string, index: number): Promise<{ closed: boolean; checked: boolean; back: boolean }> => {
+  const menu = await menuOf(label);
+  // A press with a mouse moves focus to what it presses.
+  (menu.radios[index] as HTMLInputElement).focus();
+  (menu.radios[index] as HTMLInputElement).click();
+  await tick();
+  const said = { closed: menu.card.hidden, checked: (menu.radios[index] as HTMLInputElement).checked, back: document.activeElement === menu.button };
+  if (!menu.card.hidden) {
+    press('Escape');
+    await tick();
+  }
+  return said;
+};
+seen['pickRadio'] = await choose('Language', 1);
+seen['pickAgain'] = await choose('Language', 1);
+seen['pickKept'] = await choose('Sort', 1);
+const ticking = await menuOf('View');
+(ticking.card.querySelector('input[type=checkbox]') as HTMLInputElement).click();
+await tick();
+seen['tickClick'] = { closed: ticking.card.hidden };
 
 console.log(JSON.stringify({ ...seen, errors }));
 process.exit(0);

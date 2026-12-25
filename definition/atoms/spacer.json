@@ -2,9 +2,9 @@
   "name": "spacer",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Pushes blocks apart.",
+  "purpose": "Pushes blocks apart. With size fill, or no size, it takes the room left over in a row or a stack. Placed straight in the list of a page with the full frame, it takes the room left of the screen's height: one puts what follows at the foot, two put what is between them in the middle. The size may change by screen, such as \"8 lg:0\" for room on a phone only.",
   "aliases": ["gap"],
   "targets": { "web": "../../packages/web/src/blocks/spacer.ts" },
   "control": "self",
-  "props": { "size?": "scale:space | fill" }
+  "props": { "size?": "scale:space per screen | fill" }
 }

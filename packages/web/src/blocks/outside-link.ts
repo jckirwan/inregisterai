@@ -9,13 +9,21 @@ const LOOKS = ['link', 'button'] as const;
 
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   link: 'ir:ir-focus ir:inline-flex ir:min-h-ir-tap ir:items-center ir:gap-ir-2 ir:text-ir-ink',
-  button: `${BUTTON_LOOK} ir:min-h-ir-tap ir:py-ir-2 ir:no-underline`,
+  button: `${BUTTON_LOOK} ir:no-underline`,
 };
 
 const REACHES = ['tap', 'words'] as const;
 
 /** The button look with a size of words of its own, so the brand's button size does not fight it. */
-const SIZED_BUTTON = `${BUTTON_FRAME} ir:min-h-ir-tap ir:py-ir-2 ir:no-underline`;
+const SIZED_BUTTON = `${BUTTON_FRAME} ir:no-underline`;
+
+/** The brand's button padding for an emphasis: at the sides, and above and below. */
+function padding(emphasis: string): { readonly across: string; readonly down: string } {
+  return {
+    across: emphasis === 'quiet' ? 'ir:px-ir-button-x-quiet' : emphasis === 'secondary' ? 'ir:px-ir-button-x-secondary' : 'ir:px-ir-button-x',
+    down: emphasis === 'secondary' ? 'ir:py-ir-button-y-secondary' : 'ir:py-ir-button-y',
+  };
+}
 
 /** The line under a link's words: the brand's rule width and line colour, set below the words by a step of space. */
 const UNDERLINE = 'ir:underline ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset)';
@@ -37,8 +45,7 @@ const FIRST_LINE = 'ir:mt-[max(0px,calc((1lh-var(--icon-size))/2))]';
  */
 function stepped(step: string, emphasis: string, sized: boolean): string {
   const compact = step === 'compact';
-  const down = emphasis === 'secondary' ? 'ir:py-ir-button-y-secondary' : 'ir:py-ir-button-y';
-  const across = emphasis === 'quiet' ? 'ir:px-ir-button-x-quiet' : emphasis === 'secondary' ? 'ir:px-ir-button-x-secondary' : 'ir:px-ir-button-x';
+  const { across, down } = padding(emphasis);
   const room = emphasis === 'text' ? (compact ? '' : 'ir:min-h-ir-tap ir:py-ir-2') : `${compact ? 'ir:px-ir-button-x-compact' : across} ${down}`;
   const words = sized ? '' : compact ? 'ir:text-(length:--button-size-compact)' : 'ir:text-ir-size-button';
   return `${BUTTON_FRAME} ${words} ${room} ir:no-underline ir-density-${step}`;
@@ -66,7 +73,7 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  *
  * With `opens: new` the address opens in a new window, as on `link` (see `opens.ts`): `rel="noopener noreferrer"`, the words
  * of `newwindowlabel` after the label for a screen reader, and the brand's new window symbol after the words when the use
- * names no icon of its own. With no `newwindowlabel` the link opens here (IR136).
+ * names no icon of its own and does not say `newwindowmark: none` (0112). With no `newwindowlabel` the link opens here (IR136).
  *
  * With an `image` in its `picture` slot the picture is the link (issue 268). The anchor holds the picture, so the link is named by
  * the picture's alt text, and `label`, if given, after it. It takes no look of words: no line, no colour of its own, only the
@@ -79,7 +86,7 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  * tone scales for the icon alone.
  */
 export class IrOutsideLink extends IrBlock {
-  static readonly observedAttributes = ['label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading'] as const;
+  static readonly observedAttributes = ['label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark'] as const;
 
   declare label: string;
   declare href: string;
@@ -150,8 +157,12 @@ export class IrOutsideLink extends IrBlock {
     const steps = `${type} ${this.looks(['size', 'weight', 'face', 'tone', 'gap', 'leading'])} ${this.letterCase()} ${lined ? UNDERLINE : ''}`;
     const density = look === 'button' ? this.scaleStep('density', '') : '';
     const sized = this.scaleStep('size', '') !== '';
-    // At a density step the room comes from the step, so only the width is added here.
-    const room = iconOnly ? 'ir:min-w-ir-tap ir:justify-center ir:px-ir-2' : bare ? '' : look === 'button' ? `ir:w-full ${density === '' ? 'ir:px-ir-4' : ''}` : '';
+    // With no density step the button look has the height and the padding of the brand's buttons, so it stands level with a
+    // `button` beside it. Drawn as words alone it keeps the tap height, as `button` does. A step brings its own.
+    const { across, down } = padding(this.scaleStep('emphasis', ''));
+    const tall = look !== 'button' || density !== '' ? '' : bare ? 'ir:min-h-ir-tap ir:py-ir-2' : `ir:min-h-ir-button ${down}`;
+    const wide = iconOnly ? 'ir:min-w-ir-tap ir:justify-center ir:px-ir-2' : bare || look !== 'button' ? '' : `ir:w-full ${density === '' ? across : ''}`;
+    const room = `${tall} ${wide}`;
     const own = density !== '' ? stepped(density, this.scaleStep('emphasis', ''), sized) : look === 'button' && sized ? SIZED_BUTTON : LOOK_CLASSES[look];
     // A tone takes the place of the words' own colour.
     const base = look === 'link' && this.scaleStep('tone', '') !== '' ? own.replace(' ir:text-ir-ink', '') : own;
@@ -167,7 +178,7 @@ export class IrOutsideLink extends IrBlock {
     if (iconOnly) for (const part of words) if (part instanceof HTMLElement && !part.hasAttribute('data-ir-icon')) part.className = 'ir:sr-only';
     // A new window is told in words for a screen reader, and shown by the brand's symbol where the use has no icon of its own.
     if (fresh) {
-      const symbol = icon === '' ? newWindowIcon() : undefined;
+      const symbol = icon === '' && this.getAttribute('newwindowmark') !== 'none' ? newWindowIcon() : undefined;
       if (start) symbol?.classList.add('ir:self-start', FIRST_LINE);
       words.push(...(symbol === undefined ? [] : [symbol]), newWindowWords(this));
     }

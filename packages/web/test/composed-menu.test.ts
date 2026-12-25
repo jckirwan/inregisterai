@@ -19,7 +19,7 @@ describe('the menu is a composition of a button, a card and a stack with the men
   test('its card has no code, keeps its tap, its label and its items, and says nothing on the console', () => {
     const card = SAMPLE.entries['menu'];
     expect([card?.kind, card?.level, card?.targets, card?.slots]).toEqual(['composition', 'block', undefined, ['items']]);
-    expect(Object.keys((card?.props as { properties?: object } | undefined)?.properties ?? {})).toEqual(['field', 'tap', 'align', 'side', 'badgecount']);
+    expect(Object.keys((card?.props as { properties?: object } | undefined)?.properties ?? {})).toEqual(['field', 'tap', 'keepopen', 'align', 'side', 'badgecount', 'badgetone']);
     expect(card?.text?.['label']?.required).toBe(true);
     expect(seen['drawn']).toMatchObject({ list: true, coded: 0 });
     expect(seen.errors).toEqual([]);

@@ -1,0 +1,39 @@
+{
+  "story": "An AI tool wrote \"start\", as a local value has, where a slice says \"initial\".",
+  "owners": {
+    "trial": {
+      "purpose": "The colour a visitor tries on the landing page.",
+      "slices": {
+        "trial": {
+          "purpose": "What became of the last colour tried on the landing page.",
+          "shape": {
+            "accepted": "boolean",
+            "message": "string"
+          },
+          "start": {
+            "accepted": false,
+            "message": ""
+          }
+        }
+      },
+      "actions": {
+        "trial.tryBrand": {
+          "purpose": "Tries the colour that was picked.",
+          "call": "brand.try",
+          "sets": {
+            "trial.accepted": "@result.accepted",
+            "trial.message": "@result.message"
+          }
+        },
+        "trial.resetBrand": {
+          "purpose": "Puts Brand A's colour back.",
+          "call": "brand.reset",
+          "sets": {
+            "trial.accepted": "@result.accepted",
+            "trial.message": "@result.message"
+          }
+        }
+      }
+    }
+  }
+}

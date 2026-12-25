@@ -428,6 +428,14 @@
           "centre": "string",
           "end": "string"
         },
+        "sideBar": {
+          "code": "string",
+          "body": "string",
+          "nav": "string",
+          "first": "string",
+          "second": "string",
+          "third": "string"
+        },
         "navDisclosure": {
           "code": "string",
           "body": "string",
@@ -2256,7 +2264,7 @@
                                           "gap": 2,
                                           "children": [
                                             { "text": { "text": "@content.samples.sentence" } },
-                                            { "text": { "tone": "muted", "text": "@content.samples.sentence" } },
+                                            { "text": { "text": "@content.samples.sentence" } },
                                             { "button": { "label": "@content.samples.toggle" } }
                                           ]
                                         }
@@ -3147,6 +3155,58 @@
                                             },
                                             { "toggle-button": { "label": "@content.molecules.toggleGroup.centre" } },
                                             { "toggle-button": { "label": "@content.molecules.toggleGroup.end" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.sideBar.code",
+                                    "what": "@content.molecules.sideBar.body",
+                                    "children": [
+                                      {
+                                        "stack": {
+                                          "surface": "inverse",
+                                          "padding": 3,
+                                          "round": "card",
+                                          "children": [
+                                            {
+                                              "region": {
+                                                "kind": "navigation",
+                                                "look": "side",
+                                                "label": "@content.molecules.sideBar.nav",
+                                                "children": [
+                                                  {
+                                                    "stack": {
+                                                      "gap": 1,
+                                                      "children": [
+                                                        {
+                                                          "link": {
+                                                            "to": "/atoms",
+                                                            "label": "@content.molecules.sideBar.first"
+                                                          }
+                                                        },
+                                                        {
+                                                          "link": {
+                                                            "to": "/how-it-works",
+                                                            "label": "@content.molecules.sideBar.second"
+                                                          }
+                                                        },
+                                                        {
+                                                          "link": {
+                                                            "to": "/starting-from-a-scan",
+                                                            "tone": "muted",
+                                                            "label": "@content.molecules.sideBar.third"
+                                                          }
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            }
                                           ]
                                         }
                                       }

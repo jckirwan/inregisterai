@@ -33,10 +33,10 @@ export function webSettingName(name: string): string {
 /**
  * Brand settings the registry reads when it writes the stylesheet, not the page while it runs (#151). Setting one on a page
  * changes nothing: `--icon-set` picks which set's icons are shown, `--font-synthesis` is written as `font-synthesis`,
- * `--reason-place` is written as what the stylesheet reads for it, and
+ * `--reason-place` and `--required-mark` are written as what the stylesheet reads for them, and
  * `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--print-margin', '--reason-place'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--print-margin', '--reason-place', '--required-mark'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -70,7 +70,26 @@ function synthesis(definition: Definition, brand: string): Tokens {
  */
 function reasonPlace(definition: Definition, brand: string): Tokens {
   const beside = setting(definition, brand, '--reason-place')?.trim() === 'beside';
-  return { '--ir-reason-display': beside ? 'inline-block' : 'block', '--ir-reason-gap': beside ? 'var(--space-2)' : '0px', '--ir-reason-width': beside ? 'auto' : '100%' };
+  return {
+    '--ir-reason-display': beside ? 'inline-block' : 'block',
+    '--ir-reason-gap': beside ? 'var(--space-2)' : '0px',
+    '--ir-reason-width': beside ? 'auto' : '100%',
+    // A typed field, whose block turns into a row that wraps.
+    '--ir-reason-field': beside ? 'flex' : 'block',
+    '--ir-reason-flow': beside ? 'row' : 'column',
+    '--ir-reason-align': beside ? 'center' : 'normal',
+    '--ir-reason-label': beside ? '100%' : 'auto',
+    '--ir-reason-box': beside ? '1 1 var(--max-width-narrow)' : '0 1 auto',
+  };
+}
+
+/** The typed fields whose box can stand beside the reason it is off. */
+const REASON_FIELDS = ':is(ir-text-field:not([expands],[labelplace=inside],[labelplace=raised]),ir-number-field,ir-date-field,ir-time-field,ir-text-area):has(>[data-ir-reason]):not([hidden])';
+
+/** The mark on a required field's label (`--required-mark`), as the stylesheet reads it: the symbol and its colour. */
+function requiredMark(definition: Definition, brand: string): Tokens {
+  const mark = setting(definition, brand, '--required-mark')?.trim() ?? 'none';
+  return { '--ir-required-mark': mark.startsWith('asterisk') ? '"*"' : 'none', '--ir-required-mark-color': mark === 'asterisk-danger' ? 'var(--color-danger)' : 'currentColor' };
 }
 
 const FONT_ROLES = ['heading', 'body', 'code'] as const;
@@ -331,7 +350,7 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
     // The default brand applies to a page that sets none, and to a shadow-root part whose host sets none (0051).
     if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])', ':host(:not([data-brand]))');
     // A brand that takes a font from the shared settings still gets the fallback measured for its own way of drawing it.
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase), ...synthesis(definition, id), ...reasonPlace(definition, id) })}`);
+    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase), ...synthesis(definition, id), ...reasonPlace(definition, id), ...requiredMark(definition, id) })}`);
   }
   if (sets.length > 0) {
     const rulesForSets = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
@@ -397,11 +416,25 @@ export function buttonStateRules(tones?: Scale): string {
     }),
     ...pageToneRules(tones),
     ...areaToggleRules(tones),
+    // The action wash from one colour to another (0111). The product writes the gradient, in sRGB so it is the mix the check
+    // measured. With no second colour set the whole value is nothing, so the wash stays flat. Forced colours draw no fill.
+    '@media (forced-colors:none){.ir-wash-action{background-image:linear-gradient(var(--wash-action-direction) in srgb,var(--wash-action),var(--wash-action-end))}}',
     // A disabled button says why below it, or beside it where the line has room (`--reason-place`). Unlayered, so it wins over
     // the classes the atom wrote.
     ':is(ir-button,ir-toggle-button)>[data-ir-reason]{display:var(--ir-reason-display,block)}',
     ':is(ir-button,ir-toggle-button)>button:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',
     'ir-button>button.ir\\:w-full:has(+[data-ir-reason]){width:var(--ir-reason-width,100%)}',
+    // The same for a tick or a switch, after its words.
+    ':is(ir-checkbox,ir-radio,ir-switch)>[data-ir-reason]{display:var(--ir-reason-display,block)}',
+    ':is(ir-checkbox,ir-radio,ir-switch)>label:has(+[data-ir-reason]){margin-inline-end:var(--ir-reason-gap,0px)}',
+    // A typed field's box gives up room for its reason where the line has it, and keeps at least the width of the brand's
+    // narrow step. A select's arrow sits at the end of its block, and a field that opens a list or holds its label lays itself
+    // out its own way, so those say it below.
+    `${REASON_FIELDS}{flex-direction:var(--ir-reason-flow,column);flex-wrap:wrap;align-items:var(--ir-reason-align,normal);column-gap:var(--ir-reason-gap,0px)}`,
+    // A text field's block already lays its parts out. The others are blocks until a brand puts the reason beside them.
+    `${REASON_FIELDS}:not(ir-text-field){display:var(--ir-reason-field,block)}`,
+    `${REASON_FIELDS}>label{flex-basis:var(--ir-reason-label,auto)}`,
+    `${REASON_FIELDS}>:is(input,textarea,div){flex:var(--ir-reason-box,0 1 auto);min-width:0}`,
     // A toggle button under a pointer takes a light fill: the brand's share of its own words colour, so it is light on a dark
     // area too. 0%, the default, draws nothing.
     '@media (hover:hover){ir-toggle-button>button:hover:not([aria-disabled="true"]):not(:disabled){background-image:linear-gradient(color-mix(in srgb,currentColor var(--toggle-hover-tint),transparent) 0 0)}}',
@@ -439,6 +472,7 @@ function pageToneRules(tones: Scale | undefined): string[] {
   const steps = tones.steps.map(step => ({ step, own: webSettingName(stepSetting(tones, step)), kept: `--ir-page-tone-${step}` }));
   const frame = `:is(.ir-frame-button,.ir\\:ir-frame-button)${OWN_FILL}`;
   return [
+    ':where(:root,:host,[data-brand]){--ir-kept-surface:var(--color-surface)}',
     `:where(:root,:host,[data-brand]){${steps.map(({ own, kept }) => `${kept}:var(${own})`).join(';')}}`,
     ...steps.flatMap(({ step, kept }) => [
       `${frame}.ir-tone-${step},${frame} .ir-tone-${step}{color:var(${kept})}`,
@@ -479,7 +513,8 @@ export function scaleRules(definition: Definition): string {
 function screenSettings(definition: Definition): Set<string> {
   const names = new Set<string>();
   for (const card of Object.values(definition.entries)) {
-    for (const [name, shape] of Object.entries(card.props?.properties ?? {})) if (shape.scale !== undefined && shape.responsive === true) names.add(name);
+    for (const [name, shape] of Object.entries(card.props?.properties ?? {})) // A spacer's size takes the space scale's box, so its steps per screen are the box's (375).
+      if (shape.scale !== undefined && shape.responsive === true) names.add(shape.scale === 'space' && name === 'size' ? 'box' : name);
   }
   return names;
 }
@@ -940,9 +975,32 @@ function fixedAtBuild(definition: Definition, outDir: string, whole: Record<stri
   };
 }
 
+/**
+ * The `ir:` classes the site's own atoms write that the release's stylesheet has no rule for. A release compiles only the
+ * product's own classes, so these draw with no CSS. A registry run from source builds them; `generate` cannot.
+ */
+export function classesWithoutRules(definition: Definition, outDir: string): string[] {
+  if (definition.library === undefined) return [];
+  const sheet = join(releaseCopy(definition, outDir).root, 'web', 'ir-atoms.css');
+  if (!existsSync(sheet)) return [];
+  const css = readFileSync(sheet, 'utf8').replaceAll('\\', '');
+  const written = Object.entries(definition.sources)
+    .filter(([name]) => !definition.locked.includes(name))
+    .flatMap(([, targets]) => [...(targets['web'] ?? '').matchAll(/(?<![\w-])ir:[^\s'"`;,{}$]+(?![^\s'"`;,{}]*\$\{)/g)].map(found => found[0]));
+  const ruled = (name: string): boolean => {
+    for (let at = css.indexOf(`.${name}`); at !== -1; at = css.indexOf(`.${name}`, at + 1)) if (!/[\w%/.-]/.test(css[at + name.length + 1] ?? '')) return true;
+    return false;
+  };
+  return [...new Set(written)].filter(name => !ruled(name)).sort();
+}
+
 export function webFiles(definition: Definition, outDir: string, options: { fontBase?: string; say?: (line: string) => void } = {}): OutputFile[] {
   const { manifest, words } = definition;
   const whole = { note: GENERATED_NOTE, ...webBundle(definition, options) };
+  const unruled = classesWithoutRules(definition, outDir);
+  if (unruled.length > 0) {
+    options.say?.(`warning: your own atoms write ${unruled.length === 1 ? 'a class' : 'classes'} the release's stylesheet has no rule for, so ${unruled.length === 1 ? 'it draws' : 'they draw'} with no CSS: ${unruled.join(', ')}. Set the look on the element's style with a brand setting, such as style.gap = 'var(--space-2)', or add the rule to your site's own CSS. See docs/blocks-guide.md, "A site's own atom".`);
+  }
   const fixed = manifest.fixedAtBuild ? fixedAtBuild(definition, outDir, whole, options.say ?? (() => undefined)) : undefined;
   const files: OutputFile[] = [
     { path: 'web/brands.css', content: brandStylesheet(definition, options) },

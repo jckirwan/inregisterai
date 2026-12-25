@@ -120,7 +120,7 @@ describe('the run', () => {
   });
 
   test("runs nothing of the site's before the yes", async () => {
-    const root = scanned({ 'src/b.tsx': "import { Button } from '@/components/ui/button';\n\nexport const B = () => <Button>Go</Button>;\n" });
+    const root = scanned({ 'vendor/inregister/library/library.json': '{}\n', 'src/main.tsx': "import '@inregister/release/web/ir-atoms.css';\nimport './inregister/web/brands.css';\nimport { registeredBlocks, blockTag } from '@inregister/release';\nfor (const [name, element] of registeredBlocks()) customElements.define(blockTag(name), element);\n", 'src/b.tsx': "import { Button } from '@/components/ui/button';\n\nexport const B = () => <Button>Go</Button>;\n" });
     const marker = join(temp(), 'ran');
     put(root, { 'node_modules/@inregisterai/scan/dist/cli.js': `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'ran');\n` });
     program(join(root, 'node_modules', '.bin', 'git'), marker);
@@ -130,8 +130,8 @@ describe('the run', () => {
     try {
       // A change to make, so git is asked about it and the question is asked.
       let asked = 0;
-      await run(root, { swapAnyway: true });
-      await run(root, { swapAnyway: true, ask: async () => (asked++, 'n') });
+      await run(root, { swap: true });
+      await run(root, { swap: true, ask: async () => (asked++, 'n') });
       expect(asked).toBe(1);
     } finally {
       process.env['PATH'] = path;

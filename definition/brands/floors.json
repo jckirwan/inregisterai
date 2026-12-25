@@ -707,6 +707,43 @@
     "why": "Accent words, titles and rules inside an inverse panel must be readable on it."
   },
   {
+    "text": "--inverse-button-text",
+    "on": "--inverse-button-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of a primary button on an inverse panel must be readable on its fill."
+  },
+  {
+    "text": "--nav-current-text",
+    "on": "--nav-current-surface",
+    "min": 4.5,
+    "kind": "text",
+    "unset": { "--nav-current-text": "--color-text", "--nav-current-surface": "--highlight-surface" },
+    "why": "The words of the current item of a navigation must be readable on its fill."
+  },
+  {
+    "text": "--color-surface",
+    "on": "--inverse-nav-current-surface",
+    "min": 4.5,
+    "kind": "text",
+    "unset": { "--inverse-nav-current-surface": "--inverse-panel" },
+    "why": "The words of the current item of a navigation on an inverse panel must be readable on its fill."
+  },
+  {
+    "text": "--inverse-muted",
+    "on": "--inverse-panel",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Muted words on an inverse panel must be readable on it."
+  },
+  {
+    "text": "--inverse-muted",
+    "on": "--inverse-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Muted words on a card inside an inverse panel must be readable on the card."
+  },
+  {
     "text": "--color-surface",
     "on": "--inverse-raised",
     "min": 4.5,
@@ -742,6 +779,22 @@
     "why": "A section filled with the action colour holds words."
   },
   {
+    "text": "--wash-scrim-text",
+    "on": "--wash-scrim",
+    "min": 4.5,
+    "kind": "text",
+    "behind": "anything",
+    "why": "Words over a picture must be readable whatever the picture is."
+  },
+  {
+    "text": "--wash-scrim-text",
+    "on": "--wash-scrim-color",
+    "min": 4.5,
+    "kind": "text",
+    "behind": "anything",
+    "why": "A field, a menu or a button inside a scrim draws these words on the scrim's colour."
+  },
+  {
     "text": "--edge-strong",
     "on": "--color-surface",
     "min": 3,
@@ -750,17 +803,19 @@
   },
   {
     "text": "--tab-selected-text",
-    "on": "--color-surface",
+    "on": "--tab-selected-surface",
     "min": 4.5,
     "kind": "text",
-    "why": "The chosen tab's words must be readable on the page."
+    "unset": { "--tab-selected-surface": "--color-surface" },
+    "why": "The chosen tab's words must be readable on what is behind them: the page, the highlight of a pill or a track, or its own fill."
   },
   {
     "text": "--tab-selected-text",
-    "on": "--highlight-surface",
+    "on": "--tab-selected-surface",
     "min": 4.5,
     "kind": "text",
-    "why": "The chosen tab's words must be readable on the highlight a pill or a track draws."
+    "unset": { "--tab-selected-surface": "--highlight-surface" },
+    "why": "The chosen tab's words must be readable on what is behind them: the page, the highlight of a pill or a track, or its own fill."
   },
   {
     "text": "--pages-current-edge",
@@ -923,5 +978,75 @@
     "min": 3,
     "kind": "non-text",
     "why": "The edge of a chosen control, when a brand gives it a colour of its own, must be visible on the page."
+  },
+  {
+    "text": "--color-text",
+    "on": "--table-head-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in a table's column headers must be readable on its fill."
+  },
+  {
+    "text": "--color-muted",
+    "on": "--table-head-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Quieter words in a table's column headers must be readable on its fill."
+  },
+  {
+    "text": "--color-action",
+    "on": "--table-head-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or an action in a table's column headers must be readable on its fill."
+  },
+  {
+    "text": "--color-text",
+    "on": "--card-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in a card under a pointer must be readable on its fill."
+  },
+  {
+    "text": "--color-muted",
+    "on": "--card-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Quieter words in a card under a pointer must be readable on its fill."
+  },
+  {
+    "text": "--color-action",
+    "on": "--card-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or an action in a card under a pointer must be readable on its fill."
+  },
+  {
+    "text": "--color-secondary",
+    "on": "--card-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Secondary words in a card under a pointer must be readable on its fill."
+  },
+  {
+    "text": "--color-accent",
+    "on": "--card-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in the second accent in a card under a pointer must be readable on its fill."
+  },
+  {
+    "text": "--wash-success-text",
+    "on": "--wash-success",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on the success wash must be readable on it."
+  },
+  {
+    "text": "--wash-warning-text",
+    "on": "--wash-warning",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on the warning wash must be readable on it."
   }
 ]

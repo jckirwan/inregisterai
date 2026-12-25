@@ -2,16 +2,16 @@
   "name": "divider",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title.",
-  "aliases": ["separator", "rule", "hr"],
+  "purpose": "A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as \"or continue with\", place a divider, a text and a divider in a row with grow ends and narrow keep.",
+  "aliases": ["separator", "rule", "hr", "dashed-line"],
   "targets": { "web": "../../packages/web/src/blocks/divider.ts" },
   "control": "hr",
   "props": {
     "length?": "scale:space",
     "tone?": "scale:tone",
     "line?": {
-      "enum": ["solid", "gradient"],
-      "description": "How the line is filled. Solid is the brand's line colour, or the tone when one is given. Gradient blends from the brand's rule gradient start colour to its end colour, and turns round in a language that reads the other way, and takes no tone. The default is solid."
+      "enum": ["solid", "dashed", "gradient"],
+      "description": "How the line is drawn. Dashed is a solid line cut into dashes. Solid is the brand's line colour, or the tone when one is given. Gradient blends from the brand's rule gradient start colour to its end colour, and turns round in a language that reads the other way, and takes no tone. The default is solid."
     }
   }
 }

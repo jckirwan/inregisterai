@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 33 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 34 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -10,7 +10,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 
 | Name | Purpose |
 |---|---|
-| [active-descendant](#active-descendant) | Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. |
+| [active-descendant](#active-descendant) | Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. With stays, for a command menu or a command palette, the list is a standing part of the window: the first choice shown is ready, so Enter takes it at once, and Escape inside a dialog closes the dialog at once. Taking a choice also raises take with its value and its words, so the page acts on the value. Choices held in an option-group are reached like any other. |
 | [anchor-position](#anchor-position) | Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It can be as wide as the part. It follows the part as the page scrolls or the screen changes size. While placed it sits in the browser's top layer, so nothing on the page clips it or draws over it. When it opens beside a button that opens it, such as a menu button, and any of that button is out of sight, the page scrolls by the least that brings it in, without animation; a button in view does not move. |
 | [dialog-role](#dialog-role) | Makes the atom a dialog that does not hold the page, such as the panel a popover opens, so a screen reader says what it is and what names it. It is named by the button that opens it, and focus may rest on it when it holds nothing to press. It moves no focus itself: put focus-restore with into beside it. |
 | [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. |
@@ -27,7 +27,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [live-value](#live-value) | Keeps a field's words and the composition in step. It raises value with the words in the field each time they change, as a person types or picks, so the composition can hold them while they are typed. When the page gives the field new words, they go in the field once, and typing is never overwritten by a value that did not change. |
 | [mark-busy](#mark-busy) | Marks what the atom holds as busy while newer contents are on their way, such as the rows of a list while its next page loads. What is there stays, and a screen reader is told it is about to change. |
 | [mark-current](#mark-current) | Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked. It owns the mark on every item it works over, so a link that would mark itself leaves it to the behaviour. |
-| [menu-role](#menu-role) | Makes the atom a menu of actions and each control in it a menu item, so a screen reader says what they are: a checkbox is an item that ticks, a radio an item picked from several, and the button of a menu placed among the items opens it as a submenu. Words, a divider and a named group are not items: the divider stays a separator and the group stays a group whose blocks are items. The atom is named by the button that opens it. Pressing an action, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; ticking a box or picking a radio keeps it open, and Enter ticks one as Space does. Tab then goes on to wherever it was going. |
+| [menu-role](#menu-role) | Makes the atom a menu of actions and each control in it a menu item, so a screen reader says what they are: a checkbox is an item that ticks, a radio an item picked from several, and the button of a menu placed among the items opens it as a submenu. Words, a divider and a named group are not items: the divider stays a separator and the group stays a group whose blocks are items. The atom is named by the button that opens it. Pressing an action, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; picking a radio raises done too, the one already picked as well, unless keepopen is true; ticking a box keeps it open. Enter takes either, as Space does. Tab then goes on to wherever it was going. |
 | [menubar-role](#menubar-role) | Makes the atom a bar of menus, as an editor's File, Edit and View. The buttons that open the menus are the bar's items and one stop for the Tab key. Left and Right move between them and wrap round, turning round in a language read right to left; Home and End go to the ends. With a menu open, Left and Right close it and open the next, so the open menu is carried across the bar. Each menu still opens, closes and moves inside itself as a menu does. |
 | [open-at-last](#open-at-last) | The button that opens a list, as a menu button is. The Down arrow on it opens the list, and the Up arrow opens it at its last item. When the list opens, by a press or an arrow, focus goes to its first item, or to its last after the Up arrow, or to the chosen option of a list that has one, as a select does. It says what the button opens. A button that opens a menu beside it, as a submenu's does, opens it with the arrow toward the end instead, and leaves Down and Up to the list it sits in. On a disabled button the arrows open nothing. |
 | [pick-one](#pick-one) | Makes the atom a named group of radios a person picks one of, such as month or year. The atom is the radio group, named by its label. The radios keep their real inputs, so the browser keeps one picked, the arrow keys move between them, and the Tab key stops once on the group. Use select-one for tabs that show a panel. |
@@ -36,6 +36,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [reorder](#reorder) | Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a press on a move button in an item (an icon-button with move set to up or down) moves it one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes, and the keys in the new order; the page or the composition changes the list. A move button that would move its item off an end goes inert in its place, so nothing shifts. Focus stays on the control that was used, or the other move button of the same item when that one is now at an end, and the item slides into place with the brand's motion, at once for a person who asked for less. |
 | [roving-focus](#roving-focus) | Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. A disabled item is not skipped: it takes focus as any other does, is read as disabled with its reason, and cannot be pressed. |
 | [select-one](#select-one) | Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader. A window that resets its tabs each time it opens asks the tab list with an ir-first event, and the first tab is chosen and raised as choose (0057). A lazy picture in a hidden panel waits until its panel is shown. |
+| [shortcut](#shortcut) | Gives a button a keyboard shortcut, such as Ctrl or Command K to open a search. The keys press the button from anywhere on the page, so the shortcut does what the button does and nothing more. It always holds Mod, Control, Alt or Meta, so a key typed on its own does nothing. With Mod, Control or Meta it also works while a person types in a field, but for the keys a field uses itself (A, C, V, X, Y, Z, B, I, U, the arrows, Backspace, Delete and Enter) and a key the field has taken; with Alt alone it leaves a field be. The same keys close the dialog or drawer the button opened. Behind any other dialog or drawer it does nothing. It tells assistive tools the keys. |
 | [skip-offscreen](#skip-offscreen) | Skips drawing a card while it is off screen, so a long list of cards sorts and filters quickly. The card is drawn once as usual, then keeps the height it had while skipped, so the page's height does not move. Find in page, the Tab key and a screen reader still reach everything in it, and print draws every card. Put it on the cards of a long list, in a column or a grid that gives them their width. Leave it off a short list, and off a card whose contents draw outside its box, such as a badge hung over a corner, which would be cut. |
 | [slides](#slides) | Shows one item of the atom at a time, as the slides of a carousel. A press on previous or next, or a swipe across the items, raises move; the page sets current. The slide that comes in slides from that side, over the brand's --motion-steady. While playing, it moves on after the brand's --notice-time, and waits while the pointer is over the atom or the controls or focus is in them. Nothing moves unless playing is true. A person who asked for less motion gets no timed move and no slide, and the play button is hidden; previous, next and a swipe still change the slide. |
 | [swipe-dismiss](#swipe-dismiss) | Lets a person put away a panel by pulling it back toward the edge it came in from, as a drawer or a sheet is. Once it has gone more than a third of its own size that way, it raises dismiss; letting go sooner puts it back. It follows the pointer while it is pulled. It closes nothing itself: an overlay on the stack is closed by the stack. It is only a second way, so a close button and Escape must do the same. |
@@ -46,9 +47,9 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 
 ## active-descendant
 
-Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown.
+Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. With stays, for a command menu or a command palette, the list is a standing part of the window: the first choice shown is ready, so Enter takes it at once, and Escape inside a dialog closes the dialog at once. Taking a choice also raises take with its value and its words, so the page acts on the value. Choices held in an option-group are reached like any other.
 
-- **Other names:** `combobox-pattern`, `aria-activedescendant`, `listbox-popup`, `virtual-focus`
+- **Other names:** `combobox-pattern`, `aria-activedescendant`, `listbox-popup`, `virtual-focus`, `command-menu`, `command-palette`
 - **Defined in:** `definition/behaviours/active-descendant.json`
 - **Sits on:** an atom whose control is `self`
 - **Works over:** the blocks in its atom's slots, each known by its key
@@ -61,12 +62,14 @@ Makes the atom the list of choices of a field you type in, as the combobox patte
 |---|---|---|---|
 | `field` | handle | yes | The field you type in, as @handle.name. Its control keeps focus, and names the active choice. |
 | `open` | boolean | yes | Whether the list is asked to be shown. |
+| `stays` | boolean | no | With true the list is a standing part of the window, as in a command menu: the first choice shown is ready, and Escape is left to a dialog round it. |
 
 **Raises**
 
 | Event | Carries |
 |---|---|
 | `open` | { open: boolean } |
+| `take` | { value: string, words: string } |
 
 **ARIA it keeps true**
 
@@ -535,7 +538,7 @@ Marks which item of a set is the current one, such as the page a person is on in
 
 ## menu-role
 
-Makes the atom a menu of actions and each control in it a menu item, so a screen reader says what they are: a checkbox is an item that ticks, a radio an item picked from several, and the button of a menu placed among the items opens it as a submenu. Words, a divider and a named group are not items: the divider stays a separator and the group stays a group whose blocks are items. The atom is named by the button that opens it. Pressing an action, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; ticking a box or picking a radio keeps it open, and Enter ticks one as Space does. Tab then goes on to wherever it was going.
+Makes the atom a menu of actions and each control in it a menu item, so a screen reader says what they are: a checkbox is an item that ticks, a radio an item picked from several, and the button of a menu placed among the items opens it as a submenu. Words, a divider and a named group are not items: the divider stays a separator and the group stays a group whose blocks are items. The atom is named by the button that opens it. Pressing an action, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; picking a radio raises done too, the one already picked as well, unless keepopen is true; ticking a box keeps it open. Enter takes either, as Space does. Tab then goes on to wherever it was going.
 
 - **Other names:** `menu-semantics`, `action-list-role`, `menuitemcheckbox`, `menuitemradio`, `submenu`
 - **Defined in:** `definition/behaviours/menu-role.json`
@@ -547,6 +550,7 @@ Makes the atom a menu of actions and each control in it a menu item, so a screen
 | Name | Kind | Needed | What it is |
 |---|---|---|---|
 | `by` | handle | no | The part that names the menu, as @handle.name: the button that opens it. |
+| `keepopen` | boolean | no | With true picking a radio keeps the menu open, so several choices can be made in a row. Left out, a pick closes it. A box always keeps it open. |
 
 **Raises**
 
@@ -687,6 +691,7 @@ Makes the atom a list of options a person picks one from, opened by a button, as
 | Name | Kind | Needed | What it is |
 |---|---|---|---|
 | `value` | string | no | The value of the chosen option. Left out or not found, none is chosen. |
+| `field` | string | no | The name of the field on the page. The button takes it, so a field-hint or a field-error with the same "for" is read with it, and an error marks it as not valid. |
 | `by` | handle | yes | The button that opens the list, as @handle.name. It is heard as the field. |
 | `labelledby` | handle | yes | The part that names the field, such as its label, as @handle.name. It names the list and the button. |
 
@@ -703,7 +708,7 @@ Makes the atom a list of options a person picks one from, opened by a button, as
 |---|---|
 | control | `role`, `aria-labelledby` |
 | items | `role`, `aria-selected`, `hidden` |
-| by | `role`, `aria-controls`, `aria-labelledby` |
+| by | `role`, `aria-controls`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, `id` |
 
 **WCAG 2.2**
 
@@ -863,6 +868,34 @@ Makes the items of the atom a set of tabs: one is chosen, and its panel is the o
 
 - one `panels` part per item (IR156): A tab with no panel would choose nothing, and a screen reader would point at a part that is not there.
 - the behaviour `roving-focus` on the same atom: Tabs are one stop for the Tab key, and the arrow keys move between them.
+
+## shortcut
+
+Gives a button a keyboard shortcut, such as Ctrl or Command K to open a search. The keys press the button from anywhere on the page, so the shortcut does what the button does and nothing more. It always holds Mod, Control, Alt or Meta, so a key typed on its own does nothing. With Mod, Control or Meta it also works while a person types in a field, but for the keys a field uses itself (A, C, V, X, Y, Z, B, I, U, the arrows, Backspace, Delete and Enter) and a key the field has taken; with Alt alone it leaves a field be. The same keys close the dialog or drawer the button opened. Behind any other dialog or drawer it does nothing. It tells assistive tools the keys.
+
+- **Other names:** `keyboard-shortcut`, `hotkey`, `keybinding`, `command-k`, `accelerator`, `aria-keyshortcuts`
+- **Defined in:** `definition/behaviours/shortcut.json`
+- **Sits on:** an atom whose control is `button`
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `keys` | string | yes | The keys, joined by "+", such as "Mod+K" or "Mod+Shift+P". Mod is Control, or Command on a Mac. One of Mod, Control, Alt or Meta is needed. |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| control | `aria-keyshortcuts` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.4 Character Key Shortcuts | A shortcut always holds Mod, Control, Alt or Meta. A character typed on its own, or with Shift, does nothing. |  |
+| 2.1.1 Keyboard | The keys do only what the button does, and the button is still reached with Tab. |  |
+| 4.1.2 Name, Role, Value | The button says its keys in aria-keyshortcuts. |  |
 
 ## skip-offscreen
 

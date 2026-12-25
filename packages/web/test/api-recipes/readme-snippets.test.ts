@@ -129,7 +129,7 @@ const OWN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
 };
 /** Where nothing else is said, `useQuery` is the contract's React one. */
-const REACT = "import { useQuery } from '@inregister/web/react';";
+const REACT = "import { useQuery } from '@inregister/release/react';";
 
 /** A "before" that uses a library's React hooks, which are not installed here: typed by that library's own core. */
 const BEFORE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -185,7 +185,7 @@ beforeAll(() => {
     join(folder, 'tsconfig.json'),
     JSON.stringify({
       extends: '../../../tsconfig.base.json',
-      compilerOptions: { jsx: 'react-jsx', paths: { '@inregister/web': ['../src/index.ts'], '@inregister/web/react': ['../src/adapters/react.ts'], '@inregister/release/gateway': ['../../gateway/src/index.ts'] } },
+      compilerOptions: { jsx: 'react-jsx', paths: { '@inregister/web': ['../src/index.ts'], '@inregister/release/core': ['../src/index.ts'], '@inregister/release/react': ['../src/adapters/react.ts'], '@inregister/release/gateway': ['../../gateway/src/index.ts'] } },
       include: ['*/snippet-*'],
     }),
   );

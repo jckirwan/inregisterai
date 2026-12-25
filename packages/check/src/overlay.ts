@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom, ownValue, MOST_NESTED, nestsPast } from '@inregister/definition';
+import { LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom, ownValue, MOST_NESTED, nestsPast, fillOptional, writtenSettings } from '@inregister/definition';
 import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, VariantCard, WrittenCard } from '@inregister/definition';
-import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
+import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice, Tokens } from '@inregister/definition';
 
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
 type CardInFile = Omit<BlockCard, 'file'> | Omit<PageCard, 'file'>;
@@ -205,6 +205,22 @@ function withoutDeep(overlay: Overlay, file: string): { overlay: Overlay; tooDee
   return { overlay: Object.fromEntries(kept) as Overlay, tooDeep };
 }
 
+/**
+ * The shared settings and the brands after a change. What was filled into a brand is taken out first and filled in again,
+ * so a change to a shared optional setting reaches each brand that does not write it, as the loader would read it (#375).
+ */
+function brandsLaidOver(definition: Definition, sharedTokens: Tokens, changes: Readonly<Record<string, Readonly<Record<string, string | null>>>>): Pick<Definition, 'sharedTokens' | 'brands' | 'filled'> {
+  const written = Object.fromEntries(Object.entries(definition.brands).map(([id, tokens]) => [id, writtenSettings(tokens, ownValue(definition.filled, id))]));
+  const brands = mergedDeep(written, changes);
+  const filled: Record<string, readonly string[]> = {};
+  for (const id of Object.keys(definition.filled ?? {})) {
+    const full = fillOptional(brands[id] ?? {}, sharedTokens, definition.optionalSettings);
+    brands[id] = full.tokens;
+    filled[id] = full.filled;
+  }
+  return { sharedTokens, brands, filled };
+}
+
 export function applyOverlay(definition: Definition, given: Overlay, file: string): Definition {
   const { overlay, tooDeep } = withoutDeep(given, file);
   const { shared, ...brandChanges } = overlay.brands ?? {};
@@ -237,8 +253,7 @@ export function applyOverlay(definition: Definition, given: Overlay, file: strin
     // The overlay is a site's own scales file, so every step it adds is the site's.
     siteSteps: overlay.scales === undefined ? (definition.siteSteps ?? {}) : addedSteps({ scales: definition.scales }, { scales: overlay.scales }, definition.siteSteps),
     words: mergedDeep(definition.words, overlay.words),
-    sharedTokens: merged(definition.sharedTokens, shared),
-    brands: mergedDeep(definition.brands, brandChanges),
+    ...brandsLaidOver(definition, merged(definition.sharedTokens, shared), brandChanges),
     floors: [...definition.floors, ...(overlay.floors ?? [])],
     content: mergedDeep(definition.content, overlay.content),
     owners,

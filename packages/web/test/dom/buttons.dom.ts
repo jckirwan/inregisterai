@@ -139,7 +139,7 @@ console.log(
       segments: group.classList.contains('ir:ir-segments'),
       radios: group.querySelectorAll('input[type=radio]').length,
       dense: group.querySelectorAll('input[type=radio].ir-density-compact').length,
-      straysHidden: group.classList.contains('ir:[&>:not(ir-radio,ir-toggle-button)]:hidden!'),
+      straysHidden: group.classList.contains('ir:[&>:not(ir-radio,ir-toggle-button,ir-button)]:hidden!'),
     },
   }),
 );

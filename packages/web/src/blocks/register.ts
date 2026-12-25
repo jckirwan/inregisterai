@@ -36,6 +36,7 @@ function tellSecondCopy(name: string): void {
       `InRegisterAi: the block "${name}" registered with a second copy of the InRegisterAi runtime. The page draws with one copy, so blocks registered with the other are never drawn.`,
       'The blocks and the core were imported from two places, such as a release in the site\'s own folder and the same release installed as a package.',
       'Fix: import both from one place. Install the release as a package and run generate again (blocks.js then imports each block by the package\'s name), or point "library" in inregister.json at the installed release\'s library folder.',
+      'After an upgrade, a stale build cache is a common cause: delete .next, node_modules/.cache or node_modules/.vite and start again.',
       'See "Point library at a release in your own folder" in docs/using-in-a-site.md.',
     ].join('\n'),
   );
@@ -68,7 +69,9 @@ export function blockTag(name: string): string {
 }
 
 /** Defines every registered block as a custom element. Safe to call more than once. */
-export function defineRegistered(registry: CustomElementRegistry = customElements): void {
+export function defineRegistered(registry: CustomElementRegistry | undefined = globalThis.customElements): void {
+  // On a server there is nothing to define them in.
+  if (registry === undefined) return;
   for (const [name, element] of registered) {
     if (registry.get(blockTag(name)) === undefined) registry.define(blockTag(name), element);
   }

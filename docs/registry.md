@@ -9,19 +9,20 @@ The code is in `packages/service`. For the picture, see [architecture](architect
 From this repository:
 
 ```sh
-bun run serve [definitionDir] [--out <generatedDir>] [--port <number>] [--public]
+bun run serve [definitionDir] [--out <generatedDir>] [--files <servedDir>] [--port <number>] [--public]
 ```
 
 From a release, under Node 20 or later:
 
 ```sh
-node dist/release/cli.mjs serve [definitionDir] [--out <generatedDir>] [--port <number>] [--public]
+node dist/release/cli.mjs serve [definitionDir] [--out <generatedDir>] [--files <servedDir>] [--port <number>] [--public]
 ```
 
 | Argument | What it does |
 |---|---|
 | `definitionDir` | The definition folder to serve. Defaults to `definition`. The registry writes accepted changes into it |
-| `--out <dir>` | Write the generated files to this folder again after every accepted change, so a running site picks the change up. Without it, no generated files are written by the service |
+| `--out <dir>` | Write the generated files to this folder when the service starts, after every accepted change, and when a file of the definition changed by hand is next read. They are what `generate` writes, so a site's own atoms are in `web/registered.ts`. Without it, no generated files are written by the service |
+| `--files <dir>` | With `--out`, also write every font and picture file to `<dir>/assets/files/`, for a site that serves a folder as it stands, such as `public/` |
 | `--port <n>` | Also serve pages over HTTP and open the WebSocket, on this port. `0` takes any free port. A number outside 0 to 65535 is refused. In `--public` mode the port is `--port`, else the `PORT` variable, else any free port |
 | `--public` | Run as a hosted service. See below |
 
@@ -211,14 +212,15 @@ Hand over a change. It is checked first. A change that would add a problem is re
 
 | Input | What it is |
 |---|---|
+| `recipes` | [Recipes](recipes.md) to register by name, each a name or `{ "name", "as" }`: `["dialog", { "name": "data-grid", "as": "orders-grid" }]`. The registry reads each card and the cards it is made with from its own recipes, and checks them as it checks `cards`. A card of yours with a needed name wins, and one already registered is left as it is. Refused: an unknown name (the answer gives the nearest), a taken name, and an API or sign-in recipe. Another name takes none of the recipe's other names. A second copy of a registered card under another name is refused as a duplicate (IR403). The answer lists the settings, words, slots and events of each |
 | `edits` | A list of small changes inside an existing page or composition. Each has `card`, `at` (an address from the outline, or `""` for the top list) and exactly one of `replace`, `before`, `after`, `append` (with `slot` for a block with several slots) or `remove: true` |
-| `cards` | Whole pages or compositions, new or replacing one of the same name. They must have `kind: "composition"`. A coded block cannot be registered here. An API or sign-in recipe is refused: its code goes in the site. A variant set is a card too, with `kind: "variants"` ([variants](variants.md)): it is written to `variants/<name>.json`, `find` lists it and `get` reads it. Only a set registered this way can be replaced |
+| `cards` | Whole pages or compositions, new or replacing one of the same name. They must have `kind: "composition"`. A coded atom cannot be registered here: put its card and code in a folder of the definition and name the folder in `registerFrom` in `inregister.json`. A registry on your machine reads them at its next call, with no restart; a hosted one when it is deployed. An API or sign-in recipe is refused: its code goes in the site. A variant set is a card too, with `kind: "variants"` ([variants](variants.md)): it is written to `variants/<name>.json`, `find` lists it and `get` reads it. Only a set registered this way can be replaced |
 | `removeCards` | Names of pages or compositions to remove |
 | `words` | `words[language][key] = text`. A new key needs its text in every language. `null` removes a key |
 | `remove` | `remove.words`: word keys to take out of every language at once. A key that does not exist, or that a page still uses, is refused. The check warns about a word nothing uses (IR214). `remove.assets`: fonts, icon sets and images to take out, by name. `remove.files`: stored files to take out, by sha256. One that is still used is refused: a font a brand draws in, an icon set a brand picks or an icon pins, an image a page shows, a file a font face or an image names. An asset from a released library and the base icon set cannot be removed. The check warns about an asset nothing uses (IR825) and a file nothing names (IR826) |
 | `languages` | Languages to add, such as `["es"]`. Give every word in the new language in the same change |
 | `content` | `content[content key][language]`, for a page whose content is kept in the definition |
-| `brands` | `brands[brand]["--setting"] = value`. `null` removes a setting. The brand `shared` is the shared file |
+| `brands` | `brands[brand]["--setting"] = value`. `null` removes a setting. The brand `shared` is the shared file. A brand the definition does not have is added when every setting the default brand sets is sent ([add a brand](brands.md#add-a-brand)) |
 | `assets` | `assets.fonts`: a list of font entries, each `{ name, kind: "font", family, fallback: "sans", "serif" or "mono", display?: "swap" or "optional", licence, faces }`. Each face is `{ file, weight, style, stretch?, unicodeRange?, subset? }` and `file` is the SHA-256 of a WOFF2 file already stored (sent in `files`, or uploaded to `PUT /assets/files`). A font the site loads itself is `{ name, kind: "font", family, fallback, licence, loaded: "site", variable? }` with no faces: a brand may then name its family with no warning, and `variable` is the CSS variable the site's loader sets, such as `--font-inter`. The name has the same rule as an icon set's and the entry becomes `assets/<name>.json`. An entry over 2 MB is refused. `assets.images`: a list of image entries, each `{ name, kind: "image", variants, alt?, decorative?, licence }`. A variant is `{ file, width, height }`, and `file` is the SHA-256 of a file already uploaded. `variants.default` is required, and a key that is a brand id is that brand's own picture. Give `alt` (a shared word key, in every language) or `decorative: true`, never neither. The check refuses a missing file (IR818), an SVG that could run code (IR820) and a missing alt (IR821). `assets.iconSets`: a list of icon sets, each `{ name, kind: "icon-set", style: "line" or "fill", viewBox, licence, icons, aliases?, flip? }`. `icons[name]` is a list of `[element, { attribute: value }]`. The name is lowercase letters, digits and hyphens, and becomes `assets/<name>.json`. A set over 2 MB is refused. The check refuses scripts and other unsafe drawing (IR801). A brand then picks the set with `--icon-set`, and a page may pin one icon as `set:name` |
 | `files` | Font (WOFF2) and image (PNG, JPEG, WebP, AVIF, SVG) files, each `{ base64 }`. Each goes through the same door as `PUT /assets/files`: what it is comes from its bytes, an SVG that could run code is refused, and the size limit is the same. Each is stored under the SHA-256 of its bytes, which the answer gives, before the rest of the change is checked, so an entry in the same call may name it. A stored file stays stored when the rest of the change is refused; the check then names it (IR826) until something uses it or it is removed. Over HTTP the whole call is held to 2 MB, so a file over about 1.5 MB goes through `PUT /assets/files` instead |
 | `state`, `actions`, `calls` | Contract items by name. `null` removes one |
@@ -238,7 +240,7 @@ Refused. Nothing was written.
 - IR505 brands/a.css: --button-text on --button-surface: In brand "a" ... Fix: Pick a darker or lighter colour ...
 ```
 
-A refusal is marked as an error in the MCP answer. A new problem is one that was not there before: problems already in the definition do not block a change that adds none. Warnings are returned with an accepted change. Problems found before the check, such as an unknown brand or language, a card with no name, or a bad address in an edit, carry the code `IR900`.
+A refusal is marked as an error in the MCP answer. A new problem is one that was not there before: problems already in the definition do not block a change that adds none. When the cards you sent still have errors from before, such as from a file changed by hand, the answer says accepted and lists them as `standing`. Warnings are returned with an accepted change. Problems found before the check, such as an unknown brand or language, a card with no name, or a bad address in an edit, carry the code `IR900`.
 
 Without a sign-in, a hosted registry answers a `register` call with `401` and a `WWW-Authenticate` header that points a tool at the sign-in. A tool with a sign-in token that is no longer valid gets `401` with `error="invalid_token"`.
 

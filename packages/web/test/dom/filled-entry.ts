@@ -25,6 +25,19 @@ document.body.append(
       block('button', { label: 'Start' }),
     ]),
   ),
+  // A picture card: the picture first, and over the whole of it a scrim with its words at the bottom (0107).
+  named(
+    'over',
+    block('layer', {}, [
+      Object.assign(document.createElement('div'), { id: 'picture', style: 'height:240px;background:#fff' }),
+      named(
+        'scrim',
+        block('stack', { wash: 'scrim', push: 'last-down', padding: '4' }, [
+          block('stack', {}, [block('heading', { text: 'Harbour' }), block('text', { text: 'Quiet', tone: 'muted' }), block('link', { label: 'Read', to: '/read' }), block('icon', { name: 'check' })]),
+        ]),
+      ),
+    ]),
+  ),
   named('badge', block('badge', { label: 'New', wash: 'action' })),
   named('tag', block('tag', { label: 'New', wash: 'action' })),
   named('toggle', block('toggle-button', { label: 'Bold', wash: 'action' })),

@@ -1,6 +1,7 @@
 import { childLists, isPage } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { error, problemList } from './problem.ts';
+import { partsOf as handledPartsOf } from './reach.ts';
 import type { Problem } from './problem.ts';
 import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
@@ -120,11 +121,17 @@ function distinctHint(card: Card, other: Card): string {
   return `If it really is a different thing, add "distinctFrom" to the card of "${card.name}", naming "${other.name}" and giving the reason.`;
 }
 
+/** Said when the composite names its parts: another look of a part is set on the use, so it needs no copy (0053). */
+function partHint(composite: Card): string {
+  const [handle] = handledPartsOf(composite).keys();
+  return handle === undefined ? '' : ` A different look for one of its parts is set on the use, as "${handle}.<setting>", so it needs no copy.`;
+}
+
 function twinProblem(host: Card, composite: Card, score: number): Problem | undefined {
   if (host.name > composite.name) return undefined;
   const where = `${host.file} and ${composite.file}`;
   if (score === 1) {
-    return error('IR403', `"${host.name}" and "${composite.name}" arrange the same blocks in the same way. They are the same thing under two names.`, where, 'Keep one of them and use it in both places.');
+    return error('IR403', `"${host.name}" and "${composite.name}" arrange the same blocks in the same way. They are the same thing under two names.`, where, `Keep one of them and use it in both places.${partHint(composite)}`);
   }
   if (saysDistinct(host, composite) || saysDistinct(composite, host)) return undefined;
   return error(
@@ -141,7 +148,7 @@ function copyProblem(host: Card, composite: Card, part: Part, score: number): Pr
       'IR401',
       `Part of "${host.name}" arranges blocks exactly the way "${composite.name}" already does. It has been rebuilt from scratch.`,
       part.where,
-      `Use "${composite.name}" here. ${composite.purpose}`,
+      `Use "${composite.name}" here.${partHint(composite)} ${composite.purpose}`,
     );
   }
   if (saysDistinct(host, composite)) return undefined;
@@ -149,7 +156,7 @@ function copyProblem(host: Card, composite: Card, part: Part, score: number): Pr
     'IR402',
     `Part of "${host.name}" arranges blocks nearly the way "${composite.name}" already does (${percent(score)} alike). It looks rebuilt from scratch, slightly differently.`,
     part.where,
-    `Use "${composite.name}" here. ${distinctHint(host, composite)}`,
+    `Use "${composite.name}" here.${partHint(composite)} ${distinctHint(host, composite)}`,
   );
 }
 

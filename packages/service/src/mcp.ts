@@ -8,9 +8,9 @@ import * as z from 'zod/v4';
 import { formatFound } from '../../generate/src/find.ts';
 import { print, printDefault, ownValue } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
-import { unknownPart } from './registry.ts';
+import { MAX_CHANGE_RECIPES, unknownPart } from './registry.ts';
 import type { Change, Registry } from './registry.ts';
-import { migrationSteps } from './migrate.ts';
+import { migrationSteps, screenSteps } from './migrate.ts';
 import { formatPart } from './parts.ts';
 import { formatCodeRecipe, formatCodeRecipes } from './code-recipes.ts';
 import { formatRecipe, formatRecipes, matchLine } from './recipes.ts';
@@ -20,6 +20,9 @@ const text = (said: string, isError = false): { content: { type: 'text'; text: s
 function problemLines(problems: readonly Problem[]): string {
   return problems.map(problem => `- ${problem.code} ${problem.where}: ${problem.message}${problem.fix === undefined ? '' : ` Fix: ${problem.fix}`}`).join('\n');
 }
+
+/** The most characters a search may be. */
+const MAX_QUERY = 500;
 
 const placed = z.unknown().describe('A placed block, such as { "outside-link": { "look": "button", "href": "@content.bio.link", "text": "#bio.link" } }');
 const items = z.record(z.string(), z.unknown());
@@ -81,6 +84,11 @@ const image = closed({
 });
 
 const changeShape = {
+  recipes: z
+    .array(z.union([z.string(), closed({ name: z.string(), as: z.string().optional().describe('Your own name for it') })]))
+    .max(MAX_CHANGE_RECIPES)
+    .optional()
+    .describe('Recipes to register by name, such as ["dialog", { "name": "data-grid", "as": "orders-grid" }]. The registry adds their cards and what they are made with. Never copy a recipe\'s card back'),
   edits: z
     .array(
       closed({
@@ -108,7 +116,7 @@ const changeShape = {
     .describe('Things to take out'),
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
-  brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting'),
+  brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting. The brand "shared" is the shared file. A new name, such as "draft-dark", adds a brand when it is sent with every setting the default brand sets (its --palette- values may be its own)'),
   assets: closed({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
     .optional()
     .describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set". assets.fonts = font entries, each naming its faces by file hash. assets.images = images and logos, each with a variant per brand and alt text or decorative. Their files go in "files" first, in this call or an earlier one'),
@@ -135,8 +143,9 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
   server.registerTool(
     'find',
     {
-      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), the api and sign-in recipes (code a site adds to use its own tool or sign-in, such as "GraphQL", "Redux", "Laravel" or "sign in with Microsoft"), and the helpers, which work a value out, such as "tone" or "sort". Use this before building anything: the block may already exist, or a recipe may cover it.',
-      inputSchema: z.object({ query: z.string() }),
+      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), the api and sign-in recipes (code a site adds to use its own tool or sign-in, such as "GraphQL", "Redux", "Laravel" or "sign in with Microsoft"), and the helpers, which work a value out, such as "tone" or "sort", and icon names, for a word such as "trash" or "more". Use this before building anything: the block may already exist, or a recipe may cover it.',
+      // A search is a few words. A long one costs work for every name searched, so it is refused.
+      inputSchema: z.object({ query: z.string().max(MAX_QUERY, { error: `A search is at most ${MAX_QUERY} characters. Say what you need in a few words.` }) }),
       annotations: { readOnlyHint: true },
     },
     // The release comes first, so an agent that expects a block this registry lacks can see why.
@@ -147,8 +156,12 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       const setLines = sets.length === 0 ? '' : `\n\nVariant sets (read with get, register with kind "variants"):\n${sets.map(set => `- ${set.name}: for ${set.block}, gives ${set.variants.join(', ')}. ${set.purpose}`).join('\n')}`;
       const helpers = registry.findHelpers(query);
       const helperLines = helpers.length === 0 ? '' : `\n\nHelpers, which work a value out (use as { "@<value>": "<name>", ... }, read with get):\n${helpers.map(one => `- ${one.name}${one.own ? ' (this site\'s own)' : ''}: ${one.purpose}${one.takes.length === 0 ? '' : ` Takes ${one.takes.join(', ')}.`}`).join('\n')}`;
+      const icons = registry.findIcons(query);
+      const iconLines = icons.length === 0 ? '' : `\n\nIcons (write the name where an icon is asked for):\n${icons.join(', ')}`;
+      const note = registry.iconNote(query);
+      const noteLine = note === '' ? '' : `\n${note}`;
       const codeFound = formatCodeRecipes(registry.findCodeRecipes(query));
-      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}`);
+      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}${iconLines}${noteLine}`);
     },
   );
 
@@ -156,7 +169,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'get',
     {
       description:
-        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card, to send with register. For an api or sign-in recipe: its purpose, README and files, to add to the code of the site. For a behaviour or a formatter: its card and one use. For a helper: its shapes, worked cases and, for one of the site\'s own, its steps. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
+        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card. register takes a recipe by name, in "recipes". For an api or sign-in recipe: its purpose, README and files, to add to the code of the site. For a behaviour or a formatter: its card and one use. For a helper: its shapes, worked cases and, for one of the site\'s own, its steps. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
       inputSchema: z.object({
         names: z.array(z.string()).optional(),
         words: z.array(z.string()).optional().describe('Look up words instead: a whole key such as "nav.pricing", or a start such as "nav." or "nav.*". Gives the text and the languages that lack it. Use this in place of opening the words file'),
@@ -218,6 +231,19 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     async args => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: migrationSteps(args) } }] }),
   );
 
+  server.registerPrompt(
+    'migrate-screen',
+    {
+      title: 'Move one screen',
+      description: 'Moves one file of a migration work list (left-to-do.md) into the definition: find, get the recipe, register, swap the file over, scan again.',
+      argsSchema: z.object({
+        file: z.string(),
+        parts: z.string().optional().describe('The lines under the file in left-to-do.md. Left out, the steps say to read them there'),
+      }),
+    },
+    async args => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: screenSteps(args) } }] }),
+  );
+
   // A caller who has not shown the key can look, and cannot change anything.
   if (options.readOnly === true) return server;
 
@@ -247,8 +273,17 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       if (said !== '' && Object.values(change).every(part => part === undefined)) return text(said);
       const answer = registry.register(change as Change, { ...(options.who === undefined ? {} : { who: options.who }), ...(options.maintainer === true ? { maintainer: true } : {}) });
       if (answer.accepted) options.log?.(`mcp: ${options.who ?? 'someone'} registered version ${answer.version}, writing ${answer.written.join(', ')}`);
-      if (!answer.accepted) return text(`Refused. ${said === '' ? 'Nothing was written.' : `The files stay stored (${stored.join(', ')}); nothing else was written.`}\n${problemLines(answer.problems)}`, true);
-      const warnings = answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`;
+      const asked = (change as Change).recipes ?? [];
+      if (!answer.accepted) {
+        const wired = asked.map(one => (typeof one === 'string' ? one : one.name)).filter(name => registry.recipe(name)?.wiring !== undefined);
+        const wiring = wired.length === 0 ? '' : `\nA recipe here is wired with pieces of your own, sent in the same call: get ${wired.map(name => `"${name}"`).join(', ')} shows them.`;
+        return text(`Refused. ${said === '' ? 'Nothing was written.' : `The files stay stored (${stored.join(', ')}); nothing else was written.`}\n${problemLines(answer.problems)}${wiring}`, true);
+      }
+      // What each recipe registered takes, so writing a screen with it needs no second read.
+      const takes = asked.map(one => (typeof one === 'string' ? one : (one.as ?? one.name))).map(name => formatFound({ query: name, found: registry.find(name).found.filter(item => item.name === name), leftOut: [] }));
+      const kept = answer.kept === undefined ? '' : `\nAlready here, so left as they are: ${answer.kept.join(', ')}.`;
+      const standing = answer.standing === undefined ? '' : `\nStill wrong in what you sent, from before this change. The check fails until these are put right:\n${problemLines(answer.standing)}`;
+      const warnings = `${standing}${kept}${takes.map(one => `\n${one}`).join('')}${answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`}`;
       return text(`Accepted. The registry is at version ${answer.version}. ${said === '' ? '' : `${said} `}Wrote ${answer.written.join(', ')}.${warnings}`);
     },
   );

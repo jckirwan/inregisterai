@@ -2,7 +2,7 @@
   "name": "band",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone.",
+  "purpose": "The sample company's own block, not in a release (use a stack with wash or surface there). A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone.",
   "aliases": ["section-band", "stripe", "full-bleed"],
   "targets": { "web": "band/web.ts" },
   "control": "self",

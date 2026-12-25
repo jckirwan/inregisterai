@@ -368,4 +368,6 @@ async function main(): Promise<void> {
   if (failed) process.exit(1);
 }
 
+// A pipe is written after the command ends on some systems, so an exit would cut the report short. Writes wait instead.
+for (const stream of [process.stdout, process.stderr]) (stream as { _handle?: { setBlocking?(on: boolean): void } })._handle?.setBlocking?.(true);
 await main();

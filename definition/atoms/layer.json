@@ -2,8 +2,25 @@
   "name": "layer",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale.",
-  "aliases": ["zstack", "stack-on-top", "stack-over"],
+  "purpose": "Draws blocks on top of each other in one place, such as a Sale badge on the corner of a product photo (the image in fill, a badge in top-start, with hug and inset), a status dot on an avatar (bottom-end) or an edit button on a cover photo. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. A picture in fill with fit cover, and no ratio or maxheight, is as tall as the layer when something else in it is taller, such as a screen-high stack. For words over a picture, such as a hero image or a picture card, put the picture first and over it a stack with wash scrim, push last-down and padding, holding the words: the scrim keeps them readable over any picture. For a caption bar the width of the picture, put that stack in bottom and give stretch.",
+  "aliases": [
+    "zstack",
+    "picture-fills-layer",
+    "full-screen-picture",
+    "stack-on-top",
+    "stack-over",
+    "badge-on-photo",
+    "sale-badge",
+    "corner-badge",
+    "status-dot-on-avatar",
+    "caption-bar",
+    "full-width-caption",
+    "button-on-cover",
+    "scrim",
+    "overlay-on-image",
+    "text-over-image",
+    "hero-image"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/layer.ts" },
   "control": "self",
   "props": {
@@ -13,6 +30,10 @@
     },
     "width?": "scale:media",
     "inset?": "scale:space",
+    "stretch?": {
+      "type": "boolean",
+      "description": "With true what is in the top or the bottom slot takes the whole width, such as a caption bar along the foot of a picture or a bar along its head, standing back by inset. Left out, it is as wide as its words. It does nothing for the other slots."
+    },
     "overhang?": {
       "type": "boolean",
       "description": "A block at a corner is moved so its middle sits on the corner of what it marks, as a count sits on the corner of an icon, instead of sitting inside the corner."

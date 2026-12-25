@@ -2,8 +2,20 @@
   "name": "button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Starts an action when pressed.",
-  "aliases": ["btn"],
+  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge.",
+  "aliases": [
+    "btn",
+    "large-button",
+    "call-to-action-button",
+    "cta-button",
+    "set-width-button",
+    "red-count",
+    "notification-count",
+    "fixed-width-search-button",
+    "search-button-with-key-hint",
+    "grey-button",
+    "secondary-button"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
@@ -12,6 +24,10 @@
       "description": "The name of the button on the page, for a button that shows only a value, such as the button of a sort menu. A field-label with the same \"for\" must stand with it: a screen reader says the label and then the button's words."
     },
     "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." },
+    "cover?": {
+      "type": "boolean",
+      "description": "Lets a press anywhere on the card it sits in press it, as a link's cover does, such as a row of a list of chats with an avatar, two lines and a time. It also makes an avatar or a picture a button: put both in a card, the button after the picture in a row, not under it with overlap. The card's other controls are still pressed on their own. Draw it with emphasis text."
+    },
     "density?": "scale:density",
     "emphasis?": "scale:emphasis",
     "size?": "scale:size",
@@ -67,7 +83,7 @@
     },
     "disabled?": {
       "type": "boolean",
-      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself."
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason. Not for a save under way: while the action a press runs is running, the button waits by itself. For a pager's arrows on the first and last page, use the pagination recipe with keepends, which needs no reason."
     },
     "dashed?": {
       "type": "boolean",
@@ -79,12 +95,13 @@
     },
     "badgecount?": {
       "type": "number",
-      "description": "A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as \"Columns, 2 hidden\". With 0 nothing is shown."
+      "description": "A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as \"Columns, 2 hidden\". With 0 nothing is shown. It looks as a badge does; badgetone gives the count alone a step of the washes, such as danger for a red count, so a status badge keeps the brand's look."
     },
+    "badgetone?": "scale:wash",
     "tap?": "scale:tap",
     "expands?": {
       "type": "boolean",
-      "description": "Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open."
+      "description": "Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step."
     },
     "arrow?": {
       "enum": ["show", "none"],
@@ -111,6 +128,7 @@
   },
   "together": [
     { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
+    { "if": "badgetone", "needs": "badgecount", "why": "It colours a count, so there must be one." },
     { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },
     { "if": "badgecount", "refuses": "iconframe", "why": "A button drawn as its icon alone has no room for a count." },
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },

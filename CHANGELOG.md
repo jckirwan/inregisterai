@@ -4,6 +4,208 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.16.0 - 2026-12-25
+
+### Added
+
+- `drawer` and `dialog` take `titleunseen`, and `heading` takes `unseen`: a title read by a screen reader and not drawn (#375).
+- Fixed: a `link` in a side navigation keeps its own `size` and `tap` when set, in place of the row's size and height (#375).
+- `text-field`, `text-area`, `number-field`, `date-field`, `time-field` and `select` take `look`: `outlined`, `filled` or `underlined`, with the optional setting `--field-filled-surface`. A field's floors hold on each look a page draws (#375).
+- `--reason-place: beside` also puts the reason of a disabled `checkbox`, `radio`, `switch` or typed field beside it, where the line has room. A brand that already says `beside` sees those move (#375).
+- `checkbox`, `radio` and `switch` take `tone` for the filled part, held at 3 to 1 on what it can stand on: the page and its surfaces, pale washes, a footer bar, a table's head and rows, a card or box under a pointer, a picked card and a data fill (IR505). In a dark area it takes the area's words (#375).
+- `outside-link` takes `newwindowmark: none`, to open a new window with no drawn symbol. The words still say so to a screen reader ([0112](docs/decisions/0112-an-outside-link-may-leave-out-the-new-window-mark.md)) (#375).
+- A panel filled with a gradient: `--wash-action-end` and `--wash-action-direction` run the action wash to a second colour. The check measures it all the way and refuses a direction or a colour it cannot draw (IR534) ([0111](docs/decisions/0111-the-action-wash-may-run-to-a-second-colour.md)) (#375).
+- The block reference lists the new settings and words of these changes (#375).
+- `find` leads to `row {narrow: stack}` for a row on a wide screen that is a stack on a phone (#375).
+- `find` and the brands guide say how a grey button, or one in any colour but the action colour, is drawn (#375).
+- `find` and the blocks guide lead to a `popover` opened by an avatar, and to the icon size of its button (#375).
+- The blocks guide says how to draw a main part inset beside a side bar, with blocks as they are, and `find` leads to it (#375).
+- Fixed: the current item of a `stack` with `look: rail` is filled and marked as in the open side bar, in place of only muted, which on an icon alone read as faded (#375).
+- The count on a `link` takes `badgetone`, a step of the wash scale (#375).
+- `date-field` and `time-field` take `paddingblock` and `size`, and the `combobox` recipe takes them too, so they stand as tall as a `text-field` (#375).
+- `find` leads to a search button of a set width with a key hint, which blocks already draw (#375).
+- A `scroll-box` takes `height: rest`, the room the others in its stack leave, such as a chat between its head and its composer. It needs a stack with height stays or screen round it; anywhere else it is as tall as `max` (#375).
+- A `scroll-box` takes `look: bare`, with no edge and no room, its focus rings drawn inside (#375).
+- `bar` takes `hug`: it is only as wide as what it holds, so a help or source link or one button stays at a corner of the screen while the page scrolls ([0113](docs/decisions/0113-a-bar-may-hold-a-corner.md), proposed, #375).
+- `button` takes `badgetone`, a step of the washes for its count alone, on a `menu` and a `popover` too, such as a red count beside status badges that keep their own look (#375).
+- IR219 for an icon in an `outside-link` picture slot says to write `icon` with `show: icon-only`, and the card and `find` say the same (#375).
+- The `row` card says a text with `truncate` in the growing item is cut on one line, with `narrow: keep` to hold the row on one line (#375).
+- Fixed: a picture in a `layer` with `fit: cover`, and no ratio or maxheight, fills the layer when something beside it is taller (#375).
+- `register` says which errors are still in the cards it accepted, when they were in the definition before the change, such as from a file changed by hand. The answer has them as `standing` (#375).
+- Fixed: a side that stays (`stack {height: "stays"}`) leaves no room for a sticky bar anywhere inside the column beside it, not only straight in it (#375).
+- Fixed: an `outside-link` drawn as a button takes the brand's `--button-height` and button padding with no `density` too, so it stands level with a `button`. A brand that sets those sees such links move (#375).
+- Fixed: in a `row {grow: first, narrow: keep}` the first item takes the room left at every width. Before, a row narrower than 24rem left that room empty (#375).
+- Fixed: a `text-area` is at least `--text-area-min` tall (96px by default), as the setting always said. Before, it was only as tall as a one-line field, so an empty one is taller now (#375).
+- Fixed: a `text-field` with something at its start or end is as tall as one without at every `density` (#375).
+- Fixed: an `outside-link` drawn as a button keeps its button look in a navigation bar and in a side navigation, where its words could be unreadable on its fill (#375).
+- `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).
+- The `shortcut` behaviour: keys such as `Mod+K` press a button, told to assistive tools. The check refuses keys without Mod, Control, Alt or Meta (IR159) (#375).
+- `active-descendant` takes `stays`, for a command menu, and raises `take` with the choice's `value` (#375).
+- The `dialog` recipe takes `stacking`, to open over an open drawer (#375).
+- Fixed: a click on a label or a picture in a `drawer` lands, such as on a radio card (#375).
+- Fixed: `filter` and `active-descendant` reach options held in an `option-group` (#375).
+- Fixed: a move made as code closes an overlay is no longer undone (#375).
+- `find` for a filled icon says which filled drawings there are and how to register another. The guide no longer calls the Material sample set filled (#375).
+- A `stack` takes its `gap` by screen, such as `"2 lg:6"`, as `row` and `columns` already did (#375).
+- `--side-item-room` says where the words start inside a link of a side navigation (`region` with `look: side`). The default is step 2 of the space scale, as before (#375).
+- `--table-head-line-width` says how thick the line under a table's heads is. The default is the tier edge width, as before (#375).
+- Fixed: an optional brand setting written in `brands/shared.css` is read by every brand that does not write its own. Before, the default silently beat it (#375).
+- The check warns (IR533) about a tone on something in a stack with `"wash": "action"` or `"scrim"`, which takes the fill's words colour instead ([0090](docs/decisions/0090-a-section-filled-with-the-action-colour.md), #375).
+- In a dark area (an inverse panel, a section filled with the action colour, a scrim) the chosen tab, the current page number and the line under a table's heads take the area's colours (#375).
+- An avatar or a flag that opens a menu is a `card` holding it and a `menu` whose button covers the card, tried by pointer and keyboard. The blocks guide has the card and `find` leads to it (#375).
+- `file-field` with `drawn: button` takes `icon`, and `iconalone` for the icon alone with the button words as its name (#375).
+- A field drawn filled, or with only a line under it, is the brand's `--field-surface` and `--field-border-width`, which `find` and the brands guide now lead to. A label inside a field with only a line under it starts where the words do, in place of at its very edge (#375).
+- How tall a `progress` bar is comes from the brand's `--meter-height`, which `find` now leads to (#375).
+- `stack`, `row`, `card`, `region` and `bar` take `padding`, `paddinginline` and `paddingblock` by screen, such as `"3 sm:4"` (#375).
+- A `select` with `value: ""` and no placeholder starts with nothing chosen and no words, and its `field-label` still names it: the card, `find` and IR218 now say so, and a label inside such a select rests (#375).
+- The `pagination` recipe has `pagination-buttons`: pages turned by buttons where a page has no address, with the current page said and drawn as the links are. The `page-window` helper gives each item its `page` number. The list's `pages` look is one rule in the stylesheet, which made it smaller (#375).
+- `checkbox`, `radio` and `switch` take `icon`: a symbol before the words of the label (#375).
+- The `listbox-select` recipe takes `field`: a `field-hint` and a `field-error` for it are read with its button, and an error marks it as not valid (#375).
+- `scroll-box` takes `follow`: it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat does (#375).
+- `table` takes `stickycolumns`, 1 or 2: the first columns stay as it scrolls sideways, with the row's tint and the column heads, and a focused control is scrolled clear of them (#375).
+- A shell is drawn once: a page may write an outlet itself, a named place the site fills with its own content or another `ir-page`, with `page.place(name)` or `pagePlace` ([0106](docs/decisions/0106-a-page-keeps-a-place-for-the-sites-own-content.md), proposed, IR187, #375).
+- A site's own atom: the docs' example imports from `@inregister/release/core`, says to call `registerOwnBlocks()`, takes a list of rows and is built against a real release by a test. An atom may set `drawsOnBrand` to be drawn again when the brand changes (#375).
+- `radio` takes `look: card`: a card to pick, with its content above the label and no dot drawn (#375).
+- `switch` and `checkbox` take `controlplace: end`: the label first and the control at the end of the line, as in a list of settings (#375).
+- The `combobox` recipe takes `empty`, shown and read out when nothing fits (#375).
+- `text-area` takes a `placeholder`, as `text-field` does (#375).
+- `columns` takes `proportions: side:rest`: a side column of the brand's `--sidebar-width` beside one that takes the rest (#375).
+- The blocks guide has worked cards for these, and says a submit button stays on while the form says what is missing (#375).
+- The atoms stylesheet's budget is 233 KiB, up from 229 (#375).
+- A data colour refused as a shape (IR505) now says what to do instead: a darker step, or for a pale label a `wash` with an edge (#375).
+- An icon in a site's own set may have faint parts: `opacity` from 0.2 to 1, with at least one part at full strength ([0109](docs/decisions/0109-an-icon-may-have-a-faint-part.md), proposed, #375).
+- Words over a picture: `wash: scrim` on a `stack` placed over a picture in a `layer`, with `--wash-scrim-color`, `--wash-scrim-strength` and `--wash-scrim-text`, held readable over a pure white and a pure black picture ([0107](docs/decisions/0107-words-over-a-picture-go-on-a-scrim.md), proposed). `find` answers "scrim", "overlay on image", "text over image" and "hero image" (#375).
+- `stack` takes `surface`, so a side bar can have a surface of its own, such as a dark one with `inverse`. An inverse panel may set its own primary and quiet button (`--inverse-button-*`, `--inverse-quiet-*`) and current item (`--inverse-nav-current-surface`) ([0110](docs/decisions/0110-a-side-bar-has-a-surface-of-its-own.md), proposed, #375).
+- `labelplace: "raised"` on `select`, `text-field` and the `listbox-select` recipe keeps a label inside the field lifted onto its border, over an empty value too (#375).
+- `find call to action button` and `find large button` lead to `button`, whose `density: roomy` draws one larger button at `--control-height-roomy` (#375).
+- `find page buttons` leads to `pagination-buttons`, and the blocks guide says how to draw them small and round with the `--pages-*` settings (#375).
+- `table` takes `headfit`: a tick box with an unseen label in a column head is no taller than the head's words. `find table density` leads to `table`, whose `padding`, `paddinginline` and `paddingblock` give one table its own room (#375).
+- `stack` takes `washwords`: what is inside a washed stack takes the wash's words colour, such as `--wash-warning-text`, as it does under the action wash (#375).
+- A link in a side navigation keeps its own `tone`, and `--inverse-muted` says what muted words are on the inverse surface, such as the quiet links of a dark side bar. Unset, they are the words' colour, as before (#375).
+- The current item of a side navigation takes `--nav-current-surface`, `--nav-current-text` and `--nav-current-mark` (#375).
+- `stack` takes `height: stays`: a side bar as tall as the screen that stays as the page scrolls and scrolls its own list (#375).
+- `bar` takes `edge: none` and `surface` (#375).
+- `button` takes `cover`, so a whole row of a list can be pressed. `card` with a covering link or button is that row (#375).
+- `icon` takes `wash` with `framed`: a symbol in a round filled with a brand colour (#375).
+- `spacer` `size` may change by screen, such as `"8 lg:0"` (#375).
+- `file-field` takes `drawn: button`, with the words in `button` and an `emphasis`: a button that opens the file chooser, the chosen file's name after it (#375).
+- `stack` takes `round`. A stack with `wash`, `round` and `padding`, in a row, is a chat bubble as wide as its words (#375).
+- `row` takes `grow: ends`: the first and last items share the room, as two dividers round "or continue with" (#375).
+- `slider` and `disclosure` take `disabled` with a `reason`, and `text-field` takes `readonly` (#375).
+- `text-field` takes `autocomplete: one-time-code`. Separate boxes for a code are proposed in [0104](docs/decisions/0104-a-one-time-code-in-separate-boxes.md), not built (#375).
+- The blocks guide says a block writes what it is handed as text, and what to watch for round a chart library (#375).
+- `find` leads to `stack` for a chat bubble, to `row` for a divider with words, and to `rich-text` for a link among words (#375).
+
+- Rules on a field: `text-field` takes `minlength`, `maxlength` and `digits`, and the words `invalid` for what a person is told ([0105](docs/decisions/0105-rules-on-a-field-are-settings-the-browser-checks.md), proposed, [guide](docs/using-in-a-site.md#rules-on-a-field), #375).
+- A picture from content or a call's answer may be a path on this site, such as `/assets/product-1.webp`, with no host listed. IR832 is retired ([0101](docs/decisions/0101-small-display-parts.md), proposed, #375).
+- A bind or a word inside a written-out setting, such as a picture built field by field, is refused (IR105) with how to hand it on whole. It used to be accepted by an open shape and draw nothing (#375).
+- Picking a radio in a `menu` closes it, as any choice does. `keepopen: true` keeps it open; a checkbox always does (#375).
+- `columns` in a `bar` takes the line, so buttons in a row inside it are no longer drawn with no width (#375).
+- A side column (`look: side` or `rail`) beside wide content in a row keeps its width (#375).
+- `layer` takes `stretch: true`: what is in its top or bottom slot takes the whole width, as a caption bar does (#375).
+- `text` takes `keeplines: true` with `clamp`: it keeps room for that many lines, so cards in a row line up (#375).
+- The padding of a `bar` may change by screen, such as `"2 lg:4"` (#375).
+- Short dates and times: a `date` kind of formatter, and the formatters `date` ("25 Dec 2026"), `day-month` ("Dec 25") and `time` ("3:40 PM"). "2 hours ago" is `relative-time`, as before (#375).
+- `inline-code` takes a `weight`, `divider` takes `line: dashed`, and the helper `page-range` gives the first and last record of a page, for a line such as "11-20 of 95" (#375).
+- The brand setting `--tip-width-max` sets how wide a tooltip's note grows before it wraps. It falls back to `--overlay-width-max`, as before (#375).
+- `row` takes `overlap`, a space step: small pictures partly over each other on one line ([0101](docs/decisions/0101-small-display-parts.md), proposed, #375).
+- `find` leads to `layer` for a badge on a picture and to `image` for a swatch, a flag or a logo in its own colours (#375).
+- `switch` takes `labelunseen`: the label is read out and not drawn, as for a switch in a row of a table (#375).
+- The brand setting `--required-mark` marks the label of a required field with an asterisk (`asterisk` or `asterisk-danger`, IR532). A screen reader does not read it. `field-label` takes `required` (#375).
+- `select` and the `listbox-select` recipe take `labelplace: inside`, as `text-field` does: the label rests in the box and is raised once there is a choice. `stack` has the looks `label-resting` and `label-raised` (#375).
+- `text-field` has `start` and `end` slots, inside its box: a search icon, a unit, or a button such as one that shows a password (#375).
+- The `page-window` helper and `pagination-pages` take `run`, 4 or 5: how many pages an end shows. With 4 the first pages are 1 2 3 4, a gap and the last (#375).
+- `register` adds a brand: a new name in `brands`, sent with every setting the default brand sets. It is listed in `inregister.json`. The door adds up to 64 brands (#375).
+- Optional brand settings give one part a look of its own, each falling back to what drew it before: `--table-head-padding-block`, `--tab-selected-surface`, `--radius-button`, `--table-head-surface`, `--card-line` and `--card-hover-surface` ([guide](docs/brands.md#one-part-with-a-look-of-its-own), #375).
+- The `wash` scale has `success` and `warning`, for a tinted status label (`--wash-success`, `--wash-warning`, each with `-text`, #375).
+- `serve` takes `--files <folder>`, so fonts and pictures are written where the site serves them (#375).
+- The release exports `defineBlocks()`, which defines every loaded block as an element (#375).
+- The MCP prompt `migrate-screen`: the steps to move one file of a migrated site into the definition ([0099](docs/decisions/0099-migration-connects-the-brand-first.md), proposed, #375). `migrate-finding` is as it was.
+- The `dialog` recipe says how to open it from a button.
+- `followBrand(url, { onBrand })` follows a registry's brand and nothing else ([guide](docs/using-in-a-site.md#following-only-the-brand), #375).
+- `register` takes `recipes` by name, each optionally under another name, at most 100 a change (#375).
+- The brand connection: `migrate` has a site's own design settings come from the brand, so its old screens follow it ([0099](docs/decisions/0099-migration-connects-the-brand-first.md), proposed, #375).
+- The release has an entry `@inregister/release/mui`, which lays the brand's changes over a site's own MUI theme (#375).
+- The check refuses a `--site-*-hsl` setting that is not three HSL parts (IR531, #375).
+- `migrate --registry <address>` has the site follow that registry's brand (#375).
+- The check refuses a call with no `returns` (IR674), and warns when `contract/backend.json` says `"returns": {}` for an operation a call uses (IR675).
+- `stack` takes `height: screen`: it is at least as tall as the screen, for a column on a plain page or each of two halves side by side. A spacer that fills then centres what it holds (#375).
+- `spread` and `align` on a row, and `align` on a stack, text and heading, may differ by screen size: `"center lg:start"` ([0102](docs/decisions/0102-places-and-room-that-differ-by-width-and-side.md), proposed).
+- `card`, `stack`, `row` and `region` take `paddingstart` and `paddingend`, a space step for the room above only or below only.
+- `find col-span` leads to `columns`: `proportions: "2:1"` with `split` is a wide part beside a narrow one.
+- A row in the item that takes the room left in a row, or in a container, keeps following its own width.
+- A node may say `screens`, such as `lg` or `max-lg`, and is shown at those widths only. At others it is out of reach of the keyboard and screen readers too ([0100](docs/decisions/0100-a-node-may-be-shown-at-some-screen-widths.md), proposed, #375). The check refuses anything else (IR185).
+- The brand setting `--table-cell-padding-block`: the room above and below a table's cells, so the head keeps the brand's `--table-head-padding-block`. A table given only `paddinginline` keeps that head room too (#375).
+- The brand setting `--icon-frame-size`: how large the frame of a framed `icon` is, 3rem until a brand says (#375).
+- `link` takes `iconalone` for the icon alone with its words as its name, and `badgecount` with `badgelabel` for a count at its end, as `button` has (#375).
+- `link` takes `currenticon`: the icon it draws while it is the current one, such as the filled form of its symbol (#375).
+- `columns` `proportions` takes the splits of a twelve column grid (`3:9` to `9:3`) and of seven (`3:4`, `4:3`). The seven of twelve are true spans, which hold the gaps inside them at any gap; `2:1` and the others share the room less the one gap, as before (#375).
+- `disclosure` takes `icon`, drawn before its words. Which way its arrow points, closed and open, is the brand's `--disclosure-arrow-turn` and `--disclosure-arrow-open-turn`, such as `-90deg` and `0deg` for right and then down (#375).
+- A stack with the `side` or `rail` look takes `edge: none`, for no line down its end (#375).
+- `link` takes `badgeplace: words`, to set its `badgecount` right after the words instead of at the end of the line (#375).
+- `--nav-current-weight`: the weight of the current item of a side navigation, semibold unless a brand says otherwise (#375).
+- The definition format guide says how two parts change order by screen: each order written once, with `screens`. There is no order setting, since what is read would come apart from what is seen (WCAG 1.3.2, 2.4.3) (#375).
+
+### Changed
+
+- The `form` atom says it checks its fields before it sends, and `find` answers "form validation" with it. The blocks guide shows one Save button in place of two swapped by `when` (#375).
+- The check refuses two fields of one page or composition with the same `field`, when both are always drawn (IR186, #375). The page had two controls with one id, so a label or a radio reached the wrong one.
+- IR105 on a composition says when the setting belongs to one of its parts, and how to write it (`trigger.icon`, or `reach` in the long form). IR401 to IR403 say a part's look is set on the use, so no copy is needed. The `menu` and `popover` recipes say so too (#375).
+- **`returns` is required on every call** in `contract/calls.json` (IR674). A call without it was accepted, and then failed in the browser. Write `"returns": {}` where the shape is not known.
+- The `avatar` and `button` cards and the blocks guide say how a picture is a button, and `find avatar-button` leads there (#375).
+- A stack with `"look": "rail"` is only as wide as what it holds while every link in it has `iconalone`, as a narrow bar of icons is. Before, only a hidden part narrowed it. A rail with words in a link, or with no link, is the sidebar width as before (#375).
+- `find` leads a search button of a set width to `button`: one that opens a box, given `maxwidth`, is that wide, and the brand sets each step, such as `--max-width-regular: 16rem` for 256px. Nothing new was needed (#375).
+
+### Fixed
+
+- A label resting on a field's edge paints only behind its words below the edge, in the field's own surface, so a card of another colour shows above it (`text-field`, `select`, `label-raised`, #375).
+- A see-through button fill is measured only in a dark area that a button of its emphasis can be inside, by any slot or composition (IR528). A button placed there later is refused then (#375).
+- An icon set with an icon that cannot be read is refused by that icon's name and its fault (IR809), and by nothing that calls the set unregistered (#375).
+- A command's report read through a pipe is whole, its last line included, whatever its length: the release's `cli.mjs`, `@inregisterai/scan` and `@inregisterai/migrate` (#375).
+- A followed brand shows on a page however its brand stylesheet is loaded: linked, imported or bundled, with its settings in the `inregister` layer or in none. A custom property the site's own CSS sets over the stylesheet stays the site's ([guide](docs/using-in-a-site.md#following-only-the-brand), #375).
+- A list or object handed to a site's own atom stays one, set before or after the element is defined, and is cleared when the page's value goes, such as at sign-out (#375).
+- `web/registered.ts` and the runtime import on a server with no DOM (#375).
+- `serve --out` writes what `generate` does: when it starts, and after files change by hand (#375).
+- A card's setting may be called `items`, `enum`, `required` or `properties` (#375).
+- `generate` names the classes of a site's own atom that the release has no rule for (#375).
+- The door's refusal of a coded atom says the steps that work, and the second-copy message names a stale build cache (#375).
+- A link keeps `aria-current` right when the address moves without it being drawn again, as in a shell drawn once (#375).
+- A button in a `row` with `look: segments` is drawn, joined like a toggle button, where it was hidden (#375).
+- IR179 no longer warns about two spacers that are never shown at the same width (#375).
+- The refusal for closing a parent's drawer from a child composition (IR304) says to raise an event and close it where the child is placed, and `find` and the docs say the same (#375).
+- A link inside a drawer or a dialog goes where it says. Closing the drawer no longer steps back over the link's move, a link closes the drawer or menu it is in, and Back then returns one page (#375).
+- A part shown by `when` or `each` that goes while it holds focus no longer stops the page with a `removeChild` error, and the rest of the press runs. Focus moves to what comes next, or else what came before, not to the top of the page (#375).
+- An alert, and an icon or card with a tone, draws success and warning in `--color-success` and `--color-warning`, where it drew the action and ink colours. An icon and an avatar keep their size in a narrow row, where they were squeezed (#375).
+- IR114 says to use `outside-link` for an address the site serves with no page in the definition, and `find` leads there (#375).
+- An action never stops in silence. A failed, refused or unknown one is said on the console, and an `invalid` outcome names the `field`. A value the action's `args` give, such as an empty string, is sent even when a field of that name on the page is empty (#375).
+- `web/jsx.d.ts` no longer hides a site's own elements on the types of React 17 and 18 before 18.2.7, where `component="div"` on another library failed the type check (#375).
+- The check keeps the shape of the rows through `grid-rows` with `"part": "rows"`, and reads `keys` as words (#375).
+- The generated `contract/client.ts` compiles for a site whose `lib` is ES2020 (#375).
+- The MCP prompt `migrate-screen` no longer needs `parts`: the work list holds them (#375).
+- A refused icon name is answered with real names by what it meant, and `find` over MCP lists icon names for a word such as `trash` or `more` (#375).
+- The check refuses a field that a slice, an action or a call does not have, and names the right one, such as `initial` for `start` (IR676). Before, it was dropped without a word (#375).
+- The generated `contract/client.ts` trips fewer style rules of a site's linter (#375).
+- A search over MCP is at most 500 characters, and a very long search or icon name costs little (#375).
+- A shape with a field called `type` beside other fields is read as fields, so a helper that takes `type` is no longer said to take nothing (#375).
+- A migration draft writes `"returns": {}` on each call, so the client no longer throws on the first answer.
+- A table gives a button and the panel it places beside it one cell, so a menu in a row no longer moves the cells that follow. A window over the page is no cell either; a table that had a header for such an empty column should drop it (#375).
+- A window opened from an item of a menu gives focus back to the menu's button when it closes, or to the nearest thing still there, and no longer leaves it on the page (WCAG 2.4.3, #375).
+- A text field with its label inside raises the label when the page gives it a value, on the first draw and on a server too, and no longer draws the label over the words (#375).
+- The refusal of an icon name from data (IR806) says what to do instead, and the definition format shows it under "An icon picked by data" (#375).
+- `find` and `get` say a text field raises change only on leaving it or on Enter, and that filtering as a person types needs `live-value`. `find` gives the text field for a search box (#375).
+- A link that covers its card and nudges (`cover` with `cardhover: nudge`) no longer shrinks its cover to itself on hover, so the whole card can still be pressed (#375).
+- A `spacer` that fills, placed straight in the list of a page with the full frame, takes the room left of the screen's height. Two share it, so what is between them sits in the middle (#375).
+- A `row` in a card that sits in a row or a centred stack no longer wraps its words one letter at a time. `fit` is not needed for that (#375).
+- A `stack` with `look: side` and `height: stays` is the height of the window; the side look's own height won (#375).
+- A `bar` in the column beside a `stack` with `height: stays` no longer pushes that stack down by the bar's height (#375).
+- A `stack` with `look: side` or `rail` is the brand's sidebar width when a column inside a `row` holds it; it was as narrow as its words (#375).
+- An `avatar` is as tall as its picture; a line's room under it made a 40px picture about 47px tall (#375).
+- A `stack` with `height: screen` that holds a `spacer` is hidden at the widths its `screens` leave out (#375).
+- A `list`'s own `gap` holds in a side navigation (`region` with `look: side`); it was always 0 (#375).
+- A `card` in a `bar` that holds a `row` is as wide as what it holds; it shrank to its padding (#375).
+- Faster: the rows a long table brings back are made with less work (#362, #375).
+- A setting changed after the first draw draws as it would from the start, now tried for every atom and every choice, yes or no and scale setting. `columns` no longer keeps a style of its `proportions` once they are taken off (#375).
+
 ## 0.15.0 - 2026-12-25
 
 ### Added

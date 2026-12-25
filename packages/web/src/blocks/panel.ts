@@ -58,17 +58,50 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
   '--button-text': 'var(--inverse-panel)',
   '--button-border-color': 'var(--ir-page-surface)',
   '--field-surface': 'var(--inverse-panel)',
+  '--field-filled-surface': 'var(--inverse-panel)',
   '--field-line': 'var(--ir-page-surface)',
   '--pick-surface': 'var(--inverse-panel)',
   '--pick-line': 'var(--ir-page-surface)',
   '--badge-surface': 'var(--inverse-panel)',
   '--badge-text': 'var(--ir-page-surface)',
   '--badge-border-color': 'var(--ir-page-surface)',
+  // The chosen tab and the current page number take their words' and edge's colour from the page, where the brand is set. In a
+  // dark area each follows the area, and gives up a fill the brand held against the page's words only.
+  '--tab-selected-text': 'var(--ir-page-surface)',
+  '--tab-selected-surface': 'initial',
+  '--pages-current-edge': 'var(--ir-page-surface)',
+  '--pages-current-surface': 'initial',
+  '--table-head-line': 'var(--ir-page-surface)',
   // A brand's line colour is held on the page's surfaces only, so in a dark area the line follows the words.
   '--link-line-colour': 'currentColor',
   '--ir-area-ring': 'var(--rule-width) solid var(--ir-page-surface)',
   '--ir-area-words': 'var(--ir-page-surface)',
+  // A card's colour round this area is not behind what is in it.
+  '--ir-under': 'initial',
 };
+
+/**
+ * What an inverse panel alone points at, over `INVERSE_SWAPS`: its primary and quiet buttons and its current navigation item,
+ * each a brand setting of its own (0110). A brand that sets none draws them as before. A section filled with the action wash
+ * takes none of these.
+ */
+const INVERSE_OWN: Readonly<Record<string, string>> = {
+  '--button-surface': 'var(--inverse-button-surface, var(--ir-page-surface))',
+  '--button-border-color': 'var(--inverse-button-surface, var(--ir-page-surface))',
+  '--button-text': 'var(--inverse-button-text, var(--inverse-panel))',
+  '--button-quiet-surface': 'var(--inverse-quiet-surface)',
+  '--button-quiet-text': 'var(--inverse-quiet-text)',
+  '--button-quiet-hover-surface': 'var(--inverse-quiet-hover-surface)',
+  '--button-quiet-hover-text': 'var(--inverse-quiet-hover-text)',
+  '--button-quiet-press-surface': 'var(--inverse-quiet-hover-surface)',
+  '--button-quiet-press-text': 'var(--inverse-quiet-hover-text)',
+  '--nav-current-surface': 'var(--inverse-nav-current-surface)',
+  '--nav-current-text': 'initial',
+  '--nav-current-mark': 'initial',
+  '--color-muted': 'var(--inverse-muted, var(--ir-page-surface))',
+};
+
+const INVERSE_ALL: Readonly<Record<string, string>> = { ...INVERSE_SWAPS, ...INVERSE_OWN };
 
 /**
  * Draws `panel` on a step of the surface scale and gives back the class for its fill. `fallback` is the class the block always
@@ -77,10 +110,11 @@ export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
  */
 export function paintSurface(holder: HTMLElement, panel: HTMLElement, step: string, fallback: string): string {
   for (const name of Object.keys(INVERSE_KEPT)) holder.style.removeProperty(name);
-  for (const name of Object.keys(INVERSE_SWAPS)) panel.style.removeProperty(name);
+  for (const name of Object.keys(INVERSE_ALL)) panel.style.removeProperty(name);
   if (step === '') return fallback;
   if (step !== 'inverse') return `ir-surface-${step}`;
-  for (const [name, value] of Object.entries(INVERSE_KEPT)) holder.style.setProperty(name, value);
-  for (const [name, value] of Object.entries(INVERSE_SWAPS)) panel.style.setProperty(name, value);
+  // A block that is its own panel cannot keep the page's surface on itself, so it reads the one the brand stylesheet kept.
+  for (const [name, value] of Object.entries(INVERSE_KEPT)) holder.style.setProperty(name, holder === panel ? 'var(--ir-kept-surface)' : value);
+  for (const [name, value] of Object.entries(INVERSE_ALL)) panel.style.setProperty(name, value);
   return 'ir:bg-ir-surface';
 }

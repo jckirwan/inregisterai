@@ -27,26 +27,32 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // An allowance with no reason allows nothing (0082).
   'small-words-with-no-reason.json': ['IR512', 'IR527'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(58).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
+  'brand-value-with-css.json': [...Array(62).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too. Brand A
   // has a page backdrop, so the two pale edges fail again where its glows meet.
   'button-hover-unreadable.json': Array(6).fill('IR505'),
   'wash-action-unreadable.json': ['IR505'],
+  'toned-tick-lost-on-a-card.json': ['IR505', 'IR505'],
+  'wash-gradient-end-unreadable.json': ['IR505'],
   // Each floor that sits on the page is measured again where the glows meet: here the edge of a disabled control and accent words.
   'backdrop-too-strong.json': ['IR505', 'IR505'],
+  'scrim-too-weak.json': ['IR505'],
   'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(62).fill('IR509'),
+  'see-through-page-colour.json': Array(66).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
+  'backend-says-nothing.json': ['IR675'],
+  'call-with-no-returns.json': ['IR674'],
   'wrong-level.json': ['IR103'],
   // Three levels since 0066: an old level name is read as a block, with a warning; a block may not hold itself.
   'old-level-name.json': ['IR177'],
   'block-holds-itself.json': ['IR178'],
   'children-not-said.json': ['IR134'],
+  'place-marked-twice.json': ['IR187'],
   // An atom does not say which element it makes once and keeps (0053).
   'atom-names-no-control.json': ['IR714'],
   'misspelled-manifest-key.json': ['IR135'],
@@ -106,6 +112,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'state-name-in-two-owners.json': ['IR614', 'IR625'],
   'page-activates-unknown-name.json': ['IR615'],
   'owner-makes-itself-eager.json': ['IR616'],
+  'slice-says-start.json': ['IR676'],
   'tiers-names-no-owner.json': ['IR617'],
   'action-sets-other-owners-state.json': ['IR620'],
   'address-field-not-in-the-shape.json': ['IR658'],
@@ -201,7 +208,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'pressed-tone-over-a-fill.json': ['IR136'],
   'toggle-hover-unreadable.json': ['IR505'],
   'button-named-by-no-label.json': ['IR118'],
+  'two-fields-with-one-field.json': ['IR186'],
   'reason-place-typo.json': ['IR529'],
+  'required-mark-typo.json': ['IR532'],
+  'site-hsl-as-hex.json': ['IR531'],
   'resting-toggle-fill-unreadable.json': ['IR505', 'IR505'],
   // The dark fill is under the toned button on the atoms page, and the recipe whose button takes a tone from a value (#350).
   'toned-button-on-a-dark-fill.json': ['IR528', 'IR528'],
@@ -217,7 +227,6 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'opens-on-a-block-that-is-no-link.json': ['IR139'],
   // A tag with no edge and no fill, and an icon tone on a filled button (0048).
   'tag-with-no-edge-or-fill.json': ['IR136', 'IR136'],
-  'picture-from-data-no-hosts.json': ['IR832'],
   // A rich text link opens a new window and no words say so (#352).
   'new-window-link-in-rich-text.json': ['IR224'],
   'disabled-without-reason.json': ['IR215'],
@@ -233,7 +242,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A brand made for one part: a near copy of brand a, put round a badge with brand-section (0059).
   'brand-per-part.json': ['IR240'],
   'brand-per-part-by-value.json': ['IR241'],
-  'tap-step-not-set.json': ['IR501', 'IR501'],
+  'shadow-step-not-set.json': ['IR501', 'IR501'],
   'tap-step-not-on-scale.json': ['IR105'],
   // One use sets both density and tap, which both set the least height of the control (0038).
   'tap-and-density-on-one-use.json': ['IR136'],
@@ -269,6 +278,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A typo in a hold-page setting would hold the page without anyone choosing it (#280).
   'hold-page-unknown-word.json': ['IR525'],
   'print-not-a-choice.json': ['IR140', 'IR140'],
+  'screens-not-a-size.json': ['IR185'],
+  'place-not-on-the-list.json': ['IR105'],
   // Several parts on one page (0051): a part boundary inside a form, and a hint pointing at its field across the part's edge.
   'part-splits-a-form.json': ['IR141', 'IR141'],
   // Two parts of one composition carry one handle (0053).
@@ -300,6 +311,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // No handle to register by, and an open the stack owns.
   'overlay-not-on-the-stack.json': ['IR147', 'IR147'],
   'second-overlay-not-stacking.json': ['IR148'],
+  'shortcut-of-one-letter.json': ['IR159'],
   'overlay-with-no-name.json': ['IR149'],
   // Set and read, never declared.
   'local-not-declared.json': ['IR309', 'IR309'],
@@ -381,6 +393,8 @@ describe('the command', () => {
     expect(stdout).toContain('IR101  error  "welcome-page" uses a block called "primary-button", which is not in the shared list.');
     expect(stdout).toContain('where: examples/mistakes/hand-rolled-button.json: composition[0].slots.main[1]');
     expect(stdout).toContain('fix:   Use a block that already exists. The closest are "button" (Starts an action when pressed)');
+    // Only the first sentence of each purpose: the rest is how to use it, which find shows.
+    expect(stdout).not.toContain('A search button with a key hint');
     expect(stdout.trim().endsWith('Check failed: 1 error, 0 warnings. The definition is refused until the errors are fixed.')).toBe(true);
   });
 

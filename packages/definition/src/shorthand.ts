@@ -56,6 +56,8 @@ const TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array'] as c
 type TypeName = (typeof TYPES)[number];
 /** A bare key with one of these names marks an object as a long-form shape. */
 const STRUCTURAL = ['type', 'enum', 'properties', 'items', 'required'] as const;
+/** Every key a long-form shape may have. An object with any other key names fields, one of which may be called `type`. */
+const SCHEMA_KEYS: ReadonlySet<string> = new Set([...STRUCTURAL, 'values', 'description', 'format', 'scale', 'extra', 'responsive']);
 /** The end of a scale's short form for a setting that may change at each screen size: `scale:space per screen`. */
 const PER_SCREEN = ' per screen';
 /** In a short shape, the key that stands for every other field name: `{ "[key]": "number" }` is a map from names to numbers. */
@@ -65,7 +67,7 @@ const REACH = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 /** A value shown by a named formatter (0067): `@order.total as money`. */
 const SHOWN_AS = /^@(\S+) as (\S+)$/;
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'part', 'handle', 'behaviours', 'children'] as const;
+const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'screens', 'part', 'handle', 'behaviours', 'children'] as const;
 
 const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTypeName = (value: string): value is TypeName => (TYPES as readonly string[]).includes(value);
@@ -170,7 +172,7 @@ export function shortenValue(value: Json): Json {
 /** True for a shape written the long way: an empty object (anything), or one with a bare structural key. */
 function isLongShape(value: JsonObject): boolean {
   const keys = Object.keys(value);
-  return keys.length === 0 || keys.some(isStructural);
+  return keys.length === 0 || (keys.some(isStructural) && keys.every(key => SCHEMA_KEYS.has(key)));
 }
 
 function enumValue(token: string): string | number | boolean {
@@ -198,7 +200,11 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
       if (/^[a-z][a-z0-9-]*$/.test(name)) return { scale: name, ...(extra.length === 0 ? {} : { extra: extra.map(enumValue) }), ...(responsive ? { responsive: true } : {}) };
     }
     if (type === 'string' && format !== undefined && format !== '' && more.length === 0 && !shape.includes(' ')) return { type: 'string', format } as Schema;
-    if (shape.includes(' | ')) return { enum: shape.split(' | ').map(enumValue) };
+    // "start | center per screen" takes one of them, or one that changes at each screen size, such as "center lg:start" (0102).
+    if (shape.includes(' | ')) {
+      const responsive = shape.endsWith(PER_SCREEN);
+      return { enum: (responsive ? shape.slice(0, -PER_SCREEN.length) : shape).split(' | ').map(enumValue), ...(responsive ? { responsive: true } : {}) };
+    }
     problems.push(`${where}: "${shape}" is not a shape. Use string, number, integer, boolean, object, array, a named shape (${Object.keys(NAMED_SHAPES).join(', ')}), or a list of values such as "small | large"`);
     return {};
   }
@@ -243,6 +249,7 @@ function shortSchema(schema: Schema): Json {
   if (keys === 'type' && schema.type !== undefined) return schema.type;
   if (keys === 'format,type' && schema.type === 'string') return `string:${schema.format}`;
   if (keys === 'enum' && schema.enum !== undefined && schema.enum.length > 1) return schema.enum.map(String).join(' | ');
+  if (keys === 'enum,responsive' && schema.responsive === true && schema.enum !== undefined && schema.enum.length > 1) return `${schema.enum.map(String).join(' | ')}${PER_SCREEN}`;
   if (keys === 'items,type' && schema.type === 'array' && schema.items !== undefined) return [shortenSchema(schema.items)];
   if (keys === 'type,values' && schema.type === 'object' && schema.values !== undefined) return { [MAP_KEY]: shortenSchema(schema.values) };
   if ((keys === 'properties,required,type' || keys === 'properties,required,type,values') && schema.type === 'object' && schema.properties !== undefined) {
@@ -390,7 +397,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, OnSteps> = {};
   const reach: Record<string, Record<string, Json>> = {};
-  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
+  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; screens?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
       const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
@@ -414,6 +421,8 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     else if (key === 'container') rest.container = value;
     // Kept as written: the check says when it is not show, hide or only (IR140), with a fix, as for any other setting.
     else if (key === 'print') rest.print = value;
+    // Kept as written: the check says when it is not a screen size (IR185).
+    else if (key === 'screens') rest.screens = value;
     // Kept as written: the check says when it is not true, or sits where a part may not (IR141).
     else if (key === 'part') rest.part = value;
     // Kept as written: the check says when it is not a name, or is used twice in one composition (IR143).
@@ -518,6 +527,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.stagger !== undefined) body['stagger'] = node.stagger;
   if (node.leave !== undefined) body['leave'] = node.leave;
   if (node.print !== undefined) body['print'] = node.print;
+  if (node.screens !== undefined) body['screens'] = node.screens;
   if (node.part !== undefined) body['part'] = node.part;
   if (node.handle !== undefined) body['handle'] = node.handle;
   for (const [handle, settings] of Object.entries(node.reach ?? {})) {
@@ -560,11 +570,20 @@ export function shortenNode(node: CompositionNode, cards: CardIndex): Json {
 /** A card as it sits in a file: any of its shapes and placed blocks may be short. */
 export type WrittenCard = JsonObject;
 
+/**
+ * A card's `props` name its settings, so a setting called `items`, `enum`, `required` or `properties` is a setting. Only
+ * the long form, which says `type` or holds its `properties` as an object, is left as it is.
+ */
+function settingsByName(props: Json): Json {
+  if (!isObject(props) || 'type' in props || isObject(props['properties'])) return props;
+  return Object.fromEntries(Object.entries(props).map(([key, shape]) => [isStructural(key) ? `${key}!` : key, shape]));
+}
+
 /** The first pass over a card: its shapes. Other cards are not needed for this. */
 export function expandCardShapes(card: WrittenCard, problems: string[] = []): WrittenCard {
   const at = String(card['name'] ?? 'a card');
   const result: WrittenCard = { ...card };
-  if ('props' in card) result['props'] = expandSchema(card['props'], problems, `${at}: props`);
+  if ('props' in card) result['props'] = expandSchema(settingsByName(card['props']), problems, `${at}: props`);
   if (isObject(card['events'])) {
     result['events'] = Object.fromEntries(Object.entries(card['events']).map(([event, shape]) => [event, expandSchema(shape, problems, `${at}: events.${event}`)]));
   }

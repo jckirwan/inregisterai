@@ -26,28 +26,29 @@ const LOOKS = ['none', 'bar', 'side'] as const;
 const BAR = [
   'ir:order-last ir:basis-full! ir:@2xl:order-none ir:@2xl:basis-auto! ir:@2xl:grow',
   PILL_LINKS,
-  "ir:@max-2xl:[&_ir-row]:flex-col ir:@max-2xl:[&_ir-row]:items-stretch ir:@max-2xl:[&_ir-row]:gap-y-ir-1 ir:@max-2xl:[&_ir-link]:block ir:@max-2xl:[&_a]:flex ir:@max-2xl:[&_a]:justify-start ir:@max-2xl:[&_a]:px-ir-2 ir:@max-2xl:[&_a[aria-current=page]]:after:hidden ir:@max-2xl:[&_a[aria-current=page]]:bg-ir-highlight ir:@max-2xl:[&_a[aria-current=page]]:shadow-[inset_3px_0_0_var(--color-action)] ir:@max-2xl:rtl:[&_a[aria-current=page]]:shadow-[inset_-3px_0_0_var(--color-action)]",
+  "ir:@max-2xl:[&_ir-row]:flex-col ir:@max-2xl:[&_ir-row]:items-stretch ir:@max-2xl:[&_ir-row]:gap-y-ir-1 ir:@max-2xl:[&_ir-link]:block ir:@max-2xl:nav-links:flex ir:@max-2xl:nav-links:justify-start ir:@max-2xl:nav-links:px-ir-2 ir:@max-2xl:nav-links:aria-[current=page]:after:hidden ir:@max-2xl:nav-links:aria-[current=page]:ir-nav-current",
   'ir:@2xl:[&_ir-divider]:mx-ir-2 ir:@2xl:[&_ir-divider]:self-center ir:@2xl:[&_ir-divider_hr]:h-5 ir:@2xl:[&_ir-divider_hr]:w-px ir:@2xl:[&_ir-divider_hr]:border-0 ir:@2xl:[&_ir-divider_hr]:bg-ir-line ir:@max-2xl:[&_ir-divider]:my-ir-1',
 ].join(' ');
 
 /**
  * The `side` look: what a navigation down the side of a page gives what is placed in it, as the sidebar draws it. The groups
  * sit one under another. A group's heading is small and quiet, its links are full rows in a bare list, and the page being shown
- * is filled with the highlight surface, semibold, and marked down its start edge. Every value is a brand setting.
+ * is filled with the highlight surface, in the brand's --nav-current-weight (semibold unless it says), and marked down its start edge.
+ * A link with a `size` or a `tap` of its own keeps it (issue 375). Every value is a brand setting.
  */
 const SIDE = [
   // Newly shown, it fades in and slides down a little, as the brand's motion says, and not at all for a person who asked for less.
   'ir:ir-motion-reveal ir:[&>*]:flex ir:[&>*]:flex-col ir:[&>*]:gap-ir-4',
-  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:flex ir:[&_:is(h1,h2,h3,h4,h5,h6)]:min-h-(--group-label-height) ir:[&_:is(h1,h2,h3,h4,h5,h6)]:items-center ir:[&_:is(h1,h2,h3,h4,h5,h6)]:px-ir-2',
+  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:flex ir:[&_:is(h1,h2,h3,h4,h5,h6)]:min-h-(--group-label-height) ir:[&_:is(h1,h2,h3,h4,h5,h6)]:items-center ir:[&_:is(h1,h2,h3,h4,h5,h6)]:px-(--side-item-room)',
   'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:font-ir-body ir:[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-size-small ir:[&_:is(h1,h2,h3,h4,h5,h6)]:font-medium',
   'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-muted ir:[&_:is(h1,h2,h3,h4,h5,h6)]:normal-case ir:[&_:is(h1,h2,h3,h4,h5,h6)]:tracking-normal',
   'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:not-italic ir:[&_:is(h1,h2,h3,h4,h5,h6)]:[font-stretch:normal] ir:[&_:is(h1,h2,h3,h4,h5,h6)]:leading-normal',
-  'ir:[&_[role=list]]:gap-0 ir:[&_[role=list]]:ps-0 ir:[&_[role=listitem]]:list-none!',
+  'ir:[&_[role=list]:not([gap])]:gap-0 ir:[&_[role=list]]:ps-0 ir:[&_[role=listitem]]:list-none!',
+  // Beside wide content in a row, a side column keeps its width (issue 375).
+  'ir:[ir-row>&]:shrink-0',
   'ir:[&_ir-link]:block',
-  'ir:[&_a]:relative ir:[&_a]:flex ir:[&_a]:min-h-(--row-height) ir:[&_a]:w-full ir:[&_a]:items-center ir:[&_a]:rounded-ir-control ir:[&_a]:px-ir-2',
-  'ir:[&_a]:text-ir-size-small ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight',
-  'ir:[&_a[aria-current=page]]:bg-ir-highlight ir:[&_a[aria-current=page]]:font-semibold ir:[&_a[aria-current=page]]:text-ir-ink',
-  'ir:[&_a[aria-current=page]]:shadow-[inset_3px_0_0_var(--color-action)] ir:rtl:[&_a[aria-current=page]]:shadow-[inset_-3px_0_0_var(--color-action)]',
+  // A link drawn as a button (an outside-link with look button) is a button here too, not a row of the list (issue 375).
+  'ir:ir-side-links ir:[&_:not([tap],[look=button])>a]:min-h-(--row-height) ir:[&_:not([size],[look=button])>a]:text-ir-size-small ir:[&_:where(:not([tone],[look=button]))>a]:text-ir-ink',
 ].join(' ');
 
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = { none: '', bar: BAR, side: SIDE };
@@ -62,7 +63,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = { none: '
  * `side` as a navigation down the side of a page does.
  */
 export class IrRegion extends IrBlock {
-  static readonly observedAttributes = ['label', 'kind', 'anchor', 'look', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['label', 'kind', 'anchor', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'] as const;
 
   declare label: string;
   declare kind: string;
@@ -70,7 +71,7 @@ export class IrRegion extends IrBlock {
   declare look: string;
 
   protected override update(): void {
-    this.paint(`ir:block ir:min-w-0 ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[this.choice('look', LOOKS, 'none')]}`);
+    this.paint(`ir:block ir:min-w-0 ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${LOOK_CLASSES[this.choice('look', LOOKS, 'none')]}`);
     const region = this.wrap(KIND_TAGS[this.choice('kind', KINDS, 'main')]);
     region.className = 'ir:block ir:min-w-0';
     this.pass(region, 'aria-label', this.getAttribute('label'));

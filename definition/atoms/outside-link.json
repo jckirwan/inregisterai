@@ -2,8 +2,15 @@
   "name": "outside-link",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Goes to an address on another site, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file.",
-  "aliases": ["external-link", "download-link", "link-button"],
+  "purpose": "Goes to an address on another site, or to one this site serves that has no page in the definition, such as a terms page or a sign-out route, or gets a file. It can look like a link or like a button, or be a picture: with an image in its picture slot the picture is the link, named by the picture's alt text, such as a photo that opens its full-size file. For an icon as the whole link, such as a source code mark, write icon and show icon-only, with no picture: the label still names it.",
+  "aliases": [
+    "external-link",
+    "server-route-link",
+    "download-link",
+    "link-button",
+    "iconalone",
+    "icon-only-outside-link"
+  ],
   "distinctFrom": [
     {
       "name": "link",
@@ -36,6 +43,10 @@
     "download?": {
       "type": "boolean",
       "description": "Asks the browser to save the file rather than show it. Browsers only do this for files on the same site."
+    },
+    "newwindowmark?": {
+      "enum": ["show", "none"],
+      "description": "Whether a link that opens a new window draws the brand's new window symbol after its words. A screen reader hears the newwindowlabel words either way. With none, a person who can see is not told, so say it in the words or around the link where that matters. The default is show."
     },
     "opens?": {
       "enum": ["here", "new"],
@@ -120,6 +131,7 @@
       "refuses": { "look": "button" },
       "why": "The action colour would paint over the button's own colours."
     },
+    { "if": "newwindowmark", "needs": "opens", "why": "Only a link that opens a new window has the mark." },
     {
       "if": { "opens": "new" },
       "needs": "newwindowlabel",

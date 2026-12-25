@@ -2,12 +2,13 @@
   "name": "select",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Pick one from a list.",
-  "aliases": ["dropdown", "picker"],
+  "purpose": "Pick one from a list. To start with nothing chosen and no words, give value \"\" and no placeholder.",
+  "aliases": ["dropdown", "picker", "empty-select", "blank-select", "nothing-selected"],
   "targets": { "web": "../../packages/web/src/blocks/select.ts" },
   "control": "select",
   "alsoMakes": {
-    "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those."
+    "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those.",
+    "label": "With labelplace inside, the label sits in the select's own box and lifts with what is picked, so the select makes and keeps the two together (0053). A field-label is a separate element above it."
   },
   "props": {
     "field": {
@@ -15,7 +16,10 @@
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
     },
     "name": { "type": "string", "description": "The name the value is sent under." },
-    "value?": { "type": "string", "description": "The value of the option picked to start with." },
+    "value?": {
+      "type": "string",
+      "description": "The value of the option picked to start with. With \"\", or any value no option has, and no placeholder, nothing is chosen and no words show, while the field-label still names it for a screen reader. Do not write a blank placeholder."
+    },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "density?": "scale:density",
     "disabled?": {
@@ -23,9 +27,23 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
-    "maxwidth?": "scale:maxwidth"
+    "maxwidth?": "scale:maxwidth",
+    "look?": {
+      "enum": ["outlined", "filled", "underlined"],
+      "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
+    },
+    "labelplace?": {
+      "enum": ["inside", "raised"],
+      "description": "Draws the label word in the select's own box, as a text field with labelplace inside does: it rests while the placeholder is picked and lifts onto the border once there is a choice. Raised keeps it on the border whatever is picked, so a select whose value is empty shows its label lifted, and its placeholder. It is then the select's name, so use no field-label for it. Left out, name the select with a field-label above it."
+    }
   },
   "together": [
+    { "if": "labelplace", "needs": "label", "why": "There must be words to place inside." },
+    {
+      "if": "label",
+      "needs": "labelplace",
+      "why": "A select draws its label only inside its box. Above it, use a field-label."
+    },
     {
       "if": "density",
       "refuses": "tap",
@@ -36,6 +54,11 @@
   "children": "free",
   "events": { "change": { "value": "string" } },
   "text": {
+    "label": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the select, drawn inside its box. Only with labelplace inside."
+    },
     "placeholder": {
       "shape": "plain",
       "required": false,

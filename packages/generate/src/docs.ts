@@ -54,7 +54,7 @@ export function typeText(schema: Schema | undefined, depth = 0): string {
 }
 
 const choicesText = (schema: Schema | undefined): string =>
-  schema?.enum === undefined ? '' : `${schema.enum.map(value => code(String(value))).join(', ')}${schema.responsive === true ? `, or one per screen such as ${code('"5 lg:6"')}` : ''}`;
+  schema?.enum === undefined ? '' : `${schema.enum.map(value => code(String(value))).join(', ')}${schema.responsive === true ? `, or one per screen such as ${code(schema.scale === undefined ? `"${String(schema.enum[1])} lg:${String(schema.enum[0])}"` : '"5 lg:6"')}` : ''}`;
 
 /** What an event carries, in a few words. */
 function carries(schema: Schema | undefined): string {

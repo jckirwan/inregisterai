@@ -1,7 +1,8 @@
 import { IrBlock, reflect } from './base.ts';
+import { placeByScreen } from './place.ts';
 
 const SPREADS = ['start', 'center', 'end', 'apart', 'around', 'evenly'] as const;
-const GROWS = ['none', 'first', 'second', 'third', 'last'] as const;
+const GROWS = ['none', 'first', 'second', 'third', 'last', 'ends'] as const;
 const PUSHES = ['none', 'last-end'] as const;
 const ALIGNS = ['start', 'center', 'end', 'baseline', 'stretch'] as const;
 
@@ -22,6 +23,8 @@ const GROW_CLASSES: Readonly<Record<(typeof GROWS)[number], { readonly grow: str
   second: { grow: 'ir:*:nth-2:grow', align: 'ir:items-center' },
   third: { grow: 'ir:*:nth-3:grow', align: 'ir:items-center' },
   last: { grow: 'ir:*:last:grow', align: 'ir:items-center' },
+  // The first and the last share the room, as two lines either side of a few words.
+  ends: { grow: 'ir:*:first:grow ir:*:last:grow', align: 'ir:items-center' },
 };
 
 const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
@@ -31,6 +34,10 @@ const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   baseline: 'ir:items-baseline',
   stretch: 'ir:items-stretch',
 };
+
+/** What each value means at a later screen size (0102). */
+const JUSTIFY_VALUES: Readonly<Record<(typeof SPREADS)[number], string>> = { start: 'flex-start', center: 'center', end: 'flex-end', apart: 'space-between', around: 'space-around', evenly: 'space-evenly' };
+const ITEMS_VALUES: Readonly<Record<(typeof ALIGNS)[number], string>> = { start: 'flex-start', center: 'center', end: 'flex-end', baseline: 'baseline', stretch: 'stretch' };
 
 /** Chrome reads an `align` attribute on any element as the old one of HTML, which lines up the words inside too. The row's is only for its items. */
 const WORDS_AS_THEY_ARE = 'ir:[text-align:inherit]';
@@ -67,18 +74,18 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
  * The chosen tab (`aria-selected`, set by `select-one`) is darker and heavier (the brand's `--tab-weight-selected`), so it never rests on colour.
  */
 const TAB =
-  'ir:[&_button]:normal-case ir:[&_:where(button)]:tracking-normal ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--tab-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-(--tab-padding-block) ir:[&_button]:leading-(--tab-leading,inherit) ir:[&_button]:px-[var(--ir-tab-padding,var(--tab-padding-inline))] ir:[&_button]:font-(weight:--tab-weight) ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-(weight:--tab-weight-selected) ir:[&_button[aria-selected=true]]:text-(--tab-selected-text)';
+  'ir:[&_button]:normal-case ir:[&_:where(button)]:tracking-normal ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--tab-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-(--tab-padding-block) ir:[&_button]:leading-(--tab-leading,inherit) ir:[&_button]:px-[var(--ir-tab-padding,var(--tab-padding-inline))] ir:[&_button]:font-(weight:--tab-weight) ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-(weight:--tab-weight-selected) ir:[&_button[aria-selected=true]]:text-(--tab-selected-text) ir:[&_button[aria-selected=true]]:ir-tab-chosen';
 
 /** Tabs: one row on a thin rule, the chosen one with a bar in the action colour over the rule. */
 const TABS_UNDERLINE =
   "ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
 
 /** Pills: no rule. Each tab is a rounded shape in the control radius, the chosen one filled with the highlight surface. */
-const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-ir-highlight';
+const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[--ir-tab-fill:var(--highlight-surface)]';
 
 /** Track: the tabs sit in one muted rounded track, the chosen one lifted onto the surface with the low shadow, as a segmented control is drawn. */
 const TABS_TRACK =
-  'ir:w-fit ir:rounded-ir-control ir:bg-ir-highlight ir:p-[3px] ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-ir-surface ir:[&_button[aria-selected=true]]:shadow-(--shadow-low)';
+  'ir:w-fit ir:rounded-ir-control ir:bg-ir-highlight ir:p-[3px] ir:[&_button]:rounded-ir-control ir:[--ir-tab-fill:var(--color-surface)] ir:[&_button[aria-selected=true]]:shadow-(--shadow-low)';
 
 const TAB_LOOKS: Readonly<Record<'tabs' | 'pills' | 'track', string>> = { tabs: TABS_UNDERLINE, pills: TABS_PILL, track: TABS_TRACK };
 
@@ -102,7 +109,7 @@ const OVERFLOW_CLASSES: Readonly<Record<(typeof OVERFLOWS)[number], string>> = {
  * colour. Toggle buttons, as toggle-group places them, are joined the same way, the pressed one marked as the picked one is
  * (issue 227). Anything else placed in it is not shown. Drawn by `ir-segments` in the stylesheet, from brand settings.
  */
-const SEGMENTS = 'ir:min-w-0 ir:max-w-full ir:ir-segments ir:[&>:not(ir-radio,ir-toggle-button)]:hidden!';
+const SEGMENTS = 'ir:min-w-0 ir:max-w-full ir:ir-segments ir:[&>:not(ir-radio,ir-toggle-button,ir-button)]:hidden!';
 
 const NARROWS = ['stack', 'wrap', 'keep'] as const;
 
@@ -123,7 +130,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
 
 /**
  * `ir-row`: places blocks side by side when its own box is wide enough, and stacks them when it is not.
- * Props: `spread`, `align`, `grow`, `push`, `narrow`, `gap`, `gapinline`, `gapblock`, `fit`, `look`, `padding`, `paddinginline`, `paddingblock`, `tap`, `density`, `overflow`, `numbers`, `tabpadding`, `numbergap`, `numbertone`. Slot: `items` (its children).
+ * Props: `spread`, `align`, `grow`, `push`, `narrow`, `gap`, `overlap`, `gapinline`, `gapblock`, `fit`, `look`, `padding`, `paddinginline`, `paddingblock`, `tap`, `density`, `overflow`, `numbers`, `tabpadding`, `numbergap`, `numbertone`. Slot: `items` (its children).
  *
  * `spread` says where the items sit along the row and how the room left over is shared (start, center, end, apart, around,
  * evenly). `align` says how they line up across it; left out, it follows `grow`. `spread` and a growing item fight, because
@@ -141,7 +148,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
+  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
 
   declare spread: string;
   declare align: string;
@@ -149,6 +156,7 @@ export class IrRow extends IrBlock {
   declare push: string;
   declare narrow: string;
   declare gap: string;
+  declare overlap: string;
   declare fit: string;
   declare look: string;
   declare tap: string;
@@ -183,15 +191,16 @@ export class IrRow extends IrBlock {
   protected override update(): void {
     this.#again();
     this.watchChildren(() => this.#again());
-    const spread = this.choice('spread', SPREADS, 'start');
+    const spread = placeByScreen(this, 'spread', SPREADS, { justify: JUSTIFY_VALUES });
     const grow = this.choice('grow', GROWS, 'none');
-    const align = ALIGNS.find(one => one === this.getAttribute('align'));
+    const align = placeByScreen(this, 'align', ALIGNS, { items: ITEMS_VALUES });
     // Items that grow (a field and its button) stack on a narrow row. Independent items, such as links or small buttons, share lines.
     const narrow = this.choice('narrow', NARROWS, grow === 'first' ? 'stack' : 'wrap');
     const gap = this.space(['gap']);
     // One direction apart from the other (issue 355). It beats `gap` and the row's own room.
     const each = this.space(['gapinline', 'gapblock']);
-    const growing = GROW_CLASSES[grow];
+    // A first item grows from `sm` up, since a narrow row stacks. One that stays on one line has room to give at every width.
+    const growing = grow === 'first' && narrow === 'keep' ? { ...GROW_CLASSES.first, grow: 'ir:*:first:grow' } : GROW_CLASSES[grow];
     const look = this.choice('look', LOOKS, 'none');
     if (look === 'segments') {
       this.paint(SEGMENTS);
@@ -207,8 +216,14 @@ export class IrRow extends IrBlock {
     }
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.
     const box = this.flag('fit') ? 'ir:flex-none ir:w-fit ir:max-w-full' : 'ir:@container ir:w-full ir:max-w-full';
+    // Overlapping pictures (0101): one line, no room between, each item after the first a step over the one before.
+    const overlap = this.space(['overlap']);
+    if (overlap !== '') {
+      this.paint(`${box} ir:flex ir:min-w-0 ir:flex-nowrap ir:gap-0 ir:*:shrink-0 ir:[&>*+*]:-ms-(--ir-overlap) ${overlap} ${SPREAD_CLASSES[spread.first ?? 'start']} ${spread.classes} ${align.first === undefined ? growing.align : `${ALIGN_CLASSES[align.first]} ${align.classes} ${WORDS_AS_THEY_ARE}`} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])}`);
+      return;
+    }
     this.paint(
-      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : `${ALIGN_CLASSES[align]} ${WORDS_AS_THEY_ARE}`} ${growing.grow} ${this.choice('push', PUSHES, 'none') === 'last-end' ? 'ir:*:last:ms-auto' : ''} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]} ${each}`,
+      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread.first ?? 'start']} ${spread.classes} ${align.first === undefined ? growing.align : `${ALIGN_CLASSES[align.first]} ${align.classes} ${WORDS_AS_THEY_ARE}`} ${growing.grow} ${this.choice('push', PUSHES, 'none') === 'last-end' ? 'ir:*:last:ms-auto' : ''} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${LOOK_CLASSES[look]} ${each}`,
     );
   }
 }

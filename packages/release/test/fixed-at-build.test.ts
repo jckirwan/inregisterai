@@ -15,7 +15,7 @@ const out = mkdtempSync(join(tmpdir(), 'inregister-fixed-'));
 const release = join(out, 'release');
 
 /** What the sample site may weigh, gzipped, once it is fixed at build time. Raise one on purpose, in review. */
-const BUDGET = { definition: 6 * 1024, stylesheet: 18 * 1024 };
+const BUDGET = { definition: 6 * 1024, stylesheet: 19.5 * 1024 };
 
 const run = (args: readonly string[], env: Record<string, string> = {}) =>
   Bun.spawnSync(['node', join(release, 'cli.mjs'), ...args], { cwd: out, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, INREGISTER_URL: '', ...env } });

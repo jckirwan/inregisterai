@@ -134,7 +134,10 @@ export function checkOwnRef(scope: Scope, ref: Exclude<OnRef, ActionRef>, at: st
     out.push(error('IR147', `"${card.name}" asks the overlay stack to ${verb} "${handle}", which is not an overlay.`, at, listed.length > 0 ? `${verb === 'open' ? 'Open' : 'Close'} one of ${quoteList(listed)}.` : 'Put the handle on an overlay, or on a composition whose root is one overlay.'));
     return;
   }
-  out.push(error('IR304', `"${card.name}" asks the overlay stack to ${verb} "${handle}", but it has no part with that handle.`, at, listed.length > 0 ? `${verb === 'open' ? 'Open' : 'Close'} one of ${quoteList(listed)}.` : `Put "handle": "${handle}" on the overlay it means.`));
+  const fix = listed.length > 0 ? `${verb === 'open' ? 'Open' : 'Close'} one of ${quoteList(listed)}.` : `Put "handle": "${handle}" on the overlay it means.`;
+  // The overlay may belong to whoever placed this composition: it closes it on an event this one raises.
+  const above = verb === 'close' && !isPage(card) ? ` If the composition that places "${card.name}" opened it, raise an event of "${card.name}" instead, such as "on press": { "raise": "chosen" }, and close it where "${card.name}" is placed: "on chosen": { "close": "${handle}" }. A link needs neither: it closes the overlay it is in.` : '';
+  out.push(error('IR304', `"${card.name}" asks the overlay stack to ${verb} "${handle}", but it has no part with that handle.`, at, fix + above));
 }
 
 /** The shape a bind gives, without saying anything: `bindShape` has already said what is wrong with it. */
@@ -155,7 +158,11 @@ function checkOverlays(definition: Definition, card: Card, out: Problem[]): void
       for (const [event, written] of Object.entries(node.on ?? {})) stepsOf(written).forEach((ref, index) => {
         if (inside === undefined || typeof ref !== 'object' || ref === null || !('open' in ref)) return;
         const target = overlays.get(ref.open);
-        if (target === undefined || target.overlay.props?.['stacking'] === true || isBind(target.overlay.props?.['stacking'])) return;
+        if (target === undefined) return;
+        const own = target.overlay.props?.['stacking'];
+        // A composition that hands its own `stacking` setting to its overlay is as the use sets it.
+        const stacking = target.placed !== target.overlay && isBind(own) && own.$bind.startsWith('props.') ? target.placed.props?.[own.$bind.slice('props.'.length)] : own;
+        if (stacking === true || isBind(stacking)) return;
         out.push(
           error(
             'IR148',

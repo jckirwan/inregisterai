@@ -9,6 +9,7 @@
       "props": {
         "open/defaultOpen": "the overlay stack: { open: <handle> } / { close: <handle> }, read as @open.<handle>",
         "DialogTitle": "word `title`",
+        "VisuallyHidden DialogTitle": "titleunseen: true",
         "DialogDescription": "text with tone muted in body (gap: not tied by aria-describedby)",
         "DialogContent className sm:max-w-[425px]": "width: small (24rem panel step)",
         "showCloseButton=false": "gap: the close button is always drawn",
@@ -103,5 +104,5 @@
     "visual": 54.68,
     "behaviourDiffs": 0
   },
-  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+  "notes": "To open it from a button, give the dialog a handle where it is used, in the same card as the button. A page holds no local values, so a form in the window goes in a composition that declares them under local. Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
 }

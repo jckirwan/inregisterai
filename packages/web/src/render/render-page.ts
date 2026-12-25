@@ -12,6 +12,7 @@ import { handleDepths, isBind } from './resolve.ts';
 import type { Language, Scope } from './resolve.ts';
 import type { CallStatus, Live } from './bindings.ts';
 import { arrange } from './arrange.ts';
+import { keepFocus } from './keep-focus.ts';
 import { group, letGo, pruneOverlays } from './live.ts';
 import { adoption } from './adopt.ts';
 import { overlayStack } from '../contract/overlays.ts';
@@ -232,6 +233,9 @@ interface Mounted {
   /** The page's card, and the query a server drew it for, which its `address.` reads are worked out from. */
   card: WebPageCard;
   search?: string | undefined;
+  /** True while the tree is being walked, and whether something asked for another walk meanwhile. */
+  walking?: boolean;
+  again?: boolean;
 }
 
 const mounted = new WeakMap<HTMLElement, Mounted>();
@@ -244,16 +248,42 @@ function pageScope(held: Mounted): Scope {
   return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], language: held.drawing.language, address: addressLinks(held.drawing.source, held.card, held.live.state, held.search ?? (typeof window === 'undefined' ? '' : window.location?.search ?? '')), ...(overlays === undefined ? {} : { overlays }) };
 }
 
-/** Walks the page's tree again. Each piece touches only what is now different. */
+/** How many walks one change may ask for, one after another, before the page stops asking. */
+const WALKS = 25;
+
+/**
+ * Walks the page's tree again. Each piece touches only what is now different. Taking a part off the page makes the browser
+ * fire `blur` at once, and what hears it may set a value and ask for a walk. That walk waits for this one to end: started
+ * inside it, it would take off the same part a second time.
+ */
 function refresh(target: HTMLElement, held: Mounted): void {
-  drawingWith(held.drawing.source, () => {
-    held.root.update(held.composition ?? [], pageScope(held));
-    arrange(target, held.root.nodes());
-  }, held.page);
+  if (held.walking === true) {
+    held.again = true;
+    return;
+  }
+  const refocus = keepFocus(target);
+  held.walking = true;
+  try {
+    let walks = 0;
+    do {
+      held.again = false;
+      walk(target, held);
+    } while ((held.again as boolean) && (walks += 1) < WALKS);
+  } finally {
+    held.walking = false;
+  }
   // Behaviours run once the page is in place, so each one sees its atom, its items and its parts as they are now (0053).
   settleBehaviours(held.drawing.behaving);
   markWaiting(target, held.live.status);
   pruneOverlays(held.drawing);
+  refocus();
+}
+
+function walk(target: HTMLElement, held: Mounted): void {
+  drawingWith(held.drawing.source, () => {
+    held.root.update(held.composition ?? [], pageScope(held));
+    arrange(target, held.root.nodes());
+  }, held.page);
 }
 
 /** How each drawing stops following the overlay stack, once another page is drawn in its place. */
@@ -357,9 +387,11 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     if (held !== undefined) {
       detachBehaviours(held.drawing.behaving);
       following.get(held.drawing)?.();
+      // Taking its nodes off fires `blur`, and the old page must not be walked for it.
+      mounted.delete(target);
     }
     const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
-      const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt };
+      const drawing: Drawing = { root: target, page: page.name, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt };
       follow(target, drawing);
       const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
       const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };

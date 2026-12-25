@@ -132,7 +132,7 @@ function site(files: Record<string, string>): string {
 describe('the run with the built packages', () => {
   test('says what it will add, changes nothing without a yes', () => {
     const root = site(VITE);
-    const run = migrate(root, '--release-package', tarball);
+    const run = migrate(root, '--swap', '--release-package', tarball);
     expect(run.out).toContain('with npm, to package.json');
     expect(run.out).toContain("import './inregister/mount';");
     expect(run.out).toContain('Library components that move to atoms: 1 (1 to ir-button)');
@@ -143,7 +143,7 @@ describe('the run with the built packages', () => {
 
   test('with a yes it installs, mounts, writes the brand and moves the use, and a second run changes nothing', () => {
     const root = site(VITE);
-    const run = migrate(root, '--yes', '--release-package', tarball);
+    const run = migrate(root, '--swap', '--yes', '--release-package', tarball);
     expect(run.out).toContain('1 of 1 fixes confirmed');
     expect(run.code).toBe(0);
     expect(run.out).not.toContain('more than before');
@@ -163,13 +163,30 @@ describe('the run with the built packages', () => {
 
     git(root, 'add', '-A');
     git(root, 'commit', '-qm', 'moved');
-    const again = migrate(root, '--yes', '--release-package', tarball);
+    const again = migrate(root, '--swap', '--yes', '--release-package', tarball);
     expect(again.out).toContain('Nothing to change.');
+  }, 120_000);
+
+  test('a mount made with no atom gets the whole sheet when atoms come', () => {
+    const root = site({ ...VITE, 'src/index.css': ':root {\n  --primary: #1d4ed8;\n}\n', 'src/main.tsx': `import './index.css';\n${VITE['src/main.tsx']}` });
+    expect(migrate(root, '--yes', '--release-package', tarball).code).toBe(0);
+    const slim = read(root, 'src/inregister/brands.css');
+    expect(read(root, 'src/inregister/mount.ts')).not.toContain('ir-atoms.css');
+    expect(existsSync(join(root, 'src', 'inregister', 'elements.d.ts'))).toBe(false);
+    git(root, 'add', '-A');
+    git(root, 'commit', '-qm', 'connected');
+    scan(root);
+    expect(migrate(root, '--swap', '--yes', '--release-package', tarball).code).toBe(0);
+    const whole = read(root, 'src/inregister/brands.css');
+    console.log(`brands.css: ${slim.length} bytes with no atom, ${whole.length} with`);
+    expect(whole.length).toBeGreaterThan(slim.length * 2);
+    expect(read(root, 'src/inregister/mount.ts')).toContain('ir-atoms.css');
+    expect(existsSync(join(root, 'src', 'inregister', 'elements.d.ts'))).toBe(true);
   }, 120_000);
 
   test('a site drawn on a server is given no runtime, and each use stays with the reason', () => {
     const root = site({ ...VITE, 'package.json': '{ "name": "my-shop", "private": true, "dependencies": { "next": "16.0.0", "react": "19.0.0" } }\n' });
-    const run = migrate(root, '--yes', '--release-package', tarball);
+    const run = migrate(root, '--swap', '--yes', '--release-package', tarball);
     expect(run.out).toContain('Library components that move to atoms: 0');
     expect(read(root, 'src/App.tsx')).toContain('<Button variant="outline">');
     expect(existsSync(join(root, 'src', 'inregister'))).toBe(false);
@@ -179,7 +196,7 @@ describe('the run with the built packages', () => {
 
   test('when the install fails, the swaps are held back and the other fixes are made', () => {
     const root = site(VITE);
-    const run = migrate(root, '--yes', '--release-package', join(packages, 'not-there.tgz'));
+    const run = migrate(root, '--swap', '--yes', '--release-package', join(packages, 'not-there.tgz'));
     expect(run.out).toContain('The release could not be added');
     expect(read(root, 'src/App.tsx')).toContain('<Button variant="outline">');
     expect(existsSync(join(root, 'src', 'inregister'))).toBe(false);

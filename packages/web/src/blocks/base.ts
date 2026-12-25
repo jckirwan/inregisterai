@@ -3,6 +3,29 @@ import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
 import { EARLY } from './early.ts';
 import { markAtom } from '../atoms.ts';
+import { placeByScreen } from './place.ts';
+import { ElementBase } from './element-base.ts';
+import { watchBrand } from './brand-watch.ts';
+
+/** Draws a block again from outside its class: for a list or object handed to it, and for a new brand. */
+const REDRAW: unique symbol = Symbol('inregister.redraw');
+
+/** What each block was handed as a property that no attribute can hold: a list or an object. */
+const handed = new WeakMap<HTMLElement, Map<string, unknown>>();
+
+/** Which of the settings every block shares each class watches. Asked at every draw of every block, so each class is read once. */
+const watchedBy = new WeakMap<BlockClass, { readonly tap: boolean; readonly density: boolean; readonly disabled: boolean }>();
+function watchedOf(block: BlockClass): { readonly tap: boolean; readonly density: boolean; readonly disabled: boolean } {
+  let found = watchedBy.get(block);
+  if (found === undefined) {
+    const names = block.observedAttributes ?? [];
+    watchedBy.set(block, (found = { tap: names.includes('tap'), density: names.includes('density'), disabled: names.includes('disabled') }));
+  }
+  return found;
+}
+
+/** Whether a block still keeps a list or object it was handed, so the page knows to clear it. */
+export const holdsHanded = (element: Element, name: string): boolean => handed.get(element as HTMLElement)?.has(name) === true;
 
 /** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
 const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
@@ -17,7 +40,7 @@ const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3
  * On the blocks that draw one real element for the page to point at (the list, the form, the picture), an `id` or an `aria-*` attribute
  * set on the block is handed to that element, because that is the one a screen reader and a label find. The block's own element no longer carries it.
  */
-export abstract class IrBlock extends HTMLElement {
+export abstract class IrBlock extends ElementBase {
   #ready = false;
   #painted: readonly string[] = [];
   #target: Element | undefined;
@@ -34,10 +57,17 @@ export abstract class IrBlock extends HTMLElement {
     // on the page (`drawsOnConnect`), or when the language around it is not the one it drew in. Any later move draws it again.
     const early = this.#early;
     this.#early = false;
+    // A block drawn off the page took its properties and its mark there, and is dressed already unless it draws again now.
+    // Each row a table brings back connects thousands of them at once (issue 362).
+    if (!early) {
+      this.#upgrade();
+      markAtom(this);
+    }
     this.#ready = true;
-    markAtom(this);
-    if (!early || this.drawsOnConnect || this.#languageMoved()) this.update();
-    this.#settle();
+    if (this.drawsOnBrand) watchBrand(this, block => (block as IrBlock)[REDRAW]());
+    const draws = !early || this.drawsOnConnect || this.#languageMoved();
+    if (draws) this.update();
+    if (draws || this.#madeBlocks) this.#settle();
     this.#hand();
     // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
     if (!this.#watched && typeof MutationObserver !== 'undefined') {
@@ -88,7 +118,7 @@ export abstract class IrBlock extends HTMLElement {
     if (this.#guard !== undefined || typeof MutationObserver === 'undefined') return;
     this.#guard = new MutationObserver(records => {
       const mine = new Set<Node | undefined>([...owned(), this.#target]);
-      const strange = records.flatMap(record => [...record.addedNodes]).filter(node => node instanceof HTMLElement && !mine.has(node) && node.dataset.irWrap === undefined);
+      const strange = records.flatMap(record => [...record.addedNodes]).filter(node => node instanceof HTMLElement && !mine.has(node) && node.dataset.irWrap === undefined && node.dataset.irReason === undefined);
       if (strange.length === 0 || this.#warned) return;
       this.#warned = true;
       console.warn(
@@ -106,6 +136,9 @@ export abstract class IrBlock extends HTMLElement {
    */
   [EARLY](language: string | undefined): void {
     if (this.#ready || this.isConnected) return;
+    this.#upgrade();
+    // Marked off the page, so the browser has no style to work out again for the mark when the block goes on.
+    markAtom(this);
     this.#given = language;
     this.#ready = true;
     this.#early = true;
@@ -113,8 +146,15 @@ export abstract class IrBlock extends HTMLElement {
     this.#settle();
     this.#hand();
     // A block this one made for itself, such as a navbar's region, draws off the page too, outer ones first.
-    for (const inner of this.querySelectorAll('*')) if (inner instanceof IrBlock) inner[EARLY](language);
+    for (const inner of this.querySelectorAll('*')) {
+      if (!(inner instanceof IrBlock)) continue;
+      this.#madeBlocks = true;
+      inner[EARLY](language);
+    }
   }
+
+  /** Whether blocks were inside when it drew off the page. Their controls were drawn after it was dressed, so it is dressed again. */
+  #madeBlocks = false;
 
   /** The language the page drawer said the block is drawn in, for a block drawn before it is on the page. */
   #given: string | undefined;
@@ -143,12 +183,38 @@ export abstract class IrBlock extends HTMLElement {
   attributeChangedCallback(_name: string, before: string | null, after: string | null): void {
     // A setting given again with the value it has is no change, so nothing is drawn again (issue 184).
     if (before === after) return;
-    if (this.#ready) {
-      this.update();
-      this.#settle();
-      this.#hand();
+    // The attribute is the newer of the two, over a list or object handed in before.
+    if (after !== null) handed.get(this)?.delete(_name);
+    this[REDRAW]();
+  }
+
+  [REDRAW](): void {
+    if (!this.#ready) return;
+    this.update();
+    this.#settle();
+    this.#hand();
+  }
+
+  /**
+   * A setting given as a property before the element was defined sits on the element itself and hides the block's own. It
+   * is taken off and given again, so it reaches the block.
+   */
+  #upgrade(): void {
+    // What sits on the element is a few names at most, and its settings are many, so the few are gone through.
+    for (const name of Object.keys(this)) {
+      if (!(this.constructor as unknown as BlockClass).observedAttributes?.includes(name) || !(name in (Object.getPrototypeOf(this) as object))) continue;
+      const self = this as unknown as Record<string, unknown>;
+      const value = self[name];
+      delete self[name];
+      self[name] = value;
     }
   }
+
+  /**
+   * True for a block that reads brand settings in script, such as a chart on a canvas: it is drawn again when the brand
+   * changes. A look written as CSS follows the brand by itself.
+   */
+  protected readonly drawsOnBrand: boolean = false;
 
   /**
    * Whether the block reads what the page drawer holds in its slots from `held`, in order, in place of its own children. Only
@@ -199,6 +265,12 @@ export abstract class IrBlock extends HTMLElement {
   #reasonId = '';
   #tap = '';
 
+  /** Whether something is, or is in, what the page placed in a slot of this block: that is its own block, with its own settings. */
+  #placed(node: EventTarget | null): boolean {
+    const slot = node instanceof Element ? node.closest('[data-ir-slot]') : null;
+    return slot !== null && slot !== this && this.contains(slot);
+  }
+
   /**
    * After each draw, a block that declares `disabled`, `density` or `tap` is dressed for them.
    *
@@ -210,8 +282,8 @@ export abstract class IrBlock extends HTMLElement {
    * everything inside it, from the brand's setting for that step. With no step the block reads the brand's `--tap-min`.
    */
   #settle(): void {
-    const own = (this.constructor as unknown as { observedAttributes?: readonly string[] }).observedAttributes ?? [];
-    if (own.includes('tap')) {
+    const own = watchedOf(this.constructor as unknown as BlockClass);
+    if (own.tap) {
       const step = this.scaleStep('tap', '');
       const wanted = step === '' ? '' : `ir-tap-${step}`;
       if (this.#tap !== wanted) {
@@ -221,27 +293,28 @@ export abstract class IrBlock extends HTMLElement {
       if (wanted !== '' && !this.classList.contains(wanted)) this.classList.add(wanted);
     }
     // Most blocks in a long list declare neither, and are not searched for controls (issue 362).
-    if (!own.includes('density') && !own.includes('disabled')) return;
-    const step = own.includes('density') ? this.scaleStep('density', '') : '';
-    const off = own.includes('disabled') && this.flag('disabled');
+    if (!own.density && !own.disabled) return;
+    const step = own.density ? this.scaleStep('density', '') : '';
+    const off = own.disabled && this.flag('disabled');
     // Nor is one that has no step and is not disabled, and never was: there is nothing to put on it or take off.
     this.#dressed ||= step !== '' || off;
     if (!this.#dressed) return;
-    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea')];
-    if (own.includes('density')) {
+    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')].filter(control => !this.#placed(control));
+    if (own.density) {
       for (const control of controls) {
         for (const name of [...control.classList].filter(one => one.startsWith('ir-density-'))) control.classList.remove(name);
         if (step !== '') control.classList.add(`ir-density-${step}`);
       }
     }
-    if (!own.includes('disabled')) return;
+    // Every button of a table has a density and none of them is disabled: with nothing to take off either, that is all.
+    if (!own.disabled || (!off && !this.#guarded && this.querySelector('[data-ir-disabled], :scope > [data-ir-reason]') === null)) return;
     // Listened for from the first time it is disabled: a long table has hundreds of buttons that never are.
     if (off && !this.#guarded) {
       this.#guarded = true;
       // Captured on the block, so a press or a key is stopped before it reaches the control or anything listening to it.
       for (const type of ['click', 'keydown', 'mousedown', 'beforeinput', 'paste', 'drop']) {
         this.addEventListener(type, event => {
-          if (!this.flag('disabled')) return;
+          if (!this.flag('disabled') || this.#placed(event.target)) return;
           if (type === 'keydown') {
             const { key, target } = event as KeyboardEvent;
             if (['Tab', 'Shift', 'Escape'].includes(key)) return;
@@ -354,11 +427,13 @@ export abstract class IrBlock extends HTMLElement {
    * lists, not looks, so they take no scale. A setting a block does not declare is never set, so it adds nothing.
    */
   protected behave(defaults: { numbers?: 'tabular' | 'proportional' } = {}): string {
-    const align = this.choice('align', ['start', 'center', 'end'] as const, 'start');
+    // One place, or one per screen (0102). Start is said outright when a later size differs, so it does not take a parent's.
+    const align = placeByScreen(this, 'align', ['start', 'center', 'end'] as const, { text: { start: 'start', center: 'center', end: 'end' } });
+    const placed = align.first === 'center' ? 'ir:text-center' : align.first === 'end' ? 'ir:text-end' : align.stepped ? 'ir:text-start' : '';
     const lines = this.flag('truncate') ? '1' : this.choice('clamp', ['1', '2', '3', '4', '5', '6'] as const, '1');
     const clamped = this.flag('truncate') || this.hasAttribute('clamp');
     const numbers = this.choice('numbers', ['tabular', 'proportional'] as const, defaults.numbers ?? 'proportional');
-    return [align === 'start' ? '' : align === 'center' ? 'ir:text-center' : 'ir:text-end', clamped ? CLAMPS[lines] : '', numbers === 'tabular' ? 'ir:tabular-nums' : defaults.numbers === undefined ? '' : 'ir:proportional-nums'].filter(text => text !== '').join(' ');
+    return [placed, align.classes, clamped ? CLAMPS[lines] : '', numbers === 'tabular' ? 'ir:tabular-nums' : defaults.numbers === undefined ? '' : 'ir:proportional-nums'].filter(text => text !== '').join(' ');
   }
 
   /**
@@ -368,6 +443,8 @@ export abstract class IrBlock extends HTMLElement {
   protected space(names: readonly string[]): string {
     return names
       .map(name => {
+        // Left out, as most are: read once, not once as a step and once as steps per screen (issue 362).
+        if (!this.hasAttribute(name)) return '';
         const step = this.scaleStep(name, '');
         return step === '' ? this.perScreen(name) : `ir-${name}-${step}`;
       })
@@ -380,7 +457,11 @@ export abstract class IrBlock extends HTMLElement {
    * The brand stylesheet has a class for each step at each screen size. Anything that is not steps and screen sizes adds nothing.
    */
   protected perScreen(name: string): string {
-    const parts = (this.getAttribute(name) ?? '').trim().split(/\s+/);
+    const written = this.getAttribute(name);
+    // Nearly every setting of nearly every block is left out or one step, and neither is per screen: there is nothing to split
+    // or to match. A block asks for many settings and a long table has thousands of blocks (issue 362).
+    if (written === null || !/\s/.test(written)) return '';
+    const parts = written.trim().split(/\s+/);
     const [first = '', ...rest] = parts;
     const plain = /^(\d+(?:-\d+)?|[a-z][a-z0-9]*(-[a-z0-9]+)*)$/;
     if (rest.length === 0 || !plain.test(first)) return '';
@@ -514,7 +595,8 @@ interface BlockClass {
 }
 
 /**
- * Gives a block one property per watched attribute, so `el.label = x` and `label="x"` are the same thing. A property the
+ * Gives a block one property per watched attribute, so `el.label = x` and `label="x"` are the same thing. A list or an
+ * object is kept as it is, since an attribute would turn it into text, and the block is drawn again. A property the
  * block's class defines itself is kept: a text field's `value` is what is typed now, and its `value` setting is where it starts.
  */
 export function reflect(block: BlockClass): void {
@@ -523,12 +605,24 @@ export function reflect(block: BlockClass): void {
     Object.defineProperty(block.prototype, name, {
       configurable: true,
       enumerable: true,
-      get(this: HTMLElement): string {
-        return this.getAttribute(name) ?? '';
+      get(this: HTMLElement): unknown {
+        const held = handed.get(this);
+        return held?.has(name) === true ? held.get(name) : (this.getAttribute(name) ?? '');
       },
-      set(this: HTMLElement, value: string | number | null | undefined): void {
-        if (value === null || value === undefined) this.removeAttribute(name);
-        else this.setAttribute(name, String(value));
+      set(this: HTMLElement, value: unknown): void {
+        const redraw = (): void => (this as Partial<IrBlock>)[REDRAW]?.();
+        if (typeof value === 'object' && value !== null) {
+          const held = handed.get(this) ?? new Map<string, unknown>();
+          handed.set(this, held.set(name, value));
+          // Taking an attribute off draws the block, so it is drawn once either way.
+          if (this.hasAttribute(name)) this.removeAttribute(name);
+          else redraw();
+          return;
+        }
+        const had = handed.get(this)?.delete(name) === true;
+        if (value !== null && value !== undefined) this.setAttribute(name, String(value));
+        else if (this.hasAttribute(name)) this.removeAttribute(name);
+        else if (had) redraw();
       },
     });
   }

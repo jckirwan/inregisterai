@@ -5,7 +5,7 @@
  *   inregister generate <definitionDir> <outDir>
  *   inregister find <words> [--json] [--list <file>]
  *   inregister format <definitionDir> [--long] [--check]
- *   inregister serve <definitionDir> [--out <generatedDir>] [--port <number>]   the registry as a local service, speaking MCP.
+ *   inregister serve <definitionDir> [--out <generatedDir>] [--files <servedDir>] [--port <number>]   the registry as a local service, speaking MCP.
  *                                                                               With --port, pages as HTML5 and a web socket too
  *   inregister draw <definition.json> --port <number> [--follow <registry>]    draws pages to HTML for a site's own server, on this
  *                                                                               machine only, following the registry live (0085)
@@ -61,6 +61,12 @@ function run(args: readonly string[]): number | Promise<number> {
     default:
       throw new Error(command === undefined ? 'Say which command to run.' : `There is no command "${command}".`);
   }
+}
+
+// A pipe is written after the command ends on some systems, so an exit would cut the report short. Writes wait instead.
+// Not for the commands that stay up: their reader may be slow, and a write must not stop the service.
+if (!['serve', 'draw'].includes(process.argv[2] ?? '')) {
+  for (const stream of [process.stdout, process.stderr]) (stream as { _handle?: { setBlocking?(on: boolean): void } })._handle?.setBlocking?.(true);
 }
 
 try {
