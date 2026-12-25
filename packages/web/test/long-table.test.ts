@@ -25,7 +25,7 @@ describe('a table with nothing set (#354)', () => {
     expect(words(seen.plain.box)).toContain('ir:overflow-x-auto');
     expect(seen.plain.table).toBe('ir:w-full ir:border-collapse');
     expect(seen.plain.rows).toEqual(['', '', '']);
-    expect(words(seen.plain.cells[0])).toEqual(expect.arrayContaining(['ir:px-ir-3', 'ir:py-ir-2']));
+    expect(words(seen.plain.cells[0])).toEqual(expect.arrayContaining(['ir:px-ir-3', 'ir:py-(--table-cell-padding-block)']));
   });
 });
 
@@ -57,7 +57,7 @@ describe('tinted rows (#354)', () => {
 
 describe('cell room by side (#354)', () => {
   test('a side step sets the sides and leaves the rest', () => {
-    expect(words(seen.sides.cells[0])).toEqual(expect.arrayContaining(['ir-paddinginline-1', 'ir:py-ir-2']));
+    expect(words(seen.sides.cells[0])).toEqual(expect.arrayContaining(['ir-paddinginline-1', 'ir:py-(--table-cell-padding-block)']));
     expect(words(seen.both.cells[0])).toEqual(expect.arrayContaining(['ir-paddinginline-4', 'ir-paddingblock-1']));
     expect(words(seen.both.heads[0])).toEqual(expect.arrayContaining(['ir-paddinginline-4', 'ir-paddingblock-1']));
     expect(words(seen.padded.cells[0])).toContain('ir-padding-4');

@@ -120,8 +120,8 @@ export class IrLink extends IrBlock {
       const at = words.findIndex(part => part instanceof HTMLElement && part.textContent !== this.getAttribute('label'));
       const usual = words[at] as HTMLElement;
       const filled = drawIcon(current);
-      usual.classList.add('ir:[[aria-current]>&]:hidden');
-      filled.classList.add('ir:[:not([aria-current])>&]:hidden');
+      usual.dataset.irWhen = 'usual';
+      filled.dataset.irWhen = 'current';
       words.splice(at + 1, 0, filled);
     }
     if (counted) words.push(...this.#counted(count, said));

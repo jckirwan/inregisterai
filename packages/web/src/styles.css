@@ -1449,6 +1449,12 @@ input[type='range'][data-ir-disabled] {
   }
 }
 
+/* A link's two icons: the usual one, and the one it draws while it is the current one (`currenticon`). */
+[aria-current] > [data-ir-when='usual'],
+:not([aria-current]) > [data-ir-when='current'] {
+  display: none;
+}
+
 /*
  * A choice of one among a few, drawn as joined segments. The radios inside keep their real inputs, hidden to the eye and
  * not to a screen reader or the Tab key. The chosen segment has a thick inside edge and heavier words, so it does not rest on colour.
