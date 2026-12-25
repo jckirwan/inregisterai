@@ -1,8 +1,8 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { Definition } from '@inregister/definition';
-import { AREA_TONES } from '../src/button-floors.ts';
+import { AREA_TONES, checkButtonFills } from '../src/button-floors.ts';
 import { FILLED_SWAPS } from '../../web/src/blocks/filled.ts';
-import { checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import { checkWith, codes, SAMPLE, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
@@ -125,6 +125,24 @@ describe('a button that keeps its own fill (#350)', () => {
     test("a page's own outlet in it is the site's to fill, so any button the definition draws counts", () => {
       expect(drawn({ page: { level: 'page', slots: ['extra'], composition: [filled({ outlet: 'extra' }), button] } })).toHaveLength(1);
     });
+  });
+
+  test('cards that use each other twice over are read once each, so the work does not double at every step', () => {
+    const plain = { kind: 'composition', level: 'block', purpose: 'x', props: {}, slots: [] };
+    const chain = (steps: number) => (d: Mutable<Definition>): void => {
+      for (let at = 0; at < steps; at += 1) {
+        const next = at + 1 === steps ? { use: 'text', props: { tone: 'accent' }, text: { text: { $bind: 'words.example.title' } } } : { use: `twice-${at + 1}` };
+        Object.assign(d.entries, { [`twice-${at}`]: { ...plain, name: `twice-${at}`, file: `compositions/twice-${at}.json`, composition: [next, next] } });
+      }
+      Object.assign(d.entries, { outer: { ...plain, name: 'outer', file: 'compositions/outer.json', composition: [{ use: 'stack', props: { wash: 'action' }, slots: { items: [{ use: 'twice-0' }] } }] } });
+    };
+    const definition = structuredClone(SAMPLE) as Mutable<Definition>;
+    chain(40)(definition);
+    const from = performance.now();
+    const out = checkButtonFills(definition as Definition);
+    expect(performance.now() - from).toBeLessThan(2_000);
+    // The last card in the chain is still read.
+    expect(out.filter(one => one.code === 'IR533').map(one => one.message)).toEqual([expect.stringContaining('"twice-39" gives "text" the tone "accent"')]);
   });
 
   test('IR533: a tone on something in a filled stack is said, by the block and the setting, and nothing else is', () => {

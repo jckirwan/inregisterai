@@ -412,7 +412,7 @@ A `radio` with `look: "card"` is a card: what is in `content` sits above the lab
 ] } }
 ```
 
-### A menu opened from a picture
+### A menu or a button from a picture
 
 An avatar that opens an account menu, or a flag that opens a language menu, is a `card` holding the picture and a `menu`, with the menu's button set to cover the card (`trigger.cover`). A press anywhere on the card, the picture too, opens the menu. By keyboard the button is one Tab stop, and the menu works as any menu does. Do not make a new block, and do not put a press on the picture.
 
@@ -432,6 +432,8 @@ An avatar that opens an account menu, or a flag that opens a language menu, is a
 ```
 
 The button needs words, which are its name. To show only the picture and a small arrow, give it `trigger.icon` with `trigger.iconalone`; to show a name beside the picture, leave those two out. For a language menu, put an `image` of the flag where the `avatar` is, and give the items the languages.
+
+A picture that is a plain button, with no menu, is the same card with a `button` where the `menu` is: `cover`, `emphasis: text`, its `label`, and an `icon` with `iconalone` for the symbol beside the picture. Put the two in a row with a `gap`, not `overlap`, which draws the picture over the button. A button cannot be the picture alone, with no symbol.
 
 ### A search that finds nothing
 

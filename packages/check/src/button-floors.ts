@@ -49,6 +49,9 @@ export const AREA_TONES: readonly string[] = ['muted', 'secondary', 'action', 'a
 /** A tone written on something that stands in a filled stack, where it is not drawn. */
 type Unseen = { readonly card: string; readonly file: string; readonly block: string; readonly setting: string; readonly tone: string; readonly wash: string };
 
+/** The most parts read to learn what stands in the dark areas, all areas together. Past it, any button counts as inside. */
+const MOST_WORK = 400_000;
+
 /** The buttons an area may hold: each emphasis, and each emphasis with a tone it may take there. */
 type Held = Set<string>;
 
@@ -96,7 +99,11 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
     walkCard(definition, card, visit => {
       const { node } = visit;
       const own = node.props ?? {};
-      if (node.use !== undefined) uses.set(node.use, [...(uses.get(node.use) ?? []), { node, card }]);
+      if (node.use !== undefined) {
+        const known = uses.get(node.use);
+        if (known === undefined) uses.set(node.use, [{ node, card }]);
+        else known.push({ node, card });
+      }
       const sets: Drawn[] = [{ block: node.use ?? '', props: own, at: `${visit.where}.props` }, ...reached(node).map(one => ({ block: one.block, props: one.props, at: `${visit.where}.reach.${one.handle}` }))];
       const keys = new Set<Area>();
       // Only a wash written in: one from a value may draw no fill at all.
@@ -118,8 +125,12 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
   /**
    * Adds what can be drawn at a node and under it. `written` says the node stands in its card's own composition, where an
    * outlet is filled by the card's uses; inside a composition read for one use, that use's slots are read already.
+   *
+   * `seen` is one set for the whole area: a composition, and a slot, gives an area the same buttons every time, so each is read
+   * once. Cards that use each other twice over would otherwise double the work at every step.
    */
-  const gather = (held: Held, { node, card }: Place, written: boolean, seen: ReadonlySet<string>, note: (block: string, props: Props, card: Card) => void): void => {
+  const gather = (held: Held, { node, card }: Place, written: boolean, seen: Set<string>, note: (block: string, props: Props, card: Card) => void): void => {
+    if ((work += 1) > MOST_WORK) return;
     const take = (block: string, props: Props): void => {
       hold(held, block, props);
       note(block, props, card);
@@ -127,11 +138,15 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
     take(node.use ?? '', node.props ?? {});
     for (const one of reached(node)) take(one.block, one.props);
     if (written && node.handle !== undefined) {
-      for (const use of uses.get(card.name) ?? []) for (const one of reached(use.node)) if (one.handle === node.handle) take(one.block, one.props);
+      for (const one of reachedInto.get(`${card.name} ${node.handle}`) ?? []) {
+        work += 1;
+        take(one.block, one.props);
+      }
     }
     const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
     if (used !== undefined && used.kind !== 'coded' && !seen.has(used.name)) {
-      for (const child of used.composition ?? []) gather(held, { node: child, card: used }, false, new Set([...seen, used.name]), note);
+      seen.add(used.name);
+      for (const child of used.composition ?? []) gather(held, { node: child, card: used }, false, seen, note);
     }
     for (const [, children] of childLists(node)) for (const child of children) gather(held, { node: child, card }, written, seen, note);
     if (!written || node.outlet === undefined) return;
@@ -142,10 +157,24 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
     }
     const slot = `${card.name} ${node.outlet}`;
     if (seen.has(slot)) return;
+    seen.add(slot);
     for (const use of uses.get(card.name) ?? []) {
-      for (const child of use.node.slots?.[node.outlet] ?? []) gather(held, { node: child, card: use.card }, true, new Set([...seen, slot]), note);
+      for (const child of use.node.slots?.[node.outlet] ?? []) gather(held, { node: child, card: use.card }, true, seen, note);
     }
   };
+  /** What every use sets on each handled part of each composition, read once. */
+  const reachedInto = new Map<string, { readonly block: string; readonly props: Props }[]>();
+  for (const [name, places] of uses) {
+    for (const { node } of places) {
+      for (const one of reached(node)) {
+        const key = `${name} ${one.handle}`;
+        const known = reachedInto.get(key);
+        if (known === undefined) reachedInto.set(key, [one]);
+        else known.push(one);
+      }
+    }
+  }
+  let work = 0;
   const inside = new Map<Area, Held>();
   const unseen = new Map<string, Unseen>();
   for (const area of areas) {
@@ -159,6 +188,8 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
         unseen.set(`${card.name} ${block} ${setting} ${tone}`, { card: card.name, file: card.file, block, setting, tone, wash: area.washes[0] });
       }
     });
+    // Too much to follow: the area may hold any button drawn, which is the stricter reading.
+    if (work > MOST_WORK) for (const one of all) held.add(one);
     for (const key of area.keys) inside.set(key, new Set([...(inside.get(key) ?? []), ...held]));
   }
   return { tones, emphases, inside, unseen: [...unseen.values()] };

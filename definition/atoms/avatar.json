@@ -2,8 +2,8 @@
   "name": "avatar",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A person's picture, or their initials. To open a menu from it, such as an account menu, put it in a card with a menu whose button covers the card (trigger.cover); it takes no press of its own.",
-  "aliases": ["profile-picture"],
+  "purpose": "A person's picture, or their initials. It takes no press of its own. For an avatar that is a button, or one that opens a menu such as an account menu, put it in a card with emphasis bare, in a row beside a button with cover, emphasis text and iconalone, or a menu with trigger.cover: a press on the picture presses it. The button keeps a symbol beside the picture, and its label is its name. Do not use overlap, which draws the picture over the button.",
+  "aliases": ["profile-picture", "avatar-button", "picture-button"],
   "targets": { "web": "../../packages/web/src/blocks/avatar.ts" },
   "control": "span",
   "alsoMakes": {

@@ -80,7 +80,8 @@ const NAMED = 'ir:relative ir:[&>ir-text:first-child]:absolute ir:[&>ir-text:fir
 const RESTING = `${NAMED} ir:[&>ir-text:first-child]:top-[calc(var(--field-height)/2)] ir:[&>ir-text:first-child>*]:text-ir-muted! ir:[&>ir-button>button>span:first-child]:opacity-0`;
 const RAISED = `${NAMED} ir:[&>ir-text:first-child]:top-0 ir:[&>ir-text:first-child]:scale-75 ir-labels-on-edge ir:[&>ir-text:first-child]:px-ir-1`;
 
-const SIDE = 'ir:h-full ir:w-full ir:max-w-(--sidebar-width) ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
+// Its width is the sidebar's, not a share of its place, so a column or a row that holds it is that wide too.
+const SIDE = 'ir:h-full ir:w-(--sidebar-width) ir:max-w-full ir:[ir-row>&]:shrink-0 ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
 
 /** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
@@ -116,12 +117,14 @@ export class IrStack extends IrBlock {
     const wash = this.scaleStep('wash', '');
     const swapped = wash === 'action' ? FILLED_SWAPS : wash === 'scrim' ? SCRIM_SWAPS : undefined;
     const surface = this.scaleStep('surface', '');
+    // The side looks are as tall as their column, which would win over the height of a column that stays.
+    const height = this.choice('height', HEIGHTS, 'auto');
     const align = placeByScreen(this, 'align', ALIGNS, PLACE_VALUES);
     // Blocks that sit in the middle at any screen size are held to the stack's width. Start at the smallest says so when a later size differs.
     const centred = align.first === 'center' || (this.getAttribute('align') ?? '').includes('center');
     const aligned = `${ALIGN_CLASSES[align.first ?? 'start']} ${align.stepped ? `${align.first === 'start' ? 'ir:text-start' : ''} ${centred ? 'ir:*:max-w-full' : ''} ${align.classes}` : ''}`;
     // The sections look takes its room from the brand's rhythm, not a step.
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${LOOK_CLASSES[look]} ${HEIGHT_CLASSES[this.choice('height', HEIGHTS, 'auto')]} ${swapped !== undefined || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? '' : `ir:text-ir-ink ${surface === 'inverse' ? 'ir:bg-ir-surface' : `ir-surface-${surface}`}`}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${swapped !== undefined || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? '' : `ir:text-ir-ink ${surface === 'inverse' ? 'ir:bg-ir-surface' : `ir-surface-${surface}`}`}`);
     // A wash of the action colour or a scrim is dark or strong, so what is in it takes the colours that read on it (0090, 0107).
     // Taken away only where they were given: a long table draws thousands of stacks, and nearly none is filled.
     if (swapped !== undefined) for (const [name, value] of Object.entries(swapped)) this.style.setProperty(name, value);

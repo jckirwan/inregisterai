@@ -99,6 +99,10 @@
     "purpose": "How long a toast stays before it goes by itself, while no pointer is over it and no focus is in it. A time such as 6s. It may not be under 5s, the product's least (IR524), so a person has time to read it.",
     "default": "6s"
   },
+  "--icon-frame-size": {
+    "purpose": "How wide and tall the frame of a framed icon is (icon with framed). The default is 3rem.",
+    "default": "3rem"
+  },
   "--icon-set": {
     "purpose": "The icon set the brand draws every icon from, by the set's registered name, such as material. lucide, the base set, is used when a brand does not pick one.",
     "default": "lucide"
@@ -1078,6 +1082,10 @@
   "--avatar-border-width": {
     "purpose": "How thick the edge of an avatar is, drawn in the edge colour a use picks (outline). The default is 0px, no edge. A faint edge is a mark, not the only cue: the initials or the picture say what it is.",
     "default": "0px"
+  },
+  "--table-cell-padding-block": {
+    "purpose": "The room above and below the words in a table's cell. The default is the second space step. Set it here, not with paddingblock on the table, when the column headers should keep the room of --table-head-padding-block. A table given padding or paddingblock takes that instead.",
+    "default": "var(--space-2)"
   },
   "--table-head-height": {
     "purpose": "The least height of a table's column headers, with their rule. The default is 0px, as tall as the words and the room round them. The words sit in the middle of it.",

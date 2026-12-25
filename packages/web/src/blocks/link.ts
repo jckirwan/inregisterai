@@ -3,14 +3,15 @@ import { routeOf } from '../routing.ts';
 import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 import { onAddress } from './address-watch.ts';
-import { withIcon } from './icons.ts';
+import { badgeSteps, BADGE_LOOK } from './badge.ts';
+import { drawIcon, withIcon } from './icons.ts';
 import { NAV_ITEM, NAV_LINE } from './nav-look.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 
 const REACHES = ['tap', 'words'] as const;
 
 /**
- * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `cover`, `cardhover` and `opens`. Text slots: `label`, `newwindowlabel`.
+ * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `iconalone`, `currenticon`, `badgecount`, `cover`, `cardhover` and `opens`. Text slots: `label`, `badgelabel`, `newwindowlabel`.
  *
  * With `cover` the link lays an empty layer over the card it sits in, so a press anywhere on the card follows it. The link
  * keeps its own words and focus ring, and the card lifts every other control above the layer. With `cardhover` it reacts
@@ -30,9 +31,13 @@ const REACHES = ['tap', 'words'] as const;
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'currenticon'] as const;
 
   declare label: string;
+  declare iconalone: string;
+  declare currenticon: string;
+  declare badgecount: string;
+  declare badgelabel: string;
   declare reach: string;
   declare to: string;
   declare tracking: string;
@@ -68,6 +73,21 @@ export class IrLink extends IrBlock {
     else link.removeAttribute('aria-current');
   }
 
+  /**
+   * The count after the words, in a badge at the end of the line, and the words for what it counts, unseen. The spaces are
+   * real, so the link is named "Inbox 3 unread": what is seen is part of what is heard (WCAG 2.5.3).
+   */
+  #counted(count: number, said: string): Node[] {
+    const badge = document.createElement('span');
+    badge.className = `${BADGE_LOOK} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ir:ms-auto ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
+    badge.dataset.irCount = '';
+    badge.textContent = new Intl.NumberFormat(this.language()).format(count);
+    const heard = document.createElement('span');
+    heard.className = 'ir:sr-only';
+    heard.textContent = said;
+    return [document.createTextNode(' '), badge, document.createTextNode(' '), heard];
+  }
+
   protected override update(): void {
     // With reach set to words it is only as tall as its words, held by the spacing exception the gate measures (0048).
     const short = this.choice('reach', REACHES, 'tap') === 'words';
@@ -83,10 +103,28 @@ export class IrLink extends IrBlock {
     // A link keeps its underline whatever its tone, so colour alone never marks it (WCAG 1.4.1). One exception (0065): inside a
     // `<nav>` the brand's `--nav-link-line-colour` may say `transparent`, since a link in a navigation is known by where it sits.
     // The rule is CSS keyed on the navigation element, so the link reads nothing around it.
-    link.className = `ir:ir-focus ir:inline-flex ${short ? '' : 'ir:min-h-ir-tap'} ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ir:underline ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
-    // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
     const icon = this.getAttribute('icon') ?? '';
+    // With iconalone the icon is all that shows: the words stay, out of sight, as the link's name.
+    const alone = icon !== '' && this.flag('iconalone');
+    // A count stands at the end of the line, so the link takes the whole line.
+    const count = this.count('badgecount') ?? 0;
+    const said = this.getAttribute('badgelabel') ?? '';
+    const counted = count !== 0 && said !== '';
+    link.className = `ir:ir-focus ${counted ? 'ir:flex' : 'ir:inline-flex'} ${alone ? 'ir:min-w-ir-tap ir:justify-center' : ''} ${short ? '' : 'ir:min-h-ir-tap'} ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ir:underline ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
+    // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));
+    if (alone) words.find((part): part is HTMLSpanElement => part.textContent === this.getAttribute('label'))?.classList.add('ir:sr-only');
+    // Both icons are drawn and the stylesheet shows one by the link's `aria-current`, whoever sets it.
+    const current = icon === '' ? '' : (this.getAttribute('currenticon') ?? '');
+    if (current !== '') {
+      const at = words.findIndex(part => part instanceof HTMLElement && part.textContent !== this.getAttribute('label'));
+      const usual = words[at] as HTMLElement;
+      const filled = drawIcon(current);
+      usual.dataset.irWhen = 'usual';
+      filled.dataset.irWhen = 'current';
+      words.splice(at + 1, 0, filled);
+    }
+    if (counted) words.push(...this.#counted(count, said));
     const fresh = opensNew(this);
     markOpens(link, fresh);
     // A new window is told in words for a screen reader, and shown by the brand's symbol where the use has no icon of its own.
