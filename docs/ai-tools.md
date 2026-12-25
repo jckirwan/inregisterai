@@ -40,7 +40,7 @@ With Claude Code you can add the same server from the command line:
 claude mcp add inregister -- node vendor/inregister/cli.mjs serve definition --out src/inregister
 ```
 
-`--out` makes the registry write the generated files again after every accepted change, so your build picks the change up. Add `--port 4320` to also serve pages and the live WebSocket on your machine while the tool works.
+`--out` makes the registry write the generated files when it starts and again after every change, so your build picks the change up. Add `--port 4320` to also serve pages and the live WebSocket on your machine while the tool works.
 
 This registry writes into `definition`. Point it at a copy if you want to try it first (see [getting started](getting-started.md#5-start-the-registry-on-a-copy)).
 

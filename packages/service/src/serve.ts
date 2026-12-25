@@ -265,6 +265,8 @@ export async function runServe(args: readonly string[], version: string, parts?:
   const databaseName = describeDatabase(database);
   const kept = store === undefined ? undefined : await restore(options.definitionDir, withoutPrefix(store, PROJECT_PREFIX), log);
   const registry = new Registry(options.definitionDir, { ...(options.outDir === undefined ? {} : { outDir: options.outDir }), ...(options.filesDir === undefined ? {} : { filesDir: options.filesDir }), runPostGenerate: options.runPostGenerate === true, log });
+  // The `--out` folder says what the definition says from the start, not only after the first change through the door.
+  registry.writeOut();
   const failing = registry.problems.filter(problem => problem.severity === 'error').length;
   log(`InRegisterAi registry for ${registry.definition.manifest.name}: ${Object.keys(registry.definition.entries).length} entries${failing === 0 ? '' : `, ${failing} problems to fix`}.`);
 

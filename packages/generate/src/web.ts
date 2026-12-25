@@ -946,9 +946,32 @@ function fixedAtBuild(definition: Definition, outDir: string, whole: Record<stri
   };
 }
 
+/**
+ * The `ir:` classes the site's own atoms write that the release's stylesheet has no rule for. A release compiles only the
+ * product's own classes, so these draw with no CSS. A registry run from source builds them; `generate` cannot.
+ */
+export function classesWithoutRules(definition: Definition, outDir: string): string[] {
+  if (definition.library === undefined) return [];
+  const sheet = join(releaseCopy(definition, outDir).root, 'web', 'ir-atoms.css');
+  if (!existsSync(sheet)) return [];
+  const css = readFileSync(sheet, 'utf8').replaceAll('\\', '');
+  const written = Object.entries(definition.sources)
+    .filter(([name]) => !definition.locked.includes(name))
+    .flatMap(([, targets]) => [...(targets['web'] ?? '').matchAll(/(?<![\w-])ir:[^\s'"`;,{}$]+(?![^\s'"`;,{}]*\$\{)/g)].map(found => found[0]));
+  const ruled = (name: string): boolean => {
+    for (let at = css.indexOf(`.${name}`); at !== -1; at = css.indexOf(`.${name}`, at + 1)) if (!/[\w%/.-]/.test(css[at + name.length + 1] ?? '')) return true;
+    return false;
+  };
+  return [...new Set(written)].filter(name => !ruled(name)).sort();
+}
+
 export function webFiles(definition: Definition, outDir: string, options: { fontBase?: string; say?: (line: string) => void } = {}): OutputFile[] {
   const { manifest, words } = definition;
   const whole = { note: GENERATED_NOTE, ...webBundle(definition, options) };
+  const unruled = classesWithoutRules(definition, outDir);
+  if (unruled.length > 0) {
+    options.say?.(`warning: your own atoms write ${unruled.length === 1 ? 'a class' : 'classes'} the release's stylesheet has no rule for, so ${unruled.length === 1 ? 'it draws' : 'they draw'} with no CSS: ${unruled.join(', ')}. Set the look on the element's style with a brand setting, such as style.gap = 'var(--space-2)', or add the rule to your site's own CSS. See docs/blocks-guide.md, "A site's own atom".`);
+  }
   const fixed = manifest.fixedAtBuild ? fixedAtBuild(definition, outDir, whole, options.say ?? (() => undefined)) : undefined;
   const files: OutputFile[] = [
     { path: 'web/brands.css', content: brandStylesheet(definition, options) },

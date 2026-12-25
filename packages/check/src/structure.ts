@@ -51,6 +51,7 @@ export function nestsTooDeep(where: string): Problem {
  * IR139 a card takes `opens` (where a link opens, 0048) but is no link: its web code draws no `<a>`, or a composite hands the
  *       setting to nothing; or `opens` is not `here | new`, or the card has no `newwindowlabel` word to say a new window opens
  * IR140 a node's `print` is not show, hide or only, or a card's `print` is not prints or hidden (0032)
+ * IR187 a page marks a place for the site's content (0106) twice, or inside a list
  * IR143 a handle (0053) is not a name, sits on an outlet, or names two parts of one composition
  * IR141 a part boundary (`"part": true`, 0051) is not at the root of a whole part: it sits inside a block that owns what it
  *       holds (a `stable` or `keyed` block of 0022, a list, a term list or a table), or a field reference crosses its edge,
@@ -75,6 +76,7 @@ export function checkStructure(definition: Definition): Problem[] {
   checkManifestKeys(definition, out);
   checkFixedAtBuild(definition, out);
   checkOldNames(definition, out);
+  checkPlaces(definition, out);
   checkHoldsItself(definition, out);
   const fieldSettings = settingsWith(setting => setting.format === 'field');
   for (const card of allCards(definition)) {
@@ -493,6 +495,36 @@ function checkLevel(visit: Visit, used: Card, out: Problem[]): void {
       `${capital(article(card.level))} can use atoms and blocks. To share a frame between pages, make it a block with a slot, such as "main", and let each page fill it.`,
     ),
   );
+}
+
+/**
+ * IR187: an outlet a page writes itself is a place for the site's own content (0106), and there is one element for it. So
+ * the page marks each name once, and never inside a list.
+ */
+function checkPlaces(definition: Definition, out: Problem[]): void {
+  for (const card of allCards(definition)) {
+    if (card.level !== 'page') continue;
+    const marked = new Set<string>();
+    walkCard(definition, card, ({ node, where }) => {
+      const name = node.outlet;
+      // A walk says where a node is by the lists and nodes round it, so one inside a list is found by its path.
+      if (name === undefined) return;
+      const repeated = node.each !== undefined || insideList(card.composition, node);
+      if (marked.has(name) || repeated) {
+        out.push(error('IR187', `"${card.name}" marks the place "${name}" ${repeated ? 'inside a list' : 'twice'}. A place for the site's content is one element.`, where, `Mark "${name}" once, outside any "each". For a second place, give it another name in the page's "slots".`));
+      }
+      marked.add(name);
+    });
+  }
+}
+
+/** Whether a node sits in a repeated node, at any depth. */
+function insideList(nodes: readonly CompositionNode[] | undefined, wanted: CompositionNode, repeated = false): boolean {
+  return (nodes ?? []).some(node => {
+    const within = repeated || node.each !== undefined;
+    if (node === wanted) return within;
+    return [...Object.values(node.slots ?? {}), node.otherwise ?? []].some(children => insideList(children, wanted, within));
+  });
 }
 
 /**

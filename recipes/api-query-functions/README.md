@@ -37,7 +37,7 @@ const { data } = useQuery({ queryKey: ['books', id], queryFn: ({ signal }) => fe
 
 ```ts
 // After, with "fresh": 60 on books.get in contract/calls.json
-const { value } = useQuery('books.get', { id }); // from @inregister/web/react
+const { value } = useQuery('books.get', { id }); // from @inregister/release/react
 ```
 
 ## Move one call at a time

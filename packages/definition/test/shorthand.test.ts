@@ -440,3 +440,16 @@ describe('an action written in the shorthand (#137)', () => {
     expect(sameData(expandItems(shortenItems(long), 'x'), long)).toBe(true);
   });
 });
+
+describe("a card's props are its settings, whatever they are called (#375)", () => {
+  test('a setting called items, enum, required or properties is a setting', () => {
+    for (const name of ['items', 'enum', 'required', 'properties']) {
+      expect(expandCardShapes({ name: 'x', props: { [name]: ['string'] } })['props']).toEqual({ type: 'object', properties: { [name]: { type: 'array', items: { type: 'string' } } }, required: [name] });
+    }
+  });
+
+  test('the long form stays as it is written', () => {
+    const long = { type: 'object', properties: { a: { type: 'string' } }, required: ['a'] };
+    expect(expandCardShapes({ name: 'x', props: long })['props']).toEqual(long);
+  });
+});

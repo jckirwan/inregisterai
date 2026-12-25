@@ -13,7 +13,7 @@
   ],
   "sources": {
     "star-rating": {
-      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrStarRating extends IrBlock {\n  static readonly observedAttributes = ['value', 'label'] as const;\n\n  protected override update(): void {\n    const box = this.inner('span');\n    box.setAttribute('role', 'img');\n    box.setAttribute('aria-label', this.getAttribute('label') ?? '');\n  }\n}\n\nreflect(IrStarRating);\n"
+      "web": "import { IrBlock, reflect } from '@inregister/release/core';\n\nexport class IrStarRating extends IrBlock {\n  static readonly observedAttributes = ['value', 'label'] as const;\n\n  protected override update(): void {\n    const box = this.inner('span');\n    box.setAttribute('role', 'img');\n    box.setAttribute('aria-label', this.getAttribute('label') ?? '');\n  }\n}\n\nreflect(IrStarRating);\n"
     }
   }
 }

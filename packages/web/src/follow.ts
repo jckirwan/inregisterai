@@ -6,6 +6,7 @@
  */
 
 import { currentDefinition } from './defaults.ts';
+import { brandChanged } from './blocks/brand-watch.ts';
 
 /** One piece of state as the registry sends it. */
 export interface RegistryState {
@@ -86,6 +87,8 @@ export function followRegistry(url: string, options: FollowOptions): Following {
         seen.set(message.key, message.value);
       }
       options.onState({ key: message.key, version: message.version, value: message.value });
+      // Atoms that read the brand in script draw again, once it is applied.
+      if (message.key === 'brands') brandChanged();
     });
     opened.addEventListener('close', () => {
       if (stopped) return;

@@ -114,7 +114,7 @@ The view is the query of the address, so your routing must carry it. `ir-page` d
 3. Do the same on Back and Forward.
 
 ```js
-import { clickedRoute } from '@inregister/web';
+import { clickedRoute } from '@inregister/release/core';
 
 const page = document.querySelector('ir-page');
 

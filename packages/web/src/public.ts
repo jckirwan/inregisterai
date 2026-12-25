@@ -18,6 +18,7 @@ export { defaultDefinition, useDefinition } from './defaults.ts';
 export { contentProblems, drawPage, renderPage, stateReads } from './render/render-page.ts';
 export type { ActionRequest, DrawnPage, RenderPageOptions } from './render/render-page.ts';
 export { IrPage, definePage } from './render/page-element.ts';
+export { pagePlace } from './render/places.ts';
 export type { DataDetail } from './render/page-element.ts';
 export type { CallStatus } from './render/bindings.ts';
 export { cardsReached, pageFingerprint, whyNotDrawable } from './render/uses.ts';

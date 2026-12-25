@@ -415,11 +415,29 @@ export class Registry {
     return [this.root, ...(this.#definition.manifest.registerFrom ?? []).map(folder => resolve(this.root, folder))].reduce((sum, folder) => sum + stamp(folder), 0);
   }
 
+  /**
+   * Writes what the site draws from into the `--out` folder, when there is one. So the folder says what `generate` would,
+   * whoever changed the files: the door, an editor, or a person before the service started. Like `generate`, it does not
+   * wait for the check to pass.
+   */
+  writeOut(): void {
+    if (this.#outDir === undefined || this.#definition.tooDeep !== undefined) return;
+    try {
+      writeGenerated(this.#definition, this.#outDir, this.#filesDir === undefined ? {} : { files: this.#filesDir });
+      // An `--out` folder inside the definition is not a change to it.
+      this.#stamp = this.#stampNow();
+    } catch (problem) {
+      this.#options.log?.(`The generated files could not be written: ${problem instanceof Error ? problem.message : String(problem)}`);
+    }
+  }
+
   /** Reads the files again when something outside the service has changed them, such as an editor or a person. */
   #catchUp(): void {
-    // Something outside changed the files. That is a change too: the version goes up and listeners hear of it, with no
-    // files written by the service.
-    if (this.#stampNow() !== this.#stamp) this.#adopt([]);
+    // Something outside changed the files. That is a change too: the version goes up and listeners hear of it. The
+    // definition's own files are left as they are; only the `--out` folder is brought up to date.
+    if (this.#stampNow() === this.#stamp) return;
+    this.#adopt([]);
+    this.writeOut();
   }
 
   get version(): number {
@@ -766,6 +784,7 @@ export class Registry {
         if (problems.length > 0) refused.push(...problems);
         else variantCards.set(name, given);
       }
+      else if (given['kind'] === 'coded') refused.push(refusal(`"${name}" is a coded atom, and code is not sent through the door.`, name, `Write the card to a folder of the definition, such as own/${name}.json with its code in own/${name}/web.ts, and name that folder in "registerFrom" in inregister.json ("registerFrom": ["own"]). This registry reads both at its next call, with no restart; a hosted one reads them when it is deployed. The site then runs generate and calls registerOwnBlocks().`));
       else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page, a composite, a behaviour or a sign-in provider. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
       else cards.set(name, given);
     }

@@ -13,7 +13,7 @@
   ],
   "sources": {
     "swipe-card": {
-      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrSwipeCard extends IrBlock {\n  static readonly observedAttributes = ['text'] as const;\n\n  protected override update(): void {\n    const box = this.inner('div');\n    const words = document.createElement('ir-text');\n    words.setAttribute('text', this.getAttribute('text') ?? '');\n    box.addEventListener('pointermove', () => this.remove());\n    box.replaceChildren(words);\n  }\n}\n\nreflect(IrSwipeCard);\n"
+      "web": "import { IrBlock, reflect } from '@inregister/release/core';\n\nexport class IrSwipeCard extends IrBlock {\n  static readonly observedAttributes = ['text'] as const;\n\n  protected override update(): void {\n    const box = this.inner('div');\n    const words = document.createElement('ir-text');\n    words.setAttribute('text', this.getAttribute('text') ?? '');\n    box.addEventListener('pointermove', () => this.remove());\n    box.replaceChildren(words);\n  }\n}\n\nreflect(IrSwipeCard);\n"
     }
   }
 }

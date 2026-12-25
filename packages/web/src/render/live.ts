@@ -35,6 +35,8 @@ import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
 import { followPress, followSaid } from './put-back.ts';
 import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf, withVariant } from './resolve.ts';
+import { holdsHanded } from '../blocks/base.ts';
+import { pagePlace } from './places.ts';
 import type { Language, LocalFrame, Scope, SlotFill } from './resolve.ts';
 
 /** A block raised an event, and the page asks for a named action. */
@@ -51,6 +53,8 @@ export interface ActionRequest {
 export interface Drawing {
   /** The element the page is drawn into. */
   readonly root: HTMLElement;
+  /** The name of the page drawn. */
+  readonly page: string;
   /** The id each named part of this page holds (0053), with the element that holds it. */
   readonly claims: Map<string, Node>;
   source: WebDefinition;
@@ -256,6 +260,8 @@ function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     const copy = (where.repeat ?? []).map(step => `[${step}]`).join('');
     return copy === '' || handles === undefined ? given : { ...given, scope: { ...given.scope, handles: { ...handles, place: `${handles.place}@${where.place ?? ''}${copy}` } } };
   };
+  // An outlet the page itself writes, with nothing handed to it, is a place for the site's own content (0106).
+  if (scope.handles?.composition === drawing.page && ownValue(scope.slots, node.outlet ?? '') === undefined) return place(node.outlet ?? '', drawing);
   const first = fill(scope);
   const inside = group(first.nodes, first.scope, drawing);
   return {
@@ -265,6 +271,13 @@ function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       inside.update(now.nodes, now.scope);
     },
   };
+}
+
+/** The place a page keeps for the site's own content (0106). It is drawn once and left alone. */
+function place(name: string, drawing: Drawing): Body {
+  const element = pagePlace(drawing.root, name, drawing.adoption?.take('div'));
+  noteMade(drawing, element);
+  return { nodes: () => [element], update: () => undefined };
 }
 
 /**
@@ -418,12 +431,12 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     }
     for (const [name, resolved] of Object.entries(props)) {
       if (settings.has(name) && same(settings.get(name), resolved)) continue;
-      setProp(element, name, resolved);
+      setProp(element, name, resolved, settings.get(name));
       settings.set(name, resolved);
     }
     for (const name of [...settings.keys()]) {
       if (Object.hasOwn(props, name)) continue;
-      setProp(element, name, undefined);
+      setProp(element, name, undefined, settings.get(name));
       settings.delete(name);
     }
     const text = now.node.text ?? {};
@@ -629,8 +642,14 @@ function same(one: unknown, two: unknown): boolean {
   }
 }
 
-/** Sets one setting on a coded block's element. An attribute is written only when it says something new (issue 184). */
-function setProp(element: Element, name: string, value: unknown): void {
+/**
+ * Sets one setting on a coded block's element. An attribute is written only when it says something new (issue 184). A list
+ * or object is a property, so when the value goes, or turns into text, the property is cleared too: taking the attribute off
+ * would leave the block showing what it had, such as the rows of a visitor who signed out.
+ */
+function setProp(element: Element, name: string, value: unknown, before?: unknown): void {
+  const wasHeld = (typeof before === 'object' && before !== null) || holdsHanded(element, name);
+  if (wasHeld && (typeof value !== 'object' || value === null)) Reflect.set(element, name, null);
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') setAttribute(element, name, String(value));
   else if (value === undefined || value === null) {
     if (element.hasAttribute(name)) element.removeAttribute(name);

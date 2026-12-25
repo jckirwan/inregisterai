@@ -391,7 +391,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
       mounted.delete(target);
     }
     const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
-      const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt };
+      const drawing: Drawing = { root: target, page: page.name, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt };
       follow(target, drawing);
       const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
       const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
