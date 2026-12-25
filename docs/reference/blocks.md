@@ -2505,7 +2505,7 @@ Several lines of typed input. It grows with what is typed. An iPhone zooms the p
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
-| `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill at rest, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen. |
+| `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill while it is empty, and a line under it once it has words, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2560,7 +2560,7 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `fullwidth` | boolean |  | no | The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does. |
-| `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill at rest, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen. |
+| `look` | any | `outlined`, `filled`, `underlined`, `bare` | no | This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill while it is empty, and a line under it once it has words, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen. |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so only the field shows, such as the two ends of a range under one title. The label is still required, and still names the field. A placeholder shows what goes in it. |
 | `paddingblock` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8` | no |  |
 | `labelsize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
@@ -2577,7 +2577,8 @@ One line of typed input, such as a name or a search box. It is drawn filled, or 
 - `fullwidth` needs `maxwidth`. It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack.
 - `look: bare` needs `placeholder`. A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11).
 - `boxes` needs `digits`. Digits are all one width, so each can sit in the middle of its box.
-- `boxes` needs `maxlength`. It is how many boxes there are.
+- `boxes` needs `maxlength: 1` or `maxlength: 2` or `maxlength: 3` or `maxlength: 4` or `maxlength: 5` or `maxlength: 6` or `maxlength: 7` or `maxlength: 8` or `maxlength: 9` or `maxlength: 10` or `maxlength: 11` or `maxlength: 12`. It is how many boxes there are, and more than 12 do not fit a phone.
+- `look: bare` cannot go with `labelunseen`. Once words are typed the placeholder has gone, so nothing on the screen would say what the field is.
 - `boxes` cannot go with `placeholder`. The boxes are drawn empty, one digit wide, so there is no room for an example.
 - `boxes` cannot go with `tracking`. The digits are set one in each box, and this would move them out.
 - `boxes` cannot go with `density`. The boxes are as tall as the brand's fields, so this would do nothing.

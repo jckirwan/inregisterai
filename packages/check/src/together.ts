@@ -39,7 +39,10 @@ function parts(given: SettingGiven): { name: string; values?: readonly SettingVa
 /** How a rule's setting is written in a message: `"icon"`, `"look: button"`, or `"grow: first or last"`. */
 function said(given: SettingGiven): string {
   const { name, values } = parts(given);
-  return values === undefined ? `"${name}"` : `"${name}: ${values.map(String).join(' or ')}"`;
+  if (values === undefined) return `"${name}"`;
+  // A run of whole numbers is said by its ends, such as 1 to 12.
+  const run = values.length > 2 && values.every((value, index) => typeof value === 'number' && value === Number(values[0]) + index);
+  return run ? `"${name}: ${String(values[0])} to ${String(values.at(-1))}"` : `"${name}: ${values.map(String).join(' or ')}"`;
 }
 
 /** How a setting a use gives is written in a message: with the value it was given, when the rule names values. */

@@ -57,6 +57,10 @@ describe('a field with less drawn (0117)', () => {
     expect(codes(checkPage(named('text-field', { boxes: true })))).toEqual(['IR136', 'IR136']);
     const code = { boxes: true, digits: true, maxlength: 6, autocomplete: 'one-time-code' };
     expect(codes(checkPage(named('text-field', code, { invalid: WORD })))).toEqual([]);
+    const many = checkPage(named('text-field', { ...code, maxlength: 13 }, { invalid: WORD }));
+    expect(codes(many)).toEqual(['IR136']);
+    expect(many[0]?.fix).toBe('Give "text-field" "maxlength: 1 to 12" as well, or take "boxes" off.');
+    expect(codes(checkPage(named('text-field', { look: 'bare', labelunseen: true }, { placeholder: WORD })))).toEqual(['IR136']);
     expect(codes(checkPage(named('text-field', { ...code, labelplace: 'inside' }, { invalid: WORD })))).toEqual(['IR136']);
   });
 

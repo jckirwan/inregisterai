@@ -48,12 +48,19 @@ afterAll(async () => {
   rmSync(out, { recursive: true, force: true });
 });
 
-async function open(composition: unknown[], { brands = 'plain', width = 800, dir = 'ltr' } = {}): Promise<Page> {
-  const page = await browser.newPage({ viewport: { width, height: 600 } });
+/** A folder to put pictures in, for a person to look at. None unless asked. */
+const SHOTS = process.env['FIELD_SHOTS'];
+
+async function mount(page: Page, composition: unknown[], brands = 'plain', dir = 'ltr'): Promise<void> {
   await page.goto(`http://localhost:${server.port}/?brands=${brands}&dir=${dir}`);
   await page.waitForFunction(() => Reflect.get(window, 'ready') === true);
   await page.evaluate(one => (Reflect.get(window, 'mountPage') as (card: unknown) => void)(one), { name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition });
   await page.waitForSelector('[data-ir-atom]', { state: 'attached' });
+}
+
+async function open(composition: unknown[], { brands = 'plain', width = 800, dir = 'ltr' } = {}): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width, height: 600 } });
+  await mount(page, composition, brands, dir);
   return page;
 }
 
@@ -112,6 +119,26 @@ describe('a field with no edge at rest', () => {
   test('has the edge of an error', async () => {
     const page = await open([...composition, { use: 'field-error', props: { for: 't' }, text: { text: 'Too short' } }]);
     expect(await style(page, '#t', 'border-top-color')).not.toBe(CLEAR);
+    await page.close();
+  });
+});
+
+describe('a bare field with words in it', () => {
+  test('has a line under it at rest, with no pointer needed, and loses it when emptied', async () => {
+    const page = await open([
+      { use: 'text-field', props: { name: 't', field: 't', look: 'bare' }, text: { label: 'Search', placeholder: 'Search' } },
+      { use: 'text-area', props: { name: 'a', field: 'a', look: 'bare' }, text: { placeholder: 'Write' } },
+      { use: 'text-field', props: { name: 'n', field: 'n', look: 'bare' }, text: { label: 'No example' } },
+    ]);
+    for (const id of ['#t', '#a']) {
+      expect(await style(page, id, 'box-shadow')).toBe('none');
+      await page.fill(id, 'Words');
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      expect(await style(page, id, 'box-shadow')).toContain('inset');
+      await page.fill(id, '');
+      expect(await style(page, id, 'box-shadow')).toBe('none');
+    }
+    expect(await style(page, '#n', 'box-shadow')).toContain('inset');
     await page.close();
   });
 });
@@ -211,6 +238,74 @@ describe('a code in boxes', () => {
     expect(await style(clean, '[data-ir-code] > span', 'border-top-style')).toBe('dashed');
     expect(await clean.locator('#code').getAttribute('aria-disabled')).toBe('true');
     await clean.close();
+    await page.close();
+  });
+});
+
+describe('a code in boxes, as people set their own screens', () => {
+  const code = [{ use: 'text-field', props: { name: 'code', field: 'code', boxes: true, digits: true, maxlength: 6, value: '123456' }, text: { label: 'Code', invalid: 'Six digits' } }];
+
+  test('fits and keeps every box at 200% and 400% zoom', async () => {
+    for (const zoom of [2, 4]) {
+      const page = await browser.newPage({ viewport: { width: 1280 / zoom, height: 800 / zoom }, deviceScaleFactor: zoom });
+      await mount(page, code);
+      const seen = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth, room: innerWidth, boxes: [...document.querySelectorAll('[data-ir-code] > span')].map(box => box.getBoundingClientRect()).map(box => box.width > 20 && box.left >= 0 && box.right <= innerWidth) }));
+      expect(seen.wide).toBeLessThanOrEqual(seen.room);
+      expect(seen.boxes).toEqual([true, true, true, true, true, true]);
+      if (SHOTS !== undefined) await page.screenshot({ path: `${SHOTS}/zoom-${zoom}.png` });
+      await page.close();
+    }
+  });
+
+  test('is one long box with the letter spacing a person sets, so no edge runs through a digit, and boxes again without it', async () => {
+    const page = await open(code);
+    await page.focus('#code');
+    expect(await page.locator('[data-ir-code] > span').count()).toBe(6);
+    await page.evaluate(() => document.querySelectorAll<HTMLElement>('*').forEach(element => element.style.setProperty('letter-spacing', '0.12em', 'important')));
+    await page.keyboard.press('End');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type('6');
+    expect(await page.locator('[data-ir-code] > span').count()).toBe(1);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('code');
+    const seen = await page.locator('#code').evaluate(element => ({ spacing: parseFloat(getComputedStyle(element).letterSpacing) / parseFloat(getComputedStyle(element).fontSize), slid: element.scrollLeft, value: (element as HTMLInputElement).value }));
+    // The person's spacing is in force, not the block's.
+    expect(seen.spacing).toBeCloseTo(0.12, 2);
+    expect(seen).toMatchObject({ slid: 0, value: '123456' });
+    if (SHOTS !== undefined) await page.screenshot({ path: `${SHOTS}/spacing.png` });
+    await page.locator('#code').evaluate(element => element.style.removeProperty('letter-spacing'));
+    await page.keyboard.press('Backspace');
+    expect(await page.locator('[data-ir-code] > span').count()).toBe(6);
+    await page.close();
+  });
+
+  test('has its boxes, its digits and its ring in forced colours', async () => {
+    const page = await open(code);
+    await page.emulateMedia({ forcedColors: 'active' });
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+    await page.focus('#code');
+    const behind = await style(page, 'body', 'background-color');
+    const [box, digits, ring, over] = await Promise.all([style(page, '[data-ir-code] > span', 'border-top-color'), style(page, '#code', 'color'), style(page, '[data-ir-code]', 'outline-color'), style(page, '#code', 'background-color')]);
+    for (const colour of [box, digits, ring]) expect(colour).not.toBe(behind);
+    // The input over the boxes is see-through still, so it hides none of them.
+    expect(over).toMatch(/, 0\)$/);
+    if (SHOTS !== undefined) await page.screenshot({ path: `${SHOTS}/forced.png` });
+    // The browser paints a plate behind words in forced colours, which would cut the sides out of the boxes. So the picture is read.
+    const picture = (await page.locator('[data-ir-code]').screenshot()).toString('base64');
+    const sides = await page.evaluate(async data => {
+      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+      canvas.drawImage(image, 0, 0);
+      const row = document.querySelector('[data-ir-code]')!.getBoundingClientRect();
+      return [...document.querySelectorAll('[data-ir-code] > span')].map(box => canvas.getImageData(Math.round(box.getBoundingClientRect().left - row.left), Math.round(row.height / 2), 1, 1).data[0]);
+    }, picture);
+    expect(sides).toEqual([0, 0, 0, 0, 0, 0]);
+    await page.close();
+  });
+
+  test('is a plain field when a value asks for more than 12', async () => {
+    const page = await open([{ use: 'text-field', props: { name: 'code', field: 'code', boxes: true, digits: true, maxlength: 16 }, text: { label: 'Code', invalid: 'Digits' } }]);
+    expect(await page.locator('[data-ir-code]').count()).toBe(0);
+    await page.fill('#code', '1234567890123456');
     await page.close();
   });
 });
