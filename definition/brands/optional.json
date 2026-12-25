@@ -488,7 +488,7 @@
     "default": "initial"
   },
   "--reason-place": {
-    "purpose": "Where a disabled button or toggle button says why: below it (below, the default), or beside it where the line has room, and below it otherwise (beside). A button with its reason beside it is as wide as its words.",
+    "purpose": "Where a disabled button, tick, switch or typed field says why: below it (below, the default), or beside it where the line has room, and below it otherwise (beside). A button with its reason beside it is as wide as its words.",
     "default": "below"
   },
   "--required-mark": {
@@ -894,6 +894,18 @@
   "--wash-action-text": {
     "purpose": "The words on the action wash, and every other colour a stack filled with it draws with. At least 4.5 against --wash-action. The default is the surface colour.",
     "default": "var(--color-surface)"
+  },
+  "--field-filled-surface": {
+    "purpose": "The fill of a field with the filled look (its look setting). A field's floors hold on it where a page draws one. The default is a light tint of the words colour over the page.",
+    "default": "color-mix(in srgb, var(--color-text) 3%, var(--color-surface))"
+  },
+  "--wash-action-end": {
+    "purpose": "A second colour for the action wash, which then runs from --wash-action to it. The product writes the gradient. Both colours are solid, and every floor on the wash holds at both ends and between them. Left unset, the wash is one colour.",
+    "default": "initial"
+  },
+  "--wash-action-direction": {
+    "purpose": "Which way the action wash runs to --wash-action-end: to bottom (the default), to right, to bottom right or to bottom left.",
+    "default": "to bottom"
   },
   "--wash-scrim-color": {
     "purpose": "The colour of the scrim, the layer between a picture and the words over it. Solid. What a scrim holds that has a surface of its own, such as a field or a filled button's words, takes it. The default is black.",

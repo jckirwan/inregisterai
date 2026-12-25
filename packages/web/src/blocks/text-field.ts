@@ -1,6 +1,6 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_CLASSES, floatingLabel, markRequired, typedFace, wireControl } from './field.ts';
+import { FIELD_CLASSES, fieldLook, floatingLabel, markRequired, typedFace, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 
 /** Room at the end of a field that opens a list, so typed words never run under its arrow. */
@@ -88,7 +88,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look'] as const;
 
   declare label: string;
   declare name: string;
@@ -193,6 +193,7 @@ export class IrTextField extends IrBlock {
   }
 
   protected override update(): void {
+    fieldLook(this);
     const expands = this.flag('expands');
     // A field that opens a list lays its input and its arrow in one grid cell, so the arrow is in the middle of the input
     // whatever its height, with nothing measured.

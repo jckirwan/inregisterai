@@ -33,7 +33,7 @@ const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
 };
 
 /**
- * `ir-heading`: a heading. Props: `rank` (1, 2, 3 or 4), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case`, `align` and `icon`. Text slot: `text`.
+ * `ir-heading`: a heading. Props: `rank` (1, 2, 3 or 4), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case`, `align`, `icon` and `unseen`. Text slot: `text`.
  * With `icon`, a symbol from the brand's set stands before the words, in the heading's tone, so the two read as one, as a drawer's
  * title does. It is decoration: a screen reader says the words alone.
  * `size` and `leading` take a step, or a step per screen such as `"title lg:heading"`.
@@ -42,7 +42,7 @@ const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
  * The rank is structure only: a step of `size` or `leading` sets the look, so a rank 1 heading may be drawn at body size and still be the real `h1`.
  */
 export class IrHeading extends IrBlock {
-  static readonly observedAttributes = ['text', 'rank', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align', 'icon'] as const;
+  static readonly observedAttributes = ['text', 'rank', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align', 'icon', 'unseen'] as const;
 
   declare text: string;
   declare rank: string;
@@ -55,9 +55,10 @@ export class IrHeading extends IrBlock {
   declare case: string;
   declare align: string;
   declare icon: string;
+  declare unseen: string;
 
   protected override update(): void {
-    this.paint('ir:block');
+    this.paint(this.flag('unseen') ? 'ir:sr-only' : 'ir:block');
     const rank = this.choice('rank', RANKS, '2');
     const heading = this.inner(RANK_TAGS[rank]);
     // At display size the rank still says where the heading sits in the outline. Only its size changes, to the brand's

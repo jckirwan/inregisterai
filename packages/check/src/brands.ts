@@ -5,9 +5,12 @@ import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { lineFloors } from './line-floors.ts';
+import { tickFloors, tickUses } from './tick-floors.ts';
+import { fieldLookFloors } from './field-look-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
 import { worstOverAnything } from './behind.ts';
+import { WASH_DIRECTIONS, washPoints } from './wash-gradient.ts';
 
 /**
  * Brands.
@@ -34,6 +37,7 @@ import { worstOverAnything } from './behind.ts';
  * IR525 a setting that holds the page (`--menu-hold-page`, `--select-hold-page`) is not hold or free (#280)
  * IR529 `--reason-place` is not below or beside
  * IR532 `--required-mark` is not none, asterisk or asterisk-danger
+ * IR534 the action wash's gradient cannot be drawn or measured: its direction is not listed, or a colour is not solid (0111)
  * IR531 a `--site-*-hsl` setting is not three HSL numbers, which the site wraps in `hsl()` (0099)
  * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  * IR533 (warning) a tone in a filled stack, which is not drawn there (0090); it is raised in button-floors.ts
@@ -49,7 +53,11 @@ export function checkBrands(definition: Definition): Problem[] {
   checkReasonPlace('shared', definition.sharedTokens, out);
   checkRequiredMark('shared', definition.sharedTokens, out);
   checkParts('shared', definition.sharedTokens, {}, out);
+  checkWashParts('shared', definition.sharedTokens, definition.sharedTokens, new Set(), out);
   const rows = rowFloors(definition);
+  const fields = fieldLookFloors(definition);
+  const ticks = tickUses(definition);
+  const rowLooks = [...new Set(rows.floors.map(floor => floor.on))];
   for (const [id, tokens] of Object.entries(definition.brands)) {
     // A value filled in from the shared file is said once, at the shared file, so these read only the rest.
     const taken = new Set((ownValue(definition.filled, id) ?? []).filter(name => Object.hasOwn(definition.sharedTokens, name)));
@@ -60,9 +68,10 @@ export function checkBrands(definition: Definition): Problem[] {
     checkReasonPlace(id, own, out);
     checkRequiredMark(id, own, out);
     checkParts(id, tokens, definition.sharedTokens, out);
+    checkWashParts(id, tokens, definition.sharedTokens, taken, out);
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out, taken);
-    for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
+    for (const floor of [...definition.floors, ...fields]) checkFloor(id, tokens, definition.sharedTokens, floor, out);
     // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
     for (const floor of lineFloors(definition, tokens)) if (resolveToken(floor.on, tokens, definition.sharedTokens) !== undefined) checkFloor(id, tokens, definition.sharedTokens, floor, out);
     // A tint is made of colours the floors above already read, so only a failed floor is news here: a colour that cannot be
@@ -71,13 +80,81 @@ export function checkBrands(definition: Definition): Problem[] {
     for (const floor of rows.floors) checkFloor(id, { ...tokens, ...rows.tints }, definition.sharedTokens, floor, tinted);
     const hover = toggleHoverFloors(definition, tokens);
     for (const floor of hover.floors) checkFloor(id, { ...tokens, ...hover.tints }, definition.sharedTokens, floor, tinted);
+    for (const floor of tickFloors(ticks, tokens, definition.sharedTokens, rowLooks)) checkFloor(id, { ...tokens, ...rows.tints }, definition.sharedTokens, floor, tinted);
     out.push(...tinted.filter(problem => problem.code === 'IR505'));
+    checkWashGradient(id, tokens, definition, hover, out);
     checkBackdrop(id, tokens, definition, out);
     checkPaper(id, tokens, definition, out);
     checkTimes(id, tokens, out);
   }
   out.push(...checkButtonFills(definition));
   return out;
+}
+
+/** The settings of the wash's gradient, and what each must be on its own. */
+const WASH_PARTS: readonly { readonly name: string; readonly bad: (value: string) => boolean; readonly said: (value: string) => string; readonly fix: string }[] = [
+  {
+    name: '--wash-action-direction',
+    bad: value => !WASH_DIRECTIONS.includes(value.trim()),
+    said: value => `"--wash-action-direction" is "${value}", which is not a direction the wash is drawn in.`,
+    fix: `Write one of ${quoteList(WASH_DIRECTIONS)}, or leave it out.`,
+  },
+  {
+    name: '--wash-action-end',
+    bad: value => value !== 'initial' && (parseColour(value)?.alpha ?? 0) < 1,
+    said: value => `the wash to "--wash-action-end" (${value}) cannot be measured, since it must be a solid colour the check can read.`,
+    fix: 'Write a solid colour, such as #123a63, or leave "--wash-action-end" out for a wash of one colour.',
+  },
+];
+
+/**
+ * IR534: the direction is one the product draws and the second colour is solid (0111). A fault written in the shared file is
+ * said once, at that file. One that only shows in the brand that reads it, as a `var(...)` does, names that file too.
+ */
+function checkWashParts(id: string, tokens: Tokens, shared: Tokens, taken: ReadonlySet<string>, out: Problem[]): void {
+  for (const { name, bad, said, fix } of WASH_PARTS) {
+    const written = ownValue(tokens, name);
+    const value = written === undefined ? undefined : resolveToken(name, tokens, shared);
+    if (written === undefined || value === undefined || !bad(value)) continue;
+    const fromShared = id === 'shared' || taken.has(name);
+    // A literal in the shared file is said by the shared file's own pass.
+    if (id !== 'shared' && fromShared && referencesIn(written).length === 0) continue;
+    const where = `brands/${fromShared ? 'shared' : id}.css: ${name}`;
+    if (out.some(one => one.code === 'IR534' && one.where === where)) continue;
+    out.push(error('IR534', `In ${fromShared ? 'the shared settings' : `brand "${id}"`}, ${said(value)}`, where, fix));
+  }
+}
+
+/**
+ * IR505: the action wash drawn from one colour to another (0111). Every floor on the wash holds at both ends and between
+ * them. A floor its first colour already fails is said by the floor itself.
+ */
+function checkWashGradient(id: string, tokens: Tokens, definition: Definition, hover: { readonly tints: Tokens; readonly floors: readonly Floor[] }, out: Problem[]): void {
+  const file = `brands/${id}.css`;
+  const shared = definition.sharedTokens;
+  const end = resolveToken('--wash-action-end', tokens, shared);
+  if (end === undefined || end === 'initial') return;
+  const points = washPoints(tokens, shared);
+  if (points === undefined) {
+    // A second colour that is at fault is told above. What is left is the first colour, which is the brand's.
+    if ((parseColour(end)?.alpha ?? 0) === 1) out.push(error('IR534', `In brand "${id}", the wash from "--wash-action" (${resolveToken('--wash-action', tokens, shared)}) to "--wash-action-end" (${end}) cannot be measured, since both must be solid colours the check can read.`, `${file}: --wash-action`, 'Write "--wash-action" as a solid colour, such as #123a63, or leave "--wash-action-end" out for a wash of one colour.'));
+    return;
+  }
+  const tinted = hover.floors.filter(floor => hover.tints[floor.on]?.includes('var(--wash-action))') === true);
+  for (const asked of [...definition.floors.filter(floor => floor.on === '--wash-action'), ...tinted]) {
+    const floor = drawnFloor(asked, tokens, shared);
+    if (floor === undefined) continue;
+    const text = resolveToken(floor.text, tokens, shared);
+    if (text === undefined) continue;
+    const measured = points.flatMap(point => {
+      const under = floor.on === '--wash-action' ? point.colour : resolveToken(floor.on, { ...tokens, ...hover.tints, '--wash-action': point.colour }, shared);
+      const got = under === undefined ? undefined : measureContrast(text, under);
+      return got?.kind === 'ratio' ? [{ point, ratio: got.ratio }] : [];
+    });
+    const worst = measured.reduce<(typeof measured)[number] | undefined>((least, one) => (least === undefined || one.ratio < least.ratio ? one : least), undefined);
+    if (worst === undefined || worst.ratio >= floor.min || (measured[0]?.ratio ?? 0) < floor.min) continue;
+    out.push(error('IR505', `In brand "${id}", "${floor.text}" (${text}) on "${floor.on}" has a contrast of ${worst.ratio.toFixed(2)} at ${worst.point.at}% of the way to "--wash-action-end", where the wash is ${worst.point.colour}. The least allowed is ${floor.min}. ${floor.why}`, `${file}: ${floor.text} on ${floor.on}`, `Move "--wash-action-end" nearer "--wash-action", or both further from "${floor.text}", until the contrast is at least ${floor.min} all the way.`));
+  }
 }
 
 /** The layers of the page backdrop: soft glows the page frame draws behind everything, each from a brand colour (#132). */
@@ -291,7 +368,7 @@ function checkReasonPlace(id: string, tokens: Tokens, out: Problem[]): void {
   if (value === undefined || value.trim() === 'below' || value.trim() === 'beside') return;
   const file = id === 'shared' ? 'brands/shared.css' : `brands/${id}.css`;
   const place = id === 'shared' ? 'the shared settings' : `brand "${id}"`;
-  out.push(error('IR529', `In ${place}, "--reason-place" is "${value}", which is not below or beside.`, `${file}: --reason-place`, 'Write beside to set the reason of a disabled button beside it where there is room, or below (or leave "--reason-place" out).'));
+  out.push(error('IR529', `In ${place}, "--reason-place" is "${value}", which is not below or beside.`, `${file}: --reason-place`, 'Write beside to set the reason of a disabled control beside it where there is room, or below (or leave "--reason-place" out).'));
 }
 
 /** IR532: the mark on a required field takes only its three words. A brand names the mark, it never types one. */

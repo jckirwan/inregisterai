@@ -9,6 +9,7 @@
       "props": {
         "open/defaultOpen": "the overlay stack: { open: <handle> } / { close: <handle> }, read as @open.<handle>",
         "DialogTitle": "word `title`",
+        "VisuallyHidden DialogTitle": "titleunseen: true",
         "DialogDescription": "text with tone muted in body (gap: not tied by aria-describedby)",
         "DialogContent className sm:max-w-[425px]": "width: small (24rem panel step)",
         "showCloseButton=false": "gap: the close button is always drawn",

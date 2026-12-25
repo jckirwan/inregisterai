@@ -102,6 +102,7 @@ document.querySelector('[data-brand]').style.setProperty('--color-action', '#c21
 | IR515 | A step of a scale has a name that is not lowercase letters, digits and hyphens |
 | IR517 | `--font-synthesis` is not `auto`, `none`, or a list of `weight`, `style`, `small-caps` and `position` |
 | IR518 | A page backdrop glow that is not one colour the check can read, or whose place or size the frame cannot draw. See [Page backdrop](#page-backdrop) |
+| IR534 | `--wash-action-direction` is not one of the four directions, or a colour of the wash's gradient is not a solid colour the check can read |
 | IR526 | Warning. Words are under 12px, which the site allows with `smallWords`. See [words under 12px](#words-under-12px) |
 | IR527 | `smallWords` in `inregister.json` has no reason, or no size under 12px, so it allows nothing |
 | IR530 | Warning. A step a site added in its own `brands/scales.json` that no page, composition or block uses, so changing its setting changes nothing. The product's own steps are never warned about |
@@ -148,6 +149,8 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Small parts | `--avatar-border-width`, `--disclosure-summary-height`, `--text-tag`, `--button-size-compact` | An avatar's edge, the least height of a disclosure's summary (not under 24px), the size of a tag's words (not under 12px) and of a compact button's words (not under 12px). Optional: the default is what the block always had |
 
 Two looks of a field are settings, not a new block. A filled field is `--field-surface` set to a tint. A field with only a line under it is `--field-border-width: 0 0 1px 0`, and a label inside still starts where the words do. The line is `--field-line`, which the check holds at 3 to 1 against the field (IR505). How tall a progress bar or a meter is comes from `--meter-height`.
+
+One field may differ from the rest with its own `look`: `outlined`, `filled` or `underlined`, on `text-field`, `text-area`, `number-field`, `date-field`, `time-field` and `select`. Filled takes `--field-filled-surface`, a light tint by default, with a line under it. Every floor a field is held to holds on each look a page draws (IR505). Unset, the brand draws the field.
 
 `--tap-min` is the least size of anything pressed. Each brand picks its own, at 24px or more: 24 by 24 CSS px is the WCAG 2.2 AA floor (2.5.8). The sample keeps 44px, the AAA size, in every brand. The check refuses a brand under 24px (IR512), and the WCAG gate measures every target at the brand's own size and again at 24px, where a smaller target passes only by the spacing exception ([0029](decisions/0029-tap-targets-the-aa-floor-and-a-brand-choice.md)).
 
@@ -229,7 +232,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 | `column` | `narrow`, `regular`, `wide` | `--column-narrow` to `--column-wide`, shared defaults in `shared.css` (6rem, 9rem, 14rem) | `widths` on table: a list of steps, one for each column from the first, the width that column is drawn at. The steps must not shrink as they go up (IR510) |
 | `stagger` | `short`, `regular`, `long` | `--stagger-short` to `--stagger-long`, shared defaults (40ms, 80ms, 140ms) | `stagger` on a node with `each` and `enter`: how long each item waits after the one before it to arrive. It is motion, so it stops for a person who asked for less |
 | `fill` | `data-1` to `data-8` | `--data-1` to `--data-8`, with `--data-1-text` to `--data-8-text` on each | `fill` on badge, tag, avatar, status-dot, meter and progress. A fill always brings its own text colour. A status dot's shape still says its state |
-| `wash` | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, `--wash-success`, `--wash-warning`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. `success` and `warning`, like `danger`, are a pale tint of the status colour with readable words: a tinted status `tag` or `badge` is `wash`, not `tone`. A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)), so a `tone` written there is not drawn and the check says so (IR533). `scrim` is a see-through layer for [words over a picture](#words-over-a-picture) |
+| `wash` | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim` | `--wash-muted`, `--wash-danger`, `--wash-clear`, `--wash-action`, `--wash-success`, `--wash-warning`, each with `-text`. Optional, with defaults | `wash` on badge, tag, button, toggle-button and stack: a fill with its own words colour. `success` and `warning`, like `danger`, are a pale tint of the status colour with readable words: a tinted status `tag` or `badge` is `wash`, not `tone`. The brand may run `action` from one colour to another ([a gradient](#a-panel-filled-with-a-gradient)). A stack with `action` is a filled section, and what is in it takes the colour that reads on the fill ([0090](decisions/0090-a-section-filled-with-the-action-colour.md)), so a `tone` written there is not drawn and the check says so (IR533). `scrim` is a see-through layer for [words over a picture](#words-over-a-picture) |
 
 A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. Type takes one too: `"size": "small lg:body"` and `"leading": "normal lg:snug"` on text and headings. Each class reads the step's one brand setting, so a step's floor holds at every screen size. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
@@ -256,7 +259,7 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 - **Old names.** Text `tone: body` is now `tone: text`, and a heading's `display: true` is now `size: display`. The formatter rewrites both.
 - **Stacking.** The order is fixed by the product, not by a brand: the page, then sticky bars, badges, drawers, dialogs and toasts (`ir-layer-*` in `styles.css`). It is never a setting or a number on a page, because a brand that could reorder it would put a dialog behind a bar. A `bar` tells the page how much room it takes, so a focused control is never hidden under it (WCAG 2.4.11).
 - **Sheets.** A drawer with `side: bottom` or `side: top` may grow only as tall as `--sheet-max` (optional, 80dvh by default).
-- **Disabled.** A control with `disabled` stays in the Tab order and says `aria-disabled`. It ignores presses and typing, and shows its `reason` beside it, tied to it for a screen reader. It takes `--color-disabled` with a dashed edge, so it does not rest on colour (IR215 asks for the reason). A button or toggle button says it below. With `--reason-place: beside` it says it beside itself where the line has room, and below otherwise; the button is then as wide as its words.
+- **Disabled.** A control with `disabled` stays in the Tab order and says `aria-disabled`. It ignores presses and typing, and shows its `reason` beside it, tied to it for a screen reader. It takes `--color-disabled` with a dashed edge, so it does not rest on colour (IR215 asks for the reason). A button or toggle button says it below. With `--reason-place: beside` it says it beside itself where the line has room, and below otherwise; the button is then as wide as its words. A `checkbox`, `radio` or `switch` then says it after its words, and a typed field after its box, which keeps at least the width of the brand's narrow step. A `select`, a `text-field` that opens a list or holds its label, and a card radio say it below.
 - **Output.** The web stylesheet has a class for each step (`.ir-gap-4{gap:var(--space-4)}`). The phone outputs get each scale as a typed list: `swift/Scales.swift`, `maui/Scales.cs` and `laravel/Scales.php`.
 
 ### A mark on a required field
@@ -310,7 +313,31 @@ A transparent edge keeps its width, so nothing moves.
 
 **Footer links and menu rows** keep `--highlight-surface`. A footer drawn as a bar has `--footer-surface`, and a link in a navigation has `--nav-link-hover-surface`.
 
-A gradient is not a surface: a brand value may not write one (IR514), and the check could not hold words readable on it. The [page backdrop](#page-backdrop) glows are the gradient the product draws.
+A brand value may not write a gradient (IR514). The product draws two from a brand's parts: the [page backdrop](#page-backdrop) glows, and the action wash from one colour to another.
+
+### A panel filled with a gradient
+
+A stack with `"wash": "action"` is one flat colour. Give the brand a second colour and it runs from one to the other ([0111](decisions/0111-the-action-wash-may-run-to-a-second-colour.md), proposed). This is the hero panel, the summary tile and the side of a sign-in page.
+
+| Setting | What it decides | Default |
+|---|---|---|
+| `--wash-action-end` | The colour the wash runs to. Solid | unset, so the wash is flat |
+| `--wash-action-direction` | `to bottom`, `to right`, `to bottom right` or `to bottom left` (IR534) | `to bottom` |
+
+```css
+--wash-action: #123a63;
+--wash-action-text: #ffffff;
+--wash-action-end: #1a1a2e;
+--wash-action-direction: to bottom right;
+```
+
+The words must reach 4.5 at both ends and everywhere between, so the check measures the whole way and names the worst point (IR505). A field or a menu inside takes the first colour, solid. Forced colours and paper draw the wash flat. Everything else with `"wash": "action"`, such as a badge or a button, is drawn the same way.
+
+### A tick in a tone
+
+`checkbox`, `radio` and `switch` take `tone` for the box or the track. The mark or knob in it is the page's colour, and the check holds the tone at 3 to 1 on everything the control can stand on: the page, field, raised and overlay surfaces, the pale washes of a stack, `--footer-surface`, `--disclosure-surface`, `--table-head-surface`, a table's tinted rows, `--card-hover-surface`, `--halo-tint`, a picked card's fill and the data fill of a tag that holds it (IR505). A data colour rarely reads on a data fill, so keep a tone off a tick in a filled tag.
+
+On an inverse panel, a filled stack or a band the tick takes the area's words, or the tone the area points at, so a data colour or the disabled grey is not drawn there (IR533 says so for a data colour in a filled stack). Off, a tick is drawn as it always is.
 
 ### Chosen controls
 

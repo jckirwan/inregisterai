@@ -108,6 +108,7 @@ export abstract class IrTick extends IrBlock {
     input.className = this.flag('drawn') && this.type !== undefined && !this.drawnAs.includes('ir-switch') ? `${this.drawnAs} ir:ir-tick-drawn`.replace('ir:accent-ir-action', '') : this.drawnAs;
     const track = this.looks(['track']);
     if (track !== '') input.className = `${input.className} ${track}`;
+    this.#fill(input);
     if (end) input.classList.add('ir:order-last');
     // The card shows which one is chosen, so the input is read and pressed through its label, and not drawn.
     if (card) input.className = 'ir:sr-only';
@@ -130,6 +131,23 @@ export abstract class IrTick extends IrBlock {
     // A box in a grid's row is named by its words for a screen reader, and shows only the box (issue 229).
     // With the control at the end, the words keep the symbol beside them and push the control away.
     this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : card ? 'ir:order-last' : end && this.#icon !== undefined ? 'ir:me-auto' : '';
+  }
+
+  /**
+   * Draws the filled part in a `tone`, by pointing what the control reads at it, so it takes no rules of its own. The mark in
+   * it, and a switch's knob, are the page's colour, so each is read on the fill as the tone is read on the page (3 to 1).
+   */
+  #fill(input: HTMLInputElement): void {
+    const tone = this.scaleStep('tone', '');
+    // A data colour and the disabled grey are not swapped in every dark area or in a picked card, so there they give way to the words.
+    const own = tone.startsWith('data-') ? `var(--${tone})` : `var(--color-${tone})`;
+    const colour = tone.startsWith('data-') || tone === 'disabled' ? `var(--ir-area-words, var(--ir-chosen-words, ${own}))` : own;
+    const settings = { '--color-action': colour, '--color-action-hover': colour, '--button-text': 'var(--color-surface)', '--switch-thumb-on': 'var(--color-surface)', '--switch-track-on-mix': '100%' };
+    if (tone === '' && input.style.getPropertyValue('--color-action') === '') return;
+    for (const [name, value] of Object.entries(settings)) {
+      if (tone === '') input.style.removeProperty(name);
+      else input.style.setProperty(name, value);
+    }
   }
 
   /** The symbol of `icon`, before the words. It is a picture, hidden from a screen reader, so the words alone name the control. */

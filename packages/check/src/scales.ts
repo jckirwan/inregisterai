@@ -1,3 +1,4 @@
+import { TICKS } from './tick-floors.ts';
 import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting, ownValue, settingsWith } from '@inregister/definition';
 import type { CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
@@ -597,7 +598,9 @@ export function checkDataText(definition: Definition): Problem[] {
         if (value === undefined) continue;
         const at = `${base}.${name}`;
         // A toggle button's own tones colour its symbol, which is a shape: 3 to 1, not the 4.5 of words (0083).
-        const least = block?.name === 'toggle-button' && (name === 'icontone' || name === 'pressedtone') ? 3 : 4.5;
+        // So is the box or the track of a tick or a switch.
+        const shape = (block?.name === 'toggle-button' && (name === 'icontone' || name === 'pressedtone')) || (name === 'tone' && TICKS.includes(block?.name ?? ''));
+        const least = shape ? 3 : 4.5;
         if (isBind(value)) {
           if (value.via !== 'tone-for') continue;
           const bad = dataSteps.filter(step => fails(step, least).length > 0);
@@ -609,7 +612,7 @@ export function checkDataText(definition: Definition): Problem[] {
         if (typeof value !== 'string' || !isData(value)) continue;
         const failing = fails(value, least);
         if (failing.length > 0) {
-          out.push(error('IR513', `"${card.name}" colours words with the data colour "${value}" in "${name}", which is not readable as words (4.5) in ${failing.length === 1 ? 'brand' : 'brands'} ${quoteList(failing)}.`, at, `Use the data colour as a fill with "fill: ${value}" (it brings its own text colour), or use a tone such as "text", "muted" or "action" for words.`));
+          out.push(error('IR513', `"${card.name}" colours words with the data colour "${value}" in "${name}", which is not ${shape ? 'seen as a shape (3)' : 'readable as words (4.5)'} in ${failing.length === 1 ? 'brand' : 'brands'} ${quoteList(failing)}.`, at, `Use the data colour as a fill with "fill: ${value}" (it brings its own text colour), or use a tone such as "text", "muted" or "action" for words.`));
         }
       }
     });

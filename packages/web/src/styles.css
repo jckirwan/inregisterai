@@ -256,6 +256,7 @@
  */
 @utility ir-chosen-card {
   color: var(--chosen-text);
+  --ir-chosen-words: var(--chosen-text);
   --ir-chosen-fill: color-mix(in srgb, var(--chosen-text) 0%, var(--chosen-surface, var(--pick-surface)));
   --ir-was-color-text: var(--color-text);
   --ir-was-color-muted: var(--color-muted);

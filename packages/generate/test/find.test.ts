@@ -70,7 +70,7 @@ describe('asking the list a question', () => {
       kind: 'composition',
       targets: ['web'],
       aliases: ['modal', 'modal-dialog', 'popup'],
-      props: ['width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleweight', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'stacking', 'footerbar', 'closetap', 'closeemphasis', 'closebutton', 'alert', 'firstfocus'],
+      props: ['width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleweight', 'titleface', 'titleunseen', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'stacking', 'footerbar', 'closetap', 'closeemphasis', 'closebutton', 'alert', 'firstfocus'],
       text: ['title', 'description', 'closelabel'],
       slots: ['body', 'footer', 'head'],
       events: [],

@@ -52,6 +52,8 @@ const CHOSEN_ON_PAPER: Readonly<Record<string, string>> = {
   '--tab-selected-surface': 'initial',
   '--table-head-surface': 'initial',
   '--card-hover-surface': 'initial',
+  // A wash from one colour to another is a flat wash on paper (0111): its first colour is pointed at the paper.
+  '--wash-action-end': 'initial',
   '--chosen-surface': 'initial',
   '--chosen-text': 'initial',
   '--chosen-line': 'initial',

@@ -108,8 +108,9 @@ describe('the colours of a chosen control (#360)', () => {
     const styles = await Bun.file(join(SOURCE, 'styles.css')).text();
     const start = styles.indexOf('@utility ir-chosen-card {');
     const utility = styles.slice(start, styles.indexOf('\n@utility ', start + 1));
-    // These stay the brand's own: the pick box keeps its colours, and the rest are a panel's alone.
-    const kept = ['--card-top-color', '--pick-surface', '--pick-line', '--button-surface', '--button-text', '--button-border-color', '--chosen-surface', '--chosen-text', '--chosen-line', '--ir-area-ring', '--ir-area-words', '--ir-under'];
+    // These stay the brand's own: the pick box keeps its colours, and the rest are a panel's alone. A filled field takes
+  // the card's own fill (--ir-chosen-fill, in field.ts) before --field-filled-surface.
+    const kept = ['--card-top-color', '--pick-surface', '--pick-line', '--button-surface', '--button-text', '--button-border-color', '--chosen-surface', '--chosen-text', '--chosen-line', '--ir-area-ring', '--ir-area-words', '--ir-under', '--field-filled-surface'];
     for (const name of Object.keys(INVERSE_SWAPS).filter(one => !kept.includes(one))) expect([name, utility.includes(`  ${name}: var(`)]).toEqual([name, true]);
   });
 

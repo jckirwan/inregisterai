@@ -33,6 +33,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // has a page backdrop, so the two pale edges fail again where its glows meet.
   'button-hover-unreadable.json': Array(6).fill('IR505'),
   'wash-action-unreadable.json': ['IR505'],
+  'toned-tick-lost-on-a-card.json': ['IR505', 'IR505'],
+  'wash-gradient-end-unreadable.json': ['IR505'],
   // Each floor that sits on the page is measured again where the glows meet: here the edge of a disabled control and accent words.
   'backdrop-too-strong.json': ['IR505', 'IR505'],
   'scrim-too-weak.json': ['IR505'],

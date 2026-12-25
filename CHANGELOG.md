@@ -8,6 +8,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `drawer` and `dialog` take `titleunseen`, and `heading` takes `unseen`: a title read by a screen reader and not drawn (#375).
+- Fixed: a `link` in a side navigation keeps its own `size` and `tap` when set, in place of the row's size and height (#375).
+- `text-field`, `text-area`, `number-field`, `date-field`, `time-field` and `select` take `look`: `outlined`, `filled` or `underlined`, with the optional setting `--field-filled-surface`. A field's floors hold on each look a page draws (#375).
+- `--reason-place: beside` also puts the reason of a disabled `checkbox`, `radio`, `switch` or typed field beside it, where the line has room. A brand that already says `beside` sees those move (#375).
+- `checkbox`, `radio` and `switch` take `tone` for the filled part, held at 3 to 1 on what it can stand on: the page and its surfaces, pale washes, a footer bar, a table's head and rows, a card or box under a pointer, a picked card and a data fill (IR505). In a dark area it takes the area's words (#375).
+- `outside-link` takes `newwindowmark: none`, to open a new window with no drawn symbol. The words still say so to a screen reader ([0112](docs/decisions/0112-an-outside-link-may-leave-out-the-new-window-mark.md)) (#375).
+- A panel filled with a gradient: `--wash-action-end` and `--wash-action-direction` run the action wash to a second colour. The check measures it all the way and refuses a direction or a colour it cannot draw (IR534) ([0111](docs/decisions/0111-the-action-wash-may-run-to-a-second-colour.md)) (#375).
 - `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).
 - The `shortcut` behaviour: keys such as `Mod+K` press a button, told to assistive tools. The check refuses keys without Mod, Control, Alt or Meta (IR159) (#375).
 - `active-descendant` takes `stays`, for a command menu, and raises `take` with the choice's `value` (#375).

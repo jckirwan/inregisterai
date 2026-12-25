@@ -28,6 +28,10 @@
     },
     "tap?": "scale:tap",
     "maxwidth?": "scale:maxwidth",
+    "look?": {
+      "enum": ["outlined", "filled", "underlined"],
+      "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
+    },
     "labelplace?": {
       "enum": ["inside"],
       "description": "Draws the label word in the select's own box, as a text field with labelplace inside does: it rests while the placeholder is picked and lifts onto the border once there is a choice. It is then the select's name, so use no field-label for it. Left out, name the select with a field-label above it."

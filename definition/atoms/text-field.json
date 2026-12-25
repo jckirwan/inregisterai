@@ -96,6 +96,10 @@
     "tap?": "scale:tap",
     "face?": "scale:face",
     "maxwidth?": "scale:maxwidth",
+    "look?": {
+      "enum": ["outlined", "filled", "underlined"],
+      "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
+    },
     "labelunseen?": {
       "type": "boolean",
       "description": "The label is read aloud and not drawn, so only the field shows, such as the two ends of a range under one title. The label is still required, and still names the field. A placeholder shows what goes in it."

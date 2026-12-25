@@ -2,7 +2,7 @@
   "name": "radio",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One choice out of a few. Radios with the same name work as a set. With look card it is a card to pick, such as a theme with a small picture of it above its name.",
+  "purpose": "One choice out of a few. Radios with the same name work as a set. With look card it is a card to pick, such as a theme with a small picture of it above its name. With tone its chosen circle is in that colour (a card draws no circle).",
   "aliases": ["radio-button", "radio-card", "choice-card", "picture-radio", "theme-picker"],
   "targets": { "web": "../../packages/web/src/blocks/radio.ts" },
   "control": "input",
@@ -19,6 +19,7 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
+    "tone?": "scale:tone",
     "size?": "scale:size",
     "weight?": "scale:weight",
     "leading?": "scale:leading",
