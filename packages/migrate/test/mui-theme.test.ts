@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { raiseToFloors, readMuiThemes, readThemeSettings, siteModules, themeSettings } from '../src/mui-theme.ts';
+import { contrastOfColours, parseColour } from '../../definition/src/index.ts';
+import { raiseColour, raiseToFloors, readMuiThemes, readThemeSettings, siteModules, themeSettings } from '../src/mui-theme.ts';
 
 const SOURCE = `
 import { createTheme } from '@mui/material/styles';
@@ -122,4 +123,14 @@ export const theme = make(base, { shape: { borderRadius: 6 } });`,
     ]);
     expect(readMuiThemes('t.ts', loop.get('t.ts')!, siteModules(loop))).toEqual([]);
   });
+});
+
+test('a raised colour still reads at the ratio once it is written as a hex', () => {
+  const page = parseColour('#f9fafb')!;
+  for (const ratio of [3, 4.5]) {
+    for (let grey = 100; grey < 250; grey++) {
+      const now = raiseColour({ rgb: [grey, grey + 3, 255 - grey / 2], alpha: 1 }, page, ratio)!;
+      expect(contrastOfColours(parseColour(now)!, page)).toBeGreaterThanOrEqual(ratio);
+    }
+  }
 });

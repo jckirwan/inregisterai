@@ -382,7 +382,8 @@ export function raiseColour(colour: Colour, under: Colour, ratio: number): strin
   const toward = contrastOfColours({ rgb: [0, 0, 0], alpha: 1 }, under) >= contrastOfColours({ rgb: [255, 255, 255], alpha: 1 }, under) ? 0 : 255;
   for (let step = 1; step <= 100; step++) {
     const t = step / 100;
-    const rgb = colour.rgb.map(c => c + (toward - c) * t) as unknown as [number, number, number];
+    // Rounded first: the colour measured is the one written.
+    const rgb = colour.rgb.map(c => Math.round(c + (toward - c) * t)) as unknown as [number, number, number];
     if (contrastOfColours({ rgb, alpha: 1 }, under) >= ratio) return hex(rgb);
   }
   return undefined;
