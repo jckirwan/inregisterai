@@ -39,6 +39,8 @@ import { holdsHanded } from '../blocks/base.ts';
 import { pagePlace } from './places.ts';
 import { addresses } from './keep-focus.ts';
 import type { Way } from './keep-focus.ts';
+import { leaveOut, within } from './steps.ts';
+import type { Steps } from './steps.ts';
 import type { Language, LocalFrame, Scope, SlotFill } from './resolve.ts';
 
 /** A block raised an event, and the page asks for a named action. */
@@ -76,6 +78,8 @@ export interface Drawing {
   made: number;
   /** While the page is first made over HTML a server drew: the server's elements, taken in the order they were made (issue 184). */
   adoption?: Adoption | undefined;
+  /** While a long page is drawn in steps: how far this step goes (0121). */
+  steps?: Steps | undefined;
   /** While a block that places what it holds is brought up to date: the nodes that went, taken out once it has (issue 362). */
   leaving?: Node[] | undefined;
 }
@@ -148,8 +152,13 @@ function bodyFor(kind: string, node: CompositionNode, scope: Scope, drawing: Dra
 function reuse(old: Piece | undefined, node: CompositionNode, scope: Scope, drawing: Drawing, stage: Stage = 0): Piece {
   if (old?.update(node, scope) === true) return old;
   if (old !== undefined) drop(drawing, old.nodes());
-  return make(node, scope, drawing, stage);
+  return stage === 0 ? makeOrLeave(node, scope, drawing) : make(node, scope, drawing, stage);
 }
+
+/** A part left for a later step of a long page (0121): it draws nothing, and the next walk makes it in its place. */
+const LATER: Piece = { nodes: () => [], update: () => false };
+
+const makeOrLeave = (node: CompositionNode, scope: Scope, drawing: Drawing): Piece => (leaveOut(drawing.steps, drawing.made) ? LATER : make(node, scope, drawing));
 
 /** A list of nodes as written, such as a slot or a composite's composition. Each keeps its place, and its piece. */
 export interface Group {
@@ -160,7 +169,7 @@ export interface Group {
 export function group(nodes: readonly CompositionNode[], scope: Scope, drawing: Drawing): Group {
   // Each node's place in the page tree is the list's place and its index (0053).
   const placed = (at: Scope, index: number): Scope => ({ ...at, place: `${at.place ?? ''}.${index}` });
-  let pieces = nodes.map((node, index) => make(node, placed(scope, index), drawing));
+  let pieces = nodes.map((node, index) => makeOrLeave(node, placed(scope, index), drawing));
   const update = (next: readonly CompositionNode[], at: Scope): void => {
     const kept = next.map((node, index) => reuse(pieces[index], node, placed(at, index), drawing));
     for (const gone of pieces.slice(next.length)) drop(drawing, gone.nodes());
@@ -461,7 +470,8 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     }
   };
   /** Each slot's content, in the order the card lists them. A block with more than one slot is told which slot each came from. */
-  const filled = (): Node[] => {
+  // A behaviour works over all its atom's items at once, so what one is on is drawn whole (0121).
+  const filled = (): Node[] => within(drawing.steps, now.node.use, (now.node.behaviours ?? []).length > 0, () => {
     const names = cardSlots();
     for (const [name, gone] of slots) if (!names.includes(name)) (drop(drawing, gone.nodes()), slots.delete(name));
     return names.flatMap(name => {
@@ -474,7 +484,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       if (names.length > 1) for (const one of nodes) if (one instanceof HTMLElement && one.dataset.irSlot !== name) one.dataset.irSlot = name;
       return nodes;
     });
-  };
+  });
   followSaid(element, setting => ({ written: ownValue(now.node.props, setting), value: settings.get(setting) }));
   const hear = hearer(() => now, drawing, true);
   /** What the atom's slots hold now, for a behaviour that works over its items. */
@@ -579,7 +589,8 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
   // This copy's own values (0053). Setting one walks the page again; each piece touches only what now reads differently.
   let drawn: Group | undefined;
   const frame = localFrame(card, () => (drawing.refresh === undefined ? drawn?.update(card().composition ?? [], inner()) : drawing.refresh()), () => drawn?.nodes() ?? []);
-  const inside = group(card().composition ?? [], inner(), drawing);
+  // One with a handle gives its id to what it draws, so that is there from the start (0121).
+  const inside = within(drawing.steps, undefined, node.handle !== undefined, () => group(card().composition ?? [], inner(), drawing));
   drawn = inside;
   placeHandle(node, inside.nodes(), scope, drawing);
   const hear = hearer(() => now, drawing, false, () => frame, () => raisedIn(card().composition));
@@ -593,7 +604,7 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
     update(next, at) {
       const screened = now.node.screens !== undefined || next.screens !== undefined;
       now = { node: next, scope: at };
-      inside.update(card().composition ?? [], inner());
+      within(drawing.steps, undefined, next.handle !== undefined, () => inside.update(card().composition ?? [], inner()));
       hear(inside.nodes());
       mark(inside.nodes(), next, false);
       markPrint(inside.nodes(), print());

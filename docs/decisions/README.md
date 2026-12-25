@@ -120,6 +120,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0116](0116-an-underlined-row-of-tabs-and-a-solid-fill-have-settings-of-their-own.md) | Accepted, #375: an underlined row of tabs may have a fill and words of its own, and the wash scale has a flat `solid` step | UI config and brand: base UI config; Components: atoms |
 | [0117](0117-looks-of-a-field-with-less-drawn.md) | Accepted, #375: a field may be `bare` when its words or its arrow show it, held by the check; a one-time code in boxes is one `text-field` with `boxes`; `fullwidth`, `size` by screen and `--small-leading`. IR535. Replaces 0104 | Components: atoms; UI config and brand: base UI config |
 | [0120](0120-a-brand-may-show-a-reason-on-request.md) | Accepted, #375: `--reason-place: request`, a disabled control's reason heard with it and shown in a box on focus, hover or a touch press, with nothing moving. A radio keeps its line. The line stays the default | UI config and brand: the UI config registry; Components: atoms |
+| [0121](0121-a-long-page-is-drawn-in-steps.md) | Proposed, #375: a long page draws its first screen, lets the browser paint, and draws the rest from the top down. Only layout blocks may have gaps, and a page opened at a place on it is drawn whole | Components: the page registry |
+| [0122](0122-back-to-top-is-a-behaviour-and-a-recipe.md) | Proposed, #375: the `scroll-to-top` behaviour takes the page and the keyboard's place to the top, and `back-to-top` is a recipe with it on a corner button | Components: the behaviour registry; the block registry |
 
 ## Adding one
 

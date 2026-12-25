@@ -25,10 +25,18 @@
           },
           { "sample-note": {} },
           {
-            "region": {
-              "kind": "main",
-              "anchor": "main",
-              "children": [{ "stack": { "gap": 5, "children": [{ "outlet": "main" }] } }]
+            "stack": {
+              "gap": 0,
+              "children": [
+                {
+                  "region": {
+                    "kind": "main",
+                    "anchor": "main",
+                    "children": [{ "stack": { "gap": 5, "children": [{ "outlet": "main" }] } }]
+                  }
+                },
+                { "back-to-top": { "label": "#nav.top" } }
+              ]
             }
           }
         ]

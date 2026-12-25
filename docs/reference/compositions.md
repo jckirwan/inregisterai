@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 57 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 58 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -12,6 +12,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [alert](#alert) | block | A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty. |
 | [anchored-note](#anchored-note) | block | A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open. |
 | [atom-example](#atom-example) | block | Shows one atom: its name, what it is for, and a live example of it. |
+| [back-to-top](#back-to-top) | block | An arrow at the bottom corner of the screen that goes back to the top of the page. It shows once a person has gone down more than half a screen. Put it last on a page, or in the frame round every page. It takes the bottom edge, so a page that has it has no other bar there. |
 | [breadcrumb](#breadcrumb) | block | The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown. |
 | [calendar](#calendar) | block | A month of days with a button either side to change the month, to pick one day or a first and a last. Use it on a page where the days themselves matter, such as a booking with closed days. For one date in a form, use date-field: it is shorter to fill in and a phone shows its own picker. For a start and an end in a form, use date-range, which opens this one. The arrow keys move by a day and a week, Home and End to the ends of the week, Page Up and Page Down by a month, with Shift by a year, and Enter or Space picks. The first day of the week, the month and the days are written as the page's language writes them. It is made of the day-grid, two buttons and a date-time. |
 | [carousel](#carousel) | block | Slides shown one at a time, with previous and next buttons, a swipe, and a button that starts and pauses a timed move. It is still until a person presses that button. A moving carousel waits while the pointer is over the slides or the previous and next buttons, or focus is in them. A person who asked for less motion gets no timed move, no slide and no button for it. A slide says its title and words, and holds any blocks the page places in panels with that slide's key. It is made of stacks, buttons and the slides behaviour. |
@@ -34,7 +35,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [menubar](#menubar) | block | A bar of menus side by side, as an editor's File, Edit and View. Give it menu blocks. The bar is one stop for the Tab key: Left and Right move between the menus' buttons, Home and End go to the ends, and with a menu open Left and Right carry it to the next. Each menu opens with Enter, Space or Down and works as a menu always does. It is for a set of menus of actions that belong together, not for going to pages (use a navbar). It is made of a row with the menubar-role behaviour. |
 | [nav-disclosure](#nav-disclosure) | block | A button in a site's navigation that shows a panel of links under it, such as "Getting started" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss and focus-restore behaviours. |
 | [navbar](#navbar) | block | The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it. |
-| [page-shell](#page-shell) | block | The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. |
+| [page-shell](#page-shell) | block | The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. An arrow at the bottom corner goes back to the top. |
 | [pagination](#pagination) | block | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. A navigation holding a list with the pages look, and mark-current on the link in the current place. Give the links in order: previous, the pages, next. For a range line such as "11-20 of 95", put a text beside it with the word "{from}-{to} of {count}", its two ends from the page-range helper. |
 | [pagination-buttons](#pagination-buttons) | block | Pages turned by buttons, for a list that changes in place with no address of its own, such as rows in a panel or a window: previous and next, the first and last pages, the ones beside the current page and a gap where pages are left out, with the page being shown marked as the current page. Give it count and current; a press raises change with the page asked for, and the page sets current. Small round page buttons are the brand's: --pages-size (24px or more), --pages-radius, --pages-icon-size and, for arrows as wide as the numbers, a small --pages-padding-inline. They size page buttons and links alone, so no brand of their own is needed. When each page has an address, use pagination-pages, whose links work without script and keep the Back button honest. |
 | [pagination-pages](#pagination-pages) | block | Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one, and pagination-buttons for pages with no address. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current. For a range line such as "11-20 of 95", put a text beside it with the word "{from}-{to} of {count}", its two ends from the page-range helper. |
@@ -175,6 +176,22 @@ Shows one atom: its name, what it is for, and a live example of it.
 | `what` | plain | yes | What the atom is for. |
 
 **Slots:** `example`
+
+### back-to-top
+
+An arrow at the bottom corner of the screen that goes back to the top of the page. It shows once a person has gone down more than half a screen. Put it last on a page, or in the frame round every page. It takes the bottom edge, so a page that has it has no other bar there.
+
+- **Level:** block
+- **Other names:** `scroll-to-top`, `to-top-button`, `jump-to-top`
+- **Drawn by:** web
+- **Made from:** [bar](blocks.md#bar), [button](blocks.md#button)
+- **Defined in:** `recipes/back-to-top/blocks/back-to-top.json`
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader says, such as 'Back to top'. Required, because the button shows only an arrow. |
 
 ### breadcrumb
 
@@ -558,7 +575,7 @@ The frame of the demo app, a made-up product built from the registry. Its own ba
 - **Level:** block
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](#navbar), [text](blocks.md#text), [link](blocks.md#link), [sample-note](#sample-note), [region](blocks.md#region)
+- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](#navbar), [text](blocks.md#text), [link](blocks.md#link), [sample-note](#sample-note), [region](blocks.md#region), [back-to-top](#back-to-top)
 - **Defined in:** `definition/compositions/demo-shell.json`
 
 **Slots:** `main`
@@ -1008,12 +1025,12 @@ The bar across the top of a site: a brand, the links and the actions, such as si
 
 ### page-shell
 
-The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it.
+The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. An arrow at the bottom corner goes back to the top.
 
 - **Level:** block
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](#navbar), [image](blocks.md#image), [text](blocks.md#text), [link](blocks.md#link), [divider](blocks.md#divider), [outside-link](blocks.md#outside-link), [region](blocks.md#region)
+- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](#navbar), [image](blocks.md#image), [text](blocks.md#text), [link](blocks.md#link), [divider](blocks.md#divider), [outside-link](blocks.md#outside-link), [region](blocks.md#region), [back-to-top](#back-to-top)
 - **Defined in:** `recipes/page-shell/blocks/page-shell.json`
 
 **Slots:** `main`

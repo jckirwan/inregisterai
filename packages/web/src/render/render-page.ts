@@ -1,3 +1,4 @@
+import { drawRest, startsAtTop, steps } from './steps.ts';
 import { ownValue } from '../own.ts';
 import { validate } from '@inregister/definition/schema';
 import { defineRegistered } from '../blocks/register.ts';
@@ -66,6 +67,11 @@ export interface RenderPageOptions {
   readonly definition?: WebDefinition;
   /** The overlay stack the page's overlays register into (0053). Defaults to the document's one stack, shared by every page on it. */
   readonly overlays?: OverlayStack;
+  /**
+   * Draws what fills the screen first, and the rest of a long page in steps after the browser has painted (0121). While parts
+   * are still to come the element has `data-ir-drawing`. A page opened at a place on it, such as by Back, is drawn whole.
+   */
+  readonly inSteps?: boolean;
 }
 
 /** The page root's own look: the brand's text colour and body type, and the brand's colours for selected words. */
@@ -329,6 +335,7 @@ export function forgetPage(target: HTMLElement): void {
   held.content = undefined;
   mounted.delete(target);
   paintBehind(target, false);
+  setMark(target, 'data-ir-drawing', undefined);
   target.replaceChildren();
 }
 
@@ -393,8 +400,10 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
       // Taking its nodes off fires `blur`, and the old page must not be walked for it.
       mounted.delete(target);
     }
+    // What a server drew is all there already, and what was typed on it goes back into fields that must be there.
+    const inSteps = options.inSteps === true && foreign === undefined && startsAtTop();
     const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
-      const drawing: Drawing = { root: target, page: page.name, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt };
+      const drawing: Drawing = { root: target, page: page.name, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt, steps: inSteps ? steps() : undefined };
       follow(target, drawing);
       const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
       const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
@@ -424,6 +433,22 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     markWaiting(target, live.status);
     settleBehaviours(drawing.behaving);
     pruneOverlays(drawing);
+    const started = drawing.steps;
+    if (started?.waiting === true) {
+      setMark(target, 'data-ir-drawing', '');
+      const current = (): Mounted | undefined => (mounted.get(target)?.drawing === drawing && drawing.gone !== true ? mounted.get(target) : undefined);
+      drawRest(started, () => drawing.made, () => {
+        const there = current();
+        if (there !== undefined) refresh(target, there);
+        return there !== undefined;
+      }, () => {
+        drawing.steps = undefined;
+        setMark(target, 'data-ir-drawing', undefined);
+      });
+    } else {
+      drawing.steps = undefined;
+      setMark(target, 'data-ir-drawing', undefined);
+    }
   }
 
   let now = held;

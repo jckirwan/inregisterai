@@ -22,7 +22,7 @@ const FIELD = 'ir:rounded ir:border ir:border-neutral-500 ir:bg-white ir:px-2 ir
  * It switches the brand and the language of whatever page is showing. The links between pages are drawn by the system.
  */
 export const SwitchBar = ({ brand, language, onBrand, onLanguage }: SwitchBarProps) => (
-  <aside aria-label="Brand and language" className="ir:flex ir:items-center ir:justify-end ir:gap-3 ir:border-b ir:border-neutral-300 ir:bg-white ir:px-3 ir:py-2 ir:font-sans ir:text-sm ir:text-neutral-900 ir:sm:fixed ir:sm:bottom-3 ir:sm:right-3 ir:sm:z-50 ir:sm:rounded-md ir:sm:border ir:sm:bg-white/95 ir:sm:shadow-lg ir:sm:backdrop-blur">
+  <aside aria-label="Brand and language" className="ir:flex ir:items-center ir:justify-end ir:gap-3 ir:border-b ir:border-neutral-300 ir:bg-white ir:px-3 ir:py-2 ir:font-sans ir:text-sm ir:text-neutral-900 ir:sm:fixed ir:sm:bottom-3 ir:sm:left-3 ir:sm:z-50 ir:sm:rounded-md ir:sm:border ir:sm:bg-white/95 ir:sm:shadow-lg ir:sm:backdrop-blur">
     <label className="ir:flex ir:items-center ir:gap-2">
       <span>Brand</span>
       <select name="brand" value={brand} onChange={event => onBrand(pick(BRANDS, event.target.value, 'a'))} className={FIELD}>
