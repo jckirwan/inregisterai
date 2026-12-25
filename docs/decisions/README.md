@@ -104,6 +104,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0101](0101-small-display-parts.md) | Proposed, #375: a picture may be a path on this site; a `date` formatter writes short dates and times; a row may overlap its items; a colour from data is shown as a picture, never a setting. Changes a line each of 0031, 0048 and 0067 | Components: atoms; Content: formatters |
 | [0102](0102-places-and-room-that-differ-by-width-and-side.md) | Proposed, #375: `spread` and `align` may differ by screen size, such as `center lg:start`, and `paddingstart` and `paddingend` give room above or below only | Components: atoms; the check |
 | [0103](0103-where-a-disabled-buttons-reason-shows.md) | Proposed, nothing built: a button drawn as its icon alone would show why it is off on hover, focus or press | Components: atoms |
+| [0104](0104-a-one-time-code-in-separate-boxes.md) | Proposed, nothing built: a one-time code in separate boxes would need a behaviour to move on and to share a paste; one field with `autocomplete: one-time-code` is what to use now | Components: behaviours |
 
 ## Adding one
 
