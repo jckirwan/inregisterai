@@ -42,6 +42,12 @@ const formWith = (name: string, props: Record<string, unknown>, text: Record<str
   composition: [{ use: 'form', slots: { body: [{ use: 'switch', props: { name: 's', ...props }, text: { label: 'Wifi', ...text } }, { use: 'checkbox', props: { name: 'c' }, text: { label: 'Agree' } }, { use: 'button', props: { submits: true }, text: { label: 'Send' } }] } }],
 });
 
+// Layout that only a real browser can show (issue 375).
+const laid = (name: string, composition: readonly unknown[]): Record<string, unknown> => ({ ...base, name, route: `/${name}`, composition });
+const iconButtons = { use: 'row', slots: { items: ['search', 'close', 'search'].map(icon => ({ use: 'button', props: { icon, iconalone: true }, text: { label: icon } })) } };
+const widthOf = (page: Page, selector: string): Promise<number> => page.locator(selector).first().evaluate(at => Math.round(at.getBoundingClientRect().width));
+const manyButtons = { use: 'row', slots: { items: Array.from({ length: 60 }, () => ({ use: 'button', text: { label: 'More' } })) } };
+
 /** One side of a transfer list: a heading, and under it a list, named by the heading, of one checkbox for each entry. */
 const TRANSFER_SIDE = {
   name: 'k-transfer-side',
@@ -1380,6 +1386,14 @@ export const CASES: readonly Case[] = [
       if (phone.page > 0) said.push(`the page scrolls ${phone.page}px sideways at 320px`);
       if (phone.box !== 'auto') said.push(`the box does not scroll at 320px: ${phone.box}`);
       return said;
+    },
+  },
+  {
+    name: 'a side column keeps its width beside wide content',
+    page: laid('k-side-width', [{ use: 'row', props: { narrow: 'keep' }, slots: { items: [{ use: 'stack', props: { look: 'side' }, slots: { items: [{ use: 'text', text: { text: 'Menu' } }] } }, { use: 'stack', slots: { items: [manyButtons] } }] } }]),
+    run: async page => {
+      const [got, want] = [await widthOf(page, 'ir-stack'), await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('ir-stack') as Element).maxWidth))];
+      return got === want ? [] : [`the side column is ${got}px wide, wanted ${want}`];
     },
   },
 ];

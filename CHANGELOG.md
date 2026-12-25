@@ -39,6 +39,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A picture from content or a call's answer may be a path on this site, such as `/assets/product-1.webp`, with no host listed. IR832 is retired ([0101](docs/decisions/0101-small-display-parts.md), proposed, #375).
 - A bind or a word inside a written-out setting, such as a picture built field by field, is refused (IR105) with how to hand it on whole. It used to be accepted by an open shape and draw nothing (#375).
 - Picking a radio in a `menu` closes it, as any choice does. `keepopen: true` keeps it open; a checkbox always does (#375).
+- A side column (`look: side` or `rail`) beside wide content in a row keeps its width (#375).
 - Short dates and times: a `date` kind of formatter, and the formatters `date` ("25 Dec 2026"), `day-month` ("Dec 25") and `time` ("3:40 PM"). "2 hours ago" is `relative-time`, as before (#375).
 - `inline-code` takes a `weight`, `divider` takes `line: dashed`, and the helper `page-range` gives the first and last record of a page, for a line such as "11-20 of 95" (#375).
 - The brand setting `--tip-width-max` sets how wide a tooltip's note grows before it wraps. It falls back to `--overlay-width-max`, as before (#375).
