@@ -531,6 +531,10 @@
     "purpose": "The room at the start and end inside a link and a group heading of a navigation down the side of a page (a region with look side), where its icon and words start. The default is step 2 of the space scale.",
     "default": "var(--space-2)"
   },
+  "--side-item-gap": {
+    "purpose": "The room between the icon and the words of a link in a navigation down the side of a page (a region with look side), and between its words and a count beside them. The default is step 2 of the space scale.",
+    "default": "var(--space-2)"
+  },
   "--button-hover-surface": {
     "purpose": "The fill of a primary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
     "default": "var(--mark-surface)"

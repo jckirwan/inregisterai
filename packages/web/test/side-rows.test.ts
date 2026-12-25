@@ -237,6 +237,18 @@ describe('the mark of the current item in a dark side navigation (0114)', () => 
   });
 });
 
+describe('the room between an icon and its words in a side navigation', () => {
+  test('is step 2 of the space scale, unless the brand says another, and a link anywhere else keeps its own', async () => {
+    const one = link('there', { icon: 'menu' });
+    const page = await open([use('region', { kind: 'navigation', look: 'side' }, { label: 'Pages' }, { body: [one] }), one]);
+    const gaps = (): Promise<number[]> => page.$$eval('ir-link a', all => all.map(a => Math.round(a.lastElementChild!.getBoundingClientRect().left - a.querySelector('[data-ir-icon]')!.getBoundingClientRect().right)));
+    expect(await gaps()).toEqual([8, 8]);
+    await page.addStyleTag({ content: '[data-brand]{--side-item-gap:14px}' });
+    expect(await gaps()).toEqual([14, 8]);
+    await page.close();
+  });
+});
+
 /** The docs' way to put two parts in another order on a phone: each order written once, each shown at its own widths. */
 describe('two parts in another order by screen', () => {
   const links = (name: string) => use('link', { to: `/${name}` }, { label: name });

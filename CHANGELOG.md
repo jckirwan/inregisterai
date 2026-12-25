@@ -9,6 +9,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Added
 
 - `--inverse-nav-current-mark`: the mark down the current item of a side navigation on the dark surface. Unset, it is the words' colour, as before. It must be seen (3) on the item's fill; with `transparent` the fill must be seen (3) on the panel (IR505) ([0114](docs/decisions/0114-the-current-item-of-a-dark-side-has-a-mark-of-its-own.md)) (#375).
+- `--side-item-gap`: the room between the icon and the words of a link in a side navigation (`region` with `look: side`). The default is step 2 of the space scale, as before (#375).
 
 ## 0.16.0 - 2026-12-25
 

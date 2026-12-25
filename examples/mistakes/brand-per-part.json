@@ -46,6 +46,7 @@
       "--table-cell-padding-block": "var(--space-2)",
       "--table-head-line-width": "var(--tier-border-width)",
       "--side-item-room": "var(--space-2)",
+      "--side-item-gap": "var(--space-2)",
       "--tap-min": "44px",
       "--tap-compact": "32px",
       "--tap-roomy": "56px",

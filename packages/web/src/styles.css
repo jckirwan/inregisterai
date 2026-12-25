@@ -1585,7 +1585,7 @@ input[type='range'][data-ir-disabled] {
 /* The links down the side of a page: full rows. Their height, size and colour are theirs to set, so `region` gives those. */
 @utility ir-side-links {
   & :where(:not([look='button'])) > a {
-    @apply ir:relative ir:flex ir:w-full ir:items-center ir:rounded-ir-control ir:px-(--side-item-room) ir:no-underline;
+    @apply ir:relative ir:flex ir:w-full ir:items-center ir:rounded-ir-control ir:gap-(--side-item-gap) ir:px-(--side-item-room) ir:no-underline;
     &:hover,
     &:focus-visible {
       @apply ir:bg-ir-highlight;
