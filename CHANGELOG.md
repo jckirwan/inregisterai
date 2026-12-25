@@ -31,6 +31,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A part shown by `when` or `each` that goes while it holds focus no longer stops the page with a `removeChild` error, and the rest of the press runs. Focus moves to what comes next, or else what came before, not to the top of the page (#375).
 - The check keeps the shape of the rows through `grid-rows` with `"part": "rows"`, and reads `keys` as words (#375).
 - The generated `contract/client.ts` compiles for a site whose `lib` is ES2020 (#375).
 - The MCP prompt `migrate-screen` no longer needs `parts`: the work list holds them (#375).

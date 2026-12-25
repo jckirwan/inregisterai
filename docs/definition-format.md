@@ -330,6 +330,8 @@ A node places one entry inside a composite or a page.
 | `handle` | Names this part of the composition, such as `"title"`, so a bind in the same composition can point at it with `@handle.title`. The bind gives the part's id, for a field's label, hint or error and for ARIA links such as `aria-labelledby` and `aria-controls`. No one types an id: it is made from the part's address, so the same composition drawn twice on a page gets two ids, and a server and a browser make the same one. Lowercase letters, digits and hyphens, once per composition (IR143); a pointer at a handle the composition does not have is refused (IR304). See [handles](#handles-name-a-part) |
 | `reach` | On a use of a composition: settings for the parts it names with `handle`, by handle and setting, as `{ "choice": { "tap": "roomy" } }`. Written in the shorthand as `"choice.tap": "roomy"`. See [a use sets a setting on a handle](#a-use-sets-a-setting-on-a-handle) |
 
+A part shown by `when` or `each` may go while it holds focus, such as a bar that closes when its own button is pressed. Focus then moves to the first thing to press after where it was, or else the last one before it. A press that opens a window keeps its focus there. The rest of the press's steps still run.
+
 ### Looks on one use
 
 A look set on one use is a named step of a brand scale, never a value ([0024](decisions/0024-per-use-looks-are-named-steps.md)). It is written in `props`, as any other setting, in a page, a composition or a block's own composition:
