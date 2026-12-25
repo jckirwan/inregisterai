@@ -12,7 +12,7 @@ import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 /** Room and lines a brand sets where today's look is the default (#375), in Chromium. */
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const SOURCE = join(import.meta.dir, '..', 'src');
-const PAGE = '<ir-table id="plain" caption="Plans"><span data-ir-slot="headers">Name</span><span data-ir-slot="cells">One</span></ir-table>';
+const PAGE = '<ir-table id="plain" caption="Plans"><span data-ir-slot="headers">Name</span><span data-ir-slot="cells">One</span></ir-table><ir-region id="side" kind="navigation" look="side" label="Menu"><ir-link to="/a" label="Reports" icon="house"></ir-link></ir-region>';
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
@@ -32,7 +32,7 @@ beforeAll(async () => {
   };
   const sheets: Record<string, string> = {
     '/today.css': brandStylesheet(definition),
-    '/set.css': brandStylesheet(set({ '--table-head-line-width': '1px' })),
+    '/set.css': brandStylesheet(set({ '--table-head-line-width': '1px', '--side-item-room': '16px' })),
     '/atoms.css': await blocksStylesheet(SOURCE, blockElementNames(definition), []),
   };
   server = Bun.serve({
@@ -70,6 +70,18 @@ describe('the line under a table head', () => {
     expect(await style(today, '#plain th', 'border-bottom-width')).toBe('2px');
     const set = await open('set');
     expect(await style(set, '#plain th', 'border-bottom-width')).toBe('1px');
+    await today.close();
+    await set.close();
+  });
+});
+
+describe('the room inside an item of a side navigation', () => {
+  const start = (page: Page): Promise<number> => page.locator('#side a').evaluate(link => (link.firstElementChild as Element).getBoundingClientRect().left - link.getBoundingClientRect().left);
+  test('is --side-item-room, the step 2 it always was unless a brand sets it', async () => {
+    const today = await open('today');
+    expect(await start(today)).toBe(8);
+    const set = await open('set');
+    expect(await start(set)).toBe(16);
     await today.close();
     await set.close();
   });

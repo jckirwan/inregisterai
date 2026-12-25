@@ -527,6 +527,10 @@
     "purpose": "The widest a sidebar of links is when it is open, such as 16rem. It is also the width of the side column of columns with proportions side:rest.",
     "default": "16rem"
   },
+  "--side-item-room": {
+    "purpose": "The room at the start and end inside a link and a group heading of a navigation down the side of a page (a region with look side), where its icon and words start. The default is step 2 of the space scale.",
+    "default": "var(--space-2)"
+  },
   "--button-hover-surface": {
     "purpose": "The fill of a primary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
     "default": "var(--mark-surface)"

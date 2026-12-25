@@ -38,7 +38,7 @@ const BAR = [
 const SIDE = [
   // Newly shown, it fades in and slides down a little, as the brand's motion says, and not at all for a person who asked for less.
   'ir:ir-motion-reveal ir:[&>*]:flex ir:[&>*]:flex-col ir:[&>*]:gap-ir-4',
-  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:flex ir:[&_:is(h1,h2,h3,h4,h5,h6)]:min-h-(--group-label-height) ir:[&_:is(h1,h2,h3,h4,h5,h6)]:items-center ir:[&_:is(h1,h2,h3,h4,h5,h6)]:px-ir-2',
+  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:flex ir:[&_:is(h1,h2,h3,h4,h5,h6)]:min-h-(--group-label-height) ir:[&_:is(h1,h2,h3,h4,h5,h6)]:items-center ir:[&_:is(h1,h2,h3,h4,h5,h6)]:px-(--side-item-room)',
   'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:font-ir-body ir:[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-size-small ir:[&_:is(h1,h2,h3,h4,h5,h6)]:font-medium',
   'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-muted ir:[&_:is(h1,h2,h3,h4,h5,h6)]:normal-case ir:[&_:is(h1,h2,h3,h4,h5,h6)]:tracking-normal',
   'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:not-italic ir:[&_:is(h1,h2,h3,h4,h5,h6)]:[font-stretch:normal] ir:[&_:is(h1,h2,h3,h4,h5,h6)]:leading-normal',
@@ -46,7 +46,7 @@ const SIDE = [
   // Beside wide content in a row, a side column keeps its width (issue 375).
   'ir:[ir-row>&]:shrink-0',
   'ir:[&_ir-link]:block',
-  'ir:[&_a]:relative ir:[&_a]:flex ir:[&_a]:min-h-(--row-height) ir:[&_a]:w-full ir:[&_a]:items-center ir:[&_a]:rounded-ir-control ir:[&_a]:px-ir-2',
+  'ir:[&_a]:relative ir:[&_a]:flex ir:[&_a]:min-h-(--row-height) ir:[&_a]:w-full ir:[&_a]:items-center ir:[&_a]:rounded-ir-control ir:[&_a]:px-(--side-item-room)',
   'ir:[&_a]:text-ir-size-small ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight',
   'ir:[&_a[aria-current=page]]:font-semibold ir:[&_a[aria-current=page]]:ir-nav-current',
 ].join(' ');
