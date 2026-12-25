@@ -2,7 +2,7 @@
   "name": "table",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen.",
+  "purpose": "Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block.",
   "aliases": ["data-table", "grid-table", "sticky-column", "frozen-column", "pinned-column"],
   "targets": { "web": "../../packages/web/src/blocks/table.ts" },
   "control": "table",

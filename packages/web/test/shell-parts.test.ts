@@ -122,3 +122,24 @@ describe('a picture that is a button', () => {
     await page.close();
   });
 });
+
+describe("a table's cells", () => {
+  const TABLE = (settings: string) => `<ir-table caption="T" ${settings}><ir-text text="Name" data-ir-slot="headers"></ir-text><ir-text text="x" data-ir-slot="cells"></ir-text></ir-table>`;
+  const room = (page: Page) => page.$$eval('th, td', cells => cells.map(cell => getComputedStyle(cell).paddingBlockStart));
+
+  test('take their room above and below from the brand, apart from the head', async () => {
+    const page = await open(TABLE(''));
+    const before = await room(page);
+    expect(before[0]).toBe(before[1] as string);
+    await page.addStyleTag({ content: ':root, [data-brand="a"] { --table-cell-padding-block: 12px; --table-head-padding-block: 0px }' });
+    expect(await room(page)).toEqual(['0px', '12px']);
+    await page.close();
+  });
+
+  test('leave the head the brand\'s room when a use gives only the sides', async () => {
+    const page = await open(TABLE('paddinginline="4"'));
+    await page.addStyleTag({ content: ':root, [data-brand="a"] { --table-head-padding-block: 0px }' });
+    expect((await room(page))[0]).toBe('0px');
+    await page.close();
+  });
+});
