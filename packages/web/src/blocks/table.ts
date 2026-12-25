@@ -4,7 +4,7 @@ import { nextId } from './ids.ts';
 import { arrange } from '../render/arrange.ts';
 
 const HEAD =
-  'ir:border-b-(length:--tier-border-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink';
+  'ir:border-b-(length:--table-head-line-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink';
 /** The muted small look of a head (issue 352): regular weight, so bold words in it still stand out. */
 const MUTED_HEAD = HEAD.replace('ir:font-(weight:--table-head-weight)', 'ir:font-(weight:--weight-regular) ir:text-ir-size-small').replace(
   'ir:text-ir-ink',
@@ -18,7 +18,7 @@ const CELL = 'ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-lin
  * short of that rule.
  */
 const HEAD_FILL = 'ir:bg-[linear-gradient(var(--table-head-surface),var(--table-head-surface))]';
-const GRID_HEAD_FILL = 'ir:bg-[linear-gradient(to_top,transparent_var(--tier-border-width),var(--table-head-surface)_var(--tier-border-width))]';
+const GRID_HEAD_FILL = 'ir:bg-[linear-gradient(to_top,transparent_var(--table-head-line-width),var(--table-head-surface)_var(--table-head-line-width))]';
 /** The last row of a plain table ends in the brand's last rule, which may be none. A grid keeps its rule under every row. */
 const LAST = 'ir:border-b-(length:--table-last-rule-width)';
 /** The grid look: a frame round the table, a header of its own height, rows of one height, and a thin mark between header cells. */
@@ -28,7 +28,7 @@ const GRID_CELL = 'ir:h-(--grid-row-height) ir:border-b-0 ir:px-(--grid-padding-
 /** The rules of a grid are on its rows, so they run across the room left after fixed columns. */
 const GRID_RULE = 'ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line';
 /** The rule under a grid's header is the table's own background, as tall as the header, so it runs across the room left after fixed columns and stays inside the header's height. */
-const GRID_HEAD_RULE = 'ir:bg-[linear-gradient(to_top,var(--table-head-line)_var(--tier-border-width),transparent_var(--tier-border-width))] ir:bg-size-[100%_var(--grid-head-height)] ir:bg-no-repeat';
+const GRID_HEAD_RULE = 'ir:bg-[linear-gradient(to_top,var(--table-head-line)_var(--table-head-line-width),transparent_var(--table-head-line-width))] ir:bg-size-[100%_var(--grid-head-height)] ir:bg-no-repeat';
 // A cell is aligned one way only: two alignments in one class list would leave the order of the stylesheet to choose.
 const START = 'ir:text-start';
 /** A number column sits at the end of its cell, its digits drawn as the brand's --table-numbers says (all one width unless it sets another). */

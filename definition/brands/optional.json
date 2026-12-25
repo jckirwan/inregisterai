@@ -1087,6 +1087,10 @@
     "purpose": "The room above and below the words in a table's cell. The default is the second space step. Set it here, not with paddingblock on the table, when the column headers should keep the room of --table-head-padding-block. A table given padding or paddingblock takes that instead.",
     "default": "var(--space-2)"
   },
+  "--table-head-line-width": {
+    "purpose": "How thick the line under a table's column heads is, in a plain table and in a grid. The default is the brand's tier edge width. Its colour is --table-head-line.",
+    "default": "var(--tier-border-width)"
+  },
   "--table-head-height": {
     "purpose": "The least height of a table's column headers, with their rule. The default is 0px, as tall as the words and the room round them. The words sit in the middle of it.",
     "default": "0px"
