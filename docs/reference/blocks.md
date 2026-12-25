@@ -13,7 +13,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [amount](#amount) | atom | A number or a sum of money, written the way the page's language writes it. |
 | [announce](#announce) | atom | Tells a screen reader about a change it cannot see. |
 | [audio](#audio) | atom | A sound recording. |
-| [avatar](#avatar) | atom | A person's picture, or their initials. |
+| [avatar](#avatar) | atom | A person's picture, or their initials. To open a menu from it, such as an account menu, put it in a card with a menu whose button covers the card (trigger.cover); it takes no press of its own. |
 | [badge](#badge) | atom | A short label that marks a status or a role. |
 | [band](#band) | atom | The sample company's own block, not in a release (use a stack with wash or surface there). A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
 | [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It is on the page's surface with a line, unless surface names another and edge is none. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. |
@@ -162,7 +162,7 @@ A sound recording.
 
 ### avatar
 
-A person's picture, or their initials.
+A person's picture, or their initials. To open a menu from it, such as an account menu, put it in a card with a menu whose button covers the card (trigger.cover); it takes no press of its own.
 
 - **Level:** atom
 - **Web element:** `<ir-avatar>`, exported as `IrAvatar`

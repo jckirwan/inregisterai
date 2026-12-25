@@ -250,3 +250,38 @@ describe('a file button with an icon', () => {
     await page.close();
   });
 });
+
+describe('an avatar that opens an account menu: a card holding it and a menu whose button covers the card', () => {
+  const trigger = (page: Page) => page.getByRole('button', { name: 'Account' });
+  const shown = (page: Page): Promise<boolean> => page.getByRole('menuitem', { name: 'Settings' }).isVisible();
+
+  test('opens with a press on the avatar, closes, and its items are pressed on their own', async () => {
+    const page = await open('account');
+    const avatar = (await page.locator('ir-avatar').boundingBox())!;
+    await page.mouse.click(avatar.x + avatar.width / 2, avatar.y + avatar.height / 2);
+    expect(await shown(page)).toBe(true);
+    expect(await trigger(page).getAttribute('aria-expanded')).toBe('true');
+    await page.mouse.click(600, 500);
+    expect(await shown(page)).toBe(false);
+    await page.mouse.click(avatar.x + 2, avatar.y + 2);
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    expect(await shown(page)).toBe(false);
+    await page.close();
+  });
+
+  test('opens by keyboard, moves, and Escape gives focus back', async () => {
+    const page = await open('account');
+    await page.keyboard.press('Tab');
+    expect(await trigger(page).evaluate(button => button === document.activeElement)).toBe(true);
+    await page.keyboard.press('Enter');
+    expect(await shown(page)).toBe(true);
+    const focused = (): Promise<string | undefined> => page.evaluate(() => document.activeElement?.textContent?.trim());
+    expect(await focused()).toBe('Settings');
+    await page.keyboard.press('ArrowDown');
+    expect(await focused()).toBe('Sign out');
+    await page.keyboard.press('Escape');
+    expect(await shown(page)).toBe(false);
+    expect(await trigger(page).evaluate(button => button === document.activeElement)).toBe(true);
+    await page.close();
+  });
+});

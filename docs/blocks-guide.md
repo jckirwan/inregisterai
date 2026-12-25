@@ -412,6 +412,27 @@ A `radio` with `look: "card"` is a card: what is in `content` sits above the lab
 ] } }
 ```
 
+### A menu opened from a picture
+
+An avatar that opens an account menu, or a flag that opens a language menu, is a `card` holding the picture and a `menu`, with the menu's button set to cover the card (`trigger.cover`). A press anywhere on the card, the picture too, opens the menu. By keyboard the button is one Tab stop, and the menu works as any menu does. Do not make a new block, and do not put a press on the picture.
+
+```json
+{ "card": { "emphasis": "bare", "padding": 1, "children": [
+  { "row": { "gap": 1, "align": "center", "children": [
+    { "avatar": { "name": "#account.name", "initials": "#account.initials" } },
+    { "menu": {
+      "label": "#account.menu",
+      "trigger.cover": true, "trigger.emphasis": "text", "trigger.icon": "down", "trigger.iconalone": true, "trigger.arrow": "none",
+      "items": [
+        { "button": { "label": "#account.settings" } },
+        { "button": { "label": "#account.signout" } }
+      ] } }
+  ] } }
+] } }
+```
+
+The button needs words, which are its name. To show only the picture and a small arrow, give it `trigger.icon` with `trigger.iconalone`; to show a name beside the picture, leave those two out. For a language menu, put an `image` of the flag where the `avatar` is, and give the items the languages.
+
 ### A search that finds nothing
 
 Give the `combobox` recipe `empty`, such as "No language found". It shows under the field and is read out when nothing in the list fits.

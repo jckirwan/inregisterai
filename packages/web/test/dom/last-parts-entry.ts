@@ -47,6 +47,40 @@ const row = (number: number): HTMLElement => {
 };
 
 const cases: Record<string, () => void> = {
+  account() {
+    drawn([
+      {
+        use: 'row',
+        slots: {
+          items: [
+            {
+              use: 'card',
+              props: { emphasis: 'bare', padding: 1 },
+              slots: {
+                body: [
+                  {
+                    use: 'row',
+                    props: { gap: 1, align: 'center' },
+                    slots: {
+                      items: [
+                        { use: 'avatar', text: { name: 'Ada Lovelace', initials: 'AL' } },
+                        {
+                          use: 'menu',
+                          reach: { trigger: { cover: true, emphasis: 'text', icon: 'down', iconalone: true, arrow: 'none' } },
+                          text: { label: 'Account' },
+                          slots: { items: [{ use: 'button', text: { label: 'Settings' }, on: { press: { set: { 'local.at': 'settings' } } } }, { use: 'button', text: { label: 'Sign out' } }] },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    ]);
+  },
   file() {
     document.body.append(
       make('ir-file-field', { name: 'a', drawn: 'button', button: 'Upload', icon: 'check' }),
