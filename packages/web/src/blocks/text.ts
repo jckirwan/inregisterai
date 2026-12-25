@@ -8,7 +8,7 @@ const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
 
 /**
  * `ir-text`: a line or paragraph of text. Props: `size`, `weight`, `face`, `tone`, `leading`, `tracking` and `measure` (steps of
- * brand scales; `size` and `leading` may also take a step per screen, such as `"small lg:body"`), `case`, `align`, `clamp`, `truncate`, `numbers`, `reserve` and `struck`. Text slots: `text` and `strucklabel`, what a screen reader hears before struck words.
+ * brand scales; `size` and `leading` may also take a step per screen, such as `"small lg:body"`), `case`, `align`, `clamp`, `truncate`, `numbers`, `reserve`, `keeplines` and `struck`. Text slots: `text` and `strucklabel`, what a screen reader hears before struck words.
  *
  * `measure` is how long a line may run before it wraps. Left out it is the regular step, 70 characters in every sample brand.
  *
@@ -16,7 +16,7 @@ const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
  * nothing to say (issue 294). While it is empty it is hidden from a screen reader. Never give a word of only spaces instead (IR218).
  */
 export class IrText extends IrBlock {
-  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers', 'unseen', 'reserve', 'struck', 'strucklabel'] as const;
+  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers', 'unseen', 'reserve', 'keeplines', 'struck', 'strucklabel'] as const;
 
   declare text: string;
   declare tone: string;
@@ -33,6 +33,7 @@ export class IrText extends IrBlock {
   declare measure: string;
   declare unseen: string;
   declare reserve: string;
+  declare keeplines: string;
   declare struck: string;
   declare strucklabel: string;
 
@@ -48,9 +49,12 @@ export class IrText extends IrBlock {
     // With no leading or tracking step, the lines stand the brand's body leading apart and the letters the brand's body tracking.
     const own = `${sized === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? `${this.space(['leading']) === '' ? 'ir:leading-snug' : ''} ir:text-pretty` : this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.hasAttribute('tracking') ? '' : 'ir:tracking-(--body-tracking,inherit)'}`;
     const looks = [sized, this.looks(['weight', 'face', 'leading', 'tracking']), this.letterCase(), named === '' ? '' : `ir-tone-${named}`].join(' ');
-    const reserve = this.flag('reserve');
+    // With `keeplines` it keeps room for every line of its clamp, so cards in a row line up when the words fill fewer.
+    const lines = this.flag('keeplines') ? (this.getAttribute('clamp') ?? '') : '';
+    const reserve = this.flag('reserve') || lines !== '';
     const words = this.getAttribute('text') ?? '';
-    paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks}${reserve ? ' ir:min-h-lh' : ''} ${this.behave()}`;
+    paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks}${reserve && lines === '' ? ' ir:min-h-lh' : ''} ${this.behave()}`;
+    paragraph.style.minHeight = lines === '' ? '' : `${lines}lh`;
     const said = this.getAttribute('strucklabel') ?? '';
     // A line through words is not read out, so without words to say what it means nothing is struck (issue 355).
     if (this.flag('struck') && said !== '' && words !== '') {

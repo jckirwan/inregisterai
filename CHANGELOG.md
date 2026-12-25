@@ -42,6 +42,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `columns` in a `bar` takes the line, so buttons in a row inside it are no longer drawn with no width (#375).
 - A side column (`look: side` or `rail`) beside wide content in a row keeps its width (#375).
 - `layer` takes `stretch: true`: what is in its top or bottom slot takes the whole width, as a caption bar does (#375).
+- `text` takes `keeplines: true` with `clamp`: it keeps room for that many lines, so cards in a row line up (#375).
 - Short dates and times: a `date` kind of formatter, and the formatters `date` ("25 Dec 2026"), `day-month` ("Dec 25") and `time` ("3:40 PM"). "2 hours ago" is `relative-time`, as before (#375).
 - `inline-code` takes a `weight`, `divider` takes `line: dashed`, and the helper `page-range` gives the first and last record of a page, for a line such as "11-20 of 95" (#375).
 - The brand setting `--tip-width-max` sets how wide a tooltip's note grows before it wraps. It falls back to `--overlay-width-max`, as before (#375).

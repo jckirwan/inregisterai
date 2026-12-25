@@ -1412,4 +1412,12 @@ export const CASES: readonly Case[] = [
       return part === whole ? [] : [`the caption is ${part}px wide in a layer of ${whole}px`];
     },
   },
+  {
+    name: 'text with keeplines is as tall as its clamp when its words fill one line',
+    page: laid('k-keeplines', [{ use: 'stack', slots: { items: [{ use: 'text', props: { clamp: 2, keeplines: true }, text: { text: 'Short' } }, { use: 'text', props: { clamp: 2 }, text: { text: 'Short' } }] } }]),
+    run: async page => {
+      const [kept, plain] = await page.locator('ir-text p').evaluateAll(all => all.map(at => Math.round(at.getBoundingClientRect().height)));
+      return Math.abs((kept ?? 0) - 2 * (plain ?? 0)) <= 1 ? [] : [`it is ${kept}px tall, beside ${plain}px for one line`];
+    },
+  },
 ];
