@@ -22,6 +22,8 @@ export interface ConnectedSetting {
   readonly value: string;
   /** Three bare numbers that the site wraps in `hsl()`. The brand holds them the same way. */
   readonly parts: boolean;
+  /** The product setting it means, where the name itself does not say. */
+  readonly sameAs?: string;
 }
 
 export interface ConnectPlan {
@@ -356,7 +358,7 @@ export function withSiteSettings(brand: string, plan: Pick<ConnectPlan, 'connect
     const name = one.site;
     // Asked again here: nothing is written into a brand that it may not hold.
     if (Object.hasOwn(tokens, name) || unsafeBrandText(name, one.value) !== undefined) continue;
-    const setting = one.parts ? undefined : meaningOf(one.name);
+    const setting = one.parts ? undefined : (one.sameAs ?? meaningOf(one.name));
     const now = setting === undefined || plan.declared.has(setting) ? undefined : resolveToken(setting, tokens, {});
     if (now !== undefined && comparable(now) === comparable(one.value)) {
       joined.push(one.name);

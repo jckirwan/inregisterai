@@ -9,6 +9,7 @@
  *   web/manifest.json the script and the stylesheet as a matched pair, each with its hash and a copy named by it
  *   web/tailwind.css the same look as a Tailwind v4 preset, for a site's own coded blocks
  *   web/react.js     the React adapter (`ContractProvider`, `useQuery`, `useQueries`, `usePageData`, `useName`), with React left to the site
+ *   web/mui.js       the brand over a site's MUI theme (0099), with MUI left to the site
  *   web/gateway.js   the gateway a site's own server mounts (0060), for Node only: ES module, CommonJS and types. In no browser entry
  *   cli.mjs          check, generate and find, for plain Node
  *   library/         the cards and settings a definition built on the release reads
@@ -103,12 +104,15 @@ for (const card of blocks) {
   );
 }
 writeFileSync(join(entryDir, 'index.ts'), [NOTE, "export * from './core.ts';", ...blocks.map(card => `import './blocks/${card.name}.ts';`), ''].join('\n'));
+// 2a2. The brand over a site's MUI theme (0099), an entry of its own so the provider in a site is only the component and the
+//      registry line. MUI is the site's: its createTheme is handed in. It needs no browser to be imported.
+writeFileSync(join(entryDir, 'mui.ts'), [NOTE, `export * from '${from(entryDir, join(WEB_SOURCE, 'mui-brand.ts'))}';`, ''].join('\n'));
 // The site's bundler decides development or production for the runtime (record 0051: a second blocks stylesheet is refused in
 // development and warned in production). Bun would write in its own guess, so the expression is kept for the site's bundler.
 const KEEP_MODE = { 'process.env.NODE_ENV': 'process.env.NODE_ENV' };
 const web = await Bun.build({
   define: KEEP_MODE,
-  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`))],
+  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), join(entryDir, 'mui.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`))],
   root: entryDir,
   outdir: join(out, 'web'),
   naming: { entry: '[dir]/[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]' },
@@ -172,7 +176,7 @@ for (const [format, naming] of [['esm', 'react.js'], ['cjs', 'react.cjs']] as co
 
 // 2b2. The same runtime as CommonJS, for tools that cannot load an ES module (Jest by default). Each file is one piece with
 //      no splitting, so a block's code is in it once. The ES module build above stays the one a bundler should use.
-for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], ['server.ts', 'node']] as const) {
+for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], ['server.ts', 'node'], ['mui.ts', 'browser']] as const) {
   const built = await Bun.build({ entrypoints: [join(entryDir, entry)], outdir: join(out, 'web'), naming: entry.replace(/\.ts$/, '.cjs'), target, format: 'cjs', minify: true, define: KEEP_MODE });
   if (!built.success) throw new AggregateError(built.logs, `The CommonJS build of ${entry} did not build.`);
 }
@@ -199,7 +203,7 @@ writeFileSync(
       baseUrl: '.',
       paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'], react: [relative(entryDir, join(ROOT, 'packages', 'web', 'node_modules', '@types', 'react'))] },
     },
-    files: ['core.ts', 'server.ts', 'react.ts', 'gateway.ts'],
+    files: ['core.ts', 'server.ts', 'react.ts', 'gateway.ts', 'mui.ts'],
   }),
 );
 const tsc = Bun.spawnSync([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(entryDir, 'tsconfig.types.json')], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
@@ -237,6 +241,8 @@ write('web/index.d.cts', `${note}\nexport * from './core.cjs';\n`);
 write('web/server.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/server.cjs';\n`);
 write('web/gateway.d.ts', `${note}\nexport * from './types/${typeEntry}/gateway.js';\n`);
 write('web/gateway.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/gateway.cjs';\n`);
+write('web/mui.d.ts', `${note}\nexport * from './types/${typeEntry}/mui.js';\n`);
+write('web/mui.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/mui.cjs';\n`);
 write('web/react.d.ts', `${note}\nexport * from './types/${typeEntry}/react.js';\n`);
 write('web/react.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/react.cjs';\n`);
 
@@ -346,7 +352,7 @@ write(
       // moduleResolution bundler, node16 and nodenext. typesVersions does the same for the older node10 setting,
       // which does not read exports.
       exports: Object.fromEntries([
-        ...(['index', 'core', 'server', 'react'] as const).map(name => [
+        ...(['index', 'core', 'server', 'react', 'mui'] as const).map(name => [
           name === 'index' ? '.' : `./${name}`,
           {
             import: { types: `./web/${name}.d.ts`, default: `./web/${name}.js` },
@@ -363,7 +369,7 @@ write(
         ['./tailwind.css', './web/tailwind.css'],
         ['./package.json', './package.json'],
       ]),
-      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'], gateway: ['./web/gateway.d.ts'] } },
+      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'], mui: ['./web/mui.d.ts'], gateway: ['./web/gateway.d.ts'] } },
       bin: { inregister: './cli.mjs' },
       // Only `./react` needs it, and it uses the site's own copy.
       peerDependencies: { react: '>=18' },

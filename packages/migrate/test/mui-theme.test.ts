@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { raiseToFloors, readMuiThemes, readThemeSettings, themeSettings } from '../src/mui-theme.ts';
+import { raiseToFloors, readMuiThemes, readThemeSettings, siteModules, themeSettings } from '../src/mui-theme.ts';
 
 const SOURCE = `
 import { createTheme } from '@mui/material/styles';
@@ -22,18 +22,18 @@ export const theme = createTheme({
 
 describe('MUI theme values', () => {
   const themes = readMuiThemes('src/theme.ts', SOURCE);
-  test('reads literals at dotted paths and skips what is not a literal', () => {
+  test('reads literals and local constants at dotted paths', () => {
     expect(themes.length).toBe(1);
     const v = themes[0]!.values;
     expect(v.get('palette.primary.main')).toBe('#0b57d0');
     expect(v.get('palette.error.main')).toBe('#b3261e');
     expect(v.get('shape.borderRadius')).toBe(6);
-    expect(v.has('palette.secondary.main')).toBe(false);
+    expect(v.get('palette.secondary.main')).toBe('#1976d2');
     expect(v.get('components.MuiButton.styleOverrides.root.textTransform')).toBe('none');
   });
   test('gives settings only for what the site wrote, never a MUI default', () => {
     const names = themeSettings(themes[0]!).map(s => s.setting).sort();
-    expect(names).toEqual(['--color-action', '--color-danger', '--color-line', '--color-muted', '--color-raised', '--color-surface', '--color-text', '--font-body', '--radius-control', '--text-body']);
+    expect(names).toEqual(['--color-accent', '--color-action', '--color-danger', '--color-line', '--color-muted', '--color-raised', '--color-surface', '--color-text', '--font-body', '--radius-control', '--text-body']);
     expect(readMuiThemes('a.ts', 'const t = createTheme(base);')).toEqual([]);
   });
   test('raises a value under a floor, and names it', () => {
@@ -71,10 +71,55 @@ describe('draft reads the theme', () => {
       const css = readFileSync(join(result.out, 'brands', 'draft.css'), 'utf8');
       expect(css).toContain('--color-action: #0b57d0; /* from createTheme palette.primary.main in src/theme.ts */');
       expect(css).toContain('raised from #9a9a9a');
-      expect(result.raised.map(r => r.setting).sort()).toEqual(['--color-muted', '--text-body']);
+      expect(result.raised.map(r => r.setting).sort()).toEqual(['--color-accent', '--color-muted', '--text-body']);
       rmSync(result.out, { recursive: true, force: true });
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('a theme spread over several files', () => {
+  const files = new Map([
+    ['src/theme/config.ts', "export const config = { palette: { primary: { main: '#1877F2' }, grey: { '500': '#919EAB', '800': '#1C252E' } } };"],
+    ['src/theme/colors.ts', "export const neon = { 400: '#7578ff', 500: '#635bff' } satisfies Record<number, string>;\nexport const stone = { 950: '#090a0b' } as const;"],
+    [
+      'src/theme/palette.ts',
+      `import { createPaletteChannel, varAlpha } from 'some-helpers';
+import { config } from './config';
+import { neon, stone } from '@/theme/colors';
+export const primary = createPaletteChannel(config.palette.primary);
+export const grey = createPaletteChannel(config.palette.grey);
+export const text = { light: { primary: grey[800] } };
+export const schemes = {
+  dark: { palette: { primary: { main: neon[400] } } },
+  light: { palette: { primary, secondary: { main: neon['500'] }, text: text.light, neutral: { ...stone }, background: { default: 'var(--mui-palette-neutral-950)' }, divider: varAlpha(grey['500Channel'], 0.2) } },
+};`,
+    ],
+    ['src/theme/index.ts', "export * from './palette';"],
+    [
+      'src/theme/theme.ts',
+      `import { createTheme as make } from '@mui/material/styles';
+import { schemes as colorSchemes } from '.';
+let font = 'Later';
+const base = { colorSchemes, shape: { borderRadius: 8 }, typography: { fontFamily: font, fontSize: pick(14) } };
+export const theme = make(base, { shape: { borderRadius: 6 } });`,
+    ],
+  ]);
+  const modules = siteModules(files, [{ prefix: '@/', to: ['src'] }]);
+  const read = readMuiThemes('src/theme/theme.ts', files.get('src/theme/theme.ts')!, modules);
+
+  test('follows constants and imports, takes the light scheme, and leaves what would have to be run', () => {
+    const settings = Object.fromEntries(readThemeSettings(read).map(one => [one.setting, one.value]));
+    expect(settings).toEqual({ '--color-action': '#1877F2', '--color-accent': '#635bff', '--color-text': '#1C252E', '--color-surface': '#090a0b', '--radius-control': '6px' });
+  });
+
+  test('names that lead back to themselves, or nowhere, end', () => {
+    const loop = new Map([
+      ['a.ts', "import { b } from './b';\nexport const a = { ...b, x: b };"],
+      ['b.ts', "import { a } from './a';\nexport const b = { ...a, y: a };"],
+      ['t.ts', "import { createTheme } from '@mui/material';\nimport { a } from './a';\nimport { gone } from 'a-package';\ncreateTheme({ palette: { primary: { main: a.x.y }, secondary: { main: gone.main } } });"],
+    ]);
+    expect(readMuiThemes('t.ts', loop.get('t.ts')!, siteModules(loop))).toEqual([]);
   });
 });
