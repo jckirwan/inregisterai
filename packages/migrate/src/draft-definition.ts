@@ -102,7 +102,11 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   // Brand: the project's own token settings.
   const tokenPaths = tokenFiles(project, options.tokens ?? [], config);
   const files = readTokenFiles(tokenPaths);
-  const read = { ...files, tokens: withoutFills(files.tokens) };
+  // A connected name is held at the value the cascade picks, which is not always the one written last.
+  const connect = connectFiles(files.read.filter(path => isInside(project, path)), resolve(options.readers ?? project));
+  const cascaded = new Map(files.tokens);
+  for (const one of connect.connected) cascaded.set(one.name, one.value);
+  const read = { ...files, tokens: withoutFills(cascaded) };
   const mapped = mapCommonNames(read.tokens);
   // MUI's createTheme, read from the site's own source. A setting the token files or a common name already gave is the site's CSS word, and stays.
   const themes = filesUnder(project, isSource).flatMap(path => {
@@ -119,7 +123,6 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   const starter = library === undefined ? undefined : readStarter(library, resolveToken('--color-surface', sofar, {}));
   const added = starter === undefined ? [] : starterSettings(starter, own);
   // The site's own colours, corners, fonts and shadows go in as --site-*, and are then not copied in under their own names.
-  const connect = connectFiles(files.read.filter(path => isInside(project, path)), resolve(options.readers ?? project));
   const product = new Set([...Object.keys(starter?.tokens ?? {}), ...COMMON_NAMES.map(([setting]) => setting)]);
   const raw = stillNeeded(read.tokens, new Set(connect.connected.map(one => one.name)), product, [...mapped, ...floored.settings].map(one => one.value));
   const brand = draftBrand(raw, typedColours(file), read.read, project, mapped, floored.settings, floored.raised, starter === undefined ? undefined : { id: starter.id, settings: added });

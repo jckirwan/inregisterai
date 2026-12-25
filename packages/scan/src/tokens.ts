@@ -10,7 +10,7 @@ const CUSTOM_PROPERTY = /(--[\w-]+)\s*:\s*([^;{}]+)/g;
 /** `--primary: var(--site-primary, #1d4ed8)` reads a brand and falls back to the site's value, which is what the token is. */
 function ownValue(name: string, value: string): string {
   const head = /^var\(\s*(--site-[\w-]+)\s*,\s*/.exec(value);
-  return head !== null && head[1] === `--site-${name.slice(2)}` && value.endsWith(')') ? value.slice(head[0].length, -1).trim() : value;
+  return head !== null && ['', '-hsl', '-colour'].some(end => head[1] === `--site-${name.slice(2)}${end}`) && value.endsWith(')') ? value.slice(head[0].length, -1).trim() : value;
 }
 
 export interface TokenFiles {

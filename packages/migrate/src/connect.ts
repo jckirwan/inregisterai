@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { unsafeBrandText } from '../../check/src/brands.ts';
 import { parseColour, parseTokens, resolveToken } from '../../definition/src/index.ts';
-import { COMMON_NAMES, siteName, unwrapSite } from './brand.ts';
+import { COMMON_NAMES, PARTS, siteName, unwrapSite } from './brand.ts';
 import { filesUnder } from './project.ts';
 
 export interface SheetText {
@@ -17,6 +17,8 @@ export interface SheetText {
 /** One of the site's names that reads the brand. `value` is what the brand holds for it. */
 export interface ConnectedSetting {
   readonly name: string;
+  /** The brand's name for it. */
+  readonly site: string;
   readonly value: string;
   /** Three bare numbers that the site wraps in `hsl()`. The brand holds them the same way. */
   readonly parts: boolean;
@@ -40,6 +42,24 @@ interface Declaration {
   readonly to: number;
   /** In `:root`, `html`, `:host` or `@theme`, with no condition around it. */
   readonly ordinary: boolean;
+  readonly important: boolean;
+  /** The cascade layer it is in. Undefined with none; `@theme` is Tailwind's `theme`. */
+  readonly layer: string | undefined;
+  /** How strongly its selector matches the root element: `:root` 2, `html` 1, `:host` alone 0. */
+  readonly weight: number;
+}
+
+/** What a sheet says about the order of the cascade. */
+interface Order {
+  /** Each `@layer a, b;` statement. */
+  readonly statements: string[][];
+  /** Where Tailwind 3 puts what is in `@layer base`, when the sheet has `@tailwind base`. */
+  tailwindAt?: number;
+  /** An `@import` that puts a whole file in a layer. */
+  layeredImport: boolean;
+  /** Tailwind 4, which declares its layers in one known order. */
+  tailwind4: boolean;
+  tailwind3: boolean;
 }
 
 type State = 'top' | 'root' | 'no';
@@ -56,10 +76,21 @@ function stateOf(prelude: string, within: State): State {
 }
 
 /** Every custom property a sheet sets, with where its value is. Undefined for a sheet that cannot be read through. */
-function read(css: string): { declarations: Declaration[]; registered: string[] } | undefined {
+function read(css: string): { declarations: Declaration[]; registered: string[]; order: Order } | undefined {
   const declarations: Declaration[] = [];
   const registered: string[] = [];
-  const open: State[] = [];
+  const order: Order = { statements: [], layeredImport: false, tailwind4: false, tailwind3: false };
+  const open: { state: State; layer: string | undefined; weight: number }[] = [];
+  /** A rule with no `;`: `@layer a, b`, `@tailwind base` or an `@import`. */
+  const directive = (at: number): void => {
+    const text = blank(css.slice(from, at)).trim();
+    const statement = /^@layer\s+([\w.-]+(\s*,\s*[\w.-]+)*)$/.exec(text)?.[1];
+    if (statement !== undefined && open.length === 0) order.statements.push(statement.split(',').map(one => one.trim()));
+    if (/^@tailwind\s/.test(text)) order.tailwind3 = true;
+    if (/^@tailwind\s+base$/.test(text)) order.tailwindAt = from;
+    if (/^@import\s+(url\(\s*)?["']tailwindcss/.test(text)) order.tailwind4 = true;
+    else if (/^@import\b.*\blayer\b/.test(text)) order.layeredImport = true;
+  };
   let from = 0;
   let depth = 0;
   const skipBlank = (at: number): number => {
@@ -88,7 +119,9 @@ function read(css: string): { declarations: Declaration[]; registered: string[] 
       if (important === null) break;
       last -= important[0].length;
     }
-    if (last > first) declarations.push({ name: found, from: first, to: last, ordinary: open.at(-1) === 'root' });
+    const rule = open.at(-1);
+    const important = /^\s*!\s*important/i.test(css.slice(last, at).replace(/\/\*[\s\S]*?\*\//g, ''));
+    if (last > first) declarations.push({ name: found, from: first, to: last, ordinary: rule?.state === 'root', important, layer: rule?.layer, weight: rule?.weight ?? 0 });
   };
   for (let at = 0; at < css.length; at++) {
     const c = css[at]!;
@@ -110,21 +143,67 @@ function read(css: string): { declarations: Declaration[]; registered: string[] 
       const prelude = css.slice(from, at);
       const property = /^@property\s+(--[A-Za-z0-9_-]+)$/i.exec(blank(prelude).trim())?.[1];
       if (property !== undefined) registered.push(property);
-      open.push(stateOf(prelude, open.at(-1) ?? 'top'));
+      const outer = open.at(-1);
+      const head = blank(prelude).trim();
+      const named = /^@layer\b\s*([\w.-]*)$/i.exec(head)?.[1];
+      // A layer with no name is one of its own, and a layer in a layer is named by both.
+      const layer =
+        named !== undefined ? [outer?.layer, named === '' ? `?${at}` : named].filter(one => one !== undefined).join('.') : /^@theme\b/i.test(head) ? (outer?.layer ?? 'theme') : outer?.layer;
+      const selectors = head.split(',').map(one => one.trim().toLowerCase());
+      const weight = /^@theme\b/i.test(head) || selectors.includes(':root') ? 2 : selectors.includes('html') ? 1 : head.startsWith('@') ? (outer?.weight ?? 0) : 0;
+      open.push({ state: stateOf(prelude, outer?.state ?? 'top'), layer, weight });
       from = at + 1;
     } else if (c === ';' || c === '}') {
       end(at);
+      if (c === ';') directive(at);
       if (c === '}' && open.pop() === undefined) return undefined;
       from = at + 1;
     }
   }
-  return open.length === 0 && depth === 0 ? { declarations, registered } : undefined;
+  return open.length === 0 && depth === 0 ? { declarations, registered, order } : undefined;
+}
+
+interface Use {
+  readonly sheet: SheetText;
+  readonly at: Declaration;
+  readonly value: string;
+  readonly done: boolean;
+}
+
+/** Tailwind's own layers, in the order it declares them. */
+const TAILWIND = ['theme', 'base', 'components', 'utilities'];
+
+/** Whether layer `a` comes after layer `b`, or undefined when nothing says. */
+function layerAfter(a: string, b: string, orders: readonly Order[]): boolean | undefined {
+  const said = new Set<boolean>();
+  for (const list of [...orders.flatMap(one => one.statements), ...(orders.some(one => one.tailwind4) ? [TAILWIND] : [])])
+    if (list.includes(a) && list.includes(b)) said.add(list.indexOf(a) > list.indexOf(b));
+  return said.size === 1 ? [...said][0] : undefined;
+}
+
+/** Whether `a` certainly beats `b` in the cascade of the ordinary look. */
+function beats(a: Use, b: Use, orders: ReadonlyMap<SheetText, Order>): boolean {
+  const all = [...orders.values()];
+  if (a.at.important || b.at.important || a.at.weight === 0 || b.at.weight === 0) return false;
+  const sameFile = a.sheet === b.sheet;
+  if (!sameFile && all.some(one => one.layeredImport)) return false;
+  const later = sameFile && a.at.from > b.at.from;
+  const stronger = a.at.weight > b.at.weight || (a.at.weight === b.at.weight && later);
+  if (a.at.layer === b.at.layer) return stronger;
+  // Tailwind 3 takes its own `@layer` apart, and puts the rules where `@tailwind` stands. It must win read either way.
+  const taken = (layer: string | undefined): boolean => layer !== undefined && TAILWIND.includes(layer) && all.some(one => one.tailwind3);
+  if (a.at.layer === undefined) {
+    if (!taken(b.at.layer)) return true;
+    const base = orders.get(a.sheet)!.tailwindAt;
+    return a.at.weight >= b.at.weight && sameFile && base !== undefined && a.at.from > base;
+  }
+  if (b.at.layer === undefined || taken(a.at.layer) || taken(b.at.layer)) return false;
+  return layerAfter(a.at.layer, b.at.layer, all) === true;
 }
 
 const COLOUR = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(.*\))$/i;
 const LENGTHS = /^((\d*\.?\d+(px|rem|em|%)?|calc\([^()]*\))\s*\/?\s*)+$/i;
 const FAMILIES = /^["'A-Za-z_-][A-Za-z0-9"'\s,_.-]*$/;
-const PARTS = /^\d*\.?\d+(deg)?\s+\d*\.?\d+%\s+\d*\.?\d+%$/;
 const BUILD_NAMES = /^--(breakpoint|container|animate)(-|$)/;
 
 /** Whether this is a colour, a corner, a font family or a shadow. Nothing else is connected. */
@@ -162,7 +241,8 @@ const ours = (css: string): boolean => css.includes('--ir-brands:');
 
 export function planConnect(sheets: readonly SheetText[], readers: readonly string[] = []): ConnectPlan {
   const left = new Map<string, string>();
-  const byName = new Map<string, { sheet: SheetText; at: Declaration; value: string; done: boolean }[]>();
+  const byName = new Map<string, Use[]>();
+  const orders = new Map<SheetText, Order>();
   const declared = new Set<string>();
   const registered = new Set<string>();
   for (const sheet of sheets) {
@@ -172,6 +252,7 @@ export function planConnect(sheets: readonly SheetText[], readers: readonly stri
       left.set(sheet.path, 'a stylesheet that could not be read through, so none of it was touched');
       continue;
     }
+    orders.set(sheet, found.order);
     for (const name of found.registered) registered.add(name);
     for (const at of found.declarations) {
       declared.add(at.name);
@@ -185,40 +266,44 @@ export function planConnect(sheets: readonly SheetText[], readers: readonly stri
   const connected: ConnectedSetting[] = [];
   const added: string[] = [];
   const cuts = new Map<SheetText, Declaration[]>();
-  for (const [name, uses] of byName) {
-    const values = new Set(uses.map(use => use.value.replace(/\s+/g, ' ').trim()));
+  for (const [name, all] of byName) {
+    const flat = (use: Use): string => use.value.replace(/\s+/g, ' ').trim();
+    // Set more than once with more than one value: only the one the cascade picks is the site's, and only it is connected.
+    const winner = new Set(all.map(flat)).size === 1 ? all[0] : all.find(one => all.every(other => flat(other) === flat(one) || beats(one, other, orders)));
+    const uses = winner === undefined ? all : all.filter(one => flat(one) === flat(winner));
+    const values = new Set(uses.map(flat));
     const value = [...values][0]!;
     const parts = PARTS.test(value);
+    // A line connected before is held to every rule but the one about its readers: a person may have edited it by hand.
+    const before = uses.some(use => use.done);
     const reason = BUILD_NAMES.test(name)
       ? 'a value the build must know'
       : registered.has(name)
         ? 'registered with @property'
-        : values.size > 1
-          ? 'set twice with different values'
-          : /var\(/i.test(value)
-            ? 'points at another setting'
-            : !parts && !connectable(name, value)
-              ? 'not a colour, corner, font or shadow'
-              : unsafeBrandText(siteName(name), value) !== undefined
-                ? 'a value a brand may not hold'
-                : parts
+        : [...values].some(one => unsafeBrandText(siteName(name, parts), one) !== undefined)
+          ? 'a value a brand may not hold'
+          : winner === undefined
+            ? 'set twice with different values, and which one wins is not certain'
+            : /var\(/i.test(value)
+              ? 'points at another setting'
+              : !parts && !connectable(name, value)
+                ? 'not a colour, corner, font or shadow'
+                : parts && !before
                   ? partsReason(name, texts)
                   : undefined;
-    // A line connected before stays connected, whatever reads it now.
-    const before = uses.some(use => use.done);
-    if (reason !== undefined && !(before && values.size === 1)) {
+    if (reason !== undefined) {
       left.set(name, reason);
       continue;
     }
-    connected.push({ name, value, parts });
+    connected.push({ name, site: siteName(name, parts), value, parts });
     const todo = uses.filter(use => !use.done);
-    if (todo.length === 0 || reason !== undefined) continue;
+    if (todo.length === 0) continue;
     added.push(name);
     for (const use of todo) cuts.set(use.sheet, [...(cuts.get(use.sheet) ?? []), use.at]);
   }
   const edits = [...cuts].map(([sheet, at]) => {
     let after = sheet.text;
-    for (const one of [...at].sort((a, b) => b.from - a.from)) after = `${after.slice(0, one.from)}var(${siteName(one.name)}, ${after.slice(one.from, one.to)})${after.slice(one.to)}`;
+    for (const one of [...at].sort((a, b) => b.from - a.from)) after = `${after.slice(0, one.from)}var(${siteName(one.name, PARTS.test(after.slice(one.from, one.to).replace(/\s+/g, ' ').trim()))}, ${after.slice(one.from, one.to)})${after.slice(one.to)}`;
     return { path: sheet.path, before: sheet.text, after };
   });
   return { edits, connected, added, left: [...left].map(([name, reason]) => ({ name, reason })), declared };
@@ -239,7 +324,7 @@ export function connectFiles(sheets: readonly string[], readersRoot: string): Co
 const comparable = (value: string): string => value.replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** The product setting a site's name means, by the well-known names. */
-const meaningOf = (name: string): string | undefined => COMMON_NAMES.find(([, names]) => names.includes(name))?.[0];
+export const meaningOf = (name: string): string | undefined => COMMON_NAMES.find(([, names]) => names.includes(name))?.[0];
 
 /**
  * The draft brand with a `--site-*` line for each connected name it does not hold yet. A name is joined to a product setting
@@ -251,8 +336,9 @@ export function withSiteSettings(brand: string, plan: Pick<ConnectPlan, 'connect
   const lines: string[] = [];
   const joined: string[] = [];
   for (const one of plan.connected) {
-    const name = siteName(one.name);
-    if (Object.hasOwn(tokens, name)) continue;
+    const name = one.site;
+    // Asked again here: nothing is written into a brand that it may not hold.
+    if (Object.hasOwn(tokens, name) || unsafeBrandText(name, one.value) !== undefined) continue;
     const setting = one.parts ? undefined : meaningOf(one.name);
     const now = setting === undefined || plan.declared.has(setting) ? undefined : resolveToken(setting, tokens, {});
     if (now !== undefined && comparable(now) === comparable(one.value)) {

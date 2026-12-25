@@ -6,7 +6,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { layerRootSettings } from '../../web/src/brand-layer.ts';
 import { RELEASE_VERSION } from '../../web/src/release.ts';
+import { PROVIDER, providerFiles } from './connect-mui.ts';
 import { filesUnder, isInside, isSource, ProjectError } from './project.ts';
 import { canWrite, findProgram, npmScript, programEnv, shown, writeInside } from './safe.ts';
 
@@ -45,6 +47,10 @@ export interface Mount {
   readonly again: boolean;
   /** The registry the brand is followed from. Empty until one is given. */
   readonly registry: string;
+  /** The address `--registry` gave in this run. Without it, an address a person typed into the folder stays. */
+  readonly given?: string;
+  /** True when this run writes the MUI provider into the folder. */
+  readonly theme?: boolean;
 }
 
 /** Why there is no mount, in words for the plan. Undefined `why` means the site needs none. */
@@ -57,6 +63,8 @@ export interface MountOptions {
   readonly connect?: boolean;
   /** A registry's address, as `registryAddress` gives it. */
   readonly registry?: string;
+  /** The site's MUI provider is swapped, so its file goes in the folder. */
+  readonly theme?: boolean;
 }
 
 /** A registry is a plain origin: https, or http on this machine. It is written into the site's code, so nothing else passes. */
@@ -75,7 +83,32 @@ export function registryAddress(given: string): string {
   return url.origin;
 }
 
-const ADDRESS = /^const REGISTRY(?:: string)? = '([^'\\\n]*)';$/m;
+const LINE = /^const REGISTRY\b[^\n]*;$/m;
+const DEFAULT_LINE = /= (''|"");$/;
+
+/** The address a file of ours holds, when it is one this tool would write. */
+function addressIn(text: string): string | undefined {
+  const said = /^const REGISTRY(?:: string)? = (['"])([^'"\\\n]*)\1;$/m.exec(text)?.[2];
+  try {
+    return said === undefined || said === '' ? undefined : registryAddress(said);
+  } catch {
+    return undefined;
+  }
+}
+
+/** A file of ours written again, with the line a person typed into the old one, unless `--registry` gave another. */
+function keepAddress(root: string, file: string, text: string, given: string | undefined): string {
+  const was = existsSync(join(root, file)) ? LINE.exec(readText(root, file))?.[0] : undefined;
+  return given === undefined && was !== undefined && !DEFAULT_LINE.test(was) ? text.replace(LINE, () => was) : text;
+}
+
+/** Where the mount folder goes, from the site's root. */
+export const mountFolder = (root: string): string => (existsSync(join(root, 'src')) ? 'src/inregister' : 'inregister');
+
+/** The MUI provider an earlier run wrote into the folder. */
+function providerIn(root: string, folder: string): string | undefined {
+  return [`${folder}/${PROVIDER}.ts`, `${folder}/${PROVIDER}.js`].find(file => existsSync(join(root, file)) && readText(root, file).startsWith(OURS));
+}
 
 type Pack = { dependencies?: Record<string, string>; devDependencies?: Record<string, string>; packageManager?: string };
 
@@ -160,8 +193,8 @@ export function planMount(root: string, atoms: readonly string[], options: Mount
   const pack = readPackage(root);
   if (pack === undefined) return { why: 'There is no package.json here to add the release to.' };
   const deps = { ...pack.dependencies, ...pack.devDependencies };
-  const src = existsSync(join(root, 'src')) ? 'src' : '';
-  const folder = src === '' ? 'inregister' : `${src}/inregister`;
+  const folder = mountFolder(root);
+  const src = folder.startsWith('src/') ? 'src' : '';
   const typescript = existsSync(join(root, 'tsconfig.json'));
   const framework: Mount['framework'] = 'next' in deps ? 'next' : 'react-scripts' in deps ? 'cra' : 'vite' in deps ? 'vite' : 'other';
   const main = `${folder}/${framework === 'next' ? `mount.${typescript ? 'tsx' : 'jsx'}` : `mount.${typescript ? 'ts' : 'js'}`}`;
@@ -182,10 +215,11 @@ export function planMount(root: string, atoms: readonly string[], options: Mount
   const define = `${folder}/${framework === 'next' ? `define.${typescript ? 'ts' : 'js'}` : main.slice(folder.length + 1)}`;
   const already = again && existsSync(join(root, define)) ? imported(readText(root, define)) : [];
   const all = [...new Set([...already, ...atoms])].sort();
-  const written = again ? ADDRESS.exec(readText(root, main))?.[1] : undefined;
+  const provider = again ? providerIn(root, folder) : undefined;
+  const written = [again ? main : undefined, provider].flatMap(one => (one === undefined ? [] : [addressIn(readText(root, one))]));
   // Nothing new to add to an earlier run's folder.
-  if (atoms.length === 0 && options.connect !== true && (options.registry === undefined || written === options.registry)) return {};
-  const registry = options.registry ?? (written === undefined || written === '' ? '' : registryAddress(written));
+  if (atoms.length === 0 && options.connect !== true && options.theme !== true && (options.registry === undefined || (again && written.every(one => one === options.registry)))) return {};
+  const registry = options.registry ?? written.find(one => one !== undefined) ?? '';
 
   const file = entryFile(root, framework);
   const line = (from: string): string => (framework === 'next' ? `import InRegisterAiMount from '${specifier(from, main)}';` : `import '${specifier(from, main)}';`);
@@ -203,7 +237,7 @@ export function planMount(root: string, atoms: readonly string[], options: Mount
   if (entry === undefined && !own.some(path => holds(readFileSync(path, 'utf8'))))
     byHand = framework === 'next' ? [`import InRegisterAiMount from '<path to>/${main.replace(/\.[jt]sx$/, '')}';`, '<InRegisterAiMount />   (in your root layout, or in _app for the pages router)'] : [`import './${main.slice(src === '' ? 0 : src.length + 1).replace(/\.[jt]s$/, '')}';   (in your app's entry${src === '' ? '' : `, in ${src}/`})`];
 
-  return { mount: { folder, framework, typescript, ...(install === undefined ? {} : { install }), ...(entry === undefined ? {} : { entry }), byHand, atoms: all, again, registry } };
+  return { mount: { folder, framework, typescript, ...(install === undefined ? {} : { install }), ...(entry === undefined ? {} : { entry }), byHand, atoms: all, again, registry, ...(options.registry === undefined ? {} : { given: options.registry }), ...(options.theme === true ? { theme: true } : {}) } };
 }
 
 /** Whether the release the site has can follow a registry's brand. One that is not installed yet is the newest. */
@@ -325,7 +359,7 @@ export function brandStylesheet(root: string, brandCss: string, scratch: string)
     const said = `${(error as { stdout?: Buffer }).stdout?.toString() ?? ''}${(error as { stderr?: Buffer }).stderr?.toString() ?? ''}`;
     throw new ProjectError(`The brand stylesheet could not be written. ${said.split('\n').filter(Boolean).slice(0, 3).join(' ')}`);
   }
-  const css = readFileSync(join(out, 'web', 'brands.css'), 'utf8').replace(/^:root(?:, :host|:not\(\[data-brand\]\),\n[^{]*) \{\n[\s\S]*?\n\}$/gm, block => `@layer inregister {\n${block}\n}`);
+  const css = layerRootSettings(readFileSync(join(out, 'web', 'brands.css'), 'utf8'));
   const types = join(out, 'web', 'jsx.d.ts');
   // A yes or no setting is typed as the attribute's words. In JSX a bare `disabled` is `true`, which the element takes too.
   writeFileSync(join(scratch, 'elements.d.ts'), existsSync(types) ? readFileSync(types, 'utf8').replaceAll("?: 'true' | 'false';", "?: boolean | 'true' | 'false';") : '');
@@ -335,16 +369,26 @@ export function brandStylesheet(root: string, brandCss: string, scratch: string)
 /** Writes the folder. The entry is one of the run's planned changes. `scratch` holds what `brandStylesheet` left there. */
 export function writeMount(root: string, mount: Mount, brand: string | undefined, scratch: string): void {
   const at = (name: string): string => join(root, mount.folder, name);
-  for (const [name, text] of mountFiles(mount, canFollow(root))) writeInside(root, at(name), text);
+  for (const [name, text] of mountFiles(mount, canFollow(root))) writeInside(root, at(name), keepAddress(root, `${mount.folder}/${name}`, text, mount.given));
   if (brand !== undefined) {
     writeInside(root, at('brands.css'), brand);
     const types = readFileSync(join(scratch, 'elements.d.ts'), 'utf8');
     if (mount.typescript && types !== '') writeInside(root, at('elements.d.ts'), types);
   }
+  if (mount.theme === true) {
+    // The table of what the brand said is read from the stylesheet the folder holds, an earlier run's when that is kept.
+    const sheet = readFileSync(at('brands.css'), 'utf8');
+    for (const [name, text] of providerFiles({ brandCss: sheet, typescript: mount.typescript, next: mount.framework === 'next', registry: mount.registry }))
+      writeInside(root, at(name), keepAddress(root, `${mount.folder}/${name}`, text, mount.given));
+    return;
+  }
+  // A provider from an earlier run follows the new address, and keeps everything else.
+  const provider = mount.given === undefined ? undefined : providerIn(root, mount.folder);
+  if (provider !== undefined) writeInside(root, join(root, provider), readText(root, provider).replace(LINE, line => line.replace(/= .*;$/, () => `= ${JSON.stringify(mount.given)};`)));
 }
 
 /** Every file of the mount folder, so each is checked before any is written. */
 export function mountTargets(mount: Mount): string[] {
-  return [...mountFiles(mount).keys(), 'brands.css', 'elements.d.ts'].map(name => `${mount.folder}/${name}`);
+  const provider = `${PROVIDER}.${mount.typescript ? 'ts' : 'js'}`;
+  return [...mountFiles(mount).keys(), 'brands.css', 'elements.d.ts', ...(mount.theme === true || mount.given !== undefined ? [provider] : [])].map(name => `${mount.folder}/${name}`);
 }
-

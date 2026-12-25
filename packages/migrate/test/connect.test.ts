@@ -5,6 +5,9 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { loadDefinition } from '../../definition/src/index.ts';
+import { layerRootSettings } from '../../web/src/brand-layer.ts';
 import { readTokenFiles } from '../src/brand.ts';
 import { planConnect, withSiteSettings } from '../src/connect.ts';
 import { runGuided } from '../src/guided.ts';
@@ -83,12 +86,12 @@ describe('planning the connection', () => {
       '  --breakpoint-md: 48rem; --container-lg: 60rem; --animate-spin: spin 1s linear infinite; --tw-ring-color: #000;',
       '  --site-own: #000; --empty: initial;',
       '}',
-      'html { --c: #999 }',
+      ':root { --c: #999 !important }',
     ].join('\n');
     expect(plan(css).added).toEqual(['--b']);
     expect(reasons(css)).toEqual({
       '--a': 'points at another setting',
-      '--c': 'set twice with different values',
+      '--c': 'set twice with different values, and which one wins is not certain',
       '--glow': 'registered with @property',
       '--gap': 'not a colour, corner, font or shadow',
       '--font-size-lg': 'not a colour, corner, font or shadow',
@@ -124,8 +127,8 @@ describe('planning the connection', () => {
     const css = ':root { --primary: 220 14% 96% }\n.dark { --primary: 220 14% 4% }';
     const config = "colors: { primary: 'hsl(var(--primary))', soft: 'hsl(var(--primary) / <alpha-value>)' }";
     const done = plan(css, [config, '.a { color: hsl(var(--primary)/0.5) }']);
-    expect(done.edits[0]!.after).toBe(css.replace('220 14% 96%', 'var(--site-primary, 220 14% 96%)'));
-    expect(done.connected).toEqual([{ name: '--primary', value: '220 14% 96%', parts: true }]);
+    expect(done.edits[0]!.after).toBe(css.replace('220 14% 96%', 'var(--site-primary-hsl, 220 14% 96%)'));
+    expect(done.connected).toEqual([{ name: '--primary', site: '--site-primary-hsl', value: '220 14% 96%', parts: true }]);
     for (const other of ['.a { color: hsla(var(--primary), 1) }', "el.style.getPropertyValue('--primary')", '.a { color: hsl(var(--primary) 50%) }', '.a { x: var(--primary) }'])
       expect(reasons(css, [config, other])['--primary']).toContain('other than hsl');
     expect(reasons(css)['--primary']).toContain('nothing reads');
@@ -144,12 +147,95 @@ describe('planning the connection', () => {
     expect(withSiteSettings(css, done)).toEqual({ css, joined: [] });
   });
 
+  test('a connected line that was edited by hand is read with the same care', () => {
+    for (const hostile of ['url(https://x.test/a)', 'red<script>', 'env(x)', 'a) (b', '"a;b"', '#fff, var(--y)']) {
+      const css = `:root { --primary: var(--site-primary, ${hostile}) }`;
+      const done = plan(css);
+      expect(done.connected).toEqual([]);
+      expect(done.edits).toEqual([]);
+      expect(withSiteSettings('--color-action: #000;\n', done).css).toBe('--color-action: #000;\n');
+    }
+    // Only what reads it is waived for a line connected before.
+    expect(plan(':root { --p: var(--site-p-hsl, 1 2% 3%) }').connected.map(one => one.site)).toEqual(['--site-p-hsl']);
+    const forged = withSiteSettings('', { connected: [{ name: '--a', site: '--site-a', value: 'url(x)', parts: false }], declared: new Set<string>() });
+    expect(forged.css).toBe('');
+  });
+
+  test("a whole colour whose name ends in -hsl is not held to the form for three numbers", () => {
+    expect(plan(':root { --brand-hsl: #fff }').connected[0]!.site).toBe('--site-brand-hsl-colour');
+  });
+
   test("a connected line reads as the site's own value", () => {
     put(folder, { 'read/a.css': ':root { --primary: var(--site-primary, hsl(1 2% 3%)); --a: var(--site-b, #000) }' });
     const { tokens } = readTokenFiles([join(folder, 'read', 'a.css')]);
     expect(tokens.get('--primary')).toBe('hsl(1 2% 3%)');
     expect(tokens.get('--a')).toBe('var(--site-b, #000)');
   });
+});
+
+describe('a name set twice with different values', () => {
+  const connectedValue = (...sheets: string[]) => planConnect(sheets.map((text, i) => ({ path: `${i}.css`, text }))).connected.map(one => one.value);
+  const base = '@layer base { :root { --p: #111 } }';
+  const plain = ':root { --p: #222 }';
+
+  test('the one the cascade picks is connected, and the other is left as it is', () => {
+    expect(connectedValue(`${base}\n${plain}`)).toEqual(['#222']);
+    expect(connectedValue(`${plain}\n${base}`)).toEqual(['#222']);
+    expect(connectedValue(base, plain)).toEqual(['#222']);
+    expect(connectedValue(`@tailwind base;\n${base}\n${plain}`)).toEqual(['#222']);
+    expect(connectedValue('@theme { --p: #111 }\n:root { --p: #222 }')).toEqual(['#222']);
+    expect(connectedValue('@layer a, b;\n@layer b { :root { --p: #222 } }\n@layer a { :root { --p: #111 } }')).toEqual(['#222']);
+    expect(connectedValue('@import "tailwindcss";\n@layer base { :root { --p: #222 } }\n@theme { --p: #111 }')).toEqual(['#222']);
+    expect(connectedValue(':root { --p: #222 }\nhtml { --p: #111 }')).toEqual(['#222']);
+    expect(connectedValue(':root { --p: #111 }\n:root { --p: #222 }')).toEqual(['#222']);
+    expect(plan(`${base}\n${plain}`).edits[0]!.after).toBe(`${base}\n:root { --p: var(--site-p, #222) }`);
+    expect(plan(plan(`${base}\n${plain}`).edits[0]!.after).edits).toEqual([]);
+  });
+
+  test('it is left when the winner is not certain', () => {
+    for (const sheets of [
+      [':root { --p: #111 }', plain],
+      [`:root { --p: #111 !important }\n${plain}`],
+      ['@layer x { :root { --p: #111 } }\n@layer y { :root { --p: #222 } }'],
+      // Tailwind 3 puts its base where the directive stands: before it, a plain rule would lose there and win as written.
+      [`${plain}\n@tailwind base;\n${base}`],
+      [`@tailwind base;\n${base}`, plain],
+      ['@layer base { :root { --p: #111 } }\nhtml { --p: #222 }\n@tailwind base;'],
+      [':host { --p: #111 }\n:root { --p: #222 }'],
+      ['@import "a.css" layer(z);\n:root { --p: #111 }', `@layer base { ${plain} }`],
+    ])
+      expect(connectedValue(...sheets)).toEqual([]);
+  });
+
+  test('in a browser, a layered theme, a plain rule and a dark block look and behave as before', async () => {
+    const css = [
+      '@layer theme, base;',
+      '@layer theme { :root { --a: #111111; --b: #333333; } }',
+      '@layer base { :root { --a: #222222; --c: #444444; } .dark { --a: #999999; --c: #888888; } }',
+      ':root { --c: #555555; }',
+      '.dark { --b: #777777; }',
+      '',
+    ].join('\n');
+    const done = plan(css);
+    expect(done.added).toEqual(['--a', '--b', '--c']);
+    const now = done.edits[0]!.after;
+    const brand = '@layer inregister { :root:not([data-brand]) { --site-a: #010101; --site-b: #020202; --site-c: #030303; } }';
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      const seen = async (sheets: string[], dark: boolean): Promise<string[]> => {
+        await page.setContent(`<html${dark ? ' class="dark"' : ''}><head>${sheets.map(one => `<style>${one}</style>`).join('')}</head><body></body></html>`);
+        return page.evaluate(() => ['--a', '--b', '--c'].map(name => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
+      };
+      for (const dark of [false, true]) expect(await seen([now], dark)).toEqual(await seen([css], dark));
+      expect(await seen([brand, now], false)).toEqual(['#010101', '#020202', '#030303']);
+      // In the dark, what the dark block won before it still wins.
+      expect(await seen([brand, now], true)).toEqual(['#999999', '#777777', '#030303']);
+      expect(await seen([css], true)).toEqual(['#999999', '#777777', '#555555']);
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
 });
 
 describe('the registry address', () => {
@@ -302,4 +388,122 @@ describe('a shadcn-like site, migrated', () => {
       await browser.close();
     }
   }, 60_000);
+});
+
+describe('the layered brand sheet', () => {
+  test("a site's own dark --color-muted wins over the copied sheet and the live one, for every brand", async () => {
+    const sheet = brandStylesheet(loadDefinition(join(ROOT, 'definition')));
+    const layered = layerRootSettings(sheet);
+    // No brand block is left outside the layer.
+    const outside = layered.replace(/^@layer inregister \{\n[\s\S]*?\n\}\n\}$/gm, '');
+    expect(outside).not.toContain('--color-muted:');
+    expect(layered.match(/^@layer inregister \{\n(:root|\[data-brand)/gm)!.length).toBeGreaterThanOrEqual(5);
+    const site = ':root { --color-muted: #f1f5f9 } .dark { --color-muted: #123456 }';
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      for (const brand of ['', ' data-brand="b"']) {
+        await page.setContent(`<html class="dark"${brand}><head><style>${layered}</style><style>${site}</style></head><body></body></html>`);
+        const muted = (): Promise<string> => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim());
+        expect(await muted()).toBe('#123456');
+        await page.evaluate(css => {
+          const live = new CSSStyleSheet();
+          live.replaceSync(css);
+          document.adoptedStyleSheets = [live];
+        }, layered);
+        expect(await muted()).toBe('#123456');
+      }
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+});
+
+const THEMED = {
+  'package.json': '{ "name": "orders", "private": true, "dependencies": { "@mui/material": "7.0.0", "react": "19.0.0", "react-dom": "19.0.0" }, "devDependencies": { "vite": "7.0.0" } }\n',
+  'tsconfig.json': '{}\n',
+  '.gitignore': 'node_modules\ndrift-scan\n',
+  'index.html': '<div id="root"></div><script type="module" src="/src/main.tsx"></script>\n',
+  'src/main.tsx': "import { createRoot } from 'react-dom/client';\nimport App from './App';\nimport './index.css';\n\ncreateRoot(document.getElementById('root')!).render(<App />);\n",
+  'src/App.tsx': "import { ThemeProvider } from '@mui/material/styles';\nimport { theme } from './theme';\n\nexport default function App() {\n  return (\n    <ThemeProvider theme={theme}>\n      <main />\n    </ThemeProvider>\n  );\n}\n",
+  'src/theme.ts': "import { createTheme } from '@mui/material/styles';\nexport const theme = createTheme({ palette: { primary: { main: '#7b1fa2' } } });\n",
+  'src/index.css': ':root {\n  --brand-ring: 271 70% 37%;\n  --paper: #fafafa;\n}\nbody { background: var(--paper); outline-color: hsl(var(--brand-ring)); }\n',
+};
+/** Enough of MUI and React for the migrated site to be bundled. */
+const STAND_INS = {
+  'node_modules/@mui/material/package.json': '{ "name": "@mui/material", "exports": { "./styles": "./styles.js" } }',
+  'node_modules/@mui/material/styles.js': 'export const createTheme = x => x; export const ThemeProvider = () => null;\n',
+  'node_modules/react/package.json': '{ "name": "react", "exports": { ".": "./index.js", "./jsx-runtime": "./jsx.js", "./jsx-dev-runtime": "./jsx.js" } }',
+  'node_modules/react/index.js': 'export const createElement = () => null, useEffect = () => {}, useMemo = f => f(), useState = x => [x, () => {}];\n',
+  'node_modules/react/jsx.js': 'export const jsx = () => null, jsxs = jsx, jsxDEV = jsx, Fragment = 0;\n',
+  'node_modules/react-dom/package.json': '{ "name": "react-dom", "exports": { "./client": "./client.js" } }',
+  'node_modules/react-dom/client.js': 'export const createRoot = () => ({ render() {} });\n',
+};
+
+describe('a MUI site with its own CSS settings, migrated', () => {
+  const site = join(folder, 'my orders');
+  const read = (file: string): string => readFileSync(join(site, file), 'utf8');
+  const git = (...args: string[]): string => execFileSync('git', ['-c', 'user.name=a', '-c', 'user.email=a@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: site, encoding: 'utf8' });
+  const run = async (registry?: string): Promise<string> => {
+    const said: string[] = [];
+    expect(await runGuided({ root: site, recipes: join(ROOT, 'recipes'), yes: true, ...(registry === undefined ? {} : { registry }), say: line => void said.push(line) })).toBe(0);
+    return said.join('\n');
+  };
+  const commit = (): void => {
+    git('add', '-A');
+    git('commit', '-qm', 'step', '--allow-empty');
+    execFileSync('node', [join(site, 'node_modules', '@inregisterai', 'scan', 'dist', 'cli.js'), 'src'], { cwd: site, stdio: 'ignore' });
+  };
+  let first = '';
+
+  beforeAll(async () => {
+    const packages = join(folder, 'packages');
+    put(site, { ...THEMED, ...STAND_INS });
+    cpSync(join(packages, 'scan', 'dist'), join(site, 'node_modules', '@inregisterai', 'scan', 'dist'), { recursive: true });
+    cpSync(join(packages, 'scan', 'package.json'), join(site, 'node_modules', '@inregisterai', 'scan', 'package.json'));
+    cpSync(join(packages, 'release'), join(site, 'node_modules', '@inregister', 'release'), { recursive: true });
+    git('init', '-q');
+    commit();
+    first = await run('https://registry.example.com');
+  }, 300_000);
+
+  test('the provider, the mount, the settings and the draft, with one registry', async () => {
+    expect(first).toContain('Would connect your MUI theme, in src/App.tsx:');
+    expect(first).toContain('Would connect 2 settings');
+    expect(read('src/App.tsx')).toContain('<InRegisterAiThemeProvider theme={theme}>');
+    expect(read('src/index.css')).toContain('--brand-ring: var(--site-brand-ring-hsl, 271 70% 37%);');
+    expect(read('src/index.css')).toContain('--paper: var(--site-paper, #fafafa);');
+    expect(read('src/inregister/mount.ts')).toContain("const REGISTRY: string = 'https://registry.example.com';");
+    expect(read('src/inregister/InRegisterAiThemeProvider.ts')).toContain('const REGISTRY: string = "https://registry.example.com";');
+    expect(read('src/inregister/InRegisterAiThemeProvider.ts')).toContain('"#7b1fa2"');
+    expect(read('drift-scan/plan.diff')).toContain('+    <InRegisterAiThemeProvider theme={theme}>');
+    expect(read('drift-scan/left-to-do.md')).toContain('held as --site-brand-ring-hsl, three numbers');
+    const check = execFileSync('node', [join(site, 'node_modules', '@inregister', 'release', 'cli.mjs'), 'check', `${site}-inregister`], { encoding: 'utf8' });
+    expect(check).toContain('0 errors');
+    const built = await Bun.build({ entrypoints: [join(site, 'src', 'main.tsx')], target: 'browser' });
+    expect(built.success).toBe(true);
+  }, 60_000);
+
+  test('a second run changes nothing, and keeps an address a person typed', async () => {
+    const typed = (file: string, line: string): void => writeFileSync(join(site, file), read(file).replace(/^const REGISTRY.*$/m, line));
+    typed('src/inregister/mount.ts', "const REGISTRY: string = 'https://mine.example.com';");
+    typed('src/inregister/InRegisterAiThemeProvider.ts', "const REGISTRY: string = 'https://mine.example.com';");
+    commit();
+    expect(await run()).toContain('Nothing to change.');
+    expect(git('status', '--porcelain')).toBe('');
+    // A new setting writes the mount again, and the typed line stays.
+    writeFileSync(join(site, 'src', 'index.css'), `${read('src/index.css')}:root { --ink: #111111; }\n`);
+    commit();
+    await run();
+    expect(read('src/index.css')).toContain('var(--site-ink, #111111)');
+    expect(read('src/inregister/brands.css')).toContain('--site-ink:');
+    expect(read(`../my orders-inregister/brands/draft.css`)).toContain('--site-ink:');
+    expect(read('src/inregister/mount.ts')).toContain("'https://mine.example.com'");
+    expect(read('src/inregister/InRegisterAiThemeProvider.ts')).toContain("'https://mine.example.com'");
+    // --registry is the one thing that replaces it, in both files.
+    commit();
+    await run('https://next.example.com');
+    expect(read('src/inregister/mount.ts')).toContain("'https://next.example.com'");
+    expect(read('src/inregister/InRegisterAiThemeProvider.ts')).toContain('"https://next.example.com"');
+  }, 120_000);
 });
