@@ -126,8 +126,8 @@ export { NO_RESET_ATTRIBUTE };
 
 const NOT_IN_NO_RESET = `:not(:where([${NO_RESET_ATTRIBUTE}] *))`;
 
-/** Leaves out what is inside an atom, for a selector that would only reach it a second time. */
-const NOT_IN_AN_ATOM = `:not(:where([${ATOM_ATTRIBUTE}] *))`;
+/** Also leaves out what is inside an atom, for a selector that would only reach it a second time. One `:not` for both. */
+const NOT_IN_AN_ATOM_OR_NO_RESET = `:not(:where([${ATOM_ATTRIBUTE}] *,[${NO_RESET_ATTRIBUTE}] *))`;
 
 /**
  * `:is(.a>*):last-child` as `.a>*:last-child`, which matches the same and weighs the same. Tailwind writes a utility for a
@@ -163,8 +163,11 @@ function withoutLoneIs(selector: string): string {
  *   elements alone. The mark is asked about first and by its name: it is nearly always the answer, a step or two up, and a
  *   browser reads a name faster than `&`.
  * - Every other rule is the reset's or a whole page's, and would be tried on a host's own elements. Each is written out in
- *   `flat` once for each scope, with that one scope above it (`:where([data-ir-atom]) button`), and once for the scope
- *   element itself. These rules stay off what is inside `[data-ir-no-reset]`.
+ *   `flat` once for each scope, with that one scope above it (`:where([data-ir-atom]) button`), and for the scope element
+ *   itself. These rules stay off what is inside `[data-ir-no-reset]`.
+ * - The scope element itself has nothing to be above it, so a selector that names an element says all the scopes once
+ *   (`button:where([data-ir-atom],[data-ir-page])`). One for any element keeps one for each scope: a browser passes over
+ *   `:where([data-ir-atom])` at once on an element with no such attribute, and cannot do that for a list.
  * - Nearly every element of a drawn page is inside an atom, and the mark's own selector reaches it a step or two up. The other
  *   selectors leave it out first, or each would climb from it to the top of the page to match it again (issue 364).
  */
@@ -179,14 +182,13 @@ function scopedSelector(selector: string, scopes: readonly string[]): { nested: 
   // `.a ::marker` is the marker of anything inside `.a`. The scope needs a `*` to stand on.
   const base = /[\s>+~]$/.test(before) ? `${before.trimEnd()} *` : before;
   if (/\.|\[data-ir/.test(base)) return { nested: [`${withoutLoneIs(base)}:where([${ATOM_ATTRIBUTE}],[${ATOM_ATTRIBUTE}] *,&,& *)${pseudo}`], flat: [] };
-  const end = `${NOT_IN_NO_RESET}${pseudo}`;
+  const off = `${NOT_IN_AN_ATOM_OR_NO_RESET}${pseudo}`;
   const any = base === '' || base === '*';
   // A pseudo-class only one engine knows stays inside `:is()`, which drops it elsewhere instead of dropping the whole rule.
   const own = any ? '' : /(?<!:):-(?:moz|webkit)-/.test(base) ? `:is(${base})` : base;
-  return each(scope => [
-    `${own}:where(${scope})${NOT_IN_AN_ATOM}${end}`,
-    `:where(${scope}) ${any ? '*' : own}${scope === `[${ATOM_ATTRIBUTE}]` ? '' : NOT_IN_AN_ATOM}${end}`,
-  ]);
+  const self = (own === '' ? scopes : [scopes.join(',')]).map(scope => `${own}:where(${scope})${off}`);
+  const inside = scopes.map(scope => `:where(${scope}) ${any ? '*' : own}${scope === `[${ATOM_ATTRIBUTE}]` ? `${NOT_IN_NO_RESET}${pseudo}` : off}`);
+  return { nested: [], flat: [...self, ...inside] };
 }
 
 /**
@@ -216,6 +218,18 @@ function hoisted(scope: postcss.Rule, flat: ReadonlyMap<postcss.Rule, string[]>)
   };
   for (const node of [...(scope.nodes ?? [])]) visit(node, []);
   return out;
+}
+
+/** Takes out the space nobody reads: line ends between rules, and the spaces in a selector list and before `!important`. */
+function unspaced(layer: postcss.AtRule): void {
+  layer.walk(node => {
+    if (node.type === 'decl') {
+      if (node.important) node.raws.important = '!important';
+      return;
+    }
+    if (node.type === 'rule') node.selector = node.selectors.map(one => one.trim()).join(',');
+    node.raws.before = '';
+  });
 }
 
 /**
@@ -318,6 +332,7 @@ export function scopedToBlocks(css: string, tags: readonly string[], release: st
   if ((first.nodes ?? []).length > 0) layer.prepend(postcss.atRule({ name: 'layer', params: 'first', nodes: hoisted(first, flat) }));
   layer.prepend(postcss.rule({ selectors: scopes.map(one => `:where(${one})`), nodes: [postcss.decl({ prop: '--ir-release', value: JSON.stringify(release) })] }));
   layer.append(...hoisted(scope, flat));
+  unspaced(layer);
   root.append(layer);
   return root.toString();
 }
@@ -405,8 +420,11 @@ export function tailwindPreset(webSource: string): string {
  * side column of the sidebar width. About 2 KB of rules, where about 1 KB was left.
  * To 233 KiB for a label on the edge of a see-through field, which needs to know what is behind it (issue 375): about 0.8 KB of
  * rules, where 301 bytes were left.
+ * Down to 226 KiB when the reset's selectors and the sheet's spaces were written shorter (issue 375): the sheet fell by about
+ * 9.5 KB to 221.4 KiB, and about 4.5 KiB is left. The mark each class rule names is the rest of what repeats: every shorter way of
+ * writing it made some style work slower, so it stays.
  */
-export const STYLESHEET_BUDGET = 233 * 1024;
+export const STYLESHEET_BUDGET = 226 * 1024;
 
 /**
  * What stops a atoms stylesheet from shipping (record 0051): an `@import` (the sheet is one file, parsed once per page, and a

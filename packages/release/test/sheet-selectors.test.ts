@@ -17,6 +17,7 @@ const selectors: string[] = [];
 postcss.parse(sheet).walkRules(rule => void selectors.push(...rule.selectors.map(one => one.trim())));
 const noReset = `:not(:where([${NO_RESET_ATTRIBUTE}] *))`;
 const notInAnAtom = ':not(:where([data-ir-atom] *))';
+const notInEither = `:not(:where([data-ir-atom] *,[${NO_RESET_ATTRIBUTE}] *))`;
 const inAScope = ':where([data-ir-atom],[data-ir-atom] *,&,& *)';
 const SCOPES = ['[data-ir-atom]', '[data-ir-page]', 'ir-wordmark'];
 
@@ -24,14 +25,19 @@ describe('the atoms stylesheet is written so a host page is not tested against i
   test("a rule for every element needs one thing above it: the atoms' mark, a page, or a company's own block", () => {
     for (const scope of SCOPES) {
       // What is inside an atom is reached by the mark, so every other selector leaves it out rather than climb from it too (issue 364).
-      const rest = scope === '[data-ir-atom]' ? '' : notInAnAtom;
-      expect(selectors).toContain(`:where(${scope}) *${rest}${noReset}`);
-      expect(selectors).toContain(`:where(${scope})${notInAnAtom}${noReset}::before`);
-      expect(selectors).toContain(`:where(${scope}) button${rest}${noReset}`);
-      expect(selectors).toContain(`button:where(${scope})${notInAnAtom}${noReset}`);
-      expect(selectors).toContain(`:where(${scope}) *${rest}${noReset}::placeholder`);
+      const rest = scope === '[data-ir-atom]' ? noReset : notInEither;
+      expect(selectors).toContain(`:where(${scope}) *${rest}`);
+      // The scope element for any element is asked about one mark at a time: a browser passes over that at once.
+      expect(selectors).toContain(`:where(${scope})${notInEither}::before`);
+      expect(selectors).toContain(`:where(${scope}) button${rest}`);
+      expect(selectors).toContain(`:where(${scope}) *${rest}::placeholder`);
     }
     expect(selectors.filter(one => one.includes('ir-button') || one.includes('ir-card'))).toEqual([]);
+  });
+
+  test('a rule for an element name says all the scopes once for the scope element itself', () => {
+    expect(selectors).toContain(`button:where(${SCOPES.join(',')})${notInEither}`);
+    expect(selectors.filter(one => one.startsWith('button:where('))).toHaveLength(1);
   });
 
   test('a rule for a class keeps the class as its rightmost part', () => {
@@ -47,7 +53,7 @@ describe('the atoms stylesheet is written so a host page is not tested against i
   test('the reset stays off what is inside an element marked for it, and the classes do not', () => {
     const reset = selectors.filter(one => /(?:^|[ >])(?:button|\*|\[hidden\])?:where\(\[data-ir-atom\]\)|^:where\(\[data-ir-atom\]\) /.test(one) && !one.includes('.ir\\:') && one !== ':where([data-ir-atom])');
     expect(reset.length).toBeGreaterThan(0);
-    expect(reset.filter(one => !one.includes(noReset))).toEqual([]);
+    expect(reset.filter(one => !one.includes(`[${NO_RESET_ATTRIBUTE}] *`))).toEqual([]);
     expect(selectors.filter(one => one.includes('.ir\\:') && one.includes(NO_RESET_ATTRIBUTE))).toEqual([]);
   });
 
