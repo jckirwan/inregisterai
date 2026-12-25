@@ -75,7 +75,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [status-dot](#status-dot) | atom | A small mark for online, away or offline. The marks differ in shape, never in colour alone. |
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
 | [switch](#switch) | atom | Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing. |
-| [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block. |
+| [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words. |
 | [tag](#tag) | atom | A label. Without anything inside it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. What the page puts in its end slot is drawn inside it after the words, such as the remove button of the removable-tag recipe. |
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
@@ -2254,11 +2254,11 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 
 ### table
 
-Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block.
+Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. paddingblock is the room of every cell and head; to give only the cells room and leave the head as the brand draws it, set the brand's --table-cell-padding-block. One table takes its own room with padding, paddinginline or paddingblock, so no second brand is needed; headfit keeps a head that holds a tick box as tall as a head of words.
 
 - **Level:** atom
 - **Web element:** `<ir-table>`, exported as `IrTable`
-- **Other names:** `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`
+- **Other names:** `table-density`, `compact-table`, `cell-padding`, `select-all-rows`, `data-table`, `grid-table`, `sticky-column`, `frozen-column`, `pinned-column`
 - **Drawn by:** web
 - **Control:** `<table>`, made once and kept
 - **Defined in:** `definition/atoms/table.json`
@@ -2282,6 +2282,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `stickycolumns` | any | `1`, `2` | no | Keeps the first column, or the first two such as a tick box and a name, in view while the table scrolls sideways. The row's tint stays on them, the column heads stay with them, and a focused control is scrolled clear of them. On a screen too narrow for them, only as many stay as leave a third of the table to scroll in. |
 | `stickyheads` | boolean |  | no | Keeps the column heads in view while the rows scroll. While the table fits its room they stop at the top of the page, below a sticky bar. While it is wider than its room, the table scrolls both ways in its own box, no taller than the screen, and the heads stop at the top of that box. |
 | `headlook` | any | `plain`, `muted` | no | How the column heads are drawn. Plain, the default, is the head weight in the text colour. Muted draws them small, muted and in the regular weight, and text or rich text in a head takes that look, so bold words and links still show. |
+| `headfit` | boolean |  | no | A checkbox with labelunseen in a column head, such as the box that picks every row, takes no more height than a line of words, so the head is as tall as one of words. The box keeps its tap size, which reaches into the room above and below. |
 | `rowheader` | boolean |  | no | Makes the first cell of every row its header, so a screen reader names the row. For a column other than the first, give rowheadercolumn, the column's number, in its place; the check refuses both. |
 | `look` | any | `plain`, `grid` | no | How the table is drawn. Plain is the default. Grid draws a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, a thin mark at the end of each header cell, and a rule under every row. |
 | `minheight` | any | `short`, `regular`, `tall` | no |  |

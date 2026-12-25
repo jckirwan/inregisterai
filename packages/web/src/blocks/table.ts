@@ -77,7 +77,7 @@ const SCROLL_BOX = 'ir:overflow-auto ir:max-h-[calc(100dvh-var(--ir-bar-top,0px)
 const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block-start:var(--ir-table-head,0px)]';
 
 /**
- * `ir-table`: facts in rows and columns. Props: `numeric`, `rowheader`, `rowheadercolumn`, `sortcolumn`, `direction`, `pagescroll`, `captionunseen`, `captionplace`, `padding`, `look`, `headlook`, `widths`, `minheight`, `firstweight`, `nowrap`, `minwidth`. Text slot: `caption` (required).
+ * `ir-table`: facts in rows and columns. Props: `numeric`, `rowheader`, `rowheadercolumn`, `sortcolumn`, `direction`, `headfit`, `pagescroll`, `captionunseen`, `captionplace`, `padding`, `look`, `headlook`, `widths`, `minheight`, `firstweight`, `nowrap`, `minwidth`. Text slot: `caption` (required).
  * Slots: `headers` (one block for each column) and `cells` (one block for each cell, row by row).
  *
  * It draws a real `<table>` with a `<caption>`, a `<th scope="col">` for each column, and a `<td>` for each cell.
@@ -115,7 +115,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * With no caption, or no headers, nothing is drawn, so a table is never unnamed or without column names.
  */
 export class IrTable extends IrBlock {
-  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns'] as const;
+  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit'] as const;
 
   declare caption: string;
   declare numeric: string;
@@ -133,6 +133,7 @@ export class IrTable extends IrBlock {
   declare paddinginline: string;
   declare paddingblock: string;
   declare rowhover: string;
+  declare headfit: string;
   declare stickyheads: string;
   declare pagescroll: string;
   declare rowheadercolumn: string;
@@ -452,7 +453,7 @@ export class IrTable extends IrBlock {
       write(cell, 'scope', 'col');
       const up = stuck ? STUCK_HEAD : '';
       const still = index < stays ? `${STAYS[index]} ${STAYS_HEAD}` : '';
-      write(cell, 'class', `${headLook} ${still === '' ? up : up.replace(' ir:ir-layer-sticky', '')} ${still} ${keep} ${grid ? GRID_HEAD_FILL : HEAD_FILL} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${headRoom}`} ${numbers.has(index + 1) ? NUMBER : START}`);
+      write(cell, 'class', `${headLook} ${still === '' ? up : up.replace(' ir:ir-layer-sticky', '')} ${still} ${keep} ${grid ? GRID_HEAD_FILL : HEAD_FILL} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${headRoom}`} ${this.flag('headfit') ? 'ir:ir-head-fit' : ''} ${numbers.has(index + 1) ? NUMBER : START}`);
       this.#sorted(cell, index + 1);
       hold(cell, head);
     });

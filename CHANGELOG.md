@@ -48,6 +48,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `stack` takes `surface`, so a side bar can have a surface of its own, such as a dark one with `inverse`. An inverse panel may set its own primary and quiet button (`--inverse-button-*`, `--inverse-quiet-*`) and current item (`--inverse-nav-current-surface`) ([0110](docs/decisions/0110-a-side-bar-has-a-surface-of-its-own.md), proposed, #375).
 - `labelplace: "raised"` on `select` and `text-field` keeps a label inside the field lifted onto its border, over an empty value too (#375).
 - `find page buttons` leads to `pagination-buttons`, and the blocks guide says how to draw them small and round with the `--pages-*` settings (#375).
+- `table` takes `headfit`: a tick box with an unseen label in a column head is no taller than the head's words. `find table density` leads to `table`, whose `padding`, `paddinginline` and `paddingblock` give one table its own room (#375).
 - `stack` takes `washwords`: what is inside a washed stack takes the wash's words colour, such as `--wash-warning-text`, as it does under the action wash (#375).
 - A link in a side navigation keeps its own `tone`, and `--inverse-muted` says what muted words are on the inverse surface, such as the quiet links of a dark side bar. Unset, they are the words' colour, as before (#375).
 - The current item of a side navigation takes `--nav-current-surface`, `--nav-current-text` and `--nav-current-mark` (#375).

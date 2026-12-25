@@ -1558,6 +1558,15 @@ input[type='range'][data-ir-disabled] {
   }
 }
 
+/* A tick box with no drawn words in a column head takes one line of the head, and keeps its tap size around that (issue 375). */
+@utility ir-head-fit {
+  & > ir-checkbox[labelunseen='true'] {
+    display: flex;
+    height: 1lh;
+    align-items: center;
+  }
+}
+
 @utility ir-push-last {
   & > :last-child {
     margin-block-start: auto;

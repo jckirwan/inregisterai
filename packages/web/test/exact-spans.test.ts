@@ -193,3 +193,24 @@ describe('page buttons of a brand that draws them small and round', () => {
     await page.close();
   });
 });
+
+describe('a table head that holds a tick box', () => {
+  const table = (first: unknown, props: Record<string, unknown> = {}) => [use('table', props, { caption: 'People' }, { headers: [first, words('Name')], cells: [use('checkbox', { name: 'r', labelunseen: true }, { label: 'Pick' }), words('Ann')] })];
+  test('is no taller than a head of words', async () => {
+    const heights: number[][] = [];
+    for (const first of [words('All'), use('checkbox', { name: 'all', labelunseen: true }, { label: 'All' })]) {
+      const page = await open(table(first, { headfit: true }));
+      heights.push(await page.$$eval('thead tr, ir-checkbox, th input, th ir-checkbox label', all => all.map(e => Math.round(e.getBoundingClientRect().height))));
+      await page.close();
+    }
+    expect(heights[1]![0]).toBe(heights[0]![0]!);
+    // The box and its press are as big as before.
+    expect(heights[1]![1]).toBeLessThanOrEqual(heights[1]![0]!);
+    expect(heights[1]![2]).toBe(44);
+  });
+  test('a table that does not say so is drawn as before', async () => {
+    const page = await open(table(use('checkbox', { name: 'all', labelunseen: true }, { label: 'All' })));
+    expect(await page.$eval('thead tr', e => e.getBoundingClientRect().height)).toBeGreaterThan(50);
+    await page.close();
+  });
+});
