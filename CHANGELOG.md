@@ -9,6 +9,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Added
 
 - `drawer` and `dialog` take `titleunseen`, and `heading` takes `unseen`: a title read by a screen reader and not drawn (#375).
+- Fixed: a `link` in a side navigation keeps its own `size` and `tap` when set, in place of the row's size and height (#375).
 - A panel filled with a gradient: `--wash-action-end` and `--wash-action-direction` run the action wash to a second colour. The check measures it all the way and refuses a direction or a colour it cannot draw (IR534) ([0111](docs/decisions/0111-the-action-wash-may-run-to-a-second-colour.md)) (#375).
 - `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).
 - The `shortcut` behaviour: keys such as `Mod+K` press a button, told to assistive tools. The check refuses keys without Mod, Control, Alt or Meta (IR159) (#375).

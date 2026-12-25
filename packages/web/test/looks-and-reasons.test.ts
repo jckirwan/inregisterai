@@ -86,3 +86,16 @@ describe('a title that is read and not seen', () => {
     await page.close();
   });
 });
+
+describe('a link in a side navigation', () => {
+  const link = (props: Record<string, unknown>, label: string) => ({ use: 'link', props: { to: '/a', ...props }, text: { label } });
+  const nav = [{ use: 'region', props: { kind: 'navigation', look: 'side' }, text: { label: 'Main' }, slots: { body: [{ use: 'stack', slots: { items: [link({}, 'Plain'), link({ size: 'heading' }, 'Large'), link({ tap: 'compact' }, 'Short')] } }] } }];
+
+  test('keeps the size and the tap it is given, and takes the row look without them', async () => {
+    const page = await open(nav);
+    const of = (name: string, property: string) => page.getByRole('link', { name }).evaluate((element, one) => getComputedStyle(element).getPropertyValue(one), property);
+    expect(parseFloat(await of('Large', 'font-size'))).toBeGreaterThan(parseFloat(await of('Plain', 'font-size')));
+    expect(parseFloat(await of('Short', 'min-height'))).not.toBe(parseFloat(await of('Plain', 'min-height')));
+    await page.close();
+  });
+});
