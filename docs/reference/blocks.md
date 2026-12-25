@@ -67,7 +67,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [rich-text](#rich-text) | atom | Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. With overlap small pictures sit partly over each other, such as the people on a task. |
 | [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. With follow it starts at its end and stays there as rows are added, unless the person has scrolled up, as a chat or a log does. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. |
-| [select](#select) | atom | Pick one from a list. |
+| [select](#select) | atom | Pick one from a list. To start with nothing chosen and no words, give value "" and no placeholder. |
 | [skip-link](#skip-link) | atom | Lets a keyboard user jump past the navigation. |
 | [slider](#slider) | atom | A value picked along a line. |
 | [spacer](#spacer) | atom | Pushes blocks apart. With size fill, or no size, it takes the room left over in a row or a stack. Placed straight in the list of a page with the full frame, it takes the room left of the screen's height: one puts what follows at the foot, two put what is between them in the middle. The size may change by screen, such as "8 lg:0" for room on a phone only. |
@@ -1975,11 +1975,11 @@ An area that scrolls inside itself. With follow it starts at its end and stays t
 
 ### select
 
-Pick one from a list.
+Pick one from a list. To start with nothing chosen and no words, give value "" and no placeholder.
 
 - **Level:** atom
 - **Web element:** `<ir-select>`, exported as `IrSelect`
-- **Other names:** `dropdown`, `picker`
+- **Other names:** `dropdown`, `picker`, `empty-select`, `blank-select`, `nothing-selected`
 - **Drawn by:** web
 - **Control:** `<select>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -1991,7 +1991,7 @@ Pick one from a list.
 |---|---|---|---|---|
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
-| `value` | string |  | no | The value of the option picked to start with. |
+| `value` | string |  | no | The value of the option picked to start with. With "", or any value no option has, and no placeholder, nothing is chosen and no words show, while the field-label still names it for a screen reader. Do not write a blank placeholder. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |

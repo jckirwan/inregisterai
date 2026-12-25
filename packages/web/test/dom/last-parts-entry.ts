@@ -47,6 +47,12 @@ const row = (number: number): HTMLElement => {
 };
 
 const cases: Record<string, () => void> = {
+  blank() {
+    const choices = (): HTMLElement[] => ['Apple', 'Cherry'].map(word => make('ir-option', { 'data-ir-slot': 'options', value: word, label: word }));
+    for (const [id, more] of [['plain', {}], ['inside', { labelplace: 'inside', label: 'Fruit' }]] as const) {
+      document.body.append(make('ir-field-label', { for: id, text: 'Fruit' }), make('ir-select', { field: id, name: id, value: '', ...more }, ...choices()));
+    }
+  },
   pages() {
     const words = { label: 'Pages', previous: 'Previous', next: 'Next', gap: '...' };
     // The page holds the number: a press raises change with the page asked for, and the page sets current.

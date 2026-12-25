@@ -7,6 +7,7 @@ import { OPTION_CHANGED, nativeOptions } from './options.ts';
  * `ir-select`: pick one from a list. Props: `field`, `name`, `value`, `required`, `maxwidth`. Slot: `options` (`option` blocks).
  * Text slots: `label`, `placeholder`. Event: `change` with `{ value }`.
  *
+ * With `value: ""` and no placeholder nothing is chosen and no words show; its `field-label` still names it.
  * `placeholder` is drawn as a first choice with no value that cannot be picked, so the select shows it until a person picks.
  * `maxwidth`, a step of the brand's maxwidth scale, stops the select short of its row (issue 228).
  * With `labelplace: inside` and a `label`, it draws its own label in its box, as a text field does: resting while the
@@ -56,7 +57,9 @@ export class IrSelect extends IrField<HTMLSelectElement> {
   #lift(select: HTMLSelectElement): void {
     const label = this.#label;
     if (label === undefined) return;
-    const lifted = select.selectedOptions[0]?.disabled !== true || document.activeElement === select;
+    // With nothing chosen at all, as `value: ""` with no placeholder draws it, the label rests too.
+    const picked = select.selectedOptions[0];
+    const lifted = (picked !== undefined && !picked.disabled) || document.activeElement === select;
     label.className = floatingLabel(lifted);
   }
 

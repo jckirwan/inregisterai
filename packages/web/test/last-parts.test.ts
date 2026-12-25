@@ -189,3 +189,19 @@ describe('pages turned by buttons', () => {
     await page.close();
   });
 });
+
+describe('a select with nothing chosen and no words', () => {
+  test('is what value "" draws: it is empty, keeps its name, stays so when drawn again, and a label inside rests', async () => {
+    const page = await open('blank');
+    const picked = (id: string): Promise<number> => page.$eval(`#${id} select, select#${id}`, select => (select as HTMLSelectElement).selectedIndex);
+    for (const id of ['plain', 'inside']) expect(await picked(id), id).toBe(-1);
+    expect(await page.getByRole('combobox', { name: 'Fruit' }).count()).toBeGreaterThan(0);
+    await page.$eval('ir-select', element => element.setAttribute('maxwidth', 'full'));
+    expect(await picked('plain')).toBe(-1);
+    const [label, select] = await page.$eval('ir-select[labelplace]', element => [element.querySelector('label')!, element.querySelector('select')!].map(part => part.getBoundingClientRect().toJSON() as DOMRect));
+    expect(label!.top + label!.height / 2).toBeGreaterThan(select!.top + select!.height / 4);
+    await page.selectOption('select#plain', 'Cherry');
+    expect(await picked('plain')).toBe(1);
+    await page.close();
+  });
+});
