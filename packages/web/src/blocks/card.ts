@@ -39,8 +39,8 @@ const TONE_FRAME = 'ir:border-(length:--rule-width) ir:border-solid ir:border-ir
 
 const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, string>> = {
   info: 'ir:border-s-ir-muted',
-  success: 'ir:border-s-ir-action',
-  warning: 'ir:border-s-ir-ink',
+  success: 'ir:border-s-(--color-success)',
+  warning: 'ir:border-s-(--color-warning)',
   danger: 'ir:border-s-ir-danger',
 };
 
