@@ -224,6 +224,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-line-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505', 'IR505', 'IR505'],
   // No mark and a fill too close to the panel: nothing shows the current page (0114).
   'dark-side-with-no-current-mark.json': ['IR505'],
+  'side-links-too-faint.json': ['IR505', 'IR505'],
   // A new window with no words to say so, and a link with no line and no heavier weight (0048).
   'new-window-without-words.json': ['IR136', 'IR136'],
   'opens-on-a-block-that-is-no-link.json': ['IR139'],

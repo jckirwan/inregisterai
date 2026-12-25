@@ -63,6 +63,8 @@ const CHOSEN_ON_PAPER: Readonly<Record<string, string>> = {
   '--nav-current-mark': 'initial',
   '--inverse-nav-current-surface': 'initial',
   '--inverse-nav-current-mark': 'initial',
+  '--side-link-text': 'initial',
+  '--inverse-side-link-text': 'initial',
 };
 
 /**

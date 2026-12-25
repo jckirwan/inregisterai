@@ -98,6 +98,7 @@ const INVERSE_OWN: Readonly<Record<string, string>> = {
   '--nav-current-surface': 'var(--inverse-nav-current-surface)',
   '--nav-current-text': 'initial',
   '--nav-current-mark': 'var(--inverse-nav-current-mark)',
+  '--side-link-text': 'var(--inverse-side-link-text)',
   '--color-muted': 'var(--inverse-muted, var(--ir-page-surface))',
 };
 

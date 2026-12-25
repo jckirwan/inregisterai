@@ -249,6 +249,25 @@ describe('the room between an icon and its words in a side navigation', () => {
   });
 });
 
+describe('the colour of the links of a side navigation at rest', () => {
+  const pages = use('region', { kind: 'navigation', look: 'side' }, { label: 'Pages' }, { body: [link('Here', { to: '/' }), link('there'), link('quiet', { tone: 'muted' })] });
+  test('is the words\' colour until the brand says another, on a light and on a dark side, and not for a link with a tone', async () => {
+    const page = await open([use('stack', { look: 'side' }, {}, { items: [pages] }), use('stack', { look: 'side', surface: 'inverse' }, {}, { items: [pages] }), use('stack', { wash: 'action' }, {}, { items: [pages] })]);
+    const colours = (): Promise<string[]> => page.$$eval('ir-link a', all => all.map(a => getComputedStyle(a).color));
+    const before = await colours();
+    for (const at of [0, 3, 6]) expect(before[at + 1]).toBe(before[at]!);
+    await page.addStyleTag({ content: '[data-brand]{--side-link-text:rgb(70, 80, 90);--inverse-side-link-text:rgb(200, 210, 220)}' });
+    expect(await colours()).toEqual(before.map((was, at) => (at === 1 ? 'rgb(70, 80, 90)' : at === 4 ? 'rgb(200, 210, 220)' : was)));
+    // Under a pointer it takes the words' colour.
+    for (const at of [1, 4]) {
+      await page.locator('ir-link a').nth(at).hover();
+      await page.waitForTimeout(300);
+      expect((await colours())[at]).toBe(before[at]!);
+    }
+    await page.close();
+  });
+});
+
 /** The docs' way to put two parts in another order on a phone: each order written once, each shown at its own widths. */
 describe('two parts in another order by screen', () => {
   const links = (name: string) => use('link', { to: `/${name}` }, { label: name });

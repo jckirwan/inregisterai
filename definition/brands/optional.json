@@ -859,6 +859,10 @@
     "purpose": "The mark down the start edge of the current item of a navigation down a side. Left unset, the action colour.",
     "default": "initial"
   },
+  "--side-link-text": {
+    "purpose": "The words of a link in a side navigation (a region with look side) at rest, for a link with no tone of its own. Under a pointer it takes the words' colour, and current it takes --nav-current-text. At least 4.5 on every surface a side bar is drawn on. Left unset, the words' colour.",
+    "default": "initial"
+  },
   "--inverse-muted": {
     "purpose": "Muted words on the inverse surface, such as a quiet link in a dark side bar (tone muted). Left unset, the words' colour there, the page's surface colour. At least 4.5 on the panel and on a card inside it.",
     "default": "initial"
@@ -869,6 +873,10 @@
   },
   "--inverse-nav-current-mark": {
     "purpose": "The mark down the start edge of the current item of a side navigation on the inverse surface, such as a bright line in a dark side bar. Left unset, the words' colour there. It must be seen (3) on the item's fill. transparent draws no mark, and then the fill must be seen (3) on the panel, so something always shows the current page.",
+    "default": "initial"
+  },
+  "--inverse-side-link-text": {
+    "purpose": "The words of a link in a side navigation on the inverse surface at rest, such as a soft grey in a dark side bar, for a link with no tone of its own. At least 4.5 on the panel and on a card inside it. Left unset, the words' colour there.",
     "default": "initial"
   },
   "--inverse-line": {

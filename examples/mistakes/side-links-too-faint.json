@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool gave the links of a dark side bar a grey in brand A that is too close to the panel to read.",
+  "brands": {
+    "a": {
+      "--inverse-side-link-text": "#5A6270"
+    }
+  }
+}
