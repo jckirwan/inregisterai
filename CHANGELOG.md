@@ -4,6 +4,10 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+- The atoms' stylesheet is about 9 KB smaller, and matches the same elements with the same weight. The reset's selectors and the spaces are written shorter, and its budget comes down from 233 to 226 KiB (#375).
+
 ## 0.16.0 - 2026-12-25
 
 ### Added
@@ -148,7 +152,6 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Changed
 
-- The atoms' stylesheet is about 9 KB smaller, and matches the same elements with the same weight. The reset's selectors and the spaces are written shorter, and its budget comes down from 233 to 226 KiB (#375).
 - The `form` atom says it checks its fields before it sends, and `find` answers "form validation" with it. The blocks guide shows one Save button in place of two swapped by `when` (#375).
 - The check refuses two fields of one page or composition with the same `field`, when both are always drawn (IR186, #375). The page had two controls with one id, so a label or a radio reached the wrong one.
 - IR105 on a composition says when the setting belongs to one of its parts, and how to write it (`trigger.icon`, or `reach` in the long form). IR401 to IR403 say a part's look is set on the use, so no copy is needed. The `menu` and `popover` recipes say so too (#375).
