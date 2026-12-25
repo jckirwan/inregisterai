@@ -2,7 +2,7 @@
   "name": "row",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Places blocks side by side when there is room, and stacks them when there is not. With overlap small pictures sit partly over each other, such as the people on a task.",
+  "purpose": "Places blocks side by side when there is room, and stacks them when there is not. A row on a wide screen that is a stack on a phone is narrow stack: below 24rem of its own width each item takes a full line. With overlap small pictures sit partly over each other, such as the people on a task.",
   "aliases": [
     "hstack",
     "inline",
@@ -13,7 +13,9 @@
     "divider-with-words",
     "labelled-divider",
     "or-divider",
-    "or-continue-with"
+    "or-continue-with",
+    "stack-on-phone",
+    "stack-when-narrow"
   ],
   "targets": { "web": "../../packages/web/src/blocks/row.ts" },
   "control": "self",

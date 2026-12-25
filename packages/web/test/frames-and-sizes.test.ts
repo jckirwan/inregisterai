@@ -197,7 +197,7 @@ describe('the current item of a narrow rail of icons', () => {
 /** The inset panel of the blocks guide: a page ground, and one rounded panel filling what is left beside the side bar. */
 describe('a main part inset beside a side bar', () => {
   const side = '<ir-stack look="side" edge="none" height="stays"><ir-link to="/x" label="Home"></ir-link></ir-stack>';
-  const panel = '<ir-stack id="panel" surface="page" round="card" padding="4" push="last-down"><ir-stack data-ir-slot="items"><ir-heading level="1" text="Title"></ir-heading></ir-stack><ir-spacer></ir-spacer></ir-stack>';
+  const panel = '<ir-stack id="panel" surface="page" round="card" padding="4" push="last-down"><ir-stack data-ir-slot="items"><ir-heading rank="1" text="Title"></ir-heading></ir-stack><ir-spacer></ir-spacer></ir-stack>';
   const html = `<ir-stack surface="raised" height="screen" gap="0"><ir-row narrow="keep" grow="second" align="stretch" gap="0">${side}<ir-stack height="screen" padding="2">${panel}</ir-stack></ir-row></ir-stack>`;
 
   test('fills the screen beside the side bar with room round it, its content at the top', async () => {
@@ -211,6 +211,18 @@ describe('a main part inset beside a side bar', () => {
     expect(title.y - inset.y).toBeLessThan(40);
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(800);
     expect(Number.parseFloat(await style(page, '#panel', 'border-top-left-radius'))).toBeGreaterThan(0);
+    await page.close();
+  }, 30_000);
+});
+
+describe('a row on a wide screen that is a stack on a phone', () => {
+  test('is a row with narrow stack: one line when wide, a full line each under 24rem of its own width', async () => {
+    const page = await open('<ir-row narrow="stack" spread="end"><ir-button id="a" label="Attach"></ir-button><ir-button id="b" label="Send"></ir-button></ir-row>');
+    expect((await box(page, 'ir-button:first-child')).y).toBe((await box(page, 'ir-button:last-child')).y);
+    await page.setViewportSize({ width: 360, height: 700 });
+    const [first, second] = [await box(page, 'ir-button:first-child'), await box(page, 'ir-button:last-child')];
+    expect(second.y).toBeGreaterThan(first.y);
+    expect(first.width).toBe(360);
     await page.close();
   }, 30_000);
 });
