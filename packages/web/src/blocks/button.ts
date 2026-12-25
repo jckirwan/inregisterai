@@ -70,7 +70,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'done', 'donelabel'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'done', 'donelabel', 'cover'] as const;
 
   declare label: string;
   declare density: string;
@@ -169,6 +169,8 @@ export class IrButton extends IrBlock {
     // `align: start` sets the words at the start of the button, as a row of a list reads, and `gap` is the room between the icon and the words.
     const frame = (sized ? BUTTON_FRAME : BUTTON_LOOK).replace('ir:justify-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:justify-start' : 'ir:justify-center').replace('ir:text-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:text-start' : 'ir:text-center').replace('ir:text-ir-size-button', compact ? 'ir:text-(length:--button-size-compact)' : 'ir:text-ir-size-button').replace('ir:gap-ir-2', this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : this.looks(['gap']));
     control.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${frame} ir:relative ${bare ? '' : 'ir:min-w-ir-button-min'} ${wide || !(opens || bare) ? 'ir:w-full' : ''} ${room} ${this.emphasisClass()}${emphasis === 'secondary' && this.flag('dashed') ? ' ir-edge-dashed' : ''} ${this.flag('nowrap') ? 'ir:whitespace-nowrap' : ''} ${look}`;
+    // With cover, an empty layer over the card it sits in presses it, as a link's does: the button is then no anchor of its own.
+    if (this.flag('cover')) control.className = control.className.replace(' ir:relative ', ' ir:ir-cover ');
     // The words sit in a span of their own, so the spinner can take their place to the eye while they stay for a screen reader.
     const said = this.#words ?? document.createElement('span');
     said.textContent = this.getAttribute('label') ?? '';
