@@ -282,7 +282,8 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       // What each recipe registered takes, so writing a screen with it needs no second read.
       const takes = asked.map(one => (typeof one === 'string' ? one : (one.as ?? one.name))).map(name => formatFound({ query: name, found: registry.find(name).found.filter(item => item.name === name), leftOut: [] }));
       const kept = answer.kept === undefined ? '' : `\nAlready here, so left as they are: ${answer.kept.join(', ')}.`;
-      const warnings = `${kept}${takes.map(one => `\n${one}`).join('')}${answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`}`;
+      const standing = answer.standing === undefined ? '' : `\nStill wrong in what you sent, from before this change. The check fails until these are put right:\n${problemLines(answer.standing)}`;
+      const warnings = `${standing}${kept}${takes.map(one => `\n${one}`).join('')}${answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`}`;
       return text(`Accepted. The registry is at version ${answer.version}. ${said === '' ? '' : `${said} `}Wrote ${answer.written.join(', ')}.${warnings}`);
     },
   );

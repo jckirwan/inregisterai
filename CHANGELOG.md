@@ -24,13 +24,20 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The count on a `link` takes `badgetone`, a step of the wash scale (#375).
 - `date-field` and `time-field` take `paddingblock` and `size`, and the `combobox` recipe takes them too, so they stand as tall as a `text-field` (#375).
 - `find` leads to a search button of a set width with a key hint, which blocks already draw (#375).
-- A `scroll-box` takes `height: rest`, the room the others in its stack leave, such as a chat between its head and its composer (#375).
+- A `scroll-box` takes `height: rest`, the room the others in its stack leave, such as a chat between its head and its composer. It needs a stack with height stays or screen round it; anywhere else it is as tall as `max` (#375).
 - A `scroll-box` takes `look: bare`, with no edge and no room, its focus rings drawn inside (#375).
 - `bar` takes `hug`: it is only as wide as what it holds, so a help or source link or one button stays at a corner of the screen while the page scrolls ([0113](docs/decisions/0113-a-bar-may-hold-a-corner.md), proposed, #375).
 - `button` takes `badgetone`, a step of the washes for its count alone, on a `menu` and a `popover` too, such as a red count beside status badges that keep their own look (#375).
 - IR219 for an icon in an `outside-link` picture slot says to write `icon` with `show: icon-only`, and the card and `find` say the same (#375).
 - The `row` card says a text with `truncate` in the growing item is cut on one line, with `narrow: keep` to hold the row on one line (#375).
 - Fixed: a picture in a `layer` with `fit: cover`, and no ratio or maxheight, fills the layer when something beside it is taller (#375).
+- `register` says which errors are still in the cards it accepted, when they were in the definition before the change, such as from a file changed by hand. The answer has them as `standing` (#375).
+- Fixed: a side that stays (`stack {height: "stays"}`) leaves no room for a sticky bar anywhere inside the column beside it, not only straight in it (#375).
+- Fixed: an `outside-link` drawn as a button takes the brand's `--button-height` and button padding with no `density` too, so it stands level with a `button`. A brand that sets those sees such links move (#375).
+- Fixed: in a `row {grow: first, narrow: keep}` the first item takes the room left at every width. Before, a row narrower than 24rem left that room empty (#375).
+- Fixed: a `text-area` is at least `--text-area-min` tall (96px by default), as the setting always said. Before, it was only as tall as a one-line field, so an empty one is taller now (#375).
+- Fixed: a `text-field` with something at its start or end is as tall as one without at every `density` (#375).
+- Fixed: an `outside-link` drawn as a button keeps its button look in a navigation bar and in a side navigation, where its words could be unreadable on its fill (#375).
 - `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).
 - The `shortcut` behaviour: keys such as `Mod+K` press a button, told to assistive tools. The check refuses keys without Mod, Control, Alt or Meta (IR159) (#375).
 - `active-descendant` takes `stays`, for a command menu, and raises `take` with the choice's `value` (#375).
@@ -69,7 +76,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - An icon in a site's own set may have faint parts: `opacity` from 0.2 to 1, with at least one part at full strength ([0109](docs/decisions/0109-an-icon-may-have-a-faint-part.md), proposed, #375).
 - Words over a picture: `wash: scrim` on a `stack` placed over a picture in a `layer`, with `--wash-scrim-color`, `--wash-scrim-strength` and `--wash-scrim-text`, held readable over a pure white and a pure black picture ([0107](docs/decisions/0107-words-over-a-picture-go-on-a-scrim.md), proposed). `find` answers "scrim", "overlay on image", "text over image" and "hero image" (#375).
 - `stack` takes `surface`, so a side bar can have a surface of its own, such as a dark one with `inverse`. An inverse panel may set its own primary and quiet button (`--inverse-button-*`, `--inverse-quiet-*`) and current item (`--inverse-nav-current-surface`) ([0110](docs/decisions/0110-a-side-bar-has-a-surface-of-its-own.md), proposed, #375).
-- `labelplace: "raised"` on `select` and `text-field` keeps a label inside the field lifted onto its border, over an empty value too (#375).
+- `labelplace: "raised"` on `select`, `text-field` and the `listbox-select` recipe keeps a label inside the field lifted onto its border, over an empty value too (#375).
 - `find call to action button` and `find large button` lead to `button`, whose `density: roomy` draws one larger button at `--control-height-roomy` (#375).
 - `find page buttons` leads to `pagination-buttons`, and the blocks guide says how to draw them small and round with the `--pages-*` settings (#375).
 - `table` takes `headfit`: a tick box with an unseen label in a column head is no taller than the head's words. `find table density` leads to `table`, whose `padding`, `paddinginline` and `paddingblock` give one table its own room (#375).

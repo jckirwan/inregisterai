@@ -199,7 +199,8 @@ export class IrRow extends IrBlock {
     const gap = this.space(['gap']);
     // One direction apart from the other (issue 355). It beats `gap` and the row's own room.
     const each = this.space(['gapinline', 'gapblock']);
-    const growing = GROW_CLASSES[grow];
+    // A first item grows from `sm` up, since a narrow row stacks. One that stays on one line has room to give at every width.
+    const growing = grow === 'first' && narrow === 'keep' ? { ...GROW_CLASSES.first, grow: 'ir:*:first:grow' } : GROW_CLASSES[grow];
     const look = this.choice('look', LOOKS, 'none');
     if (look === 'segments') {
       this.paint(SEGMENTS);

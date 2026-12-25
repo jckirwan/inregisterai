@@ -240,3 +240,123 @@ describe('two parts in another order by screen', () => {
     });
   }
 });
+
+describe('a link drawn as a button in a side navigation', () => {
+  for (const look of ['side', 'bar']) test(`in the ${look} look it keeps the button look it has anywhere else, at rest and under a pointer, in every brand`, async () => {
+    const button = (emphasis: string) => use('outside-link', { href: 'https://example.com/', look: 'button', emphasis }, { label: `Go ${emphasis}` });
+    const kinds = ['primary', 'secondary', 'quiet'];
+    const page = await open([
+      use('stack', { gap: 4 }, {}, { items: kinds.map(button) }),
+      use('region', { kind: 'navigation', look }, { label: 'Side' }, { body: [use('stack', { gap: 4 }, {}, { items: [...kinds.map(button), use('link', { to: '/a' }, { label: 'Plain' })] })] }),
+    ]);
+    const drawn = (n: number) => page.locator('ir-outside-link a').nth(n).evaluate(e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor, s.fontSize, s.minHeight, s.paddingInlineStart, s.width, s.borderRadius, s.position]; });
+    for (const brand of definition.manifest.brands) {
+      await page.evaluate(id => document.querySelector('[data-brand]')?.setAttribute('data-brand', id), brand);
+      for (const at of kinds.keys()) {
+        await page.mouse.move(0, 0);
+        expect(await drawn(at + kinds.length), `${brand} ${kinds[at]}`).toEqual(await drawn(at));
+        await page.locator('ir-outside-link a').nth(at).hover();
+        await page.waitForTimeout(300);
+        const alone = await drawn(at);
+        await page.locator('ir-outside-link a').nth(at + kinds.length).hover();
+        await page.waitForTimeout(300);
+        expect(await drawn(at + kinds.length), `${brand} ${kinds[at]} under a pointer`).toEqual(alone);
+      }
+    }
+    // A plain link beside them is still a row of the side navigation.
+    expect(await page.locator('ir-link a').evaluate(e => getComputedStyle(e).position)).toBe('relative');
+    await page.close();
+  }, 30_000);
+});
+
+describe('a box that takes the rest, and a side that stays', () => {
+  const many = (count: number) => Array.from({ length: count }, (_, at) => words(`Line ${at}`));
+  const rest = (look = 'framed') => use('scroll-box', { height: 'rest', look }, { label: 'Lines' }, { body: many(60) });
+  test.each(['framed', 'bare'])('a %s box outside a stack with a height is as tall as one that takes no rest', async look => {
+    const places: Record<string, (inner: unknown) => unknown> = {
+      'a plain stack': inner => use('stack', {}, {}, { items: [words('Head'), inner] }),
+      'a stack in a screen': inner => use('stack', { height: 'screen' }, {}, { items: [use('stack', {}, {}, { items: [inner] })] }),
+      columns: inner => use('columns', { count: 2 }, {}, { items: [words('Side'), inner] }),
+    };
+    for (const [place, put] of Object.entries(places)) {
+      const usual = await open([put(use('scroll-box', { look }, { label: 'Lines' }, { body: many(60) }))]);
+      const page = await open([put(rest(look))]);
+      const height = (await box(page, 'ir-scroll-box')).height;
+      expect(height, place).toBeGreaterThan(100);
+      expect(height, place).toBe((await box(usual, 'ir-scroll-box')).height);
+      await usual.close();
+      await page.close();
+    }
+  }, 20_000);
+
+  test.each(['screen', 'stays'])('straight in a stack with height %s it fills what is left', async height => {
+    const page = await open([use('stack', { height }, {}, { items: [words('Head'), rest()] })]);
+    expect((await box(page, 'ir-scroll-box')).height).toBeGreaterThan(550);
+    await page.close();
+  });
+
+  test('a bar deep in the column beside a side that stays does not push the side down, and one over both does', async () => {
+    const side = use('stack', { look: 'side', height: 'stays' }, {}, { items: [words('Side')] });
+    const bar = use('bar', { stick: 'top' }, {}, { items: [words('Bar')] });
+    const top = async (composition: readonly unknown[]) => {
+      const page = await open(composition);
+      await page.evaluate(() => scrollTo(0, 400));
+      await page.waitForTimeout(100);
+      const at = await page.locator('ir-stack[look=side]').evaluate(element => [getComputedStyle(element).top, element.getBoundingClientRect().height] as const);
+      await page.close();
+      return at;
+    };
+    const beside = (inner: readonly unknown[]) => use('row', { grow: 'second', align: 'start' }, {}, { items: [side, use('stack', {}, {}, { items: [use('stack', { surface: 'page', round: 'card' }, {}, { items: inner })] })] });
+    expect(await top([beside([bar, ...many(80)])])).toEqual(['0px', 700]);
+    const [over, height] = await top([bar, beside(many(80))]);
+    expect(Number.parseFloat(over)).toBeGreaterThan(10);
+    expect(height).toBeLessThan(700);
+  });
+});
+
+describe('a field with an icon at its start', () => {
+  test.each(['', 'compact', 'regular'])('is as tall as one without, at density "%s", in every brand', async density => {
+    const field = (slots?: Record<string, unknown>, more = {}) => use('text-field', { name: 'q', kind: 'search', ...(density === '' ? {} : { density }), ...more }, { label: 'Find' }, slots);
+    const icon = { start: [use('icon', { name: 'search' })] };
+    const page = await open([field(), field(icon), use('stack', {}, {}, { items: [field({}, { labelunseen: true }), field(icon, { labelunseen: true })] })]);
+    for (const brand of definition.manifest.brands) {
+      await page.evaluate(id => document.querySelector('[data-brand]')?.setAttribute('data-brand', id), brand);
+      const tall = await page.$$eval('ir-text-field', all => all.map(one => one.getBoundingClientRect().height));
+      expect(tall[1]! - tall[0]!, brand).toBeCloseTo(0, 0);
+      expect(tall[3]! - tall[2]!, brand).toBeCloseTo(0, 0);
+    }
+    await page.close();
+  });
+});
+
+describe('a link drawn as a button beside a button', () => {
+  test('is as tall and has the same room, at every emphasis and density, when the brand sets its own', async () => {
+    const kinds = ['primary', 'secondary', 'quiet', 'text'].flatMap(emphasis => ['', 'regular', 'compact'].map(density => ({ emphasis, ...(density === '' ? {} : { density }) })));
+    const page = await open(kinds.flatMap(props => [use('button', props, { label: 'Go' }), use('outside-link', { look: 'button', href: 'https://example.com/', ...props }, { label: 'Go' })]));
+    for (const own of [false, true]) {
+      if (own) await page.addStyleTag({ content: '[data-brand]{--button-height:53px!important;--button-padding-inline:30px!important;--button-padding-block:3px!important;--button-secondary-padding-inline:26px!important;--button-quiet-padding-inline:9px!important}' });
+      const read = (selector: string) => page.$$eval(selector, all => all.map(one => { const s = getComputedStyle(one); return [one.getBoundingClientRect().height, s.paddingInlineStart, s.paddingBlockStart]; }));
+      const [buttons, links] = [await read('ir-button > button'), await read('ir-outside-link > a')];
+      for (const [at, kind] of kinds.entries()) expect(links[at], `${JSON.stringify(kind)}, own: ${own}`).toEqual(buttons[at]!);
+      if (own) expect(links[0]).toEqual([53, '30px', '3px']);
+    }
+    await page.close();
+  });
+});
+
+test('a text area is at least as tall as the brand says for one, not as a one-line field', async () => {
+  const page = await open([use('text-area', { name: 'a' }, { label: 'About you' })]);
+  const tall = async () => (await box(page, 'textarea')).height;
+  expect(await tall()).toBe(96);
+  await page.addStyleTag({ content: '[data-brand]{--text-area-min:164px!important}' });
+  expect(await tall()).toBe(164);
+  await page.close();
+});
+
+test('a first item that grows fills a narrow row that stays on one line', async () => {
+  const page = await open([use('row', { narrow: 'keep', grow: 'first' }, {}, { items: [use('text-field', { name: 'q' }, { label: 'Search' }), use('button', {}, { label: 'Go' })] })], {}, 390);
+  const [row, button] = [await box(page, 'ir-row'), await box(page, 'ir-row button')];
+  expect(row.width).toBeLessThan(384);
+  expect(Math.abs(row.x + row.width - (button.x + button.width))).toBeLessThan(1);
+  await page.close();
+});

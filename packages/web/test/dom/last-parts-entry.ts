@@ -125,6 +125,10 @@ const cases: Record<string, () => void> = {
       { use: 'field-error', props: { for: 'fruit' }, text: { text: 'Pick one.' } },
     ]);
   },
+  raised() {
+    const field = (labelplace: string, label: string) => ({ use: 'listbox-select', props: { labelplace }, text: { label, placeholder: 'Pick a fruit' }, slots: { options: ['apple', 'cherry'].map(option) } });
+    drawn([field('raised', 'Raised'), field('inside', 'Inside')]);
+  },
   follow() {
     const box = make('ir-scroll-box', { label: 'Messages', follow: 'true' }, ...Array.from({ length: 20 }, (_, index) => row(index)));
     document.body.append(box);

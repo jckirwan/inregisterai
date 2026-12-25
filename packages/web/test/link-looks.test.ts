@@ -20,8 +20,8 @@ describe('small looks for links, rows and cards (#369)', () => {
     expect(seen.plain).toContain('ir:items-center');
     expect(seen.plain).toContain('ir:text-ir-ink');
     expect(seen.plain).toContain('ir:inline-flex');
-    expect(seen.button).toContain('ir:min-h-ir-tap');
-    expect(seen.button).toContain('ir:py-ir-2');
+    // The brand's button height and padding, as a `button` has. Their defaults are the tap height and the second and fourth steps of space.
+    for (const one of ['ir:min-h-ir-button', 'ir:py-ir-button-y', 'ir:px-ir-button-x']) expect(seen.button).toContain(one);
     expect([...seen.plain, ...seen.button].filter(one => one.startsWith('ir-'))).toEqual([]);
     expect(seen.plainIcon).not.toContain('ir:self-start');
   });
