@@ -493,7 +493,9 @@
       "--wash-success-text": "color-mix(in srgb, var(--color-success) 70%, var(--color-text))",
       "--wash-warning": "color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))",
       "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))",
-      "--table-head-padding-block": "var(--space-2)"
+      "--table-head-padding-block": "var(--space-2)",
+      "--icon-frame-size": "3rem",
+      "--table-cell-padding-block": "var(--space-2)"
     }
   },
   "entries": [

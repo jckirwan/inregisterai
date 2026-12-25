@@ -10,8 +10,7 @@
     "offcanvas",
     "navigation-drawer",
     "mobile-navigation",
-    "close-drawer",
-    "open-drawer-from-code"
+    "close-drawer"
   ],
   "props": {
     "side?": {

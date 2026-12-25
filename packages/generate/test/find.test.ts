@@ -69,7 +69,7 @@ describe('asking the list a question', () => {
       purpose: SAMPLE.entries['dialog']?.purpose ?? '',
       kind: 'composition',
       targets: ['web'],
-      aliases: ['modal', 'modal-dialog', 'popup', 'open-from-code', 'confirm-over-drawer'],
+      aliases: ['modal', 'modal-dialog', 'popup'],
       props: ['width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleweight', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'stacking', 'footerbar', 'closetap', 'closeemphasis', 'closebutton', 'alert', 'firstfocus'],
       text: ['title', 'description', 'closelabel'],
       slots: ['body', 'footer', 'head'],
