@@ -34,6 +34,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `register` says which errors are still in the cards it accepted, when they were in the definition before the change, such as from a file changed by hand. The answer has them as `standing` (#375).
 - Fixed: a side that stays (`stack {height: "stays"}`) leaves no room for a sticky bar anywhere inside the column beside it, not only straight in it (#375).
 - Fixed: an `outside-link` drawn as a button takes the brand's `--button-height` and button padding with no `density` too, so it stands level with a `button`. A brand that sets those sees such links move (#375).
+- Fixed: a `text-area` is at least `--text-area-min` tall (96px by default), as the setting always said. Before, it was only as tall as a one-line field, so an empty one is taller now (#375).
 - Fixed: a `text-field` with something at its start or end is as tall as one without at every `density` (#375).
 - Fixed: an `outside-link` drawn as a button keeps its button look in a navigation bar and in a side navigation, where its words could be unreadable on its fill (#375).
 - `overlayStack()` takes an overlay's handle: `open`, `close` and `isOpen` work from a site's code without an id or a press on a button (#375).

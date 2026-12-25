@@ -343,3 +343,12 @@ describe('a link drawn as a button beside a button', () => {
     await page.close();
   });
 });
+
+test('a text area is at least as tall as the brand says for one, not as a one-line field', async () => {
+  const page = await open([use('text-area', { name: 'a' }, { label: 'About you' })]);
+  const tall = async () => (await box(page, 'textarea')).height;
+  expect(await tall()).toBe(96);
+  await page.addStyleTag({ content: '[data-brand]{--text-area-min:164px!important}' });
+  expect(await tall()).toBe(164);
+  await page.close();
+});

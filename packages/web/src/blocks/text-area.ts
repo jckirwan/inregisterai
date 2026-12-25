@@ -22,7 +22,8 @@ export class IrTextArea extends IrField<HTMLTextAreaElement> {
     this.paint(`ir:block ir:min-w-0 ${this.space(['maxwidth'])}`);
     fieldLook(this);
     const area = this.control();
-    area.className = `${FIELD_BASE} ir:block ir:min-h-ir-area ir:resize-y ir:py-ir-3 ir:[field-sizing:content] ir:supports-[field-sizing:content]:resize-none`;
+    // Its least height is the brand's for a text area, not a one-line field's.
+    area.className = `${FIELD_BASE.replace(' ir:min-h-ir-field', '')} ir:block ir:min-h-ir-area ir:resize-y ir:py-ir-3 ir:[field-sizing:content] ir:supports-[field-sizing:content]:resize-none`;
     this.pass(area, 'placeholder', this.getAttribute('placeholder'));
     this.applyValue(area);
   }
