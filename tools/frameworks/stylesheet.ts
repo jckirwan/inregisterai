@@ -71,7 +71,7 @@ async function tailwind4Host(sources: HostSources): Promise<string> {
     '  --spacing: 0.3rem;',
     '  --font-sans: Georgia, "Times New Roman", serif;',
     '  --default-font-family: var(--font-sans);',
-    '  --color-gray-900: #301010;',
+    '  --color-gray-900: #301030;',
     '  --radius-lg: 1.5rem;',
     '  --breakpoint-md: 90rem;',
     '  --breakpoint-lg: 100rem;',

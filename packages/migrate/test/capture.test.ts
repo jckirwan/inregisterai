@@ -233,7 +233,7 @@ describe('a brand draft built from the scales', () => {
   });
 
   test('a dark site starts from a dark base brand', () => {
-    const styles = buildStyles({ url: 'http://localhost/', routes: ['/'], widths: [1024], pages: [[use('background', '#101014', 'page'), use('text', '#f2f2f2', 'text', 9, 900)]], states: [] });
+    const styles = buildStyles({ url: 'http://localhost/', routes: ['/'], widths: [1024], pages: [[use('background', '#101034', 'page'), use('text', '#f2f2f2', 'text', 9, 900)]], states: [] });
     const draft = writeBrandDraft({ out: join(temp(), 'brand'), styles, fontsLoaded: new Set() });
     expect(draft.baseBrand).toBe('c');
     expect(draft.settings.find(s => s.name === '--color-scheme')?.value).toBe('dark');

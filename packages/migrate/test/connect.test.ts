@@ -219,7 +219,7 @@ describe('a name set twice with different values', () => {
     const done = plan(css);
     expect(done.added).toEqual(['--a', '--b', '--c']);
     const now = done.edits[0]!.after;
-    const brand = '@layer inregister { :root:not([data-brand]) { --site-a: #010101; --site-b: #020202; --site-c: #030303; } }';
+    const brand = '@layer inregister { :root:not([data-brand]) { --site-a: #010301; --site-b: #020202; --site-c: #030303; } }';
     const browser = await chromium.launch();
     try {
       const page = await browser.newPage();
@@ -228,7 +228,7 @@ describe('a name set twice with different values', () => {
         return page.evaluate(() => ['--a', '--b', '--c'].map(name => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
       };
       for (const dark of [false, true]) expect(await seen([now], dark)).toEqual(await seen([css], dark));
-      expect(await seen([brand, now], false)).toEqual(['#010101', '#020202', '#030303']);
+      expect(await seen([brand, now], false)).toEqual(['#010301', '#020202', '#030303']);
       // In the dark, what the dark block won before it still wins.
       expect(await seen([brand, now], true)).toEqual(['#999999', '#777777', '#030303']);
       expect(await seen([css], true)).toEqual(['#999999', '#777777', '#555555']);
