@@ -309,6 +309,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // No handle to register by, and an open the stack owns.
   'overlay-not-on-the-stack.json': ['IR147', 'IR147'],
   'second-overlay-not-stacking.json': ['IR148'],
+  'shortcut-of-one-letter.json': ['IR159'],
   'overlay-with-no-name.json': ['IR149'],
   // Set and read, never declared.
   'local-not-declared.json': ['IR309', 'IR309'],

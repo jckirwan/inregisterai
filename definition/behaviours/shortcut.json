@@ -1,0 +1,21 @@
+{
+  "name": "shortcut",
+  "kind": "behaviour",
+  "purpose": "Gives a button a keyboard shortcut, such as Ctrl or Command K to open a search. The keys press the button from anywhere on the page, so the shortcut does what the button does and nothing more. It always holds Mod, Control, Alt or Meta, so a key typed on its own does nothing. It leaves a person typing in a field alone, does nothing while the button is behind a dialog or a drawer, and tells assistive tools the keys.",
+  "aliases": ["keyboard-shortcut", "hotkey", "keybinding", "command-k", "accelerator", "aria-keyshortcuts"],
+  "targets": { "web": "../../packages/web/src/behaviours/shortcut.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "keys": {
+      "type": "string",
+      "required": true,
+      "description": "The keys, joined by \"+\", such as \"Mod+K\" or \"Mod+Shift+P\". Mod is Control, or Command on a Mac. One of Mod, Control, Alt or Meta is needed."
+    }
+  },
+  "aria": { "control": ["aria-keyshortcuts"] },
+  "wcag": [
+    { "criterion": "2.1.4", "name": "Character Key Shortcuts", "how": "A shortcut always holds Mod, Control, Alt or Meta. A character typed on its own, or with Shift, does nothing." },
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "The keys do only what the button does, and the button is still reached with Tab." },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The button says its keys in aria-keyshortcuts." }
+  ]
+}

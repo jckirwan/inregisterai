@@ -30,8 +30,8 @@ const panel = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNu
 });
 
 describe('behaviours (0053)', () => {
-  test('the sample has thirty-three behaviours and its seven sample compositions pass', () => {
-    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'dialog-role', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'grid-cells', 'hold-page', 'hold-place', 'hold-together', 'hover-tip', 'live-region', 'live-value', 'mark-busy', 'mark-current', 'menu-role', 'menubar-role', 'open-at-last', 'pick-one', 'pick-option', 'press-one', 'reorder', 'roving-focus', 'select-one', 'skip-offscreen', 'slides', 'swipe-dismiss', 'timed-dismiss', 'trap-focus', 'type-ahead', 'within-count']);
+  test('the sample has thirty-four behaviours and its seven sample compositions pass', () => {
+    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'dialog-role', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'grid-cells', 'hold-page', 'hold-place', 'hold-together', 'hover-tip', 'live-region', 'live-value', 'mark-busy', 'mark-current', 'menu-role', 'menubar-role', 'open-at-last', 'pick-one', 'pick-option', 'press-one', 'reorder', 'roving-focus', 'select-one', 'shortcut', 'skip-offscreen', 'slides', 'swipe-dismiss', 'timed-dismiss', 'trap-focus', 'type-ahead', 'within-count']);
     expect(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }])])).toEqual([]);
   });
 

@@ -457,6 +457,16 @@ No new block: a `text-field`, and a `stack` of `option` blocks with `filter` and
 ] } }
 ```
 
+### A keyboard shortcut
+
+Put `shortcut` on the button that does the thing. The keys press that button, so there is one action and two ways to it.
+
+```json
+{ "button": { "label": "#search.open", "behaviours": [{ "shortcut": { "keys": "Mod+K" } }], "on press": { "open": "search" } } }
+```
+
+`Mod` is Control, or Command on a Mac. One of Mod, Control, Alt or Meta is needed (IR159, WCAG 2.1.4). The keys do nothing while a person types in a field or while the button is behind a dialog or drawer. The button says them in `aria-keyshortcuts`; show them to people who can see with the `key` atom or in the button's words.
+
 ### A side column of a set width
 
 `columns` with `proportions: "side:rest"` holds the first block at the brand's `--sidebar-width`, such as `20rem`, and gives the second the rest. Below the `split` screen size they are one column, the side one first.
