@@ -82,7 +82,7 @@ seen['end'] = { switch: end('ir-switch'), checkbox: end('ir-checkbox'), hint: ta
 
 const area = target.querySelector('textarea') as HTMLTextAreaElement;
 seen['area'] = area.getAttribute('placeholder');
-seen['columns'] = classes(target.querySelector('ir-columns')).filter(name => name.includes('grid-cols'));
+seen['columns'] = [...classes(target.querySelector('ir-columns')).filter(name => name.includes('grid-cols')), target.querySelector<HTMLElement>('ir-columns')?.style.getPropertyValue('--ir-split') ?? ''];
 
 const combobox = target.querySelector('[role=combobox]') as HTMLInputElement;
 const said = (): string => target.querySelector('output')?.textContent ?? '';

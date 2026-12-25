@@ -103,6 +103,12 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The brand setting `--icon-frame-size`: how large the frame of a framed `icon` is, 3rem until a brand says (#375).
 - `link` takes `iconalone` for the icon alone with its words as its name, and `badgecount` with `badgelabel` for a count at its end, as `button` has (#375).
 - `link` takes `currenticon`: the icon it draws while it is the current one, such as the filled form of its symbol (#375).
+- `columns` `proportions` takes the splits of a twelve column grid (`3:9` to `9:3`) and of seven (`3:4`, `4:3`). The block writes the split, so none has a rule of its own and the atoms stylesheet is smaller (#375).
+- `disclosure` takes `icon`, drawn before its words. Which way its arrow points, closed and open, is the brand's `--disclosure-arrow-turn` and `--disclosure-arrow-open-turn`, such as `-90deg` and `0deg` for right and then down (#375).
+- A stack with the `side` or `rail` look takes `edge: none`, for no line down its end (#375).
+- `link` takes `badgeplace: words`, to set its `badgecount` right after the words instead of at the end of the line (#375).
+- `--nav-current-weight`: the weight of the current item of a side navigation, semibold unless a brand says otherwise (#375).
+- The definition format guide says how two parts change order by screen: each order written once, with `screens`. There is no order setting, since what is read would come apart from what is seen (WCAG 1.3.2, 2.4.3) (#375).
 
 ### Changed
 
@@ -111,6 +117,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - IR105 on a composition says when the setting belongs to one of its parts, and how to write it (`trigger.icon`, or `reach` in the long form). IR401 to IR403 say a part's look is set on the use, so no copy is needed. The `menu` and `popover` recipes say so too (#375).
 - **`returns` is required on every call** in `contract/calls.json` (IR674). A call without it was accepted, and then failed in the browser. Write `"returns": {}` where the shape is not known.
 - The `avatar` and `button` cards and the blocks guide say how a picture is a button, and `find avatar-button` leads there (#375).
+- A stack with `"look": "rail"` is only as wide as what it holds while every link in it has `iconalone`, as a narrow bar of icons is. Before, only a hidden part narrowed it. A rail with words in a link, or with no link, is the sidebar width as before (#375).
+- `find` leads a search button of a set width to `button`: one that opens a box, given `maxwidth`, is that wide, and the brand sets each step, such as `--max-width-regular: 16rem` for 256px. Nothing new was needed (#375).
 
 ### Fixed
 
@@ -160,6 +168,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A `list`'s own `gap` holds in a side navigation (`region` with `look: side`); it was always 0 (#375).
 - A `card` in a `bar` that holds a `row` is as wide as what it holds; it shrank to its padding (#375).
 - Faster: the rows a long table brings back are made with less work (#362, #375).
+- A setting changed after the first draw draws as it would from the start, now tried for every atom and every choice, yes or no and scale setting. `columns` no longer keeps a style of its `proportions` once they are taken off (#375).
 
 ## 0.15.0 - 2026-12-25
 

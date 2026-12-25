@@ -1,0 +1,242 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import type { Browser, Page } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
+import { expandCardComposition, loadDefinition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+
+/** Side bars and small rows (issue 375): a narrow rail, a side bar with no line, a count beside the words, a disclosure's icon and arrow, and column splits. */
+
+const ROOT = join(import.meta.dir, '..', '..', '..');
+const definition = loadDefinition(join(ROOT, 'definition'));
+
+let browser: Browser;
+let server: ReturnType<typeof Bun.serve>;
+let out: string;
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), 'side-rows-'));
+  const built = Bun.spawnSync(['bun', 'build', join(ROOT, 'tools', 'keys', 'entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
+  if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+  const atoms = await blocksStylesheet(join(import.meta.dir, '..', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder)));
+  const sheets: Record<string, string> = { '/atoms.css': atoms, '/brand.css': brandStylesheet(definition) };
+  server = Bun.serve({
+    port: 0,
+    fetch: request => {
+      const url = new URL(request.url);
+      if (url.pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
+      const sheet = sheets[url.pathname];
+      if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
+      return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Changed</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brand.css"></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } });
+    },
+  });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+  server?.stop(true);
+  rmSync(out, { recursive: true, force: true });
+}, 30_000);
+
+
+async function open(composition: readonly unknown[], extra: Record<string, unknown> = {}, width = 1000, cards: readonly unknown[] = []): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width, height: 700 } });
+  await page.goto(`http://localhost:${server.port}/`);
+  await page.waitForFunction(() => Reflect.get(window, 'ready') === true);
+  await page.evaluate(([card, added]) => (Reflect.get(window, 'mountPage') as (card: unknown, added: unknown) => void)(card, added), [{ name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition, ...extra }, cards] as const);
+  await page.waitForTimeout(100);
+  return page;
+}
+const info = (page: Page, selector: string): Promise<unknown> => page.$$eval(selector, all => all.map(e => { const b = e.getBoundingClientRect(); const s = getComputedStyle(e); return { x: Math.round(b.x), w: Math.round(b.width), border: s.borderInlineEndWidth, weight: s.fontWeight, look: e.getAttribute('look') }; }));
+const use = (name: string, props = {}, text = {}, slots?: Record<string, unknown>) => ({ use: name, props, text, ...(slots ? { slots } : {}) });
+
+const box = async (page: Page, selector: string, n = 0) => (await page.locator(selector).nth(n).boundingBox())!;
+const words = (text: string) => use('text', {}, { text });
+
+describe('columns in a proportion', () => {
+  const columns = (props: Record<string, unknown>) => [use('columns', { gap: 0, ...props }, {}, { items: [words('one'), words('two')] })];
+  for (const [proportions, share] of [['4:3', 4 / 7], ['3:4', 3 / 7], ['5:7', 5 / 12], ['3:9', 1 / 4], ['8:4', 2 / 3], ['1:2', 1 / 3]] as const) {
+    test(`${proportions} shares the room, and is one column below the split`, async () => {
+      let page = await open(columns({ proportions }), {}, 1000);
+      expect((await box(page, 'ir-columns > ir-text')).width / (await box(page, 'ir-columns')).width).toBeCloseTo(share, 2);
+      await page.close();
+      page = await open(columns({ proportions }), {}, 390);
+      expect((await box(page, 'ir-columns > ir-text')).width).toBeCloseTo((await box(page, 'ir-columns')).width, 0);
+      await page.close();
+    });
+  }
+  test('side:rest holds the first column at the sidebar width', async () => {
+    const page = await open(columns({ proportions: 'side:rest' }), {}, 1000);
+    expect((await box(page, 'ir-columns > ir-text')).width).toBe(256);
+    await page.close();
+  });
+});
+
+const link = (label: string, props: Record<string, unknown> = {}, text: Record<string, unknown> = {}) => use('link', { to: `/${label}`, ...props }, { label, ...text });
+/** A side bar beside the page's words, which is how it is narrow or wide. */
+const beside = (side: unknown) => [use('row', { narrow: 'keep', grow: 'last' }, {}, { items: [side, words('main')] })];
+
+describe('a rail', () => {
+  const stack = (look: string, items: unknown[]) => use('stack', { look }, {}, { items });
+  const alone = [link('a', { icon: 'menu', iconalone: true }), link('b', { icon: 'menu', iconalone: true })];
+  for (const [name, side, narrow] of [
+    ['a rail of links that show only icons', stack('rail', alone), true],
+    ['a rail of links with words', stack('rail', [link('a', { icon: 'menu' })]), false],
+    ['a rail with one link that shows its words', stack('rail', [...alone, link('c')]), false],
+    ['a side of links that show only icons', stack('side', alone), false],
+  ] as const) {
+    test(`${name} is ${narrow ? 'as wide as them' : 'the sidebar width'}`, async () => {
+      const page = await open(beside(side));
+      const width = (await box(page, 'ir-stack')).width;
+      if (narrow) expect(width).toBeLessThan(80);
+      else expect(width).toBe(256);
+      await page.close();
+    });
+  }
+
+  test('a look and an icon bound to state narrow it, and widen it again', async () => {
+    const bound = { '@local.folded': 'or', else: false };
+    const card = expandCardComposition({
+      name: 'folding', level: 'block', kind: 'composition', purpose: 't',
+      local: { folded: { shape: 'boolean', start: false, purpose: 't' } },
+      composition: [
+        { row: { narrow: 'keep', children: [
+          { stack: { look: { '@local.folded': 'match', to: true, then: 'rail', else: 'side' }, children: [{ link: { to: '/a', label: 'a', icon: 'menu', iconalone: bound } }] } },
+          { button: { label: 'Fold', 'on press': { set: { 'local.folded': { '@local.folded': 'not' } } } } },
+        ] } },
+      ],
+    } as never, definition.entries);
+    const page = await open([use('folding')], {}, 1000, [card]);
+    const widths: number[] = [];
+    for (let press = 0; press < 3; press += 1) {
+      widths.push((await box(page, 'ir-stack')).width);
+      await page.click('ir-button button');
+      await page.waitForTimeout(50);
+    }
+    expect(widths[0]).toBe(256);
+    expect(widths[1]).toBeLessThan(80);
+    expect(widths[2]).toBe(256);
+    await page.close();
+  });
+});
+
+describe('a button of a set width in a bar', () => {
+  test('one that opens a box is as wide as its maxwidth step, which the brand sets', async () => {
+    const search = use('button', { expands: true, maxwidth: 'regular', align: 'start' }, { label: 'Search' });
+    const page = await open([use('bar', {}, {}, { body: [use('row', {}, {}, { items: [search] })] })]);
+    expect((await box(page, 'ir-button button')).width).toBe(320);
+    await page.addStyleTag({ content: '[data-brand]{--max-width-regular:16rem}' });
+    expect((await box(page, 'ir-button button')).width).toBe(256);
+    await page.close();
+  });
+});
+
+describe('a disclosure', () => {
+  const disclosure = (props: Record<string, unknown> = {}) => [use('disclosure', props, { summary: 'Reports' }, { body: [words('inside')] })];
+  const turn = (page: Page): Promise<string> => page.$eval('summary > span:last-child', arrow => getComputedStyle(arrow).rotate);
+  const toggle = async (page: Page): Promise<void> => {
+    await page.click('summary');
+    await page.waitForTimeout(400);
+  };
+
+  test('takes an icon of its own before its words', async () => {
+    const page = await open(disclosure({ icon: 'menu' }));
+    const icon = await box(page, 'summary [data-ir-icon=menu]');
+    const said = await box(page, 'summary > span:first-child > span:not([data-ir-icon])');
+    expect(icon.x + icon.width).toBeLessThan(said.x);
+    expect(said.x - (icon.x + icon.width)).toBeLessThan(20);
+    expect(await page.locator('summary').textContent()).toBe('Reports');
+    await page.close();
+  });
+
+  test('points down and then up, unless the brand says right and then down, mirrored right to left', async () => {
+    const page = await open(disclosure());
+    expect(await turn(page)).toBe('0deg');
+    await toggle(page);
+    expect(await turn(page)).toBe('180deg');
+    await toggle(page);
+    await page.addStyleTag({ content: '[data-brand]{--disclosure-arrow-turn:-90deg;--disclosure-arrow-open-turn:0deg}' });
+    await page.waitForTimeout(400);
+    expect(await turn(page)).toBe('-90deg');
+    await toggle(page);
+    expect(await turn(page)).toBe('0deg');
+    await toggle(page);
+    await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+    await page.waitForTimeout(400);
+    expect(await turn(page)).toBe('90deg');
+    await toggle(page);
+    expect(await turn(page)).toBe('0deg');
+    await page.close();
+  });
+});
+
+describe('a side bar with no line', () => {
+  for (const look of ['side', 'rail']) {
+    test(`with ${look} has the line, and none with edge none`, async () => {
+      for (const [props, line] of [[{ look }, '1px'], [{ look, edge: 'none' }, '0px']] as const) {
+        const page = await open(beside(use('stack', props, {}, { items: [link('a')] })));
+        expect(await page.$eval('ir-stack', element => getComputedStyle(element).borderInlineEndWidth)).toBe(line);
+        expect((await box(page, 'ir-stack')).width).toBe(256);
+        await page.close();
+      }
+    });
+  }
+});
+
+describe('a count on a link', () => {
+  const inbox = (props: Record<string, unknown> = {}) => beside(use('stack', { look: 'side' }, {}, { items: [link('Inbox', { badgecount: 3, ...props }, { badgelabel: 'unread' })] }));
+  /** The room between where the words end and where the count starts, and between the count's end and the link's. */
+  const room = (page: Page): Promise<{ after: number; end: number }> =>
+    page.$eval('ir-link a', element => {
+      const range = document.createRange();
+      range.selectNodeContents(element.firstChild!);
+      const count = element.querySelector('[data-ir-count]')!.getBoundingClientRect();
+      return { after: count.left - range.getBoundingClientRect().right, end: element.closest('ir-link')!.getBoundingClientRect().right - count.right };
+    });
+
+  test('is at the end of the line, unless badgeplace says after the words', async () => {
+    let page = await open(inbox());
+    expect((await room(page)).end).toBeCloseTo(0, 0);
+    expect((await room(page)).after).toBeGreaterThan(100);
+    await page.close();
+    page = await open(inbox({ badgeplace: 'words' }));
+    expect((await room(page)).after).toBeCloseTo(8, 0);
+    expect((await room(page)).end).toBeGreaterThan(100);
+    expect(await page.getByRole('link').ariaSnapshot()).toContain('Inbox 3 unread');
+    await page.close();
+  });
+});
+
+describe('the current item of a side navigation', () => {
+  test('is semibold, unless the brand says another weight', async () => {
+    const page = await open([use('region', { kind: 'navigation', look: 'side' }, { label: 'Pages' }, { body: [link('Here', { to: '/' }), link('there')] })]);
+    const weights = (): Promise<string[]> => page.$$eval('ir-link a', all => all.map(element => getComputedStyle(element).fontWeight));
+    expect(await weights()).toEqual(['600', '400']);
+    await page.addStyleTag({ content: '[data-brand]{--nav-current-weight:400}' });
+    expect(await weights()).toEqual(['400', '400']);
+    await page.close();
+  });
+});
+
+/** The docs' way to put two parts in another order on a phone: each order written once, each shown at its own widths. */
+describe('two parts in another order by screen', () => {
+  const links = (name: string) => use('link', { to: `/${name}` }, { label: name });
+  const two = [
+    { ...use('row', {}, {}, { items: [words('Page 2 of 5'), links('Next')] }), screens: 'max-md' },
+    { ...use('row', {}, {}, { items: [links('Next'), words('Page 2 of 5')] }), screens: 'md' },
+  ];
+  for (const [width, order] of [[390, ['Page 2 of 5', 'Next']], [1000, ['Next', 'Page 2 of 5']]] as const) {
+    test(`at ${width}px is read in the order it is seen, and once`, async () => {
+      const page = await open(two, {}, width);
+      const heard = await page.locator('body').ariaSnapshot();
+      expect(heard.match(/Page 2 of 5/g)).toHaveLength(1);
+      expect(heard.match(/link "Next"/g)).toHaveLength(1);
+      expect(heard.indexOf(order[0])).toBeLessThan(heard.indexOf(order[1]));
+      await page.close();
+    });
+  }
+});

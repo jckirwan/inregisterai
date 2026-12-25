@@ -11,7 +11,7 @@ import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 const REACHES = ['tap', 'words'] as const;
 
 /**
- * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `iconalone`, `currenticon`, `badgecount`, `cover`, `cardhover` and `opens`. Text slots: `label`, `badgelabel`, `newwindowlabel`.
+ * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `iconalone`, `currenticon`, `badgecount`, `badgeplace`, `cover`, `cardhover` and `opens`. Text slots: `label`, `badgelabel`, `newwindowlabel`.
  *
  * With `cover` the link lays an empty layer over the card it sits in, so a press anywhere on the card follows it. The link
  * keeps its own words and focus ring, and the card lifts every other control above the layer. With `cardhover` it reacts
@@ -31,13 +31,14 @@ const REACHES = ['tap', 'words'] as const;
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'currenticon'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'badgeplace', 'currenticon'] as const;
 
   declare label: string;
   declare iconalone: string;
   declare currenticon: string;
   declare badgecount: string;
   declare badgelabel: string;
+  declare badgeplace: string;
   declare reach: string;
   declare to: string;
   declare tracking: string;
@@ -74,12 +75,12 @@ export class IrLink extends IrBlock {
   }
 
   /**
-   * The count after the words, in a badge at the end of the line, and the words for what it counts, unseen. The spaces are
+   * The count after the words, in a badge at the end of the line unless `badgeplace` says beside the words, and the words for what it counts, unseen. The spaces are
    * real, so the link is named "Inbox 3 unread": what is seen is part of what is heard (WCAG 2.5.3).
    */
-  #counted(count: number, said: string): Node[] {
+  #counted(count: number, said: string, atEnd: boolean): Node[] {
     const badge = document.createElement('span');
-    badge.className = `${BADGE_LOOK} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ir:ms-auto ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
+    badge.className = `${BADGE_LOOK} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ${atEnd ? 'ir:ms-auto' : ''} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     badge.dataset.irCount = '';
     badge.textContent = new Intl.NumberFormat(this.language()).format(count);
     const heard = document.createElement('span');
@@ -106,11 +107,12 @@ export class IrLink extends IrBlock {
     const icon = this.getAttribute('icon') ?? '';
     // With iconalone the icon is all that shows: the words stay, out of sight, as the link's name.
     const alone = icon !== '' && this.flag('iconalone');
-    // A count stands at the end of the line, so the link takes the whole line.
+    // A count stands at the end of the line, so the link takes the whole line, unless it sits beside the words.
     const count = this.count('badgecount') ?? 0;
     const said = this.getAttribute('badgelabel') ?? '';
     const counted = count !== 0 && said !== '';
-    link.className = `ir:ir-focus ${counted ? 'ir:flex' : 'ir:inline-flex'} ${alone ? 'ir:min-w-ir-tap ir:justify-center' : ''} ${short ? '' : 'ir:min-h-ir-tap'} ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ir:underline ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
+    const atEnd = counted && this.choice('badgeplace', ['end', 'words'] as const, 'end') === 'end';
+    link.className = `ir:ir-focus ${atEnd ? 'ir:flex' : 'ir:inline-flex'} ${alone ? 'ir:min-w-ir-tap ir:justify-center' : ''} ${short ? '' : 'ir:min-h-ir-tap'} ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ir:underline ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
     // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));
     if (alone) words.find((part): part is HTMLSpanElement => part.textContent === this.getAttribute('label'))?.classList.add('ir:sr-only');
@@ -124,7 +126,7 @@ export class IrLink extends IrBlock {
       filled.dataset.irWhen = 'current';
       words.splice(at + 1, 0, filled);
     }
-    if (counted) words.push(...this.#counted(count, said));
+    if (counted) words.push(...this.#counted(count, said, atEnd));
     const fresh = opensNew(this);
     markOpens(link, fresh);
     // A new window is told in words for a screen reader, and shown by the brand's symbol where the use has no icon of its own.

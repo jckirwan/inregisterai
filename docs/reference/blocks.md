@@ -30,7 +30,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [date-field](#date-field) | atom | A field for one date. It is the first choice for a date in a form: the browser's own control, where a person types the day, the month and the year each in its own part, or opens the picker their device shows. For a start and an end, use the date-range recipe. To pick from days where some are closed, use the calendar recipe. |
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it, with the month in full. For a short form, such as "25 Dec 2026", "Dec 25" or "3:40 PM", show words with the date, day-month or time formatter; for "2 hours ago" the relative-time formatter. |
 | [day-grid](#day-grid) | atom | The days of one month, to pick one day or a first and a last. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field. |
-| [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. |
+| [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow and which way it points, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. For an arrow that points right while closed and down while open, the brand sets --disclosure-arrow-turn to -90deg and --disclosure-arrow-open-turn to 0deg. |
 | [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as "or continue with", place a divider, a text and a divider in a row with grow ends and narrow keep. |
 | [drift-picture](#drift-picture) | atom | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. |
@@ -327,7 +327,7 @@ Starts an action when pressed.
 
 - **Level:** atom
 - **Web element:** `<ir-button>`, exported as `IrButton`
-- **Other names:** `btn`
+- **Other names:** `btn`, `set-width-button`, `fixed-width-search-button`
 - **Drawn by:** web
 - **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -367,7 +367,7 @@ Starts an action when pressed.
 | `padded` | boolean |  | no | Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis. |
 | `badgecount` | number |  | no | A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as "Columns, 2 hidden". With 0 nothing is shown. |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. |
+| `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step. |
 | `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
 | `maxwidth` | any | `tiny`, `short`, `narrow`, `regular`, `wide`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
@@ -605,7 +605,7 @@ Lays blocks out in columns: equal ones, a set number at each of Tailwind's break
 
 - **Level:** atom
 - **Web element:** `<ir-columns>`, exported as `IrColumns`
-- **Other names:** `grid`, `col-span`, `column-span`, `main-and-side`, `side-column`, `settings-layout`
+- **Other names:** `grid`, `col-span`, `twelve-column-grid`, `column-span`, `main-and-side`, `side-column`, `settings-layout`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/columns.json`
@@ -616,7 +616,7 @@ Lays blocks out in columns: equal ones, a set number at each of Tailwind's break
 |---|---|---|---|---|
 | `min` | any | `regular`, `wide`, `full` | no | How wide a column must be before another fits beside it. With full, every block takes the whole width. |
 | `columns` | string (columns) |  | no | How many columns, written the Tailwind way. Follows the screen ("1 md:2 xl:3"), the nearest container ("1 @md:2"), or a container named in the page or a composite ("1 @3xl/page:2"). Without it, as many as fit. |
-| `proportions` | any | `1:1`, `1:2`, `1:3`, `2:1`, `3:1`, `side:rest` | no | Two columns side by side in this proportion, from the screen size split names (md when it is left out), and one column below it. 1:3 is a quarter beside three quarters. 2:1 is a wide part beside a narrow one, as 8 and 4 of 12 columns are, and with split it says from which width. side:rest is a side column of a set width, the brand's --sidebar-width, such as 20rem, beside one that takes the rest, such as a settings menu beside a form. With proportions, min and columns are not used. |
+| `proportions` | any | `1:1`, `1:2`, `1:3`, `2:1`, `3:1`, `3:9`, `4:8`, `5:7`, `6:6`, `7:5`, `8:4`, `9:3`, `3:4`, `4:3`, `side:rest` | no | Two columns side by side in this proportion, from the screen size split names (md when it is left out), and one column below it. 1:3 is a quarter beside three quarters. 2:1 is a wide part beside a narrow one, and with split it says from which width. 3:9, 4:8, 5:7, 6:6, 7:5, 8:4 and 9:3 are the splits of a twelve column grid, and 3:4 and 4:3 of seven. side:rest is a side column of a set width, the brand's --sidebar-width, such as 20rem, beside one that takes the rest, such as a settings menu beside a form. With proportions, min and columns are not used. |
 | `split` | any | `sm`, `md`, `lg`, `xl`, `2xl` | no | With proportions, the screen size from which the two columns sit side by side, one of Tailwind's breakpoints. Below it they are one column. The default is md. |
 | `frame` | any | `narrow`, `regular`, `wide`, `wider` | no |  |
 | `stick` | any | `none`, `first`, `last` | no | With proportions, the column that stays in view while the other scrolls past it, below any sticky bar at the top. Only while the columns sit side by side. The default is none. |
@@ -780,11 +780,11 @@ The days of one month, to pick one day or a first and a last. It is a part, not 
 
 ### disclosure
 
-Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings.
+Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow and which way it points, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. For an arrow that points right while closed and down while open, the brand sets --disclosure-arrow-turn to -90deg and --disclosure-arrow-open-turn to 0deg.
 
 - **Level:** atom
 - **Web element:** `<ir-disclosure>`, exported as `IrDisclosure`
-- **Other names:** `details`, `collapse`, `collapsible`, `spoiler`
+- **Other names:** `details`, `collapse`, `collapsible`, `spoiler`, `disclosure-icon`, `arrow-right-when-closed`
 - **Drawn by:** web
 - **Control:** `<details>`, made once and kept
 - **Defined in:** `definition/atoms/disclosure.json`
@@ -795,6 +795,7 @@ Words that open to show more. The browser's own details and summary, so it works
 |---|---|---|---|---|
 | `open` | boolean |  | no | Whether it is open. The page can change it at any time, and the person opening or closing it sets it too; that is raised as change. |
 | `group` | string |  | no | Disclosures with the same group open one at a time. It is the browser's own name for a details element. |
+| `icon` | string (icon) |  | no | An icon drawn before the words, by name from the brand's icon set, such as the symbol of a section in a side bar. It is hidden from a screen reader, which reads the words. The arrow stays at the end. |
 | `disabled` | boolean |  | no | It cannot be opened or closed. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 
@@ -1270,7 +1271,7 @@ Goes to another page.
 
 - **Level:** atom
 - **Web element:** `<ir-link>`, exported as `IrLink`
-- **Other names:** `anchor`, `hyperlink`, `icon-link`, `nav-item-count`, `link-with-badge`, `filled-icon-when-current`, `active-nav-icon`
+- **Other names:** `anchor`, `hyperlink`, `icon-link`, `nav-item-count`, `link-with-badge`, `count-after-words`, `filled-icon-when-current`, `active-nav-icon`
 - **Drawn by:** web
 - **Control:** `<a>`, made once and kept
 - **Defined in:** `definition/atoms/link.json`
@@ -1294,7 +1295,8 @@ Goes to another page.
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
 | `iconalone` | boolean |  | no | With true and an icon, only the icon shows, such as in a narrow side bar. The label stays as the name a screen reader says, so it is still required. |
 | `currenticon` | string (icon) |  | no | The icon drawn in place of icon while the link is the current one (aria-current), by name from the brand's icon set, such as the filled form of the same symbol. Give it with icon. |
-| `badgecount` | number |  | no | A count shown in a badge at the end of the link, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as "Inbox 3 unread". With 0 nothing is shown. |
+| `badgecount` | number |  | no | A count shown in a badge at the end of the link, or right after its words as badgeplace says, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as "Inbox 3 unread". With 0 nothing is shown. |
+| `badgeplace` | any | `end`, `words` | no | Where the count sits: at the end of the line, as in a side navigation, or right after the words. The default is end. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `reach` | any | `tap`, `words` | no | How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default. |
 
@@ -1305,6 +1307,7 @@ Goes to another page.
 - `currenticon` needs `icon`. It takes the place of an icon, so there must be one.
 - `badgecount` needs `badgelabel`. A number alone does not say what it counts.
 - `badgelabel` needs `badgecount`. The words are heard after a count, so there must be one.
+- `badgeplace` needs `badgecount`. It places a count, so there must be one.
 - `reach: words` cannot go with `tap`. Both set how large the target is.
 - `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
 
@@ -2122,7 +2125,7 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 
 - **Level:** atom
 - **Web element:** `<ir-stack>`, exported as `IrStack`
-- **Other names:** `vstack`, `column`, `filled-section`, `call-to-action`, `chat-bubble`, `bubble`, `chat-message`, `side-bar`, `dark-sidebar`, `sidebar-surface`, `sticky-sidebar`, `full-height-side`
+- **Other names:** `vstack`, `column`, `filled-section`, `call-to-action`, `chat-bubble`, `bubble`, `chat-message`, `side-bar`, `dark-sidebar`, `sidebar-surface`, `sticky-sidebar`, `full-height-side`, `side-bar-without-line`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/stack.json`
@@ -2134,7 +2137,8 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 | `gap` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `push` | any | `none`, `last-down` | no |  |
 | `align` | any | `start`, `center`, or one per screen such as `"center lg:start"` | no |  |
-| `look` | any | `none`, `quiet`, `side`, `rail`, `menu`, `options`, `notices`, `sections`, `label-resting`, `label-raised` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge, however it is nested, so a side bar needs no spacer to hold its width; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden. Every value is a brand setting. With menu, each button in it is drawn as a row of a list, as a menu's items are: full width, words at the start, a soft fill when hovered or focused, and the stack scrolls when the list is long. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. With notices, it holds short notes such as a toast's, fixed in the bottom corner at the reading end of the screen, above the page and its bars, the newest last, each as wide as the brand's overlay width and never wider than the screen less room on each side; it takes no presses of its own, so the page under it stays reachable. With sections, it is a run of the sections of a page: the room between them is the brand's section gap, and the room after a heading placed in it is the brand's section heading gap, so pages keep one rhythm and need no spacers. It takes no gap of its own. With label-resting and label-raised, the first thing in it is a name drawn on the box of the control after it, as a text field's label inside is: resting where the control's words would be, which are then not drawn, or raised onto its edge. Choose between the two by whether the control has a value. The default is none. |
+| `look` | any | `none`, `quiet`, `side`, `rail`, `menu`, `options`, `notices`, `sections`, `label-resting`, `label-raised` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge, however it is nested, so a side bar needs no spacer to hold its width; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden, and is also only as wide as what it holds while every link in it has iconalone. For a narrow bar of icons write look rail and, on each link, icon and iconalone true; to fold one by state, bind the look and each iconalone to the same value. A rail whose links show words is the sidebar width. Every value is a brand setting. With menu, each button in it is drawn as a row of a list, as a menu's items are: full width, words at the start, a soft fill when hovered or focused, and the stack scrolls when the list is long. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. With notices, it holds short notes such as a toast's, fixed in the bottom corner at the reading end of the screen, above the page and its bars, the newest last, each as wide as the brand's overlay width and never wider than the screen less room on each side; it takes no presses of its own, so the page under it stays reachable. With sections, it is a run of the sections of a page: the room between them is the brand's section gap, and the room after a heading placed in it is the brand's section heading gap, so pages keep one rhythm and need no spacers. It takes no gap of its own. With label-resting and label-raised, the first thing in it is a name drawn on the box of the control after it, as a text field's label inside is: resting where the control's words would be, which are then not drawn, or raised onto its edge. Choose between the two by whether the control has a value. The default is none. |
+| `edge` | any | `line`, `none` | no | Whether a side or a rail has its line down its end edge, such as none for a side bar told apart by its surface alone. The default is line. |
 | `height` | any | `auto`, `screen`, `stays` | no | With screen, the stack is at least as tall as the screen, for a column on a plain page or one of two halves side by side. A spacer that fills then shares the room left: one above and one below put what is between them in the middle. A full page already takes the screen's height, so there a spacer is enough. The default is auto, as tall as what it holds. With stays it is a side bar: as tall as the screen, it stays at the top while the page scrolls and scrolls its own list; where the columns stack on a narrow screen, give it "screens": "lg" and put a drawer there. A bar in a column after it in the same row does not push it down. |
 | `padding` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `paddinginline` | any | `0`, `1`, `1-5`, `2`, `2-5`, `3`, `3-5`, `4`, `4-5`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
@@ -2147,6 +2151,7 @@ Places blocks one under another. With surface it is drawn on a surface of its ow
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `edge` needs `look: side` or `look: rail`. Only a side or a rail has a line at its end, so it does nothing without one.
 - `look: sections` cannot go with `gap`. The sections look takes its room from the brand's section rhythm, so a gap on the use would fight it.
 
 **Slots:** `items`

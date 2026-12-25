@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "Starts an action when pressed.",
-  "aliases": ["btn"],
+  "aliases": ["btn", "set-width-button", "fixed-width-search-button"],
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
@@ -88,7 +88,7 @@
     "tap?": "scale:tap",
     "expands?": {
       "type": "boolean",
-      "description": "Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open."
+      "description": "Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step."
     },
     "arrow?": {
       "enum": ["show", "none"],

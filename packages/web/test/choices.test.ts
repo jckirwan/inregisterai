@@ -29,7 +29,7 @@ describe('choices five rebuilt apps could not say (#375)', () => {
   });
 
   test('columns may hold a side column of the sidebar width beside one that takes the rest', () => {
-    expect(seen['columns']).toEqual(['ir:grid-cols-1', 'ir:lg:grid-cols-[minmax(0,var(--sidebar-width))_minmax(0,1fr)]']);
+    expect(seen['columns']).toEqual(['ir:grid-cols-1', 'ir:lg:grid-cols-(--ir-split)', 'minmax(0,var(--sidebar-width)) minmax(0,1fr)']);
   });
 
   test('a combobox that finds nothing shows the words the site gives, and says them', () => {
