@@ -43,6 +43,10 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `--table-head-size` says how big the words of a table's heads are, and `--display-wrap: wrap` stops a heading at display size balancing its lines. The defaults draw as before (#375).
 - Fixed: a value the check knows is a whole number is taken where a behaviour reads a number (IR151) (#375).
 
+## Unreleased
+
+- The atoms' stylesheet is about 9 KB smaller, and matches the same elements with the same weight. The reset's selectors and the spaces are written shorter, and its budget comes down from 233 to 226 KiB (#375).
+
 ## 0.16.0 - 2026-12-25
 
 ### Added
