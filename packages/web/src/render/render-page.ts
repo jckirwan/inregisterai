@@ -261,7 +261,7 @@ function refresh(target: HTMLElement, held: Mounted): void {
     held.again = true;
     return;
   }
-  const refocus = keepFocus(target);
+  const refocus = keepFocus(target, (held.drawing.ways ??= []));
   held.walking = true;
   try {
     let walks = 0;
