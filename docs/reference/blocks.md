@@ -30,7 +30,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [date-field](#date-field) | atom | A field for one date. It is the first choice for a date in a form: the browser's own control, where a person types the day, the month and the year each in its own part, or opens the picker their device shows. For a start and an end, use the date-range recipe. To pick from days where some are closed, use the calendar recipe. |
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it, with the month in full. For a short form, such as "25 Dec 2026", "Dec 25" or "3:40 PM", show words with the date, day-month or time formatter; for "2 hours ago" the relative-time formatter. |
 | [day-grid](#day-grid) | atom | The days of one month, to pick one day or a first and a last. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field. |
-| [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. |
+| [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow and which way it points, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. For an arrow that points right while closed and down while open, the brand sets --disclosure-arrow-turn to -90deg and --disclosure-arrow-open-turn to 0deg. |
 | [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as "or continue with", place a divider, a text and a divider in a row with grow ends and narrow keep. |
 | [drift-picture](#drift-picture) | atom | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. |
@@ -780,11 +780,11 @@ The days of one month, to pick one day or a first and a last. It is a part, not 
 
 ### disclosure
 
-Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings.
+Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow and which way it points, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. For an arrow that points right while closed and down while open, the brand sets --disclosure-arrow-turn to -90deg and --disclosure-arrow-open-turn to 0deg.
 
 - **Level:** atom
 - **Web element:** `<ir-disclosure>`, exported as `IrDisclosure`
-- **Other names:** `details`, `collapse`, `collapsible`, `spoiler`
+- **Other names:** `details`, `collapse`, `collapsible`, `spoiler`, `disclosure-icon`, `arrow-right-when-closed`
 - **Drawn by:** web
 - **Control:** `<details>`, made once and kept
 - **Defined in:** `definition/atoms/disclosure.json`
@@ -795,6 +795,7 @@ Words that open to show more. The browser's own details and summary, so it works
 |---|---|---|---|---|
 | `open` | boolean |  | no | Whether it is open. The page can change it at any time, and the person opening or closing it sets it too; that is raised as change. |
 | `group` | string |  | no | Disclosures with the same group open one at a time. It is the browser's own name for a details element. |
+| `icon` | string (icon) |  | no | An icon drawn before the words, by name from the brand's icon set, such as the symbol of a section in a side bar. It is hidden from a screen reader, which reads the words. The arrow stays at the end. |
 | `disabled` | boolean |  | no | It cannot be opened or closed. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 

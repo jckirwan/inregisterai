@@ -104,6 +104,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `link` takes `iconalone` for the icon alone with its words as its name, and `badgecount` with `badgelabel` for a count at its end, as `button` has (#375).
 - `link` takes `currenticon`: the icon it draws while it is the current one, such as the filled form of its symbol (#375).
 - `columns` `proportions` takes the splits of a twelve column grid (`3:9` to `9:3`) and of seven (`3:4`, `4:3`). The block writes the split, so none has a rule of its own and the atoms stylesheet is smaller (#375).
+- `disclosure` takes `icon`, drawn before its words. Which way its arrow points, closed and open, is the brand's `--disclosure-arrow-turn` and `--disclosure-arrow-open-turn`, such as `-90deg` and `0deg` for right and then down (#375).
 
 ### Changed
 

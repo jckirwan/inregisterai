@@ -134,3 +134,42 @@ describe('a button of a set width in a bar', () => {
     await page.close();
   });
 });
+
+describe('a disclosure', () => {
+  const disclosure = (props: Record<string, unknown> = {}) => [use('disclosure', props, { summary: 'Reports' }, { body: [words('inside')] })];
+  const turn = (page: Page): Promise<string> => page.$eval('summary > span:last-child', arrow => getComputedStyle(arrow).rotate);
+  const toggle = async (page: Page): Promise<void> => {
+    await page.click('summary');
+    await page.waitForTimeout(400);
+  };
+
+  test('takes an icon of its own before its words', async () => {
+    const page = await open(disclosure({ icon: 'menu' }));
+    const icon = await box(page, 'summary [data-ir-icon=menu]');
+    const said = await box(page, 'summary > span:first-child > span:not([data-ir-icon])');
+    expect(icon.x + icon.width).toBeLessThan(said.x);
+    expect(said.x - (icon.x + icon.width)).toBeLessThan(20);
+    expect(await page.locator('summary').textContent()).toBe('Reports');
+    await page.close();
+  });
+
+  test('points down and then up, unless the brand says right and then down, mirrored right to left', async () => {
+    const page = await open(disclosure());
+    expect(await turn(page)).toBe('0deg');
+    await toggle(page);
+    expect(await turn(page)).toBe('180deg');
+    await toggle(page);
+    await page.addStyleTag({ content: '[data-brand]{--disclosure-arrow-turn:-90deg;--disclosure-arrow-open-turn:0deg}' });
+    await page.waitForTimeout(400);
+    expect(await turn(page)).toBe('-90deg');
+    await toggle(page);
+    expect(await turn(page)).toBe('0deg');
+    await toggle(page);
+    await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+    await page.waitForTimeout(400);
+    expect(await turn(page)).toBe('90deg');
+    await toggle(page);
+    expect(await turn(page)).toBe('0deg');
+    await page.close();
+  });
+});

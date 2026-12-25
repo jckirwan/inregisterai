@@ -1,8 +1,8 @@
 import { IrBlock, reflect } from './base.ts';
-import { drawIcon } from './icons.ts';
+import { drawIcon, withIcon } from './icons.ts';
 
 /**
- * `ir-disclosure`: words that open to show more. Props: `open`, `group`. Text slot: `summary` (required). Slot: `body` (its children).
+ * `ir-disclosure`: words that open to show more. Props: `open`, `group`, `icon`. Text slot: `summary` (required). Slot: `body` (its children).
  *
  * It draws the browser's own `<details>` and `<summary>`. So the keyboard, the screen reader and the
  * open and closed state all come from the browser, with no script. The summary is the one thing that is pressed.
@@ -21,14 +21,16 @@ const SECTION = [
 const WORDS = 'ir:text-(length:--disclosure-size) ir:leading-(--disclosure-leading,inherit) ir:tracking-(--disclosure-tracking,inherit)';
 const SUMMARY = `ir:ir-focus ir:flex ir:min-h-(--disclosure-summary-height) ir:cursor-pointer ir:list-none ir:[align-items:var(--disclosure-arrow-align)] ir:justify-between ir:gap-ir-3 ir:px-(--disclosure-padding-inline) ir:py-(--disclosure-padding-block) ir:font-ir-body ir:font-(weight:--disclosure-weight,inherit) ${WORDS} ir:text-ir-ink ir:[&::-webkit-details-marker]:hidden`;
 const BODY = `ir:flex ir:flex-col ir:gap-ir-3 ir:pt-(--disclosure-body-start) ir:pb-(--disclosure-padding-end) ir:px-(--disclosure-body-inline) ir:font-ir-body ${WORDS} ir:text-ir-ink`;
-const ARROW = 'ir:group-open:rotate-180 ir:ir-motion-turn ir:text-(color:--disclosure-icon-tone)';
+// Which way the arrow points, closed and open, is the brand's. Closed it is mirrored right to left, so a right arrow points left.
+const ARROW = 'ir:rotate-(--disclosure-arrow-turn) ir:rtl:-rotate-(--disclosure-arrow-turn) ir:group-open:rotate-(--disclosure-arrow-open-turn) ir:ir-motion-turn ir:text-(color:--disclosure-icon-tone)';
 
 export class IrDisclosure extends IrBlock {
-  static readonly observedAttributes = ['summary', 'open', 'group', 'disabled', 'reason', 'tap'] as const;
+  static readonly observedAttributes = ['summary', 'open', 'group', 'icon', 'disabled', 'reason', 'tap'] as const;
 
   declare summary: string;
   declare open: string;
   declare group: string;
+  declare icon: string;
 
   #details: HTMLDetailsElement | undefined;
   #words: HTMLElement | undefined;
@@ -74,7 +76,11 @@ export class IrDisclosure extends IrBlock {
     }
     delete this.dataset.irMissing;
     if (details.parentElement !== this) this.append(details);
-    if (this.#words !== undefined) this.#words.textContent = summary;
+    const icon = this.getAttribute('icon') ?? '';
+    if (this.#words !== undefined) {
+      this.pass(this.#words, 'class', icon === '' ? null : 'ir:flex ir:items-center ir:gap-ir-2');
+      this.fillWith(this.#words, withIcon(summary, icon, 'start'));
+    }
     this.pass(details, 'name', this.getAttribute('group'));
     // `open` follows the page when it changes. A person's own choice is kept when another setting changes.
     const open = this.getAttribute('open');
