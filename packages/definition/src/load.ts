@@ -1,4 +1,5 @@
 import { ownValue } from './own.ts';
+import { fillOptional } from './optional.ts';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LEGACY_OWNER, mergeOwners, ownerFromFile, tiersFrom } from './owners.ts';
@@ -103,10 +104,14 @@ export function loadDefinition(root: string): Definition {
   const scaleFile = mergeScales(libraryScales, ownScales, loadProblems);
   // With a library, the steps the definition's own file adds are the site's. With none, the definition is the product's own.
   const siteSteps = libraryRoot === undefined ? {} : addedSteps(libraryScales, ownScales);
-  const defaults = Object.fromEntries(Object.entries(optionalSettings).map(([name, setting]) => [name, setting.default]));
   const brands: Record<string, Tokens> = {};
-  // A brand that leaves an optional setting out is given its default, so every brand ends up with the same list.
-  for (const id of manifest.brands) brands[id] = { ...defaults, ...readBrand(join(root, 'brands', `${id}.css`)) };
+  const filled: Record<string, readonly string[]> = {};
+  // A brand that leaves an optional setting out is given the shared value or the default, so every brand ends up with the same list.
+  for (const id of manifest.brands) {
+    const full = fillOptional(readBrand(join(root, 'brands', `${id}.css`)), sharedTokens, optionalSettings);
+    brands[id] = full.tokens;
+    filled[id] = full.filled;
+  }
   const floors = [...fromLibrary<readonly Floor[]>(join('brands', 'floors.json'), []), ...optionalJson<readonly Floor[]>(join(root, 'brands', 'floors.json'), [])];
   const requiredSettings = fromLibrary<readonly string[]>(join('brands', 'required.json'), []);
 
@@ -340,6 +345,7 @@ export function loadDefinition(root: string): Definition {
     manifest,
     sharedTokens,
     brands,
+    filled,
     floors,
     entries,
     behaviours,

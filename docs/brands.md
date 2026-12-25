@@ -14,6 +14,7 @@ A brand is one file of settings. This page shows how to add or change one, what 
 
 - A name that starts with `--palette-` is the brand's own raw value. Each brand may have its own palette, with different names.
 - Every other name is something a block asks for. Every brand must set exactly the same list of these.
+- An [optional setting](#optional-settings) may be left out. The brand then takes the shared file's value, or the product's default.
 - A value may point at another setting with `var(--name)`. It may only point at a setting in the same brand or in `brands/shared.css`.
 - A comment (`/* ... */` ) is allowed. A selector or a block (`{ }`) is not: the loader reports it.
 
@@ -264,7 +265,7 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 
 ### Optional settings
 
-`brands/optional.json` lists settings a brand may leave out. Each has a purpose and a default, and a brand that leaves one out is given the default, so every brand still ends up with the same list. A setting that should leave the words as the page gives them (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) has the default `initial`: it is unset in every brand, so a brand section inside another does not take the outer brand's value, and the block that reads it carries its own fallback (`var(--body-leading, inherit)`).
+`brands/optional.json` lists settings a brand may leave out. Each has a purpose and a default, and a brand that leaves one out takes the value written in `brands/shared.css`, or the default when the shared file has none, so every brand still ends up with the same list. A brand's own value wins. The shared value is copied into each brand, so `var(--color-text)` there is each brand's own text colour. A change to it reaches every brand that does not write the setting, and `null` goes back to the default. A setting that should leave the words as the page gives them (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) has the default `initial`: it is unset in every brand, so a brand section inside another does not take the outer brand's value, and the block that reads it carries its own fallback (`var(--body-leading, inherit)`).
 
 | Setting | Default | What it does |
 |---|---|---|

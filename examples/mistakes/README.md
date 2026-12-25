@@ -57,7 +57,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `toast-too-quick.json` | A brand sets a toast's time under the 5s least | IR524 |
 | `tap-step-too-small.json` | A brand's compact tap step is under 24px | IR512 |
 | `brand-per-part.json` | A brand made for one part: a copy of brand a with two settings changed, put round a badge with `brand-section` (a warning) | IR240 |
-| `tap-step-not-set.json` | A brand leaves out the roomy tap step | IR501 |
+| `shadow-step-not-set.json` | A brand leaves out the raised shadow step | IR501 |
 | `handle-setting-reaches-nothing.json` | A use sets `chioce.tap` on select-field, misspelling the handle `choice` | IR305 |
 | `handle-and-setting-reach-one-part.json` | A use sets a composition's own `size` and `choice.tap`, which reach the same setting of one select | IR306 |
 | `lock-names-nothing.json` | `locks.json` locks a setting the part does not take | IR307 |
