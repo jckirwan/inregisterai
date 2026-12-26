@@ -117,6 +117,7 @@ export function libraryFiles(built: Definition, styles: string): OutputFile[] {
     floors: BASE_CONFIG.floors,
     optionalSettings: BASE_CONFIG.optionalSettings,
     scales: BASE_CONFIG.scales.scales,
+    settingKinds: BASE_CONFIG.kinds,
     renames: BASE_CONFIG.scales.renames ?? [],
   };
   const blocks = productBlocks(definition);
@@ -132,6 +133,7 @@ export function libraryFiles(built: Definition, styles: string): OutputFile[] {
     { path: 'library/library.json', content: json(RELEASE) },
     { path: 'library/brands/required.json', content: json(required) },
     { path: 'library/brands/optional.json', content: json(optional) },
+    { path: 'library/brands/kinds.json', content: json(definition.settingKinds) },
     { path: 'library/brands/floors.json', content: json(floors) },
     { path: 'library/brands/scales.json', content: json({ scales: definition.scales, renames: definition.renames }) },
     { path: 'library/brands/shared.css', content: `/* Settings every brand shares, from ${RELEASE.name} ${RELEASE.version}. A brand may not change these. */\n${shared.join('\n')}\n` },

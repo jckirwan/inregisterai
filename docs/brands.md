@@ -271,6 +271,8 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 
 ### Optional settings
 
+Every setting the product reads says what it takes, and a value of another kind is refused (IR536): a setting every brand sets says it in the base's `brands/kinds.json` ([the definition format](definition-format.md#the-settings-every-brand-sets)).
+
 `brands/optional.json` lists settings a brand may leave out. Each has a purpose, a default and a kind, and a brand that leaves one out takes the value written in `brands/shared.css`, or the default when the shared file has none, so every brand still ends up with the same list. A brand's own value wins. A value of another kind, or past a setting's least or most, is refused (IR536), and so is a setting with no kind (IR537), see [0129](decisions/0129-every-optional-brand-setting-says-its-kind.md). The shared value is copied into each brand, so `var(--color-text)` there is each brand's own text colour. A change to it reaches every brand that does not write the setting, and `null` goes back to the default. A setting that should leave the words as the page gives them (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) has the default `initial`: it is unset in every brand, so a brand section inside another does not take the outer brand's value, and the block that reads it carries its own fallback (`var(--body-leading, inherit)`).
 
 | Setting | Default | What it does |
@@ -627,7 +629,7 @@ To add a floor, add an entry to `floors.json`: the base's for one every definiti
 A block never types a colour, size or timing (the check refuses it: IR708, IR709, and a test holds the blocks' code to it). If a block needs one:
 
 1. Add the setting to `packages/web/src/styles.css`'s `@theme inline` block if a utility class should use it.
-2. Add it to every brand file, or to `optional.json` (the base's for a setting of the product, your own for one of yours) with a default so brands may leave it out.
+2. Add it to every brand file, or to `optional.json` (the base's for a setting of the product, your own for one of yours) with a default so brands may leave it out. A setting every brand must set says its kind in `brands/kinds.json` or through a scale.
 3. If text or an edge sits on a fill, add a floor.
 4. Run `bun run check` and `bun run a11y`.
 

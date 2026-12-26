@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, cpSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { libraryFiles } from '../../release/src/library.ts';
-import { heldKinds, loadDefinition, settingTakes, spanOf } from '../../definition/src/index.ts';
+import { libraryFiles, requiredSettings } from '../../release/src/library.ts';
+import { BASE_CONFIG, NEUTRAL_BRAND, heldKinds, loadDefinition, parseTokens, settingTakes, spanOf } from '../../definition/src/index.ts';
 import type { Definition, OptionalSetting } from '../../definition/src/index.ts';
 import { applyOverlay, check, unsafeBrandText } from '../src/index.ts';
 
@@ -187,6 +187,7 @@ describe('a site on a library from before kinds', () => {
       for (const file of libraryFiles(definition, '')) {
         const at = join(tmp, file.path);
         mkdirSync(dirname(at), { recursive: true });
+        if (/brands\/kinds\.json$/.test(file.path)) continue;
         const old = /brands\/(scales|optional)\.json$/.test(file.path);
         writeFileSync(at, old ? unkinded(String(file.content)) : file.content);
       }
@@ -200,5 +201,100 @@ describe('a site on a library from before kinds', () => {
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
+  });
+});
+
+describe('a setting every brand sets says its kind too', () => {
+  const styles = readFileSync(join(import.meta.dir, '..', '..', 'web', 'src', 'styles.css'), 'utf8');
+  /** Every setting the product reads: what its own brand and shared file set, and what its atoms, stylesheet and samples read. */
+  const read = [
+    ...new Set([
+      ...Object.keys(parseTokens(NEUTRAL_BRAND.css).tokens),
+      ...Object.keys(BASE_CONFIG.sharedTokens),
+      ...requiredSettings(definition, styles),
+      ...Object.values(definition.brands).flatMap(tokens => Object.keys(tokens)),
+      ...Object.keys(definition.sharedTokens),
+    ]),
+  ].filter(name => !name.startsWith('--palette-'));
+
+  // A setting added to the product with no kind fails here. Give it a scale, a default in optional.json, or a line in kinds.json.
+  test('every setting the product reads is held', () => {
+    const held = heldKinds(definition);
+    expect(read.filter(name => !held.has(name))).toEqual([]);
+  });
+
+  test.each(Object.keys(BASE_CONFIG.kinds))('%s refuses banana', name => {
+    const refusals = set({ [name]: 'banana' }).filter(problem => problem.where === `brands/a.css: ${name}`);
+    // A text size is told by the rule for the least size of text (IR512), which is said in place of IR536.
+    expect(refusals.map(problem => problem.code)).toEqual([expect.stringMatching(/^IR(536|512)$/)]);
+  });
+
+  test.each([
+    ['--card-shadow', 'none'],
+    ['--card-shadow', '0 1px 2px rgb(0 0 0 / 0.2)'],
+    ['--color-scheme', 'light dark'],
+    ['--color-line', 'color-mix(in srgb, var(--color-text) 20%, transparent)'],
+    ['--button-size', 'clamp(14px, 2vw, 18px)'],
+    ['--scroll-max', 'none'],
+    ['--heading-style', 'italic'],
+    ['--heading-weight', 'bold'],
+    ['--button-tracking', '0'],
+  ])('%s: %s is taken', (name, value) => {
+    expect(codes({ [name]: value })).not.toContain('IR536');
+  });
+
+  test.each([
+    ['--card-shadow', 'var(--color-text)'],
+    ['--rule-width', '900px'],
+    ['--dialog-backdrop-cover', '0.6'],
+    ['--color-line', 'var(--palette-nothing, 12px)'],
+  ])('%s: %s is refused', (name, value) => {
+    expect(codes({ [name]: value })).toContain('IR536');
+  });
+
+  test('the raw values are free, and held where a setting uses them', () => {
+    expect(codes({ '--palette-mist': 'banana' })).toContain('IR536');
+  });
+
+  const told = (on: Definition) => check(on).filter(problem => problem.code === 'IR537');
+
+  test('a kind that is not whole is refused', () => {
+    expect(told({ ...definition, settingKinds: { ...definition.settingKinds, '--rule-width': { kind: 'length' } } })).toMatchObject([{ where: 'brands/kinds.json: --rule-width' }]);
+  });
+
+  test('a kind a scale or an optional entry already says is refused', () => {
+    const twice = (name: string) => told({ ...definition, settingKinds: { ...definition.settingKinds, [name]: { kind: 'colour' } } }).map(problem => problem.where);
+    expect(twice('--space-2')).toEqual(['brands/kinds.json: --space-2']);
+    expect(twice('--tip-arrow-size')).toEqual(['brands/kinds.json: --tip-arrow-size']);
+  });
+});
+
+describe('a setting of a site\'s own, which the product never reads', () => {
+  const site = (kinds?: Record<string, unknown>): Definition => {
+    const tmp = mkdtempSync(join(tmpdir(), 'inregister-own-'));
+    for (const folder of ['definition', 'registered', 'recipes']) cpSync(join(definition.root, '..', folder), join(tmp, folder), { recursive: true });
+    const root = join(tmp, 'definition');
+    for (const id of definition.manifest.brands) {
+      const at = join(root, 'brands', `${id}.css`);
+      writeFileSync(at, `${readFileSync(at, 'utf8')}\n--site-mood: banana;\n`);
+    }
+    if (kinds !== undefined) writeFileSync(join(root, 'brands', 'kinds.json'), JSON.stringify(kinds));
+    const loaded = loadDefinition(root);
+    rmSync(tmp, { recursive: true, force: true });
+    return loaded;
+  };
+
+  test('stays free', () => {
+    expect(check(site()).filter(problem => problem.code === 'IR536' || problem.code === 'IR537')).toEqual([]);
+  });
+
+  test('is held once the site gives it a kind in its own brands/kinds.json', () => {
+    expect(check(site({ '--site-mood': { kind: 'colour' } })).map(problem => problem.code)).toContain('IR536');
+  });
+
+  test('a site cannot loosen a kind the product gives', () => {
+    const loaded = site({ '--rule-width': { kind: 'font' } });
+    expect(loaded.settingKinds?.['--rule-width']?.kind).toBe('length');
+    expect(loaded.loadProblems.join(' ')).toContain('--rule-width');
   });
 });

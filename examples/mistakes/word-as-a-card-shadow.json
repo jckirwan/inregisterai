@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool was asked for a softer card and wrote a word where brand A says the card's shadow, and another where it says the colour scheme.",
+  "brands": {
+    "a": { "--card-shadow": "soft", "--color-scheme": "warm" }
+  }
+}

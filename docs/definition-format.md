@@ -17,6 +17,7 @@ definition/
   brands/floors.json       limits of this definition's own, over the base's (optional)
   brands/optional.json     settings of this definition's own that a brand may leave out, each with a purpose and a default (optional)
   brands/scales.json       steps this definition adds to the base's scales (optional)
+  brands/kinds.json        the kind of a setting of this definition's own that every brand sets (optional)
   atoms/*.json             cards for the product's own atoms, the only coded kind (0053, 0066), which a release ships. Read from blocks/ for one more release
   compositions/*.json      cards for composites described as data
   pages/*.json             cards for pages, always described as data
@@ -81,6 +82,10 @@ Each scale in `brands/scales.json` says its `kind`, with the same words as an op
 ```
 
 A value is read with every `var()` followed. A shadow step takes a shadow itself (`0 2px 8px rgb(0 0 0 / 0.2)`, `inset` and more than one layer allowed, or `none`). A value of another kind is refused (IR536). A scale with no kind is refused (IR537), and so is an optional setting that says a kind its scale already says. A step added later, in a file or through the registry, takes what its scale takes. A change through the registry cannot change what a scale says ([0127](decisions/0127-every-kind-has-a-shape-the-door-checks.md)).
+
+### The settings every brand sets
+
+A setting every brand must set, that no scale's step reads, gets its kind from the base's `brands/kinds.json`, with the same words: `"--card-shadow": { "kind": "shadow" }`. A release ships the file. A setting of your own that the product never reads takes any safe text, unless your own `brands/kinds.json` gives it a kind. That file cannot change a kind the product gives (IR100) or repeat one a scale or `optional.json` says (IR537). `--palette-*` values are free, and are held where a setting uses them.
 
 ## A definition built on a release
 

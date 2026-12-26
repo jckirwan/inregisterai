@@ -12,149 +12,149 @@ There are 96. A brand that leaves one out, or sets one the others do not, is ref
 
 ### Colour
 
-| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
-|---|---|---|---|
-| `--color-surface` | `#FFFFFF` | `#FFE600` | `#10261E` |
-| `--color-text` | `#111A33` | `#000000` | `#F3EBDD` |
-| `--color-muted` | `#55607F` | `#1C1C1C` | `#B9B4A6` |
-| `--color-line` | `#C5CEE6` | `#000000` | `#635F3A` |
-| `--color-action` | `#2447F9` | `#C00066` | `#C9A45C` |
-| `--color-danger` | `#B3261E` | `#9E0031` | `#F2A08C` |
-| `--color-disabled` | `#888D96` | `#70747E` | `#747983` |
-| `--color-warning` | `#92540C` | `#7D480A` | `#F1A650` |
-| `--color-success` | `#176B33` | `#145C2C` | `#27B958` |
-| `--color-secondary` | `#3A4566` | `#2E2E2E` | `#DCD3C3` |
-| `--color-raised` | `#FFFFFF` | `#FFE600` | `#10261E` |
-| `--color-overlay` | `#FFFFFF` | `#FFE600` | `#10261E` |
-| `--color-action-hover` | `#1A35C4` | `#8F004C` | `#DDBD7E` |
-| `--color-accent` | `#0E7C66` | `#0047AB` | `#8FBFAE` |
-| `--color-line-strong` | `#111A33` | `#000000` | `#F3EBDD` |
+| Setting | Takes | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|---|
+| `--color-surface` | colour | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--color-text` | colour | `#111A33` | `#000000` | `#F3EBDD` |
+| `--color-muted` | colour | `#55607F` | `#1C1C1C` | `#B9B4A6` |
+| `--color-line` | colour | `#C5CEE6` | `#000000` | `#635F3A` |
+| `--color-action` | colour | `#2447F9` | `#C00066` | `#C9A45C` |
+| `--color-danger` | colour | `#B3261E` | `#9E0031` | `#F2A08C` |
+| `--color-disabled` | colour | `#888D96` | `#70747E` | `#747983` |
+| `--color-warning` | colour | `#92540C` | `#7D480A` | `#F1A650` |
+| `--color-success` | colour | `#176B33` | `#145C2C` | `#27B958` |
+| `--color-secondary` | colour | `#3A4566` | `#2E2E2E` | `#DCD3C3` |
+| `--color-raised` | colour | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--color-overlay` | colour | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--color-action-hover` | colour | `#1A35C4` | `#8F004C` | `#DDBD7E` |
+| `--color-accent` | colour | `#0E7C66` | `#0047AB` | `#8FBFAE` |
+| `--color-line-strong` | colour | `#111A33` | `#000000` | `#F3EBDD` |
 
 ### Colour scheme
 
-| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
-|---|---|---|---|
-| `--color-scheme` | `light` | `light` | `dark` |
+| Setting | Takes | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|---|
+| `--color-scheme` | keyword, `light` `dark` `light dark` `dark light` `normal` `only light` `only dark` | `light` | `light` | `dark` |
 
 ### Type
 
-| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
-|---|---|---|---|
-| `--font-heading` | `"Archivo", system-ui, sans-serif` | `"Big Shoulders Display", system-ui, sans-serif` | `"Source Serif 4", Georgia, serif` |
-| `--font-body` | `"Figtree", system-ui, sans-serif` | `"Nunito Sans", system-ui, sans-serif` | `"Source Serif 4", Georgia, serif` |
-| `--heading-weight` | `900` | `800` | `400` |
-| `--heading-style` | `normal` | `normal` | `italic` |
-| `--heading-case` | `none` | `uppercase` | `none` |
-| `--heading-tracking` | `-0.01em` | `0` | `0.01em` |
-| `--heading-size` | `27px` | `30px` | `28px` |
+| Setting | Takes | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|---|
+| `--font-heading` | font | `"Archivo", system-ui, sans-serif` | `"Big Shoulders Display", system-ui, sans-serif` | `"Source Serif 4", Georgia, serif` |
+| `--font-body` | font | `"Figtree", system-ui, sans-serif` | `"Nunito Sans", system-ui, sans-serif` | `"Source Serif 4", Georgia, serif` |
+| `--heading-weight` | weight, 1 to 1000, `normal` `bold` | `900` | `800` | `400` |
+| `--heading-style` | keyword, `normal` `italic` `oblique` | `normal` | `normal` | `italic` |
+| `--heading-case` | keyword, `none` `uppercase` `lowercase` `capitalize` | `none` | `uppercase` | `none` |
+| `--heading-tracking` | tracking, -0.1em to 0.5em | `-0.01em` | `0` | `0.01em` |
+| `--heading-size` | length, 0px to 400px | `27px` | `30px` | `28px` |
 
 ### Shape and spacing
 
-| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
-|---|---|---|---|
-| `--radius-control` | `4px` | `0px` | `0px` |
-| `--radius-card` | `4px` | `0px` | `0px` |
-| `--rule-width` | `1px` | `3px` | `1px` |
-| `--radius-avatar` | `9999px` | `0px` | `9999px` |
+| Setting | Takes | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|---|
+| `--radius-control` | length, 0px to 9999px | `4px` | `0px` | `0px` |
+| `--radius-card` | length, 0px to 9999px | `4px` | `0px` | `0px` |
+| `--rule-width` | length, 0px to 32px | `1px` | `3px` | `1px` |
+| `--radius-avatar` | length, 0px to 9999px | `9999px` | `0px` | `9999px` |
 
 ### Cards
 
-| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
-|---|---|---|---|
-| `--card-border-width` | `1px` | `4px` | `1px` |
-| `--card-top-width` | `4px` | `4px` | `1px` |
-| `--card-top-color` | `#2447F9` | `#000000` | `#635F3A` |
-| `--card-shadow` | `0 1px 2px rgb(17 26 51 / 0.05)` | `9px 9px 0 #000000` | `0 0 0 0 transparent` |
+| Setting | Takes | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|---|
+| `--card-border-width` | length, 0px to 32px | `1px` | `4px` | `1px` |
+| `--card-top-width` | length, 0px to 64px | `4px` | `4px` | `1px` |
+| `--card-top-color` | colour | `#2447F9` | `#000000` | `#635F3A` |
+| `--card-shadow` | shadow | `0 1px 2px rgb(17 26 51 / 0.05)` | `9px 9px 0 #000000` | `0 0 0 0 transparent` |
 
 ### Buttons
 
-| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
-|---|---|---|---|
-| `--button-surface` | `#2447F9` | `#E8007A` | `#10261E` |
-| `--button-text` | `#FFFFFF` | `#000000` | `#C9A45C` |
-| `--button-border-width` | `0px` | `3px` | `1px` |
-| `--button-border-color` | `#2447F9` | `#000000` | `#C9A45C` |
-| `--button-shadow` | `0 0 0 0 transparent` | `4px 4px 0 #000000` | `0 0 0 0 transparent` |
-| `--button-case` | `none` | `uppercase` | `uppercase` |
-| `--button-tracking` | `0` | `0.04em` | `0.18em` |
-| `--button-weight` | `600` | `800` | `400` |
-| `--button-size` | `15px` | `15px` | `12px` |
-| `--button-secondary-surface` | `#FFFFFF` | `#FFFFFF` | `#10261E` |
-| `--button-secondary-text` | `#111A33` | `#000000` | `#F3EBDD` |
-| `--button-secondary-border-color` | `#55607F` | `#000000` | `#B9B4A6` |
-| `--button-quiet-surface` | `#FFFFFF` | `#FFE600` | `#10261E` |
-| `--button-quiet-text` | `#2447F9` | `#000000` | `#C9A45C` |
-| `--button-quiet-border-color` | `#FFFFFF` | `#FFE600` | `#10261E` |
-| `--button-danger-surface` | `#B3261E` | `#9E0031` | `#F2A08C` |
-| `--button-danger-text` | `#FFFFFF` | `#FFFFFF` | `#10261E` |
-| `--button-danger-border-color` | `#B3261E` | `#000000` | `#F2A08C` |
+| Setting | Takes | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|---|
+| `--button-surface` | colour | `#2447F9` | `#E8007A` | `#10261E` |
+| `--button-text` | colour | `#FFFFFF` | `#000000` | `#C9A45C` |
+| `--button-border-width` | length, 0px to 32px | `0px` | `3px` | `1px` |
+| `--button-border-color` | colour | `#2447F9` | `#000000` | `#C9A45C` |
+| `--button-shadow` | shadow | `0 0 0 0 transparent` | `4px 4px 0 #000000` | `0 0 0 0 transparent` |
+| `--button-case` | keyword, `none` `uppercase` `lowercase` `capitalize` | `none` | `uppercase` | `uppercase` |
+| `--button-tracking` | tracking, -0.1em to 0.5em | `0` | `0.04em` | `0.18em` |
+| `--button-weight` | weight, 1 to 1000, `normal` `bold` | `600` | `800` | `400` |
+| `--button-size` | length, 8px to 96px | `15px` | `15px` | `12px` |
+| `--button-secondary-surface` | colour | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--button-secondary-text` | colour | `#111A33` | `#000000` | `#F3EBDD` |
+| `--button-secondary-border-color` | colour | `#55607F` | `#000000` | `#B9B4A6` |
+| `--button-quiet-surface` | colour | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-quiet-text` | colour | `#2447F9` | `#000000` | `#C9A45C` |
+| `--button-quiet-border-color` | colour | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-danger-surface` | colour | `#B3261E` | `#9E0031` | `#F2A08C` |
+| `--button-danger-text` | colour | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--button-danger-border-color` | colour | `#B3261E` | `#000000` | `#F2A08C` |
 
 ### Fields and ticks
 
-| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
-|---|---|---|---|
-| `--field-surface` | `#FFFFFF` | `#FFFFFF` | `#10261E` |
-| `--field-line` | `#7683A6` | `#000000` | `#8C887A` |
-| `--field-border-width` | `2px` | `3px` | `0 0 1px 0` |
-| `--tier-border-width` | `2px` | `3px` | `1px` |
-| `--pick-surface` | `#FFFFFF` | `#FFFFFF` | `#10261E` |
-| `--pick-line` | `#2447F9` | `#000000` | `#C9A45C` |
+| Setting | Takes | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|---|
+| `--field-surface` | colour | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--field-line` | colour | `#7683A6` | `#000000` | `#8C887A` |
+| `--field-border-width` | margin, 0px to 32px | `2px` | `3px` | `0 0 1px 0` |
+| `--tier-border-width` | length, 0px to 32px | `2px` | `3px` | `1px` |
+| `--pick-surface` | colour | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--pick-line` | colour | `#2447F9` | `#000000` | `#C9A45C` |
 
 ### Badges, marks, avatars and quotes
 
-| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
-|---|---|---|---|
-| `--badge-surface` | `#EEF1FD` | `#000000` | `#10261E` |
-| `--badge-text` | `#111A33` | `#FFE600` | `#C9A45C` |
-| `--badge-border-width` | `1px` | `0px` | `1px` |
-| `--badge-border-color` | `#C5CEE6` | `#000000` | `#635F3A` |
-| `--badge-style` | `normal` | `normal` | `italic` |
-| `--mark-surface` | `#FFE9A8` | `#000000` | `#C9A45C` |
-| `--mark-text` | `#111A33` | `#FFE600` | `#10261E` |
-| `--avatar-surface` | `#2447F9` | `#000000` | `#635F3A` |
-| `--avatar-text` | `#FFFFFF` | `#FFE600` | `#F3EBDD` |
-| `--quote-style` | `normal` | `normal` | `italic` |
+| Setting | Takes | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|---|
+| `--badge-surface` | colour | `#EEF1FD` | `#000000` | `#10261E` |
+| `--badge-text` | colour | `#111A33` | `#FFE600` | `#C9A45C` |
+| `--badge-border-width` | length, 0px to 32px | `1px` | `0px` | `1px` |
+| `--badge-border-color` | colour | `#C5CEE6` | `#000000` | `#635F3A` |
+| `--badge-style` | keyword, `normal` `italic` `oblique` | `normal` | `normal` | `italic` |
+| `--mark-surface` | colour | `#FFE9A8` | `#000000` | `#C9A45C` |
+| `--mark-text` | colour | `#111A33` | `#FFE600` | `#10261E` |
+| `--avatar-surface` | colour | `#2447F9` | `#000000` | `#635F3A` |
+| `--avatar-text` | colour | `#FFFFFF` | `#FFE600` | `#F3EBDD` |
+| `--quote-style` | keyword, `normal` `italic` `oblique` | `normal` | `normal` | `italic` |
 
 ### Overlays: dialog, tooltip, panels
 
-| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
-|---|---|---|---|
-| `--dialog-backdrop` | `#111A33` | `#000000` | `#050D0A` |
-| `--dialog-backdrop-cover` | `60%` | `70%` | `75%` |
-| `--tip-surface` | `#111A33` | `#000000` | `#F3EBDD` |
-| `--tip-text` | `#FFFFFF` | `#FFE600` | `#10261E` |
-| `--overlay-shadow` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `6px 6px 0 #000000` | `0 16px 40px -12px rgb(0 0 0 / 0.6)` |
-| `--highlight-surface` | `#EEF1FD` | `#FFFFFF` | `#1C3A2E` |
+| Setting | Takes | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|---|
+| `--dialog-backdrop` | colour | `#111A33` | `#000000` | `#050D0A` |
+| `--dialog-backdrop-cover` | share, 0% to 100% | `60%` | `70%` | `75%` |
+| `--tip-surface` | colour | `#111A33` | `#000000` | `#F3EBDD` |
+| `--tip-text` | colour | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--overlay-shadow` | shadow | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `6px 6px 0 #000000` | `0 16px 40px -12px rgb(0 0 0 / 0.6)` |
+| `--highlight-surface` | colour | `#EEF1FD` | `#FFFFFF` | `#1C3A2E` |
 
 ### Other
 
-| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
-|---|---|---|---|
-| `--data-1` | `#275DA7` | `#224F8F` | `#8CB1E4` |
-| `--data-1-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
-| `--data-2` | `#196B3B` | `#165C33` | `#2FC76E` |
-| `--data-2-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
-| `--data-3` | `#B47B2A` | `#A57127` | `#A87327` |
-| `--data-3-text` | `#000000` | `#000000` | `#000000` |
-| `--data-4` | `#AB285F` | `#932352` | `#E797B8` |
-| `--data-4-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
-| `--data-5` | `#7F30CD` | `#6D29B1` | `#C49FE9` |
-| `--data-5-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
-| `--data-6` | `#239595` | `#208989` | `#218B8B` |
-| `--data-6-text` | `#000000` | `#000000` | `#000000` |
-| `--data-7` | `#655F18` | `#575114` | `#BDB12C` |
-| `--data-7-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
-| `--data-8` | `#B02929` | `#982424` | `#E79A9A` |
-| `--data-8-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
-| `--ring-thin` | `0 0 0 2px #2447F9` | `0 0 0 2px #000000` | `0 0 0 2px #C9A45C` |
-| `--ring-thick` | `0 0 0 4px #2447F9` | `0 0 0 4px #000000` | `0 0 0 4px #C9A45C` |
-| `--glow-soft` | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(192 0 102 / 0.35)` | `0 0 16px 2px rgb(201 164 92 / 0.3)` |
-| `--glow-strong` | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(192 0 102 / 0.5)` | `0 0 32px 8px rgb(201 164 92 / 0.45)` |
-| `--shadow-none` | `0 0 0 0 transparent` | `0 0 0 0 transparent` | `0 0 0 0 transparent` |
-| `--shadow-low` | `0 1px 2px rgb(17 26 51 / 0.05)` | `4px 4px 0 #000000` | `0 1px 0 rgb(0 0 0 / 0.4)` |
-| `--shadow-raised` | `0 2px 8px -2px rgb(17 26 51 / 0.14)` | `6px 6px 0 #000000` | `0 8px 20px -10px rgb(0 0 0 / 0.5)` |
-| `--shadow-floating` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `9px 9px 0 #000000` | `0 16px 40px -12px rgb(0 0 0 / 0.6)` |
-| `--shadow-top` | `0 2px 4px rgb(17 26 51 / 0.08), 0 24px 48px -12px rgb(17 26 51 / 0.28)` | `12px 12px 0 #000000` | `0 28px 64px -16px rgb(0 0 0 / 0.75)` |
+| Setting | Takes | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|---|
+| `--data-1` | colour | `#275DA7` | `#224F8F` | `#8CB1E4` |
+| `--data-1-text` | colour | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-2` | colour | `#196B3B` | `#165C33` | `#2FC76E` |
+| `--data-2-text` | colour | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-3` | colour | `#B47B2A` | `#A57127` | `#A87327` |
+| `--data-3-text` | colour | `#000000` | `#000000` | `#000000` |
+| `--data-4` | colour | `#AB285F` | `#932352` | `#E797B8` |
+| `--data-4-text` | colour | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-5` | colour | `#7F30CD` | `#6D29B1` | `#C49FE9` |
+| `--data-5-text` | colour | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-6` | colour | `#239595` | `#208989` | `#218B8B` |
+| `--data-6-text` | colour | `#000000` | `#000000` | `#000000` |
+| `--data-7` | colour | `#655F18` | `#575114` | `#BDB12C` |
+| `--data-7-text` | colour | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-8` | colour | `#B02929` | `#982424` | `#E79A9A` |
+| `--data-8-text` | colour | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--ring-thin` | shadow | `0 0 0 2px #2447F9` | `0 0 0 2px #000000` | `0 0 0 2px #C9A45C` |
+| `--ring-thick` | shadow | `0 0 0 4px #2447F9` | `0 0 0 4px #000000` | `0 0 0 4px #C9A45C` |
+| `--glow-soft` | shadow | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(192 0 102 / 0.35)` | `0 0 16px 2px rgb(201 164 92 / 0.3)` |
+| `--glow-strong` | shadow | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(192 0 102 / 0.5)` | `0 0 32px 8px rgb(201 164 92 / 0.45)` |
+| `--shadow-none` | shadow | `0 0 0 0 transparent` | `0 0 0 0 transparent` | `0 0 0 0 transparent` |
+| `--shadow-low` | shadow | `0 1px 2px rgb(17 26 51 / 0.05)` | `4px 4px 0 #000000` | `0 1px 0 rgb(0 0 0 / 0.4)` |
+| `--shadow-raised` | shadow | `0 2px 8px -2px rgb(17 26 51 / 0.14)` | `6px 6px 0 #000000` | `0 8px 20px -10px rgb(0 0 0 / 0.5)` |
+| `--shadow-floating` | shadow | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `9px 9px 0 #000000` | `0 16px 40px -12px rgb(0 0 0 / 0.6)` |
+| `--shadow-top` | shadow | `0 2px 4px rgb(17 26 51 / 0.08), 0 24px 48px -12px rgb(17 26 51 / 0.28)` | `12px 12px 0 #000000` | `0 28px 64px -16px rgb(0 0 0 / 0.75)` |
 
 ## Scales
 

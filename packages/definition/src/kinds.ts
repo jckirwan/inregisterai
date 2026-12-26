@@ -302,7 +302,7 @@ export function stepReads(scale: Scale, step: string | number): string[] {
 
 /**
  * Every setting that is held, and each rule it is held to: the kind of each scale whose steps read it, or else what its
- * optional entry says. A value must fit every rule.
+ * optional entry says, or else what `kinds.json` says. A value must fit every rule.
  */
 export function heldKinds(definition: Definition): Map<string, KindRule[]> {
   const held = new Map<string, KindRule[]>();
@@ -318,16 +318,22 @@ export function heldKinds(definition: Definition): Map<string, KindRule[]> {
   for (const [name, setting] of Object.entries(definition.optionalSettings)) {
     if (!held.has(name) && kindFault(setting, definition) === undefined) held.set(name, [setting]);
   }
+  for (const [name, rule] of Object.entries(definition.settingKinds ?? {})) {
+    if (!held.has(name) && kindFault(rule, definition, true) === undefined) held.set(name, [rule]);
+  }
   return held;
 }
 
-/** What is wrong with a description of a kind, or undefined when it is whole. A scale's shadow steps name no other scale. */
-export function kindFault(setting: KindRule, definition: Definition, ofScale = false): string | undefined {
+/**
+ * What is wrong with a description of a kind, or undefined when it is whole. An optional shadow names a step of the shadow
+ * scale. A scale's steps and a setting of `kinds.json` (`typed`) may be a shadow itself.
+ */
+export function kindFault(setting: KindRule, definition: Definition, typed = false): string | undefined {
   const { kind, scale, least, most, values } = setting;
   if (kind === undefined) return 'says no kind';
   if (!Object.hasOwn(BOUNDED, kind)) return `says the kind "${String(kind)}", which is not one`;
   if (scale !== undefined && !Object.hasOwn(definition.scales, scale)) return `names the scale "${scale}", which is not one`;
-  if (kind === 'shadow' && scale === undefined && !ofScale) return 'is a shadow and names no scale';
+  if (kind === 'shadow' && scale === undefined && !typed) return 'is a shadow and names no scale';
   if (kind === 'keyword' && (values === undefined || values.length === 0)) return 'is a keyword and lists no values';
   if (!BOUNDED[kind] || scale !== undefined) return undefined;
   if (least === undefined || most === undefined) return `is a ${kind} and says no least and most, and no scale`;

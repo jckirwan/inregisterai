@@ -5,13 +5,14 @@
  */
 /// <reference path="./css-text.d.ts" />
 import floors from '../base/brands/floors.json';
+import kinds from '../base/brands/kinds.json';
 import neutral from '../base/brands/neutral.css' with { type: 'text' };
 import optional from '../base/brands/optional.json';
 import scales from '../base/brands/scales.json';
 import shared from '../base/brands/shared.css' with { type: 'text' };
 import { parseTokens } from './brand.ts';
 import { mergeScales } from './scales.ts';
-import type { Floor, OptionalSetting, ScaleFile, Tokens } from './types.ts';
+import type { Floor, KindRule, OptionalSetting, ScaleFile, Tokens } from './types.ts';
 
 export interface BaseConfig {
   /** The settings every brand shares, from `shared.css`. */
@@ -19,6 +20,8 @@ export interface BaseConfig {
   readonly floors: readonly Floor[];
   readonly optionalSettings: Readonly<Record<string, OptionalSetting>>;
   readonly scales: ScaleFile;
+  /** The kind of each setting every brand sets that no scale reads, from `kinds.json` (0129). */
+  readonly kinds: Readonly<Record<string, KindRule>>;
 }
 
 export const BASE_CONFIG: BaseConfig = {
@@ -26,6 +29,7 @@ export const BASE_CONFIG: BaseConfig = {
   floors: floors as unknown as readonly Floor[],
   optionalSettings: optional as unknown as Record<string, OptionalSetting>,
   scales: scales as unknown as ScaleFile,
+  kinds: kinds as unknown as Record<string, KindRule>,
 };
 
 /** The one brand the product ships: the reader's own fonts, plain greys, no files. A new project starts from it. */

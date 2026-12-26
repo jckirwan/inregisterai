@@ -12,7 +12,7 @@ import { addedSteps, mergeScales, resolveScales } from './scales.ts';
 import { ATOMS_FOLDER, OLD_ATOMS_FOLDER, OLD_LEVELS, PAGE_FRAMES, PROVIDER_FIELDS } from './types.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ProviderCard, ScaleFile, StateSlice, Tokens, VariantCard, Words } from './types.ts';
+import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, KindRule, OptionalSetting, Owner, OwnerFile, PageCard, ProviderCard, ScaleFile, StateSlice, Tokens, VariantCard, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -107,6 +107,14 @@ export function loadDefinition(root: string): Definition {
   const scaleFile = libraryRoot === undefined ? scalesOnBase(BASE_CONFIG.scales, ownScales, loadProblems) : mergeScales(libraryScales, ownScales, loadProblems);
   // With a library, the steps the definition's own file adds are the site's. With none, the definition is the product's own.
   const siteSteps = libraryRoot === undefined ? {} : addedSteps(libraryScales, ownScales);
+  // The kinds of the settings every brand sets (0129). A library from before them gives none. A site may give its own
+  // settings a kind, and never a second one to a setting the product already describes.
+  const baseKinds = libraryRoot === undefined ? BASE_CONFIG.kinds : fromLibrary<Record<string, KindRule>>(join('brands', 'kinds.json'), {});
+  const ownKinds = optionalJson<Record<string, KindRule>>(join(root, 'brands', 'kinds.json'), {});
+  for (const [name, rule] of Object.entries(ownKinds)) {
+    if (Object.hasOwn(baseKinds, name) && JSON.stringify(baseKinds[name]) !== JSON.stringify(rule)) loadProblems.push(`brands/kinds.json gives "${name}" a kind, and the product already gives it one. Take "${name}" out of the file.`);
+  }
+  const settingKinds = { ...ownKinds, ...baseKinds };
   const brands: Record<string, Tokens> = {};
   const filled: Record<string, readonly string[]> = {};
   // A brand that leaves an optional setting out is given the shared value or the default, so every brand ends up with the same list.
@@ -382,6 +390,7 @@ export function loadDefinition(root: string): Definition {
     siteSteps,
     renames: scaleFile.renames ?? [],
     requiredSettings,
+    settingKinds,
     locked,
     ...(libraryRoot === undefined ? {} : { lockedAssets: [...lockedAssets].sort() }),
     iconSets,

@@ -308,10 +308,10 @@ function brandSettingsPage(definition: Definition): OutputFile {
   for (const [title] of GROUPS) {
     const inGroup = required.filter(name => groupOf(name) === title);
     if (inGroup.length === 0) continue;
-    lines.push(`### ${title}`, '', ...table(['Setting', ...heads], inGroup.map(name => [code(name), ...ids.map(id => valueIn(id, name))])), '');
+    lines.push(`### ${title}`, '', ...table(['Setting', 'Takes', ...heads], inGroup.map(name => [code(name), takes(held.get(name)?.[0]), ...ids.map(id => valueIn(id, name))])), '');
   }
   const other = required.filter(name => groupOf(name) === 'Other');
-  if (other.length > 0) lines.push('### Other', '', ...table(['Setting', ...heads], other.map(name => [code(name), ...ids.map(id => valueIn(id, name))])), '');
+  if (other.length > 0) lines.push('### Other', '', ...table(['Setting', 'Takes', ...heads], other.map(name => [code(name), takes(held.get(name)?.[0]), ...ids.map(id => valueIn(id, name))])), '');
 
   lines.push(
     '## Scales',
