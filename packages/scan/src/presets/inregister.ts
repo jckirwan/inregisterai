@@ -3,6 +3,10 @@
  * so InRegisterAi apps are scanned exactly as before the scanner learned config and presets.
  * This is the only place, with the command line, that knows about InRegisterAi.
  */
+// The base config is data the scanner reads, inlined when it is built. No code of the rest comes with it.
+import baseOptional from '../../../definition/base/brands/optional.json';
+import baseScales from '../../../definition/base/brands/scales.json';
+import baseShared from '../../../definition/base/brands/shared.css' with { type: 'text' };
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { EMPTY_CONFIG, registerPreset } from '../config.ts';
@@ -167,16 +171,25 @@ function cardFolders(definition: string, cwd: string): string[] | null {
   return folders;
 }
 
-/** The names a brand sets or may set: every custom property in its brand files, and every optional one with a default. */
+/** A definition built on no release stands on the product's base config (0132), so what the base declares is read with its own. */
+function onBase(definition: string, cwd: string): boolean {
+  const file = resolve(cwd, definition, 'inregister.json');
+  const manifest = existsSync(file) ? readJson(file) : undefined;
+  return isRecord(manifest) && typeof manifest['library'] !== 'string';
+}
+
+const cssNames = (css: string): string[] => [...css.replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1] ?? '');
+
+/** The names a brand sets or may set: every custom property in its brand files and the base's, and every optional one with a default. */
 export function readBrandSettings(definition: string | null, cwd: string): string[] {
   if (definition === null) return [];
   const brands = resolve(cwd, definition, 'brands');
   if (!existsSync(brands)) return [];
-  const names = new Set<string>();
+  const names = new Set<string>(onBase(definition, cwd) ? [...cssNames(baseShared), ...Object.keys(baseOptional).filter(key => key.startsWith('--'))] : []);
   for (const name of readdirSync(brands).sort()) {
     const file = join(brands, name);
     if (name.endsWith('.css')) {
-      for (const match of readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/(--[\w-]+)\s*:/g)) names.add(match[1] ?? '');
+      for (const found of cssNames(readFileSync(file, 'utf8'))) names.add(found);
     } else if (name === 'optional.json') {
       const optional = readJson(file);
       if (isRecord(optional)) for (const key of Object.keys(optional)) if (key.startsWith('--')) names.add(key);
@@ -201,11 +214,13 @@ export function readPieces(definition: string | null, cwd: string): Record<strin
   if (definition === null || folders === null) return {};
   const scales: Record<string, readonly string[]> = {};
   const scalesFile = resolve(cwd, definition, 'brands', 'scales.json');
-  if (existsSync(scalesFile)) {
-    const read = readJson(scalesFile);
+  for (const read of [...(onBase(definition, cwd) ? [baseScales as unknown] : []), ...(existsSync(scalesFile) ? [readJson(scalesFile)] : [])]) {
     const all = isRecord(read) && isRecord(read['scales']) ? read['scales'] : {};
     for (const [name, scale] of Object.entries(all)) {
-      if (isRecord(scale) && Array.isArray(scale['steps'])) scales[name] = (scale['steps'] as readonly unknown[]).map(step => String(step));
+      if (!isRecord(scale) || !Array.isArray(scale['steps'])) continue;
+      const steps = (scale['steps'] as readonly unknown[]).map(step => String(step));
+      // A scale held whole (with `reads`) is the list; any other entry adds its steps to the base's.
+      scales[name] = typeof scale['reads'] === 'string' ? steps : [...new Set([...(scales[name] ?? []), ...steps])];
     }
   }
   const pieces: Record<string, Record<string, readonly string[]>> = {};
@@ -428,20 +443,20 @@ export function readDefaults(definition: string | null, cwd: string): string[] {
   if (definition === null) return [];
   const brands = resolve(cwd, definition, 'brands');
   const optionalFile = join(brands, 'optional.json');
-  if (!existsSync(optionalFile)) return [];
-  const optional = readJson(optionalFile);
-  if (!isRecord(optional)) return [];
+  const base = onBase(definition, cwd);
+  const own = existsSync(optionalFile) ? readJson(optionalFile) : undefined;
+  const optional = { ...(base ? (baseOptional as Record<string, unknown>) : {}), ...(isRecord(own) ? own : {}) };
+  if (Object.keys(optional).length === 0) return [];
   let brand: string | undefined;
   const manifestFile = resolve(cwd, definition, 'inregister.json');
   if (existsSync(manifestFile)) {
     const manifest = readJson(manifestFile);
     if (isRecord(manifest) && typeof manifest['defaultBrand'] === 'string') brand = manifest['defaultBrand'];
   }
-  brand ??= readdirSync(brands).filter(file => file.endsWith('.css') && file !== 'shared.css').sort()[0]?.slice(0, -'.css'.length);
+  brand ??= existsSync(brands) ? readdirSync(brands).filter(file => file.endsWith('.css') && file !== 'shared.css').sort()[0]?.slice(0, -'.css'.length) : undefined;
   // The brand's own file, and the settings every brand shares.
   const files = [...(brand === undefined ? [] : [`${brand}.css`]), 'shared.css'].map(file => join(brands, file)).filter(file => existsSync(file));
-  const css = files.map(file => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ')).join('\n');
-  const set = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1]));
+  const set = new Set([...(base ? [baseShared] : []), ...files.map(file => readFileSync(file, 'utf8'))].flatMap(cssNames));
   return Object.keys(optional).filter(name => !set.has(name));
 }
 

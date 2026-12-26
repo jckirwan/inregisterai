@@ -327,7 +327,7 @@ function brandSettingsPage(definition: Definition): OutputFile {
     '',
     '## Shared settings',
     '',
-    'The same in every brand. They live in `brands/shared.css`.',
+    'The same in every brand. They live in the base, `packages/definition/base/brands/shared.css`.',
     '',
     ...table(['Setting', 'Value'], sharedNames.map(name => [code(name), code(definition.sharedTokens[name] ?? '')])),
     '',

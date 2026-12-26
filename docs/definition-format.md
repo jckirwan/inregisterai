@@ -12,10 +12,11 @@ definition/
   left-out.json            things kept off the shared list on purpose (optional)
   app-words.json           word keys the app's own code reads, so the check counts them as used (optional)
   locks.json               settings the application owner locked on compositions, each with a reason (optional; only the maintainer changes it through the door; see The owner locks a setting)
-  brands/shared.css        settings every brand shares, such as spacing and the font for code
   brands/<id>.css          one brand's settings
-  brands/floors.json       limits no brand may break
-  brands/optional.json     settings a brand may leave out, each with a purpose and a default (optional)
+  brands/shared.css        settings every brand shares, over the base's (optional)
+  brands/floors.json       limits of this definition's own, over the base's (optional)
+  brands/optional.json     settings of this definition's own that a brand may leave out, each with a purpose and a default (optional)
+  brands/scales.json       steps this definition adds to the base's scales (optional)
   atoms/*.json             cards for the product's own atoms, the only coded kind (0053, 0066), which a release ships. Read from blocks/ for one more release
   compositions/*.json      cards for composites described as data
   pages/*.json             cards for pages, always described as data
@@ -44,6 +45,8 @@ A brand file holds only settings, one per line, with no selectors:
 - Names starting `--palette-` are a brand's raw values. Each brand may have its own.
 - Every other name is something a block asks for. Every brand must set exactly the same list.
 - A setting may point at another with `var(--name)`. It may only point at a setting in the same brand or in `shared.css`.
+- **Under every definition is the base** ([0132](decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md)): the shared settings, the floors, the optional settings and the scales. A definition built on a release reads the release's copy, in `library/brands/`. A definition built on no library reads the product's own, in `packages/definition/base/brands/`. The definition's own files only add to it: a shared value or an optional setting of the same name is the definition's own, and floors and scale steps are added. A scale the definition writes whole, with `reads`, stands in place of the base's, which keeps a folder written before the base moved loading as it did.
+- **The product ships one brand, `neutral`**: the reader's own fonts, plain greys, no files. A release carries it at `library/brands/neutral.css`.
 - `floors.json` lists pairs that must stay readable: `{ "text": "--button-text", "on": "--button-surface", "min": 4.5, "why": "..." }`.
 
 ### Optional settings

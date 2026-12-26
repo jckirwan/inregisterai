@@ -1,4 +1,6 @@
 export * from './types.ts';
+export { BASE_CONFIG, NEUTRAL_BRAND } from './base.ts';
+export type { BaseConfig } from './base.ts';
 export { BASE_ICON_SET, loadDefinition, variantKey, variantKeys, withVariantSettings, wordArea } from './load.ts';
 export { BLOCK_ICONS, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, settingsWith, splitIconName } from './icons.ts';
 export { iconsMeant } from './icon-meanings.ts';

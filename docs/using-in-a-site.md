@@ -91,7 +91,7 @@ A site has its own definition folder. Its `inregister.json` names the release's 
 }
 ```
 
-With a library, the definition needs no `atoms/` folder and no `brands/shared.css`. It needs at least one brand file that sets every setting in `library/brands/required.json`, a `words/<language>.json` for each language, and pages. Copy a sample brand to start (`definition/brands/a.css`). The check says which settings a brand is missing (IR508).
+With a library, the definition needs no `atoms/` folder and no `brands/shared.css`: the base comes with the library. It needs at least one brand file that sets every setting in `library/brands/required.json`, a `words/<language>.json` for each language, and pages. Start from the neutral brand the release carries, `library/brands/neutral.css`, which sets them all with the reader's own fonts and plain greys, or copy a sample brand (`definition/brands/a.css`). The check says which settings a brand is missing (IR508).
 
 Then run the tool:
 

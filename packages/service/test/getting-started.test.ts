@@ -46,6 +46,23 @@ async function run(cmd: string[]): Promise<{ out: string; code: number }> {
   return { out: out + err, code };
 }
 
+test('the empty definition on the base passes the check, as written', async () => {
+  const made = step('mkdir -p my-definition');
+  // The release is built into dist/release, which a test must not write over: it is built into a folder of its own.
+  const scratch = mkdtempSync(join(tmpdir(), 'inregister-empty-'));
+  try {
+    const script = made.command.replace('bun run release\n', `'${process.execPath}' packages/release/src/cli.ts '${join(scratch, 'dist', 'release')}' >/dev/null\n`);
+    const commands = script.replace('packages/release/src/cli.ts', join(ROOT, 'packages', 'release', 'src', 'cli.ts'));
+    const proc = Bun.spawn(['sh', '-ec', commands], { cwd: scratch, stdout: 'pipe', stderr: 'pipe' });
+    const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+    expect([code, err]).toEqual([0, '']);
+    expectShown(out, made.shown, 'Start an empty definition');
+    expect(readdirSync(join(scratch, 'my-definition', 'brands'))).toEqual(['neutral.css']);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
 /** `bun run find modal` as shown in the doc, run for real. The first lines are the runner's echo. */
 async function bunRun(command: string): Promise<{ out: string; code: number }> {
   const result = await run(inTemp(command.split(/\s+/)));
