@@ -23,11 +23,11 @@ Read first: decision records [0007](../../docs/decisions/0007-brand-is-a-setting
 
 | Concern | Where | Notes |
 |---|---|---|
-| The base config | `packages/definition/base/brands/`: `shared.css`, `floors.json`, `optional.json`, `scales.json` | The product's own, under every definition. A definition's own files only add to it: never copy one into a sample or a site |
+| The base config | `packages/definition/base/brands/`: `shared.css`, `floors.json`, `optional.json`, `scales.json`, `kinds.json` | The product's own, under every definition. A definition's own files only add to it: never copy one into a sample or a site |
 | The neutral brand | `packages/definition/base/brands/neutral.css` | What a new project starts from |
 | Sample brands | `definition/brands/a.css`, `b.css`, `c.css`, `shared.css` | One CSS file of custom properties per brand. `shared.css` holds only what the sample adds |
 | Readability floors | `floors.json` in the base | Pairs of settings that must stay readable together |
-| Kinds | `scales.json` and `optional.json` in the base, `packages/definition/src/kinds.ts` | What each scale's steps and each optional setting take. `heldKinds` answers it for any setting |
+| Kinds | `scales.json`, `optional.json` and `kinds.json` in the base, `packages/definition/src/kinds.ts` | What each scale's steps and each other setting take. `heldKinds` answers it for any setting |
 | Brand rules | `packages/check/src/brands.ts` | Missing settings, floors, unknown names |
 | Web output | `packages/generate/src/web.ts` | The stylesheet with every brand |
 | Phone output | `packages/generate/src/phones.ts` | Swift, MAUI and Laravel settings |
