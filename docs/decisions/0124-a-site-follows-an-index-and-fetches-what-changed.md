@@ -139,7 +139,7 @@ Pages follow live too, and the check reads a page against the contract that came
 |---|---|
 | As the visitor's, a slice the build holds as public | Writes nothing more into it. An action that sets it is not done |
 | As the visitor's, a call the build makes as public | Does not make it, and drops the answer it had. An action that makes it is not done |
-| An action that writes public state in another way, or no longer | Does not do the action |
+| An action that no longer writes one of its inputs to public state, where the build still does | Does not do the action. The door has judged every input the registry's action does write there, and a fixed value is no one's |
 
 One line on the console says each. A site with no sign-in is left alone. A React app that reads pages with `usePageData` is covered only where it hands the app state to `setContract`, as `followDefinition` does with `onApp`.
 

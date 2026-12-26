@@ -18,7 +18,7 @@ import { createActivation } from './activation.ts';
 import { overlayStack } from './overlays.ts';
 import type { OverlayStack } from './overlays.ts';
 import type { ActivationOptions, Answer, Gate, Reason, Report } from './activation.ts';
-import { applySets, createStore, stateAt, withStateAt } from './store.ts';
+import { applySets, createStore, stateAt, withStateAt, withoutStateAt } from './store.ts';
 import { constraintsOf, takeContract } from './set-contract.ts';
 import { stableText } from './cache.ts';
 import type { WebContract } from '../definition.ts';
@@ -286,13 +286,15 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const shutPaths = new Set<string>();
   const shutCalls = new Set<string>();
   const shutActions = new Set<string>();
-  /** A shut place keeps what it holds. A slice still joins with what it kept while it was public, and still leaves. */
+  /** A shut place keeps what it holds, nothing too. A slice still joins with what it kept while it was public, and still leaves. */
   const unwritten = (before: ContractState, next: ContractState): ContractState => {
     let kept = next;
     for (const path of shutPaths) {
       const was = stateAt(before, path);
       const is = stateAt(kept, path);
-      if (was !== undefined && is !== undefined && was !== is) kept = withStateAt(kept, path, was);
+      if (is === undefined || was === is) continue;
+      if (was !== undefined) kept = withStateAt(kept, path, was);
+      else if (Object.keys(slices).some(name => path.startsWith(`${name}.`) && stateAt(before, name) !== undefined)) kept = withoutStateAt(kept, path);
     }
     return kept;
   };
@@ -376,7 +378,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   /** What has been said about owners kept as built, so each is said once. */
   const spoken = new Set<string>();
   /** The contracts already read by `heed`, so a redraw costs nothing. */
-  const heeded = new WeakSet<object>();
+  let heeded = new WeakSet<object>();
 
   /** An action that was asked for and not done is always said on the console: it never stops in silence. */
   function say(outcome: ActionOutcome, byConstraint: boolean): void {
@@ -475,7 +477,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       return added;
     };
     newly(shutPaths, found.paths, name => `The registry has "${name}" as the visitor's, and this build holds it as public, so nothing more is written to it until a build.`);
-    newly(shutActions, found.actions, name => `The action "${name}" writes public state in this build and not in the registry's way, so it is not done until a build.`);
+    newly(shutActions, found.actions, name => `The action "${name}" writes to public state in this build what the registry's does not, so it is not done until a build.`);
     const unmade = newly(shutCalls, found.calls, name => `The registry has the call "${name}" as the visitor's, and this build makes it as public, so it is not made until a build.`);
     // An answer already held was held as public. It goes, and whoever listens is told why there is no other.
     if (unmade.length > 0) {
@@ -739,7 +741,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       }
       activation.update(taken.plan, Object.fromEntries(before), added, [...taken.refused.keys()]);
       if (saltChanged) cache.rewatch();
-      // What was not taken may still say what is a visitor's.
+      // What was not taken may still say what is a visitor's. This layer holds other things now, so each contract is read anew.
+      heeded = new WeakSet();
       heed(contract);
     },
     heed,

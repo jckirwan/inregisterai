@@ -60,6 +60,14 @@ export function withStateAt(state: ContractState, path: string, value: unknown):
   return asRecord(withValueAt(state, path.split('.'), value));
 }
 
+/** Shared state with nothing at a dotted path. What is around it stays. */
+export function withoutStateAt(state: ContractState, path: string): ContractState {
+  const at = path.lastIndexOf('.');
+  const [around, key] = at < 0 ? ['', path] : [path.slice(0, at), path.slice(at + 1)];
+  const { [key]: _gone, ...rest } = asRecord(around === '' ? state : stateAt(state, around));
+  return around === '' ? rest : withStateAt(state, around, rest);
+}
+
 /** What an action's `sets` can bind to: what the action was given, and what its call gave back. */
 export interface SetSources {
   readonly args: Readonly<Record<string, unknown>>;

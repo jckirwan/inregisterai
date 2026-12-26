@@ -88,4 +88,66 @@ describe('newer app state taken with no page', () => {
     expect((await save(layer, 'words')).status).toBe('done');
     layer.close();
   });
+
+  test('an action is shut only for an input the registry no longer writes to public state', async () => {
+    const saves = (sets: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ purpose: 'x', sets, ...more });
+    const name = { $bind: 'args.name' };
+    const builtSets = { 'note.name': name, 'note.open': true };
+    const of = (action: unknown, marked = {}) => ({ state: { note: { purpose: 'x', shape, initial: { name: '' } }, other: { purpose: 'x', shape, initial: { name: '' }, ...marked } }, actions: { 'note.save': action }, calls: {} }) as never;
+    const status = async (offered: unknown, marked = {}) => {
+      const layer = createContractLayer({ ...(of(saves(builtSets)) as { state: never; actions: never }), plan: { ...(plan as object), owners: { note: { provides: ['note', 'other', 'note.save'], slices: ['note', 'other'], hasCode: false, wait: 500 } }, names: { note: 'note', other: 'note', 'note.save': 'note' } } as never, apis: { me: { purpose: 'x', base: 'x', session: { source: 'visitor-session' } } } as never, client: { session: async () => ({ signedIn: true, subject: 'a' }) } as never });
+      layer.heed(of(offered, marked));
+      const outcome = await save(layer, 'typed');
+      layer.close();
+      return outcome.status;
+    };
+    // Another fixed value, another field, or one input more: the door has judged "name" as public already.
+    expect(await status(saves({ 'note.name': name, 'note.open': false }))).toBe('done');
+    expect(await status(saves({ 'other.name': name }))).toBe('done');
+    expect(await status(saves({ 'note.name': name, 'other.name': { $bind: 'args.more' } }))).toBe('done');
+    // Written nowhere, or only where the registry has it as the visitor's: a page may now give theirs.
+    expect(await status(saves({ 'note.open': true }))).toBe('error');
+    expect(await status(saves({ 'other.name': name }, {}), { visitor: true })).toBe('error');
+    // Passed on in place of written.
+    expect(await status(saves({}, { runs: [{ action: 'note.other', args: { name } }] }))).toBe('error');
+  });
+
+  /** A layer over plain slices, with a sign-in, and one action that writes "args.name" at `path`. */
+  const over = (state: Record<string, unknown>, path: string) => {
+    const names = Object.keys(state);
+    const written = (slices: Record<string, unknown>) => ({ state: slices, actions: { 'note.save': { purpose: 'x', sets: { [path]: { $bind: 'args.name' } } } }, calls: {} }) as never;
+    const owners = { owners: { note: { provides: [...names, 'note.save'], slices: names, hasCode: false, wait: 500 } }, names: Object.fromEntries([...names, 'note.save'].map(name => [name, 'note'])), always: ['note'], pages: {} } as never;
+    const layer = createContractLayer({ ...(written(state) as { state: never; actions: never }), plan: owners, apis: { me: { purpose: 'x', base: 'x', session: { source: 'visitor-session' } } } as never, client: { session: async () => ({ signedIn: true, subject: 'a' }) } as never });
+    return { layer, written, owners };
+  };
+  const plain = (more: Record<string, unknown> = {}) => ({ purpose: 'x', shape: { type: 'object' }, initial: {}, ...more });
+
+  test('a wider slice marked there shuts the public one inside it, and leaves the visitor\'s own beside it open', async () => {
+    const { layer, written } = over({ 'my.note': plain(), 'my.list': plain({ visitor: true }) }, 'my.note.name');
+    layer.heed(written({ my: plain({ visitor: true }) }));
+    expect((await save(layer, 'theirs')).status).toBe('error');
+    layer.state.set({ my: { note: { name: 'theirs' }, list: {} } });
+    expect(JSON.stringify(layer.state.get()['my'])).not.toContain('theirs');
+    layer.close();
+  });
+
+  test('a shut place that held nothing takes no first write, and what is beside it does', () => {
+    const { layer, written } = over({ note: plain() }, 'note.name');
+    layer.heed(written({ note: plain(), 'note.secret': plain({ visitor: true }) }));
+    layer.state.set({ ...layer.state.get(), note: { secret: { name: 'theirs' }, open: true } });
+    expect(layer.state.get()['note']).toEqual({ open: true });
+    layer.close();
+  });
+
+  test('a contract read before newer app state was taken is read again after it', async () => {
+    const { layer, owners } = over({ note: plain(), other: plain() }, 'note.name');
+    const sets = (path: string) => ({ state: { note: plain(), other: plain() }, actions: { 'note.save': { purpose: 'x', sets: { [path]: { $bind: 'args.name' } } } }, calls: {} }) as never;
+    const first = sets('note.name');
+    layer.heed(first);
+    layer.setContract({ ...(sets('note.name') as object), actions: { 'note.save': { purpose: 'x', sets: { 'note.name': { $bind: 'args.more' } } } } } as never, owners);
+    expect((await layer.run({ action: 'note.save', args: { more: 'typed' } })).status).toBe('done');
+    layer.heed(first);
+    expect((await layer.run({ action: 'note.save', args: { more: 'theirs' } })).status).toBe('error');
+    layer.close();
+  });
 });
