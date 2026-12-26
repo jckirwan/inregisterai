@@ -129,6 +129,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0128](0128-an-atoms-code-is-read-and-only-atoms-are-coded.md) | Accepted, #385: an atom's code may not write markup or looks as text, a site may not code a second copy of a product atom, and a coded card above atom level is refused (IR707, IR718 to IR720). IR703 to IR705, IR710 and IR711 go | Components: atoms, the block registry, the door |
 | [0129](0129-every-optional-brand-setting-says-its-kind.md) | Accepted, #387: each optional brand setting says its kind, and its scale or least and most; the door refuses another kind (IR536) and a setting with no kind (IR537); `--card-border-image` names a registered image | UI config and brand: base UI config |
 | [0131](0131-a-native-app-runs-the-plan-itself.md) | Proposed, #91, scoping only: a native app runs the registry's plan itself, from data `generate` writes and worked cases both sides run; .NET first; no live link and no calls in the first slice | State: state registry and UI only |
+| [0132](0132-the-base-config-is-the-products-with-one-neutral-brand.md) | Accepted, #388: the base UI config is in the product's base, under every definition; one neutral brand ships, and a new project starts from it | UI config and brand: base UI config, base assets, the UI config registry |
 
 ## Status
 

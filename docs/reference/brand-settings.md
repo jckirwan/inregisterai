@@ -593,7 +593,7 @@ Raw values. Each brand has its own, and only that brand uses them. Everything el
 
 ## Shared settings
 
-The same in every brand. They live in `brands/shared.css`.
+The same in every brand. They live in the base, `packages/definition/base/brands/shared.css`.
 
 | Setting | Value |
 |---|---|
