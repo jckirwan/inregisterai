@@ -1,0 +1,60 @@
+{
+  "story": "An AI tool held a company name to being at least five.",
+  "owners": {
+    "signup": {
+      "purpose": "Starting a free trial.",
+      "constraints": {
+        "signup.need-name": {
+          "rule": "required"
+        },
+        "signup.short-name": {
+          "rule": "max-length",
+          "length": 80
+        },
+        "signup.need-email": {
+          "rule": "required"
+        },
+        "signup.email-address": {
+          "rule": "email"
+        },
+        "signup.from-five": {
+          "rule": "at-least",
+          "min": 5
+        }
+      },
+      "actions": {
+        "signup.start": {
+          "purpose": "Starts a free trial with what was typed.",
+          "call": "signup.start",
+          "must": {
+            "name": [
+              "signup.need-name",
+              "signup.short-name"
+            ],
+            "email": [
+              "signup.need-email",
+              "signup.email-address"
+            ],
+            "company": [
+              "signup.from-five"
+            ]
+          }
+        }
+      },
+      "code": {
+        "web": "signup.ts"
+      }
+    }
+  },
+  "words": {
+    "en": {
+      "constraint.signup.from-five": "At least {min}."
+    },
+    "es": {
+      "constraint.signup.from-five": "At least {min}."
+    },
+    "fr": {
+      "constraint.signup.from-five": "At least {min}."
+    }
+  }
+}

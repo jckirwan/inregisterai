@@ -1,4 +1,6 @@
 export * from './types.ts';
+export { CONSTRAINT_RULES, isDay, ruleHolds } from './constraints.ts';
+export type { Constraint, RuleArg, RuleCard, RuleCase, RuleFit } from './constraints.ts';
 export { BASE_ICON_SET, loadDefinition, variantKey, variantKeys, withVariantSettings, wordArea } from './load.ts';
 export { BLOCK_ICONS, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, settingsWith, splitIconName } from './icons.ts';
 export { iconsMeant } from './icon-meanings.ts';

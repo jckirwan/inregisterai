@@ -6,6 +6,7 @@ import { allCards, bindShape, walkCard } from './walk.ts';
 import { formPickerOf, wordsFormattersNeed, wordsPickedByPlace } from './formatters.ts';
 import type { Visit } from './walk.ts';
 import { closestIn } from './lookup.ts';
+import { constraintWords } from './constraints.ts';
 
 /**
  * Text and words. The rule: no block and no structure holds literal words.
@@ -338,6 +339,8 @@ function checkUnusedWords(definition: Definition, out: Problem[]): void {
   // The words formatters show are asked for wherever a value is formatted (0067).
   const formatterWords = wordsFormattersNeed(definition);
   for (const key of [...formatterWords.plain, ...formatterWords.ordinal.keys()]) keys.add(key);
+  // What a reader is told when a constraint is not met (0125).
+  for (const key of constraintWords(definition)) keys.add(key);
   // Words the app's own code reads, listed in app-words.json: a key, or a family written `nav.*`.
   const appWords = definition.appWords ?? [];
   for (const listed of appWords) (listed.endsWith('.*') ? families : keys).add(listed.endsWith('.*') ? listed.slice(0, -2) : listed);

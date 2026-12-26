@@ -58,5 +58,9 @@
   "format.ordinal": {
     "one": "{count}.º",
     "other": "{count}.º"
-  }
+  },
+  "constraint.required": "Rellena este campo.",
+  "constraint.email": "Escribe una dirección de correo, como nombre@example.com.",
+  "constraint.max-length": { "one": "Escribe como máximo {length} carácter.", "many": "Escribe como máximo {length} caracteres.", "other": "Escribe como máximo {length} caracteres." },
+  "constraint.signup.need-name": "Dinos tu nombre."
 }

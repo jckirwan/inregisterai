@@ -58,5 +58,9 @@
     "two": "{count}nd",
     "few": "{count}rd",
     "other": "{count}th"
-  }
+  },
+  "constraint.required": "Fill in this field.",
+  "constraint.email": "Type an email address, such as name@example.com.",
+  "constraint.max-length": { "one": "Type at most {length} character.", "other": "Type at most {length} characters." },
+  "constraint.signup.need-name": "Tell us your name."
 }

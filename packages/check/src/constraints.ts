@@ -1,0 +1,255 @@
+/**
+ * Constraints (record 0125): a state owner names rules from a closed list, and an action says what its inputs must be.
+ * The words for them are content, so the word rules are here too, beside the constraints they are for.
+ *
+ * IR677 `must` names a constraint that does not exist
+ * IR678 `must` is on an input the action does not take or send, or is not a map of inputs to lists of names
+ * IR679 a constraint names no listed rule, or does not give exactly that rule's arguments
+ * IR680 a constraint's rule does not fit the type of the value it is on
+ * IR681 `matches` does not name another input of the same action
+ * IR683 a field's own rule disagrees with the action's (a warning)
+ * IR226 a constraint in use has no word, its own or its rule's
+ * IR227 a constraint's word has a blank that is not one of the rule's arguments
+ */
+import { CONSTRAINT_RULES, isActionRef, isDay, ownValue } from '@inregister/definition';
+import type { Action, CompositionNode, Constraint, Definition, RuleArg, RuleCard, RuleFit, Schema } from '@inregister/definition';
+import { error, quoteList, warning, problemList } from './problem.ts';
+import type { Problem } from './problem.ts';
+import { closestNames } from './suggest.ts';
+import { ownerOf } from './lookup.ts';
+import { allCards, walkCard } from './walk.ts';
+import type { Card } from './walk.ts';
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const ruleOf = (constraint: unknown): RuleCard | undefined => (isRecord(constraint) && typeof constraint['rule'] === 'string' ? ownValue(CONSTRAINT_RULES, constraint['rule']) : undefined);
+
+/** One constraint an action or a slice asks for, and where it says so. */
+interface Use {
+  readonly name: string;
+  readonly constraint: Constraint;
+}
+
+/** Every constraint some `must` names, that exists and names a listed rule. */
+function inUse(definition: Definition): Use[] {
+  const names = new Set<string>();
+  for (const item of Object.values(definition.contract.actions)) {
+    if (!isRecord(item.must)) continue;
+    for (const list of Object.values(item.must)) if (Array.isArray(list)) for (const name of list) if (typeof name === 'string') names.add(name);
+  }
+  return [...names].flatMap(name => {
+    const constraint = ownValue(definition.contract.constraints, name);
+    return constraint === undefined || ruleOf(constraint) === undefined ? [] : [{ name, constraint }];
+  });
+}
+
+/** The keys a constraint's words may be under: its own name first, then its rule's. */
+export const constraintWordKeys = (name: string, rule: string): readonly string[] => [`constraint.${name}`, `constraint.${rule}`];
+
+/** The word keys the constraints in use ask for, so none of them is called unused (IR214). */
+export function constraintWords(definition: Definition): string[] {
+  return inUse(definition).flatMap(use => [...constraintWordKeys(use.name, use.constraint.rule)]);
+}
+
+export function checkConstraints(definition: Definition): Problem[] {
+  const out = problemList();
+  checkDeclared(definition, out);
+  checkActions(definition, out);
+  checkWords(definition, out);
+  checkFields(definition, out);
+  return out;
+}
+
+const ARG_SAYS: Readonly<Record<RuleArg, string>> = { length: 'a whole number, 1 or more', bound: 'a number, or a day written as "2026-03-09"', input: 'the name of another input' };
+
+const argFits = (kind: RuleArg, value: unknown): boolean =>
+  kind === 'length' ? Number.isInteger(value) && (value as number) >= 1 : kind === 'bound' ? (typeof value === 'number' && Number.isFinite(value)) || isDay(value) : typeof value === 'string' && value !== '';
+
+const listed = (card: RuleCard): string => (Object.keys(card.takes).length === 0 ? 'takes no arguments' : `takes ${Object.entries(card.takes).map(([arg, kind]) => `"${arg}" (${ARG_SAYS[kind]})`).join(' and ')}`);
+
+function checkDeclared(definition: Definition, out: Problem[]): void {
+  for (const owner of Object.values(definition.owners)) {
+    for (const [name, constraint] of Object.entries(owner.constraints ?? {})) {
+      const where = `${owner.file}: constraints.${name}`;
+      const card = ruleOf(constraint);
+      if (card === undefined) {
+        const rule = isRecord(constraint) ? constraint['rule'] : undefined;
+        const close = typeof rule === 'string' ? closestNames(rule, Object.keys(CONSTRAINT_RULES), 1) : [];
+        out.push(error('IR679', `The constraint "${name}" names ${rule === undefined ? 'no rule' : `the rule ${JSON.stringify(rule)}`}, which is not on the list.`, `${where}.rule`, `${close.length > 0 ? `Use "${close[0]}", or one` : 'Use one'} of ${quoteList(Object.keys(CONSTRAINT_RULES))}. A site adds no rule code of its own.`));
+        continue;
+      }
+      const given = Object.keys(constraint).filter(key => key !== 'rule');
+      const wrong = [...given.filter(key => !Object.hasOwn(card.takes, key)), ...Object.entries(card.takes).flatMap(([arg, kind]) => (argFits(kind, ownValue(constraint, arg)) ? [] : [arg]))];
+      if (wrong.length > 0) out.push(error('IR679', `The constraint "${name}" does not give the rule "${constraint.rule}" what it takes: ${quoteList(wrong)}.`, where, `"${constraint.rule}" ${listed(card)}. Give exactly that beside "rule".`));
+    }
+  }
+}
+
+/** The kinds of value a shape may hold, as the rules name them. A shape that says nothing may hold any. */
+function kindsOf(schema: Schema): readonly RuleFit[] {
+  const type = schema.type ?? (schema.enum === undefined ? undefined : typeof schema.enum[0]);
+  if (type === undefined) return ['text', 'number', 'yes or no', 'list', 'day'];
+  if (type === 'string') return ['text', 'day'];
+  if (type === 'number' || type === 'integer') return ['number'];
+  if (type === 'boolean') return ['yes or no'];
+  return type === 'array' ? ['list'] : [];
+}
+
+/** Whether a constraint can be on a value of this shape. A bound that is a number asks for a number, and one that is a day for a day. */
+function fitsShape(constraint: Constraint, card: RuleCard, schema: Schema): boolean {
+  const kinds = kindsOf(schema);
+  const bound = Object.entries(card.takes).find(([, kind]) => kind === 'bound')?.[0];
+  if (bound !== undefined) return kinds.includes(isDay(ownValue(constraint, bound)) ? 'day' : 'number');
+  return card.fits.some(fit => kinds.includes(fit));
+}
+
+/** The inputs of an action: what it takes, and what its call takes. */
+function inputsOf(definition: Definition, action: Action): Readonly<Record<string, Schema>> {
+  const call = action.call === undefined ? undefined : ownValue(definition.contract.calls, action.call);
+  return { ...call?.takes?.properties, ...action.takes?.properties };
+}
+
+const NAMES_FIX = 'Write "must" as { "<input>": ["<constraint>"] }, such as { "email": ["signup.need-email"] }.';
+
+function checkActions(definition: Definition, out: Problem[]): void {
+  const declared = definition.contract.constraints ?? {};
+  for (const [name, action] of Object.entries(definition.contract.actions)) {
+    const must: unknown = action.must;
+    if (must === undefined) continue;
+    const owner = ownerOf(definition, 'actions', name);
+    const where = `${owner?.file ?? 'contract/actions.json'}: actions.${name}.must`;
+    if (!isRecord(must)) {
+      out.push(error('IR678', `The action "${name}" has a "must" that is not a map of its inputs.`, where, NAMES_FIX));
+      continue;
+    }
+    const inputs = inputsOf(definition, action);
+    for (const [input, names] of Object.entries(must)) {
+      const at = `${where}.${input}`;
+      if (!Array.isArray(names) || !names.every(item => typeof item === 'string')) {
+        out.push(error('IR678', `The action "${name}" says what "${input}" must be with something that is not a list of constraint names.`, at, NAMES_FIX));
+        continue;
+      }
+      const schema = ownValue(inputs, input);
+      if (schema === undefined) {
+        const all = Object.keys(inputs);
+        out.push(error('IR678', `The action "${name}" says what "${input}" must be, but it takes and sends no input of that name.`, at, all.length > 0 ? `Use one of its inputs: ${quoteList(all)}.` : 'Give the action a "takes" with its inputs, or a call that takes them.'));
+        continue;
+      }
+      for (const wanted of names as readonly string[]) {
+        const constraint = ownValue(declared, wanted);
+        if (constraint === undefined) {
+          const close = closestNames(wanted, Object.keys(declared), 3);
+          out.push(error('IR677', `The action "${name}" says "${input}" must be "${wanted}", but no constraint has that name.`, at, close.length > 0 ? `Use a constraint that exists. The closest are ${quoteList(close)}.` : `Name it in the owner's file, such as "constraints": { "${wanted}": { "rule": "required" } }.`));
+          continue;
+        }
+        const card = ruleOf(constraint);
+        if (card === undefined) continue;
+        if (!fitsShape(constraint, card, schema)) {
+          out.push(error('IR680', `The constraint "${wanted}" uses "${constraint.rule}", which does not fit the input "${input}" of "${name}", ${schema.type === undefined ? 'a value' : `a value of type "${schema.type}"`}.`, at, `"${constraint.rule}" fits ${quoteList(card.fits)}. Use a rule that fits this input, or take the constraint off it.`));
+        }
+        if (constraint.rule === 'matches') {
+          const other = constraint['field'];
+          if (typeof other === 'string' && (other === input || ownValue(inputs, other) === undefined)) {
+            const others = Object.keys(inputs).filter(one => one !== input);
+            out.push(error('IR681', `The constraint "${wanted}" says "${input}" must match "${other}", which is ${other === input ? 'the same input' : `not an input of "${name}"`}.`, at, others.length > 0 ? `Name another input of the same action: ${quoteList(others)}.` : 'Give the action a second input to match.'));
+          }
+        }
+      }
+    }
+  }
+}
+
+function blanksIn(word: unknown): string[] {
+  const texts = typeof word === 'string' ? [word] : isRecord(word) ? Object.values(word) : [];
+  return [...new Set(texts.flatMap(text => (typeof text === 'string' ? [...text.matchAll(/\{(\w+)\}/g)].map(match => match[1] ?? '') : [])))];
+}
+
+/** Each constraint in use has words, and they ask only for what the rule gives. Other languages follow by IR210 and IR213. */
+function checkWords(definition: Definition, out: Problem[]): void {
+  const language = definition.manifest.defaultLanguage;
+  const words = ownValue(definition.words, language) ?? {};
+  const file = `words/${language}.json`;
+  const said = new Set<string>();
+  for (const { name, constraint } of inUse(definition)) {
+    const card = ruleOf(constraint) as RuleCard;
+    const [own = '', shared = ''] = constraintWordKeys(name, constraint.rule);
+    const has = [own, shared].filter(key => ownValue(words, key) !== undefined);
+    if (has.length === 0) {
+      out.push(error('IR226', `The constraint "${name}" has no words to say when it is not met: neither "${own}" nor "${shared}" is in "${language}".`, `${file}: ${shared}`, `Add "${shared}" for every use of the rule, or "${own}" for this one, to the words of every language.`));
+      continue;
+    }
+    // The word a reader is told: its own, or the rule's. An input's name is not words, so it fills no blank.
+    const key = has[0] as string;
+    if (said.has(`${key} ${constraint.rule}`)) continue;
+    said.add(`${key} ${constraint.rule}`);
+    const fills = Object.entries(card.takes).filter(([, kind]) => kind !== 'input').map(([arg]) => arg);
+    const unknown = blanksIn(ownValue(words, key)).filter(blank => !fills.includes(blank));
+    if (unknown.length > 0) {
+      out.push(error('IR227', `The word "${key}" has ${quoteList(unknown.map(blank => `{${blank}}`))}, which the rule "${constraint.rule}" does not fill.`, `${file}: ${key}`, fills.length > 0 ? `Use only ${quoteList(fills.map(arg => `{${arg}}`))}.` : 'Take the blank out: this rule has nothing to put in one.'));
+    }
+  }
+}
+
+/** A field's own rule setting, the rule it is the same thing as, and that rule's argument. */
+const SAME = [
+  ['minlength', 'min-length', 'length'],
+  ['maxlength', 'max-length', 'length'],
+  ['min', 'at-least', 'min'],
+  ['max', 'at-most', 'max'],
+] as const;
+
+/** The boxes the layer reads a press's fields from. */
+const SCOPES: readonly string[] = ['form', 'card'];
+
+/** A field's own setting and the rule on the action it is sent with should say the same, since both are checked. */
+function checkFields(definition: Definition, out: Problem[]): void {
+  if (Object.keys(definition.contract.constraints ?? {}).length === 0) return;
+  const said = new Set<string>();
+  for (const card of allCards(definition)) checkCardFields(definition, card, said, out);
+}
+
+function checkCardFields(definition: Definition, card: Card, said: Set<string>, out: Problem[]): void {
+  const parents = new Map<CompositionNode, CompositionNode | undefined>();
+  const places = new Map<CompositionNode, string>();
+  walkCard(definition, card, visit => {
+    parents.set(visit.node, visit.parent?.node);
+    places.set(visit.node, visit.where);
+  });
+  const within = (node: CompositionNode, box: CompositionNode | undefined): boolean => {
+    for (let at: CompositionNode | undefined = node; ; at = parents.get(at)) {
+      if (at === box) return true;
+      if (at === undefined) return false;
+    }
+  };
+  for (const node of parents.keys()) {
+    const refs = Object.values(node.on ?? {}).flat().filter(isActionRef);
+    if (refs.length === 0) continue;
+    let box: CompositionNode | undefined = node;
+    while (box !== undefined && !SCOPES.includes(box.use ?? '')) box = parents.get(box);
+    for (const ref of refs) {
+      const action = ownValue(definition.contract.actions, ref.action);
+      if (!isRecord(action?.must)) continue;
+      for (const [field, where] of places) {
+        const name = field.props?.['name'];
+        if (typeof name !== 'string' || !within(field, box)) continue;
+        const names = ownValue(action.must, name);
+        for (const wanted of Array.isArray(names) ? names : []) {
+          const constraint = ownValue(definition.contract.constraints, wanted);
+          if (constraint === undefined) continue;
+          for (const [setting, rule, arg] of SAME) {
+            const own = field.props?.[setting];
+            if (constraint.rule !== rule || (typeof own !== 'number' && typeof own !== 'string') || own === constraint[arg]) continue;
+            warn(`"${setting}" set to ${JSON.stringify(own)}`, `${where}.props.${setting}`, wanted, rule, `Set "${setting}" to ${JSON.stringify(constraint[arg])}, or take it off the field.`);
+          }
+          if (field.props?.['digits'] === true && (constraint.rule === 'email' || constraint.rule === 'url')) warn('"digits"', `${where}.props.digits`, wanted, constraint.rule, 'Take "digits" off the field, or the constraint off the action.');
+        }
+      }
+      function warn(has: string, at: string, wanted: string, rule: string, fix: string): void {
+        const key = `${at} ${wanted}`;
+        if (said.has(key)) return;
+        said.add(key);
+        out.push(warning('IR683', `A field on "${card.name}" has ${has}, and "${ref.action}" holds it to "${wanted}" (${rule}). Both are checked, so the stricter one wins.`, at, fix));
+      }
+    }
+  }
+}
