@@ -99,6 +99,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'atom-names-an-element-at-run-time.json': ['IR707'],
   // A site may not code a second copy of one of the product's atoms (0128).
   'atom-copies-a-button.json': ['IR719'],
+  // An atom makes no other atom: what joins atoms is a composition (0128).
+  'atom-places-an-atom.json': ['IR721'],
   // A site's own atom with looks typed in, and a utility without ir: that no stylesheet makes (#295).
   'own-atom-types-looks.json': ['IR716', 'IR717'],
   // alsoMakes is no way round it: only the product's own atoms may list a control (0064).
@@ -285,7 +287,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // The tag takes no tap at all now (#268), so its tap is IR105 beside the navbar's.
   'close-tap-not-a-step.json': ['IR105', 'IR105', 'IR125'],
   // A card hands a setting of another scale to its close button's tap, and another to a block it is not made from.
-  'still-writes-passes.json': ['IR142'],
+  // The old card also builds a button and a text in its code, which no atom may (0128).
+  'still-writes-passes.json': ['IR142', 'IR721', 'IR721'],
   'body-text-too-small.json': ['IR512'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],

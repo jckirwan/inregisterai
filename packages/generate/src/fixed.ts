@@ -38,7 +38,7 @@ function namedIn(value: unknown, behaviours: Set<string>, as: Set<string>): void
 /** Code that names an element from a value: which atoms it draws cannot be read from it. So is code in a file it imports. */
 const UNREADABLE = /\bir-\$\{|['"]ir-['"]\s*\+|\bblockTag\s*\(|(?:from|import)\s*\(?\s*['"]\.{1,2}\//;
 
-/** What the pages, and the names the site keeps, reach: through compositions, `madeFrom`, and the site's own atoms' code. */
+/** What the pages, and the names the site keeps, reach: through compositions, `madeFrom`, and the names in the site's own atoms' code. */
 export function reach(definition: Definition): Reach {
   const chosen = definition.manifest.fixedAtBuild;
   const keep = typeof chosen === 'object' ? (chosen.keep ?? []) : [];
@@ -56,7 +56,8 @@ export function reach(definition: Definition): Reach {
     namedIn(card.composition ?? [], behaviours, as);
     queue.push(...usedNames(card.composition), ...(card.madeFrom ?? []));
     if (card.kind !== 'coded' || definition.locked.includes(name)) continue;
-    // The site's own code. The atoms it names are read from it; what else it does cannot be.
+    // The site's own code. It may make no atom (IR721), but the check cannot read every way of doing so, so the atoms it names
+    // are kept all the same: one too many is safe. What else the code does cannot be read.
     ownCode = true;
     const source = definition.sources[name]?.['web'];
     for (const match of source?.matchAll(/\bir-([a-z0-9-]+)/g) ?? []) queue.push(match[1] as string);

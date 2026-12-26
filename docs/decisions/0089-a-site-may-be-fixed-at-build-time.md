@@ -1,6 +1,6 @@
 # 0089. A site may be fixed at build time, and ships what its pages reach
 
-**Status:** Accepted and experimental, 2026-12-23, with the merge of #371. Issue #365. Following a registry live is the normal way. This may change or go
+**Status:** Accepted and experimental, 2026-12-23, with the merge of #371. Replaced in part by [0128](0128-an-atoms-code-is-read-and-only-atoms-are-coded.md): a site's own atom may not make another atom, so naming one in its code is no longer a way to place it. `generate` still keeps what it names, as a caution. Issue #365. Following a registry live is the normal way. This may change or go
 **Box:** Components: page registry and block registry (what a site is handed from them). Releases
 
 ## Context

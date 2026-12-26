@@ -1,5 +1,5 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { BlockCard, Definition } from '@inregister/definition';
@@ -239,6 +239,77 @@ describe('a site may not code a second copy of an atom (IR719, 0128)', () => {
       register(definition, make('button'), { level: 'atom', control: 'button', file: 'atoms/notice.json' } as Given);
     });
     expect(codes(problems.filter(problem => problem.where.includes('notice')))).toEqual(['IR719']);
+  });
+});
+
+describe("an atom's code makes no other atom (IR721, 0128)", () => {
+  const made = (body: string, card: Record<string, unknown> = OWN): ReturnType<typeof checkWith> => atom(body, card);
+
+  for (const [what, body] of [
+    ['createElement', `this.append(document.createElement('ir-button'));`],
+    ["the element's own document", `this.append(this.ownerDocument.createElement("ir-button"));`],
+    ['createElementNS', `this.append(document.createElementNS('http://www.w3.org/1999/xhtml', 'ir-button'));`],
+    ['the base class helper', `this.inner('ir-button');`],
+    ['the tag function', `this.append(document.createElement(blockTag('button')));`],
+    ['a tag held in a constant', `const PRESS = 'ir-button';\n    this.append(document.createElement(PRESS));`],
+    ['a typed constant of the tag function', `const press: string = blockTag('button');\n    this.append(document.createElement(press));`],
+    ['the class', `this.append(new IrButton());`],
+    ['markup handed to a helper', `this.draw('<div><ir-button></ir-button></div>');`],
+    ['a template left to be parsed', 'this.markup = `\\n  <ir-button label="${this.id}"></ir-button>`;'],
+    ['JSX', `return <ir-button label="x" />;`],
+  ] as const) {
+    test(`refused when made with ${what}, once`, () => {
+      const problems = made(`    ${body}`);
+      expect(codes(problems)).toEqual(['IR721']);
+      expect(problems[0]?.severity).toBe('error');
+      expect(problems[0]?.message).toContain('<ir-button>');
+      expect(problems[0]?.message).toContain('the atom "button"');
+      expect(problems[0]?.where).toBe('../company/notice.json: targets.web');
+      expect(problems[0]?.fix).toContain('composition that places both');
+    });
+  }
+
+  test('markup written with innerHTML is one problem, IR707', () => {
+    expect(codes(made(`    this.innerHTML = '<ir-button></ir-button>';`))).toEqual(['IR707']);
+  });
+
+  test('one problem for each element made, however often', () => {
+    const problems = made(`    this.append(document.createElement('ir-button'), new IrButton(), document.createElement('ir-badge'));`);
+    expect(codes(problems)).toEqual(['IR721', 'IR721']);
+  });
+
+  test('a name part worked out after ir- is still an element of the list', () => {
+    for (const name of ['`ir-${kind}`', `'ir-' + kind`]) expect(codes(made(`    this.append(document.createElement(${name}));`))).toEqual(['IR721']);
+  });
+
+  test("another of itself is refused too: a list of one atom is a composition", () => {
+    for (const body of [`document.createElement('ir-notice')`, `new IrNotice()`]) expect(codes(made(`    this.append(${body});`))).toEqual(['IR721']);
+  });
+
+  test("the product's own atoms are held to it", () => {
+    expect(codes(made(`    this.append(document.createElement('ir-button'));`, { control: 'span', file: 'atoms/notice.json' }))).toEqual(['IR721']);
+  });
+
+  test('reading is not making: selectors, names, types and comments pass', () => {
+    const body = [
+      `this.closest('ir-form');`,
+      `this.querySelectorAll('div > ir-button, ir-toggle-button');`,
+      `if (this.firstElementChild?.localName === 'ir-image') this.hidden = true;`,
+      `const first = this.querySelector<IrButton>('ir-button') as IrButton | null;`,
+      `if (first instanceof IrButton) first.focus();`,
+      `// document.createElement('ir-button'), new IrButton(), '<ir-button></ir-button>'`,
+      `this.dispatchEvent(new Event('ir-first'));`,
+      `this.dataset.id = 'ir-reason';`,
+      `console.warn('Put this inside an <ir-form>.');`,
+    ].join('\n    ');
+    expect(made(`    ${body}`)).toEqual([]);
+  });
+
+  test("no atom of the product makes an element of the list, in its own file or a helper beside it", () => {
+    const folder = join(import.meta.dir, '../../web/src/blocks');
+    const names = Object.keys(SAMPLE.entries);
+    const found = readdirSync(folder).flatMap(file => madeBy(withoutComments(readFileSync(join(folder, file), 'utf8')), names).atoms.map(one => `${file}: ${one.tag}`));
+    expect(found).toEqual([]);
   });
 });
 
