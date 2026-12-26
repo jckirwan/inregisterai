@@ -825,3 +825,86 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--color-accent` | `--card-hover-surface` | 4.5 | text | Words in the second accent in a card under a pointer must be readable on its fill. | not measurable | not measurable | not measurable |
 | `--wash-success-text` | `--wash-success` | 4.5 | text | The words on the success wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-warning-text` | `--wash-warning` | 4.5 | text | The words on the warning wash must be readable on it. | not measurable | not measurable | not measurable |
+
+## Brand a, its dark side
+
+What `brands/a.dark.css` writes: only what differs when the reader wants dark ([brands](../brands.md#a-dark-side)). Everything else is as brand `a` sets it.
+
+| Setting | Light | Dark |
+|---|---|---|
+| `--color-scheme` | `light` | `dark` |
+| `--palette-night` | - | `#101522` |
+| `--palette-dusk` | - | `#19213A` |
+| `--palette-moon` | - | `#E8ECF8` |
+| `--palette-haze` | - | `#AAB4D4` |
+| `--palette-shade` | - | `#33406A` |
+| `--palette-slate-light` | - | `#7A86AE` |
+| `--palette-sky` | - | `#8EA2FF` |
+| `--palette-coral` | - | `#FFA39B` |
+| `--color-surface` | `#FFFFFF` | `#101522` |
+| `--color-text` | `#111A33` | `#E8ECF8` |
+| `--color-muted` | `#55607F` | `#AAB4D4` |
+| `--color-line` | `#C5CEE6` | `#33406A` |
+| `--color-action` | `#2447F9` | `#8EA2FF` |
+| `--color-action-hover` | `#1A35C4` | `#B4C2FF` |
+| `--color-secondary` | `#3A4566` | `#C9D1EC` |
+| `--color-raised` | `#FFFFFF` | `#19213A` |
+| `--color-overlay` | `#FFFFFF` | `#19213A` |
+| `--color-accent` | `#0E7C66` | `#5EEAD4` |
+| `--color-danger` | `#B3261E` | `#FFA39B` |
+| `--color-warning` | `#92540C` | `#F1A650` |
+| `--color-success` | `#176B33` | `#4ACB76` |
+| `--color-disabled` | `#888D96` | `#79809A` |
+| `--card-top-color` | `#2447F9` | `#8EA2FF` |
+| `--button-surface` | `#2447F9` | `#8EA2FF` |
+| `--button-text` | `#FFFFFF` | `#101522` |
+| `--button-border-color` | `#2447F9` | `#8EA2FF` |
+| `--button-hover-text` | `#FFFFFF` | `#101522` |
+| `--button-secondary-border-color` | `#55607F` | `#7A86AE` |
+| `--button-secondary-hover-border-color` | `#2447F9` | `#8EA2FF` |
+| `--button-danger-text` | `#FFFFFF` | `#101522` |
+| `--button-danger-hover-surface` | `#8C1D17` | `#FFC2BC` |
+| `--button-danger-hover-text` | `#FFFFFF` | `#101522` |
+| `--button-danger-hover-border-color` | `#8C1D17` | `#FFC2BC` |
+| `--field-surface` | `#FFFFFF` | `#101522` |
+| `--field-line` | `#7683A6` | `#7A86AE` |
+| `--pick-surface` | `#FFFFFF` | `#101522` |
+| `--pick-line` | `#2447F9` | `#8EA2FF` |
+| `--badge-surface` | `#EEF1FD` | `#19213A` |
+| `--badge-text` | `#111A33` | `#E8ECF8` |
+| `--badge-border-color` | `#C5CEE6` | `#33406A` |
+| `--highlight-surface` | `#EEF1FD` | `#212B4A` |
+| `--avatar-surface` | `#2447F9` | `#8EA2FF` |
+| `--avatar-text` | `#FFFFFF` | `#101522` |
+| `--mark-surface` | `#FFE9A8` | `#5A4A0C` |
+| `--mark-text` | `#111A33` | `#E8ECF8` |
+| `--dialog-backdrop` | `#111A33` | `#05070D` |
+| `--tip-surface` | `#111A33` | `#E8ECF8` |
+| `--tip-text` | `#FFFFFF` | `#101522` |
+| `--inverse-accent` | `#5EEAD4` | `#0B6654` |
+| `--inverse-raised` | `#1F2B4F` | `#FFFFFF` |
+| `--inverse-line` | `#3B4A75` | `#C5CEE6` |
+| `--data-1` | `#275DA7` | `#8CB1E4` |
+| `--data-1-text` | `#FFFFFF` | `#000000` |
+| `--data-2` | `#196B3B` | `#2FC76E` |
+| `--data-2-text` | `#FFFFFF` | `#000000` |
+| `--data-3` | `#B47B2A` | `#C9944A` |
+| `--data-3-text` | `#000000` | `#000000` |
+| `--data-4` | `#AB285F` | `#E797B8` |
+| `--data-4-text` | `#FFFFFF` | `#000000` |
+| `--data-5` | `#7F30CD` | `#C49FE9` |
+| `--data-5-text` | `#FFFFFF` | `#000000` |
+| `--data-6` | `#239595` | `#2BA8A8` |
+| `--data-6-text` | `#000000` | `#000000` |
+| `--data-7` | `#655F18` | `#BDB12C` |
+| `--data-7-text` | `#FFFFFF` | `#000000` |
+| `--data-8` | `#B02929` | `#E79A9A` |
+| `--data-8-text` | `#FFFFFF` | `#000000` |
+| `--ring-thin` | `0 0 0 2px #2447F9` | `0 0 0 2px #8EA2FF` |
+| `--ring-thick` | `0 0 0 4px #2447F9` | `0 0 0 4px #8EA2FF` |
+| `--glow-soft` | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(142 162 255 / 0.3)` |
+| `--glow-strong` | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(142 162 255 / 0.45)` |
+| `--shadow-low` | `0 1px 2px rgb(17 26 51 / 0.05)` | `0 1px 2px rgb(0 0 0 / 0.5)` |
+| `--shadow-raised` | `0 2px 8px -2px rgb(17 26 51 / 0.14)` | `0 2px 8px -2px rgb(0 0 0 / 0.6)` |
+| `--shadow-floating` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -6px rgb(0 0 0 / 0.65)` |
+| `--shadow-top` | `0 2px 4px rgb(17 26 51 / 0.08), 0 24px 48px -12px rgb(17 26 51 / 0.28)` | `0 2px 4px rgb(0 0 0 / 0.5), 0 24px 48px -12px rgb(0 0 0 / 0.75)` |
