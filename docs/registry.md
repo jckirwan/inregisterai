@@ -286,7 +286,7 @@ Open a WebSocket at `/live`. Every message is JSON with a `v` field that is the 
 
 ### The index and the pieces
 
-`definition` is the whole definition as one value. The same definition is also served in pieces, so a site can take only what changed ([record 0124](decisions/0124-a-site-follows-an-index-and-fetches-what-changed.md), proposed).
+`definition` is the whole definition as one value. The same definition is also served in pieces, so a site can take only what changed ([record 0124](decisions/0124-a-site-follows-an-index-and-fetches-what-changed.md)).
 
 | Key | Value, as JSON |
 |---|---|
@@ -307,7 +307,7 @@ A hash is SHA-256 of the value written with its names sorted, cut to 16 hex char
 
 `piecesOf` and `assemble`, in `@inregister/definition`, cut a definition into pieces and put it back.
 
-A page served at `/pages/<name>` carries a small script that does this by itself and puts each new value in place. Sites use `followRegistry` instead: see [using it in a site](using-in-a-site.md#following-a-registry-live).
+A page served at `/pages/<name>` carries a small script that does this by itself and puts each new value in place. Sites use `followDefinition` instead: see [using it in a site](using-in-a-site.md#following-a-registry-live).
 
 ## Writing: the write key and sign-in
 
