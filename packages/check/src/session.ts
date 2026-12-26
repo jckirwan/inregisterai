@@ -3,7 +3,7 @@ import type { Api, Call, Definition, PageCard } from '@inregister/definition';
 import type { Trace } from './address-flow.ts';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
+import { closestIn } from './lookup.ts';
 import { allCards } from './walk.ts';
 
 /**
@@ -28,6 +28,9 @@ import { allCards } from './walk.ts';
  *       words typed on a signed-in page or for their call, or a marked slice kept inside it (0092)
  * IR671 something is marked `visitor` and no API has a visitor's session, so no one ever signs out and nothing is cleared
  */
+/** One empty record, so an absent part is read once however often it is asked about. */
+const NONE: Readonly<Record<string, never>> = {};
+
 export function checkSession(definition: Definition, out: Problem[], trace: () => Trace): void {
   const apis = definition.contract.apis ?? {};
   for (const [name, api] of Object.entries(apis)) checkApiSession(definition, name, api, out);
@@ -177,7 +180,7 @@ function checkApiSession(definition: Definition, name: string, api: Api, out: Pr
     if (typeof provider !== 'string' || provider === '') {
       out.push(error('IR643', `The API "${name}" takes the visitor's session from a provider, but does not name one.`, where, known.length > 0 ? `Add "provider" with one of ${quoteList(known)}.` : 'Add "provider" with the name of a sign-in adapter, and register its card in providers/.'));
     } else if (!known.includes(provider)) {
-      const close = closestNames(provider, known);
+      const close = closestIn(definition, provider, definition.providers ?? NONE);
       out.push(error('IR643', `The API "${name}" names the provider "${provider}", which providers/ does not have.`, `${where}.provider`, close.length > 0 ? `Use a provider that exists. The closest are ${quoteList(close)}.` : `Register the adapter's card as providers/${provider}.json, through the door, signed in as the registry's owner.`));
     }
   } else if (provider !== undefined) {
@@ -293,7 +296,7 @@ function checkPages(definition: Definition, out: Problem[]): void {
   if (signIn !== undefined) {
     const step = pages.find(page => page.name === signIn);
     if (typeof signIn !== 'string' || step === undefined) {
-      const close = typeof signIn === 'string' ? closestNames(signIn, pageNames) : [];
+      const close = typeof signIn === 'string' ? closestIn(definition, signIn, pageNames) : [];
       out.push(error('IR646', `The sign-in step is ${JSON.stringify(signIn)}, which is not a page.`, 'inregister.json: signIn', close.length > 0 ? `Name a page that exists. The closest are ${quoteList(close)}.` : 'Name the page that signs a visitor in, such as "sign-in", and register it.'));
     } else if (step.needs === 'signed-in') {
       out.push(error('IR646', `The sign-in step "${signIn}" itself needs a signed-in visitor, so no one could ever reach it.`, `${step.file}: needs`, `Take "needs" out of "${signIn}".`));

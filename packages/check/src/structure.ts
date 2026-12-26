@@ -7,7 +7,6 @@ import { error, plainIssues, problemList, quoteList, quoteNames, warning, IMAGE_
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { picksFrom } from './picks.ts';
-import { closestNames } from './suggest.ts';
 import { checkTogetherRules, nodeTogetherProblems, togetherProblems } from './together.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
@@ -266,7 +265,7 @@ function checkManifestKeys(definition: Definition, out: Problem[]): void {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) return;
     for (const key of Object.keys(value)) {
       if (known.includes(key)) continue;
-      const close = closestNames(key, known);
+      const close = closestIn(definition, key, known);
       const path = where === '' ? key : `${where}.${key}`;
       out.push(
         error(
@@ -296,7 +295,7 @@ function checkFixedAtBuild(definition: Definition, out: Problem[]): void {
   }
   for (const name of keep as string[]) {
     if (Object.hasOwn(definition.entries, name)) continue;
-    const close = closestNames(name, Object.keys(definition.entries))[0];
+    const close = closestIn(definition, name, definition.entries)[0];
     out.push(error('IR180', `"fixedAtBuild" keeps "${name}", which is not a block here.`, `${where}.keep`, close === undefined ? 'Name a block that exists, or take it out of "keep".' : `Did you mean "${close}"?`));
   }
 }

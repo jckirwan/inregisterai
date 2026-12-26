@@ -16,8 +16,7 @@ import { CONSTRAINT_RULES, isActionRef, isDay, ownValue, ruleHolds } from '@inre
 import type { Action, CompositionNode, Constraint, Definition, RuleArg, RuleCard, RuleFit, Schema } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
-import { ownerOf } from './lookup.ts';
+import { closestIn, ownerOf } from './lookup.ts';
 import { allCards, walkCard } from './walk.ts';
 import type { Card } from './walk.ts';
 
@@ -78,7 +77,7 @@ function checkDeclared(definition: Definition, out: Problem[]): void {
       const card = ruleOf(constraint);
       if (card === undefined) {
         const rule = isRecord(constraint) ? constraint['rule'] : undefined;
-        const close = typeof rule === 'string' ? closestNames(rule, Object.keys(CONSTRAINT_RULES), 1) : [];
+        const close = typeof rule === 'string' ? closestIn(definition, rule, CONSTRAINT_RULES, 1) : [];
         out.push(error('IR679', `The constraint "${name}" names ${rule === undefined ? 'no rule' : `the rule ${JSON.stringify(rule)}`}, which is not on the list.`, `${where}.rule`, `${close.length > 0 ? `Use "${close[0]}", or one` : 'Use one'} of ${quoteList(Object.keys(CONSTRAINT_RULES))}. A site adds no rule code of its own.`));
         continue;
       }
@@ -173,7 +172,7 @@ function checkMust(definition: Definition, held: Held, out: Problem[]): (readonl
     for (const wanted of names as readonly string[]) {
       const constraint = ownValue(declared, wanted);
       if (constraint === undefined) {
-        const close = closestNames(wanted, Object.keys(declared), 3);
+        const close = closestIn(definition, wanted, declared, 3);
         out.push(error('IR677', `${whose} says "${input}" must be "${wanted}", but no constraint has that name.`, at, close.length > 0 ? `Use a constraint that exists. The closest are ${quoteList(close)}.` : `Name it in the owner's file, such as "constraints": { "${wanted}": { "rule": "required" } }.`));
         continue;
       }
