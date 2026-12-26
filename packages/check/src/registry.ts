@@ -104,8 +104,29 @@ function checkLeftOut(definition: Definition, out: Problem[]): void {
   });
 }
 
+/** How many texts each reading below keeps. The sample has about 70 atoms; a registry that runs for months must not keep every one it saw. */
+const KEPT_READINGS = 500;
+
+/**
+ * Keeps what a reading of some text gave, since an atom's code is the same from one check to the next and reading it is most
+ * of the work. The key is the whole text, so changed code is always read again. The oldest reading goes first.
+ */
+function keepReading<T>(read: (text: string) => T): (text: string) => T {
+  const kept = new Map<string, { readonly value: T }>();
+  return text => {
+    const had = kept.get(text);
+    if (had !== undefined) return had.value;
+    const value = read(text);
+    if (kept.size >= KEPT_READINGS) kept.delete(kept.keys().next().value as string);
+    kept.set(text, { value });
+    return value;
+  };
+}
+
 /** Takes comments out of code and keeps the text inside quotes as it is. */
-export function withoutComments(source: string): string {
+export const withoutComments = keepReading(readWithoutComments);
+
+function readWithoutComments(source: string): string {
   let out = '';
   let index = 0;
   while (index < source.length) {
@@ -349,7 +370,17 @@ function placedBy(code: string, names: readonly string[]): { atoms: Placed[]; re
   return { atoms: [...atoms].map(([tag, how]) => ({ tag, how })), rest };
 }
 
+/** What code makes. `names` are part of what is kept, since the same code can make a class one definition has and another has not. */
 export function madeBy(source: string, names: readonly string[] = []): Made {
+  return madeByKept(JSON.stringify([source, names]));
+}
+
+const madeByKept = keepReading((key): Made => {
+  const [source, names] = JSON.parse(key) as [string, string[]];
+  return readMadeBy(source, names);
+});
+
+function readMadeBy(source: string, names: readonly string[]): Made {
   const { atoms, rest: code } = placedBy(source, names);
   const elements = new Set<string>();
   const unreadable = new Set<string>();
@@ -377,9 +408,7 @@ const LOOK_AS_TEXT: readonly (readonly [string, RegExp])[] = [
   ['a stylesheet of its own', /\b(?:insertRule|replaceSync|adoptedStyleSheets)\b|\bcreateElement\(\s*(['"`])style\1/],
 ];
 
-export function looksAsText(code: string): string[] {
-  return LOOK_AS_TEXT.filter(([, pattern]) => pattern.test(code)).map(([what]) => what);
-}
+export const looksAsText = keepReading((code): readonly string[] => LOOK_AS_TEXT.filter(([, pattern]) => pattern.test(code)).map(([what]) => what));
 
 /** Elements with no meaning of their own. A registered block may make as many as it likes. */
 const PLAIN_WRAPPERS: readonly string[] = ['div', 'span'];

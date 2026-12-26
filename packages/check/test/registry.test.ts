@@ -536,3 +536,14 @@ describe('IR713: code that sits beside a file of the same name', () => {
     expect(problems.filter(problem => problem.code === 'IR713')).toEqual([]);
   });
 });
+
+describe('what is kept from reading code', () => {
+  test('the same code is read once, changed code again, and each list of names on its own', () => {
+    const code = "const made = new IrKeptReading(); inner('div');";
+    expect(madeBy(code).atoms).toEqual([]);
+    expect(madeBy(code, ['kept-reading']).atoms.map(one => one.tag)).toEqual(['ir-kept-reading']);
+    expect(madeBy(code).atoms).toEqual([]);
+    expect(madeBy(code)).toBe(madeBy(code));
+    expect(madeBy(code.replace('div', 'button')).elements).toEqual(['button']);
+  });
+});
