@@ -52,8 +52,8 @@ describe('the registry: one way in', () => {
     }
   });
 
-  test('a company block made of plain wrappers passes', () => {
-    expect(checkRegistered(PLAIN)).toEqual([]);
+  test('a company atom made of plain wrappers passes', () => {
+    expect(checkRegistered(PLAIN, { level: 'atom', control: 'self' })).toEqual([]);
   });
 
   test('IR701 when a coded block names no code', () => {
@@ -75,7 +75,7 @@ describe('the registry: one way in', () => {
 
   test('IR702 when the code does not hold the element the name calls for', () => {
     const problems = checkWith(definition => {
-      register(definition, PLAIN);
+      register(definition, PLAIN, { level: 'atom', control: 'self' });
       definition.sources['notice'] = { web: code('IrSomethingElse', PLAIN) };
     });
     expect(codes(problems)).toEqual(['IR702']);
@@ -83,37 +83,29 @@ describe('the registry: one way in', () => {
   });
 });
 
-describe('the registry: a coded block above atom level', () => {
-  test('IR703 when it does not say what it is made from', () => {
-    const problems = checkWith(definition => {
-      register(definition, PLAIN);
-      delete entry(definition, 'notice').madeFrom;
-    });
-    expect(codes(problems)).toEqual(['IR703']);
+/** A site's own coded atom, on an element none of the product's atoms makes. */
+const OWN = { level: 'atom', control: 'canvas' } as const;
+type Given = Partial<Omit<BlockCard, 'file'>>;
+
+const make = (tag: string): string => `    this.append(document.createElement('${tag}'));`;
+const atom = (body: string, card: Record<string, unknown> = {}, name = 'notice'): ReturnType<typeof checkWith> =>
+  checkWith(definition => register(definition, body, { level: 'atom', control: 'span', ...card } as Given, name));
+
+describe('the registry: only atoms are coded (IR720, 0128)', () => {
+  test('a coded block is refused, even one that only makes plain wrappers', () => {
+    const problems = checkRegistered(PLAIN);
+    expect(codes(problems)).toEqual(['IR720']);
+    expect(problems[0]?.severity).toBe('error');
+    expect(problems[0]?.message).toBe('"notice" is a coded block, and only atoms are coded.');
+    expect(problems[0]?.fix).toContain('composition');
   });
 
-  test('IR704 when madeFrom names something that is not in the list', () => {
-    const problems = checkRegistered(PLAIN, { madeFrom: ['sparkle'] });
-    expect(codes(problems)).toEqual(['IR704']);
+  test('saying what it is made from or built on does not let it through', () => {
+    expect(codes(checkRegistered(PLAIN, { madeFrom: ['button'], builtOn: 'dialog' }))).toEqual(['IR720']);
   });
+});
 
-  test('IR704 a coded block may be made from another block, never from a page (0066)', () => {
-    expect(codes(checkRegistered(`    this.append(document.createElement('ir-explainer-step'));`, { madeFrom: ['explainer-step'] }))).toEqual([]);
-    const problems = checkRegistered(PLAIN, { madeFrom: ['home-page'] });
-    expect(codes(problems)).toContain('IR704');
-    expect(problems.find(problem => problem.code === 'IR704')?.message).toContain('which is a page. A block is made from atoms and other blocks.');
-  });
-
-  test('IR705 when builtOn is an element an atom covers', () => {
-    const problems = checkRegistered(PLAIN, { builtOn: 'button' });
-    expect(codes(problems)).toEqual(['IR705']);
-    expect(problems[0]?.message).toContain('"button" (Starts an action when pressed)');
-  });
-
-  test('IR705 when builtOn is a plain wrapper', () => {
-    expect(codes(checkRegistered(PLAIN, { builtOn: 'div' }))).toEqual(['IR705']);
-  });
-
+describe('the registry: an atom and its control', () => {
   test('IR714 when an atom does not name its control', () => {
     const problems = checkRegistered(PLAIN, { level: 'atom' });
     expect(codes(problems)).toEqual(['IR714']);
@@ -127,17 +119,9 @@ describe('the registry: a coded block above atom level', () => {
     expect(problems[0]?.where).toBe('../company/notice.json.remakes');
   });
 
-  test('IR714 when a block above atom level names a control', () => {
-    expect(codes(checkRegistered(PLAIN, { control: 'div' }))).toEqual(['IR714']);
-  });
-
   test('an atom that names its control, or itself, passes', () => {
     expect(checkRegistered(PLAIN, { level: 'atom', control: 'div' })).toEqual([]);
     expect(checkRegistered(PLAIN, { level: 'atom', control: 'self', props: { type: 'object', properties: { kind: { enum: ['a', 'b'] } } }, remakes: ['kind'] })).toEqual([]);
-  });
-
-  test('its builtOn element is allowed', () => {
-    expect(checkRegistered(`    const box = this.inner('dialog');\n    box.append(document.createElement('span'));`, { builtOn: 'dialog' })).toEqual([]);
   });
 
   const covered: readonly (readonly [string, string])[] = [
@@ -155,26 +139,24 @@ describe('the registry: a coded block above atom level', () => {
     ['caption', 'table'],
     ['details', 'disclosure'],
     ['summary', 'disclosure'],
+    ['dialog', 'overlay'],
   ];
-  for (const [tag, atom] of covered) {
-    test(`IR706 when its code makes its own <${tag}>, and the fix names "${atom}"`, () => {
-      const problems = checkRegistered(`    this.append(document.createElement('${tag}'));`);
+  for (const [tag, name] of covered) {
+    test(`IR706 when an atom's code makes a <${tag}> that is not its control`, () => {
+      const problems = atom(make(tag));
       expect(codes(problems)).toEqual(['IR706']);
       expect(problems[0]?.message).toContain(`makes its own <${tag}>`);
-      expect(problems[0]?.fix).toContain(`"${atom}" (`);
+      expect(problems[0]?.message).toContain(`"${name}"`);
     });
   }
 
   test('IR706 also when the element is made with the base class helpers', () => {
-    expect(codes(checkRegistered(`    this.inner('button');`))).toEqual(['IR706']);
-    expect(codes(checkRegistered(`    this.wrap('form');`))).toEqual(['IR706']);
+    expect(codes(atom(`    this.inner('button');`))).toEqual(['IR706']);
+    expect(codes(atom(`    this.wrap('form');`))).toEqual(['IR706']);
   });
 
   describe('an atom may draw its own element, but not a control another block already is (#254)', () => {
-    const atom = (body: string, card: Record<string, unknown> = {}): ReturnType<typeof checkWith> => checkRegistered(body, { level: 'atom', control: 'span', ...card } as Partial<Omit<BlockCard, 'file'>>);
-    const make = (tag: string): string => `    this.append(document.createElement('${tag}'));`;
-
-    test('IR706 for a button, with the fix saying to compose it (0068); for a structural element, to leave it out with a reason', () => {
+    test('IR706 for a button, with the fix saying to compose it (0068)', () => {
       const problems = atom(make('button'));
       expect(codes(problems)).toEqual(['IR706']);
       expect(problems[0]?.message).toContain('atom "notice"');
@@ -183,12 +165,9 @@ describe('the registry: a coded block above atom level', () => {
     });
 
     test('its own control and plain wrappers pass, and so does an element the atom itself covers', () => {
-      expect(atom(make('input'), { control: 'input' })).toEqual([]);
+      expect(atom(make('canvas'), OWN)).toEqual([]);
       expect(atom(make('div'))).toEqual([]);
-      const problems = checkWith(definition => {
-        register(definition, make('li'), { level: 'atom', control: 'span' } as Partial<Omit<BlockCard, 'file'>>, 'list');
-      });
-      expect(codes(problems).includes('IR706')).toBe(false);
+      expect(codes(atom(make('li'), {}, 'list')).includes('IR706')).toBe(false);
     });
 
     test('a left-out with a reason passes, without a reason or when the code never makes it it does not', () => {
@@ -198,7 +177,7 @@ describe('the registry: a coded block above atom level', () => {
     });
 
     test('an atom a company registered may not leave out a control, but may leave out a structural element', () => {
-      for (const tag of ['button', 'a', 'input', 'select', 'textarea', 'summary', 'details']) {
+      for (const tag of ['button', 'a', 'input', 'select', 'textarea', 'summary', 'details', 'dialog']) {
         const problems = atom(make(tag), { alsoMakes: { [tag]: 'The atom needs it.' } });
         expect(codes(problems)).toEqual(['IR715']);
         expect(problems[0]?.message).toContain(`<${tag}>`);
@@ -210,69 +189,94 @@ describe('the registry: a coded block above atom level', () => {
     });
 
     test('a card in the product base may not leave out a control either, now the tag and image are recipes (0068)', () => {
-      const problems = checkWith(definition => {
-        register(definition, make('button'), { level: 'atom', control: 'span', alsoMakes: { button: 'The remove part.' }, file: 'atoms/notice.json' } as Partial<Omit<BlockCard, 'file'>>);
-      });
+      const problems = atom(make('button'), { alsoMakes: { button: 'The remove part.' }, file: 'atoms/notice.json' });
       expect(codes(problems)).toEqual(['IR715']);
       expect(problems[0]?.fix).toContain('removable-tag and linked-image');
     });
 
     test('only the links of the product rich text, inside a document that comes as one value, are still allowed (0068)', () => {
-      expect(atom(make('a'), { name: 'rich-text', control: 'div', alsoMakes: { a: 'The links of the document.' }, file: 'atoms/rich-text.json' }).filter(problem => problem.code === 'IR715')).toEqual([]);
-      expect(codes(atom(make('a'), { name: 'rich-text', control: 'div', alsoMakes: { a: 'The links of the document.' } }))).toContain('IR715');
-      expect(codes(atom(make('button'), { name: 'rich-text', control: 'div', alsoMakes: { button: 'A button.' }, file: 'atoms/rich-text.json' }))).toContain('IR715');
+      const links = { control: 'div', alsoMakes: { a: 'The links of the document.' } };
+      expect(atom(make('a'), { ...links, file: 'atoms/rich-text.json' }, 'rich-text').filter(problem => problem.code === 'IR715')).toEqual([]);
+      expect(codes(atom(make('a'), links, 'rich-text'))).toContain('IR715');
+      expect(codes(atom(make('button'), { control: 'div', alsoMakes: { button: 'A button.' }, file: 'atoms/rich-text.json' }, 'rich-text'))).toContain('IR715');
     });
   });
+});
 
-  test('IR707 when its code makes an element its card does not declare', () => {
-    const problems = checkRegistered(`    this.append(document.createElement('dialog'));`);
-    expect(codes(problems)).toEqual(['IR707']);
-    expect(problems[0]?.fix).toContain('"builtOn"');
+describe('a site may not code a second copy of an atom (IR719, 0128)', () => {
+  const taken: readonly (readonly [string, string])[] = [
+    ['button', 'button'],
+    ['a', 'link'],
+    ['input', 'text-field'],
+    ['h3', 'heading'],
+    ['ul', 'list'],
+    ['dialog', 'overlay'],
+    ['p', 'text'],
+  ];
+  for (const [control, name] of taken) {
+    test(`a <${control}> is taken, and the fix names "${name}" to compose`, () => {
+      const problems = atom(make(control), { control });
+      expect(codes(problems)).toEqual(['IR719']);
+      expect(problems[0]?.message).toContain(`"${name}"`);
+      expect(problems[0]?.fix).toStartWith('Compose ');
+      expect(problems[0]?.fix).toContain(`"${name}" (`);
+    });
+  }
+
+  test('the product makes button twice, and both pass', () => {
+    expect([SAMPLE.entries['button'], SAMPLE.entries['toggle-button']].map(card => card?.kind === 'coded' && card.control)).toEqual(['button', 'button']);
+    expect(checkWith(() => {})).toEqual([]);
   });
 
-  test('IR707 when the element name is worked out while the page runs', () => {
-    expect(codes(checkRegistered(`    const tag = this.getAttribute('as') ?? 'div';\n    this.append(document.createElement(tag));`))).toEqual(['IR707']);
+  test('a control no product atom makes, a plain wrapper, its own element and a drawing are welcome', () => {
+    for (const control of ['canvas', 'iframe', 'div', 'span', 'self', 'svg']) expect({ control, problems: atom(PLAIN, { control }) }).toEqual({ control, problems: [] });
   });
 
-  test('IR707 when markup is written as text', () => {
-    expect(codes(checkRegistered(`    this.innerHTML = '<button></button>';`))).toEqual(['IR707']);
-  });
-
-  test('IR708 when words are typed into the code', () => {
-    const problems = checkRegistered(`    const box = this.inner('div');\n    box.textContent = 'Saved';\n    box.setAttribute('aria-label', 'Close');`);
-    expect(codes(problems)).toEqual(['IR708']);
-    expect(problems[0]?.message).toContain('"Saved" and "Close"');
-  });
-
-  test('IR709 when a colour is typed into the code', () => {
-    const problems = checkRegistered(`    const box = this.inner('div');\n    box.style.background = '#2447F9';`);
-    expect(codes(problems)).toEqual(['IR709']);
-  });
-
-  test('IR708 and IR709 hold for an atom too', () => {
+  test('in a site built on a release, its own atoms folder is its own, and a released atom is the product\'s', () => {
     const problems = checkWith(definition => {
-      definition.sources['badge'] = { web: `export class IrBadge extends HTMLElement {\n  connectedCallback(): void {\n    this.textContent = 'New';\n    this.style.color = 'rgb(255 0 0)';\n  }\n}\n` };
+      definition.manifest = { ...definition.manifest, library: '../vendor/library' };
+      definition.locked = [...definition.locked, 'button'];
+      register(definition, make('button'), { level: 'atom', control: 'button', file: 'atoms/notice.json' } as Given);
     });
-    expect(codes(problems)).toEqual(['IR708', 'IR709']);
+    expect(codes(problems.filter(problem => problem.where.includes('notice')))).toEqual(['IR719']);
+  });
+});
+
+describe("what an atom's code writes as text (IR707, IR718, 0128)", () => {
+  for (const [what, body] of [
+    ['innerHTML', `this.innerHTML = '<button></button>';`],
+    ['outerHTML', `this.outerHTML = '<a></a>';`],
+    ['insertAdjacentHTML', `this.insertAdjacentHTML('beforeend', '<input>');`],
+    ['a fragment from a string', `this.append(document.createRange().createContextualFragment('<input>'));`],
+    ['a copy', `this.append(other.cloneNode(true));`],
+  ] as const) {
+    test(`IR707 for ${what}`, () => {
+      expect(codes(atom(`    ${body}`, OWN))).toEqual(['IR707']);
+    });
+  }
+
+  test('IR707 when a site\'s atom works out an element\'s name, which the product\'s atoms may', () => {
+    const body = `    this.append(document.createElement(this.getAttribute('as') ?? 'div'));`;
+    expect(codes(atom(body, OWN))).toEqual(['IR707']);
+    expect(atom(body, { ...OWN, file: 'atoms/notice.json' })).toEqual([]);
+    expect(codes(atom(`    this.append(document.createElementNS('http://www.w3.org/1999/xhtml', 'button'));`, { control: 'svg' }))).toEqual(['IR707']);
   });
 
-  test('IR710 when its code uses a block that is not in madeFrom', () => {
-    const problems = checkRegistered(`    this.append(document.createElement('ir-heading'));`);
-    expect(codes(problems)).toEqual(['IR710']);
-    expect(problems[0]?.fix).toBe('Add "heading" to "madeFrom" on the card.');
+  test('IR718 for a look written as text, by any of the ways', () => {
+    for (const body of [
+      `this.style.cssText = 'padding:13px';`,
+      `this.setAttribute('style', 'padding:13px');`,
+      `this.style = 'padding:13px';`,
+      `const sheet = document.createElement('style');`,
+      `new CSSStyleSheet().replaceSync('button { padding: 13px }');`,
+    ]) {
+      const problems = atom(`    ${body}`, OWN);
+      expect({ body, codes: codes(problems) }).toEqual({ body, codes: ['IR718'] });
+    }
   });
 
-  test('IR710 sees a block named through blockTag', () => {
-    expect(codes(checkRegistered(`    this.append(document.createElement(blockTag('toggle-button')));`))).toEqual(['IR710']);
-  });
-
-  test('IR711 when madeFrom names a block the code never uses', () => {
-    const problems = checkRegistered(PLAIN, { madeFrom: ['heading'] });
-    expect(codes(problems)).toEqual(['IR711']);
-  });
-
-  test('a block that uses exactly what it declares passes', () => {
-    expect(checkRegistered(`    this.append(document.createElement('ir-heading'), document.createElement(blockTag('toggle-button')));`, { madeFrom: ['heading', 'toggle-button'] })).toEqual([]);
+  test('one property set by name, and reading a style, are not looks written as text', () => {
+    expect(atom(`    this.style.setProperty('--share', '1');\n    this.style.display = 'block';\n    if (this.style.color === '') this.removeAttribute('style');`, OWN)).toEqual([]);
   });
 });
 
@@ -388,7 +392,7 @@ describe('left out on purpose', () => {
 
   test('a company may still register its own hover card, and then the check passes', () => {
     const problems = checkWith(definition => {
-      register(definition, PLAIN, {}, 'hovercard');
+      register(definition, PLAIN, { level: 'atom', control: 'self' }, 'hovercard');
       addPage(definition, [{ use: 'hovercard', text: { text: { $word: 'nav.how' } } }]);
     });
     expect(problems).toEqual([]);

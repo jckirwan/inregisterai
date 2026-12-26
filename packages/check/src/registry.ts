@@ -19,21 +19,19 @@ import type { Card } from './walk.ts';
  * IR121 something left out on purpose points at a block that is not in the shared list
  * IR701 a coded block names no code that draws it, or the file is not there
  * IR702 the code does not hold the element the registration expects
- * IR703 a coded block above atom level does not say what it is made from
- * IR704 `madeFrom` names something that is not in the shared list, or not at a lower level
- * IR705 `builtOn` names an element that an atom already covers, or a plain wrapper
  * IR706 the code makes a browser element that another atom already covers (an atom may make its own `control` and what it covers itself; any other goes in `alsoMakes`, with a reason)
- * IR707 the code makes an element it has not declared, or in a way that cannot be read
+ * IR707 an atom's code writes or copies markup, or a site's own atom names an element by a value, so what it draws cannot be read (0128)
  * IR708 the code has words typed in
  * IR709 the code has a colour typed in
- * IR710 the code uses a block that is not in `madeFrom`
- * IR711 `madeFrom` names a block the code never uses
  * IR713 the code of a coded block sits beside a file with the same name (its card), so an import without an extension can reach the wrong one
  * IR712 a page uses something that a target named in inregister.json cannot draw (a warning)
  * IR715 an atom lists a control in "alsoMakes": no atom may, but the links of the product's rich text (0064, replaced by 0068)
  * IR716 a site's own atom types a look into its code (a length in a look utility or style, a mix with a typed share), not geometry (a warning, #295)
  * IR717 a site's own atom writes a utility class without ir:, which no stylesheet makes (a warning, #295)
- * IR714 an atom does not name the control it makes once and keeps, or names it badly, or a block above atom level names one (0053)
+ * IR714 an atom does not name the control it makes once and keeps, or names it badly (0053)
+ * IR718 an atom's code writes a look as text: cssText, a style attribute or a stylesheet of its own (0128)
+ * IR719 a site's own atom names a control that one of the product's atoms already makes (0128)
+ * IR720 a coded card above atom level: only atoms are coded (0053, 0128)
  *
  * IR101 and IR120 (a name that is another name, and a name left out on purpose) are raised in structure.ts.
  */
@@ -45,8 +43,14 @@ export function checkRegistry(definition: Definition): Problem[] {
     // A block from a released library is locked: its code was checked when the release was made.
     if (card.kind !== 'coded' || definition.locked.includes(card.name)) continue;
     checkCode(definition, card, out);
+    if (card.level !== 'atom') {
+      refuseCoded(card, out);
+      continue;
+    }
     checkControl(card, out);
-    checkMadeFrom(definition, card, out);
+    checkSecondControl(definition, card, out);
+    checkAtomText(definition, card, out);
+    checkAtomElements(definition, card, out);
   }
   checkTargets(definition, out);
   return out;
@@ -278,35 +282,45 @@ export function unmadeClasses(code: string): string[] {
 
 /** What a piece of web code makes, as far as patterns can tell. */
 export interface Made {
-  /** Browser elements, by tag. */
+  /** Browser elements, by tag. An `ir-` element is an atom or a block, not the browser's, and is not listed. */
   readonly elements: readonly string[];
-  /** Blocks from the shared list, by name. */
-  readonly blocks: readonly string[];
   /** Ways of making elements that cannot be read, in plain words. */
   readonly unreadable: readonly string[];
 }
 
 const MAKERS = '(?:createElement|inner|wrap)';
+const WORKED_OUT = 'an element whose name is worked out while the page runs';
+const MARKUP = 'markup written as text, or copied from somewhere else';
 
 export function madeBy(code: string): Made {
   const elements = new Set<string>();
-  const blocks = new Set<string>();
   const unreadable = new Set<string>();
   for (const match of code.matchAll(new RegExp(`\\b${MAKERS}\\(\\s*(['"\`])([^'"\`]*)\\1`, 'g'))) {
     const tag = (match[2] ?? '').toLowerCase();
-    if (tag.includes('${')) unreadable.add('an element whose name is worked out while the page runs');
-    else if (tag.startsWith('ir-')) blocks.add(tag.slice(3));
-    else elements.add(tag);
+    if (tag.includes('${')) unreadable.add(WORKED_OUT);
+    else if (!tag.startsWith('ir-')) elements.add(tag);
   }
-  for (const match of code.matchAll(/\bblockTag\(\s*(['"])([a-z0-9-]+)\1\s*\)/g)) blocks.add(match[2] ?? '');
   if (new RegExp(`\\b${MAKERS}\\(\\s*(?!['"\`]|blockTag\\(\\s*['"])[^)\\s]`).test(code) || /\bblockTag\(\s*(?!['"])[^)\s]/.test(code)) {
-    unreadable.add('an element whose name is worked out while the page runs');
+    unreadable.add(WORKED_OUT);
   }
   if (/\bcreateElementNS\(/.test(code)) elements.add('svg');
-  if (/\b(?:innerHTML|outerHTML|insertAdjacentHTML|setHTMLUnsafe|DOMParser|cloneNode|importNode)\b|document\.write/.test(code)) {
-    unreadable.add('markup written as text, or copied from somewhere else');
+  // createElementNS with the page's own namespace makes any browser element, so its name is not read above.
+  if (code.includes('http://www.w3.org/1999/xhtml')) unreadable.add(WORKED_OUT);
+  if (/\b(?:innerHTML|outerHTML|insertAdjacentHTML|setHTMLUnsafe|parseHTMLUnsafe|createContextualFragment|DOMParser|cloneNode|importNode)\b|document\.write/.test(code)) {
+    unreadable.add(MARKUP);
   }
-  return { elements: [...elements], blocks: [...blocks], unreadable: [...unreadable] };
+  return { elements: [...elements], unreadable: [...unreadable] };
+}
+
+/** The ways code sets a look as a piece of text, where no rule can read what it says (0128). */
+const LOOK_AS_TEXT: readonly (readonly [string, RegExp])[] = [
+  ['cssText', /\bcssText\b/],
+  ['a style attribute', /\bsetAttribute(?:NS)?\(\s*(?:null\s*,\s*)?(['"`])style\1|\.style\s*=(?!=)/],
+  ['a stylesheet of its own', /\b(?:insertRule|replaceSync|adoptedStyleSheets)\b|\bcreateElement\(\s*(['"`])style\1/],
+];
+
+export function looksAsText(code: string): string[] {
+  return LOOK_AS_TEXT.filter(([, pattern]) => pattern.test(code)).map(([what]) => what);
 }
 
 /** Elements with no meaning of their own. A registered block may make as many as it likes. */
@@ -365,6 +379,7 @@ const COVERED: Readonly<Record<string, readonly string[]>> = {
   td: ['table'],
   details: ['disclosure'],
   summary: ['disclosure'],
+  dialog: ['overlay'],
   section: ['region'],
   nav: ['region'],
   main: ['region'],
@@ -372,6 +387,14 @@ const COVERED: Readonly<Record<string, readonly string[]>> = {
   header: ['region'],
   footer: ['region'],
 };
+
+/**
+ * Whether a card is one of the product's: it came from the released library, or the definition is the product's own, built on
+ * no library, and the card is in its atoms folder. Every other coded card is a site's own.
+ */
+function isProduct(definition: Definition, card: Card): boolean {
+  return definition.locked.includes(card.name) || (definition.manifest.library === undefined && inAtomsFolder(card.file));
+}
 
 /** The atoms in this definition that cover a browser element. */
 function coveredBy(definition: Definition, tag: string): string[] {
@@ -437,7 +460,7 @@ function checkCode(definition: Definition, card: Card, out: Problem[]): void {
       );
     }
     // A site's own atom (#295): the product's atoms are held to the same by their own tests, and a released one is locked.
-    if (target === 'web' && !inAtomsFolder(card.file)) checkOwnLooks(card, code, at, out);
+    if (target === 'web' && !isProduct(definition, card)) checkOwnLooks(card, code, at, out);
     const colours = typedColours(code);
     if (colours.length > 0) {
       out.push(
@@ -488,12 +511,6 @@ function checkControl(card: Card, out: Problem[]): void {
   const control: unknown = card.control;
   const remakes: unknown = card.remakes;
   const at = `${card.file}.control`;
-  if (card.level !== 'atom') {
-    if (control !== undefined || remakes !== undefined) {
-      out.push(error('IR714', `"${card.name}" is a ${card.level}, but its card names a control.`, at, 'Take "control" and "remakes" off the card. Only an atom names its control: a block above it is made from atoms, which name theirs.'));
-    }
-    return;
-  }
   if (typeof control !== 'string' || !/^(self|[a-z][a-z0-9]*)$/.test(control)) {
     const message = control === undefined ? `"${card.name}" is an atom, but its card does not name the control it makes.` : `"${card.name}" names its control as ${JSON.stringify(control)}, which is not an element name or "self".`;
     out.push(error('IR714', message, at, 'Add "control" to the card: the tag of the one element the atom makes once and keeps, such as "button" or "input", or "self" when the atom draws on its own element.'));
@@ -506,77 +523,66 @@ function checkControl(card: Card, out: Problem[]): void {
   }
 }
 
-/** Rules for a coded block above atom level: what it is made from, and what its code may make. */
-function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void {
-  if (card.level === 'atom') return checkAtomElements(definition, card, out);
-  if (card.madeFrom === undefined) {
-    out.push(
-      error(
-        'IR703',
-        `"${card.name}" is a coded ${card.level}, but its card does not say what it is made from.`,
-        card.file,
-        'Add "madeFrom" with the names of the blocks its code uses, such as ["heading", "button"]. Use an empty list if it uses none.',
-      ),
-    );
-  }
-  const madeFrom = card.madeFrom ?? [];
-  for (const name of madeFrom) {
-    const part = ownValue(definition.entries, name);
-    const at = `${card.file}: madeFrom`;
-    if (part === undefined) {
-      out.push(error('IR704', `"${card.name}" says it is made from "${name}", which is not in the shared list.`, at, 'Name blocks that exist. A new block must be registered first.'));
-    } else if (part.level === 'page' || name === card.name) {
-      // A block is made from atoms and other blocks, never a page or itself (0066).
-      out.push(error('IR704', `"${card.name}" is a ${card.level} and says it is made from "${name}", which is ${name === card.name ? 'itself' : 'a page'}. A block is made from atoms and other blocks.`, at, 'Name only atoms and blocks here, and never the block itself.'));
-    }
-  }
+/** Only atoms are coded (0053). A block and a page are compositions, so no rule reads what a coded one would draw. */
+function refuseCoded(card: Card, out: Problem[]): void {
+  out.push(
+    error(
+      'IR720',
+      `"${card.name}" is a coded ${card.level}, and only atoms are coded.`,
+      card.file,
+      `Write "${card.name}" as a composition of atoms and blocks, with "kind": "composition" and no "targets". If it is one control of its own that no atom makes, give it "level": "atom" and name its "control".`,
+    ),
+  );
+}
 
-  const builtOn = card.builtOn;
-  if (builtOn !== undefined) {
-    const covering = coveredBy(definition, builtOn);
-    const at = `${card.file}: builtOn`;
-    if (covering.length > 0) {
-      out.push(error('IR705', `"${card.name}" says it is built on <${builtOn}>, but ${describe(definition, covering[0] ?? '')} already covers that element.`, at, `Add "${covering[0] ?? ''}" to "madeFrom" and use it. "builtOn" is for the one element that gives the block a surface of its own, such as "dialog".`));
-    } else if (PLAIN_WRAPPERS.includes(builtOn) || !/^[a-z][a-z0-9]*$/.test(builtOn)) {
-      out.push(error('IR705', `"${card.name}" says it is built on "${builtOn}", which is not an element with a job of its own.`, at, 'Name one browser element, such as "dialog" or "details". Leave "builtOn" out when the block only needs plain wrappers.'));
-    }
-  }
+/** Elements that say nothing about what an atom is, so any number of atoms may make one: the card may name them freely. */
+const NO_CONTROL: readonly string[] = ['self', 'svg', ...PLAIN_WRAPPERS];
 
+/** The product's atoms that already make an element: the ones named for it first, then any whose card names it. */
+function productMakers(definition: Definition, tag: string): string[] {
+  const named = Object.values(definition.entries)
+    .filter(other => other.kind === 'coded' && other.level === 'atom' && other.control === tag)
+    .map(other => other.name);
+  return [...new Set([...coveredBy(definition, tag), ...named])].filter(name => {
+    const other = ownValue(definition.entries, name);
+    return other !== undefined && other.kind !== 'composition' && isProduct(definition, other);
+  });
+}
+
+/**
+ * A site's own atom may not be a second copy of one of the product's (0128). "The same control" is the element alone: a role
+ * is set while the page runs, so it cannot make a second button a different thing. The product's own atoms may share one,
+ * as button and toggle-button do.
+ */
+function checkSecondControl(definition: Definition, card: Card, out: Problem[]): void {
+  const tag: unknown = card.control;
+  if (typeof tag !== 'string' || NO_CONTROL.includes(tag) || isProduct(definition, card)) return;
+  const makers = productMakers(definition, tag);
+  if (makers.length === 0) return;
+  out.push(
+    error(
+      'IR719',
+      `"${card.name}" is a site's own atom for a <${tag}>, which ${quoteList(makers.slice(0, 3))} already ${makers.length === 1 ? 'is' : 'are'}.`,
+      `${card.file}.control`,
+      `Compose ${makers.slice(0, 3).map(name => describe(definition, name)).join(', or ')} instead: register a composition that holds it and what "${card.name}" adds. A site codes only an atom the product does not have.`,
+    ),
+  );
+}
+
+/** What an atom's code writes as text, where the rules above cannot read what it draws or how it looks (0128). */
+function checkAtomText(definition: Definition, card: Card, out: Problem[]): void {
   const source = ownValue(definition.sources, card.name)?.['web'];
   if (source === undefined) return;
   const at = `${card.file}: targets.web`;
-  const made = madeBy(withoutComments(source));
-
-  for (const tag of made.elements) {
-    if (tag === builtOn || PLAIN_WRAPPERS.includes(tag)) continue;
-    const covering = coveredBy(definition, tag);
-    if (covering.length > 0) {
-      out.push(
-        error(
-          'IR706',
-          `The web code for "${card.name}" makes its own <${tag}>. The shared list already has a block for that.`,
-          at,
-          `Use ${covering.slice(0, 3).map(name => describe(definition, name)).join(', or ')}. Then name it in "madeFrom". A registered block is made from the blocks on the list, not from its own controls.`,
-        ),
-      );
-      continue;
-    }
-    const allowed = builtOn === undefined ? 'plain wrappers (<div> and <span>)' : `<${builtOn}> and plain wrappers (<div> and <span>)`;
-    out.push(error('IR707', `The web code for "${card.name}" makes a <${tag}>, which its card does not declare.`, at, `This block may make ${allowed}. If <${tag}> is the one element it is built on, say so with "builtOn". Otherwise use a block from the list.`));
+  const code = withoutComments(source);
+  for (const what of madeBy(code).unreadable) {
+    // The product's atoms choose an element by a setting, such as a heading's rank; their own tests hold what that makes.
+    if (what === WORKED_OUT && isProduct(definition, card)) continue;
+    out.push(error('IR707', `The web code for atom "${card.name}" makes ${what}, so the check cannot tell what it draws.`, at, 'Make each element with document.createElement and a name typed in full, and set words with textContent.'));
   }
-  for (const what of made.unreadable) {
-    out.push(error('IR707', `The web code for "${card.name}" makes ${what}, so the check cannot tell what it draws.`, at, 'Make each element with document.createElement and a name typed in full, so it can be read here.'));
-  }
-
-  for (const name of made.blocks) {
-    if (madeFrom.includes(name)) continue;
-    const known = ownValue(definition.entries, name) !== undefined;
-    const message = known ? `The web code for "${card.name}" uses "${name}", which is not in its "madeFrom".` : `The web code for "${card.name}" uses "ir-${name}", and no block called "${name}" is in the shared list.`;
-    out.push(error('IR710', message, at, known ? `Add "${name}" to "madeFrom" on the card.` : 'Use a block that is in the shared list, and name it in "madeFrom".'));
-  }
-  for (const name of madeFrom) {
-    if (made.blocks.includes(name) || ownValue(definition.entries, name) === undefined) continue;
-    out.push(error('IR711', `"${card.name}" says it is made from "${name}", but its web code never uses it.`, `${card.file}: madeFrom`, `Use "${name}" in the code, or remove it from "madeFrom".`));
+  const looks = looksAsText(code);
+  if (looks.length > 0) {
+    out.push(error('IR718', `The web code for atom "${card.name}" writes looks as text, with ${looks.join(' and ')}, so the check cannot tell how it looks.`, at, 'Use the ir: utility classes, which read brand settings. For a value worked out while the page runs, set one property, such as element.style.setProperty("--share", share).'));
   }
 }
 
@@ -586,7 +592,7 @@ function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void
  * a card that must do so says which element and why in `alsoMakes`, as the left-out list does elsewhere.
  */
 /** Elements a person operates. A company's atom may not leave one out of the shared list's reach: see 0064. */
-const CONTROLS: readonly string[] = ['button', 'a', 'input', 'select', 'textarea', 'summary', 'details'];
+const CONTROLS: readonly string[] = ['button', 'a', 'input', 'select', 'textarea', 'summary', 'details', 'dialog'];
 
 /**
  * The one control an atom may still draw itself (0068): the links inside a document that arrives as one value, which the
@@ -618,7 +624,7 @@ function checkAtomElements(definition: Definition, card: Card, out: Problem[]): 
   for (const [tag, why] of Object.entries(card.alsoMakes ?? {})) {
     if (typeof why !== 'string' || why.trim() === '') {
       out.push(error('IR706', `"${card.name}" lists <${tag}> in "alsoMakes" without a reason.`, `${card.file}.alsoMakes`, 'Say in one sentence why this atom must draw the element itself.'));
-    } else if (CONTROLS.includes(tag) && !(tag === 'a' && DOCUMENT_LINKS.includes(card.name) && inAtomsFolder(card.file))) {
+    } else if (CONTROLS.includes(tag) && !(tag === 'a' && DOCUMENT_LINKS.includes(card.name) && isProduct(definition, card))) {
       out.push(
         error(
           'IR715',
