@@ -63,6 +63,8 @@ const following =
             document.head.append(sheet);
           }
           sheet.textContent = value;
+          // What reads the brand outside a block, such as the theme picker, reads it again.
+          document.dispatchEvent(new Event('ir-brand'));
         },
       });
 

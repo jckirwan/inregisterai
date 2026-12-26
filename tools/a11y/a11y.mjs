@@ -536,6 +536,26 @@ if (runs('dark')) {
     if (width === 1440) await page.screenshot({ path: `${OUT}/dark-${brand}${route.replaceAll('/', '-')}.png` });
     await ctx.close();
   }
+  // The site's own theme picker: it wins over the device both ways, `auto` gives the device back, and a brand with one side only
+  // says so and has nothing to pick.
+  const drawn = (page) => page.evaluate(() => getComputedStyle(document.querySelector('[data-ir-page]')).getPropertyValue('--color-scheme').trim());
+  for (const device of ['light', 'dark']) {
+    const { ctx, page } = await open('/', 320, 'a', 'en', device);
+    for (const [pick, want] of [['light', 'light'], ['dark', 'dark'], ['auto', device]]) {
+      await page.selectOption('select[name=scheme]', pick);
+      await page.waitForTimeout(100);
+      const got = await drawn(page);
+      if (got !== want) fail('dark', `the theme picker on "${pick}", on a device that is ${device}: drawn in "${got}"`);
+    }
+    for (const brand of BRANDS.filter((one) => !sides.includes(one))) {
+      await page.selectOption('select[name=brand]', brand);
+      await page.waitForTimeout(100);
+      const [off, says] = await page.evaluate(() => { const one = document.querySelector('select[name=scheme]'); return [one.disabled, one.selectedOptions[0].textContent]; });
+      const want = `Always ${await drawn(page)}`;
+      if (!off || says !== want) fail('dark', `brand ${brand} has one side, and the theme picker says "${says}" and not "${want}", ${off ? 'off' : 'on'}`);
+    }
+    await ctx.close();
+  }
   dump('dark', store);
   for (const e of Object.values(store)) if (e.kind === 'violations') fail('dark', `${e.rule} (${e.impact}) brand ${e.brand} dark ${e.target} [${[...e.seen].slice(0, 3).join(', ')}] ${e.summary}`);
   console.log('dark done', sides.join(','), Object.keys(store).length);
