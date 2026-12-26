@@ -38,11 +38,8 @@ describe('errors that were there before a change', () => {
   // A change cannot add a step: only a hand can, in brands/scales.json. The colours sent for it must not read as all well.
   test('are said after a brand change, for a step added by hand that has no floor', () => {
     rmSync(file(), { force: true });
-    const json = <T>(path: string): T => JSON.parse(readFileSync(join(root, path), 'utf8')) as T;
-    const before = { scales: readFileSync(join(root, 'brands', 'scales.json'), 'utf8'), floors: readFileSync(join(root, 'brands', 'floors.json'), 'utf8') };
-    const scales = json<{ scales: { wash: { steps: string[] } } }>('brands/scales.json');
-    scales.scales.wash.steps.push('sunny');
-    writeFileSync(join(root, 'brands', 'scales.json'), JSON.stringify(scales));
+    // The sample holds no scale or floor file of its own: what a hand adds is its own addition to the base (0132).
+    writeFileSync(join(root, 'brands', 'scales.json'), JSON.stringify({ scales: { wash: { steps: ['sunny'] } } }));
     const registry = new Registry(root);
     const colours = { '--wash-sunny': '#ffffaa', '--wash-sunny-text': '#000000' };
     const sent = { brands: { a: colours, b: colours, c: colours } };
@@ -52,9 +49,7 @@ describe('errors that were there before a change', () => {
     // A change that writes no brand file is not held up, and hears nothing of it.
     const other = registry.register({ cards: [{ ...card(8), name: 'unrelated' }] } as never);
     expect([other.accepted, other.standing]).toEqual([true, undefined]);
-    const floors = json<unknown[]>('brands/floors.json');
-    floors.push({ text: '--wash-sunny-text', on: '--wash-sunny', min: 4.5, kind: 'text', why: 'Words on the sunny wash must be readable.' });
-    writeFileSync(join(root, 'brands', 'floors.json'), JSON.stringify(floors));
+    writeFileSync(join(root, 'brands', 'floors.json'), JSON.stringify([{ text: '--wash-sunny-text', on: '--wash-sunny', min: 4.5, kind: 'text', why: 'Words on the sunny wash must be readable.' }]));
     const right = registry.register(sent);
     expect([right.accepted, found(right)]).toEqual([true, []]);
     // With the floor there, a colour that fails it is a new error: refused with the check's code, and nothing is written.
@@ -63,8 +58,8 @@ describe('errors that were there before a change', () => {
     expect([bad.accepted, bad.written]).toEqual([false, []]);
     expect(bad.problems.map(problem => problem.code)).toContain('IR505');
     expect(readFileSync(join(root, 'brands', 'a.css'), 'utf8')).toBe(css);
-    writeFileSync(join(root, 'brands', 'scales.json'), before.scales);
-    writeFileSync(join(root, 'brands', 'floors.json'), before.floors);
+    rmSync(join(root, 'brands', 'scales.json'));
+    rmSync(join(root, 'brands', 'floors.json'));
   }, 60_000);
 
   test('are in the words an AI tool reads', async () => {
