@@ -66,7 +66,7 @@ function accepted(change: Change): readonly string[] {
 
 const step: Change = { scales: { space: { steps: [9] } }, brands: { shared: { '--space-9': '8rem' } } };
 const api: Change = {
-  apis: { cms: { purpose: 'The content service.', base: { $setting: 'cms.url' }, headers: { Authorization: { $secret: 'cms.token', prefix: 'Bearer ' } } } },
+  apis: { cms: { purpose: 'The content service.', base: { $setting: 'cms.url' }} },
   calls: { 'cms.posts': { purpose: 'The posts.', backend: { method: 'GET', path: '/posts', api: 'cms' }, returns: [{ title: 'string' }] } },
 };
 const map: Change = { ...api, maps: { 'post-cards': { purpose: 'Posts as cards.', from: 'cms.posts', shape: [{ title: 'string' }] } } };
@@ -113,6 +113,18 @@ describe('scale steps through the door', () => {
     expect(bad).toContain('IR505');
   });
 
+  test('a very long list is refused before it is searched', () => {
+    registry.problems;
+    const many = Array.from({ length: 150_000 }, (_, index) => `x-${index}`);
+    for (const scales of [{ space: { steps: many } }, { space: { steps: ['9'], after: Object.fromEntries(many.map(step => [step, 8])) } }, Object.fromEntries(many.map(name => [name, {}]))]) {
+      const from = performance.now();
+      const answer = registry.register({ scales } as unknown as Change);
+      expect(performance.now() - from).toBeLessThan(1500);
+      expect(answer.accepted).toBe(false);
+      expect(answer.problems.length).toBeLessThan(5);
+    }
+  });
+
   test('a fill step a brand can show is written with its floors', () => {
     const written = accepted({ scales: { wash: { steps: ['calm'] } }, brands: { shared: { '--wash-calm': '#FFFFFF', '--wash-calm-text': '#000000' } } });
     expect(written).toContain('brands/floors.json');
@@ -136,6 +148,29 @@ describe('scale steps through the door', () => {
     accepted({ scales: { space: { steps: [10], after: { 10: 9 } } }, brands: { a: { '--space-10': '10rem' } } });
     expect(loadDefinition(project).scales['space']!.steps.map(String).slice(-3)).toEqual(['8', '9', '10']);
     expect(loadDefinition(project).siteSteps?.['space']?.map(String)).toEqual(['9', '10']);
+  });
+});
+
+/** A scale's steps are held to the scale's kind, a step the door adds too (0129). */
+describe('a scale step through the door takes only its kind', () => {
+  test.each([
+    ['space', '--space-99'],
+    ['shadow', '--shadow-99'],
+    ['radius', '--radius-99'],
+  ])('a new %s step set to banana', (scale, setting) => {
+    const said = refused({ scales: { [scale]: { steps: ['99'] } }, brands: { shared: { [setting]: 'banana' } } });
+    expect(said).toContain(`IR536 brands/shared.css: ${setting}`);
+  });
+
+  test('a step the product requires takes no other kind either', () => {
+    expect(refused({ brands: { a: { '--shadow-low': 'banana' } } })).toContain('IR536 brands/a.css: --shadow-low');
+    expect(refused({ brands: { a: { '--radius-card': 'var(--color-text)' } } })).toContain('IR536 brands/a.css: --radius-card');
+  });
+
+  test('a shadow step is added with a real shadow, and another setting may name it', () => {
+    accepted({ scales: { shadow: { steps: ['deep'] } }, brands: Object.fromEntries(['a', 'b', 'c'].map(brand => [brand, { '--shadow-deep': '0 24px 64px -8px rgb(0 0 0 / 0.3), inset 0 1px 2px var(--color-line)' }])) });
+    accepted({ brands: { a: { '--switch-thumb-shadow': 'var(--shadow-deep)' } } });
+    expect(refused({ brands: { a: { '--switch-thumb-shadow': '0 0 4px #000000' } } })).toContain('IR536');
   });
 });
 

@@ -1,0 +1,27 @@
+{
+  "story": "An AI tool wrote a chart atom that put the product's button under its drawing, in code. A chart and a button together are a composition.",
+  "entries": [
+    {
+      "name": "sales-chart",
+      "level": "atom",
+      "kind": "coded",
+      "purpose": "A chart of sales by month.",
+      "targets": {
+        "web": "sales-chart.ts"
+      },
+      "control": "canvas",
+      "text": {
+        "label": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "What the chart shows, for a screen reader."
+        }
+      }
+    }
+  ],
+  "sources": {
+    "sales-chart": {
+      "web": "import { IrBlock, reflect } from '@inregister/release/core';\n\nexport class IrSalesChart extends IrBlock {\n  static readonly observedAttributes = ['label'] as const;\n\n  protected override update(): void {\n    const drawing = this.inner('canvas');\n    drawing.setAttribute('aria-label', this.getAttribute('label') ?? '');\n    this.append(document.createElement('ir-button'));\n  }\n}\n\nreflect(IrSalesChart);\n"
+    }
+  }
+}

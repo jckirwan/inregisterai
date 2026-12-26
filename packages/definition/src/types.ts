@@ -789,8 +789,11 @@ export interface LibraryNote {
 export interface OptionalSetting {
   readonly purpose: string;
   readonly default: string;
-  /** What kind of value it takes (0129). The door refuses any other (IR536), and a setting with none is refused (IR537). */
-  readonly kind: SettingKind;
+  /**
+   * What kind of value it takes (0129). The door refuses any other (IR536), and a setting with none is refused (IR537).
+   * Left out where a scale's step reads the setting: the scale says it, once.
+   */
+  readonly kind?: SettingKind;
   /** The brand scale a value must name a step of, such as `shadow`. It stands in for a least and a most. */
   readonly scale?: string;
   /** The least and most a measured kind takes, such as `0px` and `16px`. */
@@ -799,6 +802,9 @@ export interface OptionalSetting {
   /** The words of a `keyword`, or words another kind takes beside its own, such as `auto`. */
   readonly values?: readonly string[];
 }
+
+/** What a value may be: an optional setting's own words, or a scale's for every setting its steps read (0129). */
+export type KindRule = Pick<OptionalSetting, 'kind' | 'scale' | 'least' | 'most' | 'values'>;
 
 export type SettingKind = 'angle' | 'colour' | 'easing' | 'extent' | 'font' | 'gradient' | 'icon-set' | 'image' | 'keyword' | 'length' | 'length-or-share' | 'margin' | 'number' | 'place' | 'shadow' | 'share' | 'stretch' | 'synthesis' | 'time' | 'tracking' | 'weight';
 
@@ -809,6 +815,12 @@ export interface Scale {
   readonly steps: readonly (string | number)[];
   /** The brand setting a step reads. `{step}` stands for the step name, so `--space-{step}` is `--space-4` for step 4. */
   readonly reads: string;
+  /** What every setting its steps read takes, in the words of an optional setting (0129). A scale with none is refused (IR537). */
+  readonly kind?: SettingKind;
+  readonly least?: string;
+  readonly most?: string;
+  /** Words a step takes beside its kind, such as `none` or `auto`. */
+  readonly values?: readonly string[];
   /** Block settings that always take this scale, so a card may not give them a list of its own (IR126). A name another block uses for something else, such as `size` or `tone`, is left out. */
   readonly owns?: readonly string[];
   /** A step whose brand setting does not follow `reads`, by step name: `{ "display": "--display-size" }`. */
@@ -1238,6 +1250,8 @@ export interface Definition {
   readonly optionalSettings: Readonly<Record<string, OptionalSetting>>;
   /** The optional settings described by a released library alone. A library from before 0129 gives them no kind. */
   readonly libraryOptional?: readonly string[];
+  /** The scales a released library gives. One from before 0129 gives them no kind. */
+  readonly libraryScales?: readonly string[];
   /** Brand scales, from `brands/scales.json`: the library's, then the definition's own steps added to them. */
   readonly scales: Readonly<Record<string, Scale>>;
   /**

@@ -58,6 +58,23 @@ describe('a brand may have a dark side (0130)', () => {
     expect(codes(dark({ '--shadow-low': '0 1px 2px rgb(0 0 0 / 0.6)', '--card-shadow': 'var(--shadow-raised)' }))).toEqual([]);
   });
 
+  // Nothing a filter drops may be the only word on a value.
+  test('unsafe text on a side is said, whatever the setting is called and whatever else is wrong', () => {
+    const unsafe = 'url(https://example.com/x)';
+    const print = Object.keys(SAMPLE.brands['b'] ?? {}).find(name => name.startsWith('--print-')) ?? '--print-ink';
+    expect(print.startsWith('--print-')).toBe(true);
+    for (const name of [print, '--print-nope']) expect(codes(dark({ [name]: unsafe }))).toEqual(['IR540']);
+    for (const name of ['--color-surface', '--palette-night']) expect(codes(dark({ [name]: unsafe }))).toEqual(['IR514']);
+    expect(codes(dark({ '--palette-night': unsafe, '--heading-size': '40px' })).sort()).toEqual(['IR514', 'IR540']);
+    expect(codes(dark({ '--color-nope': unsafe })).sort()).toEqual(['IR539']);
+  });
+
+  test('a value longer than a value may be is refused on a side too', () => {
+    const long = `rgb(0 0 0${' '.repeat(5000)})`;
+    expect(codes(dark({ '--color-surface': long }))).toContain('IR514');
+    expect(codes(dark({ '--palette-night': long }))).toContain('IR514');
+  });
+
   test('IR541: a dark side says its colour scheme is dark', () => {
     expect(codes(dark({ '--color-scheme': 'light' }))).toEqual(['IR541']);
   });

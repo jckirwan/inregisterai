@@ -23,10 +23,19 @@ export function ticketAddress(registry: string): string {
 }
 
 export async function askLiveTicket(registry: string, key: string, signal: AbortSignal, send: (input: string, init: RequestInit) => Promise<Response> = (input, init) => fetch(input, init)): Promise<string> {
+  const address = ticketAddress(registry);
+  // What the sending or the reading throws may name the key, so it is never passed on: only our own words are.
+  const asked = async <T>(run: () => Promise<T>): Promise<T> => {
+    try {
+      return await run();
+    } catch {
+      throw new Error('the registry could not be asked');
+    }
+  };
   // A redirect is not followed: the key goes to the address the site named and nowhere else.
-  const answered = await send(ticketAddress(registry), { method: 'POST', headers: { authorization: `Bearer ${key}` }, redirect: 'manual', signal });
+  const answered = await asked(() => send(address, { method: 'POST', headers: { authorization: `Bearer ${key}` }, redirect: 'manual', signal }));
   if (!answered.ok) throw new Error(`the registry answered ${answered.status} to the ask for a code`);
-  const { ticket } = (await answered.json()) as { ticket?: unknown };
+  const { ticket } = await asked(async () => (await answered.json()) as { ticket?: unknown });
   if (typeof ticket !== 'string' || !CODE.test(ticket) || ticket === key) throw new Error('the registry answered with no code');
   return ticket;
 }

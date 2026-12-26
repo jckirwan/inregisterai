@@ -5,8 +5,8 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINTS, BREAKPOINT_NAMES, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
-import type { Definition, FontAsset, IconNode, Owner, Tokens, Scale } from '@inregister/definition';
+import { BREAKPOINTS, BREAKPOINT_NAMES, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
+import type { Definition, FontAsset, IconNode, Owner, PieceIndex, Tokens, Scale } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { borderPicture, imageFiles, imageRules, imageSettings, webImages } from './images.ts';
 import { BLOCKS_LAYER, inBlocksLayer } from './layer.ts';
@@ -1072,6 +1072,11 @@ export function classesWithoutRules(definition: Definition, outDir: string): str
   return [...new Set(written)].filter(name => !ruled(name)).sort();
 }
 
+/** The hashes of what was built (0124), so a running site fetches only the pieces that differ. A fixed site has none. */
+function indexOfBuild(whole: Record<string, unknown>): PieceIndex {
+  return { pieces: Object.fromEntries(Object.entries(piecesOf(whole)).map(([name, piece]) => [name, piece.hash])) };
+}
+
 export function webFiles(definition: Definition, outDir: string, options: { fontBase?: string; say?: (line: string) => void } = {}): OutputFile[] {
   const { manifest, words } = definition;
   const whole = { note: GENERATED_NOTE, ...webBundle(definition, options) };
@@ -1083,7 +1088,7 @@ export function webFiles(definition: Definition, outDir: string, options: { font
   const files: OutputFile[] = [
     { path: 'web/brands.css', content: brandStylesheet(definition, options) },
     // A fixed build is read by the page alone, so it is written with no space in it.
-    { path: 'web/definition.json', content: `${fixed === undefined ? JSON.stringify(whole, null, 2) : JSON.stringify(fixed.bundle)}\n` },
+    { path: 'web/definition.json', content: `${fixed === undefined ? JSON.stringify({ ...whole, index: indexOfBuild(whole) }, null, 2) : JSON.stringify(fixed.bundle)}\n` },
     ...(fixed?.files ?? []),
     // The same plan the registry serves live as its `plan` key, so a site can start from a file and follow the key.
     { path: 'web/plan.json', content: `${JSON.stringify(planOf(definition), null, 2)}\n` },

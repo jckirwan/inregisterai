@@ -63,6 +63,15 @@ describe('a dark side through the door (0130)', () => {
     expect(existsSync(join(tmp, 'escaped.dark.css'))).toBe(false);
   });
 
+  test('a print ink and unsafe text are refused at the door, and nothing is written', () => {
+    const before = readFileSync(join(root, 'brands', 'a.dark.css'), 'utf8');
+    const print = Object.keys(registry.definition.brands['a'] ?? {}).find(name => name.startsWith('--print-')) ?? '--print-ink';
+    for (const [name, value] of [[print, 'url(x)'], [print, '#000000'], ['--palette-night', 'url(x)'], ['--palette-night', `rgb(0 0 0${' '.repeat(5000)})`]] as const) {
+      expect(send({ dark: { a: { [name]: value } } }).accepted).toBe(false);
+    }
+    expect(readFileSync(join(root, 'brands', 'a.dark.css'), 'utf8')).toBe(before);
+  });
+
   test('a store keeps a side, and one taken away, and puts both back (0126)', async () => {
     const store = new MemoryStore();
     const kept = await restore(root, store);

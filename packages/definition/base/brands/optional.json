@@ -16,10 +16,7 @@
   },
   "--display-size": {
     "purpose": "The size of a heading set at display size, for the one big statement of a page. It may follow the width of the screen, such as clamp(2.75rem, 7.5vw, 6.5rem). The default is a little over twice the heading size.",
-    "default": "calc(var(--heading-size) * 2.2)",
-    "kind": "length",
-    "least": "0px",
-    "most": "400px"
+    "default": "calc(var(--heading-size) * 2.2)"
   },
   "--display-wrap": {
     "purpose": "How the lines of a heading at display size break: balance makes them about as long as each other (the default), and wrap fills each line before the next.",
@@ -51,38 +48,23 @@
   },
   "--tap-compact": {
     "purpose": "The least width and height of a pressed block whose use names the compact step of the tap scale, for a dense row of controls. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029), and it may not be larger than the roomy step.",
-    "default": "32px",
-    "kind": "length",
-    "least": "0px",
-    "most": "160px"
+    "default": "32px"
   },
   "--tap-roomy": {
     "purpose": "The least width and height of a pressed block whose use names the roomy step of the tap scale, for a target that must be easy to hit. It may not be under 24px, and it may not be smaller than the compact step.",
-    "default": "56px",
-    "kind": "length",
-    "least": "0px",
-    "most": "160px"
+    "default": "56px"
   },
   "--media-height-short": {
     "purpose": "The most a picture given the short step of the mediaheight scale may be tall before it is cut. It may not be taller than the regular step.",
-    "default": "12rem",
-    "kind": "length",
-    "least": "0px",
-    "most": "2160px"
+    "default": "12rem"
   },
   "--media-height-regular": {
     "purpose": "The most a picture given the regular step of the mediaheight scale may be tall before it is cut, such as a screenshot in a card.",
-    "default": "25rem",
-    "kind": "length",
-    "least": "0px",
-    "most": "2160px"
+    "default": "25rem"
   },
   "--media-height-tall": {
     "purpose": "The most a picture given the tall step of the mediaheight scale may be tall before it is cut. It may not be shorter than the regular step.",
-    "default": "40rem",
-    "kind": "length",
-    "least": "0px",
-    "most": "2160px"
+    "default": "40rem"
   },
   "--button-quiet-border-width": {
     "purpose": "How thick the edge of a quiet button is, drawn in --button-quiet-border-color and, under a pointer and while pressed, in its hover and press edge colours. A quiet button's words already mark it, so this edge has no contrast floor and may be faint. 0px draws no edge.",
@@ -100,24 +82,15 @@
   },
   "--text-small": {
     "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030) unless the site allows small words (0082). It may not be larger than body text.",
-    "default": "13px",
-    "kind": "length",
-    "least": "0px",
-    "most": "96px"
+    "default": "13px"
   },
   "--text-body": {
     "purpose": "The size of body text, the body step of the size scale, read by text, rich-text, list and every block that holds running words. It may not be under 14px (record 0030).",
-    "default": "15px",
-    "kind": "length",
-    "least": "0px",
-    "most": "96px"
+    "default": "15px"
   },
   "--text-lede": {
     "purpose": "The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text.",
-    "default": "calc(var(--text-body) * 1.35)",
-    "kind": "length",
-    "least": "0px",
-    "most": "96px"
+    "default": "calc(var(--text-body) * 1.35)"
   },
   "--motion-quick": {
     "purpose": "How long a small thing takes to appear or go: a popover, a menu, a list of choices, a tooltip. A time such as 150ms. 0s turns the motion off.",
@@ -205,87 +178,51 @@
   },
   "--space-1": {
     "purpose": "Space step 1 of the space scale: the room a block puts between or inside things when a page names step 1. Steps must not shrink as they go up.",
-    "default": "4px",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "4px"
   },
   "--space-1-5": {
     "purpose": "Space step 1-5 of the space scale, between steps 1 and 2, for a close layout. A length such as 6px. The default is half way between them.",
-    "default": "calc((var(--space-1) + var(--space-2)) / 2)",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "calc((var(--space-1) + var(--space-2)) / 2)"
   },
   "--space-2": {
     "purpose": "Space step 2 of the space scale: the room a block puts between or inside things when a page names step 2. Steps must not shrink as they go up.",
-    "default": "8px",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "8px"
   },
   "--space-2-5": {
     "purpose": "Space step 2-5 of the space scale, between steps 2 and 3, for a close layout. A length such as 12px. The default is half way between them.",
-    "default": "calc((var(--space-2) + var(--space-3)) / 2)",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "calc((var(--space-2) + var(--space-3)) / 2)"
   },
   "--space-3": {
     "purpose": "Space step 3 of the space scale: the room a block puts between or inside things when a page names step 3. Steps must not shrink as they go up.",
-    "default": "14px",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "14px"
   },
   "--space-3-5": {
     "purpose": "Space step 3-5 of the space scale, between steps 3 and 4, for a close layout. A length such as 16px. The default is half way between them.",
-    "default": "calc((var(--space-3) + var(--space-4)) / 2)",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "calc((var(--space-3) + var(--space-4)) / 2)"
   },
   "--space-4": {
     "purpose": "Space step 4 of the space scale: the room a block puts between or inside things when a page names step 4. Steps must not shrink as they go up.",
-    "default": "20px",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "20px"
   },
   "--space-4-5": {
     "purpose": "Space step 4-5 of the space scale, between steps 4 and 5, for a close layout. A length such as 24px. The default is half way between them.",
-    "default": "calc((var(--space-4) + var(--space-5)) / 2)",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "calc((var(--space-4) + var(--space-5)) / 2)"
   },
   "--space-5": {
     "purpose": "Space step 5 of the space scale: the room a block puts between or inside things when a page names step 5. Steps must not shrink as they go up.",
-    "default": "32px",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "32px"
   },
   "--space-6": {
     "purpose": "Space step 6 of the space scale: the room a block puts between or inside things when a page names step 6. Steps must not shrink as they go up.",
-    "default": "48px",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "48px"
   },
   "--space-7": {
     "purpose": "Space step 7 of the space scale: the room a block puts between or inside things when a page names step 7. Steps must not shrink as they go up.",
-    "default": "64px",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "64px"
   },
   "--space-8": {
     "purpose": "Space step 8 of the space scale: the room a block puts between or inside things when a page names step 8. Steps must not shrink as they go up.",
-    "default": "96px",
-    "kind": "length",
-    "least": "0px",
-    "most": "320px"
+    "default": "96px"
   },
   "--section-gap": {
     "purpose": "The room between the sections of a stack with the sections look, such as the parts of a page, in place of a gap per use. It is one value for the whole brand, so every page keeps the same rhythm. The default is space step 6.",
@@ -303,71 +240,43 @@
   },
   "--text-title": {
     "purpose": "The size of the title step of the size scale: text a little larger than lede, below a heading. The default is the size of a rank 3 heading.",
-    "default": "calc(var(--heading-size) * 0.85)",
-    "kind": "length",
-    "least": "0px",
-    "most": "96px"
+    "default": "calc(var(--heading-size) * 0.85)"
   },
   "--text-figure": {
     "purpose": "The size of the figure step of the size scale: a large number such as a score or a price. The default is the display size.",
-    "default": "var(--display-size)",
-    "kind": "length",
-    "least": "0px",
-    "most": "400px"
+    "default": "var(--display-size)"
   },
   "--weight-regular": {
     "purpose": "The weight of the regular step of the weight scale. A number from 100 to 900. The font must have a face at this weight.",
-    "default": "400",
-    "kind": "weight",
-    "least": "100",
-    "most": "900"
+    "default": "400"
   },
   "--weight-medium": {
     "purpose": "The weight of the medium step of the weight scale.",
-    "default": "500",
-    "kind": "weight",
-    "least": "100",
-    "most": "900"
+    "default": "500"
   },
   "--weight-semibold": {
     "purpose": "The weight of the semibold step of the weight scale, between medium and bold. The font must have a face at this weight.",
-    "default": "600",
-    "kind": "weight",
-    "least": "100",
-    "most": "900"
+    "default": "600"
   },
   "--weight-bold": {
     "purpose": "The weight of the bold step of the weight scale.",
-    "default": "700",
-    "kind": "weight",
-    "least": "100",
-    "most": "900"
+    "default": "700"
   },
   "--weight-heavy": {
     "purpose": "The weight of the heavy step of the weight scale.",
-    "default": "900",
-    "kind": "weight",
-    "least": "100",
-    "most": "900"
+    "default": "900"
   },
   "--font-display": {
     "purpose": "The typeface of the display step of the face scale, for a big statement or a large number. The default is the heading typeface.",
-    "default": "var(--font-heading)",
-    "kind": "font"
+    "default": "var(--font-heading)"
   },
   "--control-height": {
     "purpose": "The least height of a control at the regular density step. The default is the tap size, so a regular control is as easy to press as ever.",
-    "default": "var(--tap-min)",
-    "kind": "length",
-    "least": "0px",
-    "most": "160px"
+    "default": "var(--tap-min)"
   },
   "--control-height-compact": {
     "purpose": "The least height of a control at the compact density step, for dense forms and tables. It may not be under 24px (WCAG 2.5.8).",
-    "default": "32px",
-    "kind": "length",
-    "least": "0px",
-    "most": "160px"
+    "default": "32px"
   },
   "--button-height": {
     "purpose": "The least height of a button with no density step, so a brand can draw its buttons shorter or taller than its fields, such as a 32px button. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size.",
@@ -406,10 +315,7 @@
   },
   "--control-height-roomy": {
     "purpose": "The least height of a control at the roomy density step, for a large button or field. It may not be smaller than the regular step.",
-    "default": "56px",
-    "kind": "length",
-    "least": "0px",
-    "most": "160px"
+    "default": "56px"
   },
   "--tick-mark-width": {
     "purpose": "The width of the line that draws the tick in a ticked checkbox drawn from the brand's settings. A small length such as 2px. It is drawn in the button text colour on the action colour.",
@@ -508,59 +414,35 @@
   },
   "--max-width-tiny": {
     "purpose": "The most a field or a button given the tiny step of the maxwidth scale may be wide, such as a box for a short number. It follows the narrow step when that is smaller.",
-    "default": "min(6rem, var(--max-width-narrow))",
-    "kind": "length",
-    "least": "0px",
-    "most": "3840px"
+    "default": "min(6rem, var(--max-width-narrow))"
   },
   "--max-width-short": {
     "purpose": "The most a field, a select or a button given the short step of the maxwidth scale may be wide, such as a short list of choices. It follows the narrow step when that is smaller.",
-    "default": "min(11rem, var(--max-width-narrow))",
-    "kind": "length",
-    "least": "0px",
-    "most": "3840px"
+    "default": "min(11rem, var(--max-width-narrow))"
   },
   "--max-width-narrow": {
     "purpose": "The most a field, a button or a card given the narrow step of the maxwidth scale may be wide, such as a short field on its own. It may not be wider than the regular step.",
-    "default": "12rem",
-    "kind": "length",
-    "least": "0px",
-    "most": "3840px"
+    "default": "12rem"
   },
   "--max-width-regular": {
     "purpose": "The most a field, a button or a card given the regular step of the maxwidth scale may be wide.",
-    "default": "20rem",
-    "kind": "length",
-    "least": "0px",
-    "most": "3840px"
+    "default": "20rem"
   },
   "--max-width-wide": {
     "purpose": "The most a field, a button or a card given the wide step of the maxwidth scale may be wide. It may not be narrower than the regular step.",
-    "default": "24rem",
-    "kind": "length",
-    "least": "0px",
-    "most": "3840px"
+    "default": "24rem"
   },
   "--max-width-full": {
     "purpose": "The most a field, a button or a card given the full step of the maxwidth scale may be wide: the whole width it is given.",
-    "default": "100%",
-    "kind": "length",
-    "least": "0px",
-    "most": "3840px"
+    "default": "100%"
   },
   "--media-thumb": {
     "purpose": "The width of a picture at the thumb step.",
-    "default": "96px",
-    "kind": "length",
-    "least": "0px",
-    "most": "1200px"
+    "default": "96px"
   },
   "--media-card": {
     "purpose": "The width of a picture at the card step.",
-    "default": "320px",
-    "kind": "length",
-    "least": "0px",
-    "most": "1200px"
+    "default": "320px"
   },
   "--sheet-max": {
     "purpose": "How tall a sheet that slides in from the top or the bottom may grow.",
@@ -628,109 +510,67 @@
   },
   "--panel-small": {
     "purpose": "The width of a dialog or a drawer at the small step of the panel scale. The default is the width of a side drawer.",
-    "default": "24rem",
-    "kind": "length",
-    "least": "0px",
-    "most": "3840px"
+    "default": "24rem"
   },
   "--panel-regular": {
     "purpose": "The width of a dialog or a drawer at the regular step of the panel scale. The default is the width of a dialog.",
-    "default": "32rem",
-    "kind": "length",
-    "least": "0px",
-    "most": "3840px"
+    "default": "32rem"
   },
   "--panel-large": {
     "purpose": "The width of a dialog or a drawer at the large step of the panel scale.",
-    "default": "48rem",
-    "kind": "length",
-    "least": "0px",
-    "most": "3840px"
+    "default": "48rem"
   },
   "--panel-half": {
     "purpose": "The width of a dialog or a drawer at the half step of the panel scale: half the screen, and never less than the regular step.",
-    "default": "max(50vw, var(--panel-regular))",
-    "kind": "length",
-    "least": "0px",
-    "most": "3840px"
+    "default": "max(50vw, var(--panel-regular))"
   },
   "--panel-full": {
     "purpose": "The width of a dialog or a drawer at the full step of the panel scale. A panel at this step fills the whole screen.",
-    "default": "100%",
-    "kind": "length",
-    "least": "0px",
-    "most": "3840px"
+    "default": "100%"
   },
   "--leading-tight": {
     "purpose": "The tight step of the leading scale: how far apart lines are for big words such as a heading. A plain number, a share of the size of the words (IR516).",
-    "default": "1.1",
-    "kind": "number",
-    "least": "0.8",
-    "most": "3"
+    "default": "1.1"
   },
   "--leading-snug": {
     "purpose": "The snug step of the leading scale: lines a little closer than body text, such as a lede or a card title. A plain number.",
-    "default": "1.3",
-    "kind": "number",
-    "least": "0.8",
-    "most": "3"
+    "default": "1.3"
   },
   "--leading-normal": {
     "purpose": "The normal step of the leading scale: how far apart the lines of body text are. A plain number.",
-    "default": "1.5",
-    "kind": "number",
-    "least": "0.8",
-    "most": "3"
+    "default": "1.5"
   },
   "--leading-loose": {
     "purpose": "The loose step of the leading scale: lines set wide apart, for long reading. A plain number.",
-    "default": "1.75",
-    "kind": "number",
-    "least": "0.8",
-    "most": "3"
+    "default": "1.75"
   },
   "--tracking-tight": {
     "purpose": "The tight step of the tracking scale: letters drawn closer, for big words. A length in em, or 0 (IR516).",
-    "default": "-0.02em",
-    "kind": "tracking",
-    "least": "-0.1em",
-    "most": "0.5em"
+    "default": "-0.02em"
   },
   "--tracking-normal": {
     "purpose": "The normal step of the tracking scale: the letter spacing the typeface comes with. A length in em, or 0.",
-    "default": "0em",
-    "kind": "tracking",
-    "least": "-0.1em",
-    "most": "0.5em"
+    "default": "0em"
   },
   "--tracking-wide": {
     "purpose": "The wide step of the tracking scale: letters drawn a little apart, such as small words in capitals. A length in em.",
-    "default": "0.05em",
-    "kind": "tracking",
-    "least": "-0.1em",
-    "most": "0.5em"
+    "default": "0.05em"
   },
   "--tracking-wider": {
     "purpose": "The wider step of the tracking scale: letters drawn well apart, such as a short line in capitals above a heading. A length in em.",
-    "default": "0.12em",
-    "kind": "tracking",
-    "least": "-0.1em",
-    "most": "0.5em"
+    "default": "0.12em"
   },
   "--button-bare-surface": {
     "purpose": "The fill of a button at the text step of the emphasis scale, a button drawn as words alone. The default is the page colour.",
-    "default": "var(--color-surface)",
-    "kind": "colour"
+    "default": "var(--color-surface)"
   },
   "--button-bare-text": {
     "purpose": "The words of a button at the text step of the emphasis scale. They must be readable on its fill (4.5). The default is the action colour.",
-    "default": "var(--color-action)",
-    "kind": "colour"
+    "default": "var(--color-action)"
   },
   "--button-bare-border-color": {
     "purpose": "The edge of a button at the text step of the emphasis scale. It has no edge of its own, so the default is its fill.",
-    "default": "var(--button-bare-surface)",
-    "kind": "colour"
+    "default": "var(--button-bare-surface)"
   },
   "--heading-1-case": {
     "purpose": "The case of a rank 1 heading, such as uppercase. The default is the case of every heading.",
@@ -811,10 +651,7 @@
   },
   "--icon-size-tiny": {
     "purpose": "How big a symbol is at the tiny step of the icon scale, for a mark in a long list. It may not be larger than the small step.",
-    "default": "14px",
-    "kind": "length",
-    "least": "0px",
-    "most": "160px"
+    "default": "14px"
   },
   "--toggle-hover-tint": {
     "purpose": "How much of a toggle button's own words colour fills it while a pointer is on it, such as 8%. 0%, the default, draws none. The words and symbols must stay readable on it.",
@@ -952,153 +789,123 @@
   },
   "--button-hover-surface": {
     "purpose": "The fill of a primary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
-    "default": "var(--mark-surface)",
-    "kind": "colour"
+    "default": "var(--mark-surface)"
   },
   "--button-press-surface": {
     "purpose": "The fill of a primary button while it is pressed. The default is its fill under a pointer.",
-    "default": "var(--button-hover-surface)",
-    "kind": "colour"
+    "default": "var(--button-hover-surface)"
   },
   "--button-hover-text": {
     "purpose": "The words of a primary button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
-    "default": "var(--mark-text)",
-    "kind": "colour"
+    "default": "var(--mark-text)"
   },
   "--button-press-text": {
     "purpose": "The words of a primary button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
-    "default": "var(--button-hover-text)",
-    "kind": "colour"
+    "default": "var(--button-hover-text)"
   },
   "--button-hover-border-color": {
     "purpose": "The edge of a primary button under a pointer, such as a coloured edge on a pill. It must be seen on the page (3). The default is its edge at rest, so nothing changes.",
-    "default": "var(--button-border-color)",
-    "kind": "colour"
+    "default": "var(--button-border-color)"
   },
   "--button-press-border-color": {
     "purpose": "The edge of a primary button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer.",
-    "default": "var(--button-hover-border-color)",
-    "kind": "colour"
+    "default": "var(--button-hover-border-color)"
   },
   "--button-secondary-hover-surface": {
     "purpose": "The fill of a secondary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
-    "default": "var(--button-secondary-surface)",
-    "kind": "colour"
+    "default": "var(--button-secondary-surface)"
   },
   "--button-secondary-press-surface": {
     "purpose": "The fill of a secondary button while it is pressed. The default is its fill under a pointer.",
-    "default": "var(--button-secondary-hover-surface)",
-    "kind": "colour"
+    "default": "var(--button-secondary-hover-surface)"
   },
   "--button-secondary-hover-text": {
     "purpose": "The words of a secondary button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
-    "default": "var(--button-secondary-text)",
-    "kind": "colour"
+    "default": "var(--button-secondary-text)"
   },
   "--button-secondary-press-text": {
     "purpose": "The words of a secondary button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
-    "default": "var(--button-secondary-hover-text)",
-    "kind": "colour"
+    "default": "var(--button-secondary-hover-text)"
   },
   "--button-secondary-hover-border-color": {
     "purpose": "The edge of a secondary button under a pointer, such as a coloured edge on a pill. It must be seen on the page (3). The default is its edge at rest, so nothing changes.",
-    "default": "var(--button-secondary-border-color)",
-    "kind": "colour"
+    "default": "var(--button-secondary-border-color)"
   },
   "--button-secondary-press-border-color": {
     "purpose": "The edge of a secondary button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer.",
-    "default": "var(--button-secondary-hover-border-color)",
-    "kind": "colour"
+    "default": "var(--button-secondary-hover-border-color)"
   },
   "--button-quiet-hover-surface": {
     "purpose": "The fill of a quiet button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
-    "default": "var(--button-quiet-surface)",
-    "kind": "colour"
+    "default": "var(--button-quiet-surface)"
   },
   "--button-quiet-press-surface": {
     "purpose": "The fill of a quiet button while it is pressed. The default is its fill under a pointer.",
-    "default": "var(--button-quiet-hover-surface)",
-    "kind": "colour"
+    "default": "var(--button-quiet-hover-surface)"
   },
   "--button-quiet-hover-text": {
     "purpose": "The words of a quiet button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
-    "default": "var(--button-quiet-text)",
-    "kind": "colour"
+    "default": "var(--button-quiet-text)"
   },
   "--button-quiet-press-text": {
     "purpose": "The words of a quiet button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
-    "default": "var(--button-quiet-hover-text)",
-    "kind": "colour"
+    "default": "var(--button-quiet-hover-text)"
   },
   "--button-quiet-hover-border-color": {
     "purpose": "The edge of a quiet button under a pointer, such as a coloured edge on a pill. It has no edge of its own, so this is not drawn. The default is its edge at rest, so nothing changes.",
-    "default": "var(--button-quiet-border-color)",
-    "kind": "colour"
+    "default": "var(--button-quiet-border-color)"
   },
   "--button-quiet-press-border-color": {
     "purpose": "The edge of a quiet button while it is pressed. It has no edge of its own, so this is not drawn. The default is its edge under a pointer.",
-    "default": "var(--button-quiet-hover-border-color)",
-    "kind": "colour"
+    "default": "var(--button-quiet-hover-border-color)"
   },
   "--button-danger-hover-surface": {
     "purpose": "The fill of a danger button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
-    "default": "var(--button-danger-surface)",
-    "kind": "colour"
+    "default": "var(--button-danger-surface)"
   },
   "--button-danger-press-surface": {
     "purpose": "The fill of a danger button while it is pressed. The default is its fill under a pointer.",
-    "default": "var(--button-danger-hover-surface)",
-    "kind": "colour"
+    "default": "var(--button-danger-hover-surface)"
   },
   "--button-danger-hover-text": {
     "purpose": "The words of a danger button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
-    "default": "var(--button-danger-text)",
-    "kind": "colour"
+    "default": "var(--button-danger-text)"
   },
   "--button-danger-press-text": {
     "purpose": "The words of a danger button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
-    "default": "var(--button-danger-hover-text)",
-    "kind": "colour"
+    "default": "var(--button-danger-hover-text)"
   },
   "--button-danger-hover-border-color": {
     "purpose": "The edge of a danger button under a pointer, such as a coloured edge on a pill. It must be seen on the page (3). The default is its edge at rest, so nothing changes.",
-    "default": "var(--button-danger-border-color)",
-    "kind": "colour"
+    "default": "var(--button-danger-border-color)"
   },
   "--button-danger-press-border-color": {
     "purpose": "The edge of a danger button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer.",
-    "default": "var(--button-danger-hover-border-color)",
-    "kind": "colour"
+    "default": "var(--button-danger-hover-border-color)"
   },
   "--button-bare-hover-surface": {
     "purpose": "The fill of a button drawn as words alone under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
-    "default": "var(--button-bare-surface)",
-    "kind": "colour"
+    "default": "var(--button-bare-surface)"
   },
   "--button-bare-press-surface": {
     "purpose": "The fill of a button drawn as words alone while it is pressed. The default is its fill under a pointer.",
-    "default": "var(--button-bare-hover-surface)",
-    "kind": "colour"
+    "default": "var(--button-bare-hover-surface)"
   },
   "--button-bare-hover-text": {
     "purpose": "The words of a button drawn as words alone under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
-    "default": "var(--button-bare-text)",
-    "kind": "colour"
+    "default": "var(--button-bare-text)"
   },
   "--button-bare-press-text": {
     "purpose": "The words of a button drawn as words alone while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
-    "default": "var(--button-bare-hover-text)",
-    "kind": "colour"
+    "default": "var(--button-bare-hover-text)"
   },
   "--button-bare-hover-border-color": {
     "purpose": "The edge of a button drawn as words alone under a pointer, such as a coloured edge on a pill. It has no edge of its own, so this is not drawn. The default is its edge at rest, so nothing changes.",
-    "default": "var(--button-bare-border-color)",
-    "kind": "colour"
+    "default": "var(--button-bare-border-color)"
   },
   "--button-bare-press-border-color": {
     "purpose": "The edge of a button drawn as words alone while it is pressed. It has no edge of its own, so this is not drawn. The default is its edge under a pointer.",
-    "default": "var(--button-bare-hover-border-color)",
-    "kind": "colour"
+    "default": "var(--button-bare-hover-border-color)"
   },
   "--page-backdrop-1": {
     "purpose": "The colour of glow 1 of the page backdrop: a soft radial glow the page frame draws behind everything, fading to nothing at its edge. One colour, usually a see-through brand colour such as color-mix(in srgb, var(--palette-cyan) 14%, transparent) (IR518). Every floor on the page must still hold where the glows are strongest (IR505). It is not drawn in print or in forced colours. transparent turns it off.",
@@ -1304,8 +1111,7 @@
   },
   "--inverse-panel": {
     "purpose": "The fill of a panel on the inverse surface, such as a light panel on a dark page. Its words are the page's surface colour, and must reach 4.5 on it. The default is the page's text colour, the page's own pair turned round.",
-    "default": "var(--color-text)",
-    "kind": "colour"
+    "default": "var(--color-text)"
   },
   "--inverse-accent": {
     "purpose": "The accent colour inside an inverse panel: coloured titles, rules and words keep a colour of the brand's instead of turning into the panel's words. It must reach 4.5 on --inverse-panel. The default is the page's surface colour, the panel's own words.",
@@ -1401,43 +1207,35 @@
   },
   "--wash-muted": {
     "purpose": "The fill of the muted wash (a quiet fill for a secondary label). Words on it use --wash-muted-text, at least 4.5 against it.",
-    "default": "color-mix(in srgb, var(--color-text) 6%, var(--color-surface))",
-    "kind": "colour"
+    "default": "color-mix(in srgb, var(--color-text) 6%, var(--color-surface))"
   },
   "--wash-muted-text": {
     "purpose": "The words on the muted wash. At least 4.5 against --wash-muted.",
-    "default": "var(--color-text)",
-    "kind": "colour"
+    "default": "var(--color-text)"
   },
   "--wash-danger": {
     "purpose": "The fill of the danger wash (a tint of the danger colour). Words on it use --wash-danger-text, at least 4.5 against it.",
-    "default": "color-mix(in srgb, var(--color-danger) 12%, var(--color-surface))",
-    "kind": "colour"
+    "default": "color-mix(in srgb, var(--color-danger) 12%, var(--color-surface))"
   },
   "--wash-danger-text": {
     "purpose": "The words on the danger wash. At least 4.5 against --wash-danger.",
-    "default": "color-mix(in srgb, var(--color-danger) 70%, var(--color-text))",
-    "kind": "colour"
+    "default": "color-mix(in srgb, var(--color-danger) 70%, var(--color-text))"
   },
   "--wash-clear": {
     "purpose": "The fill of the clear wash (no fill, for an outlined label). Words on it use --wash-clear-text, at least 4.5 against it.",
-    "default": "transparent",
-    "kind": "colour"
+    "default": "transparent"
   },
   "--wash-clear-text": {
     "purpose": "The words on the clear wash. At least 4.5 against --wash-clear.",
-    "default": "var(--color-text)",
-    "kind": "colour"
+    "default": "var(--color-text)"
   },
   "--wash-action": {
     "purpose": "The fill of the action wash (a section or a label filled with the brand's colour). Words on it use --wash-action-text, at least 4.5 against it. The default is the action colour.",
-    "default": "var(--color-action)",
-    "kind": "colour"
+    "default": "var(--color-action)"
   },
   "--wash-action-text": {
     "purpose": "The words on the action wash, and every other colour a stack filled with it draws with. At least 4.5 against --wash-action. The default is the surface colour.",
-    "default": "var(--color-surface)",
-    "kind": "colour"
+    "default": "var(--color-surface)"
   },
   "--field-filled-surface": {
     "purpose": "The fill of a field with the filled look (its look setting). A field's floors hold on it where a page draws one. The default is a light tint of the words colour over the page.",
@@ -1462,13 +1260,11 @@
   },
   "--wash-solid": {
     "purpose": "The fill of the solid wash: one flat colour, for a small filled part such as an icon's tile, beside an action wash that runs to a second colour. Words on it use --wash-solid-text, at least 4.5 against it. The default is the action colour.",
-    "default": "var(--color-action)",
-    "kind": "colour"
+    "default": "var(--color-action)"
   },
   "--wash-solid-text": {
     "purpose": "The words and symbols on the solid wash. At least 4.5 against --wash-solid. The default is the surface colour.",
-    "default": "var(--color-surface)",
-    "kind": "colour"
+    "default": "var(--color-surface)"
   },
   "--wash-scrim-color": {
     "purpose": "The colour of the scrim, the layer between a picture and the words over it. Solid. What a scrim holds that has a surface of its own, such as a field or a filled button's words, takes it. The default is black.",
@@ -1484,28 +1280,23 @@
   },
   "--wash-scrim": {
     "purpose": "The fill of the scrim wash, over a picture. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strength. Words on it use --wash-scrim-text, at least 4.5 over any picture.",
-    "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)",
-    "kind": "colour"
+    "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)"
   },
   "--wash-scrim-text": {
     "purpose": "The words on the scrim, and every other colour a stack filled with it draws with. Solid. At least 4.5 over any picture. The default is white.",
-    "default": "#ffffff",
-    "kind": "colour"
+    "default": "#ffffff"
   },
   "--edge-none": {
     "purpose": "The edge colour for the none step of the edge scale. No edge.",
-    "default": "transparent",
-    "kind": "colour"
+    "default": "transparent"
   },
   "--edge-faint": {
     "purpose": "The edge colour for the faint step of the edge scale. The brand's line colour.",
-    "default": "var(--color-line)",
-    "kind": "colour"
+    "default": "var(--color-line)"
   },
   "--edge-strong": {
     "purpose": "The edge colour for the strong step of the edge scale. The brand's stronger line colour.",
-    "default": "var(--color-line-strong)",
-    "kind": "colour"
+    "default": "var(--color-line-strong)"
   },
   "--tick-radius": {
     "purpose": "The corner radius of a drawn checkbox (a variant that asks the box to be drawn from the brand, not by the browser). A radio is always round.",
@@ -1522,10 +1313,7 @@
   },
   "--icon-size": {
     "purpose": "How big a symbol is when its use names no size: the regular step of the icon scale. A brand that draws its symbols at 16px or 24px sets its own.",
-    "default": "20px",
-    "kind": "length",
-    "least": "0px",
-    "most": "160px"
+    "default": "20px"
   },
   "--row-height": {
     "purpose": "The least height of a row of links or choices: a menu item, a nav link, a crumb, a page number. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029).",
@@ -2391,98 +2179,79 @@
   },
   "--button-success-surface": {
     "purpose": "The fill of a success button (one that confirms or completes). The default is the success colour.",
-    "default": "var(--color-success)",
-    "kind": "colour"
+    "default": "var(--color-success)"
   },
   "--button-success-text": {
     "purpose": "The words of a success button (one that confirms or completes). They must be readable on its fill (4.5). The default is the page colour, which reads on the success colour as the success colour reads on the page.",
-    "default": "var(--color-surface)",
-    "kind": "colour"
+    "default": "var(--color-surface)"
   },
   "--button-success-border-color": {
     "purpose": "The edge of a success button (one that confirms or completes). It must be seen on the page (3). The default is its fill.",
-    "default": "var(--button-success-surface)",
-    "kind": "colour"
+    "default": "var(--button-success-surface)"
   },
   "--button-success-hover-surface": {
     "purpose": "The fill of a success button under a pointer. The default is its fill at rest, so nothing changes.",
-    "default": "var(--button-success-surface)",
-    "kind": "colour"
+    "default": "var(--button-success-surface)"
   },
   "--button-success-press-surface": {
     "purpose": "The fill of a success button while it is pressed. The default is its fill under a pointer.",
-    "default": "var(--button-success-hover-surface)",
-    "kind": "colour"
+    "default": "var(--button-success-hover-surface)"
   },
   "--button-success-hover-text": {
     "purpose": "The words of a success button under a pointer. They must be readable on its fill under a pointer (4.5). The default is its words at rest.",
-    "default": "var(--button-success-text)",
-    "kind": "colour"
+    "default": "var(--button-success-text)"
   },
   "--button-success-press-text": {
     "purpose": "The words of a success button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
-    "default": "var(--button-success-hover-text)",
-    "kind": "colour"
+    "default": "var(--button-success-hover-text)"
   },
   "--button-success-hover-border-color": {
     "purpose": "The edge of a success button under a pointer. It must be seen on the page (3). The default is its edge at rest.",
-    "default": "var(--button-success-border-color)",
-    "kind": "colour"
+    "default": "var(--button-success-border-color)"
   },
   "--button-success-press-border-color": {
     "purpose": "The edge of a success button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer.",
-    "default": "var(--button-success-hover-border-color)",
-    "kind": "colour"
+    "default": "var(--button-success-hover-border-color)"
   },
   "--button-warning-surface": {
     "purpose": "The fill of a warning button (one that goes ahead despite a risk). The default is the warning colour.",
-    "default": "var(--color-warning)",
-    "kind": "colour"
+    "default": "var(--color-warning)"
   },
   "--button-warning-text": {
     "purpose": "The words of a warning button (one that goes ahead despite a risk). They must be readable on its fill (4.5). The default is the page colour, which reads on the warning colour as the warning colour reads on the page.",
-    "default": "var(--color-surface)",
-    "kind": "colour"
+    "default": "var(--color-surface)"
   },
   "--button-warning-border-color": {
     "purpose": "The edge of a warning button (one that goes ahead despite a risk). It must be seen on the page (3). The default is its fill.",
-    "default": "var(--button-warning-surface)",
-    "kind": "colour"
+    "default": "var(--button-warning-surface)"
   },
   "--button-warning-hover-surface": {
     "purpose": "The fill of a warning button under a pointer. The default is its fill at rest, so nothing changes.",
-    "default": "var(--button-warning-surface)",
-    "kind": "colour"
+    "default": "var(--button-warning-surface)"
   },
   "--button-warning-press-surface": {
     "purpose": "The fill of a warning button while it is pressed. The default is its fill under a pointer.",
-    "default": "var(--button-warning-hover-surface)",
-    "kind": "colour"
+    "default": "var(--button-warning-hover-surface)"
   },
   "--button-warning-hover-text": {
     "purpose": "The words of a warning button under a pointer. They must be readable on its fill under a pointer (4.5). The default is its words at rest.",
-    "default": "var(--button-warning-text)",
-    "kind": "colour"
+    "default": "var(--button-warning-text)"
   },
   "--button-warning-press-text": {
     "purpose": "The words of a warning button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
-    "default": "var(--button-warning-hover-text)",
-    "kind": "colour"
+    "default": "var(--button-warning-hover-text)"
   },
   "--button-warning-hover-border-color": {
     "purpose": "The edge of a warning button under a pointer. It must be seen on the page (3). The default is its edge at rest.",
-    "default": "var(--button-warning-border-color)",
-    "kind": "colour"
+    "default": "var(--button-warning-border-color)"
   },
   "--button-warning-press-border-color": {
     "purpose": "The edge of a warning button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer.",
-    "default": "var(--button-warning-hover-border-color)",
-    "kind": "colour"
+    "default": "var(--button-warning-hover-border-color)"
   },
   "--edge-tone": {
     "purpose": "The edge at the tone step of the edge scale. The default, currentColor, is the colour of the block's own words. A button that also names a tone draws its edge in that tone in every state.",
-    "default": "currentColor",
-    "kind": "colour"
+    "default": "currentColor"
   },
   "--slider-thumb-ring": {
     "purpose": "The colour of the ring round a slider's thumb. It must be seen on the page (3). The default is the action colour.",
@@ -2535,22 +2304,18 @@
   },
   "--wash-success": {
     "purpose": "The fill of the success wash, a pale tint of the success colour for a status label. Words on it use --wash-success-text, at least 4.5 against it.",
-    "default": "color-mix(in srgb, var(--color-success) 12%, var(--color-surface))",
-    "kind": "colour"
+    "default": "color-mix(in srgb, var(--color-success) 12%, var(--color-surface))"
   },
   "--wash-success-text": {
     "purpose": "The words on the success wash. At least 4.5 against --wash-success.",
-    "default": "color-mix(in srgb, var(--color-success) 70%, var(--color-text))",
-    "kind": "colour"
+    "default": "color-mix(in srgb, var(--color-success) 70%, var(--color-text))"
   },
   "--wash-warning": {
     "purpose": "The fill of the warning wash, a pale tint of the warning colour for a status label. Words on it use --wash-warning-text, at least 4.5 against it.",
-    "default": "color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))",
-    "kind": "colour"
+    "default": "color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))"
   },
   "--wash-warning-text": {
     "purpose": "The words on the warning wash. At least 4.5 against --wash-warning.",
-    "default": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))",
-    "kind": "colour"
+    "default": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))"
   }
 }

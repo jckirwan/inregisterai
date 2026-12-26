@@ -1,6 +1,6 @@
-import { ownValue, parseColour, resolveToken, sideFile, sideOf, stepSetting, withSide } from '@inregister/definition';
-import type { Definition, SideName, Tokens } from '@inregister/definition';
-import { checkBrands, unsafeBrandText } from './brands.ts';
+import { heldKinds, ownValue, parseColour, resolveToken, sideFile, sideOf, withSide } from '@inregister/definition';
+import type { Definition, KindRule, SideName, Tokens } from '@inregister/definition';
+import { checkBrands, unsafeBrandText, unsafeValueProblem } from './brands.ts';
 import { checkImages } from './images.ts';
 import { error, problemList, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -18,27 +18,24 @@ import { checkScales } from './scales.ts';
  * itself is said of the side.
  */
 
-/** The optional kinds a dark side may set (0129). */
+/** The kinds a dark side may set (0129). */
 const DARK_KINDS = new Set(['colour', 'gradient', 'shadow', 'image']);
-/** The scales whose steps are shadows. */
-const SHADOW_SCALES = ['shadow', 'ring', 'glow'];
-/** Paper is never dark, and a side changes no scale: what is said of print or of `scales.json` is not said of a side. */
-const ofASide = (problem: Problem): boolean => !problem.where.endsWith(', in print') && !problem.where.includes(': --print-') && !problem.where.startsWith('brands/scales.json');
+/**
+ * Paper is never dark, and a side changes no scale: a floor measured in print, or a warning about `scales.json`, is not said
+ * of a side. No filter may be the only word on a value, so what a side writes is refused or passed in `checkBrandSides`
+ * first, and the brand rules run only when every value of it passed.
+ */
+const ofASide = (problem: Problem): boolean => !problem.where.endsWith(', in print') && !problem.where.includes(': --print-') && !(problem.severity === 'warning' && problem.where.startsWith('brands/scales.json'));
 
-function shadowSettings(definition: Definition): Set<string> {
-  return new Set(SHADOW_SCALES.flatMap(name => {
-    const scale = ownValue(definition.scales, name);
-    return scale === undefined ? [] : scale.steps.map(step => stepSetting(scale, step));
-  }));
-}
-
-/** What is wrong with one setting of a dark side, or undefined. `value` is what it comes to on the side. */
-function darkFault(definition: Definition, shadows: ReadonlySet<string>, name: string, light: string | undefined, value: string | undefined): string | undefined {
+/** What is wrong with the kind of one setting of a dark side, or undefined. `value` is what it comes to on the side. */
+function darkFault(held: ReadonlyMap<string, readonly KindRule[]>, name: string, light: string | undefined, value: string | undefined): string | undefined {
   if (name === '--color-scheme') return undefined;
-  if (name.startsWith('--print-')) return 'is read on paper only, and paper is never dark';
-  const optional = ownValue(definition.optionalSettings, name);
-  if (optional?.kind !== undefined) return DARK_KINDS.has(optional.kind) ? undefined : `is a ${optional.kind}, not a colour, a gradient, a shadow or an image`;
-  if (shadows.has(name) || name.endsWith('-shadow')) return undefined;
+  const kinds = held.get(name)?.map(rule => rule.kind);
+  if (kinds !== undefined) {
+    const other = kinds.find(kind => kind !== undefined && !DARK_KINDS.has(kind));
+    return other === undefined ? undefined : `is a ${other}, not a colour, a gradient, a shadow or an image`;
+  }
+  if (name.endsWith('-shadow')) return undefined;
   // A light value that is unsafe is told of the brand (IR514), and says nothing about what the setting is.
   if (light === undefined || (parseColour(light) === undefined && unsafeBrandText(name, light) === undefined)) return 'is not a colour, a gradient, a shadow or an image';
   return value === undefined || parseColour(value) !== undefined ? undefined : `is "${value}", which is not a colour`;
@@ -53,20 +50,25 @@ function rulesOnSide(definition: Definition, brand: string, side: SideName): Pro
   const alone = (one: Definition): Definition => ({ ...one, brands: { [brand]: one.brands[brand] as Tokens } });
   const key = (problem: Problem): string => `${problem.code} ${problem.message}`;
   const already = new Set(brandRules(alone(definition)).map(key));
-  const [lightFile, file] = [`brands/${brand}.css`, sideFile(brand, side)];
   return brandRules(alone(withSide(definition, brand, side)))
     .filter(problem => !already.has(key(problem)) && ofASide(problem))
-    .map(problem => ({
-      ...problem,
-      message: problem.message.startsWith(`In brand "${brand}", `) ? problem.message.replace('In brand', `On the ${side} side of brand`) : `On the ${side} side of brand "${brand}": ${problem.message}`,
-      where: problem.where.replace(lightFile, file),
-      ...(problem.fix === undefined ? {} : { fix: problem.fix.replaceAll(lightFile, file) }),
-    }));
+    .map(problem => onSide(problem, brand, side));
+}
+
+/** A problem of a brand with a side laid over it, said of the side's file. */
+function onSide(problem: Problem, brand: string, side: SideName): Problem {
+  const [lightFile, file] = [`brands/${brand}.css`, sideFile(brand, side)];
+  return {
+    ...problem,
+    message: problem.message.startsWith(`In brand "${brand}", `) ? problem.message.replace('In brand', `On the ${side} side of brand`) : `On the ${side} side of brand "${brand}": ${problem.message}`,
+    where: problem.where.replace(lightFile, file),
+    ...(problem.fix === undefined ? {} : { fix: problem.fix.replaceAll(lightFile, file) }),
+  };
 }
 
 export function checkBrandSides(definition: Definition): Problem[] {
   const out = problemList();
-  const shadows = shadowSettings(definition);
+  const held = heldKinds(definition);
   for (const brand of Object.keys(definition.sides?.dark ?? {}).sort()) {
     const file = sideFile(brand, 'dark');
     const own = ownValue(definition.brands, brand);
@@ -77,20 +79,29 @@ export function checkBrandSides(definition: Definition): Problem[] {
     const differs = sideOf(definition, brand, 'dark') ?? {};
     const merged = withSide(definition, brand, 'dark').brands[brand] as Tokens;
     let refused = false;
-    for (const name of Object.keys(differs)) {
+    for (const [name, written] of Object.entries(differs)) {
       const where = `${file}: ${name}`;
-      if (name.startsWith('--palette-')) continue;
-      if (!Object.hasOwn(own, name)) {
+      const refuse = (problem: Problem): void => {
         refused = true;
-        out.push(error('IR539', `The dark side of brand "${brand}" sets "${name}", which the brand does not have.`, where, `Set only what brands/${brand}.css has, or name a raw value of the side's own "--palette-...".`));
+        out.push(problem);
+      };
+      const wrong = (fault: string): void => refuse(error('IR540', `The dark side of brand "${brand}" sets "${name}", which ${fault}.`, where, `Take "${name}" out of ${file}. A look that changes it is another brand.`));
+      if (name.startsWith('--print-')) {
+        wrong('is read on paper only, and paper is never dark');
         continue;
       }
-      // Unsafe text is the brand rules' to say (IR514), on the side laid over its brand.
-      if (unsafeBrandText(name, differs[name] as string, ownValue(definition.optionalSettings, name)?.kind) !== undefined) continue;
-      const fault = darkFault(definition, shadows, name, resolveToken(name, own, definition.sharedTokens), resolveToken(name, merged, definition.sharedTokens));
-      if (fault === undefined) continue;
-      refused = true;
-      out.push(error('IR540', `The dark side of brand "${brand}" sets "${name}", which ${fault}.`, where, `Take "${name}" out of ${file}. A look that changes it is another brand.`));
+      if (!name.startsWith('--palette-') && !Object.hasOwn(own, name)) {
+        refuse(error('IR539', `The dark side of brand "${brand}" sets "${name}", which the brand does not have.`, where, `Set only what brands/${brand}.css has, or name a raw value of the side's own "--palette-...".`));
+        continue;
+      }
+      const unsafe = unsafeValueProblem(brand, `brands/${brand}.css`, name, written, merged, definition);
+      if (unsafe !== undefined) {
+        refuse(onSide(unsafe, brand, 'dark'));
+        continue;
+      }
+      if (name.startsWith('--palette-')) continue;
+      const fault = darkFault(held, name, resolveToken(name, own, definition.sharedTokens), resolveToken(name, merged, definition.sharedTokens));
+      if (fault !== undefined) wrong(fault);
     }
     const scheme = resolveToken('--color-scheme', merged, definition.sharedTokens)?.trim();
     if (scheme !== 'dark') {

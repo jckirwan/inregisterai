@@ -10,13 +10,17 @@ A look is a named step, not a typed number ([0024](0024-per-use-looks-are-named-
 
 ## Decision
 
-**Each entry of `brands/optional.json` says its `kind`.** A measured kind also says a `least` and a `most`, or a `scale` whose steps it names. `values` lists the words of a keyword, or words another kind takes beside its own.
+**Each scale of `brands/scales.json` says its `kind`, and each entry of `brands/optional.json` that no scale reads says its own.** A measured kind also says a `least` and a `most`, or a `scale` whose steps it names. `values` lists the words of a keyword, or words another kind takes beside its own.
 
 The kinds are `colour`, `length`, `length-or-share`, `margin`, `time`, `number`, `weight`, `tracking`, `share`, `angle`, `shadow`, `easing`, `keyword`, `font`, `stretch`, `place`, `extent`, `gradient`, `image`, `icon-set` and `synthesis`. None of them takes any text.
 
-- **A value of another kind is refused (IR536).** It is read with every `var()` followed. The product's default is always taken.
-- **A setting with no kind is refused (IR537)**, so a new look cannot be a free one.
-- **A shadow is a step of the shadow scale**, or `none`. `--halo-size` and `--tip-arrow-size` are steps of the space scale, or `0px`. A step is named itself, or through a setting that names one, such as `var(--card-shadow)`.
+- **A value of another kind is refused (IR536).** It is read with every `var()` followed. A setting's default is always taken.
+- **Every setting a scale's step reads is held to the scale's kind**: required, optional, shared, or new with a step added through the registry. That is the step's setting, each suffix of an `emphasis` step, and each setting the scale's floors name. A setting two scales read must fit both.
+- **It is said once.** An optional entry that a scale reads keeps its purpose and default and says no kind. One that says it too is refused (IR537).
+- **A shadow step takes a real shadow**, not only the name of another step. A step such as `none` or `auto` lists the word in the scale's `values`.
+- **The registry cannot loosen a scale**: a change adds steps only ([0127](0127-every-kind-has-a-shape-the-door-checks.md)).
+- **A scale or a setting with no kind is refused (IR537)**, so a new look cannot be a free one.
+- **An optional shadow setting names a step of the shadow scale**, or `none`. `--halo-size` and `--tip-arrow-size` are steps of the space scale, or `0px`. A step is named itself, or through a setting that names one, such as `var(--card-shadow)`.
 - **A length that follows the screen is held at both ends**: at screens from 320px to 3840px wide and 240px to 2160px tall.
 - **`--card-border-image` names a registered image** ([0014](0014-assets-registry.md)), then how it is cut, such as `frame 30 stretch`. The stylesheet writes the address. An image a brand names counts as used.
 - **`--title-fill` takes a `linear-gradient()`** of colours, places and a direction, and nothing else. It is the one value of a brand that may call it. Where the title's letters are see-through, each of its colours is held at 3 to 1 on the page (IR505), since the words are large.
@@ -26,6 +30,8 @@ The kinds are `colour`, `length`, `length-or-share`, `margin`, `time`, `number`,
 ## Consequences
 
 - A value a site wrote that is not of its kind is now refused. `migrate upgrade` does not rewrite it: no one right value exists. The message says what the setting takes.
-- A site's own `brands/optional.json` must give each entry a kind.
-- A released library from before this record gives its settings no kind. A library is locked, so those settings are left unchecked until the site takes a newer release.
+- A site's own `brands/optional.json` must give each entry a kind, unless a scale's step reads the setting: then the entry must say none.
+- A definition that holds its own whole copy of `brands/scales.json`, with no library, adds each scale's kind to it.
+- A shared or required setting that a step reads, such as `--shadow-low` or `--radius-card`, is now refused when it is not of the scale's kind.
+- A released library from before this record gives its settings and scales no kind. A library is locked, so those settings are left unchecked until the site takes a newer release. Steps a site added to such a scale are unchecked too.
 - A new shadow is a new step of the shadow scale, set in every brand.

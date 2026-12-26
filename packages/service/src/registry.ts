@@ -20,6 +20,7 @@ import { held, newErrors, unreadable } from './guard.ts';
 import type { Held } from './guard.ts';
 import { partsNamed } from './parts.ts';
 import { apiMapProblems, findKinds, newStepFloors, scaleStepProblems, scalesFile } from './door-kinds.ts';
+import { newSends } from './sends.ts';
 import type { ScaleSteps } from './door-kinds.ts';
 import { find, findFormatters } from '../../generate/src/find.ts';
 import type { FindResult } from '../../generate/src/find.ts';
@@ -1085,6 +1086,8 @@ export class Registry {
       ...shapeProblems.map(problem => refusal(problem, '(the change)')),
       ...this.#writingProblems(cards, candidate),
       ...(change.locks === undefined ? [] : locksThatBreak(change.locks, before, fresh)),
+      // A login or a secret goes to a new place only on the maintainer's word (0127).
+      ...(options.maintainer === true ? [] : newSends(before, candidate)),
       ...fresh,
     ];
     if (added.length > 0) return { accepted: false, version: this.#version, problems: added, written: [] };

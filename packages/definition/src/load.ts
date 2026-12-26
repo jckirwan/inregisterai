@@ -385,6 +385,7 @@ export function loadDefinition(root: string): Definition {
     ownerSources,
     optionalSettings,
     ...(libraryOptional.length > 0 ? { libraryOptional } : {}),
+    ...(Object.keys(libraryScales.scales ?? {}).length > 0 ? { libraryScales: Object.keys(libraryScales.scales ?? {}) } : {}),
     scales: scaleFile.scales,
     siteSteps,
     renames: scaleFile.renames ?? [],

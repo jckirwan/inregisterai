@@ -1,7 +1,7 @@
 # 0131. A native app runs the registry's plan itself, starting with a small .NET core and no live link
 
 **Status:** Proposed, 2026-12-26, #91. A scoping record: nothing is built
-**Waits for:** the maintainer to choose the platform and agree the first slice
+**Waits for:** the maintainer, who put native app work aside on 2026-12-26. Nothing here is agreed, and nothing is to be built until it is taken up again.
 **Box:** State: state registry (just in time) and UI only. Later slices reach API state and the WebSocket
 
 Adds to [0013](0013-just-in-time-activation.md) and [0023](0023-state-pieces-tiers-file-and-one-api-cache.md), and says where their rules live on a target that is not the web. It replaces no part of a record. A later slice for signed-in apps would add to [0060](0060-the-signed-in-visitor-and-the-gateway.md).
