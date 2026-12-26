@@ -27,7 +27,7 @@ Specialist agents live in `.claude/agents/`. Pick the one whose box the work is 
 
 | Work | Specialist |
 |---|---|
-| State registry, UI-only and API state, keys and owners, just-in-time activation, the contract layer | `state-architect` |
+| State registry, UI-only and API state, keys and owners, just-in-time activation, constraints, live app state, the contract layer | `state-architect` |
 | Brand settings, the UI config registry, the assets registry (fonts, icon sets, images) | `brand-architect` |
 | Atoms, blocks, compositions, pages, the check's block and page rules, accessibility | `components-architect` |
 | The registry service: the door, MCP, storage, sign-in, `/live`, releases | `registry-engineer` |
@@ -41,7 +41,7 @@ Task skills live in `.claude/skills/`: `add-an-atom`, `add-a-check-rule`, `chang
 | Folder | What it holds |
 |---|---|
 | `definition/` | The sample design system as plain files: blocks, brands, words, compositions, pages, contract |
-| `packages/definition` | Reads a definition, its types and shorthand |
+| `packages/definition` | Reads a definition, its types and shorthand, and holds the product's base in `base/`: the base brand config, the neutral brand and the base icons ([0132](docs/decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md)) |
 | `packages/check` | The check: every rule, each problem with a code, a place and a fix |
 | `packages/generate` | Writes what each platform needs, plus `find` and the docs reference |
 | `packages/web` | The web target: blocks as custom elements, the page drawer, the contract layer, `followRegistry` |
