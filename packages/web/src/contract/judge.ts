@@ -41,27 +41,40 @@ export function judge(must: Readonly<Record<string, readonly string[]>> | undefi
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The fields of a slice's value that do not meet what the slice says they must be. */
-export const judgeValue = (slice: StateSlice, constraints: Constraints, value: unknown): Refusal[] => (slice.must === undefined || !isRecord(value) ? [] : judge(slice.must, constraints, value));
+const same = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
+
+/**
+ * The fields a write of a slice may not hold: ones it changes to a value that does not meet what the slice says. A field's
+ * starting value is always taken, whatever its rule, so that nothing that clears a slice, a sign-out above all, is ever
+ * refused.
+ */
+export function unfit(slice: StateSlice, constraints: Constraints, before: unknown, after: unknown): Refusal[] {
+  if (slice.must === undefined || !isRecord(after)) return [];
+  const was = isRecord(before) ? before : {};
+  const initial = isRecord(slice.initial) ? slice.initial : {};
+  const changed = Object.entries(slice.must).filter(([field]) => !Object.is(ownValue(after, field), ownValue(was, field)) && !same(ownValue(after, field), ownValue(initial, field)));
+  return judge(Object.fromEntries(changed), constraints, after);
+}
 
 /** Each slice a write would change to a value that does not fit it. */
 export function judgeSlices(slices: Readonly<Record<string, StateSlice>>, constraints: Constraints, before: ContractState, after: ContractState): { readonly slice: string; readonly refusals: readonly Refusal[] }[] {
   return Object.entries(slices).flatMap(([slice, declared]) => {
     if (declared.must === undefined) return [];
     const value = stateAt(after, slice);
-    if (value === undefined || Object.is(value, stateAt(before, slice))) return [];
-    const refusals = judgeValue(declared, constraints, value);
+    const was = stateAt(before, slice);
+    if (value === undefined || Object.is(value, was)) return [];
+    const refusals = unfit(declared, constraints, was, value);
     return refusals.length === 0 ? [] : [{ slice, refusals }];
   });
 }
 
 /** Puts a refusal's words on the field of that name around the press, when there is one, as the browser shows its own. */
-export function showRefusal(origin: Element, refusal: Refusal, messageFor: MessageFor | undefined): void {
+export function showRefusal(origin: Element, refusal: Refusal, messageFor: MessageFor | undefined, until?: AbortSignal): void {
   const scope = scopeOf(origin);
   const input = scope.querySelector<Control>(`[name="${refusal.field.replace(/["\\]/g, '\\$&')}"]`);
   const words = messageFor?.(refusal.name, refusal.constraint);
   if (input === null || typeof input.setCustomValidity !== 'function' || words === undefined || words === '') return;
-  markInputs(scope, [[input, words]]);
+  markInputs(scope, [[input, words]], until);
   input.reportValidity();
 }
 
@@ -77,12 +90,14 @@ export interface InputsToJudge {
   readonly needed: readonly string[];
   readonly args: Readonly<Record<string, unknown>>;
   readonly messageFor: MessageFor | undefined;
+  /** Aborts when the visitor shown now leaves: their fields' messages go with them. */
+  readonly until?: AbortSignal | undefined;
 }
 
 export type Judged = { readonly fields: Readonly<Record<string, string>> } | { readonly field: string; readonly reason: string };
 
 /** Reads the fields and judges them with the args. One refusal and nothing is to be called or set. */
-export function judgeInputs({ must, constraints, origin, needed, args, messageFor }: InputsToJudge): Judged {
+export function judgeInputs({ must, constraints, origin, needed, args, messageFor, until }: InputsToJudge): Judged {
   let refusals: Refusal[] = [];
   let unshown: Control | undefined;
   let refused = { field: '', reason: '' };
@@ -107,7 +122,7 @@ export function judgeInputs({ must, constraints, origin, needed, args, messageFo
               }
               return [[input, words] as const];
             });
-            markInputs(scope, marks);
+            markInputs(scope, marks, until);
           },
         );
   if (fields === undefined) return refused;

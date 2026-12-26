@@ -44,3 +44,17 @@ test('a slice\'s rules hold every write, and what is read back (0125)', () => {
     reported: true,
   });
 }, 60_000);
+
+test('clearing a visitor always wins over a rule (0125, 0060)', () => {
+  const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'constraint-clearing.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
+  const seen: unknown = JSON.parse(run.stdout.toString().trim().split('\n').at(-1) || '{}');
+  const gone = { before: true, held: JSON.stringify([{ name: '', count: 0 }, { item: '' }]), kept: false };
+  expect(seen, run.stderr.toString()).toEqual({
+    // While it is not known who is there, storage is left for their answer to sort.
+    paths: { signOut: gone, another: gone, unknown: { ...gone, kept: true }, refused: gone, gone, otherTab: gone, backCache: { ...gone, kept: true } },
+    clearedStatus: 'done',
+    clearedName: '',
+    outer: { note: 'fine', mine: { item: 'newest' } },
+    message: { shown: 'Too short.', after: '' },
+  });
+}, 60_000);

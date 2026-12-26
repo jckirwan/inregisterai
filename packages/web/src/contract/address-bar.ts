@@ -4,7 +4,7 @@ import { addressFields } from '@inregister/definition/address';
 import type { AddressField } from '@inregister/definition/address';
 import type { Plan } from '@inregister/definition/plan';
 import { validate } from '@inregister/definition/schema';
-import { judgeValue } from './judge.ts';
+import { unfit } from './judge.ts';
 import type { Constraints } from './judge.ts';
 import { initialState, stateAt, withStateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
@@ -97,7 +97,7 @@ export function readAddress(slice: StateSlice, value: unknown, search: string, c
     return found !== undefined && validate(found, shape, field.field).length === 0 ? found : ownValue(initial, field.field);
   });
   // A value that does not meet the slice's rules is the starting value, as one that does not fit its shape is (0125).
-  if (validate(next, slice.shape, 'state').length > 0 || judgeValue(slice, constraints, next).length > 0) next = make(field => ownValue(initial, field.field));
+  if (validate(next, slice.shape, 'state').length > 0 || unfit(slice, constraints, undefined, next).length > 0) next = make(field => ownValue(initial, field.field));
   return same(next, before) ? before : next;
 }
 

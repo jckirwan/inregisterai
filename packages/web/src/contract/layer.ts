@@ -245,14 +245,21 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   // A slice's `must` is held here too (0125): a write that does not fit keeps the old value, or the starting one as it joins.
   let refusedWrite: ((slice: string, constraint: string) => void) | undefined;
   const fitting = (before: ContractState, next: ContractState): ContractState => {
-    let held = next;
+    let fitted = next;
     for (const { slice, refusals } of judgeSlices(options.state, constraints, before, next)) {
-      held = withStateAt(held, slice, stateAt(before, slice) ?? ownValue(options.state, slice)?.initial);
+      fitted = withStateAt(fitted, slice, stateAt(before, slice) ?? ownValue(options.state, slice)?.initial);
+      // A slice named inside this one is its own: what the write gave it stands.
+      for (const inner of Object.keys(options.state)) {
+        const given = inner.startsWith(`${slice}.`) ? stateAt(next, inner) : undefined;
+        if (given !== undefined) fitted = withStateAt(fitted, inner, given);
+      }
       refusedWrite?.(slice, refusals[0]?.name ?? '');
     }
-    return held;
+    return fitted;
   };
-  const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(fitting(held.get(), visitor === undefined ? next : visitor.screen(next))) };
+  // The visitor's guard has the last word, after the rules: no refusal may keep what a visitor who is gone left.
+  const screen = (next: ContractState): ContractState => (visitor === undefined ? next : visitor.screen(next));
+  const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(screen(fitting(held.get(), screen(next)))) };
   let plan = options.plan ?? fallbackPlan(options);
   const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }), ...(options.live === undefined ? {} : { live: options.live }) });
   // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
@@ -432,7 +439,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     // A field the call needs must be filled on the page, unless the action's args give it: an empty string there is a value.
     const needed = sends === undefined ? [] : (ownValue(calls, sends)?.takes?.required ?? []).filter(name => ownValue(args, name) === undefined);
     // What the action says its inputs must be is judged before its call and its `sets` (0125).
-    const judged = judgeInputs({ must: known.must, constraints, origin: sends === undefined && known.must === undefined ? undefined : origin, needed, args, messageFor: request.messageFor });
+    const judged = judgeInputs({ must: known.must, constraints, origin: sends === undefined && known.must === undefined ? undefined : origin, needed, args, messageFor: request.messageFor, until: visitor?.signal() });
     if ('reason' in judged) return tell({ action, status: 'invalid', ...judged });
     const { fields } = judged;
 
@@ -442,7 +449,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       const next = applySets(state.get(), known.sets, { args });
       const unfit = judgeSlices(options.state, constraints, state.get(), next)[0]?.refusals[0];
       if (unfit !== undefined) {
-        if (origin !== undefined) showRefusal(origin, unfit, request.messageFor);
+        if (origin !== undefined) showRefusal(origin, unfit, request.messageFor, visitor?.signal());
         return tell({ action, status: 'invalid', field: unfit.field, reason: reasonOf(unfit, request.messageFor) });
       }
       state.set(next);
