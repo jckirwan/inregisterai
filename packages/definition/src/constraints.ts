@@ -6,13 +6,14 @@
  */
 
 /**
- * What a rule's argument is: a count of characters or items, a number or day to compare with, another input's name, or the
- * days that are closed (a list of them, or the reading call that gives the list).
+ * What a rule's argument is: a count of characters or items, a number or day to compare with, another input's name, the
+ * days that are closed (a list of them, or the reading call that gives the list), kinds of file, or a number of bytes.
  */
-export type RuleArg = 'length' | 'bound' | 'input' | 'days';
+export type RuleArg = 'length' | 'bound' | 'input' | 'days' | 'types' | 'bytes';
 
 /** What kind of value a rule can be on. */
-export type RuleFit = 'text' | 'number' | 'yes or no' | 'list' | 'day';
+/** `file` is what a file field holds: it is never part of a call, so it is judged by the field's name. */
+export type RuleFit = 'text' | 'number' | 'yes or no' | 'list' | 'day' | 'file';
 
 /** One worked case: what is judged, with what, and whether it passes. `inputs` are the action's other values. */
 export interface RuleCase {
@@ -118,6 +119,13 @@ export function closedReason(args: Readonly<Record<string, unknown>>, value: unk
   return isDay(value) ? closedOn(args, value, inputs)?.reason : undefined;
 }
 
+/** Every chosen file passes, as the browser describes it: its `type` and `size`. With no file there is nothing to refuse. */
+const everyFile = (value: unknown, is: (file: { readonly type: string; readonly size: number }) => boolean): boolean =>
+  blank(value) || (Array.isArray(value) && value.every(one => typeof one === 'object' && one !== null && is({ type: String((one as { type?: unknown }).type ?? ''), size: Number((one as { size?: unknown }).size) })));
+
+/** Whether a media type is one of those asked for. `image/*` takes every image. */
+const typeIn = (type: string, types: unknown): boolean => Array.isArray(types) && types.some(wanted => typeof wanted === 'string' && (wanted.endsWith('/*') ? type.toLowerCase().startsWith(wanted.slice(0, -1).toLowerCase()) : type.toLowerCase() === wanted.toLowerCase()));
+
 const CODE: Readonly<Record<string, Holds>> = {
   required: value => !blank(value) && value !== false && !(Array.isArray(value) && value.length === 0),
   'min-length': (value, args) => blank(value) || lengthOf(value) >= Number(args['length']),
@@ -129,6 +137,8 @@ const CODE: Readonly<Record<string, Holds>> = {
   'at-most': (value, args) => blank(value) || (compare(value, args['max']) ?? 1) <= 0,
   'not-past': (value, _args, _inputs, today) => blank(value) || (isDay(value) && value >= today()),
   'open-day': (value, args, inputs) => blank(value) || (isDay(value) && closedOn(args, value, inputs) === undefined),
+  'file-type': (value, args) => everyFile(value, file => typeIn(file.type, args['types'])),
+  'file-size': (value, args) => everyFile(value, file => file.size <= Number(args['bytes'])),
   matches: (value, args, inputs) => {
     const field = String(args['field']);
     const other = Object.hasOwn(inputs, field) ? inputs[field] : undefined;
@@ -252,6 +262,28 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
       { value: '2026-12-25', args: { days: { call: 'closed.list' } }, passes: true },
       { value: '2026-12-25', args: { days: [{ date: '2026-12-24', to: '2026-12-26' }] }, passes: false },
       { value: '2026-12-28', args: { days: [{ date: '2026-12-25' }], from: 'arrive' }, inputs: { arrive: '2026-12-20' }, passes: false },
+    ],
+  },
+  'file-type': {
+    purpose: 'Only files of these media types, as the browser gives them, such as "application/pdf" or "image/*". The browser reads the name, not the content, so the backend must check the file again.',
+    takes: { types: 'types' },
+    fits: ['file'],
+    cases: [
+      { value: [{ type: 'application/pdf', size: 1 }], args: { types: ['application/pdf'] }, passes: true },
+      { value: [{ type: 'image/png', size: 1 }], args: { types: ['image/*'] }, passes: true },
+      { value: [], args: { types: ['image/*'] }, passes: true },
+      { value: [{ type: 'image/png', size: 1 }, { type: 'text/html', size: 1 }], args: { types: ['image/*'] }, passes: false },
+      { value: [{ type: '', size: 1 }], args: { types: ['image/*'] }, passes: false },
+    ],
+  },
+  'file-size': {
+    purpose: 'No file bigger than "bytes". The backend must check the size again.',
+    takes: { bytes: 'bytes' },
+    fits: ['file'],
+    cases: [
+      { value: [{ type: 'image/png', size: 100 }], args: { bytes: 100 }, passes: true },
+      { value: [], args: { bytes: 100 }, passes: true },
+      { value: [{ type: 'image/png', size: 1 }, { type: 'image/png', size: 101 }], args: { bytes: 100 }, passes: false },
     ],
   },
   matches: {

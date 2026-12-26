@@ -54,3 +54,9 @@ describe('days (0125, step 4)', () => {
     expect(closedReason(args, '2026-12-28', { arrive: '2026-12-26' })).toBeUndefined();
   });
 });
+
+describe('files (0125, step 5)', () => {
+  test('file-type and file-size are on the list', () => {
+    expect(Object.keys(CONSTRAINT_RULES)).toEqual(expect.arrayContaining(['file-type', 'file-size']));
+  });
+});

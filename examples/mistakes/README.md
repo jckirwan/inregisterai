@@ -172,6 +172,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `stack-skipped-off-screen.json` | A stack asked to be skipped while off screen | IR157 |
 | `letter-badge-with-no-name.json` | A badge of one letter with no words for a screen reader | IR225 |
 | `closed-days-from-a-call-that-changes.json` | The closed days of a rule come from a call that does not only read | IR684 |
+| `file-kinds-by-their-endings.json` | A file rule names file endings, not media types | IR679 |
 | `slice-starts-against-its-rule.json` | A slice starts with a value its own rule refuses | IR682 |
 | `constraint-that-is-not-there.json` | An action asks for a constraint whose name is misspelled | IR677 |
 | `must-on-an-input-not-taken.json` | An action says what an input must be that it does not take | IR678 |

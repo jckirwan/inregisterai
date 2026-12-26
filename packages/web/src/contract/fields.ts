@@ -45,6 +45,12 @@ export function collectFields(
   return valuesOf(inputs);
 }
 
+/** The files chosen in each file field a `must` names, as the rules read them: their type and size (0125). They are not sent. */
+export function filesOf(inputs: readonly Control[], must: Readonly<Record<string, unknown>> | undefined): Readonly<Record<string, unknown>> {
+  const chosen = inputs.filter((control): control is HTMLInputElement => control instanceof HTMLInputElement && control.type === 'file' && must !== undefined && Object.hasOwn(must, control.name));
+  return Object.fromEntries(chosen.map(control => [control.name, [...(control.files ?? [])].map(({ type, size }) => ({ type, size }))]));
+}
+
 /** What these fields would send, by name. */
 export function valuesOf(inputs: readonly Control[]): Readonly<Record<string, string>> {
   return Object.fromEntries(inputs.filter(sends).map(input => [input.name, input.value]));

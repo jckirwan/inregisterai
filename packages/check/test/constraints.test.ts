@@ -252,4 +252,27 @@ describe('constraints (0125)', () => {
     // Days a block shows each need their reason, so words are asked for even when no `must` names the constraint.
     expect(codes(page('constraint.signup.day.days', { rule: 'open-day', days: [{ date: DAY }] }, false))).toContain('IR226');
   });
+
+  /** A file is never in a call's JSON, so a file rule goes on the file field's name, taken or not. */
+  const onFile = (constraint: Record<string, unknown>, more: Record<string, unknown>[] = []) => checkWith(d => {
+    constrain(d, 'signup.cv', constraint, 'cv');
+    more.forEach((other, index) => constrain(d, `signup.cv-${index}`, other, 'cv'));
+    for (const name of ['signup.cv', ...more.map((_, index) => `signup.cv-${index}`)]) word(d, `constraint.${name}`, 'Pick another file.');
+  });
+
+  test('file rules go on a file field, with how many there must be beside them', () => {
+    expect(codes(onFile({ rule: 'file-type', types: ['application/pdf', 'image/*'] }))).toEqual([]);
+    expect(codes(onFile({ rule: 'file-size', bytes: 2000000 }, [{ rule: 'required' }, { rule: 'max-length', length: 3 }]))).toEqual([]);
+    expect(codes(onFile({ rule: 'file-size', bytes: 1 }, [{ rule: 'email' }]))).toEqual(['IR680']);
+  });
+
+  test('IR679 a kind of file is a media type, as the browser gives it, and a size is a whole number of bytes', () => {
+    for (const constraint of [{ rule: 'file-type', types: [] }, { rule: 'file-type', types: ['.pdf'] }, { rule: 'file-type', types: 'image/*' }, { rule: 'file-type', types: ['*/*'] }, { rule: 'file-size', bytes: 0 }, { rule: 'file-size', bytes: '2MB' }]) {
+      expect([constraint, codes(onFile(constraint))]).toEqual([constraint, ['IR679']]);
+    }
+  });
+
+  test('IR680 a slice holds no files', () => {
+    expect(codes(checkWith(d => onTrial(d, { rule: 'file-size', bytes: 10 }, 'message')))).toEqual(['IR680']);
+  });
 });

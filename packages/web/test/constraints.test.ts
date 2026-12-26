@@ -78,3 +78,18 @@ test('days: not-past and open-day, from a list or a call, and what a page shows 
     drawn: '2026-03-09',
   });
 }, 60_000);
+
+test('files: their kind and size are judged before anything is sent, and no file goes into the call (0125)', () => {
+  const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'constraint-files.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
+  const seen: unknown = JSON.parse(run.stdout.toString().trim().split('\n').at(-1) || '{}');
+  const invalid = (name: string) => ({ status: 'invalid', reason: `said ${name}`, shown: `said ${name}` });
+  expect(seen, run.stderr.toString()).toEqual({
+    none: invalid('cv.need'),
+    many: invalid('cv.two'),
+    word: invalid('cv.pdf'),
+    unknown: invalid('cv.pdf'),
+    big: invalid('cv.small'),
+    fine: { status: 'done', reason: null, shown: '' },
+    sent: [{ note: 'hi' }],
+  });
+}, 60_000);

@@ -5,7 +5,7 @@
 import { closedReason, ruleHolds } from '@inregister/definition/constraints';
 import type { Constraint, StateSlice } from '@inregister/definition';
 import { ownValue } from '../own.ts';
-import { collectFields, scopeOf, valuesOf } from './fields.ts';
+import { collectFields, filesOf, scopeOf, valuesOf } from './fields.ts';
 import type { Control } from './fields.ts';
 import { markInputs } from './marks.ts';
 import { stateAt } from './store.ts';
@@ -114,7 +114,7 @@ export function judgeInputs({ must, constraints, origin, needed, args, messageFo
           needed,
           (field, reason) => (refused = { field, reason }),
           (scope, inputs) => {
-            refusals = judge(must, constraints, { ...valuesOf(inputs), ...args });
+            refusals = judge(must, constraints, { ...valuesOf(inputs), ...filesOf(inputs, must), ...args });
             const marks = refusals.flatMap(refusal => {
               const input = inputs.find(one => one.name === refusal.field);
               const given = ownValue(args, refusal.field);
