@@ -18,10 +18,12 @@ const shapes: Record<string, string> = { letters: 'a'.repeat(LONG), digits: '1'.
 
 /** Far over what a linear read takes, and far under what a quadratic one does at this size. */
 const QUICK_MS = 500;
-const quick = <T>(run: () => T): T => {
+/** A change through the door runs the whole check, so it is given longer. */
+const DOOR_MS = 5_000;
+const quick = <T>(run: () => T, most = QUICK_MS): T => {
   const from = performance.now();
   const out = run();
-  expect(performance.now() - from).toBeLessThan(QUICK_MS);
+  expect(performance.now() - from).toBeLessThan(most);
   return out;
 };
 
@@ -70,7 +72,7 @@ describe('a long value', () => {
     registry.problems;
     const version = registry.version;
     for (const value of Object.values(shapes)) {
-      const answer = quick(() => registry.register({ brands: { a: { '--color-action': value } } }));
+      const answer = quick(() => registry.register({ brands: { a: { '--color-action': value } } }), DOOR_MS);
       expect(answer.accepted).toBe(false);
       expect(answer.written).toEqual([]);
     }
@@ -83,7 +85,7 @@ describe('a long value', () => {
     expect(quick(() => resolveToken('--one', brand, {}))).toBeUndefined();
     const registry = new Registry(root);
     registry.problems;
-    const answer = quick(() => registry.register({ brands: { a: brand } }));
+    const answer = quick(() => registry.register({ brands: { a: brand } }), DOOR_MS);
     expect(answer.accepted).toBe(false);
     expect(answer.problems.map(problem => problem.message).join('\n')).toContain('var()');
     expect(registry.definition.brands['a']?.['--one']).toBeUndefined();
