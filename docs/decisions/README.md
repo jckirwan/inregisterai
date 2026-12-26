@@ -124,6 +124,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0122](0122-back-to-top-is-a-behaviour-and-a-recipe.md) | Accepted, #375: the `scroll-to-top` behaviour takes the page and the keyboard's place to the top, and `back-to-top` is a recipe with it on a corner button | Components: the behaviour registry; the block registry |
 | [0123](0123-a-site-gets-its-live-code-from-its-own-gateway.md) | Accepted, #380: `followRegistry` gets a one-time code before every connect; a public site's gateway holds the project key and hands the browser only the code; `inregister draw` asks with the key itself | State: WebSocket |
 | [0127](0127-scale-steps-apis-and-maps-register-through-the-door.md) | Accepted, #383: scale steps, APIs and maps register through the door, from any writer. Steps go on scales that are there, with the floors they ask for, and cannot be taken out | UI config and brand: the UI config registry; State: API |
+| [0131](0131-a-native-app-runs-the-plan-itself.md) | Proposed, #91, scoping only: a native app runs the registry's plan itself, from data `generate` writes and worked cases both sides run; .NET first; no live link and no calls in the first slice | State: state registry and UI only |
 
 ## Status
 
