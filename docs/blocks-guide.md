@@ -400,10 +400,25 @@ Do not draw two Save buttons and swap them with `when`. Put the fields and one b
     ] } }
 ```
 
-What the browser does not check, today:
+What the field's own attributes do not say, a constraint does. A state owner names a rule, an action says which inputs must meet it in `"must"`, and the words are content:
 
-- **Its messages are the browser's own.** Words of your own go in a `field-error`, shown with `when` on a value the page or its action holds. A `field-error` marks the field and is read out, and it does not hold the send.
-- **A rule across fields, such as a second password that must match the first.** Show it with a `field-error`, as `"when": { "@local.again": "match", "to": "@local.password", "then": false, "else": true }` with `live-value` on both fields, and have the action refuse it. A check that holds the send is a constraint of record [0054](decisions/0054-a-fourth-layer-content-language-and-region.md), which is not built.
+```json
+{
+  "constraints": { "team.same-password": { "rule": "matches", "field": "password" } },
+  "actions": {
+    "team.join": {
+      "purpose": "Joins the team with the password typed twice.",
+      "call": "team.join",
+      "must": { "again": ["team.same-password"] }
+    }
+  }
+}
+```
+
+- The words are `constraint.team.same-password`, or `constraint.matches` for every use, in every language. They are shown on the field, and nothing is called or set until the rule holds.
+- A rule across fields, such as a second password that must match the first, is `matches`. The rules are a closed list, with no pattern and no formula: see [what an input must be](definition-format.md#what-an-input-must-be).
+- A site that makes its own contract layer gives it `constraints: definition.contract.constraints`. These rules are not security: the backend checks again.
+- The browser's own checks, above, still say the browser's own messages. To show your words while a person types, use a `field-error` with `when`. It marks the field and is read out, and it does not hold the send.
 
 ## Choices and settings
 

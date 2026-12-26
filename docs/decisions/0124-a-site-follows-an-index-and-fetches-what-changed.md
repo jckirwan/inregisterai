@@ -74,7 +74,7 @@ The site follows `index` and `brands`. When an `index` arrives:
 1. It compares each hash with what it holds. At first it holds the build.
 2. For each piece that differs, it subscribes to `def:<piece>`, takes the value, and lets the key go. It asks for at most 60 at a time, under the limit of 64 keys a connection.
 3. It takes out every piece the index no longer lists.
-4. **It swaps only when every hash matches the newest index.** What it draws is then exactly one version of the registry.
+4. **It swaps only when every hash matches the newest index.** What it draws is then exactly one version of the registry. `brands` comes on its own key, so "exactly one version" is about the definition and app state.
 5. The whole is checked as `definition` is today. It is applied in one turn: app state first, then the definition.
 
 The rules for two keys out of step:
