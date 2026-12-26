@@ -20,7 +20,7 @@ import { checkForms } from './forms.ts';
 import { checkHelpers } from './helpers.ts';
 import { checkFormatters } from './formatters.ts';
 import type { Problem, Room } from './problem.ts';
-import { within } from './problem.ts';
+import { problemList, within } from './problem.ts';
 import { checkRegistry } from './registry.ts';
 import { checkScales } from './scales.ts';
 import { checkVariants } from './variants.ts';
@@ -48,40 +48,72 @@ function assetProblems(definition: Definition): Problem[] {
   return found.some(problem => problem.severity === 'error') ? found : [...found, ...checkUnusedAssets(definition)];
 }
 
+interface Rule {
+  readonly run: (definition: Definition) => readonly Problem[];
+  /** It reads what a brand sets, so a brand change may change what it finds. `brand-change.test.ts` holds this to what each rule reads. */
+  readonly readsBrands?: true;
+}
+
+/** Every rule, in the order it is run. */
+export const RULES: readonly Rule[] = [
+  { run: checkStructure },
+  { run: checkBehaviours, readsBrands: true },
+  { run: checkOneOf },
+  { run: checkPicks },
+  { run: checkOwn },
+  { run: checkFields },
+  { run: checkReach },
+  { run: checkText },
+  { run: checkHelpers },
+  { run: checkFormatters },
+  { run: checkDuplicates },
+  { run: checkBrands, readsBrands: true },
+  { run: checkBrandSections, readsBrands: true },
+  { run: checkBrandSides, readsBrands: true },
+  { run: checkCoarseTap, readsBrands: true },
+  { run: checkScales, readsBrands: true },
+  { run: checkVariants },
+  { run: checkContract },
+  { run: checkConstraints },
+  { run: checkRegistry },
+  { run: assetProblems, readsBrands: true },
+  { run: checkPictures },
+  { run: checkRichText },
+];
+
+/** What a check found: the problems to say, and what each rule gave, in the order of `RULES`. */
+export interface Checked {
+  readonly problems: Problem[];
+  readonly byRule: readonly (readonly Problem[])[];
+}
+
+/**
+ * Checks a whole definition against every rule, and keeps what each rule gave. `brandsChangedSince` is what a check found
+ * before a change that only set values of brands the definition already had: a rule that reads no brand would find the same
+ * again, so what it gave is used and it is not run. The answer is the same as without it.
+ */
+export function checkByRule(given: Definition, options: { readonly room?: Room; readonly brandsChangedSince?: Checked } = {}): Checked {
+  const { problems: forms, readable } = checkForms(given);
+  // What the rules look up once is held for this very object, so each check starts from nothing.
+  const definition = { ...readable };
+  const byRule = within(options.room, () =>
+    RULES.map((rule, index) => {
+      const had = rule.readsBrands === true ? undefined : options.brandsChangedSince?.byRule[index];
+      if (had === undefined) return rule.run(definition);
+      // Put in a list of this check, so it counts toward the room as it would if the rule had run.
+      const again = problemList();
+      again.push(...had);
+      return again;
+    }),
+  );
+  return { problems: ownRuleFirst([...forms, ...byRule.flat()]).sort((a, b) => a.code.localeCompare(b.code)), byRule };
+}
+
 /**
  * Checks a whole definition against every rule.
  * Returns what is wrong, in plain words. An empty list means the definition is good.
  * With `room`, a check that finds more than fits throws `TooMuchFound`.
  */
 export function check(given: Definition, options: { readonly room?: Room } = {}): Problem[] {
-  const { problems: forms, readable } = checkForms(given);
-  // What the rules look up once is held for this very object, so each check starts from nothing.
-  const definition = { ...readable };
-  const problems = within(options.room, () => [
-    ...forms,
-    ...checkStructure(definition),
-    ...checkBehaviours(definition),
-    ...checkOneOf(definition),
-    ...checkPicks(definition),
-    ...checkOwn(definition),
-    ...checkFields(definition),
-    ...checkReach(definition),
-    ...checkText(definition),
-    ...checkHelpers(definition),
-    ...checkFormatters(definition),
-    ...checkDuplicates(definition),
-    ...checkBrands(definition),
-    ...checkBrandSections(definition),
-    ...checkBrandSides(definition),
-    ...checkCoarseTap(definition),
-    ...checkScales(definition),
-    ...checkVariants(definition),
-    ...checkContract(definition),
-    ...checkConstraints(definition),
-    ...checkRegistry(definition),
-    ...assetProblems(definition),
-    ...checkPictures(definition),
-    ...checkRichText(definition),
-  ]);
-  return ownRuleFirst(problems).sort((a, b) => a.code.localeCompare(b.code));
+  return checkByRule(given, options).problems;
 }

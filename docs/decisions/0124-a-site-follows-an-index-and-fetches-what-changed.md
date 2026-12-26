@@ -122,7 +122,7 @@ The contract layer gains `setContract`, beside `setPlan`. It takes each owner wh
 
 #### What has to do with the visitor changes only with a build
 
-**This narrows what was agreed above, and the maintainer has not seen it yet.** A security review found that a live change to the visitor's state could keep a visitor's value after they had gone ([0060](0060-the-signed-in-visitor-and-the-gateway.md)). So a running site takes no such change.
+**This narrows what was agreed above. The maintainer accepted it on 2026-12-26, with the pull request that built it (#400).** A security review found that a live change to the visitor's state could keep a visitor's value after they had gone ([0060](0060-the-signed-in-visitor-and-the-gateway.md)). So a running site takes no such change.
 
 An owner of state has to do with the visitor when, as the site holds it or as the registry offers it:
 
