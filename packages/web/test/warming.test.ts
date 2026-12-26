@@ -53,7 +53,8 @@ describe('warming downloads and never runs', () => {
   function layerWith(ran: string[], idle: (() => void)[]) {
     return createContractLayer({
       state: { session: { purpose: 'x', shape: { type: 'object' }, initial: {} } as unknown as StateSlice },
-      actions: {},
+      // The build holds what the plan names: an owner it does not hold would be absent (#381).
+      actions: Object.fromEntries(['signup', 'signup.start', 'heavy', 'plain'].map(name => [name, { purpose: 'x' }])) as never,
       plan: PLAN,
       keepAs: 'warming',
       throwOnDrawing: true,

@@ -260,6 +260,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     joining: address.joining,
     plan,
     slices: options.state,
+    actions,
     store: state,
     keepAs,
     mayKeep: name => visitor?.mayKeep(name) ?? true,
